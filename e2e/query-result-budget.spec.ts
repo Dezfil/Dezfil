@@ -38,10 +38,13 @@ test("console refusal settles, retains SQL and admits a narrower retry", async (
   const response = page.waitForResponse(r => new URL(r.url()).pathname === "/api/query" && r.request().method() === "POST");
   await page.getByRole("button", { name: "Run query", exact: true }).click();
   expect((await response).status()).toBe(422);
-  const note = page.getByRole("region", { name: "Results", exact: true }).getByRole("alert");
+  const results = page.getByRole("region", { name: "Results", exact: true });
+  const note = results.getByRole("alert");
   await expect(page.getByRole("button", { name: "Run query", exact: true })).toBeEnabled();
   await expect(page.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0);
-  await expect(note).toContainText("query_result_too_large"); await expect(note).toContainText(sentence);
+  await expect(note).toContainText("Too big to show here");
+  await results.getByText("Technical detail").click();
+  await expect(results.getByText("query_result_too_large", { exact: false })).toContainText(sentence);
   await expect(page.locator(".cm-content")).toHaveText(sql);
   await typeSql(page, "SELECT 42 AS answer"); await page.getByRole("button", { name: "Run query", exact: true }).click();
   await expect(page.getByRole("cell", { name: "42", exact: true })).toBeVisible(); await expect(note).toHaveCount(0);
@@ -97,7 +100,7 @@ test("Add data displays the same refusal in its existing geometry preview error 
     const dialog = page.getByRole("dialog", { name: "Add data" });
     await expect(dialog.locator("[data-column-matching]")).toBeVisible();
     await expect(dialog.getByRole("alert")).toContainText(sentence);
-    await expect(dialog.getByRole("button", { name: "Cancel", exact: true })).toBeEnabled();
+    await expect(dialog.getByRole("button", { name: "Keep without geometry", exact: true })).toBeEnabled();
   } finally {
     await page.unroute("**/api/tables/*/geometry/preview");
     if (landed) expect((await page.request.delete(`/api/tables/${landed}`)).status()).toBe(204);

@@ -15,12 +15,6 @@ export function resultIsMappable(result: QueryResult): boolean {
   return result.columns.some((c) => isGeometryColumn(c.type));
 }
 
-/** The explanation the disabled action carries — re-exported from the one
- * dependency-free module that holds it, so the two surfaces cannot drift into
- * two sentences the way they did before **and** a client bundle importing this
- * never reaches the engine. */
-export { NOT_MAPPABLE_COPY } from "@/lib/layer-copy";
-
 /** Whether the editor draft has drifted from the SQL that produced the
  * on-screen result. Whitespace-only edits are not drift — the executed
  * SQL was trimmed on its way out. */

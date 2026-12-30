@@ -207,7 +207,7 @@ const MENUS: Menu[] = [
   },
   { name: "SQL snippets", description: "", visit: sql, from: (page) => page.getByRole("button", { name: "Snippets", exact: true }), sheet: menu("Snippets") },
   {
-    name: "SQL results, Download", description: "every column; geometry as WKT", visit: sql,
+    name: "SQL results, Download", description: "Every column, geometry as WKT", visit: sql,
     from: (page) => page.getByRole("button", { name: "Download", exact: true }), sheet: menu("Download format"),
   },
   {
@@ -482,7 +482,7 @@ test("the SQL page's menus and the assistant's are worked with keys alone", asyn
     await page.keyboard.press("End");
     const held = sheet.getByRole("menuitem", { name: /GeoJSON/ });
     await expect(held).toBeFocused();
-    await expect(held).toContainText("needs a geometry column");
+    await expect(held).toContainText("Needs a geometry column");
     await page.keyboard.press("Enter");
     await expect(sheet).toBeVisible();
   });

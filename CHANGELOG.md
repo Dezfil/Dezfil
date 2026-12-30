@@ -9,6 +9,13 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- On the **SQL** page, a query on a table that is not there names it, and says which name in
+  your **Sources** you may have meant, or who has one of that name and how to write it. **Use
+  that name** puts it into the query, and an undo takes it out again.
+- A result too big to show on the **SQL** page can be saved from there: **Save as dataset**
+  runs the query again and keeps every row.
+- The keyboard button under the editor of the **SQL** page lists its keys, as they are on your
+  computer.
 - An error answer of the API says when the text of the SQL is at fault (`queryAtFault`): it
   cannot be read, or names a table, column or function that is not there. A program can
   then tell a query to fix from a request to try again.
@@ -61,6 +68,21 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- In a result on the **SQL** page, in a dataset's preview there and in the **Data** tab of a
+  workflow, numbers stand on the right under their heading: plain digits without commas, and
+  the same number of decimals in a column, six at most. A click still shows the whole value.
+  A result without rows keeps its headings.
+- **Save as dataset** on the **SQL** page proposes a free name after the table that the query
+  reads, such as `roads_result`, where it proposed `query_result` each time. It says who will
+  see the new dataset, and names the one that already has the name.
+- The bar under the editor of the **SQL** page is one row at every width, with **Run query** at
+  its right end. There is one **Clear**, and an undo brings the text back.
+- **History** on the **SQL** page says why a query failed, such as "Failed: no such table",
+  where it showed the error's code.
+- Names in **Sources** on the **SQL** page are never cut: a long one goes on in the next line.
+  Those of tables without geometry are no longer grey.
+- The lines in the **Snippets** and **Download** menus are plainer, and each snippet has the
+  icon of the tool that does the same.
 - The tools that match two datasets ask in plain words: **Match this column**, **With this
   column** and **Bring over** in Join by key, **Match when** in Spatial join, with choices
   such as "They touch or overlap" and "It is inside the other", and the same words in Filter
@@ -382,6 +404,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- The **SQL** page says that a query runs where the result will be, when nothing else stands
+  there. The place stayed as it was, or showed the last error in pale.
+- The list of suggested words closes when a query runs from the keyboard, where it stayed over
+  the result. "1 rows" reads "1 row".
 - Updating an Overture dataset to the latest release no longer moves it back to an older
   one while Overture cannot be reached. The last list of releases that was read stays in
   use, and a "latest" that is older than what the dataset has is refused, on the page, in

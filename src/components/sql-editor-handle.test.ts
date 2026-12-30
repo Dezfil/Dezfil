@@ -5,7 +5,9 @@ import {
   Transaction,
   type TransactionSpec,
 } from "@codemirror/state";
-import { insertAtCursorSpec, replaceAllSpec } from "./sql-editor-handle";
+import { history, undo } from "@codemirror/commands";
+import { insertAtCursorSpec, replaceAllMarkingSpec, replaceAllSpec } from "./sql-editor-handle";
+import { changedMarkField } from "./sql-editor-extensions";
 
 /** The table-click contract: a click writes the
  * whole statement — replacing any draft, idempotently — and the caret
@@ -104,5 +106,26 @@ describe("replaceAllSpec · undo isolation", () => {
     expect(state.doc.toString()).toBe("SELECT * FROM t");
     undo({ state, dispatch: (tr) => apply(tr) });
     expect(state.doc.toString()).toBe("SELECT 1 --");
+  });
+});
+
+/** A button of the page put another word into the text: the word shows, and
+ * is not selected, for a selection runs alone. */
+describe("replaceAllMarkingSpec", () => {
+  const fields = [changedMarkField, history()];
+  const marked = (state: EditorState) => {
+    const found: string[] = [];
+    state.field(changedMarkField).between(0, state.doc.length, (from, to) => { found.push(state.sliceDoc(from, to)); });
+    return found;
+  };
+
+  it("marks the word until the text changes, and one undo brings the old text back", () => {
+    let state = EditorState.create({ doc: "SELECT * FROM trps", extensions: fields });
+    state = state.update(replaceAllMarkingSpec(state, "SELECT * FROM trips", { from: 14, to: 19 }, { from: 19, to: 19 })).state;
+    expect([state.doc.toString(), marked(state), state.selection.main.empty]).toEqual(["SELECT * FROM trips", ["trips"], true]);
+    const typed = state.update({ changes: { from: 19, insert: ";" } }).state;
+    expect(marked(typed)).toEqual([]);
+    undo({ state, dispatch: (tr) => { state = tr.state; } });
+    expect([state.doc.toString(), marked(state)]).toEqual(["SELECT * FROM trps", []]);
   });
 });

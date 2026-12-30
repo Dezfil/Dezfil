@@ -644,7 +644,7 @@
     "id": "src/components/sql/SqlConsole.module.css :: .errorCode",
     "kind": "identifier",
     "elements": [
-      "src/components/sql/ResultsPane.tsx :: ResultsPane <span.errorCode> {shown.code}"
+      "src/components/sql/FailureNote.tsx :: FailureNote <span.errorCode> {failure.code}"
     ]
   },
   {
@@ -717,15 +717,24 @@
     "id": "src/components/sql/SqlConsole.module.css :: .rowName",
     "kind": "sql-name",
     "elements": [
-      "src/components/sql/ConsoleTableBrowser.tsx :: ConsoleTableBrowser <span.rowName> {t.name}"
+      "src/components/sql/ConsoleTableBrowser.tsx :: ConsoleTableBrowser <span.rowName>"
     ],
     "inherits": [
-      "src/components/sql/ConsoleTableBrowser.tsx :: ConsoleTableBrowser <i.rowQualifier> \".\" {qualifier}",
+      "src/components/HeadName.tsx :: BreakableName <Fragment> {part}",
       "src/components/sql/ConsoleTableBrowser.tsx :: ConsoleTableBrowser <span.colHit> \"·\" {hit}"
     ],
     "split": {
       "src/components/sql/ConsoleTableBrowser.tsx :: ConsoleTableBrowser <span.colHit> \"·\" {hit}": "structure"
     }
+  },
+  {
+    "layer": "mono",
+    "id": "src/components/sql/SqlConsole.module.css :: .sqlName",
+    "kind": "sql-name",
+    "elements": [
+      "src/components/sql/FailureNote.tsx :: MissingWords <code.sqlName> {missing.written}",
+      "src/components/sql/FailureNote.tsx :: MissingWords <code.sqlName> {tableReference(of)}"
+    ]
   },
   {
     "layer": "mono",
@@ -1002,6 +1011,14 @@
     "elements": [
       "src/components/workflow-canvas/BadgeNode.tsx :: BadgeNode <span.tOut.tOutName> {m.outputName}"
     ]
+  },
+  {
+    "layer": "mark",
+    "id": "src/components/sql/ResultsPane.tsx :: ResultsPane <code> \"ST_Point(lon, lat)\"",
+    "kind": "reached",
+    "rule": "src/components/sql/SqlConsole.module.css :: .resNotes code",
+    "in": "src/components/sql/ResultsPane.tsx :: ResultsPane <span.why> {n.text}",
+    "note": "What to write for a map, in the same list of notes, reached by the same rule."
   },
   {
     "layer": "mark",
@@ -1783,9 +1800,9 @@
     ],
     "inherits": [
       "src/components/sql/HistoryList.tsx :: HistoryList <button.linkBtn> {isOpen ? \"Show less\" : \"Show all\"}",
-      "src/components/sql/HistoryList.tsx :: HistoryList <span.cardFailed> \"failed ·\" {h.code}",
+      "src/components/sql/HistoryList.tsx :: HistoryList <span.cardFailed> {failureWords(h.code, h.why ?? null)}",
       "src/components/sql/HistoryList.tsx :: HistoryList <span> \"ms\" {h.ms}",
-      "src/components/sql/HistoryList.tsx :: HistoryList <span> \"rows\" {formatCount(h.rows)}"
+      "src/components/sql/HistoryList.tsx :: HistoryList <span> {counted(h.rows, \"row\")}"
     ]
   },
   {
@@ -1797,7 +1814,7 @@
   },
   {
     "layer": "digits",
-    "id": "src/components/sql/SqlConsole.module.css :: .grid td[data-kind=\"number\"]",
+    "id": "src/components/sql/SqlConsole.module.css :: .grid td[data-number]",
     "elements": [
       "src/components/sql/ResultTable.tsx :: ResultTable <td> {f.text.length > 120 ? f.text.slice(0, 1"
     ]
@@ -1826,12 +1843,12 @@
     "inherits": [
       "src/components/sql/ResultsPane.tsx :: ResultsPane <b> {formatCount(shown.run.rowCount)}",
       "src/components/sql/ResultsPane.tsx :: ResultsPane <b> {formatCount(shown.table.rowCount)}",
-      "src/components/sql/ResultsPane.tsx :: ResultsPane <span> \"columns\" {shown.run.columns.length}",
-      "src/components/sql/ResultsPane.tsx :: ResultsPane <span> \"columns\" {shown.schema.schema.columns.l",
       "src/components/sql/ResultsPane.tsx :: ResultsPane <span> \"ms\" {shown.run.runtimeMs}",
-      "src/components/sql/ResultsPane.tsx :: ResultsPane <span> \"rows\"",
-      "src/components/sql/ResultsPane.tsx :: ResultsPane <span> \"rows\" #2",
-      "src/components/sql/ResultsPane.tsx :: ResultsPane <span> {formatBytes(shown.table.sizeBytes)}"
+      "src/components/sql/ResultsPane.tsx :: ResultsPane <span> {counted(shown.run.columns.length, \"colu",
+      "src/components/sql/ResultsPane.tsx :: ResultsPane <span> {counted(shown.schema.schema.columns.len",
+      "src/components/sql/ResultsPane.tsx :: ResultsPane <span> {formatBytes(shown.table.sizeBytes)}",
+      "src/components/sql/ResultsPane.tsx :: ResultsPane <span> {shown.run.rowCount === 1 ? \"row\" : \"row",
+      "src/components/sql/ResultsPane.tsx :: ResultsPane <span> {shown.table.rowCount === 1 ? \"row\" : \"r"
     ]
   },
   {

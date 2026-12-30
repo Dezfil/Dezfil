@@ -9,23 +9,22 @@ import type { TableListing } from "../api";
 import { formatBytes, formatCount, readApiError } from "../api";
 import { FeaturePreviewMap } from "../map/FeaturePreviewMap";
 import type { QueryResult } from "../query-types";
-import {
-  DIVERGED_COPY,
-  NOT_MAPPABLE_COPY,
-  resultIsMappable,
-} from "../query-promote";
+import { DIVERGED_COPY, resultIsMappable } from "../query-promote";
 import { SaveResultAsDataset } from "../SaveResultAsDataset";
 import { Button } from "../ui/Button";
-import { EngineWords } from "../ui/EngineWords";
 import { ErrorNote } from "../ui/ErrorNote";
 import { LayersIcon } from "../ui/icons";
 import { Menu, MenuItem } from "../ui/Menu";
+import { useStanding } from "../ui/use-standing";
 import { IconDownload, IconMap, IconTable } from "../gallery-icons";
 import { serverUnreachable } from "../failure-copy";
 import { featureCountReadout } from "../feature-readout";
 import { geometryKindWord } from "../geometry-class";
+import { counted } from "./counted";
+import { FailureNote, technicalDetail, type RunFailure } from "./FailureNote";
 import { ResultMap } from "./ResultMap";
 import { ResultTable } from "./ResultTable";
+import { RunningBlock, TooBigBlock } from "./ResultsBlock";
 import type { SchemaEntry } from "./use-schema-inventory";
 import styles from "./SqlConsole.module.css";
 
@@ -56,11 +55,19 @@ export type Shown =
       hasResult: boolean;
     }
   | { kind: "result"; run: QueryRun }
-  | { kind: "error"; code: string; message: string };
+  | { kind: "error"; failure: RunFailure; hasResult: boolean };
+
+/** The query ran, and its result is more than the page can show. */
+const tooBig = (shown: Shown) => shown.kind === "error" && shown.failure.code === "query_result_too_large";
+
+/** How long a query runs before the empty area says so: a quick one does not
+ * flash a sign. */
+const QUIET_MS = 300;
 
 interface Props {
   shown: Shown;
-  busy: boolean;
+  /** The query that is running, by its number; null for none. */
+  running: number | null;
   tab: ResultsTab;
   onTab: (tab: ResultsTab) => void;
   draft: string;
@@ -70,7 +77,11 @@ interface Props {
   onRetrySchema: (name: string) => void;
   onBackToResult: () => void;
   onDismissError: () => void;
+  /** Writes the name that was likely meant; absent when it cannot. */
+  onUseName?: () => void;
   onAddToMap: (subject: { sql: string; name: string; label: string }) => void;
+  /** The name to propose for a dataset with what this SQL gives. */
+  proposeName: (sql: string) => string;
   onSaved: (name: string) => void;
   onDownload: (format: LayerExportFormat) => Promise<void>;
 }
@@ -124,7 +135,9 @@ function firstGeometryColumn(columns: readonly { name: string; type: string }[])
 }
 
 export function ResultsPane(p: Props) {
-  const { shown, busy, tab, onTab } = p;
+  const { shown, running, tab, onTab } = p;
+  // Nothing worth looking at is in view, so the area says what goes on.
+  const waiting = useStanding(running !== null, QUIET_MS, String(running)) && (shown.kind === "empty" || shown.kind === "error");
   // The preview reads the dataset by the name its reader types.
   const previewName = shown.kind === "preview" ? shown.table.qualifiedName : null;
   const features = useTableFeatures(previewName);
@@ -136,7 +149,7 @@ export function ResultsPane(p: Props) {
   const [savedAs, setSavedAs] = useState<string | null>(null);
   // A new thing shown clears the download note — adjusted during render
   // against the shown key, so there is no second pass to cascade.
-  const shownKey = shown.kind === "result" ? `run:${shown.run.runId}` : shown.kind;
+  const shownKey = shown.kind === "result" ? `run:${shown.run.runId}` : shown.kind === "error" ? `failed:${shown.failure.runId}` : shown.kind;
   const [noteFor, setNoteFor] = useState(shownKey);
   if (noteFor !== shownKey) {
     setNoteFor(shownKey);
@@ -174,28 +187,49 @@ export function ResultsPane(p: Props) {
   // is said about the result; nothing of it sits beside the actions.
   const notes: { text: React.ReactNode; role: "status" | "alert" }[] = [];
   if (shown.kind === "result") {
-    if (!resultIsMappable(shown.run)) notes.push({ text: NOT_MAPPABLE_COPY, role: "status" });
+    if (!resultIsMappable(shown.run))
+      notes.push({ text: <>No geometry column, so there is no map. Add one with <code>ST_Point(lon, lat)</code>.</>, role: "status" });
     else if (shown.run.sql !== p.draft.trim()) notes.push({ text: DIVERGED_COPY, role: "status" });
-    if (savedAs)
-      notes.push({
-        text: (
-          <>
-            Saved as <code>{savedAs}</code>.{" "}
-            <Link href={`/tables/${encodeURIComponent(savedAs)}`}>open it</Link>
-          </>
-        ),
-        role: "status",
-      });
-    if (ours?.failed) notes.push({ text: ours.failed, role: "alert" });
   }
+  if (savedAs)
+    notes.push({
+      text: (
+        <>
+          Saved as <code>{savedAs}</code>.{" "}
+          <Link href={`/tables/${encodeURIComponent(savedAs)}`}>open it</Link>
+        </>
+      ),
+      role: "status",
+    });
+  if (ours?.failed) notes.push({ text: ours.failed, role: "alert" });
   if (shown.kind === "preview" && shown.table.geometryColumn === null)
     notes.push({ text: "This table has no geometry column, so there is no map.", role: "status" });
+
+  const backToResult = (
+    <button type="button" className={styles.linkBtn} onClick={p.onBackToResult}>
+      Back to result
+    </button>
+  );
+  /** Of the query that ran, whatever the editor holds by now. */
+  const saveOf = ({ sql, runId }: { sql: string; runId: number }, variant: "primary" | "secondary") => (
+    <SaveResultAsDataset
+      key={runId}
+      sql={sql}
+      variant={variant}
+      propose={() => p.proposeName(sql)}
+      onSaved={(name) => {
+        setSavedAs(name);
+        p.onSaved(name);
+      }}
+    />
+  );
 
   return (
     <section
       className={styles.resultsCard}
       aria-label="Results"
-      data-busy={busy || undefined}
+      data-busy={running !== null || undefined}
+      data-waiting={waiting || undefined}
       data-mode={shown.kind === "preview" ? "preview" : undefined}
     >
       <div className={styles.resBar} data-mode={shown.kind === "preview" ? "preview" : undefined}>
@@ -210,13 +244,10 @@ export function ResultsPane(p: Props) {
             <button type="button" className={styles.linkBtn} onClick={() => p.onOpenAsSql(shown.table)}>
               Open as SQL
             </button>
-            {shown.hasResult && (
-              <button type="button" className={styles.linkBtn} onClick={p.onBackToResult}>
-                Back to result
-              </button>
-            )}
+            {shown.hasResult && backToResult}
           </span>
         )}
+        {shown.kind === "error" && tooBig(shown) && shown.hasResult && <span className={styles.lead}>{backToResult}</span>}
         <div className={styles.tabs} role="tablist" aria-label="Result view">
           <button
             type="button"
@@ -242,18 +273,18 @@ export function ResultsPane(p: Props) {
         {shown.kind === "result" && (
           <div className={styles.resMeta}>
             <span>
-              <b>{formatCount(shown.run.rowCount)}</b> rows
+              <b>{formatCount(shown.run.rowCount)}</b> {shown.run.rowCount === 1 ? "row" : "rows"}
             </span>
-            <span>{shown.run.columns.length} columns</span>
+            <span>{counted(shown.run.columns.length, "column")}</span>
             <span>{shown.run.runtimeMs} ms</span>
           </div>
         )}
         {shown.kind === "preview" && (
           <div className={styles.resMeta}>
             <span>
-              <b>{formatCount(shown.table.rowCount)}</b> rows
+              <b>{formatCount(shown.table.rowCount)}</b> {shown.table.rowCount === 1 ? "row" : "rows"}
             </span>
-            {shown.schema?.status === "ready" && <span>{shown.schema.schema.columns.length} columns</span>}
+            {shown.schema?.status === "ready" && <span>{counted(shown.schema.schema.columns.length, "column")}</span>}
             <span>{formatBytes(shown.table.sizeBytes)}</span>
           </div>
         )}
@@ -283,9 +314,9 @@ export function ResultsPane(p: Props) {
             >
               {(
                 [
-                  ["csv", "CSV", "every column; geometry as WKT"],
-                  ["geoparquet", "GeoParquet", "the durable format Dezfil stores"],
-                  ["geojson", "GeoJSON", resultIsMappable(shown.run) ? "features with the first geometry column" : "needs a geometry column"],
+                  ["csv", "CSV", "Every column, geometry as WKT"],
+                  ["geoparquet", "GeoParquet", "The format Dezfil stores data in"],
+                  ["geojson", "GeoJSON", resultIsMappable(shown.run) ? "Features with the first geometry column" : "Needs a geometry column"],
                 ] as const
               ).map(([format, label, note]) => (
                 <MenuItem
@@ -298,15 +329,7 @@ export function ResultsPane(p: Props) {
                 </MenuItem>
               ))}
             </Menu>
-            <SaveResultAsDataset
-              key={shown.run.runId}
-              sql={shown.run.sql}
-              suggestedName="query_result"
-              onSaved={(name) => {
-                setSavedAs(name);
-                p.onSaved(name);
-              }}
-            />
+            {saveOf(shown.run, "primary")}
           </div>
         )}
       </div>
@@ -320,6 +343,8 @@ export function ResultsPane(p: Props) {
         </div>
       )}
       <div className={styles.resBody}>
+        {waiting && <RunningBlock />}
+        {/* What is there stays, out of sight: a cancelled query brings it back. */}
         {shown.kind === "empty" && (
           <div className={styles.resEmpty}>
             <div>
@@ -328,19 +353,13 @@ export function ResultsPane(p: Props) {
             </div>
           </div>
         )}
-        {shown.kind === "error" && (
+        {shown.kind === "error" && (tooBig(shown) ? (
+          <TooBigBlock detail={technicalDetail(shown.failure)}>{saveOf({ sql: shown.failure.ran.sql, runId: shown.failure.runId }, "secondary")}</TooBigBlock>
+        ) : (
           <div className={styles.errorWrap}>
-            <ErrorNote
-              message={
-                <>
-                  <span className={styles.errorCode}>{shown.code}</span>
-                  <EngineWords text={shown.message} />
-                </>
-              }
-              onDismiss={p.onDismissError}
-            />
+            <FailureNote key={shown.failure.runId} failure={shown.failure} onUseName={p.onUseName} onDismiss={p.onDismissError} />
           </div>
-        )}
+        ))}
         {shown.kind === "result" && effectiveTab === "table" && (
           <ResultTable
             columns={shown.run.columns}
@@ -373,6 +392,7 @@ export function ResultsPane(p: Props) {
                     ? `Showing the first ${formatCount(shown.schema.schema.preview.length)} of ${formatCount(shown.table.rowCount)} rows.`
                     : null
                 }
+                emptyText="This table has no rows."
               />
             )}
             {(!shown.schema || shown.schema.status === "pending") && (

@@ -115,17 +115,55 @@ describe("a template that has to be downloaded first", () => {
 });
 
 describe("Save as dataset", () => {
+  const press = () => form.press(form.button("Save as dataset"));
+  const show = (propose: () => string, onSaved?: (name: string) => void) =>
+    form.render(<SaveResultAsDataset sql="SELECT 1" propose={propose} onSaved={onSaved} />);
   const open = async () => {
-    await form.render(<SaveResultAsDataset sql="SELECT 1" suggestedName="Bus stops" />);
-    await form.press(form.button("Save as dataset"));
+    await show(() => "Bus stops");
+    await press();
   };
 
-  it("says a taken name under the field, takes the focus there, and one letter clears it", async () => {
+  it("proposes a name as it opens, says who will see it, and keeps a typed name while it is closed", async () => {
+    let free = "bus_stops_result";
+    await show(() => free);
+    free = "bus_stops_result_2";
+    await press();
+    expect(field().value).toBe("bus_stops_result_2");
+    expect(form.one('[role="group"]').textContent).toContain("Only you will see it, until you add it to a shared project.");
+    // Closed and opened again: another proposal where nothing was typed, or
+    // where it was taken out again.
+    for (const typed of [null, ""]) {
+      if (typed !== null) await form.type(field(), typed);
+      await form.press(form.button("Cancel"));
+      free += "0";
+      await press();
+      expect(field().value).toBe(free);
+    }
+    await form.type(field(), "Stops I like");
+    await form.press(form.button("Cancel"));
+    await press();
+    expect(field().value).toBe("Stops I like");
+  });
+
+  it("starts with a new proposal after a save, whatever was typed for the last one", async () => {
+    answers["/api/operations/run"] = () => Response.json({ run: { id: "r1", state: "succeeded", output: { id: "d1", name: "stops_i_like" } } }, { status: 202 });
+    const saved: string[] = [];
+    await show(() => `query_result${saved.length ? "_2" : ""}`, (name) => saved.push(name));
+    await press();
+    await form.type(field(), "Stops I like");
+    await form.press(form.button("Save"));
+    await form.settle();
+    expect(saved).toEqual(["stops_i_like"]);
+    await press();
+    expect(field().value).toBe("query_result_2");
+  });
+
+  it("says a taken name under the field as it would be stored, takes the focus there, and one letter clears it", async () => {
     answers["/api/operations/run"] = refusal(409, "name_taken", 'A table named "bus_stops" already exists.');
     await open();
     await form.press(form.button("Save"));
     await form.settle();
-    expect(form.wrong(field())).toBe('A table named "bus_stops" already exists.');
+    expect(form.wrong(field())).toBe("You already have a dataset called “bus_stops”. Choose another name.");
     expect(form.focused()).toBe("input");
     await form.type(field(), "Bus stops 2");
     expect(form.all('[role="alert"]')).toHaveLength(0);

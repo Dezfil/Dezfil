@@ -593,6 +593,13 @@
     "exception": "Surface exception: the side rail opened over the page, drawn in miniature in the Side menu picture of the Appearance tab"
   },
   {
+    "file": "src/components/sql/EditorBar.module.css",
+    "rule": "outline",
+    "value": "none",
+    "count": 1,
+    "exception": "Outline exception: the list of keys takes the focus as a whole, to be read out; there is nothing in it to walk to"
+  },
+  {
     "file": "src/components/sql/SqlConsole.module.css",
     "rule": "color",
     "value": "#fff",
@@ -609,7 +616,7 @@
     "file": "src/components/sql/SqlConsole.module.css",
     "rule": "font-size",
     "value": "10.5px",
-    "count": 7
+    "count": 6
   },
   {
     "file": "src/components/sql/SqlConsole.module.css",
@@ -622,12 +629,6 @@
     "rule": "font-size",
     "value": "11.5px",
     "count": 2
-  },
-  {
-    "file": "src/components/sql/SqlConsole.module.css",
-    "rule": "font-size",
-    "value": "9.5px",
-    "count": 1
   },
   {
     "file": "src/components/sql/SqlConsole.module.css",

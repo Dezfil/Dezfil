@@ -249,6 +249,7 @@ export const MEMBERS: Member[] = [
     [C + "builder/FilterSection.module.css", ".picker", STRONG, "the filter pop-over"],
     [C + "builder/publish/PublishControl.module.css", ".pop", FULL, "the publish pop-over"],
     [C + "SaveResultAsDataset.module.css", ".panel", FULL, "the save result pop-over"],
+    [C + "sql/EditorBar.module.css", ".keysList", FULL, "the SQL editor's list of keys"],
     [C + "gallery.module.css", ".tip", FULL, "the gallery's tip"],
     [C + "shell/PauseMark.module.css", ".note", FULL, "the note of the paused sign"],
     [C + "ui/HintLayer.module.css", ".bubble", ["blur", "edge-strong", "shadow"], "the kit's hint"],

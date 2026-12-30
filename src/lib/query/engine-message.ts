@@ -1,5 +1,6 @@
 import { rethrowStorageFailure } from "@/lib/system/storage-errors";
 import { ApiError, QUERY_AT_FAULT } from "@/lib/api/errors";
+import { UNKNOWN_TABLE_MESSAGE } from "./engine-words";
 import { projectionRejection } from "./projection-policy";
 
 /**
@@ -70,7 +71,7 @@ export function enginePosition(
   return { line, column: caret + 1 };
 }
 
-export const UNKNOWN_TABLE_MESSAGE = "The query refers to an unknown table.";
+export { UNKNOWN_TABLE_MESSAGE };
 
 /** A resource evaluation's refusal of a reference that binds nothing the
  * caller can reach. Its message is ours, built from the reference as written,

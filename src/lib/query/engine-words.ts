@@ -11,6 +11,10 @@
  * screens that show a failure.
  */
 
+/** What the server says of every table that a query cannot reach, whether it
+ * exists or not. */
+export const UNKNOWN_TABLE_MESSAGE = "The query refers to an unknown table.";
+
 /** The kinds DuckDB names its errors by. */
 const KINDS = [
   "Autoload",

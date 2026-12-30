@@ -19,11 +19,12 @@ import {
 import { tags } from "@lezer/highlight";
 import {
   insertAtCursorSpec,
+  replaceAllMarkingSpec,
   replaceAllSelectingSpec,
   replaceAllSpec,
   type SqlEditorHandle,
 } from "./sql-editor-handle";
-import { startCompletion } from "@codemirror/autocomplete";
+import { closeCompletion, startCompletion } from "@codemirror/autocomplete";
 import {
   completionLook,
   editorLook,
@@ -94,6 +95,11 @@ const editorTheme = EditorView.theme({
     backgroundColor: "color-mix(in srgb, var(--danger) 7%, transparent)",
   },
   ".cm-sqlErrorGutter": { color: "var(--danger)", fontWeight: "600" },
+  // The word that a button of the page changed, until the next keystroke.
+  ".cm-sqlChanged": {
+    backgroundColor: "color-mix(in srgb, var(--accent) 18%, transparent)",
+    borderRadius: "3px",
+  },
 });
 
 interface Props {
@@ -256,6 +262,8 @@ export default function SqlEditor({
               {
                 key: "Mod-Enter",
                 run: (v) => {
+                  // The words offered at the caret would stay over the result.
+                  closeCompletion(v);
                   const sel = v.state.selection.main;
                   const selected = latest.current.runSelection && !sel.empty;
                   latest.current.onRun(
@@ -329,6 +337,10 @@ export default function SqlEditor({
         },
         replaceAllSelecting: (text, from, to) => {
           v.dispatch(replaceAllSelectingSpec(v.state, text, from, to));
+          v.focus();
+        },
+        replaceAllMarking: (text, changed, select) => {
+          v.dispatch(replaceAllMarkingSpec(v.state, text, changed, select));
           v.focus();
         },
       };

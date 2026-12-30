@@ -212,30 +212,30 @@
   },
   "SQL snippets": {
     "a table picked": [
-      "row: Within a distance rows of stops near a point",
-      "row: Points in polygons spatial join of stops onto an areas table",
-      "row: Count by area how many of stops per area",
-      "row: Buffer a ring around every row of stops",
-      "row: Centroids one point per shape of stops"
+      "row: Within a distance Rows of stops near a point",
+      "row: Points in polygons The area each row of stops is in",
+      "row: Count by area How many rows of stops per area",
+      "row: Buffer A ring around every row of stops",
+      "row: Centroids One point per shape of stops"
     ],
     "no table picked": [
-      "row: Within a distance rows of a table near a point",
-      "row: Points in polygons spatial join of a table onto an areas table",
-      "row: Count by area how many of a table per area",
-      "row: Buffer a ring around every row of a table",
-      "row: Centroids one point per shape of a table"
+      "row: Within a distance Rows of a table near a point",
+      "row: Points in polygons The area each row of a table is in",
+      "row: Count by area How many rows of a table per area",
+      "row: Buffer A ring around every row of a table",
+      "row: Centroids One point per shape of a table"
     ]
   },
   "SQL results, Download": {
     "a result with geometry": [
-      "row: CSV every column; geometry as WKT",
-      "row: GeoParquet the durable format Dezfil stores",
-      "row: GeoJSON features with the first geometry column"
+      "row: CSV Every column, geometry as WKT",
+      "row: GeoParquet The format Dezfil stores data in",
+      "row: GeoJSON Features with the first geometry column"
     ],
     "a result without geometry": [
-      "row: CSV every column; geometry as WKT",
-      "row: GeoParquet the durable format Dezfil stores",
-      "row, held: GeoJSON needs a geometry column"
+      "row: CSV Every column, geometry as WKT",
+      "row: GeoParquet The format Dezfil stores data in",
+      "row, held: GeoJSON Needs a geometry column"
     ]
   },
   "Map search": {

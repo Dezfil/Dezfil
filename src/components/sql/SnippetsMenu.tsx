@@ -1,6 +1,9 @@
 "use client";
 
+import { Button } from "../ui/Button";
 import { Menu, MenuItem } from "../ui/Menu";
+import { ChevronIcon } from "../ui/icons";
+import { OPERATION_GLYPHS } from "../ui/operation-icons";
 import {
   SNIPPETS,
   describeSnippet,
@@ -10,7 +13,8 @@ import {
 import styles from "./SqlConsole.module.css";
 
 /** The Snippets menu: five editable starting
- * points, seeded with the selected table; the host applies the ownership
+ * points, seeded with the selected table, each with the icon of the tool that
+ * does the same; the host applies the ownership
  * rule; nothing runs on insertion. It opens above its button, which stands
  * at the foot of the editor. */
 export function SnippetsMenu({
@@ -26,14 +30,15 @@ export function SnippetsMenu({
       className={styles.menuHost}
       side="above"
       align="start"
-      triggerClassName={styles.ghostBtn}
+      triggerAs={Button}
       triggerProps={{ title: "Insert a starting point for a spatial query" }}
-      trigger="Snippets"
+      trigger={<>Snippets <ChevronIcon /></>}
       menuClassName={styles.snippets}
     >
       {SNIPPETS.map((s) => (
         <MenuItem
           key={s.id}
+          icon={OPERATION_GLYPHS[s.symbol]()}
           description={describeSnippet(s, context)}
           onSelect={() => onPick(renderSnippet(s, context))}
         >

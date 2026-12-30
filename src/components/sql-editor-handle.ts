@@ -1,5 +1,6 @@
 import { isolateHistory } from "@codemirror/commands";
 import type { EditorState, TransactionSpec } from "@codemirror/state";
+import { setChangedMark } from "./sql-editor-extensions";
 
 /** The imperative surface a host can borrow from the SQL editor
  * (revised; the cursor verb): two host contracts — the catalog's table
@@ -23,6 +24,22 @@ export interface SqlEditorHandle {
    * one undoable step; the editor takes focus (an appended proposal is
    * selected so the person sees where it landed). */
   replaceAllSelecting: (text: string, from: number, to: number) => void;
+  /** Replace the entire document as one undoable step and show one word of
+   * it that is new. The word is marked and not selected, since a selection
+   * would run alone; `select` is what is selected, or where the caret goes. */
+  replaceAllMarking: (text: string, changed: TextRange, select: TextRange) => void;
+}
+
+/** A stretch of the document, in offsets. */
+export interface TextRange {
+  from: number;
+  to: number;
+}
+
+/** Build the dispatch for replacing the whole document and marking the word
+ * that is new in it. */
+export function replaceAllMarkingSpec(state: EditorState, text: string, changed: TextRange, select: TextRange): TransactionSpec {
+  return { ...replaceAllSelectingSpec(state, text, select.from, select.to), effects: setChangedMark.of(changed) };
 }
 
 /** Build the dispatch for replacing the whole document and selecting a

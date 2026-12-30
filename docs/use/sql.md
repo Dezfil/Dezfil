@@ -64,7 +64,7 @@ As you type, the editor offers dataset names, column names and spatial functions
 
 Select part of the text and the button reads **Run selection**: only the selected text runs. While a query runs, the button reads **Cancel**.
 
-Your editor text stays in this browser. When you come back, the line under the editor says **Restored your last draft.**, and **Clear** beside it empties the editor.
+Your editor text stays in this browser. When you come back, the line under the editor says **Restored your last draft.** **Clear** empties the editor, and an undo brings the text back.
 
 ## 4. See the result on a map
 
@@ -76,7 +76,7 @@ You should see the 15 cities as points on a basemap, with 15 features and the co
 
 A large result shows only its first rows, in the table and on the map, and the footer says how many of how many. An admin sets how many rows under **Rows shown in results** in **Settings** › **Limits**. [Limits](../api/limits.md#limits-an-operator-changes) lists each limit with its default.
 
-Click a cell to read its whole value. **Copy** puts it on the clipboard.
+Numbers show up to six decimals. Click a cell to read its whole value, and **Copy** it.
 
 ## 5. Keep the result
 
@@ -87,7 +87,7 @@ The bar above the result has three ways to keep it:
 :::tab[Save as dataset]
 
 1. Click **Save as dataset**.
-2. Under **Name for the new dataset**, replace `query_result` with `megacities`. If a name holds capitals, spaces or other signs, the panel shows the name it is **stored as**.
+2. Under **Name for the new dataset**, replace `world_cities_result` with `megacities`. If a name holds capitals, spaces or other signs, the panel shows the name it is **stored as**.
 3. Click **Save**.
 
 ![The Save as dataset panel under the result bar, with the name megacities and the Save button](../images/use/sql-save-as-dataset.webp)
@@ -95,6 +95,8 @@ The bar above the result has three ways to keep it:
 You should see **Saved as** `megacities` under the bar, with the link **open it**. The new dataset appears in **Sources** and in **Data**.
 
 Dezfil runs the whole query again and stores every row, not only the rows on screen. The dataset keeps those rows as they were. To update it, save the query again under a new name.
+
+Only you see the new dataset, until you add it to a [shared project](share-and-publish.md).
 
 :::
 
@@ -128,13 +130,13 @@ You should see the map builder with the new layer selected. The layer holds your
 
 ## Run a query again
 
-Click **History** at the top of the pane. Every query you run lands there, newest first and grouped by day, with its rows and time or its error code.
+Click **History** at the top of the pane. Every query you run lands there, newest first and grouped by day, with its rows and time, or why it failed.
 
 - Click a card to put its query in the editor.
-- Hover a card for **Run again**, which puts its query in the editor and runs it, and **Remove from history**, which drops the card.
+- Hover a card for **Run again** and **Remove from history**.
 - Click **Clear history** at the foot to drop them all.
 
-![The History tab: today's three queries as cards with their SQL, the two that ran with their rows and time, and the one that failed with its error code](../images/use/sql-history.webp)
+![The History tab: today's three queries as cards with their SQL, the two that ran with their rows and time, and the one that failed with the reason](../images/use/sql-history.webp)
 
 History lives in this browser and keeps your 40 latest different queries. Running the same text again moves its card to the top. A cancelled run stays out.
 
@@ -145,7 +147,7 @@ History lives in this browser and keeps your 40 latest different queries. Runnin
 | Snippet | What it writes |
 |---|---|
 | **Within a distance** | The rows of the dataset near a point |
-| **Points in polygons** | A spatial join of the dataset onto a table of areas |
+| **Points in polygons** | The area that each row of the dataset is in |
 | **Count by area** | How many rows of the dataset fall in each area |
 | **Buffer** | A ring around every row of the dataset |
 | **Centroids** | One point per shape of the dataset |
@@ -189,7 +191,7 @@ Each of these actions is an API operation, and an MCP tool for agents:
 
 The [API quickstart](../api/quickstart.md#step-4-run-sql) runs a query in curl and JavaScript, with an API token, and shows its answer. A query's geometry comes as WKT text; add `"geometry": "geojson"` to the request for GeoJSON objects instead.
 
-To go further, follow the [API quickstart](../api/quickstart.md). To let an agent call these tools, see [Connect an AI agent](../api/mcp.md). [Errors](../api/errors.md) explains the error codes.
+To let an agent call these tools, see [Connect an AI agent](../api/mcp.md). [Errors](../api/errors.md) explains the error codes.
 
 ## Troubleshooting
 
@@ -197,13 +199,15 @@ To go further, follow the [API quickstart](../api/quickstart.md). To let an agen
 
 **`sql_rejected` on `read_csv` or another file reader.** A query reads datasets by name, never files by path. Add the file as a dataset with **Add data** at the foot of the pane, then query it by its name.
 
-**The result shows `sql_error` and the editor marks a line.** The message names the problem, such as a column the engine cannot find. Fix the marked place and run again. An unknown dataset name gets this error too: check the name in **Sources**.
+**The result shows `sql_error` and the editor marks a line.** The message names the problem, such as a column the engine cannot find. Fix the marked place and run again.
+
+**There is no table called … in your Sources.** Check the name. If the message suggests one, click **Use that name** and run the query again. A dataset that left **Sources** was deleted or is not shared with you.
 
 **The result shows `query_timeout`.** The query ran past your instance's time limit. Narrow it with `WHERE` or `LIMIT`, or ask an admin to raise **Query time limit** in **Settings** › **Limits**.
 
 **The result shows `query_memory_exceeded`.** The query needed more memory than your instance gives all queries together. Narrow it with `WHERE`, or select fewer columns. Whoever runs the instance can give queries more memory.
 
-**The result shows `query_result_too_large`.** The answer is too large to return, as [Limits](../api/limits.md#sql-results) explains, so the workspace offers no way to keep it. Name the columns you need, shorten long text and add a `LIMIT`:
+**The result says "Too big to show here".** The query ran, but its answer is over a [limit](../api/limits.md#sql-results). **Save as dataset** keeps every row. To see the answer, name the columns you need, shorten long text and add a `LIMIT`:
 
 ```sql title="SQL"
 SELECT <COLUMN>, left(<TEXT_COLUMN>, 1000) AS <TEXT_COLUMN>
@@ -211,7 +215,7 @@ FROM <DATASET>
 LIMIT 100;
 ```
 
-`left(…, 1000)` keeps the first 1,000 characters of each value. To keep every row, save the query with a **SQL step** and download its dataset, as [Workflows](workflows.md#save-a-query-with-a-sql-step) shows. From a script, download or save it, as [Errors](../api/errors.md#answers-too-large-to-return) shows.
+From a script, download or save it, as [Errors](../api/errors.md#answers-too-large-to-return) shows.
 
 **Save as dataset says a table with that name already exists.** Dezfil never replaces a dataset when you save. Choose another name.
 

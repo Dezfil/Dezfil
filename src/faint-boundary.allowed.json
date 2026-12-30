@@ -827,6 +827,7 @@
       "src/components/settings/SettingsSearch.tsx :: SearchField <IconButton.clear.hint.iconBtn>",
       "src/components/sql/ConsoleTableBrowser.tsx :: ConsoleTableBrowser <IconButton.hint.iconBtn.rowAct>",
       "src/components/sql/ConsoleTableBrowser.tsx :: ConsoleTableBrowser <IconButton.hint.iconBtn.rowAct> #2",
+      "src/components/sql/EditorKeys.tsx :: EditorKeys <IconButton.hint.iconBtn.keysButton>",
       "src/components/sql/HistoryList.tsx :: HistoryList <IconButton.hint.iconBtn.rowAct>",
       "src/components/sql/HistoryList.tsx :: HistoryList <IconButton.hint.iconBtn.rowAct> #2",
       "src/components/ui/ErrorNote.tsx :: ErrorNote <IconButton.dismiss.hint.iconBtn>",
@@ -1451,14 +1452,28 @@
   },
   {
     "layer": "opacity",
-    "id": "src/components/sql/SqlConsole.module.css :: .resultsCard[data-busy] .resBody",
+    "id": "src/components/sql/SqlConsole.module.css :: .resultsCard[data-busy]:not([data-waiting]) .resBody",
     "kind": "transient",
     "elements": [
       "src/components/sql/ResultsPane.tsx :: ResultsPane <div.resBody>"
     ],
     "inside": [
+      "src/components/NameField.tsx :: NameField <FieldLabel> {label}",
+      "src/components/NameField.tsx :: NameField <FieldMessage> {problem?.words}",
+      "src/components/NameField.tsx :: NameField <TextInput.field.input>",
+      "src/components/SaveResultAsDataset.tsx :: SaveResultAsDataset <Button> \"Cancel\"",
+      "src/components/SaveResultAsDataset.tsx :: SaveResultAsDataset <Button> \"Save as dataset\"",
+      "src/components/SaveResultAsDataset.tsx :: SaveResultAsDataset <Button> {busy ? (phase === \"queued\" ? \"Waiting…\"",
+      "src/components/SaveResultAsDataset.tsx :: SaveResultAsDataset <code> {stored}",
+      "src/components/SaveResultAsDataset.tsx :: SaveResultAsDataset <span.host> {open && createPortal( <div ref={panelRe",
+      "src/components/SaveResultAsDataset.tsx :: SaveResultAsDataset <span.storedAs> \"stored as\"",
+      "src/components/SaveResultAsDataset.tsx :: SaveResultAsDataset <span.who> \"Only you will see it, until you add it ",
       "src/components/map/FeaturePreviewMap.tsx :: FeaturePreviewMap <p> {webglFailure}",
       "src/components/map/FeaturePreviewMap.tsx :: FeaturePreviewMap <strong> \"WebGL is unavailable\"",
+      "src/components/sql/FailureNote.tsx :: FailureNote <Button> \"Use that name\"",
+      "src/components/sql/FailureNote.tsx :: FailureNote <span.errorCode> {failure.code}",
+      "src/components/sql/FailureNote.tsx :: MissingWords <code.sqlName> {missing.written}",
+      "src/components/sql/FailureNote.tsx :: MissingWords <code.sqlName> {tableReference(of)}",
       "src/components/sql/ResultMap.tsx :: ResultMap <div.resEmptyBig> \"Nothing to draw\"",
       "src/components/sql/ResultMap.tsx :: ResultMap <div> \"is empty in every previewed row.\" {geom",
       "src/components/sql/ResultMap.tsx :: ResultMap <div> {String(v)}",
@@ -1468,18 +1483,20 @@
       "src/components/sql/ResultTable.tsx :: ResultTable <Button> {copied ? \"Copied\" : \"Copy\"}",
       "src/components/sql/ResultTable.tsx :: ResultTable <ColumnKind.kind.thKind> {type} {words}",
       "src/components/sql/ResultTable.tsx :: ResultTable <div.gridFoot> {footer}",
-      "src/components/sql/ResultTable.tsx :: ResultTable <div.resEmptyBig> {emptyText}",
+      "src/components/sql/ResultTable.tsx :: ResultTable <p.noRows> {emptyText}",
       "src/components/sql/ResultTable.tsx :: ResultTable <pre.peekValue> {peek.value}",
       "src/components/sql/ResultTable.tsx :: ResultTable <span.thType> {c.type}",
       "src/components/sql/ResultTable.tsx :: ResultTable <td.rn> {i + 1}",
       "src/components/sql/ResultTable.tsx :: ResultTable <td> {f.text.length > 120 ? f.text.slice(0, 1",
       "src/components/sql/ResultTable.tsx :: ResultTable <th> {c.name}",
+      "src/components/sql/ResultsBlock.tsx :: RunningBlock <p.sentence> \"Running your query…\"",
+      "src/components/sql/ResultsBlock.tsx :: TooBigBlock <h2.heading> \"Too big to show here\"",
+      "src/components/sql/ResultsBlock.tsx :: TooBigBlock <p.sentence> \"The query ran, but its first rows are o",
       "src/components/sql/ResultsPane.tsx :: ResultsPane <div.mapNotice> \"Reading features…\"",
       "src/components/sql/ResultsPane.tsx :: ResultsPane <div.mapNotice> {features.state.value.reason}",
       "src/components/sql/ResultsPane.tsx :: ResultsPane <div.resEmptyBig> \"Nothing to show yet\"",
       "src/components/sql/ResultsPane.tsx :: ResultsPane <div> \"Click a table on the left to preview it",
       "src/components/sql/ResultsPane.tsx :: ResultsPane <div> \"Reading the table…\"",
-      "src/components/sql/ResultsPane.tsx :: ResultsPane <span.errorCode> {shown.code}",
       "src/components/sql/ResultsPane.tsx :: ResultsPane <span> {featureCountReadout(features.state.valu",
       "src/components/sql/ResultsPane.tsx :: ResultsPane <span> {geometryKindWord(features.state.value.g",
       "src/components/ui/Button.tsx :: Button <button.btn> {children}",
@@ -1489,7 +1506,10 @@
       "src/components/ui/ErrorNote.tsx :: ErrorNote <div.actions> {children}",
       "src/components/ui/ErrorNote.tsx :: ErrorNote <p.message> {message}",
       "src/components/ui/ErrorNote.tsx :: TechnicalDetail <div.detailText> {detail}",
-      "src/components/ui/ErrorNote.tsx :: TechnicalDetail <summary> {label}"
+      "src/components/ui/ErrorNote.tsx :: TechnicalDetail <summary> {label}",
+      "src/components/ui/Field.tsx :: FieldLabel <small> {note}",
+      "src/components/ui/Field.tsx :: FieldMessage <span.said> {said}",
+      "src/components/ui/Field.tsx :: FieldMessage <span> {words}"
     ]
   },
   {
@@ -1543,6 +1563,7 @@
       "src/components/settings/CodeBox.tsx :: CodeBox <Button.btn.copy> {told === 'copied' ? 'Copied' : 'Copy'}",
       "src/components/sharing/HandOver.tsx :: HandOver <Button.btn.handOverBtn>",
       "src/components/sharing/ShareDialog.tsx :: ShareDialog <Button.addBtn.btn> \"Add\"",
+      "src/components/sql/EditorBar.tsx :: EditorBar <Button.btn.clear>",
       "src/components/templates/TemplateView.tsx :: CopyAction <Button.btn.copyAction> \"Make a copy\"",
       "src/components/ui/Button.tsx :: Button <button.btn> {children}",
       "src/components/viewer/FailedLayers.tsx :: TryAgain <Button.btn.tryAgain> {trying ? \"Trying again…\" : \"Try again\"}",
@@ -1554,7 +1575,8 @@
     "inside": [
       "src/components/builder/drawer/RunFoot.tsx :: RunFoot <span.runWords> {words}",
       "src/components/projects/AddToProjectDialog.tsx :: AddToProjectDialog <span.goLabel> {foot.label}",
-      "src/components/sharing/HandOver.tsx :: HandOver <span> {words.button}"
+      "src/components/sharing/HandOver.tsx :: HandOver <span> {words.button}",
+      "src/components/sql/EditorBar.tsx :: EditorBar <span> \"Clear\""
     ]
   },
   {

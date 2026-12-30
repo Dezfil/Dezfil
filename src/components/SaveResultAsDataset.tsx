@@ -44,19 +44,28 @@ import { useAnchored } from "./sql/use-anchored";
 
 export function SaveResultAsDataset({
   sql,
-  suggestedName,
+  variant = "primary",
+  propose,
   onSaved,
 }: {
   /** The SQL that produced the displayed result — never the editor draft. */
   sql: string;
-  suggestedName: string;
+  /** The button's look: quieter where it stands alone. */
+  variant?: "primary" | "secondary";
+  /** The name to propose, asked for each time the form opens: by then the
+   * last one may be taken. */
+  propose: () => string;
   /** The registered name, once the dataset exists: the host
    * refreshes its table list so the new table shows without a reload, and
    * says where the dataset went. */
   onSaved?: (name: string) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [name, setName] = useState(suggestedName);
+  const [proposed, setProposed] = useState("");
+  // What somebody typed stays while the form is closed; a saved name is used
+  // up, and an emptied field is no name to keep.
+  const [typed, setTyped] = useState<string | null>(null);
+  const name = typed ?? proposed;
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState<RunState | null>(null);
   const [error, setError] = useState<NamingProblem | null>(null);
@@ -88,6 +97,21 @@ export function SaveResultAsDataset({
    */
   const inFlight = useRef(false);
 
+  // What the name will be stored under: the server's own sanitizer, shown
+  // ahead of the save when it differs from what was typed.
+  const stored = deriveTableName(name, new Set());
+
+  function toggle() {
+    // Except while a save is in flight, when the panel stays, like Escape and
+    // an outside click.
+    if (busy) return;
+    if (!open) {
+      setProposed(propose());
+      if (!typed?.trim()) setTyped(null);
+    }
+    setOpen(!open);
+  }
+
   async function save() {
     if (inFlight.current) return; // a second press while one is in flight is inert
     // A name that is none is said before anything is sent: what comes back
@@ -112,9 +136,12 @@ export function SaveResultAsDataset({
       if (controller.signal.aborted) return;
       if (outcome.ok) {
         setOpen(false);
+        setTyped(null);
         onSaved?.(outcome.name);
+      } else if (outcome.code === "name_taken") {
+        setError({ words: `You already have a dataset called “${stored}”. Choose another name.`, name: true });
       } else {
-        setError({ words: outcome.message, name: outcome.code === "name_taken" });
+        setError({ words: outcome.message, name: false });
       }
     } finally {
       inFlight.current = false;
@@ -123,17 +150,12 @@ export function SaveResultAsDataset({
     }
   }
 
-  // What the name will be stored under: the server's own sanitizer, shown
-  // ahead of the save when it differs from what was typed.
-  const stored = deriveTableName(name, new Set());
   return (
     <span className={styles.host}>
       <Button
         ref={triggerRef}
-        variant="primary"
-        // The trigger toggles the panel — except while a save is in
-        // flight, when the panel stays, like Escape and an outside click.
-        onClick={() => setOpen((o) => (busy ? o : !o))}
+        variant={variant}
+        onClick={toggle}
         {...popoverTriggerProps(panelId, open)}
       >
         Save as dataset
@@ -155,8 +177,8 @@ export function SaveResultAsDataset({
             value={name}
             problem={error}
             disabled={busy}
-            onChange={(typed) => {
-              setName(typed);
+            onChange={(value) => {
+              setTyped(value);
               setError(null);
             }}
             onEnter={() => {
@@ -168,6 +190,7 @@ export function SaveResultAsDataset({
               stored as <code>{stored}</code>
             </span>
           )}
+          <span className={styles.who}>Only you will see it, until you add it to a shared project.</span>
           <div className={styles.acts}>
             <Button variant="quiet" disabled={busy} onClick={() => setOpen(false)}>
               Cancel

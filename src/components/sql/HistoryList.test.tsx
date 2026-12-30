@@ -51,4 +51,17 @@ describe("a History card", () => {
     expect(html).toContain(`<span class="${styles.tkKw}">SELECT</span>`);
     expect(html).toContain(`<span class="${styles.tkKw}">FROM</span>`);
   });
+
+  it("says why a query failed, from what was kept with it or else from its code", () => {
+    const failed = (over: Partial<HistoryEntry>) => /<span class="[^"]*cardFailed[^"]*">([^<]*)</.exec(render([entry({ ok: false, code: "sql_error", ...over })]))?.[1];
+    expect(failed({ why: "table" })).toBe("Failed: no such table");
+    expect(failed({ why: "syntax" })).toBe("Failed: a mistake in the SQL");
+    expect(failed({ code: "query_result_too_large" })).toBe("Failed: too big to show");
+    expect(failed({})).toBe("Failed");
+  });
+
+  it("counts one row as one", () => {
+    expect(render([entry({ rows: 1 })])).toContain("<span>1 row</span>");
+    expect(render([entry({ rows: 1204 })])).toContain("<span>1,204 rows</span>");
+  });
 });

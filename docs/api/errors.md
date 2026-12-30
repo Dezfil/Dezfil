@@ -403,7 +403,7 @@ SELECT max(length(CAST(COLUMNS(*) AS VARCHAR))) FROM <DATASET>;
 
 It answers one row: the length of each column's longest value, in characters, under the column's name. The column to leave out shows a number in the millions. The dataset's own geometry column does not count.
 
-Keep a copy without that column: on the **SQL** page, run `SELECT * EXCLUDE (<COLUMN>) FROM <DATASET>` and click **Save as dataset**. If that query answers `query_result_too_large` too, save it as a **SQL step** in a [workflow](../use/workflows.md), or as [Save every row as a dataset](#save-every-row-as-a-dataset) shows. The copy's page opens.
+Keep a copy without that column: on the **SQL** page, run `SELECT * EXCLUDE (<COLUMN>) FROM <DATASET>` and click **Save as dataset**. If the page says **Too big to show here**, click **Save as dataset** there. From a script, save it as [Save every row as a dataset](#save-every-row-as-a-dataset) shows. The copy's page opens.
 
 ### The message says more than the catalogue
 

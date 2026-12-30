@@ -1,0 +1,164 @@
+/* The bar under the SQL editor. One row, whatever stands in it: it has the
+   width that the lists beside it leave, so it measures itself and not the
+   window. */
+.host {
+  flex: none;
+  container: editor-bar / inline-size;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-raised);
+}
+
+.clear {
+  padding: 0 10px;
+}
+
+.status {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-label);
+  color: var(--fg-muted);
+}
+
+.words {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.words:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+  border-radius: var(--radius-sm);
+}
+
+.edited {
+  flex: none;
+  font-size: var(--text-meta);
+  color: var(--warn);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.keysButton {
+  width: var(--control-compact);
+  height: var(--control-compact);
+}
+.keysButton svg {
+  width: 17px;
+  height: 17px;
+}
+.keysButton[aria-expanded="true"] {
+  color: var(--fg);
+  background: var(--bg-hover);
+}
+
+.run {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-width: 104px;
+  height: var(--control-compact);
+  padding: 0 16px;
+  border-radius: var(--radius);
+  font-size: var(--text-body);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: var(--on-accent);
+  background: var(--accent);
+  transition: background var(--dur-micro) ease, transform var(--dur-micro) ease;
+}
+.run:hover {
+  background: var(--accent-bright);
+}
+.run:active {
+  transform: translateY(1px);
+}
+.run[data-cancel] {
+  color: var(--danger);
+  background: var(--danger-dim);
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
+}
+.runKeys {
+  font-size: var(--text-meta);
+  font-weight: 500;
+}
+
+/* What goes first as the bar gets narrower: the keys on the button, the word
+   beside the broom, the word "edited". */
+@container editor-bar (max-width: 600px) {
+  .runKeys {
+    display: none;
+  }
+}
+@container editor-bar (max-width: 500px) {
+  .clear {
+    padding: 0 8px;
+  }
+  .clear span {
+    display: none;
+  }
+}
+@container editor-bar (max-width: 400px) {
+  .bar {
+    gap: 6px;
+    padding: 8px;
+  }
+  .bar [aria-haspopup="menu"] svg {
+    display: none;
+  }
+  .edited {
+    display: none;
+  }
+  .run {
+    min-width: 92px;
+    padding: 0 10px;
+  }
+}
+
+/* The list of keys, over the bar. */
+.keysList {
+  position: fixed;
+  z-index: 30;
+  width: 330px;
+  max-width: calc(100vw - 16px);
+  padding: 10px 12px;
+  border-radius: var(--radius-card);
+  border: var(--surface-menu-edge);
+  background: var(--surface-menu-fill);
+  backdrop-filter: var(--surface-menu-blur);
+  box-shadow: var(--surface-menu-shadow);
+  font-size: var(--text-label);
+  color: var(--fg);
+}
+.keysList:focus {
+  outline: none;
+}
+.keysList dl {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+}
+.keysList dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+}
+.keysList dd {
+  flex: none;
+  margin: 0;
+  color: var(--fg-muted);
+}

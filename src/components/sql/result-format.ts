@@ -44,17 +44,16 @@ export function geometryLabel(g: GeoJsonGeometry): string {
   return `${g.type.toUpperCase()} (${n} point${n === 1 ? "" : "s"})`;
 }
 
-/** The text a cell shows, and whether it is null / numeric / geometry. */
+/** The text a cell shows, and whether it is null / numeric / geometry. The
+ * digits are plain: a column that is known to hold numbers has its own way
+ * to show them (number-column.ts). */
 export function formatCell(value: unknown): {
   text: string;
   kind: "null" | "number" | "geometry" | "text";
 } {
   if (value === null || value === undefined) return { text: "NULL", kind: "null" };
   if (typeof value === "number") {
-    return {
-      text: Number.isInteger(value) ? value.toLocaleString("en-US") : String(value),
-      kind: "number",
-    };
+    return { text: String(value), kind: "number" };
   }
   if (typeof value === "bigint") return { text: value.toString(), kind: "number" };
   if (typeof value === "boolean") return { text: String(value), kind: "text" };

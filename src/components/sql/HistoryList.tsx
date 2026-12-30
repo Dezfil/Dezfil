@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { formatCount } from "../api";
 import { GeometryIcon, geometryKind } from "../gallery-icons";
 import { IconButton } from "../ui/IconButton";
 import { CheckIcon, PlayIcon, XIcon } from "../ui/icons";
 import { formatClock } from "../when";
 import { SqlExcerpt } from "./SqlExcerpt";
+import { counted } from "./counted";
+import { failureWords } from "./failure-reason";
 import {
   groupByDay,
   isLong,
@@ -32,7 +33,7 @@ function HistoryTitle({ entry }: { entry: HistoryEntry }) {
 /**
  * The History tab: cards newest first, grouped by day — a ran/failed
  * mark, the recognized tables as the title, the SQL as a clamped excerpt
- * with Show all, the time, rows and duration or the failure code; Load
+ * with Show all, the time, rows and duration or why it failed; Load
  * (the card), Run again and Remove on hover and by keyboard; Clear
  * history at the foot. The title's tables and the SQL are in the code
  * face, as the editor shows SQL.
@@ -117,11 +118,11 @@ export function HistoryList({
                 <div className={styles.cardMeta}>
                   {h.ok ? (
                     <>
-                      <span>{formatCount(h.rows)} rows</span>
+                      <span>{counted(h.rows, "row")}</span>
                       <span>{h.ms} ms</span>
                     </>
                   ) : (
-                    <span className={styles.cardFailed}>failed · {h.code}</span>
+                    <span className={styles.cardFailed}>{failureWords(h.code, h.why ?? null)}</span>
                   )}
                   {long && (
                     <button

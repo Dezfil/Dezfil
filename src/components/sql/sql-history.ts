@@ -7,6 +7,7 @@
  */
 
 import { formatDay } from "../when";
+import { FAILURE_REASONS, type FailureReason } from "./failure-reason";
 
 export interface HistoryEntry {
   id: string;
@@ -19,6 +20,9 @@ export interface HistoryEntry {
   ms: number;
   /** The failure code when `ok` is false. */
   code: string | null;
+  /** What its code does not say of a failed run, where the server's answer
+   * told it. A run kept before this was has none. */
+  why?: FailureReason;
   /** Table names recognized in the SQL, for the card's title. */
   tables: string[];
 }
@@ -55,6 +59,7 @@ export function validateHistory(raw: unknown): HistoryEntry[] {
       rows: e.rows,
       ms: e.ms,
       code: e.code as string | null,
+      ...(typeof e.why === "string" && Object.hasOwn(FAILURE_REASONS, e.why) ? { why: e.why as FailureReason } : {}),
       tables: e.tables as string[],
     });
   }
