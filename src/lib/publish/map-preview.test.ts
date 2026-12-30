@@ -169,12 +169,12 @@ describe("the preview of a draft", () => {
 
   /** The controls of a publication, as the preview's address writes them. */
   const asked = (controls: object) => Object.entries(controls).map(([name, on]) => `viewerControls[${name}]=${on}`).join("&");
-  const ALL: ViewerControls = { tilt: true, fit: true, basemap: true, coords: true };
+  const ALL: ViewerControls = { tilt: true, fit: true, tooltips: true, tooltipButton: true, basemap: true, coords: true };
 
   it.each<[string, Partial<ViewerControls>]>([
     ...Object.keys(ALL).map((name): [string, Partial<ViewerControls>] => [`without ${name}`, { [name]: false }]),
     ["with every control stated on", ALL],
-    ["with every control off", { tilt: false, fit: false, basemap: false, coords: false }],
+    ["with every control off", { tilt: false, fit: false, tooltips: false, tooltipButton: false, basemap: false, coords: false }],
   ])("is the public answer that publishing it %s would give, field for field", async (_, viewerControls) => {
     await tilesReady();
     for (const theme of ["light", "dark"] as const) {
@@ -207,7 +207,7 @@ describe("the preview of a draft", () => {
 
   it.each([
     ["the retired control with a value that is neither on nor off", "viewerControls[theme]=dark", 'The "viewerControls.theme" field accepts true or false.'],
-    ["a control there is not", "viewerControls[zoom]=false", 'The "viewerControls" field accepts tilt, fit, basemap, coords; not zoom.'],
+    ["a control there is not", "viewerControls[zoom]=false", 'The "viewerControls" field accepts tilt, fit, tooltips, tooltipButton, basemap, coords; not zoom.'],
     ["a name every object has", "viewerControls[__proto__]=false", 'The "viewerControls" field accepts tilt, fit, basemap, coords; not __proto__.'],
     ["a value that is neither on nor off", "viewerControls[tilt]=no", 'The "viewerControls.tilt" field accepts true or false.'],
     ["a set written in one parameter", 'viewerControls={"tilt":false}', 'The "viewerControls" parameter names one control at a time, as in viewerControls[tilt]=false.'],

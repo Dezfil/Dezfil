@@ -3,7 +3,7 @@ import { ApiError } from "@/lib/api/errors";
 import type { PublishedTheme, ViewerControls } from "@/lib/metadata/maps";
 import type { PublishSettings } from "./publish-service";
 
-const CONTROL_KEYS = ["tilt", "fit", "basemap", "coords"] as const;
+const CONTROL_KEYS = ["tilt", "fit", "tooltips", "tooltipButton", "basemap", "coords"] as const;
 /** The light and dark button that published pages once had. Programs that send
  * the whole set still name it: it is checked as the others are, and left out. */
 const RETIRED_CONTROL = "theme";

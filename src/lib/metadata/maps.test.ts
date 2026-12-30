@@ -116,6 +116,8 @@ describe("viewer controls metadata", () => {
   const SOME: ViewerControls = {
     tilt: false,
     fit: true,
+    tooltips: true,
+    tooltipButton: true,
     basemap: true,
     coords: true,
   };
@@ -164,18 +166,25 @@ describe("viewer controls metadata", () => {
     expect(normalizeViewerControls(null)).toEqual({
       tilt: true,
       fit: true,
+      tooltips: true,
+      tooltipButton: true,
       basemap: true,
       coords: true,
     });
     expect(normalizeViewerControls({ tilt: false })).toEqual({
       tilt: false,
       fit: true,
+      tooltips: true,
+      tooltipButton: true,
       basemap: true,
       coords: true,
     });
     // The member reads like the four before it — an earlier publication
     // opens with the readout on, no migration.
     expect(normalizeViewerControls({ coords: false }).coords).toBe(false);
+    // So do the tooltips and their button, each on its own.
+    expect(normalizeViewerControls({ tooltips: false })).toMatchObject({ tooltips: false, tooltipButton: true });
+    expect(normalizeViewerControls({ tooltipButton: false })).toMatchObject({ tooltips: true, tooltipButton: false });
   });
 
   it("does not read the light and dark control that earlier versions stored, and drops it with the next write", () => {

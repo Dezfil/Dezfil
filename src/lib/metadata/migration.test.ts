@@ -369,6 +369,8 @@ describe("v23: viewer controls column", () => {
       expect(normalizeViewerControls(getViewerControls("m1", db))).toEqual({
         tilt: true,
         fit: true,
+        tooltips: true,
+        tooltipButton: true,
         basemap: true,
         coords: true,
       });

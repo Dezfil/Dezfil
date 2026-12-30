@@ -25,7 +25,7 @@ beforeEach(() => {
     if (input === "/api/maps/m/published-fields" && cut) throw new TypeError("Failed to fetch");
     if (input === "/api/maps/m/published-fields") return Response.json({ layers: [] });
     if (input === "/api/maps/m/publish") {
-      return Response.json({ token: "t", publishedAt: "2026-10-01T00:00:00Z", theme: "light", viewerControls: { tilt: true, fit: true, basemap: true, coords: false } });
+      return Response.json({ token: "t", publishedAt: "2026-10-01T00:00:00Z", theme: "light", viewerControls: { tilt: true, fit: true, tooltips: true, tooltipButton: true, basemap: true, coords: false } });
     }
     return Response.json({ error: { code: "dependencies_unresolved", message: "The layer could not be analyzed." } }, { status: 422 });
   }));
