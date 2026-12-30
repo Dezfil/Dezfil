@@ -355,22 +355,22 @@
       "scene": "what-is-dezfil-sql",
       "kind": "picture",
       "theme": "dark",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-30",
       "width": 2880,
       "height": 1800,
-      "bytes": 125396
+      "bytes": 121896
     },
     {
       "file": "start/what-is-dezfil-sql.webp",
       "scene": "what-is-dezfil-sql",
       "kind": "picture",
       "theme": "light",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-30",
       "width": 2880,
       "height": 1800,
-      "bytes": 133548
+      "bytes": 129524
     },
     {
       "file": "start/what-is-dezfil-workflow.dark.webp",
@@ -963,11 +963,11 @@
       "scene": "sql-history",
       "kind": "picture",
       "theme": "dark",
-      "version": "0.2.0",
-      "date": "2026-11-26",
+      "version": "0.12.0",
+      "date": "2026-12-30",
       "width": 732,
       "height": 980,
-      "bytes": 32652,
+      "bytes": 33100,
       "crop": {
         "x": 70,
         "y": 50,
@@ -980,11 +980,11 @@
       "scene": "sql-history",
       "kind": "picture",
       "theme": "light",
-      "version": "0.2.0",
-      "date": "2026-11-26",
+      "version": "0.12.0",
+      "date": "2026-12-30",
       "width": 732,
       "height": 980,
-      "bytes": 32784,
+      "bytes": 33192,
       "crop": {
         "x": 70,
         "y": 50,
@@ -997,16 +997,16 @@
       "scene": "sql-save-as-dataset",
       "kind": "picture",
       "theme": "dark",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-30",
       "width": 2034,
-      "height": 390,
-      "bytes": 32064,
+      "height": 470,
+      "bytes": 40772,
       "crop": {
         "x": 423,
         "y": 358,
         "width": 1017,
-        "height": 195
+        "height": 235
       }
     },
     {
@@ -1014,16 +1014,16 @@
       "scene": "sql-save-as-dataset",
       "kind": "picture",
       "theme": "light",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-30",
       "width": 2034,
-      "height": 390,
-      "bytes": 32342,
+      "height": 470,
+      "bytes": 41100,
       "crop": {
         "x": 423,
         "y": 358,
         "width": 1017,
-        "height": 195
+        "height": 235
       }
     },
     {
@@ -1031,22 +1031,22 @@
       "scene": "sql-workspace",
       "kind": "picture",
       "theme": "dark",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-30",
       "width": 2880,
       "height": 1800,
-      "bytes": 163706
+      "bytes": 160384
     },
     {
       "file": "use/sql-workspace.webp",
       "scene": "sql-workspace",
       "kind": "picture",
       "theme": "light",
-      "version": "0.11.1",
-      "date": "2026-12-28",
+      "version": "0.12.0",
+      "date": "2026-12-30",
       "width": 2880,
       "height": 1800,
-      "bytes": 172248
+      "bytes": 167840
     },
     {
       "file": "use/templates-copy.dark.webp",
