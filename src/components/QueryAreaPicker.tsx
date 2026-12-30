@@ -5,7 +5,7 @@ import styles from "./QueryAreaPicker.module.css";
 
 /**
  * The two-level Query Area selector, shared by the Overture and OSM
- * panes: a category row (Polygon / BBox / Boundaries) over a
+ * panes: a category row (Polygon / Box / Boundaries) over a
  * subcategory row. Picking a category lands on its first subcategory.
  */
 
@@ -37,7 +37,7 @@ const POLYGON: Category = {
 
 const BBOX: Category = {
   key: "bbox",
-  label: "BBox",
+  label: "Box",
   subs: [
     { key: "view", label: "Current View" },
     { key: "rect", label: "Rectangle" },

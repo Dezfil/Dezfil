@@ -92,3 +92,12 @@ describe("who may import from links, in Add data's link entry", () => {
     });
   }
 });
+
+describe("what the link entry says it does", () => {
+  it("says in plain words that a copy is kept, and who opens a private bucket", async () => {
+    await open();
+    expect(container.textContent).toContain("from the address and keeps a copy here.");
+    expect(container.textContent).toContain("For private buckets, whoever runs this server sets up the access.");
+    expect(container.textContent).not.toMatch(/materiali[sz]e|snapshot|credentials/i);
+  });
+});

@@ -50,8 +50,8 @@ type Flash = { key: "coords" | "bbox"; ok: boolean } | null;
 const FLASH_MS = 1400;
 
 /**
- * Builder status pill: live cursor coordinates, zoom, and viewport bbox
- * floating over the canvas. Coordinates and bbox copy on click as bare
+ * Builder status pill: live cursor coordinates, zoom, and the bounds of the view
+ * floating over the canvas. Coordinates and bounds copy on click as bare
  * comma-separated numbers — ready for a SQL filter. Subscribes to the
  * canvas's status channel directly, so view changes re-render only this
  * pill. The basemap credit lives in the map's own corner, not here.
@@ -203,17 +203,17 @@ export function StatusBar({
           <button
             className={styles.copy}
             ref={ref("bbox")}
-            data-hint={hook("Copy bounding box")}
+            data-hint={hook("Copy bounds")}
             data-hint-always={hook("")}
             aria-describedby={opts.measure ? undefined : "status-copy-bbox"}
             disabled={!bbox}
             onClick={() => bbox && void copy("bbox", bbox)}
           >
-            <span className={styles.key}>BBox</span>
+            <span className={styles.key}>Bounds</span>
             {value("bbox", bbox)}
             {!opts.measure && (
               <span id="status-copy-bbox" hidden>
-                Copy bounding box
+                Copy bounds
               </span>
             )}
           </button>

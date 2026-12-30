@@ -65,6 +65,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   stood in green. Pointing at one shows the database's word. So it is in **Data preview**, in
   the columns to match at an import, in **Set geometry** and in a workflow. SQL and the lists
   of a PostGIS database keep the database's words.
+- The foot of the map says **Bounds** and **Copy bounds**, and choosing an area to import says
+  **Box**, where both said BBox. **From URL** in **Add data** says in plain words that a copy
+  is kept, and who sets up the access to a private bucket.
 - The lines under a table's name say in plain words where it comes from, such as "Made by
   Buffer from stops", and how it stands: "Up to date", or "Out of date: stops changed". The
   time stands once, in the chip "updated 35 min ago", which shows the exact time on a tap

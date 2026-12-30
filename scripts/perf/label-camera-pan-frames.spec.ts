@@ -40,7 +40,7 @@
  *
  * An in-loop truth assertion (inside the same `page.evaluate` that runs
  * the timed loop, not a separate before/after check outside it) reads the
- * builder's status-bar BBox readout — driven by MapLibre's `move` event
+ * builder's status-bar Bounds readout — driven by MapLibre's `move` event
  * regardless of input source — before and after the drive, and throws if
  * it did not change. A prior version of this harness had only an
  * outside-the-loop screenshot guard driven by `page.mouse` (a working,
@@ -311,20 +311,20 @@ test("camera pan only, labelled vs unlabelled, ZERO style changes", async ({
       // code path it was meant to guard. This assertion reads the
       // builder's own status bar (`StatusBar.tsx`), which
       // MapLibre's `move` event drives independently of input method —
-      // `instance.on("move", schedule)` → `getBounds()` → the BBox
+      // `instance.on("move", schedule)` → `getBounds()` → the Bounds
       // readout — so it is direct evidence the CAMERA moved during THIS
       // loop, not a proxy for it having moved at some other time.
       // The bar drops the readout where it is too narrow to show it; its
       // hidden measuring copy renders every item from the same camera.
       const bboxEl =
         document.querySelector<HTMLElement>(
-          '[data-status-bar] button[data-hint="Copy bounding box"]',
+          '[data-status-bar] button[data-hint="Copy bounds"]',
         ) ??
         Array.from(document.querySelectorAll<HTMLElement>("button")).find(
-          (b) => b.textContent?.startsWith("BBox"),
+          (b) => b.textContent?.startsWith("Bounds"),
         ) ??
         null;
-      if (!bboxEl) throw new Error("BBox status readout not found");
+      if (!bboxEl) throw new Error("Bounds status readout not found");
       const bboxBefore = bboxEl.textContent;
 
       const moveMs: number[] = [];
@@ -362,7 +362,7 @@ test("camera pan only, labelled vs unlabelled, ZERO style changes", async ({
       const bboxAfter = bboxEl.textContent;
       if (bboxAfter === bboxBefore) {
         throw new Error(
-          `harness defect: BBox readout unchanged (${String(bboxBefore)}) — ` +
+          `harness defect: Bounds readout unchanged (${String(bboxBefore)}) — ` +
             `the timed loop's synthetic drag did not move the camera at all.`,
         );
       }

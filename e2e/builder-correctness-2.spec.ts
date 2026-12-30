@@ -869,7 +869,7 @@ test("builder correctness II — the browser regressions", async ({
     await page.mouse.move(s2.x - 120, s2.y - 120, { steps: 3 });
     await page.waitForTimeout(200);
     await page.mouse.up();
-    await page.getByRole("radio", { name: "BBox", exact: true }).click();
+    await page.getByRole("radio", { name: "Box", exact: true }).click();
     await expect(rect).toBeVisible();
     expect((await rect.boundingBox())!).toEqual(atSwitch);
     // The released gesture does not block the next one.
