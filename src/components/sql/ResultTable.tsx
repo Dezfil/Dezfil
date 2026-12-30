@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../ui/Button";
+import { ColumnKind } from "../ui/ColumnKind";
 import { CopyIcon } from "../ui/icons";
 import { formatCell, fullValue } from "./result-format";
 import styles from "./SqlConsole.module.css";
@@ -21,12 +22,16 @@ export function ResultTable({
   columns,
   rows,
   geometryColumn,
+  plainKinds = false,
   footer,
   emptyText = "The query ran and returned zero rows.",
 }: {
   columns: readonly ResultColumn[];
   rows: readonly Record<string, unknown>[];
   geometryColumn: string | null;
+  /** The kinds of the columns in plain words: for a host that shows a
+   * dataset. Beside a query one needs the database's own. */
+  plainKinds?: boolean;
   /** The truncation footer's sentence, or null when nothing was cut. */
   footer: string | null;
   /** The zero-row sentence: the console's query wording unless the host
@@ -103,7 +108,9 @@ export function ResultTable({
               {columns.map((c) => (
                 <th key={c.name} data-geom={c.name === geometryColumn || undefined}>
                   {c.name}
-                  <span className={styles.thType}>{c.type}</span>
+                  {plainKinds
+                    ? <ColumnKind type={c.type} className={styles.thKind} />
+                    : <span className={styles.thType}>{c.type}</span>}
                 </th>
               ))}
             </tr>

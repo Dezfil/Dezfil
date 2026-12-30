@@ -36,12 +36,7 @@
 
 .colType {
   display: block;
-  font-size: 9.5px;
-  letter-spacing: 0.08em;
-  color: var(--accent);
   max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .grid td {

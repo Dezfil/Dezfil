@@ -997,6 +997,34 @@ code, .mono { font-family: var(--font-mono); }
   height: 40px;
 }
 
+/* --- ColumnKind.module.css (fed verbatim, namespaced) --- */
+/* A plain fact: grey, in the face the app reads in. */
+
+@layer base, kit;
+
+@layer kit {
+  .kit-columnkind-kind {
+    position: relative;
+    font-family: var(--font-ui);
+    font-size: var(--text-meta);
+    font-weight: 400;
+    letter-spacing: normal;
+    color: var(--fg-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Heard, never drawn. */
+  .kit-columnkind-spoken {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 /* --- CornerPicker.module.css (fed verbatim, namespaced) --- */
 /* The corner picker: a 2×2 of
    tiles, each a small map thumbnail carrying its corner pip. Visual

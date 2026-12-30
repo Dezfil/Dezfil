@@ -39,6 +39,7 @@ export function DataTab({ inspection, retry }: { inspection: ReadState<TableInsp
         columns={t.columns}
         rows={t.preview}
         geometryColumn={t.geometryColumn}
+        plainKinds
         footer={cut ? `Showing the first ${formatCount(t.preview.length)} of ${formatCount(t.rowCount)} rows.` : null}
         emptyText={NO_ROWS}
       />

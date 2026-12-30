@@ -75,7 +75,7 @@ describe("the set-geometry panel's controls (03 P and C)", () => {
     const h = html(state({ marked: true, choice: { ...wkt, format: "wkb", columns: ["geometry"], projection: { kind: "unset", code: null, text: "" } }, inspection: { ...inspection, geometryColumn: "geometry", columns: [...inspection.columns, { name: "geometry", type: "GEOMETRY" }] } }));
     expect(h).toContain("data-attn");
     expect(h).toMatch(/<option value="" selected="">Choose a projection<\/option>/);
-    expect(h).toContain('<optgroup label="GEOMETRY"><option value="geometry" selected="">geometry</option></optgroup>');
+    expect(h).toContain('<optgroup label="Geometry" title="GEOMETRY"><option value="geometry" selected="">geometry</option></optgroup>');
   });
   it("the count sentence carries the unreadable clause with the sample's exact count, and Apply follows the gate", () => {
     const ready = state({ preview: { status: "ready", key: "r1|" + JSON.stringify({ format: "wkt", columns: ["column01"] }), answerKey: "r1|" + JSON.stringify({ format: "wkt", columns: ["column01"] }), message: null, answerRecord: null,

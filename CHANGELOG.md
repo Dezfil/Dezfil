@@ -60,6 +60,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   and in a workflow. The API keeps its names; its list of tools answers the shown one beside
   each (`label`, `optionLabels`), and a step's `summary` reads "districts with count from
   racks inside them".
+- The kinds of a table's columns are plain words, in grey: **Text**, **Whole number**,
+  **Decimal**, **Date and time**, "Geometry (WGS 84)" and so on, where the database's words
+  stood in green. Pointing at one shows the database's word. So it is in **Data preview**, in
+  the columns to match at an import, in **Set geometry** and in a workflow. SQL and the lists
+  of a PostGIS database keep the database's words.
 - The lines under a table's name say in plain words where it comes from, such as "Made by
   Buffer from stops", and how it stands: "Up to date", or "Out of date: stops changed". The
   time stands once, in the chip "updated 35 min ago", which shows the exact time on a tap

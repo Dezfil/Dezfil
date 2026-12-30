@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { columnTypeWords } from "@/lib/column-type-words";
 import type { GeometryFormat } from "@/lib/geometry-evidence";
 import { FieldLabel, Select, TextInput } from "../ui/Field";
 import { IconButton } from "../ui/IconButton";
@@ -25,21 +26,23 @@ const FORMATS: Record<GeometryFormat, { label: string; example: string; Icon: ()
 /** Past this many letters a name may not fit into half the panel. */
 const FITS = 12;
 
-/** The columns by their type, each type as a heading in the open list. The
- * closed field then shows the name alone, which is what one looks for. */
+/** The columns by their kind, each kind as a heading in the open list, which
+ * says the database's words for it too. The closed field then shows the name
+ * alone, which is what one looks for. */
 function ColumnSelect({ value, options, onChange, label }: {
   value: string;
   options: { name: string; type: string }[];
   onChange: (name: string) => void;
   label: string;
 }) {
-  const types = [...new Set(options.map((c) => c.type))];
+  const kinds = [...new Set(options.map((c) => columnTypeWords(c.type)))]
+    .map((kind) => [kind, options.filter((c) => columnTypeWords(c.type) === kind)] as const);
   const long = value.length > FITS;
   return (
     <Select value={value} aria-label={label} data-hint={long ? value : undefined} data-hint-always={long ? "" : undefined} onChange={(e) => onChange(e.target.value)}>
-      {types.map((type) => (
-        <optgroup key={type} label={type}>
-          {options.filter((c) => c.type === type).map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
+      {kinds.map(([kind, columns]) => (
+        <optgroup key={kind} label={kind} title={[...new Set(columns.map((c) => c.type))].join(", ")}>
+          {columns.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
         </optgroup>
       ))}
     </Select>
