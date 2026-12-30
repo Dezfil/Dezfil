@@ -125,8 +125,8 @@ export function validateSpatialJoin(
 
   if (params.carry.length === 0) {
     refuse(
-      `Choose at least one value to carry across from "${right.table.name}"; ` +
-        `a join that carries nothing would only repeat the left input.`,
+      `Choose at least one value to bring over from "${right.table.name}"; ` +
+        `a join that brings nothing over would only repeat the left input.`,
     );
   }
 
@@ -164,12 +164,12 @@ export function validateSpatialJoin(
     const alias = defaultAlias(carried);
     if (leftNames.has(alias.toLowerCase())) {
       refuse(
-        `The carried value would be called "${alias}", which the left input ` +
-          `already has. Give it another name.`,
+        `The value to bring over would be called "${alias}", which the left ` +
+          `input already has. Give it another name.`,
       );
     }
     if (seen.has(alias.toLowerCase())) {
-      refuse(`Two carried values would both be called "${alias}".`);
+      refuse(`Two values to bring over would both be called "${alias}".`);
     }
     seen.add(alias.toLowerCase());
   }

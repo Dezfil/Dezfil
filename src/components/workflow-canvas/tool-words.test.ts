@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { findOperation, type OperationDef, type OperationParameter } from "@/lib/operations/catalog";
+import { carriedFields, required } from "@/lib/operations/compile-support";
 import { formsOf } from "@/lib/operations/parameter-words";
-import { PREDICATES } from "@/lib/operations/spatial-join";
+import { PREDICATES, validateSpatialJoin, type SpatialJoinParams } from "@/lib/operations/spatial-join";
 import { LOCATION_RELATIONS } from "@/lib/operations/proximity-verbs";
 import { parameterSummary } from "@/lib/operations/summary";
 import { helpLine, optionTitle, parameterTitle, whatIsMissing } from "../builder/drawer/operation-form";
@@ -20,6 +21,8 @@ import { unsavedChanges, type UnsavedInput } from "./unsaved-changes";
 
 /** The words a program sends, wherever one of them is read as a word. */
 const PROGRAM = /\b(?:left|right)[ _]key\b|\bcarr(?:y|ied|ies|ying)\b|\bpredicate\b|\bintersects\b|\bwithin[ _]distance\b|\btouches\b|\bcrosses\b|\boverlaps\b/i;
+/** A refusal says the API's name too, in quotes: a program looks for it. */
+const spoken = (sentence: string) => sentence.replace(/"(?:left_key|right_key|carry|predicate)"/g, "");
 
 const JOINS = ["join_by_key", "spatial_join", "nearest_join"].map(findOperation);
 const MATCHING = [...JOINS, findOperation("filter_by_location")];
@@ -136,5 +139,30 @@ describe("every relationship one can choose", () => {
   it("leaves a choice without words as it is sent", () => {
     expect(optionTitle(findOperation("filter_rows").parameters[1], "not_equals")).toBe("not_equals");
     expect(optionTitle(findOperation("spatial_join").parameters[0], "constructor")).toBe("constructor");
+  });
+});
+
+describe("what the server refuses", () => {
+  const refused = (act: () => unknown) => {
+    try { act(); } catch (error) { return (error as Error).message; }
+    throw new Error("nothing is refused");
+  };
+  const table = (name: string) => ({ name, geometryColumn: "geom" }) as unknown as Parameters<typeof validateSpatialJoin>[1]["table"];
+  const join = (carry: SpatialJoinParams["carry"]) => refused(() =>
+    validateSpatialJoin({ left: "districts", right: "racks", predicate: "contains", carry },
+      { table: table("districts"), columns: [{ name: "stands_sum", type: "BIGINT" }] },
+      { table: table("racks"), columns: [{ name: "stands", type: "BIGINT" }, { name: "kind", type: "VARCHAR" }] }));
+
+  it.each([
+    ["a column not sent", () => refused(() => required("Join by key", "left_key", formsOf("join_by_key", "left_key")!.choose)), 'The Join by key needs a column of the first dataset ("left_key").'],
+    ["no list", () => refused(() => carriedFields("count")), 'What to bring over ("carry") must be a list of values from the right input.'],
+    ["no calculation", () => refused(() => carriedFields(["count"])), 'Value 1 to bring over must be an object with an "aggregate", and a "field" for every aggregate except count.'],
+    ["nothing to bring over", () => join([]), 'Choose at least one value to bring over from "racks"; a join that brings nothing over would only repeat the left input.'],
+    ["a name that is taken", () => join([{ aggregate: "sum", field: "stands" }]), 'The value to bring over would be called "stands_sum", which the left input already has. Give it another name.'],
+    ["a name given twice", () => join([{ aggregate: "count" }, { aggregate: "count" }]), 'Two values to bring over would both be called "match_count".'],
+  ])("is said in the form's words for %s", (_what, words, sentence) => {
+    const said = words();
+    expect(said).toBe(sentence);
+    expect(spoken(said)).not.toMatch(PROGRAM);
   });
 });
