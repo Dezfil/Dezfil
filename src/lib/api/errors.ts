@@ -70,6 +70,9 @@ export type ErrorCode =
   | "not_found"
   | "sql_rejected"
   | "sql_error"
+  /** A map's SQL names a table that is not there, said to whoever would see
+   * it if it were. */
+  | "table_missing"
   | "query_timeout"
   | "engine_memory_exceeded"
   | "data_processing_timeout"
@@ -223,6 +226,10 @@ export const QUERY_AT_FAULT = { queryAtFault: true } as const;
 export function sqlRejected(message: string): ApiError {
   return new ApiError("sql_rejected", message, 400, QUERY_AT_FAULT);
 }
+
+/** SQL that failed for what it says or names, and not for a limit. */
+export const isSqlFailure = (error: unknown): boolean =>
+  error instanceof ApiError && (error.code === "sql_error" || error.code === "table_missing");
 
 export function errorResponse(error: unknown): NextResponse {
   if (isStorageExhausted(error) && !(error instanceof ApiError)) error = storageExhausted();

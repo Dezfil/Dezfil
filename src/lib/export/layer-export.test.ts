@@ -525,7 +525,7 @@ describe("layer export — private native-download hand-off", () => {
     const body = (await response.json()) as {
       error: { code: string; message: string };
     };
-    expect(body.error.code).toBe("sql_error");
+    expect(body.error.code).toBe("table_missing");
     expect(body.error.message).not.toContain(process.cwd());
     expect(await exportScratch()).toEqual([]);
   });
@@ -585,7 +585,7 @@ describe("layer export — private native-download hand-off", () => {
     expect(response.status).toBe(400);
     expect(response.headers.get("cache-control")).toBe("no-store");
     const body = (await response.json()) as { error: { code: string } };
-    expect(body.error.code).toBe("sql_error");
+    expect(body.error.code).toBe("table_missing");
     expect(await exportScratch()).toEqual([]);
   });
 

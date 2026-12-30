@@ -1,4 +1,4 @@
-import { ApiError, EvaluationCancelled } from "@/lib/api/errors";
+import { ApiError, EvaluationCancelled, isSqlFailure } from "@/lib/api/errors";
 import { baseFields } from "@/lib/layer-service";
 import type { Layer } from "@/lib/metadata/maps";
 import type { DatasetScope } from "@/lib/query/access";
@@ -91,7 +91,7 @@ export async function underReaderWindow(
   } catch (error) {
     // A bound's outcome is the request's. A query that is broken already
     // shows on its cards, window or not.
-    if (error instanceof EvaluationCancelled || (error instanceof ApiError && error.code !== "sql_error")) throw error;
+    if (error instanceof EvaluationCancelled || (error instanceof ApiError && !isSqlFailure(error))) throw error;
     return layers;
   }
   const filters = layer.filters.map((f) => (f === filter ? { ...filter, ...window } : f));

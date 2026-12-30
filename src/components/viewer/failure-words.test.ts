@@ -22,6 +22,7 @@ const CODES = [...Object.keys(ERROR_CATALOGUE), "query_failed", "constructor", "
 describe("why a layer is not on the map", () => {
   it.each([
     ["sql_error", "grey", CHANGED, false],
+    ["table_missing", "grey", CHANGED, false],
     ["sql_rejected", "grey", CHANGED, false],
     ["invalid_request", "grey", CHANGED, false],
     ["catalogue_not_published", "grey", NOT_SHARED, false],

@@ -90,6 +90,7 @@ export const ERROR_CATALOGUE: Record<ErrorCode, string> = {
   not_found: "The requested resource was not found.",
   sql_rejected: "The SQL was not an accepted read-only query.",
   sql_error: "The SQL failed to parse or execute.",
+  table_missing: "The SQL of a layer names a table that does not exist. It may have been deleted.",
   query_timeout: "The query exceeded the configured timeout.",
   engine_memory_exceeded: "Trusted data work exceeded its shared memory or scratch budget. Reduce the work, or raise DEZFIL_TRUSTED_MEMORY_MB and restart.",
   data_processing_timeout: "Data processing exceeded its admitted time limit. An admin can change Data processing time limit for new work; a picture's limits are fixed.",

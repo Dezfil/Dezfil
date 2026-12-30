@@ -32,6 +32,7 @@ export const LAYER_REASONS: readonly Reason[] = [CHANGED, NOT_SHARED, TOO_LARGE,
 
 const OF_LAYERS: Partial<Record<ErrorCode, Reason>> = {
   sql_error: CHANGED,
+  table_missing: CHANGED,
   sql_rejected: CHANGED,
   // A drawing answers with it where the query gives no shapes.
   invalid_request: CHANGED,

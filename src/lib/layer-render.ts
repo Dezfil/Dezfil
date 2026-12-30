@@ -7,7 +7,7 @@ import type { TileAccess } from "./tiles/access";
 import type { DatasetScope } from "./query/access";
 import { limits } from "./limits";
 import { ApiError } from "./api/errors";
-import { DatasetUnavailable, safeEngineMessage } from "./query/engine-message";
+import { namesReference, safeEngineMessage } from "./query/engine-message";
 import { boundedEvaluation, EvaluationCancelled } from "./query/bounded";
 import { effectiveSql, filteredSql, wrappable, OD_GEOMETRY } from "./query/compile";
 import type { Layer } from "./metadata/maps";
@@ -153,7 +153,7 @@ export async function renderLayer(
       layer.id,
       error instanceof ApiError ? error.code : "sql_error",
       error instanceof Error
-        ? error instanceof DatasetUnavailable ? error.message : safeEngineMessage(error.message)
+        ? namesReference(error) ? error.message : safeEngineMessage(error.message)
         : "The layer could not render.",
     );
   }
