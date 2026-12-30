@@ -1,0 +1,32 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 10px;
+}
+
+.field .input {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-box);
+  font-family: var(--font-mono);
+  font-size: var(--text-body);
+}
+
+.note {
+  color: var(--fg-muted);
+  font-size: var(--text-label);
+  line-height: 1.5;
+}
+
+.note ul {
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A long name goes on in the next line: it is what the person will look for. */
+.note li {
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}

@@ -4,7 +4,7 @@
  * as the API, while persistence and source contact stay server-side.
  */
 
-import { unsupportedProtection } from "./protection-parameters";
+import { CHANNEL_BINDING, channelBinding, unsupportedProtection } from "./protection-parameters";
 
 export interface ConnectionValues {
   name: string;
@@ -28,6 +28,9 @@ export interface ParsedConnectionUrl {
   ssl?: boolean;
   /** Stated by verify-full and by require, which asks for SSL alone. */
   sslVerify?: boolean;
+  /** What the string asks for that Dezfil cannot use. With an entry here
+   * `ssl` and `sslVerify` are true, and stand in its place. */
+  leftOut?: string[];
 }
 
 export interface ConnectionEndpoint {
@@ -61,8 +64,15 @@ const SSL_MODES: Record<string, Pick<ParsedConnectionUrl, "ssl" | "sslVerify">> 
   allow: { ssl: false },
 };
 
-function sslMode(modes: string[]): Pick<ParsedConnectionUrl, "ssl" | "sslVerify"> {
-  const supplied = new Set(modes.filter(Boolean).map((mode) => mode.toLowerCase()));
+type Entries = [string, string][];
+
+/** Every value given to the mode, in whatever case its name and the value
+ * are written. */
+const modesOf = (entries: Entries) =>
+  entries.filter(([key]) => key.toLowerCase() === "sslmode").map(([, value]) => value.toLowerCase());
+
+function sslMode(entries: Entries): Pick<ParsedConnectionUrl, "ssl" | "sslVerify"> {
+  const supplied = new Set(modesOf(entries).filter(Boolean));
   if (supplied.size === 0) return {};
   const [mode] = supplied;
   if (supplied.size !== 1 || !Object.hasOwn(SSL_MODES, mode)) {
@@ -70,22 +80,44 @@ function sslMode(modes: string[]): Pick<ParsedConnectionUrl, "ssl" | "sslVerify"
       "This URL uses an unsupported or conflicting SSL mode; use verify-full for SSL with the server's certificate checked, require for SSL alone, or prefer, disable or allow for SSL not required.",
     );
   }
-  return SSL_MODES[mode];
+  // In another spelling, which Postgres does not know in a URL, a mode can
+  // contradict and can ask for more, but no check is left out for it. An
+  // empty one in small letters beside it is no mode either.
+  return mode === "verify-full" || entries.some(([key, value]) => key === "sslmode" && value !== "") ? SSL_MODES[mode] : {};
 }
 
-function assertProtections(entries: Iterable<[string, string]>): void {
+type Protections = Pick<ParsedConnectionUrl, "ssl" | "sslVerify" | "leftOut">;
+
+/** What a string asks of the connection's protection, or why it is refused.
+ * Every occurrence is read, whatever a later one says. `stated` are the
+ * entries the mode is taken from, where a URL has more behind a hash. */
+function protections(entries: Entries, stated = entries): Protections {
+  const ssl = sslMode(stated);
   const name = unsupportedProtection(entries);
   if (name) {
     throw new ConnectionInputError(
       `This connection string uses the unsupported protection parameter ${name}; Dezfil supports connection fields, SSL and the certificate check.`,
     );
   }
+  const binding = channelBinding(entries);
+  if (!binding) return ssl;
+  if (binding === "disputed") {
+    throw new ConnectionInputError("This connection string gives channel_binding two different values. Keep one.");
+  }
+  // Modes are read again from every entry: one behind a hash, which the
+  // mode's own reading passes over, still contradicts.
+  const weaker = (mode: string) => Object.hasOwn(SSL_MODES, mode) && !SSL_MODES[mode].ssl;
+  if (ssl.ssl === false || modesOf(entries).some(weaker)) {
+    throw new ConnectionInputError(
+      `This connection string contradicts itself: ${CHANNEL_BINDING} asks for a protected connection, and its sslmode does not require SSL. Use sslmode=verify-full, or take ${CHANNEL_BINDING} out.`,
+    );
+  }
+  return { ssl: true, sslVerify: true, leftOut: [CHANNEL_BINDING] };
 }
 
-function parseKeyValue(text: string): { values: Record<string, string>; modes: string[]; entries: [string, string][] } | null {
+function parseKeyValue(text: string): { values: Record<string, string>; entries: Entries } | null {
   const values: Record<string, string> = {};
-  const modes: string[] = [];
-  const entries: [string, string][] = [];
+  const entries: Entries = [];
   let at = 0;
   while (at < text.length) {
     while (/\s/.test(text[at] ?? "")) at += 1;
@@ -117,9 +149,8 @@ function parseKeyValue(text: string): { values: Record<string, string>; modes: s
     const name = key[1].toLowerCase();
     values[name] = value;
     entries.push([name, value]);
-    if (name === "sslmode") modes.push(value);
   }
-  return Object.keys(values).length > 0 ? { values, modes, entries } : null;
+  return Object.keys(values).length > 0 ? { values, entries } : null;
 }
 
 /** Interpret the two accepted Postgres URL forms without retaining the URL. */
@@ -131,19 +162,18 @@ export function parseConnectionUrl(value: string): ParsedConnectionUrl {
       if (!/^postgres(?:ql)?:$/.test(parsed.protocol) || !parsed.hostname) {
         throw new Error("invalid");
       }
-      const ssl = sslMode(parsed.searchParams.getAll("sslmode"));
       // A raw # does not terminate a libpq query. Inspect all protection
       // occurrences from the normalized URL, retaining its whitespace handling
       // and the shipped field and SSL-mode parsing.
       const queryAt = parsed.href.indexOf("?");
-      assertProtections(new URLSearchParams(queryAt < 0 ? "" : parsed.href.slice(queryAt + 1)));
+      const entries: Entries = [...new URLSearchParams(queryAt < 0 ? "" : parsed.href.slice(queryAt + 1))];
       return {
         host: parsed.hostname,
         port: parsed.port || undefined,
         database: decode(parsed.pathname.replace(/^\//, "")),
         username: decode(parsed.username),
         password: decode(parsed.password),
-        ...ssl,
+        ...protections(entries, [...parsed.searchParams]),
       };
     } catch (error) {
       if (error instanceof ConnectionInputError) throw error;
@@ -155,16 +185,14 @@ export function parseConnectionUrl(value: string): ParsedConnectionUrl {
   if (!parsed || !Object.hasOwn(parsed.values, "host")) {
     throw new ConnectionInputError("That does not look like a Postgres URL.");
   }
-  const { values, modes, entries } = parsed;
-  const ssl = sslMode(modes);
-  assertProtections(entries);
+  const { values, entries } = parsed;
   return {
     host: values.host,
     port: values.port,
     database: values.dbname ?? values.database ?? "",
     username: values.user ?? values.username ?? "",
     password: values.password ?? "",
-    ...ssl,
+    ...protections(entries),
   };
 }
 
@@ -192,7 +220,18 @@ function parsedUrl(input: Input): ParsedConnectionUrl {
   if (typeof input.url !== "string" || !input.url.trim()) {
     throw new ConnectionInputError("That does not look like a Postgres URL.");
   }
-  return parseConnectionUrl(input.url);
+  const parsed = parseConnectionUrl(input.url);
+  if (parsed.leftOut && (input.ssl === false || input.sslVerify === false)) {
+    throw new ConnectionInputError(
+      `The connection string asks for a protected connection with ${CHANNEL_BINDING}, so SSL and the certificate check stay on. Leave ssl and sslVerify out, or take ${CHANNEL_BINDING} out of the string.`,
+    );
+  }
+  return parsed;
+}
+
+/** What a request's connection string asks for that Dezfil left out. */
+export function connectionLeftOut(input: Input): string[] {
+  return parsedUrl(input).leftOut ?? [];
 }
 
 function portValue(input: Input, fromUrl: ParsedConnectionUrl, fallback: number): number {
@@ -294,6 +333,12 @@ export function weakerProtection(
   return (current.ssl && !next.ssl) || (current.sslVerify && !next.sslVerify);
 }
 
+/** Whether two versions of a connection reach the database differently. What
+ * was tested as one is not tested as the other. */
+export function connectivityDiffers(left: Omit<ConnectionValues, "name">, right: Omit<ConnectionValues, "name">): boolean {
+  return (["host", "port", "database", "username", "password", "ssl", "sslVerify"] as const).some((field) => left[field] !== right[field]);
+}
+
 export function resolveUpdateConnectionInput(
   input: Input,
   current: ConnectionValues,
@@ -336,14 +381,7 @@ export function resolveUpdateConnectionInput(
     ssl,
     sslVerify: keepsCheck || sslVerifyValue(input, fromUrl, ssl, false),
   });
-  const connectivityChanged =
-    values.host !== current.host ||
-    values.port !== current.port ||
-    values.database !== current.database ||
-    values.username !== current.username ||
-    values.password !== current.password ||
-    values.ssl !== current.ssl ||
-    values.sslVerify !== current.sslVerify;
+  const connectivityChanged = connectivityDiffers(values, current);
   const endpointChanged = !connectionEndpointsEqual(values, current);
   const passwordReentryRequired =
     passwordFromStore &&

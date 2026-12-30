@@ -49,5 +49,5 @@ it("a mini map whose renderer cannot start says so, and the pane around it stays
   expect(notes).toEqual([`WebGL is unavailable${INITIAL_WEBGL_FAILURE_MESSAGE}`]);
   // The rest of the pane: its release picker and its import action.
   expect(host.document.getElementById("ovt-release")).not.toBeNull();
-  expect(host.document.querySelectorAll("button").some((b) => b.textContent === "Run Query")).toBe(true);
+  expect(host.document.querySelectorAll("button").some((b) => b.textContent === "Preview on map")).toBe(true);
 });

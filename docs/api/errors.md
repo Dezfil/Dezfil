@@ -119,6 +119,7 @@ Agents can read the same list from the [API description](openapi.json):
 | `invalid_request` | 400, in a few cases 404, 409, 410 or 422 | The request is malformed, or a field fails validation. A change to a map or workflow that sends no edit revision, or a malformed one, answers this too. | Fix what the message names. Read a map or workflow before you change it, and send its `editRevision` in the `X-Edit-Revision` header, or over MCP as the `expected_revision` argument. |
 | `method_not_allowed` | 405 | The path exists, but not with this method. | Use a method from the `Allow` header. |
 | `stale_revision` | 409 | Someone changed the item after you read it. Your change was not applied. | Read the item again, then redo your change on what you find. |
+| `input_changed` | 409 | A dataset or a PostGIS connection was changed while your change to it ran. Nothing was saved. | Read the item again, then redo your change on what you find. |
 | `instance_limit_reached` | 409 | The instance holds its limit of maps, projects or people. Nothing is created. | Delete an item or raise the setting named by `key`. A locked setting needs its variable changed and a restart. See [Limits](limits.md#maps-projects-and-people). |
 | `name_taken` | 409, or 400 when you save a workflow step | A dataset of that name exists already. | Choose another name. |
 | `run_in_flight` | 409 | The workflow is already running, and a workflow runs one run at a time. | Wait for the run to finish, or cancel it, then start again. |

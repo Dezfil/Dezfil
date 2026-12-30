@@ -4,7 +4,7 @@ import { currentTrustedOperation } from "@/lib/trusted-operation";
 import { buildInlineAnswer, type FeatureBuilder } from "@/lib/query/render-features";
 import { jsonBytes } from "@/lib/query/result-budget";
 
-/** One feature of a Run Query preview: its position and its geometry. */
+/** One feature of a preview: its position and its geometry. */
 interface PreviewFeature {
   type: "Feature";
   id: number;
@@ -12,7 +12,7 @@ interface PreviewFeature {
   properties: Record<string, never>;
 }
 
-/** A Run Query result: the features the matching import would land,
+/** What a preview answers: the features the matching import would land,
  * capped by the render cap with truncation stated. */
 export interface FeaturePreview {
   geojson: { type: "FeatureCollection"; features: unknown[] };

@@ -4,10 +4,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import type { DataTable } from "./api";
 import { readApiError, readApiFailure } from "./api";
-import { bboxAreaKm2, type Bbox } from "@/lib/bbox";
+import type { Bbox } from "@/lib/bbox";
 import {
   OVERTURE_THEMES,
   PLACE_CATEGORIES,
+  themeAreaLimit,
   type OvertureTheme,
 } from "@/lib/overture/catalogue";
 import {
@@ -17,7 +18,9 @@ import {
   type ResolvedScope,
 } from "@/lib/overture/query";
 import type { PolygonalGeometry } from "@/lib/geo-shape";
+import { areaLine } from "./area-line";
 import { AreaSemanticsToggle } from "./AreaSemanticsToggle";
+import { QueryAreaLine } from "./QueryAreaLine";
 import { QueryAreaPicker, type QueryAreaMode } from "./QueryAreaPicker";
 import { Spinner } from "./Spinner";
 import { ErrorNote } from "./ui/ErrorNote";
@@ -27,6 +30,8 @@ import { QueryDrawer } from "./QueryDrawer";
 import drawerStyles from "./QueryDrawer.module.css";
 import styles from "./OverturePane.module.css";
 import { serverUnreachable } from "./failure-copy";
+import { useCity, useCountries } from "./use-boundaries";
+import { useImportStart } from "./use-import-start";
 
 const MiniMap = dynamic(() => import("./MiniMap"), { ssr: false });
 /* CodeMirror loads lazily — shared with the workspace and workbench. */
@@ -90,12 +95,6 @@ const EDGE_NOUNS: Partial<Record<OvertureTheme, string>> = {
   base: "land and water shapes",
 };
 
-interface CountryEntry {
-  code: string;
-  name: string;
-  bbox?: Bbox;
-}
-
 interface StateEntry {
   code: string;
   name: string;
@@ -127,11 +126,6 @@ type ScopeParam =
   | { type: "polygon"; ring: [number, number][] }
   | { type: "feature"; geometry: PolygonalGeometry; label?: string };
 
-function formatKm2(area: number): string {
-  if (area >= 100) return `${Math.round(area).toLocaleString()} km²`;
-  return `${area.toFixed(1)} km²`;
-}
-
 function slug(s: string): string {
   const cleaned = s
     .toLowerCase()
@@ -151,10 +145,9 @@ export function OverturePane({
 }: Props) {
   const [scopeMode, setScopeMode] = useState<QueryAreaMode>("rect");
   const [shape, setShape] = useState<DrawnShape | null>(null);
+  const { limits, start } = useImportStart({ initialViewport, projectId });
+  const [zoomFirst, setZoomFirst] = useState(false);
 
-  const [countries, setCountries] = useState<CountryEntry[] | null>(null);
-  const [countriesError, setCountriesError] = useState(false);
-  const [countriesAttempt, setCountriesAttempt] = useState(1);
   const [country, setCountry] = useState("");
   // Fetched data is boxed with its request key and derived at render, so
   // stale entries read as "loading" without effect-time state resets.
@@ -167,11 +160,6 @@ export function OverturePane({
   const [cityBox, setCityBox] = useState<{
     key: string;
     data: CityMatch[];
-  } | null>(null);
-  const [city, setCity] = useState<{
-    id: string;
-    label: string;
-    bbox?: Bbox;
   } | null>(null);
 
   const [theme, setTheme] = useState<OvertureTheme>("places");
@@ -195,6 +183,11 @@ export function OverturePane({
 
   const [releases, setReleases] = useState<string[]>([]);
   const [release, setRelease] = useState("");
+  // The countries load the moment the pane opens: no waiting for a person
+  // to enter a boundaries mode.
+  const countryList = useCountries(release);
+  const { countries, failed: countriesError } = countryList;
+  const { city, choose: setCity, box: cityBounds } = useCity(country, release);
   /** The egress check's sentence when it refused the release listing: no
    * release is offered then, since none could be read. */
   const [releasesRefused, setReleasesRefused] = useState<string | null>(null);
@@ -248,28 +241,6 @@ export function OverturePane({
       cancelled = true;
     };
   }, []);
-
-  // Countries preload the moment the pane opens — no waiting for the
-  // user to enter a boundaries mode.
-  useEffect(() => {
-    if (countries !== null) return;
-    let cancelled = false;
-    (async () => {
-      try {
-        const response = await fetch(
-          `/api/imports/overture/divisions/countries?release=${release}`,
-        );
-        if (!response.ok) throw new Error();
-        const body = (await response.json()) as { countries: CountryEntry[] };
-        if (!cancelled) setCountries(body.countries);
-      } catch {
-        if (!cancelled) setCountriesError(true);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [countries, release, countriesAttempt]);
 
   // States follow the chosen country.
   const statesKey = `${country}/${release}`;
@@ -380,6 +351,28 @@ export function OverturePane({
     city,
   ]);
 
+  /** The chosen boundary's box in the chosen release, or null while it is
+   * not read. */
+  const boundaryBox: Bbox | null =
+    geometricMode ? null
+      : scopeMode === "city" ? cityBounds
+        : scopeMode === "state" ? (states?.find((s) => s.code === stateCode)?.bbox ?? null)
+          : countryList.box(country);
+  // A country or a state is looked up by its code for the divisions, which
+  // costs the same for a large one.
+  const limitKm2 =
+    limits.overture === null || (theme === "divisions" && (scopeMode === "country" || scopeMode === "state"))
+      ? null
+      : themeAreaLimit(theme, limits.overture);
+  const line = areaLine({
+    way: geometricMode ? (scopeMode as "view" | "rect" | "draw" | "layer") : "boundary",
+    box: geometricMode ? (shape?.bbox ?? null) : boundaryBox,
+    limitKm2,
+    zoomFirst: scopeMode === "rect" && zoomFirst,
+  });
+  /** An area the server would refuse: nothing is asked with it. */
+  const tooBig = line.problem !== null;
+
   const scopeLabel =
     scopeParam && "label" in scopeParam ? scopeParam.label : undefined;
   const semantics = semanticsOverride ?? defaultSemantics(theme);
@@ -401,7 +394,7 @@ export function OverturePane({
       ? levelCountsBox.data
       : null;
   const levelCountsWanted =
-    theme === "divisions" && scopeParam !== null && release !== "";
+    theme === "divisions" && scopeParam !== null && !tooBig && release !== "";
   useEffect(() => {
     if (!levelCountsWanted) return;
     const controller = new AbortController();
@@ -484,7 +477,7 @@ export function OverturePane({
   // Count preview for themes without levels: named scopes only — drawn
   // areas already show their extent (divisions use per-level counts).
   const previewWanted =
-    scopeParam !== null && theme !== "divisions" && !geometricMode;
+    scopeParam !== null && theme !== "divisions" && !geometricMode && !tooBig;
   const previewKey = JSON.stringify({
     theme,
     scopeParam,
@@ -531,7 +524,7 @@ export function OverturePane({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [previewKey, previewWanted]);
 
-  // Run Query: the import's exact result, drawn on the dialog map.
+  // The preview: the import's exact result, drawn on the dialog map.
   // Keyed to the full request — any input change clears it.
   const [runBox, setRunBox] = useState<{
     key: string;
@@ -554,7 +547,7 @@ export function OverturePane({
   const runResult = runBox?.key === runKey ? runBox.data : null;
 
   const runQuery = useCallback(async () => {
-    if (!scopeParam || running) return;
+    if (!scopeParam || tooBig || running) return;
     setRunning(true);
     setError(null);
     try {
@@ -586,12 +579,13 @@ export function OverturePane({
         },
       });
     } catch {
-      setError(serverUnreachable("run the query"));
+      setError(serverUnreachable("load the preview"));
     } finally {
       setRunning(false);
     }
   }, [
     scopeParam,
+    tooBig,
     running,
     theme,
     semantics,
@@ -602,7 +596,7 @@ export function OverturePane({
   ]);
 
   const importNow = useCallback(async () => {
-    if (!scopeParam || busy) return;
+    if (!scopeParam || tooBig || busy) return;
     setBusy(true);
     setError(null);
     try {
@@ -634,6 +628,7 @@ export function OverturePane({
     }
   }, [
     scopeParam,
+    tooBig,
     busy,
     theme,
     semantics,
@@ -645,7 +640,6 @@ export function OverturePane({
     projectId,
   ]);
 
-  const area = geometricMode && shape ? bboxAreaKm2(shape.bbox) : null;
   const spec = OVERTURE_THEMES[theme];
 
   // The disclosed query: exact client-side wherever the scope is
@@ -745,6 +739,9 @@ export function OverturePane({
           initialViewport={initialViewport}
           mode={miniMode}
           onShape={(s) => setShape(s)}
+          start={start}
+          limitKm2={limitKm2}
+          onZoomFirst={setZoomFirst}
           preview={runResult?.geojson ?? null}
           focus={focus}
         />
@@ -778,14 +775,10 @@ export function OverturePane({
           />
 
           {geometricMode ? (
-            <div className={styles.areaChip}>
-              <span>
-                {scopeMode === "layer" && shape?.kind === "feature"
-                  ? `Feature from ${shape.source}`
-                  : "Selected area"}
-              </span>
-              <b>{area === null ? "—" : formatKm2(area)}</b>
-            </div>
+            <QueryAreaLine
+              line={line}
+              from={scopeMode === "layer" && shape?.kind === "feature" ? shape.source : undefined}
+            />
           ) : (
             <>
               <div className={styles.field}>
@@ -826,10 +819,7 @@ export function OverturePane({
                 // pretending to be one.
                 <ErrorNote
                   message="The country list couldn't be loaded."
-                  onRetry={() => {
-                    setCountriesError(false);
-                    setCountriesAttempt((n) => n + 1);
-                  }}
+                  onRetry={countryList.retry}
                 />
               )}
               {scopeMode === "state" && country && (
@@ -928,6 +918,7 @@ export function OverturePane({
                   )}
                 </div>
               )}
+              {scopeParam && boundaryBox && <QueryAreaLine line={line} />}
             </>
           )}
 
@@ -949,7 +940,7 @@ export function OverturePane({
           {theme === "divisions" && (
             <div className={styles.field}>
               <FieldLabel>Level</FieldLabel>
-              {scopeParam === null ? (
+              {scopeParam === null || tooBig ? (
                 <Select
                   tier="place"
                   className={styles.pick}
@@ -1131,12 +1122,13 @@ export function OverturePane({
                 running ||
                 busy ||
                 !scopeParam ||
+                tooBig ||
                 (theme === "divisions" &&
                   scopedLevels !== null &&
                   scopedLevels.levels.length === 0)
               }
             >
-              {running ? "Running…" : "Run Query"}
+              {running ? "Loading preview…" : "Preview on map"}
             </button>
             <button
               className={styles.importBtn}
@@ -1145,6 +1137,7 @@ export function OverturePane({
                 busy ||
                 running ||
                 !scopeParam ||
+                tooBig ||
                 (theme === "divisions" &&
                   scopedLevels !== null &&
                   scopedLevels.levels.length === 0)

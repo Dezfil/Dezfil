@@ -33,7 +33,7 @@ export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: C
   if (!words) throw new Error(`Missing confirmation declaration for ${tool.name}`);
   const identity = String(call.args[words.subject.argument] ?? "");
   // The words are a record of the call: an address in them reads as scheme and host.
-  const shown = String(recordedArguments(call.args)[words.subject.argument] ?? "");
+  const shown = String(recordedArguments(call.args, tool)[words.subject.argument] ?? "");
   let name: string | undefined;
   let read: unknown;
   let refused: ApiError | undefined;

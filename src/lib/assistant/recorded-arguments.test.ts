@@ -136,11 +136,12 @@ describe("a tile template carrying user information, given to the embedded assis
 });
 
 describe("an address argument that is not text", () => {
+  const settings = buildTools().find(tool => tool.name === "update_instance_settings");
   it("is recorded as not an address, whatever it holds; a null, an empty text and every other argument stay as given", () => {
-    expect(recordedArguments({ geocoderUrl: [ADDRESS], isochroneUrl: { address: ADDRESS }, overpassUrl: 7, s3Endpoint: true, satelliteUrl: { tiles: TEMPLATE }, previewRows: [ADDRESS] }))
+    expect(recordedArguments({ geocoderUrl: [ADDRESS], isochroneUrl: { address: ADDRESS }, overpassUrl: 7, s3Endpoint: true, satelliteUrl: { tiles: TEMPLATE }, previewRows: [ADDRESS] }, settings))
       .toEqual({ geocoderUrl: "not an address", isochroneUrl: "not an address", overpassUrl: "not an address", s3Endpoint: "not an address", satelliteUrl: "not an address", previewRows: [ADDRESS] });
     const kept = { geocoderUrl: null, isochroneUrl: "", previewRows: 200 };
-    expect(recordedArguments(kept)).toBe(kept);
+    expect(recordedArguments(kept, settings)).toBe(kept);
   });
 
   it.each([

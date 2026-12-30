@@ -68,7 +68,7 @@ test("MiniMap picks the original polygon across overscaled tile edges and an in-
           await expect(dialog.getByText(`Selected a polygon from ${name}. Click another to change`)).toBeVisible({ timeout: 1000 });
         }).toPass({ timeout: 5000 });
         const count = requests.length;
-        await dialog.getByRole("button", { name: "Run Query", exact: true }).click();
+        await dialog.getByRole("button", { name: "Preview on map", exact: true }).click();
         await expect.poll(() => requests.length).toBe(count + 1);
         expect(requests.at(-1)).toMatchObject({ geometry: polygon(side) });
       }
@@ -80,7 +80,7 @@ test("MiniMap picks the original polygon across overscaled tile edges and an in-
       const box = (await canvas.boundingBox())!;
       await canvas.click({ position: { x: box.width / 2 - 100 + panSide * 24, y: box.height / 2 + panSide * 24 } });
       const count = requests.length;
-      await dialog.getByRole("button", { name: "Run Query", exact: true }).click();
+      await dialog.getByRole("button", { name: "Preview on map", exact: true }).click();
       await expect.poll(() => requests.length).toBe(count + 1);
       expect(requests.at(-1)).toMatchObject({ geometry: polygon(panSide) });
       await canvas.press("ArrowLeft");

@@ -1,10 +1,19 @@
 import { expect, type Locator } from "@playwright/test";
 
-const refusal = "This connection string uses the unsupported protection parameter channel_binding; Dezfil supports connection fields, SSL and the certificate check.";
+const refusal = "This connection string uses the unsupported protection parameter oauth_scope; Dezfil supports connection fields, SSL and the certificate check.";
 export const refusedConnectionStrings = {
   uri: "postgres://changed:browser-refused-password@refused.example.org:6543/changed?channel_binding=require&oauth_scope=browser-refused-scope&sslmode=require",
   libpq: "host=refused.example.org port=6543 dbname=changed user=changed password=browser-refused-password channel_binding='require' oauth_scope='browser-refused-scope' sslmode=require",
 };
+
+/** Both switches are on, and say what keeps them so. */
+async function expectHeld(scope: Locator) {
+  for (const name of ["Require SSL for this connection", "Check the server's certificate"]) {
+    await expect(scope.getByLabel(name)).toBeChecked();
+    await expect(scope.getByLabel(name)).toBeDisabled();
+    await expect(scope.getByLabel(name)).toHaveAccessibleDescription("On, because this URL asks for a protected connection.");
+  }
+}
 
 /** Run against the production form; only the source HTTP result is controlled. */
 export async function exerciseRefusedConnectionPaste(
@@ -31,7 +40,8 @@ export async function exerciseRefusedConnectionPaste(
   await expect(scope.getByLabel("Username", { exact: true })).toHaveValue("reader");
   await expect(scope.getByLabel("Password", { exact: true })).toHaveValue("browser-prior-password");
   await expect(scope.getByLabel("Connection name")).toHaveValue("Corrected connection");
-  await expect(scope.getByLabel("Require SSL for this connection")).not.toBeChecked();
+  // Refused, it still asks for channel binding, and holds both switches.
+  await expectHeld(scope);
   await expect(scope.getByRole("alert")).toContainText("Prior source failure.");
   // What stands under the URL, tied to it.
   await expect(url).toHaveAttribute("aria-invalid", "true");
@@ -40,19 +50,25 @@ export async function exerciseRefusedConnectionPaste(
   for (const secret of ["browser-refused-password", "browser-refused-scope", "refused.example.org", refused]) {
     await expect(notice).not.toContainText(secret);
   }
-  expect(fixture.submitted).toHaveLength(before);
+  // Nothing is sent beside it: the press leads back to the URL.
   await expect(submit).toBeEnabled();
-  fixture.failNextSave();
   await submit.click();
-  await expect.poll(() => fixture.submitted.length).toBe(before + 1);
-  expect(fixture.submitted.at(-1)).toMatchObject({ host: "prior.example.org", port: "5433", database: "prior", username: "reader", password: "browser-prior-password", ssl: false });
-  expect(fixture.submitted.at(-1)).not.toHaveProperty("url");
-  await expect(scope.getByRole("alert")).toContainText("Prior source failure.");
+  await expect(url).toBeFocused();
+  await expect(notice).toHaveText(refusal);
+  await expect(scope.getByRole("alert")).toHaveCount(0);
+  expect(fixture.submitted).toHaveLength(before);
+  // A string that asks for channel binding fills the form and holds both switches.
+  await url.fill("postgres://bound:browser-bound-password@bound.example.org/bound?sslmode=require&channel_binding=require");
+  await expect(notice).toHaveText("Dezfil can’t use channel_binding=require and left it out. The server’s certificate is checked instead.");
+  await expect(url).not.toHaveAttribute("aria-invalid");
+  await expect(scope.getByLabel("Host", { exact: true })).toHaveValue("bound.example.org");
+  await expectHeld(scope);
   await url.fill("postgres://corrected:browser-corrected-password@corrected.example.org/corrected?sslmode=require&channel_binding=prefer");
   await expect(notice).toHaveCount(0);
   await expect(scope.getByRole("alert")).toHaveCount(0);
   await expect(submit).toBeEnabled();
   await submit.click();
-  await expect.poll(() => fixture.submitted.length).toBe(before + 2);
+  await expect.poll(() => fixture.submitted.length).toBe(before + 1);
   expect(fixture.submitted.at(-1)).toMatchObject({ host: "corrected.example.org", password: "browser-corrected-password", ssl: true });
+  expect(fixture.submitted.at(-1)).not.toHaveProperty("url");
 }

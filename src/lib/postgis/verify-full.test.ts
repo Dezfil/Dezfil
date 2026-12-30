@@ -16,7 +16,13 @@ const authorities = vi.hoisted(() => [] as string[]);
 vi.mock("node:tls", async (original) => ({
   ...await original<typeof import("node:tls")>(), getCACertificates: (kind = "default") => kind === "default" ? authorities : [],
 }));
+import { testAccountScope } from "@/lib/test-support/accounts";
+import { listConnections } from "@/lib/metadata/connections";
+import { closeMetadataDb } from "@/lib/metadata/db";
+import { resetSecretKeyCache } from "@/lib/secrets";
+import { CERTIFICATE_FAILURE_LOCKED } from "./certificate-failure";
 import { resolveCreateConnectionInput } from "./connection-input";
+import { createConnection } from "./connection-service";
 import { testConnection } from "./access";
 import { connectionFailureSentence } from "./status";
 
@@ -152,5 +158,34 @@ describe("a connection that checks the server's certificate", () => {
     expect(impostor.signIns).toEqual([]);
     expect(files()).toHaveLength(1);
     expect(readFileSync(file, "utf8")).toBe(written);
+  }, 30_000);
+});
+
+describe("a connection made from a string that asks for channel binding", () => {
+  beforeEach(() => { closeMetadataDb(); resetSecretKeyCache(); });
+  afterEach(() => { closeMetadataDb(); resetSecretKeyCache(); });
+  // As providers hand it out: `require` alone would leave the check off.
+  const create = (port: number) => createConnection(testAccountScope(), {
+    name: "City", url: `postgres://reader:fixture-secret@${HOST}:${port}/gis?sslmode=require&channel_binding=require`,
+  }).then(() => null, (error: { code?: string; message: string }) => error);
+
+  it.each([
+    ["a certificate from an authority nobody trusts", "unknown", CERTIFICATE_FAILURE_LOCKED],
+    ["a trusted certificate for another name", "other-name", CERTIFICATE_FAILURE_LOCKED],
+    ["no SSL at all", null, "The server is unreachable. Check host, port, and network."],
+  ])("sends no sign-in to a server with %s", async (_what, shown, says) => {
+    const server = await serverShowing(shown);
+    const error = await create(server.port);
+    expect(error).toMatchObject({ code: "connection_failed", message: says });
+    expect(server.asked()).toBeGreaterThan(0);
+    expect(server.signIns).toEqual([]);
+    expect(JSON.stringify(error)).not.toContain("fixture-secret");
+    expect(listConnections(testAccountScope())).toEqual([]);
+  }, 30_000);
+
+  it("signs in to the server the certificate names", async () => {
+    const server = await serverShowing("right");
+    expect(await create(server.port)).toMatchObject({ message: SIGN_IN_REFUSED });
+    expect(server.signIns[0]).toContain("reader");
   }, 30_000);
 });

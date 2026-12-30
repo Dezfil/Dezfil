@@ -378,6 +378,14 @@
   },
   {
     "layer": "mono",
+    "id": "src/components/OsmNameField.module.css :: .field .input",
+    "kind": "new-dataset-name",
+    "elements": [
+      "src/components/OsmNameField.tsx :: OsmNameField <TextInput.field.input>"
+    ]
+  },
+  {
+    "layer": "mono",
     "id": "src/components/OsmPane.module.css :: .chip",
     "kind": "keeps",
     "note": "An OpenStreetMap tag filter, key=value as typed, with its remove mark.",
@@ -403,14 +411,6 @@
     "kind": "structure",
     "elements": [
       "src/components/OsmPane.tsx :: OsmPane <code> \"tags\""
-    ]
-  },
-  {
-    "layer": "mono",
-    "id": "src/components/OsmPane.module.css :: .mono",
-    "kind": "new-dataset-name",
-    "elements": [
-      "src/components/OsmPane.tsx :: OsmPane <TextInput.field.mono>"
     ]
   },
   {

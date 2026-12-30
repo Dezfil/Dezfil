@@ -38,6 +38,14 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   left.
 - The project filter has a row for your own work in a project you’re not in, while there
   is any, so its numbers add up.
+- A PostGIS connection URL with `channel_binding=require` works. Dezfil leaves that part out,
+  and turns on **Require SSL** and the check of the server's certificate in its place, also
+  beside `sslmode=require`. In the form both stay on while the URL stands in the field. The
+  API refuses such a URL together with `ssl: false` or `sslVerify: false`, and its answer
+  names what was left out (`leftOut`). Such a URL was refused before.
+- The API and connected tools can read where an area to import starts, around your data or
+  a project's: `GET /api/imports/start-area`, the tool `read_import_start_area`. The
+  runtime configuration says how large an area one import may cover (`importAreaKm2`).
 - The API says how many tables of the same import a refresh of a table replaces with it
   (`refreshedWith`).
 - The API says beside its list of Overture releases where the list comes from (`source`)
@@ -206,6 +214,30 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   you’re not in".
 - The export of a project says whose each dataset is and whether a workflow or a tool made
   it, and lists every file by the name it has in the zip.
+- The connection form marks everything that is missing at once, each at its own field, and
+  takes you to the first.
+- The connection form is the same in **Add data**, on **Connections** and when you change a
+  connection: its fields stand in two rows where there is room.
+- A connection URL that Dezfil refuses keeps the connection form from being sent: the
+  press leads to the URL and says why, until it is corrected or taken out. The fields an
+  earlier URL filled in were sent before.
+- A connection URL that says nothing about SSL leaves the form's two SSL switches as you
+  have them. It set them back to how the connection was saved.
+- In a connection URL, `sslmode` in capitals is refused where it contradicts another mode or
+  is one Dezfil does not know. It was passed over. It never turns a check off.
+- The area in **Overture Maps** and **OpenStreetMap** starts around your data, the
+  project's where you opened the window in one, or in what a map shows, never larger than
+  one import may cover. Without data the map shows the world and asks you to zoom in. The
+  line under **Query Area** says how much is chosen of how much, and what is too big is
+  said there, before anything is asked. An OpenStreetMap query that names its own area is
+  no longer held to the map's, and can be written without choosing one there.
+- **OpenStreetMap** says what its tables will be called before you import: **Table names
+  start with**, and under it the names as they would be now. With a query of your own too,
+  where the field can now be used.
+- **Run Query** in **Overture Maps** and **OpenStreetMap** reads **Preview on map**, and
+  "Loading preview…" while it runs. **Run query** on the **SQL** page stays.
+- On a phone, **Add data** and **Add layer** show the sources in a row over the form, and
+  the map of an import over its fields.
 - **Set geometry** and **Column matching** suggest the projection when a pair of columns
   holds numbers that are not degrees: the one that puts the rows next to your other data.
   When none does, or several do, the field is empty and asks for it, and nothing can be
@@ -300,6 +332,13 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   is going, and otherwise says that it may be.
 - "Couldn't cancel the run" stays until you act on it. The next look at the run took it
   away after a second.
+- A change to a PostGIS connection that is still being tested when another one is saved is
+  refused, and says so. It put back what it had read before, the certificate check too.
+- A password or a database's connection URL that the assistant uses reads "given, not
+  shown" in its list of actions and in the API's record of the run. The value stood there.
+- A PostGIS database that fails after Dezfil connected to it answers `connection_failed`.
+  It answered `internal`, and the server's log kept the engine's own words, which can hold
+  the connection's password.
 - A question whose reply the server no longer knows stays in the assistant's conversation.
   The next message took its place.
 - When an answer on a card of the assistant is refused, the card that comes back says why.

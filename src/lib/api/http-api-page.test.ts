@@ -89,10 +89,10 @@ describe("How the API works", () => {
     // A connection string with a protection Dezfil can't give is refused
     // with the sentence the page quotes, before any database is reached.
     const refusal = /The answer is `400 invalid_request`: "([^"]+)"/.exec(page)?.[1];
-    expect(refusal).toContain("channel_binding");
+    expect(refusal).toContain("sslrootcert");
     const refused = await fetch(`${ADDRESS}/api/connections/postgis`, {
       method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: JSON.stringify({ name: "Survey", url: "postgres://ana:secret@db.example.com:5432/gis?channel_binding=require", password: "secret" }),
+      body: JSON.stringify({ name: "Survey", url: "postgres://ana:secret@db.example.com:5432/gis?sslrootcert=system", password: "secret" }),
     });
     expect([refused.status, (await refused.json()).error]).toEqual([400, { code: "invalid_request", message: refusal }]);
   }, 120_000);

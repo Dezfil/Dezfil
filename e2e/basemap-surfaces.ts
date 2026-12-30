@@ -127,6 +127,8 @@ export async function expectPoints(map: Locator, ground: readonly number[]): Pro
 export async function drawArea(page: Page, map: Locator, source: "osm" | "overture"): Promise<void> {
   const query = `**/api/imports/${source}/preview`;
   await page.route(query, (route) => route.fulfill({ json: { geojson: { type: "FeatureCollection", features: [] }, featureCount: 0, truncated: false, cap: 2000 } }));
+  // The map goes to where the data is first: on the whole world a triangle is too big to ask for.
+  await expect(page.locator("[data-area-line]")).toContainText(" of up to ");
   await page.getByRole("radiogroup", { name: "Query area kind" }).getByRole("radio", { name: "Polygon", exact: true }).click();
   await page.getByRole("radiogroup", { name: "Polygon mode" }).getByRole("radio", { name: "Draw", exact: true }).click();
   const box = (await map.boundingBox())!;
@@ -134,7 +136,7 @@ export async function drawArea(page: Page, map: Locator, source: "osm" | "overtu
   await page.keyboard.press("Enter");
   await expect(page.getByText("Drag corners to adjust")).toBeVisible();
   const asked = page.waitForRequest(query);
-  await page.getByRole("button", { name: "Run Query", exact: true }).click();
+  await page.getByRole("button", { name: "Preview on map", exact: true }).click();
   const body = (await asked).postDataJSON() as { ring?: unknown[]; scope?: { ring?: unknown[] } };
   expect(body.ring ?? body.scope?.ring, "the drawn area reaches the query").toHaveLength(3);
 }

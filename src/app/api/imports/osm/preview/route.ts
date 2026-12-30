@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { errorResponse, ApiError } from "@/lib/api/errors";
 import { previewOsm } from "@/lib/osm/import";
 
-/** Run Query for OSM: the features an import with the
+/** The preview of an OpenStreetMap import: the features an import with the
  * same body would land — the identical Overpass fetch (cached), assembly,
  * and within filter — as GeoJSON capped by the render cap. */
 export async function POST(request: Request) {

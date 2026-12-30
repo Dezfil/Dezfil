@@ -1,4 +1,6 @@
+/* One form in every place: the room it has decides, not the page it is on. */
 .form {
+  container: connection-form / inline-size;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -42,10 +44,6 @@
   gap: 12px;
 }
 
-.form[data-layout="stacked"] .grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
 .field {
   display: flex;
   min-width: 0;
@@ -53,7 +51,11 @@
   gap: 5px;
 }
 
-.field[data-wide] {
+.cell {
+  min-width: 0;
+}
+
+.cell[data-wide] {
   grid-column: span 2;
 }
 
@@ -81,6 +83,15 @@
   height: 15px;
   margin: 0;
   accent-color: var(--accent);
+}
+
+.check:has(> input[aria-disabled="true"]) {
+  color: var(--fg-muted);
+  cursor: default;
+}
+
+.check input[aria-disabled="true"] {
+  accent-color: var(--fg-muted);
 }
 
 .note,
@@ -196,9 +207,8 @@
   }
 }
 
-@media (max-width: 760px) {
-  .grid,
-  .form[data-layout="stacked"] .grid {
+@container connection-form (max-width: 559px) {
+  .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
