@@ -29,8 +29,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The keyboard button under the editor of the **SQL** page lists its keys, as they are on your
   computer.
 - An error answer of the API says when the text of the SQL is at fault (`queryAtFault`): it
-  cannot be read, or names a table, column or function that is not there. A program can
-  then tell a query to fix from a request to try again.
+  cannot be read, or names a table, column or function that is not there. Then the SQL has
+  to change before it is sent again. An answer without it does not promise that trying
+  again helps: go by its code.
 - **Preview** in the Publish panel shows the page a map's readers would get, before the map
   is public, on somebody else's map, and while published maps are paused. It opens over the
   builder, and **Back to editing**, Back in the browser and Escape lead back to the builder
@@ -81,16 +82,33 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Changed
 
 - Compatibility: An embedded map in a frame narrower than 900 pixels opens in the form it
-  has on a phone: one card with the timeline, the legend and the widgets, at the right in a
-  frame wider than high, otherwise at the foot. The map opens clear of it, so most open
-  further out than before. Embeds that stand on other sites already change with the update.
+  has on a phone: one card with the timeline, the legend and the widgets. It stands at the foot,
+  or at the right where the frame is wider than high and not as small as a phone. The map
+  opens clear of the card, so most open further out than before. Embeds that stand on other sites already change with the update.
   To keep the layout of a wide screen, make the frame at least 900 wide and 480 high. The
   link itself opens as before.
+- Compatibility: Maps you published before get the **Hide tooltips** button too, with the
+  tooltips on. A program that publishes with `viewerControls` names every control it wants
+  off, now `tooltips` and `tooltipButton` among them: what it leaves out is on.
 - Compatibility: In the API, the reader control `theme` is retired, since published maps have
   no sun or moon button any more. Publishing a map and previewing a draft still take
   `viewerControls.theme` as true or false and ignore it, and a set that states nothing else
   counts as no set. The answers of a publication, a published map and a preview no longer
   name it. The `theme` beside `viewerControls`, the mode a map opens in, stays.
+- Compatibility: The API refuses more, and says more clearly what failed:
+  - A database that fails after Dezfil connected to it answers 502 `connection_failed`, where
+    it answered `internal`. A table that breaks off while its rows are read still answers
+    422 `malformed_file`.
+  - A change to a PostGIS connection answers 409 `input_changed` when the connection was
+    changed while this one was being tested. Nothing was saved. Read it again first.
+  - A refresh of an Overture table to `latest` answers 409 `not_refreshable` when the newest
+    release known here is older than the table's. Its data is unchanged. Try later, or name
+    a release.
+  - A connection URL with an unknown `sslmode`, or with two that contradict each other,
+    answers 400 `invalid_request` in whatever letters it is written.
+  - The deletion of an account that stopped answers `needs-retry` at once. It could say
+    `pending` until the next restart. The same deletion is finished with its own `id`.
+- Nothing in the form of the database or of the datasets changes with this version.
 - In a result on the **SQL** page, in a dataset's preview there and in the **Data** tab of a
   workflow, numbers stand on the right under their heading: plain digits without commas, and
   the same number of decimals in a column, six at most. A click still shows the whole value.
@@ -248,9 +266,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   Each such setting, layer and tab is marked **unsaved**, and before a reload the map lists
   your changes one by one, with your texts to copy.
 - A save on a map that failed keeps your change on the page, marked **unsaved**. A card over
-  the map says why it failed, and **Try again** sends exactly this change once more, on top
-  of what you saved since. **Dismiss** takes it back. It was a note at the foot of a panel,
-  and the change was gone.
+  the map says why it failed, and **Try again** sends what is still unsaved of that map or
+  layer once more, on top of what you saved since. **Dismiss** takes it back. It was a note
+  at the foot of a panel, and the change was gone.
 - **Saving…** is quiet grey. Amber is left for what is not saved.
 - Whoever may only view a map reads **View only** on it, with **Make a copy**. While its
   owner's account is deactivated, the map says that, and who can turn the account back on.
