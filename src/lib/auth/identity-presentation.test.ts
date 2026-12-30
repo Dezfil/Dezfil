@@ -86,7 +86,7 @@ describe("dependencies by identity", () => {
 
   it("names each runner's output with its producing workflow, which only its owner may file", async () => {
     await run("ada"); await run("bob");
-    const W = { id: ids.W, name: "Staging", ...documentFacts({ kind: "workflow", id: ids.W }) };
+    const W = { id: ids.W, name: "Staging", owner: { name: "ada", sqlName: "ada" }, ...documentFacts({ kind: "workflow", id: ids.W }) };
     expect(facts(await workflowDependencies(scopes.bob, ids.W))).toEqual([
       { id: tables["ada.roads"].id, qualifiedName: "ada.roads", owned: false, producer: null },
       { id: staged("ada"), qualifiedName: "ada.staged", owned: false, producer: { ...W, owned: false } },

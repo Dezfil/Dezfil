@@ -106,10 +106,12 @@ export function buildOpenApiDocument() {
       { name: "Accounts", description: "Local accounts and authentication." },
       { name: "System", description: "Health and configuration." },
       { name: "Tables", description: "Uploaded data as queryable tables." },
+      { name: "Connections", description: "PostGIS databases to import tables from. Each stays with its owner and is never shared." },
       { name: "Query", description: "Read-only SQL against tables." },
       { name: "Maps", description: "Maps group ordered, styled layers." },
       { name: "Layers", description: "A layer is SQL + name + style." },
       { name: "Publish", description: "Read-only shareable views." },
+      { name: "Published", description: "What a published map's page asks for its readers, without an account." },
       {
         name: "Sketches",
         description:

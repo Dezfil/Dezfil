@@ -1655,7 +1655,9 @@ for (const theme of THEMES) {
           const entry = page.locator("main").first();
           await expect(entry).toBeVisible();
           expect(await rootLook(page), `${name}: an entry screen carries no look`).toEqual({});
-          const entryCard = await page.locator("main form, main section").first().evaluate((el) => {
+          // Opened without a link: the page that says so, which holds no form.
+          await expect(page.getByRole("heading", { name: "This sign-in link doesn’t work" })).toBeVisible();
+          const entryCard = await page.locator("main [role=status]").first().evaluate((el) => {
             const cs = getComputedStyle(el.closest("[class]") ?? el);
             return [cs.backgroundColor, cs.getPropertyValue("backdrop-filter"), cs.boxShadow, cs.borderTopColor].join(" | ");
           });

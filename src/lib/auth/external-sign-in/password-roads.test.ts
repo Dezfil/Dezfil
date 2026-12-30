@@ -7,8 +7,9 @@ import { createFirstAccount, signIn, changeOwnPassword, updateOwnProfile } from 
 import { inviteAccount, issueSignInLink } from "../admin";
 import { authenticateSession, createApiToken, type AuthContext } from "../credentials";
 import { redeemSignInLink } from "../links";
-import { enter } from "../entry";
+import { askAboutLink, enter } from "../entry";
 import { POST as passwordRoute } from "@/app/api/account/password/route";
+import { POST as linkQuestion } from "@/app/api/auth/link/route";
 import { POST as linkRoute } from "@/app/api/users/[id]/sign-in-link/route";
 import { PATCH as profileRoute } from "@/app/api/account/route";
 import { issueLink } from "../link-issuance.mjs";
@@ -45,6 +46,7 @@ it("refuses every password service without changing stored credentials, and rest
 it("refuses entry, password and link-issuance routes before reading a body or renewing the session", async () => {
   const roads = [
     ...(["setup", "sign-in", "redeem"] as const).map(action => (input: Request) => enter(input, action)),
+    askAboutLink, linkQuestion,
     passwordRoute, (input: Request) => linkRoute(input, { params: Promise.resolve({ id: context.account.id }) }),
   ];
   for (const road of roads) {
@@ -62,7 +64,7 @@ it("refuses an email patch before any change while allowing the same route to ed
 });
 
 it("refuses password operation addresses at the proxy gate before credential renewal", async () => {
-  for (const path of ["/api/auth/setup", "/api/auth/sign-in", "/api/auth/redeem", "/api/account/password", `/api/users/${context.account.id}/sign-in-link`]) {
+  for (const path of ["/api/auth/setup", "/api/auth/sign-in", "/api/auth/redeem", "/api/auth/link", "/api/account/password", `/api/users/${context.account.id}/sign-in-link`]) {
     const before = snapshot(), input = request(path), body = vi.spyOn(input, "body", "get");
     const response = gateRequest(input); expect(response.status).toBe(403); expect((await response.json()).error.code).toBe("external_sign_in_only");
     expect(body).not.toHaveBeenCalled(); expect(snapshot()).toEqual(before);

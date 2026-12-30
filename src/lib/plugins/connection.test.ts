@@ -30,9 +30,8 @@ function assertConnection(connection: Awaited<ReturnType<typeof resolvePackage>>
   const codex = `codex mcp add ${connection.name} --url '${connection.url}' --bearer-token-env-var DEZFIL_API_TOKEN`;
   const toml = `[mcp_servers.${connection.name}]\nurl = ${JSON.stringify(connection.url)}\nbearer_token_env_var = "DEZFIL_API_TOKEN"`;
   expect(claude).toBe(fixture.claude); expect(codex).toBe(fixture.codex); expect(toml).toBe(fixture.toml);
-  expect(claude).toBe(clientGuide('Claude Code', fixture.endpoint).code);
-  expect(codex).toBe(clientGuide('Codex', fixture.endpoint).code);
-  expect(toml).toBe(clientGuide('Codex', fixture.endpoint).alternate);
+  expect([claude]).toEqual(clientGuide('Claude Code', fixture.endpoint).boxes.map(box => box.code));
+  expect([codex, toml]).toEqual(clientGuide('Codex', fixture.endpoint).boxes.map(box => box.code));
 }
 
 for (const fixture of fixtures) it(`1b/1c: both native chains and guide projections for ${fixture.input ?? 'default'}`, async () => {

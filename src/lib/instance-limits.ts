@@ -10,7 +10,7 @@ export interface InstanceCounts { maps: number; projects: number; people: number
 export function instanceCounts(db: Database = metadataDb()): InstanceCounts {
   return db.transaction(() => {
     const people = new Set((db.prepare("SELECT id FROM accounts WHERE status <> 'deleted'").all() as { id: string }[]).map(row => row.id));
-    for (const journal of deletionJournals()) {
+    for (const journal of deletionJournals(db)) {
       // Unreadable records expose no identity. Their existing repair flow
       // leaves unrelated invitations and access changes available.
       if (journal.state !== "unreadable") people.add(journal.accountId);

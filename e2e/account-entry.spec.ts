@@ -129,12 +129,80 @@ test.describe("account entry", () => {
       expect(settings.displayName).toBe("Browser fixture");
       expect(settings.viewPrefs.maps.view).toBe("list");
     } finally { await adminClient.dispose(); }
+    // Used up, the link says so without a form, and the way on leads the signed-in person to the app.
     await page.goto(link.href);
-    await page.getByLabel("Password", { exact: true }).fill("another set of notebooks");
-    await page.getByRole("button", { name: "Set password" }).click();
-    await expect(page.locator('[role="alert"]:not(#__next-route-announcer__)')).toContainText("unavailable");
+    await expect(page.getByRole("heading", { name: "This sign-in link doesn’t work" })).toBeVisible();
+    await expect(page.getByLabel("Password", { exact: true })).toHaveCount(0);
     expect((await (await page.request.get("/api/auth/session")).json()).account.id).toBe(recipient);
+    await page.getByRole("link", { name: "Go to sign in", exact: true }).click();
+    await expect(page).toHaveURL(new URL("/", baseURL).href);
   });
+
+  test("a sign-in link's page asks before it draws a form: a living link, a dead one, and one that dies before it is sent", async ({ page, baseURL, playwright }) => {
+    const origin = new URL(baseURL!).origin;
+    const admin = await playwright.request.newContext({ baseURL, storageState: { cookies: [], origins: [] }, extraHTTPHeaders: { origin } });
+    try {
+      expect((await admin.post("/api/auth/sign-in", { data: { email, password } })).status()).toBe(200);
+      const invited = await admin.post("/api/users", { data: { name: "Late recipient", email: `late-${randomUUID()}@example.test` } });
+      expect(invited.status()).toBe(201);
+      const { signInUrl: first, account } = await invited.json() as { signInUrl: string; account: { id: string } };
+      const newer = async () => (await (await admin.post(`/api/users/${account.id}/sign-in-link`)).json()).signInUrl as string;
+      const field = page.getByLabel("Password", { exact: true });
+      const works = async () => {
+        await expect(page.getByRole("heading", { name: "Choose your password" })).toBeVisible();
+        await expect(field).toHaveValue("");
+      };
+      const dead = async () => {
+        await expect(page.getByRole("status")).toContainText("This sign-in link doesn’t work");
+        await expect(page.getByRole("status")).toContainText("It may have been used already, have expired, or been replaced by a newer one. Ask an admin for a new one.");
+        await expect(field).toHaveCount(0);
+      };
+      const requested: string[] = [];
+      page.on("request", request => requested.push(request.url()));
+
+      // While the answer is held back there is no form to begin with.
+      let release = () => {};
+      const held = new Promise<void>(resolve => { release = resolve; });
+      await page.route("**/api/auth/link", async route => { await held; await route.continue(); });
+      await page.goto(first);
+      await expect(page.getByRole("heading", { name: "Checking this sign-in link…" })).toBeVisible();
+      await expect(field).toHaveCount(0);
+      release();
+      await works();
+      await page.unroute("**/api/auth/link");
+
+      // It dies under the open form.
+      await field.fill("paper cranes at sunrise");
+      const second = await newer();
+      await page.getByRole("button", { name: "Set password" }).click();
+      await dead();
+      await expect(page.getByRole("link", { name: "Go to sign in", exact: true })).toBeFocused();
+
+      // Another link in the same tab loads no page, and is asked about anew.
+      await page.goto(second);
+      await works();
+      await page.goto(first);
+      await dead();
+      for (const address of [second.slice(0, -10), "/accept"]) { await page.goto(address); await dead(); }
+
+      // A question that fails claims nothing: the form stands, and the link still works.
+      await page.route("**/api/auth/link", route => route.abort());
+      await page.goto(second);
+      await works();
+      await page.unroute("**/api/auth/link");
+      await page.goto(first);
+      await dead();
+      await page.getByRole("link", { name: "Go to sign in", exact: true }).click();
+      await expect(page).toHaveURL(new URL("/sign-in", baseURL).href);
+      await page.goto(second);
+      await field.fill("paper cranes at sunrise");
+      await page.getByRole("button", { name: "Set password" }).click();
+      await expect(page).toHaveURL(new URL("/", baseURL).href);
+      expect((await (await page.request.get("/api/auth/session")).json()).account.id).toBe(account.id);
+      expect(requested.filter(url => url.includes("dz_link_") || url.includes("secret="))).toEqual([]);
+    } finally { await admin.dispose(); }
+  });
+
   test("Account and token cards keep profile edits, password invalidation and one-time secrets consistent", async ({ page, baseURL, playwright }) => {
     const origin = new URL(baseURL!).origin;
     const other = await playwright.request.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
@@ -243,8 +311,11 @@ test.describe("account entry", () => {
     const form = page.getByRole("form", { name: "Invite user" });
     await form.getByLabel("Name", { exact: true }).fill(name);
     await form.getByLabel("Email", { exact: true }).fill(recipientEmail);
+    await expect(form.locator("..").getByText("Dezfil sends no email. Next you get a sign-in link to pass on yourself.", { exact: true })).toBeVisible();
     await form.getByRole("button", { name: "Create account" }).click();
-    await expect(page.getByText("Shown once. No email is sent; share this link privately.", { exact: true })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: `${name} is invited. Give them the link below.` })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Copy link", exact: true })).toBeFocused();
+    await expect(page.getByText("Copy this link now and give it to Invited yourself. It will not be shown again.", { exact: true })).toBeVisible();
     const link = await page.getByLabel("Sign-in link").inputValue();
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.getByRole("button", { name: "Copy link", exact: true }).click();
@@ -266,10 +337,13 @@ test.describe("account entry", () => {
       const rowButton = page.getByRole("button", { name: new RegExp(name) });
       await rowButton.click();
       const row = rowButton.locator("..");
+      const said = (words: string) => expect(page.getByRole("status").filter({ hasText: `${name} ${words}` })).toBeVisible();
       await row.getByRole("button", { name: "Make admin", exact: true }).click();
-      await expect(rowButton).toContainText("Admin");
-      await row.getByRole("button", { name: "Remove admin", exact: true }).click();
-      await expect(rowButton).toContainText("Member");
+      await said("is now an admin."); await expect(rowButton).toContainText("Admin");
+      await page.getByRole("button", { name: "Undo", exact: true }).click();
+      await said("is no longer an admin."); await expect(rowButton).toContainText("Member");
+      await expect(page.getByRole("button", { name: "Undo", exact: true })).toHaveCount(0);
+      await expect(page.getByRole("textbox", { name: "Search users", exact: true })).toBeFocused();
       await row.getByRole("button", { name: "Reset password", exact: true }).click();
       await expect(row.getByText("The current password, earlier links and browser sessions stop working, and any AI key of theirs is removed. When the link is used, API tokens and assistant work end too.")).toBeVisible();
       await row.getByRole("button", { name: "Reset password", exact: true }).click();

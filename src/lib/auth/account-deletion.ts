@@ -14,33 +14,32 @@ import { eraseAccountQueryState } from "@/lib/query/account-erasure-query";
 import { eraseAccountDerivatives } from "./account-erasure-derivatives";
 import { eraseProviderCaches } from "./account-erasure-provider-caches";
 import { drainAccountWork } from "./account-deletion-admission";
-import { discardPreparedJournal, journalForAccount, readDeletionJournal, removeDeletionJournal, writeDeletionJournal, type DeletionJournal } from "./account-deletion-journal";
+import { discardPreparedJournal, journalForAccount, readDeletionJournal, recordedDeletionId, removeDeletionJournal, writeDeletionJournal, type DeletionJournal } from "./account-deletion-journal";
 import { requireAdmin } from "./admin";
 import type { AuthContext } from "./credentials";
 import { deletionEligibility } from "./account-deletion-eligibility";
+import { deletionsInHand, deletionState, holdDeletionStart, inHandKey } from "./account-deletion-state";
 
 export interface DeletionStatus {
   id: string; state: "pending" | "needs-retry" | "completed";
   /** On a pending deletion's status: the reads admitted before it that it still waits on. */
   admittedReads?: number;
 }
-const key = Symbol.for("dezfil.account-deletion-continuations");
-const host = process as typeof process & { [key]?: {
-  running: Map<string, Promise<DeletionStatus>>; prepared: Map<string, Promise<void>>;
-} };
-const holder = host[key] ??= { running: new Map<string, Promise<DeletionStatus>>(), prepared: new Map<string, Promise<void>>() };
-const workKey = (id: string, db: Database) => `${db.name}\0${id}`;
-const status = (journal: DeletionJournal): DeletionStatus => ({ id: journal.id, state: journal.state });
-export function pendingAccountDeletion(accountId: string): DeletionStatus | null {
-  const journal = journalForAccount(accountId); return journal ? status(journal) : null;
+const key = Symbol.for("dezfil.account-deletion-copies");
+const host = process as typeof process & { [key]?: { prepared: Map<string, Promise<void>> } };
+const holder = host[key] ??= { prepared: new Map<string, Promise<void>>() };
+const status = (journal: DeletionJournal, db: Database): DeletionStatus => ({ id: journal.id, state: deletionState(journal, db) });
+export function pendingAccountDeletion(accountId: string, db: Database = metadataDb()): DeletionStatus | null {
+  const journal = journalForAccount(accountId, db); return journal ? status(journal, db) : null;
 }
 function captureCopies(id: string, db: Database): Promise<void> {
-  const key = workKey(id, db), existing = holder.prepared.get(key);
+  const key = inHandKey(id, db), existing = holder.prepared.get(key);
   if (existing) return existing;
   const settled = capturePreparedCopies(); void settled.catch(() => {}); holder.prepared.set(key, settled); return settled;
 }
 /** The confirmation service supplies its check here, inside the same
- * serialized transaction that records acceptance. */
+ * serialized transaction that records acceptance. Accepting carries nothing
+ * on: `startAccountDeletion` does both. */
 export function acceptAccountDeletion(context: AuthContext, accountId: string, confirm: () => void,
   db: Database = metadataDb()): DeletionStatus {
   let prepared: string | undefined, accepted = false;
@@ -51,7 +50,7 @@ export function acceptAccountDeletion(context: AuthContext, accountId: string, c
       if (!account) throw new Error("Deletion eligibility requires an account.");
       confirm();
       db.prepare("UPDATE accounts SET status='deleting' WHERE id=?").run(accountId);
-      const journal: DeletionJournal = { version: 1, id: randomUUID(), accountId, actorId: actor.id,
+      const journal: DeletionJournal = { version: 1, id: recordedDeletionId(accountId) ?? randomUUID(), accountId, actorId: actor.id,
         invited: account.lastSignInAt === null,
         identity: { name: account.name, email: account.email, isAdmin: !!account.isAdmin },
         content: captureAccountContent(accountId, db), files: ownedFileRecords().filter(f => f.accountId === accountId), next: 0, state: "pending" };
@@ -59,8 +58,13 @@ export function acceptAccountDeletion(context: AuthContext, accountId: string, c
     }).immediate();
     accepted = true;
     if (!journal.invited) captureCopies(journal.id, db);
-    return status(journal);
-  } catch (error) { if (prepared && !accepted) discardPreparedJournal(prepared); throw error; }
+    return status(journal, db);
+  } catch (error) {
+    // One that cannot be cleared away is no deletion to anybody, and the
+    // refusal is what the caller has to hear.
+    if (prepared && !accepted) try { discardPreparedJournal(prepared); } catch {}
+    throw error;
+  }
 }
 async function continueDeletion(journal: DeletionJournal, db: Database): Promise<DeletionStatus> {
   const { accountId, content } = journal;
@@ -102,15 +106,27 @@ async function continueDeletion(journal: DeletionJournal, db: Database): Promise
   } catch {
     journal.state = "needs-retry";
     // If the volume itself is unwritable, the last durable journal still
-    // blocks completion. Startup promotes it to retry before serving.
+    // blocks completion, and nobody having it in hand says that it needs a retry.
     try { await withStorageRecovery(() => writeDeletionJournal(journal)); } catch {}
-    return status(journal);
-  } finally { holder.prepared.delete(workKey(journal.id, db)); }
+    return { id: journal.id, state: "needs-retry" };
+  } finally { holder.prepared.delete(inHandKey(journal.id, db)); }
 }
 export function finishAccountDeletion(context: AuthContext, id: string, db: Database = metadataDb()): Promise<DeletionStatus> {
   requireAdmin(context, db, Date.now());
-  const journal = readDeletionJournal(id), key = workKey(id, db), existing = holder.running.get(key);
-  if (existing) return existing;
-  const result = continueDeletion(journal, db).finally(() => holder.running.delete(key));
-  holder.running.set(key, result); return result;
+  const { running } = deletionsInHand;
+  const journal = readDeletionJournal(id, db), key = inHandKey(id, db), existing = running.get(key);
+  if (existing) return existing as Promise<DeletionStatus>;
+  const result = continueDeletion(journal, db).finally(() => running.delete(key));
+  running.set(key, result); return result;
+}
+/** Accepts a deletion and hands it over to its continuation. The caller has it
+ * in hand from before the acceptance is written until then, or until either
+ * fails, so nobody is told meanwhile that it is stuck. */
+export async function startAccountDeletion(context: AuthContext, accountId: string, accept: () => DeletionStatus,
+  db: Database = metadataDb()): Promise<{ id: string; work: Promise<DeletionStatus> }> {
+  const release = holdDeletionStart(accountId, db);
+  try {
+    const { id } = await withStorageRecovery(accept);
+    return { id, work: finishAccountDeletion(context, id, db) };
+  } finally { release(); }
 }

@@ -58,7 +58,7 @@ Open a new terminal after you run it.
 
 The examples use `http://localhost:3000`. For any other address, the **MCP
 server** card below your tokens shows the right configuration: pick your
-client under **MCP client** and select **Copy**.
+client in its step 2 and select **Copy**.
 
 ::::tabs
 :::tab[Claude Code]
