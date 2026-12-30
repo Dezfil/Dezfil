@@ -9,6 +9,7 @@ import { canReach, REACHED_PROJECTS, requirePermitted, requireReachable } from "
 import { NO_PROJECT, UNREACHED_PROJECT } from "@/lib/project-filter";
 import { metadataDb } from "./db";
 import * as recipes from "./recipes";
+import { rememberRemovedStep } from "./removed-steps";
 export { fileRecipe } from "./owned-projects";
 export { createRecipe } from "./recipes";
 export type { Recipe, RecipeStep, NewStep, RecipeOrigin } from "./recipes";
@@ -130,7 +131,11 @@ export function discardProposal(scope: AccountScope, id: string, db: Database = 
   })();
 }
 export function removeStep(scope: AccountScope, id: string, db: Database = metadataDb(), options: { edited?: boolean; expectedRevision?: unknown } = {}) {
-  return db.transaction(() => { requirePermitted(scope, "step", id, "edit", db); requireStepRevision(scope, id, options, db); return recordStepEdit(scope, id, () => recipes.removeStep(id, db, options), db); })();
+  return db.transaction(() => {
+    requirePermitted(scope, "step", id, "edit", db); requireStepRevision(scope, id, options, db);
+    if (options.edited !== false) rememberRemovedStep(id, db);
+    return recordStepEdit(scope, id, () => recipes.removeStep(id, db, options), db);
+  })();
 }
 export function reorderSteps(scope: AccountScope, recipeId: string, ids: string[], db: Database = metadataDb(), options: WriteBasis = {}) {
   return db.transaction(() => {

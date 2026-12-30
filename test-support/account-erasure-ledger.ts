@@ -7,7 +7,7 @@ import { erasureInventory } from "../src/lib/auth/account-erasure-inventory";
 import type { ErasureProbe } from "./account-erasure-proof";
 
 type Row = Record<string, unknown> & { _row: number };
-export const contentTables = ["maps", "layers", "map_pictures", "map_history", "layer_tiles", "data_tables", "pg_connections", "recipes", "recipe_steps", "recipe_layouts", "cascade_runs", "cascade_members", "operation_jobs", "step_runner_outputs", "lineage_edges", "project_datasets"];
+export const contentTables = ["maps", "layers", "map_pictures", "map_history", "layer_tiles", "data_tables", "pg_connections", "recipes", "recipe_steps", "recipe_layouts", "cascade_runs", "cascade_members", "operation_jobs", "step_runner_outputs", "lineage_edges", "removed_steps", "removed_step_outputs", "project_datasets"];
 /** The fixture assigns expectations when it creates a row. It never consumes
  * the erasure service's captured inventory, counts or reported deletions. */
 export function erasureLedger() {
@@ -44,6 +44,8 @@ export function erasureLedger() {
     add("operation_jobs", { id: `job-${id}`, owner_id: "target", subject_kind: "step", subject_id: `step-${id}`, operation: "sql", state: "succeeded", accepted_at: time.created_at, output_id: `dataset-${owner}` }, gone);
     add("cascade_members", { cascade_id: `run-${id}`, step_id: `step-${id}`, ordinal: 0, state: "succeeded", job_id: `job-${id}`, stopped_reason: "personal text remains in a surviving run" }, gone);
     add("lineage_edges", { id: `edge-${id}`, step_id: `step-${id}`, output_table_id: `dataset-${owner}`, input_table_id: 'dataset-target', input_table_name: 'target.same_dataset', bound_artifact: 'retained-input-generation', recorded_at: time.created_at, runner_id: "target" }, gone);
+    add("removed_steps", { id: `gone-${id}`, recipe_id: id, operation: "sql", parameters: '{"sql":"SELECT * FROM target.same_dataset"}', ordinal: 1, removed_at: time.created_at }, gone);
+    add("removed_step_outputs", { step_id: `gone-${id}`, runner_id: owner, output_table_id: `dataset-${owner}`, output_table_name: "same_dataset", succeeded_at: time.created_at, reads: "[]" }, gone);
     add("step_runner_outputs", { step_id: `step-${id}`, runner_id: owner, output_table_id: `dataset-${owner}`, output_table_name: "same_dataset", succeeded_at: time.created_at }, gone);
   }
   // Other people's independent outputs survive even when their producing
@@ -59,6 +61,9 @@ export function erasureLedger() {
     for (const filing of ["target", "target-near"]) add("project_datasets", { project_id: `project-${filing}`, table_id: `dataset-${owner}`, added_at: time.created_at }, owner === "target" ? "content" : filing === "target" ? "dissolution" : undefined);
   }
   add("step_runner_outputs", { step_id: "step-target-near-in-target", runner_id: "target", output_table_id: "dataset-target", output_table_name: "same_dataset", succeeded_at: time.created_at }, "content");
+  // A person's result leaves the record of a step removed from somebody else's
+  // workflow; the record of the step and the other results in it stay.
+  add("removed_step_outputs", { step_id: "gone-target-near-in-target", runner_id: "target", output_table_id: "dataset-target", output_table_name: "same_dataset", succeeded_at: time.created_at, reads: "[]" }, "content");
   add("lineage_edges", { id: "target-output-in-surviving-workflow", step_id: "step-target-near-in-target", output_table_id: "dataset-target", input_table_id: "dataset-target-near", input_table_name: "same_dataset", bound_artifact: "generation", recorded_at: time.created_at, runner_id: "target" }, "content");
   for (const [project, member] of [["target", "target-near"], ["target", "admin"], ["target-near", "target"], ["target-near", "admin"]]) {
     add("project_people", { project_id: `project-${project}`, account_id: member, role: "editor", added_at: time.created_at }, project === "target" || member === "target" ? "dissolution" : undefined);

@@ -569,4 +569,34 @@ export const MIGRATIONS: string[] = [
   // Whether a connection checks the server's certificate and name. One saved
   // before keeps connecting as it did, without the check.
   `ALTER TABLE pg_connections ADD COLUMN ssl_verify INTEGER NOT NULL DEFAULT 0;`,
+  // What a workflow's removed steps were, and per person the result each had
+  // made and what that result was made from, so that a step can be brought
+  // back. The id is the one the step had; came_back is what its return was
+  // answered with. A result is its runner's own dataset, by identity and
+  // name; no key reaches it, since the table may go.
+  `CREATE TABLE removed_steps (
+     id TEXT PRIMARY KEY,
+     recipe_id TEXT NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
+     operation TEXT NOT NULL,
+     parameters TEXT NOT NULL,
+     proposed_parameters TEXT,
+     origin TEXT,
+     proposed_origin TEXT,
+     ordinal INTEGER NOT NULL,
+     position TEXT,
+     removed_at TEXT NOT NULL,
+     came_back TEXT
+   );
+   CREATE INDEX idx_removed_steps_recipe ON removed_steps(recipe_id, removed_at);
+   CREATE TABLE removed_step_outputs (
+     step_id TEXT NOT NULL REFERENCES removed_steps(id) ON DELETE CASCADE,
+     runner_id TEXT NOT NULL REFERENCES accounts(id),
+     output_table_id TEXT NOT NULL,
+     output_table_name TEXT NOT NULL,
+     job_id TEXT,
+     run_id TEXT,
+     succeeded_at TEXT NOT NULL,
+     reads TEXT NOT NULL,
+     PRIMARY KEY (step_id, runner_id)
+   );`,
 ];
