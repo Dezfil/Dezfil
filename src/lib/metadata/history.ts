@@ -416,6 +416,22 @@ export function purgeTargetSteps(
 }
 
 /**
+ * Remove the steps of the shapes drawn into one layer when that layer leaves
+ * its map: there is nothing left for them to change. The steps of a drawn
+ * table that is deleted need no call, they are children of its row.
+ */
+export function purgeShapeSteps(
+  mapId: string,
+  layerId: string,
+  db: Database = metadataDb(),
+): void {
+  db.prepare(
+    `DELETE FROM map_history
+     WHERE map_id = ? AND scope = 'shape' AND target_id = ?`,
+  ).run(mapId, layerId);
+}
+
+/**
  * Remove every step whose recorded images reference an id (review): a
  * map-scoped widget image that still names a cascaded owner would, on
  * redo, resurrect an orphan bound to destroyed state. The id is a UUID,

@@ -46,6 +46,12 @@ export function erasureLedger() {
     add("lineage_edges", { id: `edge-${id}`, step_id: `step-${id}`, output_table_id: `dataset-${owner}`, input_table_id: 'dataset-target', input_table_name: 'target.same_dataset', bound_artifact: 'retained-input-generation', recorded_at: time.created_at, runner_id: "target" }, gone);
     add("step_runner_outputs", { step_id: `step-${id}`, runner_id: owner, output_table_id: `dataset-${owner}`, output_table_name: "same_dataset", succeeded_at: time.created_at }, gone);
   }
+  // Both people drew on the surviving map. The steps of the erased person's
+  // shapes hold those shapes and go with their dataset; the other's stay.
+  for (const [seq, owner] of ["target", "target-near"].entries()) {
+    add("map_history", { id: `shape-of-${owner}`, map_id: "target-near-in-target", seq: seq + 2, scope: "shape", target_id: "layer-target-near-in-target", table_id: `dataset-${owner}`,
+      op: "add", after: `{"id":"shape","kind":"point","geometry":{"type":"Point","coordinates":[${seq},1]},"at":0}`, created_at: time.created_at, author_id: owner }, owner === "target" ? "content" : undefined);
+  }
   // Other people's independent outputs survive even when their producing
   // workflow goes. Its contained associations, jobs and run members do not.
   add("step_runner_outputs", { step_id: "step-target-in-target", runner_id: "target-near", output_table_id: "dataset-target-near", output_table_name: "same_dataset", succeeded_at: time.created_at }, "content");
