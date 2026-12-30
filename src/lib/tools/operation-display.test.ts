@@ -37,7 +37,7 @@ const EXPECTED: Record<AssistantPage, string[]> = {
     // The canvas admits none of these, so the offer never holds them; they are the page's by
     // relevance alone.
     "add_recipe_step", "cancel_recipe_run", "create_recipe", "delete_recipe", "discard_recipe_step_edit", "duplicate_recipe",
-    "move_recipe_step", "remove_recipe_step", "run_recipe", "run_recipe_step", "set_recipe_layout", "update_recipe", "update_recipe_step",
+    "move_recipe_step", "remove_recipe_step", "restore_recipe_step", "run_recipe", "run_recipe_step", "set_recipe_layout", "update_recipe", "update_recipe_step",
   ],
 };
 
