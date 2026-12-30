@@ -646,7 +646,10 @@ export const TABLE_SCHEMAS = {
       "`skipped` with `imported: true` was not left out: its table was " +
       "made, and the reason says what is missing in it or does not " +
       "show on a map: rows without a geometry, shapes that lie " +
-      "outside the world, attributes for some of its shapes.",
+      "outside the world, attributes for some of its shapes. A CSV has " +
+      "such an entry when its lines look like several columns but came " +
+      "as one, and when its first lines are left out for not fitting " +
+      "the rest.",
     allOf: [
       { $ref: "#/components/schemas/Table" },
       {

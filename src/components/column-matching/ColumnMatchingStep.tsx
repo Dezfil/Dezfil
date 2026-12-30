@@ -18,7 +18,8 @@ export function waitingNote(waiting: readonly string[]): string | null {
 }
 
 /**
- * The column-matching step's frame: why it asks, on a line of its own; the
+ * The column-matching step's frame: what the file lost on its way in, if it
+ * did, and why the step asks, each on a line of its own; the
  * left column with controls, which name no map here, and the note
  * naming the files that wait; the right side with the reused grid over
  * the preview answer's own rows, the picks tagged and the unreadable
@@ -32,13 +33,14 @@ export function ColumnMatchingStep({ state, step, waiting }: {
   step: MatchingStep;
   waiting: readonly string[];
 }) {
-  const { panel, rows, confirmable, busy } = state;
+  const { panel, lacks, rows, confirmable, busy } = state;
   const columns = panel.inspection?.columns ?? [];
   const grid = livePreview(panel, { columns, preview: rows });
   const note = waitingNote(waiting);
   const refusal = panel.openError ?? panel.refusal ?? panel.preview.message;
   return (
     <>
+      {lacks && <p className={styles.why} data-file-lacks="">{`${lacks[0].toUpperCase()}${lacks.slice(1)}.`}</p>}
       {panel.inspection && <p className={styles.why} data-matching-why="">{whyItAsks(panel.inspection.candidates)}</p>}
       <div className={styles.wrap} data-column-matching="">
         <div className={styles.col}>

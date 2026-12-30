@@ -1,4 +1,5 @@
 import type { DataTable } from "../api";
+import { lackOf } from "../skipped-members";
 import type { GeometryClient } from "../set-geometry/client";
 import { applyEnabled, createPanelController, type PanelController, type PanelState } from "../set-geometry/panel-controller";
 import { previewable } from "../set-geometry/projection";
@@ -12,6 +13,8 @@ export interface MatchingStepState {
   /** The panel controller's state: the inspection, the choice, the
    * keyed preview, the refusal. The controls read it as the panel does. */
   panel: PanelState;
+  /** What the import said the table lacks of its file, or nothing. */
+  lacks: string | null;
   /** The table's own first rows, for as long as no choice was previewed:
    * the person sees what the columns hold while choosing. */
   rows: Row[];
@@ -74,7 +77,7 @@ export function createMatchingStep({ client, readRows, table, onResolved: initia
 
   function derive(): MatchingStepState {
     const panel = controller.getState();
-    return { panel, rows: rows ?? [], confirmable: applyEnabled(panel), busy: panel.applying, resolved };
+    return { panel, lacks: lackOf(table), rows: rows ?? [], confirmable: applyEnabled(panel), busy: panel.applying, resolved };
   }
   const notify = () => {
     state = derive();

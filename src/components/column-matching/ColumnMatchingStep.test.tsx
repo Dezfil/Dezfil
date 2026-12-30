@@ -47,7 +47,7 @@ const open: PanelState = {
   choice: { format: "pair", columns: ["lon", "lat"], projection: { kind: "implicit", code: null, text: "" } },
   preview: { status: "ready", key, answerKey: key, answerRecord: null, message: null, answer },
 };
-const state = (panel: PanelState, over: Partial<MatchingStepState> = {}): MatchingStepState => ({ panel, rows: [], confirmable: false, busy: false, resolved: null, ...over });
+const state = (panel: PanelState, over: Partial<MatchingStepState> = {}): MatchingStepState => ({ panel, lacks: null, rows: [], confirmable: false, busy: false, resolved: null, ...over });
 const html = (s: MatchingStepState, waiting: string[] = []) => renderToStaticMarkup(<ColumnMatchingStep state={s} step={step} waiting={waiting} />);
 const text = (h: string) => h.replace(/<[^>]+>/g, "");
 const order = (h: string, parts: string[]) => parts.map((p) => h.indexOf(p)).every((at, i, all) => at >= 0 && (i === 0 || at > all[i - 1]));
@@ -81,6 +81,10 @@ describe("the column-matching step's frame", () => {
     expect(h).not.toContain("data-pick");
     expect(h.match(/<option value="" selected="">Choose a column<\/option>/g)).toHaveLength(2);
     expect(html(state(open))).not.toContain("Choose a column");
+  });
+  it("a file that came in damaged says so first, in the words of the import's answer, and with it that it can be kept", () => {
+    const h = html(state({ ...open, inspection: { ...inspection, candidates: [] } }, { lacks: "its lines look like several columns but came as one: check it for rows of different lengths" }));
+    expect(order(h, ["Its lines look like several columns but came as one: check it for rows of different lengths.", "No columns look like coordinates. Choose them, or keep the file as a plain table.", ">Format<"])).toBe(true);
   });
   it("the note names the files waiting behind this one, and is absent when nothing waits", () => {
     expect(text(html(state(open)))).not.toContain("wait for this step");

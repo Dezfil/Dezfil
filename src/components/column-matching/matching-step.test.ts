@@ -110,6 +110,12 @@ describe("the column-matching step's state", () => {
     expect(rows, "read once").toHaveBeenCalledTimes(1);
   });
 
+  it("knows what the import said of the file, which stands in the upload's answer beside the table", () => {
+    const step = (table: DataTable) => createMatchingStep({ client: fakeClient().client, readRows: async () => [], table }).getState().lacks;
+    const answer = { ...landed, skipped: [{ layer: "weak_pair.csv", reason: "its first line is left out", imported: true }] };
+    expect([step(landed), step(answer)]).toEqual([null, "its first line is left out"]);
+  });
+
   it("does not read the table's rows while a preview shows them, and a choice can be made where they cannot be read", async () => {
     expect((await opened([preferred])).rows).not.toHaveBeenCalled();
     const { step, previews } = await opened([], () => Promise.reject(new Error("The server could not be reached.")));

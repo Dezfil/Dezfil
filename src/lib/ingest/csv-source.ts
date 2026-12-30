@@ -3,6 +3,7 @@ import { trustedH3Ready } from "@/lib/duckdb";
 import { COORDINATE_PAIRS, isNumericCsvType, suspectCsvHeader, type CsvColumn } from "./csv-geometry";
 import { recognizeCsvContent } from "./content-recognition";
 import { readCsv, type HeldColumns } from "./csv-reading";
+import { csvWarnings } from "./csv-warnings";
 import { ident } from "./sql";
 
 const EXACT_COORDINATE_MEMBER_NAMES = new Set(
@@ -48,10 +49,11 @@ export async function withBlankCoordinateFacts(
 }
 
 export async function planCsvSource(conn: DuckDBConnection, sourcePath: string, held?: HeldColumns) {
-  const { from, columns: read } = await readCsv(conn, sourcePath, held);
-  const columns = await withBlankCoordinateFacts(conn, from, read);
+  const reading = await readCsv(conn, sourcePath, held), { from } = reading;
+  const columns = await withBlankCoordinateFacts(conn, from, reading.columns);
   return {
     ...await recognizeCsvContent(conn, from, columns, trustedH3Ready),
     headerSuspect: suspectCsvHeader(columns),
+    missing: await csvWarnings(sourcePath, reading),
   };
 }

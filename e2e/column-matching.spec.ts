@@ -318,4 +318,22 @@ test.describe("column matching", () => {
     expect((await inspect(page, name)).geometryColumn).toBeNull();
     clean(errors);
   });
+
+  test("a damaged CSV comes in with a warning: the step says it, and so does the notice after it", async ({ page, context }) => {
+    const errors = trackConsole(page);
+    await routeHouse(context);
+    await page.goto("/data");
+    const name = T("damaged");
+    await openAddData(page);
+    await page.locator('input[type="file"]').setInputFiles({ name: `${name}.csv`, mimeType: "text/csv", buffer: Buffer.from('name,lat,lon\na,1\nb,"2,3\nc,4\nd,5,6,7\ne\n') });
+    await expectStepFor(page, `${name}.csv`);
+    const said = "ts lines look like several columns but came as one: check it for rows of different lengths and for quotes that are not closed";
+    await expect(dialog(page)).toContainText(`I${said}.`);
+    await expect(step(page)).toContainText("Preview of the first 5 rows");
+    await cancel(page).click();
+    await expect(dialog(page)).toHaveCount(0, { timeout: 30_000 });
+    // a warning stays until it is read, so it is announced as one.
+    await expect(page.getByRole("alert").filter({ hasText: name })).toContainText(`${name} is ready. Imported with something missing: ${name}.csv (i${said})`);
+    clean(errors);
+  });
 });
