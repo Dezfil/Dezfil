@@ -505,8 +505,8 @@ export const RECIPE_PATHS = {
         "steps that still read the old one.\n\n" +
         "Sent again after the step is back, it answers that step (200). A " +
         "workflow keeps its last 50 removed steps, up to 256 KiB each, " +
-        "and none when it is transferred; a step it keeps no record of is " +
-        "refused with **404 `removed_step_gone`**.",
+        "and none when it is transferred or its project changes; a step it " +
+        "keeps no record of is refused with **404 `removed_step_gone`**.",
       tag: "Recipes",
       tool: "restore_recipe_step", mcp: LOCAL_ADD,
       display: {"verb": "Brought a removed step back to the workflow {subject}", "subject": {"resource": "recipes", "argument": "id", "name": ["recipe.name", "name"]}},

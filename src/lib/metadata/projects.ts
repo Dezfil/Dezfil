@@ -1,6 +1,7 @@
 import type { Database } from "better-sqlite3";
 import { ApiError } from "@/lib/api/errors";
 import { metadataDb } from "./db";
+import { forgetRemovedSteps } from "./removed-steps";
 export { createProject } from "./owned-projects";
 
 /**
@@ -225,6 +226,9 @@ export function fileRecipe(
     projectId,
     recipeId,
   );
+  // Whom it is filed with decides who may edit it. What was taken out of it
+  // before is not for the next ones.
+  forgetRemovedSteps(recipeId, db);
   if (row.project_id) touchProject(row.project_id, at, db);
   if (projectId) touchProject(projectId, at, db);
 }
@@ -333,9 +337,14 @@ export function updateProject(
 
 /** Delete a project: the set dissolves and nothing else is touched.
  * Memberships cascade; map and recipe references go to null
- * by the schema's own rule. */
+ * by the schema's own rule. For a workflow that is a change of its filing,
+ * so its removed steps are forgotten, as in `fileRecipe`. */
 export function deleteProject(id: string, db: Database = metadataDb()): boolean {
-  return db.prepare(`DELETE FROM projects WHERE id = ?`).run(id).changes > 0;
+  return db.transaction(() => {
+    const filed = db.prepare(`SELECT id FROM recipes WHERE project_id = ?`).all(id) as { id: string }[];
+    for (const recipe of filed) forgetRemovedSteps(recipe.id, db);
+    return db.prepare(`DELETE FROM projects WHERE id = ?`).run(id).changes > 0;
+  })();
 }
 
 /** Bump every project containing a member that is about to be deleted —

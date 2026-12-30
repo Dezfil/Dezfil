@@ -4,6 +4,8 @@ import * as metadata from "@/lib/metadata/db";
 import { testAccountScope } from "@/lib/test-support/accounts";
 import { shareProject } from "@/lib/test-support/sharing";
 import { eraseAccountContent } from "./account-erasure-content";
+import { dissolveAcceptedAccountProjects } from "./account-erasure-projects";
+import { changeMembers, createProject, deleteProject, fileRecipe } from "./owned-projects";
 import * as owned from "./owned-recipes";
 import { putLayout } from "./recipe-layouts";
 import { recordOutput } from "./recipe-outputs";
@@ -118,6 +120,45 @@ it("is not handed to the workflow's next owner", () => {
   transferWorkflow(scope(), id, "ben", db, basis());
   expect(kept()).toEqual([]);
   expect(db.prepare("SELECT COUNT(*) AS n FROM removed_step_outputs").get()).toEqual({ n: 0 });
+});
+
+/** Who may edit a workflow comes from its project. What was taken out of it
+ * before is not for the people it is filed with next. */
+const seen = () => ({ expectedRevisions: { [`workflow:${id}`]: basis().expectedRevision } });
+const inCarlasProject = () => {
+  scope("carla");
+  shareProject("carla", "C", [["ann", "editor"]], [], db);
+  fileRecipe(scope(), id, "C", db, basis());
+};
+it.each<[string, () => void, (() => void)?]>([
+  ["is filed in another project", () => fileRecipe(scope(), id, "Q", db, basis())],
+  ["is taken out of its project", () => fileRecipe(scope(), id, null, db, basis())],
+  ["is filed in its first project", () => fileRecipe(scope(), id, "Q", db, basis()), () => fileRecipe(scope(), id, null, db, basis())],
+  ["is added to the content of another project", () => changeMembers(scope(), "Q", { addRecipes: [id], ...seen() }, db)],
+  ["is removed from the content of its project", () => changeMembers(scope(), "P", { removeRecipes: [id], ...seen() }, db)],
+  ["is what a new project is made of", () => { createProject(scope(), { name: "New", members: { addRecipes: [id], ...seen() } }, db); }],
+  ["loses its project", () => { deleteProject(scope(), "P", db); }],
+  ["loses its project with the account of the person who owned it", () => {
+    db.prepare("UPDATE accounts SET status = 'deleting' WHERE id = 'carla'").run();
+    dissolveAcceptedAccountProjects("carla", "ann", db);
+  }, inCarlasProject],
+])("is forgotten when the workflow %s", (_case, move, before) => {
+  shareProject("ann", "Q", [], [], db);
+  before?.();
+  remove(middle);
+  expect(kept()).toEqual([middle]);
+  move();
+  expect(kept()).toEqual([]);
+  expect(db.prepare("SELECT COUNT(*) AS n FROM removed_step_outputs").get()).toEqual({ n: 0 });
+});
+
+it("stays while the workflow stays where it is filed", () => {
+  const other = createRecipe(scope(), "Other", db).id;
+  remove(middle);
+  fileRecipe(scope(), id, "P", db, basis());
+  changeMembers(scope(), "P", { addRecipes: [id], ...seen() }, db);
+  fileRecipe(scope(), other, "P", db, { expectedRevision: readDocumentRevision({ kind: "workflow", id: other }, db)!.editRevision });
+  expect(kept()).toEqual([middle]);
 });
 
 it("loses a deleted person's results in a workflow that stays, and nobody else's", () => {

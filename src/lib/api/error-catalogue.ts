@@ -136,7 +136,7 @@ export const ERROR_CATALOGUE: Record<ErrorCode, string> = {
   no_pending_edit:
     "No change is waiting for a run on this step, so nothing was discarded. If you saw one waiting, a run has finished since and the change counts now.",
   removed_step_gone:
-    "The workflow has no record of that step any more, so it cannot be brought back. A workflow keeps the last 50 steps removed from it, and none when it changes hands. Add the step again instead.",
+    "The workflow has no record of that step any more, so it cannot be brought back. A workflow keeps the last 50 steps removed from it, and none when it changes hands or its project changes. Add the step again instead.",
   operation_interrupted:
     "The server stopped while this run was in the lane, so it did not finish. Nothing partial was kept; run it again.",
   input_changed:

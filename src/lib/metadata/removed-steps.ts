@@ -17,9 +17,10 @@ import { recordOutput } from "./recipe-outputs";
  * run read. Only a table that was still its runner's own under the recorded
  * name is one: what became of it since is asked when the step comes back.
  *
- * The record belongs to its workflow and goes with it. The next owner of a
- * workflow does not receive what the previous one had taken out of it, and a
- * deleted account's results leave the records of the workflows that stay.
+ * The record belongs to its workflow and goes with it. Whoever comes to a
+ * workflow by its next owner or its next project does not receive what had
+ * been taken out of it before, and a deleted account's results leave the
+ * records of the workflows that stay.
  */
 
 /** How many removed steps a workflow keeps, the newest. */
@@ -173,7 +174,7 @@ function forgetRemovedStep(stepId: string, db: Database): void {
   db.prepare("DELETE FROM removed_steps WHERE id = ?").run(stepId);
 }
 
-/** Drop every record a workflow has: it is about to be somebody else's. */
+/** Drop every record a workflow has: other people may edit it from now on. */
 export function forgetRemovedSteps(recipeId: string, db: Database = metadataDb()): void {
   db.prepare("DELETE FROM removed_steps WHERE recipe_id = ?").run(recipeId);
 }

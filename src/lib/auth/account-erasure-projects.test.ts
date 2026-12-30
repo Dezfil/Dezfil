@@ -35,7 +35,7 @@ it("dissolves populated projects and grants and records each surviving unfiling 
   f.db.exec(`CREATE TEMP TABLE revision_writes (kind TEXT, id TEXT);
     CREATE TEMP TRIGGER map_revisions AFTER UPDATE OF edit_revision ON maps BEGIN INSERT INTO revision_writes VALUES ('map', NEW.id); END;
     CREATE TEMP TRIGGER workflow_revisions AFTER UPDATE OF edit_revision ON recipes BEGIN INSERT INTO revision_writes VALUES ('workflow', NEW.id); END;`);
-  const tables = ["projects", "project_people", "project_datasets"];
+  const tables = ["projects", "project_people", "project_datasets", "removed_steps", "removed_step_outputs"];
   await proveErasure(f.inventoryFor(tables), f.probesFor(tables, f.dissolution), () => { dissolveAccountProjects("target", f.scopes.admin, f.db); });
   const expected = f.expected(original, [f.credentials, f.content, f.dissolution]);
   for (const table of ["maps", "recipes"]) {

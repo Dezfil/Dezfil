@@ -44,8 +44,10 @@ export function erasureLedger() {
     add("operation_jobs", { id: `job-${id}`, owner_id: "target", subject_kind: "step", subject_id: `step-${id}`, operation: "sql", state: "succeeded", accepted_at: time.created_at, output_id: `dataset-${owner}` }, gone);
     add("cascade_members", { cascade_id: `run-${id}`, step_id: `step-${id}`, ordinal: 0, state: "succeeded", job_id: `job-${id}`, stopped_reason: "personal text remains in a surviving run" }, gone);
     add("lineage_edges", { id: `edge-${id}`, step_id: `step-${id}`, output_table_id: `dataset-${owner}`, input_table_id: 'dataset-target', input_table_name: 'target.same_dataset', bound_artifact: 'retained-input-generation', recorded_at: time.created_at, runner_id: "target" }, gone);
-    add("removed_steps", { id: `gone-${id}`, recipe_id: id, operation: "sql", parameters: '{"sql":"SELECT * FROM target.same_dataset"}', ordinal: 1, removed_at: time.created_at }, gone);
-    add("removed_step_outputs", { step_id: `gone-${id}`, runner_id: owner, output_table_id: `dataset-${owner}`, output_table_name: "same_dataset", succeeded_at: time.created_at, reads: "[]" }, gone);
+    // The removed steps of a workflow that stays go when its project does.
+    const forgotten = gone ?? (filing === "target" ? "dissolution" : undefined);
+    add("removed_steps", { id: `gone-${id}`, recipe_id: id, operation: "sql", parameters: '{"sql":"SELECT * FROM target.same_dataset"}', ordinal: 1, removed_at: time.created_at }, forgotten);
+    add("removed_step_outputs", { step_id: `gone-${id}`, runner_id: owner, output_table_id: `dataset-${owner}`, output_table_name: "same_dataset", succeeded_at: time.created_at, reads: "[]" }, forgotten);
     add("step_runner_outputs", { step_id: `step-${id}`, runner_id: owner, output_table_id: `dataset-${owner}`, output_table_name: "same_dataset", succeeded_at: time.created_at }, gone);
   }
   // Other people's independent outputs survive even when their producing
@@ -62,7 +64,8 @@ export function erasureLedger() {
   }
   add("step_runner_outputs", { step_id: "step-target-near-in-target", runner_id: "target", output_table_id: "dataset-target", output_table_name: "same_dataset", succeeded_at: time.created_at }, "content");
   // A person's result leaves the record of a step removed from somebody else's
-  // workflow; the record of the step and the other results in it stay.
+  // workflow; the record of the step and the other results in it stay until
+  // the project goes.
   add("removed_step_outputs", { step_id: "gone-target-near-in-target", runner_id: "target", output_table_id: "dataset-target", output_table_name: "same_dataset", succeeded_at: time.created_at, reads: "[]" }, "content");
   add("lineage_edges", { id: "target-output-in-surviving-workflow", step_id: "step-target-near-in-target", output_table_id: "dataset-target", input_table_id: "dataset-target-near", input_table_name: "same_dataset", bound_artifact: "generation", recorded_at: time.created_at, runner_id: "target" }, "content");
   for (const [project, member] of [["target", "target-near"], ["target", "admin"], ["target-near", "target"], ["target-near", "admin"]]) {
