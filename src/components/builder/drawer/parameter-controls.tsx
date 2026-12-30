@@ -11,6 +11,7 @@ import {
   helpLine,
   numberListProblem,
   offeredColumns,
+  optionTitle,
   parameterLabel,
   parameterTitle,
 } from "./operation-form";
@@ -77,7 +78,7 @@ export function ParameterRow({
         {...(several ? { id: nameId } : { htmlFor: `param-${parameter.name}` })}
         note={parameter.unit === "metres" ? "(m)" : parameter.unit === "minutes" ? "(min)" : undefined}
       >
-        {parameterTitle(parameter.name)}
+        {parameterTitle(parameter)}
         {mark}
       </FieldLabel>
       <div className={styles.control}>
@@ -141,7 +142,7 @@ export function ParameterRow({
             >
               {(parameter.options ?? []).map((option) => (
                 <option key={option} value={option}>
-                  {option}
+                  {optionTitle(parameter, option)}
                 </option>
               ))}
             </Select>
@@ -170,9 +171,9 @@ export function ParameterRow({
               })}
             </div>
           ) : parameter.type === "column_list" ? (
-            // **A list of columns is not a list of aggregates.** The carry
-            // editor below builds `{aggregate, field}` entries; a grouping or a
-            // plain carry wants names, and rendering one as the other sends a
+            // **A list of columns is not a list of aggregates.** The editor of
+            // calculations below builds `{aggregate, field}` entries; a grouping
+            // or columns to bring over want names, and rendering one as the other sends a
             // shape the run refuses.
             <div className={styles.checks} role="group" aria-labelledby={nameId} aria-describedby={refusedBy}>
               {(columns ?? []).length === 0 && (
@@ -586,7 +587,7 @@ function NumberListControl({
             key={index}
             // The setting's name points at the first; each is read by its place.
             id={index === 0 ? `param-${parameter.name}` : undefined}
-            aria-label={`${parameterTitle(parameter.name)} ${index + 1}`}
+            aria-label={`${parameterTitle(parameter)} ${index + 1}`}
             tier="place"
             className={styles.number}
             data-param-item={`${parameter.name}-${index}`}

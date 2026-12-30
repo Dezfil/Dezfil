@@ -1446,6 +1446,10 @@ button.tableRow {
   font-weight: 600;
 }
 
+.changeRow [data-plain] {
+  font-family: var(--font-ui);
+}
+
 .calloutActions {
   display: flex;
   gap: 6px;

@@ -27,8 +27,8 @@ export function NodeCallouts({ step, marks, children }: {
           {c.changes?.map((ch) => (
             <div key={ch.name} className={styles.changeRow}>
               <span>{ch.name}</span>
-              <span className={styles.was}>{ch.was}</span>
-              <span className={styles.now}>{ch.now}</span>
+              <span className={styles.was} data-plain={ch.plain}>{ch.was}</span>
+              <span className={styles.now} data-plain={ch.plain}>{ch.now}</span>
             </div>
           ))}
           {c.key === "edited" && children ? <div className={styles.calloutActions}>{children}</div> : null}

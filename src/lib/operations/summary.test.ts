@@ -32,7 +32,7 @@ describe("the sentence a row reads", () => {
         carry: [{ aggregate: "count" }, { aggregate: "sum", field: "pop" }],
         name: "enriched",
       }),
-    ).toBe("rings intersects blocks, carrying count, sum of pop");
+    ).toBe("rings with count, sum of pop from blocks that touch or overlap them");
   });
 
   it("keeps a long list short rather than running off the row", () => {
@@ -48,6 +48,20 @@ describe("the sentence a row reads", () => {
       ],
     });
     expect(said).toContain("and 1 more");
+  });
+
+  it("says a filter by location as what it keeps, negated too", () => {
+    const kept = (parameters: Record<string, unknown>) =>
+      parameterSummary(of("filter_by_location"), { input: "schools", mask: "crossings", ...parameters });
+    expect(kept({ relation: "intersects" })).toBe("schools that touch or overlap crossings");
+    expect(kept({ relation: "within", negate: true })).toBe("schools not inside crossings");
+    expect(kept({ relation: "within_distance", distance: 150 })).toBe("schools within 150 m of crossings");
+    expect(kept({ relation: "within_distance", distance: 150, negate: true })).toBe("schools not within 150 m of crossings");
+    expect(kept({ relation: "within_distance" })).toBe("schools within a distance of crossings");
+  });
+
+  it("says a match of two columns that are not chosen yet", () => {
+    expect(parameterSummary(of("join_by_key"), { left: "a", right: "b" })).toBe("a joined to b on a column = a column");
   });
 
   it("says which measurements were asked for", () => {

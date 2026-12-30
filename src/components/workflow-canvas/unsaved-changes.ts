@@ -1,4 +1,5 @@
 import type { OperationDef } from "@/lib/operations/catalog";
+import { formsOf, headed, type SettingForms } from "@/lib/operations/parameter-words";
 import { parameterTitle } from "../builder/drawer/operation-form";
 import { inOneBreath } from "../document-states/named";
 import type { WorkflowStep } from "../workflow-model";
@@ -42,15 +43,18 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stri
 const words = (value: unknown): value is string[] => Array.isArray(value) && value.every((v) => typeof v === "string");
 const listed = (names: string[]) => names.join(names.length === 2 ? " and " : ", ");
 
-function settingFacts(title: string, before: unknown, after: unknown): string[] {
+/** What happened to one setting, by its title or, where that is no word for a
+ * sentence, by its own forms. */
+function settingFacts(title: string, forms: SettingForms | undefined, before: unknown, after: unknown): string[] {
   const was = before ?? [], is = after ?? [];
-  if (!words(was) || !words(is)) return [`${title} changed.`];
-  const added = is.filter((v) => !was.includes(v));
-  const removed = was.filter((v) => !is.includes(v));
-  if (added.length === 0 && removed.length === 0) return [`${title} has a new order.`];
+  const subject = forms ? headed(forms.named) : title;
+  if (!words(was) || !words(is)) return [`${subject} changed.`];
+  const added = listed(is.filter((v) => !was.includes(v)));
+  const removed = listed(was.filter((v) => !is.includes(v)));
+  if (!added && !removed) return [`${subject} ${forms?.several ? "have" : "has"} a new order.`];
   return [
-    ...(added.length ? [`${title} has ${listed(added)} added.`] : []),
-    ...(removed.length ? [`${title} has ${listed(removed)} removed.`] : []),
+    ...(added ? [forms ? `Added ${added} to ${forms.named}.` : `${title} has ${added} added.`] : []),
+    ...(removed ? [forms ? `Removed ${removed} from ${forms.named}.` : `${title} has ${removed} removed.`] : []),
   ];
 }
 
@@ -58,13 +62,16 @@ function stepSettings(step: WorkflowStep, operation: OperationDef | undefined, d
   const typed = drafts?.get(step.id)?.displayValues;
   if (!typed) return { facts: [] as string[], copy: undefined };
   const saved = effectiveParameters(step);
-  const titles = new Map((operation?.inputs ?? []).map((input) => [input.name, input.label]));
-  const order = [...titles.keys(), ...(operation?.parameters ?? []).map((p) => p.name)];
+  const titles = new Map([
+    ...(operation?.inputs ?? []).map((input) => [input.name, input.label] as const),
+    ...(operation?.parameters ?? []).map((p) => [p.name, parameterTitle(p)] as const),
+  ]);
+  const order = [...titles.keys()];
   const names = [...new Set([...order, ...Object.keys(saved), ...Object.keys(typed)])].filter((name) => !same(saved[name], typed[name]));
   return {
     facts: names.flatMap((name) =>
       name === "sql" ? ["Query changed."]
-        : settingFacts(name === "name" ? "Dataset name" : titles.get(name) ?? parameterTitle(name), saved[name], typed[name])),
+        : settingFacts(name === "name" ? "Dataset name" : titles.get(name) ?? parameterTitle({ name }), formsOf(step.operation, name), saved[name], typed[name])),
     copy: names.includes("sql") && typeof typed.sql === "string" ? typed.sql : undefined,
   };
 }

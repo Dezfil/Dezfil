@@ -1,18 +1,15 @@
 import { describe, expect, it } from "vitest";
-import type { OperationDef } from "@/lib/operations/catalog";
+import { OPERATIONS } from "@/lib/operations/catalog";
 import type { WorkflowStep } from "../workflow-model";
 import type { LayoutRead } from "./placement";
 import type { FlowNode } from "./to-flow";
 import { changedNames, failedWords, refusedWords, unsavedChanges, type UnsavedInput } from "./unsaved-changes";
 
-const operations = [
-  { id: "join", label: "Join by key", inputs: [{ name: "left", label: "Rows to enrich" }], parameters: [{ name: "left_key" }, { name: "carry" }, { name: "name" }] },
-  { id: "sql_step", label: "SQL step", inputs: [], parameters: [{ name: "sql" }, { name: "name" }] },
-] as unknown as OperationDef[];
+const operations = OPERATIONS;
 const step = (id: string, operation: string, parameters: Record<string, unknown>) =>
   ({ id, operation, parameters, proposedParameters: null, output: null, reads: [] }) as unknown as WorkflowStep;
 const steps = [
-  step("j", "join", { left: "a", left_key: "name", carry: ["population", "area_km2"], name: "rates" }),
+  step("j", "join_by_key", { left: "a", left_key: "name", carry: ["population", "area_km2"], name: "rates" }),
   step("q", "sql_step", { sql: "SELECT 1", name: "one" }),
 ];
 const note = { id: "n", text: "---\nlabel: Why\n---\nOld words", x: 0, y: 0, w: 200, h: 100, color: "yellow" as const };
@@ -35,15 +32,15 @@ describe("what is not saved", () => {
   it("names a step that moved and what was set on it", () => {
     const nodes = [tile("j", 40, 150), ...AT_REST.slice(1)];
     const drafts = typed({ j: { ...steps[0].parameters, carry: ["population", "area_km2", "district"] } });
-    expect(read(nodes, { drafts })).toEqual([{ id: "j", kind: "step", name: "Join by key", facts: ["Moved.", "Carry has district added."] }]);
+    expect(read(nodes, { drafts })).toEqual([{ id: "j", kind: "step", name: "Join by key", facts: ["Moved.", "Added district to the columns to bring over."] }]);
   });
 
   it("says every kind of setting in words", () => {
     const facts = (values: Record<string, unknown>) => read(AT_REST, { drafts: typed({ j: { ...steps[0].parameters, ...values } }) })[0].facts;
-    expect(facts({ carry: ["area_km2"] })).toEqual(["Carry has population removed."]);
-    expect(facts({ carry: ["x", "y"] })).toEqual(["Carry has x and y added.", "Carry has population and area_km2 removed."]);
-    expect(facts({ carry: ["area_km2", "population"] })).toEqual(["Carry has a new order."]);
-    expect(facts({ left: "b", left_key: "id", name: "other" })).toEqual(["Rows to enrich changed.", "Left key changed.", "Dataset name changed."]);
+    expect(facts({ carry: ["area_km2"] })).toEqual(["Removed population from the columns to bring over."]);
+    expect(facts({ carry: ["x", "y"] })).toEqual(["Added x and y to the columns to bring over.", "Removed population and area_km2 from the columns to bring over."]);
+    expect(facts({ carry: ["area_km2", "population"] })).toEqual(["The columns to bring over have a new order."]);
+    expect(facts({ left: "b", left_key: "id", name: "other" })).toEqual(["Rows to enrich changed.", "The column of the first dataset changed.", "Dataset name changed."]);
   });
 
   it("offers the text nothing else holds: a query, a note, the name", () => {
@@ -68,7 +65,7 @@ describe("what is not saved", () => {
   });
 
   it("tells two steps of one kind apart by what they make", () => {
-    const twins = [...steps, step("k", "join", { name: "shares" })];
+    const twins = [...steps, step("k", "join_by_key", { name: "shares" })];
     const changes = unsavedChanges({ nodes: [tile("j", 5, 5)] as unknown as FlowNode[], layout: { ...layout, sources: {}, notes: [] }, steps: twins, operations });
     expect(changes.map((c) => c.name)).toEqual(["Join by key (rates)"]);
   });
@@ -92,7 +89,7 @@ describe("the card's sentences", () => {
   it("say after a failure where the change is now", () => {
     expect(failedWords([change("Join by key")])).toBe("Join by key is still where you put it, but only on this page.");
     expect(failedWords([change("A"), change("roads", "source")])).toBe("The steps are still where you put them, but only on this page.");
-    expect(failedWords([change("Join by key", "step", ["Carry changed."])])).toBe("Join by key still has your change, but only on this page.");
+    expect(failedWords([change("Join by key", "step", ["What to bring over changed."])])).toBe("Join by key still has your change, but only on this page.");
     expect(failedWords([change("Why", "note", ["New text."])])).toBe("Your note is still here, but only on this page.");
     expect(failedWords([change("Why", "note", ["Removed."])])).toBe("The note is gone from this page, but not from the server.");
     expect(failedWords([change("A"), change("Why", "note", ["New text."])])).toBe("Your changes to A and the note are still here, but only on this page.");

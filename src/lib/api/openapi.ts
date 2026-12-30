@@ -1435,6 +1435,13 @@ export function buildOpenApiDocument() {
                         min: { type: "number", description: "Hard lower bound, where the verb has one." },
                         max: { type: "number", description: "Hard upper bound, where the verb has one." },
                         name: { type: "string" },
+                        label: {
+                          type: "string",
+                          description:
+                            "What Dezfil shows a person for this parameter, " +
+                            "where its name says little to one. Use it when " +
+                            "speaking to a person; requests take `name`.",
+                        },
                         type: {
                           type: "string",
                           enum: [
@@ -1471,6 +1478,15 @@ export function buildOpenApiDocument() {
                             "than by whatever the engine happens to offer. " +
                             "On a `field_list` these are the aggregates that " +
                             "parameter accepts, which differ between verbs.",
+                        },
+                        optionLabels: {
+                          type: "object",
+                          additionalProperties: { type: "string" },
+                          description:
+                            "What Dezfil shows a person for each of " +
+                            "`options`, by the option, where they have such " +
+                            "words. Use it when speaking to a person; " +
+                            "requests take the option itself.",
                         },
                         aliasable: {
                           type: "boolean",

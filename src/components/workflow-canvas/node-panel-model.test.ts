@@ -1,18 +1,19 @@
 import { describe, it, expect } from "vitest";
-import type { OperationDef } from "@/lib/operations/catalog";
+import { OPERATIONS, type OperationDef } from "@/lib/operations/catalog";
 import type { TableListing } from "../api";
 import type { WorkflowStep } from "../workflow-model";
 import { canvasGraph, type NodeMember } from "./graph";
 import { callouts, changedValues, currentOption, downstreamOf, pickerOptions, showValue, unproducedOutput } from "./node-panel-model";
 
 const OPS = [
-  { id: "sql_step", label: "SQL step", group: "Data", symbol: "code", inputs: [], outputGeometry: { kind: "probed" } },
+  { id: "sql_step", label: "SQL step", group: "Data", symbol: "code", inputs: [], parameters: [], outputGeometry: { kind: "probed" } },
   {
     id: "buffer",
     label: "Buffer",
     group: "Proximity",
     symbol: "buffer",
     inputs: [{ name: "input", label: "Features to buffer", accepts: ["point", "line", "polygon"], required: true }],
+    parameters: [{ name: "distance", type: "number" }],
     outputGeometry: { kind: "fixed", geometry: "polygon" },
     availability: { available: false, reason: "The routing engine is not configured." },
   },
@@ -58,7 +59,7 @@ describe("the node panel's callouts", () => {
     expect(failed.body).toBe("The previous output stands.");
     expect(failed.mono).toBe("Boom.");
     const edited = callouts(node(g, "b"), OPS[1]).find((c) => c.key === "edited")!;
-    expect(edited.changes).toEqual([{ name: "distance", was: "100", now: "250" }]);
+    expect(edited.changes).toEqual([{ name: "Distance", was: "100", now: "250" }]);
   });
 
   it("puts a run in flight first and says nothing for a plain never-run node", () => {
@@ -78,9 +79,9 @@ describe("changed values and shown values", () => {
       parameters: { bands: [1, 2], carry: [{ aggregate: "sum", field: "pop" }], flag: true, name: "x" },
       proposedParameters: { bands: [1, 2, 3], carry: [{ aggregate: "count" }], flag: true, name: "x" },
     });
-    expect(changedValues(s)).toEqual([
-      { name: "bands", was: "1, 2", now: "1, 2, 3" },
-      { name: "carry", was: "sum(pop)", now: "count" },
+    expect(changedValues(s, OPERATIONS.find((o) => o.id === "sql_step")!)).toEqual([
+      { name: "Bands", was: "1, 2", now: "1, 2, 3" },
+      { name: "Carry", was: "sum(pop)", now: "count" },
     ]);
     expect(showValue(undefined)).toBe("not set");
     expect(showValue([])).toBe("none");

@@ -53,6 +53,13 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- The tools that match two datasets ask in plain words: **Match this column**, **With this
+  column** and **Bring over** in Join by key, **Match when** in Spatial join, with choices
+  such as "They touch or overlap" and "It is inside the other", and the same words in Filter
+  by location. What is missing, what changed and what a step does say it so too, on the map
+  and in a workflow. The API keeps its names; its list of tools answers the shown one beside
+  each (`label`, `optionLabels`), and a step's `summary` reads "districts with count from
+  racks inside them".
 - The lines under a table's name say in plain words where it comes from, such as "Made by
   Buffer from stops", and how it stands: "Up to date", or "Out of date: stops changed". The
   time stands once, in the chip "updated 35 min ago", which shows the exact time on a tap

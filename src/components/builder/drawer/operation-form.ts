@@ -1,6 +1,7 @@
 import { deriveTableName } from "@/lib/ingest/naming";
 import type { OperationDef, OperationParameter } from "@/lib/operations/catalog";
 import { suitsFieldType } from "@/lib/operations/column-types";
+import { COLUMN_FOR_EACH, formsOf, headed } from "@/lib/operations/parameter-words";
 import type { TableListing } from "../../api";
 
 /**
@@ -128,7 +129,7 @@ export function initialParameters(
  * **Each entry is a complete phrase, article included.** The caller joins them
  * into a sentence and nothing else, because a caller that prepends "a " to
  * every entry produces *"Choose a features to buffer"* for a plural input label
- * and *"Choose a a column for each carry"* for a phrase that already had one.
+ * and *"Choose a a column for each …"* for a phrase that already had one.
  * Found at the cross-model review: the template knew less about the words than
  * the place the words come from.
  *
@@ -164,25 +165,26 @@ export function whatIsMissing(
     if ((parameter.required || conditional) && !filled(params[parameter.name])) {
       // A list's label is already plural — "Choose bands", never "a bands".
       missing.push(
-        parameter.type === "number_list"
-          ? parameterLabel(parameter.name)
-          : `a ${parameterLabel(parameter.name)}`,
+        formsOf(operation.id, parameter.name)?.choose ??
+          (parameter.type === "number_list"
+            ? parameterLabel(parameter.name)
+            : `a ${parameterLabel(parameter.name)}`),
       );
       continue;
     }
-    // **A list of carried values is not complete because it is non-empty.** An
+    // **A list of calculations is not complete because it is non-empty.** An
     // aggregate other than `count` works on a column, and one with no column
     // chosen is refused by the run — which is the user finding out from a
     // failure what the form knew all along.
     if (parameter.type === "field_list" && Array.isArray(params[parameter.name])) {
       for (const entry of params[parameter.name] as unknown[]) {
         if (typeof entry !== "object" || entry === null) {
-          missing.push(`a column for each ${parameterLabel(parameter.name)}`);
+          missing.push(COLUMN_FOR_EACH);
           break;
         }
         const { aggregate, field } = entry as Record<string, unknown>;
         if (aggregate !== "count" && !filled(field)) {
-          missing.push(`a column for each ${parameterLabel(parameter.name)}`);
+          missing.push(COLUMN_FOR_EACH);
           break;
         }
       }
@@ -334,17 +336,24 @@ export function numberListProblem(
   return null;
 }
 
-/** The words the form itself puts on a parameter, so the reason names the
- * control the user is looking at rather than an identifier they never see. */
+/** The words the form itself puts on a parameter that has no shown name, so
+ * the reason names the control the user is looking at rather than an
+ * identifier they never see. */
 export function parameterLabel(name: string): string {
   return name.replace(/_/g, " ");
 }
 
-/** The same words as they stand above the control: a sentence's case. */
-export function parameterTitle(name: string): string {
-  if (name === "sql") return "SQL";
-  const words = parameterLabel(name);
-  return words.charAt(0).toUpperCase() + words.slice(1);
+/** The words as they stand above the control: the shown name the catalog
+ * gives it, else its own in a sentence's case. */
+export function parameterTitle(parameter: Pick<OperationParameter, "name" | "label">): string {
+  if (parameter.label) return parameter.label;
+  return parameter.name === "sql" ? "SQL" : headed(parameterLabel(parameter.name));
+}
+
+/** A choice in the words the catalog gives it, else as it is sent. */
+export function optionTitle(parameter: Pick<OperationParameter, "optionLabels"> | undefined, option: string): string {
+  const words = parameter?.optionLabels;
+  return words && Object.hasOwn(words, option) ? words[option] : option;
 }
 
 /** Whether every required input and parameter has a value. The run would

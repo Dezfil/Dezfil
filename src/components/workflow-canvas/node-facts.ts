@@ -1,5 +1,5 @@
 import type { OperationDef, OperationParameter } from "@/lib/operations/catalog";
-import { parameterRelevant, parameterTitle } from "../builder/drawer/operation-form";
+import { optionTitle, parameterRelevant, parameterTitle } from "../builder/drawer/operation-form";
 import type { WorkflowStep } from "../workflow-model";
 import { effectiveParameters } from "./graph";
 import { showValue } from "./node-panel-model";
@@ -27,7 +27,7 @@ const isSet = (value: unknown) => value !== undefined && value !== null && value
 
 function wordsOf(parameter: OperationParameter, value: unknown): string {
   if (typeof value === "boolean") return value ? "Yes" : "No";
-  const words = showValue(value);
+  const words = typeof value === "string" ? optionTitle(parameter, value) : showValue(value);
   return parameter.unit ? `${words} ${UNIT[parameter.unit]}` : words;
 }
 
@@ -48,7 +48,7 @@ export function stepFacts(step: WorkflowStep, operation: OperationDef | null): {
     .filter((parameter) => isSet(held[parameter.name]) && parameterRelevant(parameter, held))
     .map((parameter) => ({
       key: parameter.name,
-      name: parameterTitle(parameter.name),
+      name: parameterTitle(parameter),
       value: wordsOf(parameter, held[parameter.name]),
       sql: NAMES_COLUMNS.includes(parameter.type),
     }));

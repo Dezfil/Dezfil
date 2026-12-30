@@ -61,6 +61,21 @@ export interface OperationInput {
   required: boolean;
 }
 
+/** The relationships of two features in words. "It" is a feature of the first
+ * dataset, "the other" one of the second, as the line under the choice says. */
+const RELATION_WORDS = {
+  intersects: "They touch or overlap",
+  contains: "It contains the other",
+  within: "It is inside the other",
+  touches: "They share only an edge or a point",
+  crosses: "They cross",
+  overlaps: "They partly overlap",
+  within_distance: "They are within a distance",
+};
+const wordsFor = (...options: (keyof typeof RELATION_WORDS)[]) =>
+  Object.fromEntries(options.map((option) => [option, RELATION_WORDS[option]]));
+const WHO_IS_WHO = "“It” is a feature of the first dataset, “the other” one of the second. ";
+
 /** A parameter's shape. `enum` and `field` are why the run path stops
  * flattening parameters to a string: neither survives that. */
 export type ParameterType =
@@ -85,6 +100,9 @@ export type ParameterType =
 
 export interface OperationParameter {
   name: string;
+  /** What a person reads for it, where the name says little to one. A
+   * request, a stored step and a refusal's quoted name keep `name`. */
+  label?: string;
   type: ParameterType;
   required: boolean;
   /**
@@ -111,6 +129,9 @@ export interface OperationParameter {
   /** The permitted values, when the type is an enum. Fixed by the spec, not
    * by whatever an implementation happens to offer. */
   options?: string[];
+  /** What a person reads for each of `options`, where they got words. The
+   * value sent and stored stays the option itself. */
+  optionLabels?: Record<string, string>;
   /** Which input a field parameter names a column of. */
   ofInput?: string;
   /**
@@ -275,7 +296,7 @@ export const OPERATIONS: OperationDef[] = [
     description:
       "Enrich one dataset with values from another wherever they meet in " +
       "space. The result has one row per feature of the left input — never " +
-      "more — carrying values aggregated from the right features that " +
+      "more — with values aggregated from the right features that " +
       "satisfy the relationship. A left feature that matches nothing is " +
       "kept, with a match count of zero.",
     inputs: [
@@ -295,7 +316,7 @@ export const OPERATIONS: OperationDef[] = [
         name: "right",
         label: "Features to take values from",
         description:
-          "Values are carried across from the features of this input that " +
+          "Values are brought over from the features of this input that " +
           "satisfy the relationship. Its geometry is not kept.",
         accepts: ["point", "line", "polygon"],
         required: true,
@@ -306,9 +327,11 @@ export const OPERATIONS: OperationDef[] = [
     parameters: [
       {
         name: "predicate",
+        label: "Match when",
         type: "enum",
         required: true,
         description:
+          WHO_IS_WHO +
           "How the two must be related, read left-relative-to-right: " +
           "\"within\" means each left feature inside a right one.",
         options: [
@@ -319,17 +342,19 @@ export const OPERATIONS: OperationDef[] = [
           "crosses",
           "overlaps",
         ],
+        optionLabels: wordsFor("intersects", "contains", "within", "touches", "crosses", "overlaps"),
         default: "intersects",
       },
       {
         name: "carry",
+        label: "Bring over",
         type: "field_list",
         required: true,
         options: ["count", "sum", "mean", "min", "max", "any"],
         aliasable: true,
         description:
-          "The values to bring across, each an aggregate over the matched " +
-          "right features: count, sum, mean, min, max or any value. Numeric " +
+          "The values the result gets as well, each worked out over the " +
+          "matched features: count, sum, mean, min, max or any value. Numeric " +
           "aggregates are refused on non-numeric columns rather than " +
           "answering nothing.",
         ofInput: "right",
@@ -443,9 +468,9 @@ export const OPERATIONS: OperationDef[] = [
     blurb: "Attach the closest feature from another table",
     description:
       "For each feature of the left input, find the **nearest** feature of " +
-      "the right and carry values from it, with the distance in ground " +
+      "the right and bring values over from it, with the distance in ground " +
       "metres. One row out per left feature, always: a feature with nothing " +
-      "near it is kept, with the carried values and the distance empty. An " +
+      "near it is kept, with those values and the distance empty. An " +
       "optional maximum distance bounds the search.",
     inputs: [
       {
@@ -468,11 +493,12 @@ export const OPERATIONS: OperationDef[] = [
     parameters: [
       {
         name: "carry",
+        label: "Bring over",
         type: "column_list",
         required: false,
         description:
-          "Columns of the right input to bring across from the nearest " +
-          "feature.",
+          "Columns that the result gets as well, from the nearest feature. " +
+          "Names of columns of the right input.",
         ofInput: "right",
       },
       {
@@ -525,8 +551,10 @@ export const OPERATIONS: OperationDef[] = [
         type: "enum",
         required: true,
         options: ["intersects", "within", "contains", "within_distance"],
+        optionLabels: wordsFor("intersects", "within", "contains", "within_distance"),
         default: "intersects",
         description:
+          WHO_IS_WHO +
           "How a kept feature must relate to the mask, read input-relative-" +
           "to-mask. \"within_distance\" needs a distance.",
       },
@@ -565,7 +593,7 @@ export const OPERATIONS: OperationDef[] = [
     blurb: "Cut features down to an overlapping shape",
     description:
       "Cut the input to the shape of the clip layer. One row out per input " +
-      "feature that survives, carrying its own values; a feature clipped to " +
+      "feature that survives, with its own values; a feature clipped to " +
       "nothing is dropped rather than kept as an empty shape. The clip is " +
       "the **whole** of the second input, so a feature crossing three of its " +
       "features comes back once, not three times.",
@@ -629,7 +657,7 @@ export const OPERATIONS: OperationDef[] = [
       "The overlay union of two inputs: the part they share, and the part " +
       "each holds alone. **Every piece says which input it came from** in a " +
       "`source` column reading both, left or right. Attributes are not " +
-      "carried — a union of two tables with columns of the same name has no " +
+      "kept — a union of two tables with columns of the same name has no " +
       "honest answer for which one wins.",
     inputs: [
       {
@@ -660,7 +688,7 @@ export const OPERATIONS: OperationDef[] = [
     blurb: "Merge touching shapes, optionally per group",
     description:
       "Merge features into one shape per group, or one shape overall. The " +
-      "count of features merged is carried, because one row from one feature " +
+      "count of features merged comes with it, because one row from one feature " +
       "and one row from four hundred look identical otherwise.",
     inputs: [
       {
@@ -770,7 +798,7 @@ export const OPERATIONS: OperationDef[] = [
     blurb: "The tightest containing shape around features",
     description:
       "The smallest convex shape containing the features — one per group, or " +
-      "one overall. The count of features inside it is carried, because a " +
+      "one overall. The count of features inside it comes with it, because a " +
       "hull over a single point is that point.",
     inputs: [
       {
@@ -906,10 +934,10 @@ export const OPERATIONS: OperationDef[] = [
     symbol: "key",
     blurb: "Match rows on a shared column",
     description:
-      "Carry values across from another dataset by matching a column, not by " +
-      "geometry. One row out per left row — where the key matches several " +
-      "rows on the right, the first is taken and the match count is carried, " +
-      "so a key that was not unique is visible rather than silent.",
+      "Bring values over from another dataset by matching a column, not by " +
+      "geometry. One row out per left row — where a value matches several " +
+      "rows on the right, the first is taken and the count of matches comes " +
+      "with it, so a column that was not unique is visible rather than silent.",
     inputs: [
       {
         name: "left",
@@ -921,7 +949,7 @@ export const OPERATIONS: OperationDef[] = [
       {
         name: "right",
         label: "Rows to take values from",
-        description: "Values are carried across from these.",
+        description: "Values are brought over from these.",
         accepts: ["any"],
         required: true,
       },
@@ -931,24 +959,33 @@ export const OPERATIONS: OperationDef[] = [
     parameters: [
       {
         name: "left_key",
+        label: "Match this column",
         type: "field",
         required: true,
         ofInput: "left",
-        description: "The column on the left that is matched.",
+        description:
+          "In the rows to enrich. The column of the left input whose values " +
+          "are looked up in the right one.",
       },
       {
         name: "right_key",
+        label: "With this column",
         type: "field",
         required: true,
         ofInput: "right",
-        description: "The column on the right that is matched against it.",
+        description:
+          "In the rows to take values from. The column of the right input " +
+          "that they are looked up in.",
       },
       {
         name: "carry",
+        label: "Bring over",
         type: "column_list",
         required: false,
         ofInput: "right",
-        description: "Columns of the right input to bring across.",
+        description:
+          "Columns that the result gets as well. Names of columns of the " +
+          "right input.",
       },
       { name: "name", type: "string", required: true, description: OUTPUT_NAME },
     ],
@@ -1134,7 +1171,7 @@ export const OPERATIONS: OperationDef[] = [
         label: "Table of addresses",
         description:
           "A table with no geometry of its own — a spreadsheet of addresses " +
-          "is the ordinary case. A table that already carries geometry is " +
+          "is the ordinary case. A table that already holds geometry is " +
           "refused rather than having its shapes replaced.",
         accepts: ["none"],
         required: true,
