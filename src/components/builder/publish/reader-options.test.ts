@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { ALL_VIEWER_CONTROLS, type ViewerControls } from "@/lib/metadata/maps";
-import { CONTROL_ROWS, draftChoices, NOTHING_PICKED, type Picked } from "./reader-options";
+import { CONTROL_ROWS, draftChoices, NOTHING_PICKED, OPENS_WITH_TOOLTIPS, type Picked } from "./reader-options";
 
 const without = (...off: (keyof ViewerControls)[]): ViewerControls => ({ ...ALL_VIEWER_CONTROLS, ...Object.fromEntries(off.map((key) => [key, false])) });
 
 describe("what a draft would be published with", () => {
-  it("lists each control that a publication has, once", () => {
-    expect(CONTROL_ROWS.map(({ key }) => key).sort()).toEqual(Object.keys(ALL_VIEWER_CONTROLS).sort());
+  it("lists each control that a publication has, once, and beside them how the tooltips start", () => {
+    expect([OPENS_WITH_TOOLTIPS, ...CONTROL_ROWS.map(({ key }) => key)].sort()).toEqual(Object.keys(ALL_VIEWER_CONTROLS).sort());
   });
 
   it("asks nothing about light and dark but how the map opens", () => {
-    expect(CONTROL_ROWS.map(({ label }) => label)).toEqual(["3D tilt", "Fit to data", "Basemap picker", "Cursor coordinates"]);
+    expect(CONTROL_ROWS.map(({ label }) => label)).toEqual(["3D tilt", "Fit to data", "Tooltip button", "Basemap picker", "Cursor coordinates"]);
   });
 
   it.each<[string, Picked, "light" | "dark", object]>([

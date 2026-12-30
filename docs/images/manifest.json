@@ -145,7 +145,7 @@
       "date": "2026-12-30",
       "width": 2880,
       "height": 1800,
-      "bytes": 129998
+      "bytes": 130266
     },
     {
       "file": "start/first-map-finished.webp",
@@ -156,7 +156,7 @@
       "date": "2026-12-30",
       "width": 2880,
       "height": 1800,
-      "bytes": 158490
+      "bytes": 159100
     },
     {
       "file": "start/first-map-publish.dark.webp",
@@ -166,13 +166,13 @@
       "version": "0.12.0",
       "date": "2026-12-30",
       "width": 1088,
-      "height": 874,
-      "bytes": 52882,
+      "height": 990,
+      "bytes": 59418,
       "crop": {
         "x": 896,
         "y": 0,
         "width": 544,
-        "height": 437
+        "height": 495
       }
     },
     {
@@ -183,13 +183,13 @@
       "version": "0.12.0",
       "date": "2026-12-30",
       "width": 1088,
-      "height": 874,
-      "bytes": 52886,
+      "height": 990,
+      "bytes": 62174,
       "crop": {
         "x": 896,
         "y": 0,
         "width": 544,
-        "height": 437
+        "height": 495
       }
     },
     {
@@ -403,7 +403,7 @@
       "date": "2026-12-30",
       "width": 2880,
       "height": 1800,
-      "bytes": 181210
+      "bytes": 180984
     },
     {
       "file": "use/assistant-builder.webp",
@@ -414,7 +414,7 @@
       "date": "2026-12-30",
       "width": 2880,
       "height": 1800,
-      "bytes": 199794
+      "bytes": 200098
     },
     {
       "file": "use/assistant-confirm.dark.webp",
@@ -561,7 +561,7 @@
       "date": "2026-12-30",
       "width": 2880,
       "height": 1800,
-      "bytes": 167284
+      "bytes": 167636
     },
     {
       "file": "use/build-a-map-builder.webp",
@@ -572,7 +572,7 @@
       "date": "2026-12-30",
       "width": 2880,
       "height": 1800,
-      "bytes": 195898
+      "bytes": 196308
     },
     {
       "file": "use/build-a-map-draw.dark.webp",
@@ -583,7 +583,7 @@
       "date": "2026-12-30",
       "width": 1976,
       "height": 1648,
-      "bytes": 115486,
+      "bytes": 115698,
       "crop": {
         "x": 438,
         "y": 62,
@@ -600,7 +600,7 @@
       "date": "2026-12-30",
       "width": 1976,
       "height": 1648,
-      "bytes": 137440,
+      "bytes": 138932,
       "crop": {
         "x": 438,
         "y": 62,
@@ -617,7 +617,7 @@
       "date": "2026-12-30",
       "width": 2880,
       "height": 1800,
-      "bytes": 143014
+      "bytes": 142992
     },
     {
       "file": "use/build-a-map-hex-bins.webp",
@@ -628,7 +628,7 @@
       "date": "2026-12-30",
       "width": 2880,
       "height": 1800,
-      "bytes": 167462
+      "bytes": 167740
     },
     {
       "file": "use/import-data-add-data.dark.webp",
@@ -898,13 +898,13 @@
       "version": "0.12.0",
       "date": "2026-12-30",
       "width": 596,
-      "height": 570,
-      "bytes": 21092,
+      "height": 688,
+      "bytes": 22810,
       "crop": {
         "x": 1125,
         "y": 248,
         "width": 298,
-        "height": 285
+        "height": 344
       }
     },
     {
@@ -915,13 +915,13 @@
       "version": "0.12.0",
       "date": "2026-12-30",
       "width": 596,
-      "height": 570,
-      "bytes": 21524,
+      "height": 688,
+      "bytes": 23448,
       "crop": {
         "x": 1125,
         "y": 248,
         "width": 298,
-        "height": 285
+        "height": 344
       }
     },
     {
@@ -1229,7 +1229,7 @@
       "date": "2026-12-30",
       "width": 2880,
       "height": 1800,
-      "bytes": 137510
+      "bytes": 137760
     },
     {
       "file": "use/widgets-and-tools-widgets.webp",
@@ -1240,7 +1240,7 @@
       "date": "2026-12-30",
       "width": 2880,
       "height": 1800,
-      "bytes": 165358
+      "bytes": 165852
     },
     {
       "file": "use/workflows-canvas.dark.webp",

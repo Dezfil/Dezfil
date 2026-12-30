@@ -427,6 +427,24 @@ export function FitIcon() {
   return <ChromeSvg>{targetGlyph}</ChromeSvg>;
 }
 
+/** The map's tooltips: the pointer and the card beside it, as they stand on
+ * the map. Crossed out while they are hidden. */
+export function TooltipIcon({ crossed = false }: { crossed?: boolean }) {
+  return (
+    <ChromeSvg>
+      <path d="M3 3l3.6 9 1.9-3.5L12 6.6 3 3Z" />
+      {crossed ? (
+        <path d="M14.5 11H20a1.5 1.5 0 0 1 1.5 1.5v6M17.5 20H11a1.5 1.5 0 0 1-1.5-1.5V13M21 3 3 21" />
+      ) : (
+        <>
+          <rect x="9.5" y="11" width="12" height="9" rx="1.5" />
+          <path d="M12.5 15.5h6" />
+        </>
+      )}
+    </ChromeSvg>
+  );
+}
+
 /** A note's Duplicate: two sheets, one behind the other. */
 export function DuplicateIcon() {
   return (

@@ -38,7 +38,7 @@ test("Fit puts the lowest of the data above the timeline", async ({ browser, bas
   await context.close();
 });
 
-for (const [width, height] of [[956, 440], [1280, 420], [1280, 560], [1280, 600]] as const) {
+for (const [width, height] of [[956, 440], [1280, 420], [1280, 560], [1280, 600], [1280, 616]] as const) {
   test(`at ${width} × ${height} no button of the map stands over the timeline`, async ({ browser, baseURL }) => {
     const { context, page } = await phone(browser, baseURL!, { width, height }, desk(baseURL!));
     await page.goto(`/maps/${mapId}`);
@@ -57,7 +57,8 @@ for (const [width, height] of [[956, 440], [1280, 420], [1280, 560], [1280, 600]
     let last = "";
     await expect.poll(async () => { const now = JSON.stringify(await parts()), same = now === last; last = now; return same; }, { intervals: [300] }).toBe(true);
     const now = await parts();
-    expect(now.length).toBe(8);
+    // The eight buttons and the strip.
+    expect(now.length).toBe(9);
     expect(covering(now)).toEqual([]);
     // Play is the timeline's own to press.
     await page.getByRole("button", { name: "Play", exact: true }).click();

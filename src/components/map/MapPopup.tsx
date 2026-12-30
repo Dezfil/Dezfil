@@ -1,11 +1,12 @@
 "use client";
 
-import { useRef } from "react";
+import { use, useRef } from "react";
 import { XIcon } from "../ui/icons";
 import type { HoverInfo, PinnedPopup } from "./canvas-pointer";
 import type { FieldRow } from "./popup-card";
 import { usePopupInFrame } from "./popup-in-frame";
 import { useScrollByKeyboard } from "./scroll-by-keyboard";
+import { TooltipsShown } from "./tooltips";
 import styles from "./MapCanvas.module.css";
 
 /** The canvas's feature read-outs, out of the map monolith
@@ -29,10 +30,12 @@ function Rows({ rows }: { rows: FieldRow[] }) {
 }
 
 export function MapTooltip({ hover }: { hover: HoverInfo | null }) {
-  if (!hover) return null;
+  const shown = use(TooltipsShown);
+  if (!hover || !shown) return null;
   return (
     <div
       className={styles.tooltip}
+      data-map-tooltip
       style={{ left: hover.x + 14, top: hover.y + 14 }}
     >
       <Rows rows={hover.entries} />

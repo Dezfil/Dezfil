@@ -123,6 +123,7 @@ test("publish, unpublish, republish — the link lifecycle a reader sees", async
   await test.step("what readers get is chosen on the draft, and its preview has it", async () => {
     await expect(panel).toContainText("Zoom and north are always on.");
     await panel.getByRole("button", { name: "Dark", exact: true }).click();
+    await panel.getByRole("group", { name: "Tooltips" }).getByRole("button", { name: "Off" }).click();
     await panel.getByText("Fit to data", { exact: true }).click();
     await expect(panel.getByRole("checkbox", { name: "Fit to data" })).not.toBeChecked();
     await panel.getByRole("button", { name: "Preview", exact: true }).click();
@@ -131,6 +132,7 @@ test("publish, unpublish, republish — the link lifecycle a reader sees", async
     await expect(preview.locator("[data-published-view]")).toHaveAttribute("data-view-theme", "dark");
     await expect(preview.getByRole("button", { name: "Zoom in" })).toBeVisible();
     await expect(preview.getByRole("button", { name: "Fit to data" })).toHaveCount(0);
+    await expect(preview.getByRole("button", { name: "Show tooltips" })).toBeVisible();
     await preview.getByRole("button", { name: "Back to editing" }).click();
     await expect(preview).toHaveCount(0);
     // Closing the panel takes nothing back.
@@ -152,7 +154,7 @@ test("publish, unpublish, republish — the link lifecycle a reader sees", async
         .getAttribute("data-publish-url")) ?? "";
     expect(firstUrl).toMatch(/\/v\/.+/);
     const stored = (await (await page.request.get(`/api/maps/${mapId}/publish`)).json()) as Record<string, unknown>;
-    expect(stored).toMatchObject({ theme: "dark", viewerControls: { tilt: true, fit: false, basemap: true, coords: true } });
+    expect(stored).toMatchObject({ theme: "dark", viewerControls: { tilt: true, fit: false, tooltips: false, tooltipButton: true, basemap: true, coords: true } });
     await page.goto(firstUrl);
     await expect(page.locator(".maplibregl-canvas")).toBeVisible();
     await expect(page.locator("[data-published-view]")).toHaveAttribute("data-view-theme", "dark");

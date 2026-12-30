@@ -97,6 +97,10 @@ export interface ViewerControls {
   tilt: boolean;
   /** The fit-to-data button. */
   fit: boolean;
+  /** Whether the page opens with the tooltips under the pointer shown. */
+  tooltips: boolean;
+  /** The button that hides and shows them. */
+  tooltipButton: boolean;
   /** The basemap picker. */
   basemap: boolean;
   /** The cursor coordinate readout in the attribution strip. */
@@ -108,6 +112,8 @@ export interface ViewerControls {
 export const ALL_VIEWER_CONTROLS: ViewerControls = {
   tilt: true,
   fit: true,
+  tooltips: true,
+  tooltipButton: true,
   basemap: true,
   coords: true,
 };
@@ -126,6 +132,8 @@ export function normalizeViewerControls(
   return {
     tilt: pick("tilt"),
     fit: pick("fit"),
+    tooltips: pick("tooltips"),
+    tooltipButton: pick("tooltipButton"),
     basemap: pick("basemap"),
     coords: pick("coords"),
   };

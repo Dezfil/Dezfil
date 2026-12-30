@@ -122,6 +122,8 @@ describe("publish route viewer controls", () => {
     expect((await state(map.id))!.viewerControls).toEqual({
       tilt: true,
       fit: true,
+      tooltips: true,
+      tooltipButton: true,
       basemap: true,
       coords: true,
     });
@@ -136,6 +138,8 @@ describe("publish route viewer controls", () => {
     expect((await state(map.id))!.viewerControls).toEqual({
       tilt: false,
       fit: true,
+      tooltips: true,
+      tooltipButton: true,
       basemap: false,
       coords: true,
     });
@@ -219,7 +223,7 @@ describe("publish route viewer controls", () => {
   describe("the retired light and dark control", () => {
     const send = (id: string, viewerControls: unknown, more: object = {}) =>
       post(id, JSON.stringify({ ...more, viewerControls }), readEditRevision({ kind: "map", id })?.editRevision);
-    const ALL = { tilt: true, fit: true, basemap: true, coords: true };
+    const ALL = { tilt: true, fit: true, tooltips: true, tooltipButton: true, basemap: true, coords: true };
 
     it.each([true, false])("stated %s with others is taken without a word, and no answer names it", async (theme) => {
       const map = createMap(testAccountScope(), "m");

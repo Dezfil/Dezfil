@@ -2,12 +2,12 @@
 
 import { useId } from "react";
 import { Checkbox } from "@/components/ui/Field";
-import { ALWAYS_ON, ALWAYS_ON_LINE, CONTROL_ROWS, NEXT_LOAD_LINE, type Picked, type ReaderChoices } from "./reader-options";
+import { ALWAYS_ON, ALWAYS_ON_LINE, CONTROL_ROWS, NEXT_LOAD_LINE, OPENS_WITH_TOOLTIPS, type Picked, type ReaderChoices } from "./reader-options";
 import styles from "./PublishPopover.module.css";
 
 /**
- * "Opens in" and what readers can do, as the publish panel draws them for a
- * draft and for a published map. It keeps nothing: whoever has the choices
+ * How the page opens and what readers can do, as the publish panel draws it for
+ * a draft and for a published map. It keeps nothing: whoever has the choices
  * hands them in and is told of each change.
  */
 export function ReaderOptions({ value, locked, why, live = false, onChange }: {
@@ -23,23 +23,22 @@ export function ReaderOptions({ value, locked, why, live = false, onChange }: {
   const canId = useId(), lineId = useId();
   return (
     <div className={styles.reader} title={why ?? undefined}>
-      <div className={styles.readerRow}>
-        <span className={styles.readerLabel}>Opens in</span>
-        <div className={styles.modes} role="group" aria-label="Opens in">
-          {(["light", "dark"] as const).map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              className={styles.mode}
-              aria-pressed={value.theme === mode}
-              disabled={locked}
-              onClick={() => onChange({ theme: mode })}
-            >
-              {mode === "light" ? "Light" : "Dark"}
-            </button>
-          ))}
-        </div>
-      </div>
+      <Either
+        label="Opens in"
+        first="Light"
+        second="Dark"
+        isFirst={value.theme === "light"}
+        locked={locked}
+        onPick={(light) => onChange({ theme: light ? "light" : "dark" })}
+      />
+      <Either
+        label="Tooltips"
+        first="On"
+        second="Off"
+        isFirst={value.viewerControls[OPENS_WITH_TOOLTIPS]}
+        locked={locked}
+        onPick={(on) => onChange({ viewerControls: { ...value.viewerControls, [OPENS_WITH_TOOLTIPS]: on } })}
+      />
       <span id={canId} className={styles.readerLabel}>Readers can</span>
       <div className={styles.controlList} role="group" aria-labelledby={canId} aria-describedby={lineId}>
         {ALWAYS_ON.map((label) => (
@@ -58,6 +57,29 @@ export function ReaderOptions({ value, locked, why, live = false, onChange }: {
       </div>
       <p id={lineId} className={styles.readerNote}>{ALWAYS_ON_LINE}</p>
       {live && <p className={styles.readerNote}>{NEXT_LOAD_LINE}</p>}
+    </div>
+  );
+}
+
+/** One of two, side by side, by its name. */
+function Either({ label, first, second, isFirst, locked, onPick }: {
+  label: string;
+  first: string;
+  second: string;
+  isFirst: boolean;
+  locked: boolean;
+  onPick: (first: boolean) => void;
+}) {
+  return (
+    <div className={styles.readerRow}>
+      <span className={styles.readerLabel}>{label}</span>
+      <div className={styles.modes} role="group" aria-label={label}>
+        {[true, false].map((one) => (
+          <button key={String(one)} type="button" className={styles.mode} aria-pressed={isFirst === one} disabled={locked} onClick={() => onPick(one)}>
+            {one ? first : second}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

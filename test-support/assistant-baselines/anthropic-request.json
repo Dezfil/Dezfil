@@ -6708,7 +6708,7 @@
           },
           "viewerControls": {
             "type": "object",
-            "description": "Which optional reader controls a publication is to expose. Zoom and point-north are never listed: a published map a reader cannot navigate reads as broken, so they are not the author's to remove. Every member defaults to true.",
+            "description": "Which optional reader controls a publication is to expose, and whether it opens with tooltips. Zoom and point-north are never listed: a published map a reader cannot navigate reads as broken, so they are not the author's to remove. Every member defaults to true.",
             "properties": {
               "tilt": {
                 "type": "boolean",
@@ -6717,6 +6717,14 @@
               "fit": {
                 "type": "boolean",
                 "description": "The fit-to-data button."
+              },
+              "tooltips": {
+                "type": "boolean",
+                "description": "Whether the page opens with tooltips: the fields of what the pointer is over. A click opens the pop-up either way."
+              },
+              "tooltipButton": {
+                "type": "boolean",
+                "description": "The button that hides and shows the tooltips. Without it they stay as the page opened. It never stands on a device without a mouse or another fine pointer."
               },
               "basemap": {
                 "type": "boolean",
@@ -6800,6 +6808,14 @@
               "fit": {
                 "type": "boolean",
                 "description": "The fit-to-data button."
+              },
+              "tooltips": {
+                "type": "boolean",
+                "description": "Whether the page opens with tooltips: the fields of what the pointer is over. A click opens the pop-up either way."
+              },
+              "tooltipButton": {
+                "type": "boolean",
+                "description": "The button that hides and shows the tooltips. Without it they stay as the page opened. It never stands on a device without a mouse or another fine pointer."
               },
               "basemap": {
                 "type": "boolean",

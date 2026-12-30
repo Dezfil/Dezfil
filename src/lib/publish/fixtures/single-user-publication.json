@@ -289,6 +289,8 @@
       "viewerControls": {
         "tilt": true,
         "fit": true,
+        "tooltips": true,
+        "tooltipButton": true,
         "basemap": true,
         "coords": true
       }

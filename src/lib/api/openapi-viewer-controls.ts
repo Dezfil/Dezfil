@@ -4,6 +4,17 @@
 const CONTROLS = {
   tilt: { type: "boolean", description: "The 3D tilt toggle." },
   fit: { type: "boolean", description: "The fit-to-data button." },
+  tooltips: {
+    type: "boolean",
+    description:
+      "Whether the page opens with tooltips: the fields of what the pointer is over. A click opens the pop-up either way.",
+  },
+  tooltipButton: {
+    type: "boolean",
+    description:
+      "The button that hides and shows the tooltips. Without it they stay as the page opened. It never stands on a " +
+      "device without a mouse or another fine pointer.",
+  },
   basemap: {
     type: "boolean",
     description:
@@ -20,13 +31,13 @@ const NEVER_LISTED =
 export const VIEWER_CONTROLS_SCHEMAS = {
   ViewerControls: {
     type: "object",
-    description: `Which optional reader controls a publication exposes, each of them stated. ${NEVER_LISTED}`,
+    description: `Which optional reader controls a publication exposes, and whether it opens with tooltips, each of them stated. ${NEVER_LISTED}`,
     properties: CONTROLS,
   },
   ViewerControlsInput: {
     type: "object",
     description:
-      `Which optional reader controls a publication is to expose. ${NEVER_LISTED} Every member defaults to true.`,
+      `Which optional reader controls a publication is to expose, and whether it opens with tooltips. ${NEVER_LISTED} Every member defaults to true.`,
     properties: {
       ...CONTROLS,
       theme: {

@@ -90,10 +90,12 @@ A new layer starts in one color, the next in your instance's color cycle. The pa
 | **Outline** (**Stroke** on lines) | The color and **Width** of edges and lines, and **Stroke opacity**. |
 | **Label** | Text from a column on each feature: **Text**, **Size**, **Color** and a halo. **Automatic (follows the map)** starts on: dark text on light maps, light text on dark maps and imagery. Pick a color or a halo width to set your own, and turn **Automatic** back on to return. **More** holds the rest. |
 | **Filters** | **+ Add filter** keeps the features whose values fall in a range or a list. A list says **Keeps 11 of 12 values**. The layer's query stays as it is. |
-| **Tooltip** | The fields shown when you point at a feature. **Automatic (first fields)** shows the first eight. |
+| **Tooltip** | The fields shown when you point at a feature. **Automatic (first fields)** shows the first eight. **Show tooltip** turns it off for everybody. |
 | **Pop-up** | The fields shown when you click a feature. The pop-up's title is the text the layer's labels show, or else the first text among these fields that is no id or code. |
 
 [Your first map](../start/first-map.md) walks through **Color by**, with its classes and palettes.
+
+**Hide tooltips**, under **Fit to data**, hides them on all your maps, for you alone. A click still opens the pop-up.
 
 To size points by a number column, set **Scale by** under **Point size** to it. Then type the smallest and largest size in pixels.
 
@@ -125,13 +127,13 @@ To raise the cells, turn on **Extrude cells (3D)** and choose **Height by**. The
 1. Click the **Basemap** tab.
 2. Click a style.
 
-You should see the map redraw on that style. The choice belongs to this map.
+You should see the map redraw. The choice belongs to this map.
 
 ![The Basemap tab: the Auto, Dark, Light and Streets cards with Auto selected, the Custom… card, the Map layers list with Labels, Roads, Borders, Buildings, Water and Land, and Status bar under Overlays](../images/use/build-a-map-basemap.webp)
 
 | Style | What it is |
 |---|---|
-| **Auto** | Follows the app's theme: the dark map in dark mode, the light map in light mode. On an instance that pins its own style, Auto is that style, as the panel says. New maps start on Auto unless an admin chose another. |
+| **Auto** | Follows the app's theme: the dark map in dark mode, the light map in light mode. On an instance that pins its own style, Auto is that style. New maps start on Auto unless an admin chose another. |
 | **Dark**, **Light**, **Streets** | Fixed styles that keep their look in either theme. |
 | **Satellite** | Aerial imagery, shown only where an admin set it up. |
 | Cards after these | Styles an admin added to the instance's library. |
@@ -166,7 +168,7 @@ To edit every text in one place:
 2. Type a title in the first field. Left empty, the legend shows the layer's name.
 3. Name the column in the **variable** field, or click its eye to hide the name. You should see the legend change as you type. Left empty, the legend writes `depth_class` as **Depth class**, and so do pop-ups and the timeline.
 4. Type over any class label in the fields below.
-5. Clear a layer's checkbox to leave it out of the legend. You should see it vanish from the map's legend.
+5. Clear a layer's checkbox to leave it out of the legend. You should see it leave the map's legend.
 
 **Reset to automatic** clears a layer's own texts, and **Corner** moves the legend.
 
@@ -204,11 +206,11 @@ To change a shape, click it on the map with **Select a drawn shape**, or while n
 
 ## Troubleshooting
 
-**A visualization type is grayed out.** The layer cannot use it. Point at it to read why, and see what each type needs under [Visualization types](#visualization-types).
+**A visualization type is grayed out.** The layer cannot use it. Point at it to read why. [Visualization types](#visualization-types) says what each needs.
 
-**Arc, Line, Icon and Cluster are grayed out on a big layer.** Its card reads **tiled**, so it draws as map tiles. Filter it or bin it first.
+**Arc, Line, Icon and Cluster are grayed out on a big layer.** Its card reads **tiled**. Filter it or bin it first.
 
-**Bands of color cross the whole map with Hex bins or Grid.** A cell on the 180° meridian, in the Pacific, is drawn the long way round the world. Leave the points next to that meridian out of the layer's query with **More actions** › **Edit source**. A margin of 2° holds for cells up to 100 km, as in this query on `earthquakes`, whose geometry column is `geometry`:
+**Bands of color cross the whole map with Hex bins or Grid.** A cell on the 180° meridian, in the Pacific, is drawn the long way round the world. Leave the points next to that meridian out of the layer's query with **More actions** › **Edit source**. A margin of 2° holds for cells up to 100 km, as here on `earthquakes`:
 
 ```sql title="SQL query"
 SELECT * FROM earthquakes WHERE ST_X(geometry) BETWEEN -178 AND 178
@@ -220,7 +222,7 @@ SELECT * FROM earthquakes WHERE ST_X(geometry) BETWEEN -178 AND 178
 
 **Custom… is grayed out.** Your instance takes only the styles its library offers, and the panel says so. An admin can add a style, or allow others, in **Settings** › **Libraries** › **Basemaps**. See [Basemaps and imagery](../self-host/configuration/libraries.md).
 
-**Check cannot reach the style.** The panel says why and offers **Use anyway**. Readers' browsers load the style themselves, so it may still work for them.
+**Check cannot reach the style.** The panel says why and offers **Use anyway**. Readers' browsers load the style themselves, so it may still work.
 
 **The map shows the default style instead of Satellite.** The instance has no satellite imagery. An admin sets it up in **Settings** › **Libraries** › **Satellite imagery**. See [Basemaps and imagery](../self-host/configuration/libraries.md).
 

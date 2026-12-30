@@ -30,7 +30,7 @@ it.each([
 ] as const)("a covered drawing refusal (%s) lights its sentence after the preceding save settles", async (status, code, sentence) => {
   vi.useFakeTimers();
   const host = installDomHost();
-  Object.assign(host.window, { setTimeout, clearTimeout });
+  Object.assign(host.window, { setTimeout, clearTimeout, matchMedia: () => ({ matches: true }) });
   const container = host.document.createElement("div"); host.document.body.appendChild(container);
   const root = createRoot(container as unknown as Element);
   cleanups.push(() => { act(() => root.unmount()); host.uninstall(); });

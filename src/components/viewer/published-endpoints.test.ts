@@ -59,7 +59,7 @@ it.each<[string, () => Promise<Response>, string]>([
 });
 
 /** A preview asks the operations of somebody signed in, and says so each time. */
-const ON = { tilt: true, fit: true, basemap: true, coords: true };
+const ON = { tilt: true, fit: true, tooltips: true, tooltipButton: true, basemap: true, coords: true };
 const preview = previewAddresses("m 1", "light", ON);
 
 it.each([

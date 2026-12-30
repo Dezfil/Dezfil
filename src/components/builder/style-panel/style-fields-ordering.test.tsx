@@ -53,6 +53,7 @@ function mountFields(tooltip: string[] | null = null, type: "hexbin" | "points" 
     mount: () => flush(() => root.render(<Builder />)),
     accept: (next: Layer) => flush(() => editor.applyMapResponse({ ...initial, layers: [next] }, false, Infinity)),
     choose: (label: string) => flush(() => container.querySelectorAll("button").find(button => button.textContent === label)!.click()),
+    untick: (field: string) => flush(() => container.querySelectorAll("label").find(label => label.textContent === field)!.querySelector("input")!.click()),
     switches: () => container.querySelectorAll('[role="switch"]'),
     names: () => container.querySelectorAll('input[type="checkbox"]').filter(input => input.getAttribute("role") !== "switch").map(input => input.parentElement?.textContent),
   };
@@ -74,7 +75,7 @@ it("waits for a visualization save before offering its tooltip and popup fields"
   expect(w.pending("GET", "/api/layers/layer/fields")).toHaveLength(1);
   await flush(() => w.pending("GET", "/api/layers/layer/fields")[0].ok(fields("name")));
   expect(panel.switches().every(input => !input.disabled)).toBe(true);
-  await flush(() => { const input = panel.switches()[0]; input.checked = false; input.click(); });
+  await flush(() => { const input = panel.switches()[1]; input.checked = false; input.click(); });
   expect(panel.onTooltip).toHaveBeenLastCalledWith(["name"]);
   await panel.accept({ ...points, tooltip: ["name"] });
   await flush(() => w.pending("GET", "/api/layers/layer/fields").forEach(read => read.ok(fields("name"))));
@@ -101,13 +102,12 @@ it("keeps cached point fields unavailable through earlier map saves and its own 
   const panel = mountFields(null, "points");
   const { layer, initial, switches } = panel;
   const expectUnavailable = () => {
-    expect(switches()).toHaveLength(2);
-    expect(switches().map(input => input.disabled)).toEqual([true, true]);
+    expect(switches().map(input => input.disabled)).toEqual([true, true, true]);
     expect(w.pending("GET", "/api/layers/layer/fields")).toHaveLength(0);
   };
   await panel.mount();
   await flush(() => w.pending("GET", "/api/layers/layer/fields")[0].ok(fields("name")));
-  expect(switches().map(input => input.disabled)).toEqual([false, false]);
+  expect(switches().map(input => input.disabled)).toEqual([false, false, false]);
 
   await flush(() => { void panel.editor.patchMap({ widgetsPublished: false }); });
   await flush(() => { void panel.editor.patchMap({ widgetsPublished: true }); });
@@ -130,10 +130,10 @@ it("keeps cached point fields unavailable through earlier map saves and its own 
   await flush(() => { void panel.editor.patchMap({ name: "Later name" }); });
   await flush(() => points.ok({ ...layer, editRevision: "points" }));
   expect(w.pending("PATCH", "/api/maps/map")).toHaveLength(1);
-  expect(switches().map(input => input.disabled)).toEqual([true, true]);
+  expect(switches().map(input => input.disabled)).toEqual([true, true, true]);
   expect(w.pending("GET", "/api/layers/layer/fields")).toHaveLength(1);
   await flush(() => w.pending("GET", "/api/layers/layer/fields")[0].ok(fields("name")));
-  expect(switches().map(input => input.disabled)).toEqual([false, false]);
+  expect(switches().map(input => input.disabled)).toEqual([false, false, false]);
 });
 
 it.each(["refused", "body failure"] as const)("keeps fields unavailable after a visualization save is %s", async outcome => {
@@ -147,5 +147,76 @@ it.each(["refused", "body failure"] as const)("keeps fields unavailable after a 
     ? save.refuse(409, "stale_revision", "This item has changed. Reload it before trying again.")
     : save.bodyFailure());
   expect(w.pending("GET", "/api/layers/layer/fields")).toHaveLength(0);
-  expect(panel.switches().map(input => input.disabled)).toEqual([true, true]);
+  expect(panel.switches().map(input => input.disabled)).toEqual([true, true, true]);
+});
+
+/** The switches of the tooltip section and of the pop-up's, by their names. */
+const names = (panel: ReturnType<typeof mountFields>) => panel.switches().map(input => input.parentElement?.textContent);
+const turn = (panel: ReturnType<typeof mountFields>, at: number, on: boolean) =>
+  flush(() => { const input = panel.switches()[at]; input.checked = on; input.click(); });
+
+it.each([
+  ["the automatic fields", null],
+  ["the fields that were picked", ["name", "year"]],
+])("switches a layer's tooltip off and brings back %s", async (_, tooltip) => {
+  const w = wire(); vi.stubGlobal("fetch", w.fetch);
+  const panel = mountFields(tooltip, "points");
+  const read = () => flush(() => w.pending("GET", "/api/layers/layer/fields").forEach(call => call.ok(fields("name", "year", "kind"))));
+  await panel.mount(); await read();
+  expect(names(panel)).toEqual(["Show tooltip", "Automatic (first fields)", "Automatic (first fields)"]);
+  await turn(panel, 0, false);
+  expect(panel.onTooltip).toHaveBeenLastCalledWith([]);
+  await panel.accept({ ...panel.layer, tooltip: [] }); await read();
+  // Off, it has nothing more to say; the pop-up's section stands as it was.
+  expect(names(panel)).toEqual(["Show tooltip", "Automatic (first fields)"]);
+  expect([panel.switches()[0].checked, panel.names()]).toEqual([false, []]);
+  await turn(panel, 0, true);
+  expect(panel.onTooltip).toHaveBeenLastCalledWith(tooltip);
+});
+
+it("takes the last field away as switching off, and has it again on switching on", async () => {
+  const w = wire(); vi.stubGlobal("fetch", w.fetch);
+  const panel = mountFields(["name"], "points");
+  await panel.mount();
+  await flush(() => w.pending("GET", "/api/layers/layer/fields")[0].ok(fields("name", "year")));
+  await panel.untick("name");
+  expect(panel.onTooltip).toHaveBeenLastCalledWith([]);
+  await panel.accept({ ...panel.layer, tooltip: [] });
+  await flush(() => w.pending("GET", "/api/layers/layer/fields").forEach(call => call.ok(fields("name", "year"))));
+  expect(panel.switches()[0].checked).toBe(false);
+  await turn(panel, 0, true);
+  expect(panel.onTooltip).toHaveBeenLastCalledWith(["name"]);
+});
+
+it("comes on with the automatic fields where the tooltip was off before the panel opened", async () => {
+  const w = wire(); vi.stubGlobal("fetch", w.fetch);
+  const panel = mountFields([], "points");
+  await panel.mount();
+  await flush(() => w.pending("GET", "/api/layers/layer/fields")[0].ok(fields("name", "year")));
+  expect(panel.switches()[0].checked).toBe(false);
+  await turn(panel, 0, true);
+  expect(panel.onTooltip).toHaveBeenLastCalledWith(null);
+});
+
+it("brings back only fields the layer still has", async () => {
+  const w = wire(); vi.stubGlobal("fetch", w.fetch);
+  const panel = mountFields(["name"], "points");
+  const read = (...there: string[]) => flush(() => w.pending("GET", "/api/layers/layer/fields").forEach(call => call.ok(fields(...there))));
+  await panel.mount(); await read("name", "year");
+  await panel.accept({ ...panel.layer, tooltip: [] }); await read("name", "year");
+  // Drawn as cells, the layer has none of its points' fields.
+  await panel.accept({ ...panel.layer, viz: defaultViz("hexbin"), tooltip: [] }); await read("value", "count");
+  await turn(panel, 0, true);
+  expect(panel.onTooltip).toHaveBeenLastCalledWith(null);
+});
+
+it("brings back what the layer had last, not what an undo took away", async () => {
+  const w = wire(); vi.stubGlobal("fetch", w.fetch);
+  const panel = mountFields(["name"], "points");
+  const read = () => flush(() => w.pending("GET", "/api/layers/layer/fields").forEach(call => call.ok(fields("name", "year"))));
+  await panel.mount(); await read();
+  // Off, on, a field more, off, then undone step by step to the first off.
+  for (const tooltip of [[], ["name"], ["name", "year"], [], ["name", "year"], ["name"], []]) { await panel.accept({ ...panel.layer, tooltip }); await read(); }
+  await turn(panel, 0, true);
+  expect(panel.onTooltip).toHaveBeenLastCalledWith(["name"]);
 });

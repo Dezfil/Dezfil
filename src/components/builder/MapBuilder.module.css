@@ -357,7 +357,7 @@
 /* In a low window the column would end on the docked timeline and lie over its
    Play button. It breaks into as many columns as end above the timeline, as it
    does on a phone, and what stands beside it in the corner moves over. */
-@media (max-height: 571px) {
+@media (max-height: 615px) {
   :global(body:not([data-map-reader], [data-template-view], [data-builder-phone])) .canvasCol[data-docked] {
     --stage-rows: 4;
     --stage-stack-left: 90px;
@@ -373,6 +373,17 @@
   :global(body:not([data-map-reader], [data-template-view], [data-builder-phone])) .canvasCol[data-docked] {
     --stage-rows: 3;
     --stage-stack-left: 134px;
+  }
+
+  /* Here the column is longer than the map also where no timeline stands. */
+  :global(body:not([data-map-reader], [data-template-view], [data-builder-phone])) .canvasCol:not([data-docked]) {
+    --stage-rows: 4;
+    --stage-stack-left: 90px;
+  }
+
+  :global(body:not([data-builder-phone])) .canvasCol:not([data-docked]) .stageAnchor > * {
+    grid-auto-flow: column;
+    grid-template-rows: repeat(var(--stage-rows), 38px);
   }
 }
 
@@ -766,6 +777,14 @@
   --stage-rows: 5;
   top: 68px;
   left: 12px;
+}
+
+/* A narrow window with a mouse has the tooltip button too. A low one breaks
+   the column in two below, and has room for it there. */
+@media (min-height: 700px) {
+  :global(body[data-builder-phone]) .stageAnchor:has(button:nth-child(6)) {
+    --stage-rows: 6;
+  }
 }
 
 @media (max-height: 699px) {

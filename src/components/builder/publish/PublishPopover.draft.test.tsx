@@ -23,8 +23,8 @@ const app = vi.hoisted(() => ({ theme: "light" as "light" | "dark" }));
 vi.mock("@/components/theme", () => ({ useTheme: () => ({ theme: app.theme }) }));
 
 const LENA = { name: "Lena Vogel", sqlName: "lena_vogel" }, JONAS = { name: "Jonas Weber", sqlName: "jonas_weber" };
-const CONTROLS = ["3D tilt", "Fit to data", "Basemap picker", "Cursor coordinates"];
-const ON = { tilt: true, fit: true, basemap: true, coords: true };
+const CONTROLS = ["3D tilt", "Fit to data", "Tooltip button", "Basemap picker", "Cursor coordinates"];
+const ON = { tilt: true, fit: true, tooltips: true, tooltipButton: true, basemap: true, coords: true };
 const ALWAYS = "Zoom and north are always on.", NEXT_LOAD = "Changes reach the live link on the next load.";
 const NO_ONE = "No one can publish maps on this instance.";
 const NOT_PUBLISHED = "Couldn't publish the map. Is the server reachable?";
@@ -133,6 +133,19 @@ describe("a draft's choices in the Publish panel", () => {
     await turn("Basemap picker", false); await turn("Cursor coordinates", false); await turn("Basemap picker", true);
     await press("Publish map");
     expect(writes).toEqual([{ method: "POST", url: "/api/maps/m/publish", body: { theme: "dark", viewerControls: { ...ON, coords: false } } }]);
+  });
+
+  it("say how the tooltips start, apart from whether readers have their button", async () => {
+    const start = () => ["On", "Off"].filter((word) => button(word)!.getAttribute("aria-pressed") === "true").join();
+    await draw(); await toggle();
+    expect(start()).toBe("On");
+    await press("Off");
+    expect([start(), shown()]).toEqual(["Off", { mode: "Light", off: [] }]);
+    await turn("Tooltip button", false);
+    expect([start(), shown()]).toEqual(["Off", { mode: "Light", off: ["Tooltip button"] }]);
+    await turn("Tooltip button", true);
+    await press("Publish map");
+    expect(writes.map((write) => write.body)).toEqual([{ theme: "light", viewerControls: { ...ON, tooltips: false } }]);
   });
 
   it("stay through a closed panel, a phone's form and a refusal, and go out with the second try", async () => {

@@ -49,7 +49,7 @@ beforeEach(() => {
     }
     if (url === "/api/maps/m/publish") {
       return Response.json({ publishedAt: "2026-10-01T00:00:00Z", theme: "light",
-        viewerControls: { tilt: true, fit: true, basemap: true, coords: false } });
+        viewerControls: { tilt: true, fit: true, tooltips: true, tooltipButton: true, basemap: true, coords: false } });
     }
     return Response.json({ error: { code: "not_found", message: "Not found." } }, { status: 404 });
   }));
@@ -119,9 +119,9 @@ for (const [who, me] of OTHERS) {
       expect(text()).toContain("Only Lena can change thisThe settings below and unpublishing are up to Lena. Ask Lena for the link.");
       for (const gone of ["Unpublish", "Embed", "Copy link", "Publish map"]) expect(buttons(), gone).not.toContain(gone);
       expect(container.querySelectorAll("a")).toHaveLength(0);
-      for (const mode of ["Light", "Dark"]) expect(button(mode).disabled, mode).toBe(true);
+      for (const start of ["Light", "Dark", "On", "Off"]) expect(button(start).disabled, start).toBe(true);
       expect(button("Light").getAttribute("aria-pressed")).toBe("true");
-      for (const control of ["Zoom", "North", "3D tilt", "Fit to data", "Basemap picker", "Cursor coordinates"]) {
+      for (const control of ["Zoom", "North", "3D tilt", "Fit to data", "Tooltip button", "Basemap picker", "Cursor coordinates"]) {
         expect(checkbox(control)!.disabled, control).toBe(true);
       }
     });

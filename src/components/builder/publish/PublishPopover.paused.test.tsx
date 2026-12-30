@@ -36,7 +36,7 @@ beforeEach(() => {
     if (url === "/api/maps/m/published-fields") return Response.json({ layers: [] });
     if (url === "/api/maps/m/publish") {
       return Response.json({ token: "token-owner", publishedAt: "2026-10-01T00:00:00Z", theme: "light",
-        viewerControls: { tilt: true, fit: true, basemap: true, coords: false } });
+        viewerControls: { tilt: true, fit: true, tooltips: true, tooltipButton: true, basemap: true, coords: false } });
     }
     return Response.json({ error: { code: "internal", message: "Unavailable." } }, { status: 500 });
   }));

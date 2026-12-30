@@ -11,7 +11,7 @@ const css = readFileSync(new URL("./MapBuilder.module.css", import.meta.url), "u
 
 it("moves the top left corner over beside the builder's own buttons only", () => {
   const moved = [...css.matchAll(/([^{}]*)\{[^{}]*--stage-stack-left:\s*(\d+)px/g)].filter(([, selector]) => selector.includes("[data-docked]"));
-  expect(moved.map(([, , left]) => left)).toEqual(["90", "134"]);
+  expect(moved.map(([, selector, left]) => [left, selector.includes(":not([data-docked])")])).toEqual([["90", false], ["134", false], ["90", true]]);
   for (const [, selector] of moved) {
     for (const elsewhere of ["data-map-reader", "data-template-view", "data-builder-phone"]) {
       expect(/:not\(([^)]*)\)/.exec(selector)![1], elsewhere).toContain(`[${elsewhere}]`);

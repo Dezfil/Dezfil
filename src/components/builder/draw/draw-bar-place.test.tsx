@@ -54,6 +54,7 @@ vi.mock("./DrawOverlay", () => ({ DrawOverlay: () => null }));
 
 it("hands the bar's height to the corner, only while the bar is there", async () => {
   const host = installDomHost();
+  Object.assign(host.window, { matchMedia: () => ({ matches: true }) });
   const tell: (() => void)[] = [];
   vi.stubGlobal("ResizeObserver", class {
     constructor(private readonly fn: () => void) {}
@@ -101,6 +102,7 @@ it.each([
   ["nothing, when Done is clicked", 1280, null, 1],
 ])("hands the focus from Done to %s", async (_where, width, pencil, detail) => {
   const host = installDomHost();
+  Object.assign(host.window, { matchMedia: () => ({ matches: true }) });
   const frame = Object.assign(host.document.documentElement, { clientWidth: 1280, clientHeight: 800 });
   const root = createRoot(host.document.body.appendChild(host.document.createElement("div")) as unknown as Element);
   leave = () => { act(() => { resetDraw(); root.unmount(); }); host.uninstall(); };

@@ -49,6 +49,7 @@ import { viewTheme } from "./view-theme";
 import { BasemapCredit } from "../map/BasemapCredit";
 import { BasemapPicker } from "../map/BasemapPicker";
 import { StageButton, StageStack } from "../map/StageStack";
+import { TooltipButton, TooltipsShown, useCanPoint } from "../map/tooltips";
 import { FitIcon } from "../ui/icons";
 import type { CameraHandle } from "../map/camera-handle";
 import { timeToMs, windowToRange, type TimeWindowMs } from "@/lib/time";
@@ -162,6 +163,8 @@ export function PublishedView({
   // so every fresh load opens the way the author currently publishes.
   // `undefined` means untouched — distinct from an explicit Auto, which is a
   // choice the reader made.
+  const canPoint = useCanPoint();
+  const [readerTooltips, setReaderTooltips] = useState<boolean | null>(null);
   const [readerBasemap, setReaderBasemap] = useState<
     BasemapKey | null | undefined
   >(undefined);
@@ -512,6 +515,9 @@ export function PublishedView({
   const controls = view.viewerControls;
   const showTilt = controls?.tilt !== false;
   const showFit = controls?.fit !== false;
+  // As the author has the page open, until the reader says otherwise.
+  const tooltips = readerTooltips ?? controls?.tooltips !== false;
+  const showTooltipButton = canPoint && controls?.tooltipButton !== false;
   // An embed keeps the earlier strip. A close sitting
   // accepted that minimal-chrome composition; enabling copy inside a
   // cross-origin iframe would also require a clipboard-write allowance.
@@ -580,7 +586,7 @@ export function PublishedView({
       </>
     ),
     // Zoom in, zoom out and north always stand.
-    buttons: 3 + [stackTilt, showFit, showBasemap].filter(Boolean).length,
+    buttons: 3 + [stackTilt, showFit, showTooltipButton, showBasemap].filter(Boolean).length,
     controls: (
       <StageStack
         cameraRef={cameraRef}
@@ -595,6 +601,7 @@ export function PublishedView({
             onClick={fitToData}
           />
         )}
+        {showTooltipButton && <TooltipButton shown={tooltips} onChange={setReaderTooltips} />}
         {showBasemap && (
           <BasemapPicker
             active={themedKey}
@@ -681,29 +688,31 @@ export function PublishedView({
         urgent={trouble?.again}
       />
       <div className={styles.canvas}>
-        <MapCanvas
-          basemapUrl={themedBasemapUrl}
-          basemapLayers={view.basemapLayers}
-          basemapKind={effBasemapKind}
-          customBasemap={customActive}
-          fallbackColor={BASEMAP_FALLBACKS[effTheme]}
-          layers={stagedLayers}
-          initialViewport={view.viewport}
-          fitBounds={fitBounds}
-          liveFilters={mergedCanvasFilters}
-          onLiveRangeSetter={onLiveRangeSetter}
-          timelineOpen={!!(timeline && timeState)}
-          covered={coveredRef}
-          onZoomHandle={(handle) => {
-            cameraRef.current = handle;
-            if (handle) frameSmall(handle);
-          }}
-          onBearingChange={setBearing}
-          onPitchChange={setPitch}
-          onStatus={statusChannel.emit}
-          // Labels match the published chrome's face, embeds included.
-          labels={{ face: "archivo", tone: labelTone, theme: effTheme }}
-        />
+        <TooltipsShown value={tooltips}>
+          <MapCanvas
+            basemapUrl={themedBasemapUrl}
+            basemapLayers={view.basemapLayers}
+            basemapKind={effBasemapKind}
+            customBasemap={customActive}
+            fallbackColor={BASEMAP_FALLBACKS[effTheme]}
+            layers={stagedLayers}
+            initialViewport={view.viewport}
+            fitBounds={fitBounds}
+            liveFilters={mergedCanvasFilters}
+            onLiveRangeSetter={onLiveRangeSetter}
+            timelineOpen={!!(timeline && timeState)}
+            covered={coveredRef}
+            onZoomHandle={(handle) => {
+              cameraRef.current = handle;
+              if (handle) frameSmall(handle);
+            }}
+            onBearingChange={setBearing}
+            onPitchChange={setPitch}
+            onStatus={statusChannel.emit}
+            // Labels match the published chrome's face, embeds included.
+            labels={{ face: "archivo", tone: labelTone, theme: effTheme }}
+          />
+        </TooltipsShown>
       </div>
 
       {small ? (

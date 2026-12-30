@@ -12,6 +12,7 @@ import { contributePath, releasePath } from "../shell/path-model";
 import { acceptedDocumentFacts } from "../accepted-document-facts";
 import { PlainCrumbTail } from "../shell/PlainCrumbTail";
 import { StageButton, StageStack } from "../map/StageStack";
+import { TooltipButton, useTooltipChoice } from "../map/tooltips";
 import type { CameraHandle } from "../map/camera-handle";
 import { useAsync } from "../ui/AsyncState";
 import { ErrorNote } from "../ui/ErrorNote";
@@ -126,6 +127,7 @@ export function ReaderStage({
     mapRef.current = map;
   }, [map]);
   const cameraRef = useRef<CameraHandle | null>(null);
+  const [tooltips, showTooltips] = useTooltipChoice();
   // The first view is the saved one, or framed to the data while the map
   // has none of its own, as the builder's first load (map-opening.tsx).
   const framedOpening = useOpensFramed();
@@ -275,6 +277,7 @@ export function ReaderStage({
           <div className={styles.stack} data-reader-stack="top-right">
             <StageStack cameraRef={cameraRef} bearing={stage.bearing} pitch={stage.pitch}>
               <StageButton action="Fit to data" icon={<FitIcon />} onClick={stage.fitAll} />
+              <TooltipButton shown={tooltips} onChange={showTooltips} />
             </StageStack>
           </div>
         }

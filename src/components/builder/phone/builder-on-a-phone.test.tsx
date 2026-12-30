@@ -23,10 +23,12 @@ vi.mock("../publish/PublishControl", () => ({ PublishControl: () => <button>Publ
 let host: ReturnType<typeof installDomHost>;
 let root: ReturnType<typeof createRoot>;
 let page: HostElement;
+let mouse = false;
 const size = (width: number, height: number) => Object.assign(host.document.documentElement, { clientWidth: width, clientHeight: height });
 beforeEach(() => {
   host = installDomHost();
   size(390, 844);
+  Object.assign(host.window, { matchMedia: () => ({ matches: mouse }) });
   page = host.document.createElement("div");
   host.document.body.appendChild(page);
   root = createRoot(page as unknown as Element);
@@ -154,12 +156,21 @@ describe("what stands over the map on a phone", () => {
     );
     await show(parts);
     expect(named("Fit to data")).not.toBeNull();
-    expect([named("Draw"), named("Fullscreen map")]).toEqual([null, null]);
+    expect([named("Draw"), named("Fullscreen map"), named("Hide tooltips")]).toEqual([null, null, null]);
     const said = "Adding a layer, editing its SQL, drawing, search and export need a wider window.";
     expect(page.textContent).toContain(said);
     await resized(1280, 800);
     expect([named("Draw"), named("Fullscreen map")]).not.toContain(null);
     expect(page.textContent).not.toContain(said);
     expect(page.textContent).toContain("Add layer");
+  });
+
+  it.each([true, false])("has the tooltip button for a pointer that can rest on something, however narrow the window (a mouse: %s)", async (there) => {
+    mouse = there;
+    const draw = { mode: { open: false, tool: null, selected: null }, session: { session: null }, selectedRing: null };
+    await show(<BuilderStageControls cameraRef={{ current: null }} bearing={0} pitch={0} onFitAll={() => {}} mapFull={false}
+      onMapFull={() => {}} drawCamera={null} draw={draw as never} saving={false} saves={new SaveWatch()} notice={null} />);
+    expect([named("Fit to data") !== null, named("Hide tooltips") !== null]).toEqual([true, there]);
+    mouse = false;
   });
 });

@@ -1,4 +1,4 @@
-import { privateStateOpen } from "../auth/private-state";
+import { onPrivateReset, privateStateOpen } from "../auth/private-state";
 
 /**
  * localStorage-backed per-browser preference store: a snapshot read, a
@@ -15,9 +15,13 @@ export interface PreferenceStore {
 
 export function createPreferenceStore(key: string): PreferenceStore {
   let listeners: (() => void)[] = [];
+  // What the browser refused to store: it holds while the page is open.
+  let refused: boolean | null = null;
+  onPrivateReset(() => { refused = null; });
   return {
     read(): boolean {
       if (!privateStateOpen()) return false;
+      if (refused !== null) return refused;
       try {
         return localStorage.getItem(key) === "true";
       } catch {
@@ -28,8 +32,10 @@ export function createPreferenceStore(key: string): PreferenceStore {
       if (!privateStateOpen()) return;
       try {
         localStorage.setItem(key, String(value));
+        refused = null;
       } catch {
         // Storage unavailable — the preference just won't be remembered.
+        refused = value;
       }
       for (const listener of listeners) listener();
     },
