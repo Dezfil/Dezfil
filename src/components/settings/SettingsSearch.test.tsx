@@ -371,7 +371,10 @@ describe("where a hit lands", () => {
       for (const card of declared[tab]!) {
         expect(tabContent().querySelector(`[id="${card.id}"]`), `${tab}: ${card.id}`).not.toBeNull();
         for (const row of card.rows.filter(row => !row.secret)) {
-          expect(tabContent().querySelector(`[id="${row.id}"]`)?.textContent, `${tab}: ${row.id}`).toContain(row.label);
+          // By its words, or by the name of a control that stands without any.
+          const drawn = tabContent().querySelector(`[id="${row.id}"]`);
+          const named = drawn?.querySelectorAll("[aria-label]").map(control => control.getAttribute("aria-label")) ?? [];
+          expect([drawn?.textContent, ...named].join("\n"), `${tab}: ${row.id}`).toContain(row.label);
         }
       }
     }

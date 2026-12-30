@@ -198,7 +198,7 @@ test("the empty list holds the page's one button, and a project one can only vie
     const what = p === LISTS.data ? "data" : p.title.toLowerCase();
     for (const [project, sentence, buttons] of [
       [OWN, /goes into this project\.$/, [p.action!.name]],
-      [VIEWED, /You can view this project, but you cannot add to it\.$/, []],
+      [VIEWED, /^You are a Viewer here\. Editors can add to it\.$/, []],
     ] as const) {
       answers.reset();
       answers.say(inProject(p, project), { items: [] });

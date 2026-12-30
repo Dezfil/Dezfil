@@ -6,6 +6,7 @@ import { secretKey } from "@/lib/secrets";
 import { ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
 import { acceptAccountDeletion, type DeletionStatus } from "./account-deletion";
 import { deletionEligibility } from "./account-deletion-eligibility";
+import { deletionState } from "./account-deletion-state";
 import type { AuthContext } from "./credentials";
 import { AuthError } from "./errors";
 
@@ -13,7 +14,10 @@ export interface DeletionPreview {
   account: { id: string; name: string; email: string };
   invited: boolean;
   totals: { maps: number; datasets: number; workflows: number; projects: number; connections: number; publishedLinks: number };
+  /** Everybody who loses access to something, the reader included. */
   people: number;
+  /** The reader is one of them. */
+  you: boolean;
   confirmation: string;
 }
 export interface DeletionConfirmation { confirm?: boolean; confirmation?: string; email?: string }
@@ -21,7 +25,7 @@ export interface DeletionConfirmation { confirm?: boolean; confirmation?: string
 /** Internal identities only. No content, resource names or roster are selected.
  * Include surviving filings in dissolved projects as well as the target's own
  * work; editing a surviving document's text does not change this inventory. */
-function inventory(account: string, db: Database) {
+function inventory(account: string, reader: string, db: Database) {
   const args = { account };
   const ownedProjects = "SELECT id FROM projects WHERE owner_id = @account";
   const maps = db.prepare(`SELECT id, owner_id, project_id, publish_token FROM maps
@@ -49,14 +53,14 @@ function inventory(account: string, db: Database) {
   for (const grant of grants) if (available.has(grant.project_id) && grant.status === "active") people.add(grant.account_id);
   people.delete(account);
   const ownedMaps = maps.filter(row => row.owner_id === account);
-  return { facts: { maps, workflows, datasets, connections, filings, projects, grants }, people: people.size,
+  return { facts: { maps, workflows, datasets, connections, filings, projects, grants }, people: people.size, you: people.has(reader),
     totals: { maps: ownedMaps.length, datasets: datasets.length, workflows: workflows.filter(row => row.owner_id === account).length,
       projects: projects.filter(row => row.owner_id === account).length, connections: connections.length,
       publishedLinks: ownedMaps.filter(row => row.publish_token !== null).length } };
 }
 
 function snapshot(account: Account, actorId: string, db: Database): DeletionPreview {
-  const { facts, totals, people } = inventory(account.id, db);
+  const { facts, totals, people, you } = inventory(account.id, actorId, db);
   // A stateless MAC carries no private references and creates no retained
   // preview store. The domain separates it from every other use of the key.
   const confirmation = createHmac("sha256", secretKey()).update(JSON.stringify({
@@ -65,13 +69,13 @@ function snapshot(account: Account, actorId: string, db: Database): DeletionPrev
     email: account.email, facts,
   })).digest("hex");
   return { account: { id: account.id, name: account.name, email: account.email },
-    invited: account.lastSignInAt === null, totals, people, confirmation };
+    invited: account.lastSignInAt === null, totals, people, you, confirmation };
 }
 
 export function previewAccountDeletion(context: AuthContext, accountId: string, db: Database = metadataDb()): DeletionPreview | DeletionStatus {
   return db.transaction(() => {
     const { actor, account, pending } = deletionEligibility(context, accountId, db);
-    return pending ? { id: pending.id, state: pending.state } : snapshot(account!, actor.id, db);
+    return pending ? { id: pending.id, state: deletionState(pending, db) } : snapshot(account!, actor.id, db);
   })();
 }
 

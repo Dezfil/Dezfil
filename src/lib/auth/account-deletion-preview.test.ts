@@ -8,6 +8,7 @@ import { resetSecretKeyCache } from "@/lib/secrets";
 import { readMap } from "@/lib/map-service";
 import { authenticateSession, issueSession, type AuthContext } from "./credentials";
 import { changeAccountAccess } from "./admin";
+import { journalForAccount } from "./account-deletion-journal";
 import { previewAccountDeletion, confirmAccountDeletion, type DeletionPreview } from "./account-deletion-preview";
 
 const root = process.env.DEZFIL_DATA_DIR!;
@@ -52,7 +53,7 @@ function unchangedRefusal(action: () => unknown, code: string) {
 it("returns only the Users identity, owned totals once each and distinct active people losing reach", () => {
   const result = preview();
   expect(result).toEqual({ account: { id: "target", name: "target", email: "target@example.test" }, invited: false,
-    totals: { maps: 1, datasets: 1, workflows: 1, projects: 1, connections: 1, publishedLinks: 1 }, people: 2, confirmation: expect.stringMatching(/^[a-f0-9]{64}$/) });
+    totals: { maps: 1, datasets: 1, workflows: 1, projects: 1, connections: 1, publishedLinks: 1 }, people: 2, you: false, confirmation: expect.stringMatching(/^[a-f0-9]{64}$/) });
   // Positive controls use ordinary reach, not privileged SQL reads.
   expect(readMap(testAccountScope(undefined, "outsider"), "private-map").name).toBe("Private map sentinel");
   expect(readMap(testAccountScope(undefined, "member"), "survivor").name).toBe("Surviving member sentinel");
@@ -65,6 +66,23 @@ it("includes people who lose surviving member work through dissolution and dedup
   expect(preview().people).toBe(1);
   db.exec("INSERT INTO project_people(project_id,account_id,role,added_at) VALUES ('private-project','outsider','viewer','time')");
   expect(preview().people).toBe(2);
+});
+const OWNED = `INSERT INTO projects(id,name,created_at,updated_at,owner_id) VALUES ('own-project','Own','time','time','admin');
+  INSERT INTO project_datasets(project_id,table_id,added_at) VALUES ('own-project','dataset','time')`;
+it.each([
+  ["neither", "", false, 2],
+  ["holds a grant in the person's project", "INSERT INTO project_people(project_id,account_id,role,added_at) VALUES ('private-project','admin','viewer','time')", true, 3],
+  ["owns a project the person filed work in", OWNED, true, 3],
+  ["owns one and holds a grant in the other", `${OWNED};
+    INSERT INTO project_people(project_id,account_id,role,added_at) VALUES ('private-project','admin','viewer','time')`, true, 3],
+  ["shares only a project the deletion leaves alone", `INSERT INTO projects(id,name,created_at,updated_at,owner_id) VALUES ('elsewhere','Elsewhere','time','time','member');
+    INSERT INTO project_people(project_id,account_id,role,added_at) VALUES ('elsewhere','admin','viewer','time')`, false, 2],
+] as const)("says whether the reader is among those who lose access, who %s, and names nobody", (_who, sql, you, people) => {
+  metadataDb().exec(sql);
+  const value = preview();
+  expect([value.you, value.people]).toEqual([you, people]);
+  expect(Object.keys(value).sort()).toEqual(["account", "confirmation", "invited", "people", "totals", "you"]);
+  expect(JSON.stringify(value)).not.toMatch(/admin|member|outsider/);
 });
 it.each([
   ["same-count swap", "UPDATE maps SET id='replacement' WHERE id='private-map'"],
@@ -83,7 +101,7 @@ it("invalidates a reactivate/deactivate cycle even in one millisecond", () => {
 });
 it("does not invalidate an unrelated edit to a surviving document", () => {
   const value = preview(); metadataDb().exec("UPDATE maps SET name='Changed title',edit_revision=edit_revision+1 WHERE id='survivor'");
-  expect(confirm(value)).toMatchObject({ state: "pending" });
+  confirm(value); expect(journalForAccount("target")).toMatchObject({ next: 0 });
 });
 it.each([undefined, "", "TARGET@example.test", "target@example.test ", "outsider@example.test"])("refuses a missing or mistyped email %s without effects", email => {
   const value = preview(); unchangedRefusal(() => confirmAccountDeletion(admin, "target", { confirm: true, confirmation: value.confirmation, email }), "invalid_request");
@@ -100,7 +118,8 @@ it("confirms a never-used invitation explicitly without typed email and omits hi
   const value = previewAccountDeletion(admin, "invited") as DeletionPreview;
   expect(value.invited).toBe(true); expect(Object.values(value.totals)).toEqual([0, 0, 0, 0, 0, 0]); expect(value.people).toBe(0);
   expect(() => confirmAccountDeletion(admin, "invited", { confirmation: value.confirmation })).toThrow(expect.objectContaining({ code: "invalid_request" }));
-  expect(confirmAccountDeletion(admin, "invited", { confirm: true, confirmation: value.confirmation })).toMatchObject({ state: "pending" });
+  confirmAccountDeletion(admin, "invited", { confirm: true, confirmation: value.confirmation });
+  expect(journalForAccount("invited")).toMatchObject({ invited: true, next: 0 });
 });
 it("rechecks inside the acceptance transaction and returns the same pending deletion on repetition", () => {
   const value = preview(); const accepted = confirm(value);

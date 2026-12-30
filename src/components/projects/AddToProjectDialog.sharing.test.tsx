@@ -30,8 +30,8 @@ const dep = (id: string, owner: typeof ada, producer: DependencyWire["producer"]
   source: "upload", rowCount: 3, projectIds: [], geometryColumn: "geom", geometryType: "POINT", producer,
 });
 const DEPS = [
-  dep("stations", bo, { id: "w-bo", name: "Station catchments", owned: true }),
-  dep("rents", ada, { id: "w-ada", name: "Rent pressure", owned: false }),
+  dep("stations", bo, { id: "w-bo", name: "Station catchments", owner: bo, owned: true }),
+  dep("rents", ada, { id: "w-ada", name: "Rent pressure", owner: ada, owned: false }),
   dep("blocks", bo),
 ];
 const PROJECTS = [
@@ -194,12 +194,12 @@ describe("the Add-to-project dialog as an Editor", () => {
     expect(producerRow("Station catchments").querySelector('input[type="checkbox"]')!.checked).toBe(true);
   });
 
-  it("lists Ada's dataset and her workflow as not his to add, with no box to tick", async () => {
+  it("says of Ada's dataset and of her workflow that they are hers and only she can add them, with no box to tick", async () => {
     await openMap();
     for (const r of [row("rents"), producerRow("Rent pressure")]) {
       const name = r.textContent;
       expect(r.hasAttribute("data-not-addable"), name).toBe(true);
-      expect(r.textContent).toContain("not yours to add");
+      expect(r.textContent).toContain("Ada Okafor’s. Only they can add it to a project.");
       expect(r.querySelector('input[type="checkbox"]')?.disabled ?? true).toBe(true);
     }
   });
@@ -210,7 +210,7 @@ describe("the Add-to-project dialog as an Editor", () => {
     expect(nameOf(row("stations"))).toBe("stations");
     expect(nameOf(row("rents"))).toBe("rents");
     expect(row("rents").textContent).not.toContain("ada.rents");
-    expect(row("rents").textContent).toContain("Ada Okafor’s · not yours to add");
+    expect(row("rents").querySelectorAll("b").map((b) => b.textContent)).toContain("Ada Okafor");
     expect(nameOf(producerRow("Rent pressure"))).toBe("Rent pressure");
   });
 
@@ -380,7 +380,7 @@ describe("the project-first picker as an Editor", () => {
     await settle();
     const sub = q("[data-picker-sub]")!.textContent;
     expect(sub).toContain("brings stations, blocks");
-    expect(sub).toContain("ada.rents is not yours to add");
+    expect(sub).toMatch(/ · Ada Okafor’s rents stays out\. Only they can add it\.$/);
   });
 });
 

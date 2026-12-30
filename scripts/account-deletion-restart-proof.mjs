@@ -67,7 +67,7 @@ try {
     db.prepare("UPDATE accounts SET status='deactivated' WHERE id=?").run(target.id); db.close();
     const secret = admin.cookie?.slice(admin.cookie.indexOf("=") + 1); assert.ok(secret, 'admin session');
     const accepted = await ipc({ command: 'accept', accountId: target.id, secret });
-    assert.equal(accepted.state, 'pending');
+    assert.equal(accepted.state, 'needs-retry', 'accepting alone carries nothing on');
     const journalFile = path.join(directory, 'account-deletions', `${accepted.id}.json`);
     if (stage === 'acceptance') await stop('SIGKILL');
     else {

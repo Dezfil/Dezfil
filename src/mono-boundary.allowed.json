@@ -499,6 +499,22 @@
   },
   {
     "layer": "mono",
+    "id": "src/components/settings/CodeBox.module.css :: .configuration",
+    "kind": "code",
+    "elements": [
+      "src/components/settings/CodeBox.tsx :: CodeBox <pre.configuration>"
+    ]
+  },
+  {
+    "layer": "mono",
+    "id": "src/components/settings/CodeBox.module.css :: .configuration code",
+    "kind": "code",
+    "elements": [
+      "src/components/settings/CodeBox.tsx :: CodeBox <code> {code ?? '/api/mcp'}"
+    ]
+  },
+  {
+    "layer": "mono",
     "id": "src/components/settings/DataTab.module.css :: .addressField",
     "kind": "address",
     "elements": [
@@ -508,28 +524,10 @@
   },
   {
     "layer": "mono",
-    "id": "src/components/settings/McpCard.module.css :: .configuration",
-    "kind": "code",
-    "elements": [
-      "src/components/settings/McpCard.tsx :: McpCard <pre.configuration>",
-      "src/components/settings/McpCard.tsx :: McpCard <pre.configuration> #2"
-    ]
-  },
-  {
-    "layer": "mono",
-    "id": "src/components/settings/McpCard.module.css :: .configuration code",
-    "kind": "code",
-    "elements": [
-      "src/components/settings/McpCard.tsx :: McpCard <code> {endpoint ? guide.code : '/api/mcp'}",
-      "src/components/settings/McpCard.tsx :: McpCard <code> {guide.alternate}"
-    ]
-  },
-  {
-    "layer": "mono",
-    "id": "src/components/settings/McpCard.module.css :: .endpoint",
+    "id": "src/components/settings/McpCard.module.css :: .lead code",
     "kind": "address",
     "elements": [
-      "src/components/settings/McpCard.tsx :: McpCard <code.endpoint> {endpoint || '/api/mcp'}"
+      "src/components/settings/McpCard.tsx :: McpCard <code> {endpoint || '/api/mcp'}"
     ]
   },
   {

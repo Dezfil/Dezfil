@@ -6,7 +6,7 @@ import { ListHeading } from "./ListHeading";
 import { MapsScreen } from "./MapsScreen";
 import { ProjectsScreen } from "./ProjectsScreen";
 import { SignedIn } from "./sharing/signed-in";
-import { HostEvent, installDomHost, type HostElement } from "./testing/dom-host";
+import { HostElement, HostEvent, installDomHost } from "./testing/dom-host";
 import { limitMark } from "./use-instance-rules";
 import { UsersScreen } from "./users/UsersScreen";
 import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
@@ -17,6 +17,9 @@ import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
  * own name unchanged. It follows the list, and a refused creation, by reading
  * the count again. The runtime read and the lists' worlds are fakes.
  */
+
+// The list shows an invitation that has just landed; the host has no scrolling.
+Object.assign(HostElement.prototype, { scrollIntoView() {} });
 
 const worlds = vi.hoisted(() => ({ maps: null as unknown, projects: null as unknown }));
 vi.mock("next/link", () => ({
