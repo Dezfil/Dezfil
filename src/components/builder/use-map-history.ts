@@ -3,11 +3,12 @@
 import { useCallback, useEffect } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { awaitingHistory, historyControl, type SharedHistory as HistoryAvailability } from "./shared-history";
-import { nothingMoved, type HistoryDirection } from "./history-words";
+import { blockedWords, nothingMoved, type HistoryDirection } from "./history-words";
 import type { HistoryFacts, Press } from "./history-facts";
+import { readHistory } from "./read-history";
 import { editHeaders, HISTORY_STEP_HEADER } from "@/lib/edit-basis";
 import type { DocumentSequence } from "../document-sequence";
-import { readApiError } from "../api";
+import { readApiFailure } from "../api";
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import type { FailureKey } from "./use-mutation-lane";
 import type { ReplaceRenders } from "./use-layer-renders";
@@ -34,6 +35,8 @@ export function useMapHistory(opts: {
   sequence: DocumentSequence;
   shapes: ShapeLane;
   known: HistoryFacts;
+  /** The reader's SQL name: their own steps are "your". */
+  me: string | null;
   track: <T>(promise: Promise<T>) => Promise<T>;
   applyMapResponse: (
     body: MapWithLayers,
@@ -52,6 +55,7 @@ export function useMapHistory(opts: {
     sequence,
     shapes,
     known,
+    me,
     track,
     applyMapResponse,
     reload,
@@ -87,8 +91,26 @@ export function useMapHistory(opts: {
         fail("history", nothingMoved(direction));
         return;
       }
-      const { facts } = known;
-      const target = direction === "undo" ? facts.undoTarget : facts.redoTarget;
+      let { facts } = known;
+      const next = () => direction === "undo" ? facts.undoTarget : facts.redoTarget;
+      let target = next();
+      if (target && !target.eligible && !facts.waiting) {
+        // Why this step cannot be taken may have changed since it was read,
+        // as when a person may edit the map again: asked once more. If it
+        // stands, a key says it here, where the button has it in its hint.
+        const [was] = target.steps, now = await readHistory(mapId);
+        if (sequence.stale) return;
+        if (now) {
+          facts = now;
+          target = next();
+          if (target?.steps[0]?.id !== was?.id || now.editRevision !== sequence.revision) { catchUp(direction); return; }
+          setHistory(now);
+        }
+        if (target && !target.eligible) {
+          fail("history", blockedWords(direction, target, me));
+          return;
+        }
+      }
       if (!target || !facts.editRevision || historyControl(facts, direction).disabled) return;
       const [step] = target.steps;
       if (direction === "undo" && step?.scope === "shape" && !known.shown(step, press)) {
@@ -120,24 +142,20 @@ export function useMapHistory(opts: {
       }
       if (sequence.stale) return;
       if (!response.ok) {
-        if (response.status !== 409) {
-          fail("history", await readApiError(response));
-          return;
-        }
-        const code = ((await response.json().catch(() => null)) as { error?: { code?: string } } | null)?.error?.code;
+        const { code, message } = await readApiFailure(response);
         if (code === "history_changed") {
           catchUp(direction);
           return;
         }
-        // Any other 409 = nothing to apply — the optimistic flag overshot (a
-        // no-op edit); resync the buttons instead of surfacing an error.
-        try {
-          const r = await fetch(`/api/maps/${mapId}/history`);
-          if (r.ok) setHistory((await r.json()) as HistoryAvailability);
-        } catch {
-          // The availability read is best-effort; the buttons resync on
-          // the next edit or reload.
+        if (response.status !== 409 || code !== "invalid_request") {
+          fail("history", message);
+          return;
         }
+        // Nothing to apply: the optimistic flag overshot (a no-op edit).
+        // Resync the buttons instead of surfacing an error; when that cannot
+        // be read they resync on the next edit or reload.
+        const now = await readHistory(mapId);
+        if (now) setHistory(now);
         return;
       }
       let body: MapWithLayers & { history: HistoryAvailability };
@@ -155,20 +173,21 @@ export function useMapHistory(opts: {
       // supersedes every lane, exactly as a reload does.
       applyMapResponse(mapBody as MapWithLayers, false, Infinity);
       setHistory(fresh);
-      if (step) known.made(step.id);
+      if (step) known[direction === "undo" ? "undone" : "made"](step.id);
       if (step?.scope === "shape") shapes.replay(step, direction);
       setSelectedId((sel) =>
         sel && mapBody.layers.some((l) => l.id === sel) ? sel : null,
       );
       taken();
-      await replaceRenders(mapBody.layers.map((l) => l.id));
-      known.drawn(fresh);
+      const answers = await replaceRenders(mapBody.layers.map((l) => l.id));
+      if (answers) known.drawn(fresh, answers);
     },
     [
       mapId,
       sequence,
       shapes,
       known,
+      me,
       track,
       applyMapResponse,
       reload,

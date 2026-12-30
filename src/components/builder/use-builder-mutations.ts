@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
 import { awaitingHistory, type SharedHistory as HistoryAvailability } from "./shared-history";
 import { HistoryFacts } from "./history-facts";
+import { historyBeforeDrawing, readHistory } from "./read-history";
 import { ShapeLane, type ReadStep } from "./draw/shape-lane";
 import type { Bounds } from "@/lib/geo-bounds";
 import { readApiError } from "../api";
@@ -46,24 +47,17 @@ export function useBuilderMutations({
     known.learn(value); setHistoryState(value);
   }, [known]);
   const [historyRead, requestHistory] = useState(0);
-  // Everything was asked to be drawn again since the history was last read.
-  const drawnAgainRef = useRef(false);
-  const edited = useCallback(() => {
-    known.moved();
-    setHistory(awaitingHistory);
-    requestHistory(value => value + 1);
-  }, [known, setHistory]);
+  const askHistory = useCallback(() => requestHistory(value => value + 1), []);
+  const awaitHistory = useCallback(() => { known.moved(); setHistory(awaitingHistory); }, [known, setHistory]);
+  const edited = useCallback(() => { awaitHistory(); askHistory(); }, [awaitHistory, askHistory]);
   useEffect(() => {
     if (!historyRead || sequence.stale) return;
     let cancelled = false;
-    const revision = sequence.revision, { at } = known, drawnAgain = drawnAgainRef.current;
-    void fetch(`/api/maps/${mapId}/history`).then(async response => {
-      if (!response.ok) return;
-      const facts = await response.json() as HistoryAvailability;
-      if (cancelled || facts.editRevision !== revision || sequence.revision !== revision) return;
-      if (drawnAgain) { known.drawn(facts); drawnAgainRef.current = false; }
+    const revision = sequence.revision, { at } = known;
+    void readHistory(mapId).then(facts => {
+      if (!facts || cancelled || facts.editRevision !== revision || sequence.revision !== revision) return;
       if (known.at === at) setHistory(facts);
-    }).catch(() => {});
+    });
     return () => { cancelled = true; };
   }, [mapId, sequence, known, historyRead, setHistory]);
   const authoritativeLayersRef = useRef<Record<string, Layer>>({});
@@ -245,16 +239,21 @@ export function useBuilderMutations({
     if (sequence.stale) return;
     // The turn has settled while later editor intent still waits. Install the
     // accepted document before releasing that intent; never stamp old payloads.
-    const response = await fetch(`/api/maps/${mapId}`, { cache: "no-store" });
+    const reading = fetch(`/api/maps/${mapId}`, { cache: "no-store" }), asked = readHistory(mapId);
+    const response = await reading;
     if (!response.ok) throw new Error(await readApiError(response));
     const body = await response.json() as MapWithLayers;
     if (!goesOn(body, true)) return;
     applyMapResponse(body, false, truthSeqRef.current);
-    drawnAgainRef.current = true;
-    edited();
+    awaitHistory();
+    const { at } = known;
+    const facts = await historyBeforeDrawing(mapId, sequence.revision, asked);
+    if (!facts) askHistory();
+    else if (known.at === at) setHistory(facts);
     // The accepted document replaces the map, layers it removed included.
-    await replaceRenders(body.layers.map((layer) => layer.id));
-  }), [sequence, mapId, goesOn, applyMapResponse, replaceRenders, edited]);
+    const answers = await replaceRenders(body.layers.map((layer) => layer.id));
+    if (facts && answers) known.drawn(facts, answers);
+  }), [sequence, mapId, known, goesOn, applyMapResponse, replaceRenders, awaitHistory, askHistory, setHistory]);
 
   // Undo/redo — extracted to use-map-history.ts at the touch; the queue
   // and the keyboard binding live there.
@@ -263,6 +262,7 @@ export function useBuilderMutations({
     sequence,
     shapes,
     known,
+    me: reader,
     track,
     applyMapResponse,
     reload,
@@ -274,7 +274,7 @@ export function useBuilderMutations({
   });
 
   return {
-    stale, drafts, kept, dismissKept, savedMap, goesOn, turn, request, drawRequest, drew, shapes, known, sequence, settledLayer, keepsLayer, heldLayer, history, setHistory, edited, reloadKey, reload, reloadDrawn, drawnHereRef,
+    stale, drafts, kept, dismissKept, savedMap, goesOn, turn, request, drawRequest, drew, shapes, known, sequence, settledLayer, keepsLayer, heldLayer, history, setHistory, edited, askHistory, reloadKey, reload, reloadDrawn, drawnHereRef,
     authoritativeLayersRef, truthSeqRef, layerConfirmedAtRef, layerRemovedAtRef,
     mapFieldEditedAtRef, mapAppliedAtRef, serverMapRef, reloadEpochRef,
     legendLive, onLegendLive, failures, failureTitles, fail, clearFailure, pendingSaves,
@@ -300,7 +300,7 @@ export function useBuilderReload({
   const {
     sequence, drafts, goesOn, reloadKey, truthSeqRef, authoritativeLayersRef, layerConfirmedAtRef,
     layerRemovedAtRef, mapFieldEditedAtRef, reloadEpochRef, mapAppliedAtRef,
-    serverMapRef, clearFailure, setHistory, known, fail, drawnHereRef,
+    serverMapRef, clearFailure, setHistory, askHistory, known, fail, drawnHereRef,
   } = mutations;
   const initialSeed = useRef(recoverySeed);
   const opening = useOpensFramed();
@@ -324,10 +324,15 @@ export function useBuilderReload({
         // edit storm.
         const recoverySeed = initialSeed.current;
         initialSeed.current = undefined;
+        const { at } = known;
+        let asked = recoverySeed && Promise.resolve(recoverySeed.history);
         let body!: MapWithLayers;
         for (let attempt = 0; attempt < 3; attempt++) {
           const seqAtStart = truthSeqRef.current;
-          const response = recoverySeed ? Response.json(recoverySeed.map) : await readAgain(`/api/maps/${mapId}`);
+          const reading = recoverySeed ? Response.json(recoverySeed.map) : readAgain(`/api/maps/${mapId}`);
+          // Asked for with the map, so the drawings seldom wait for it.
+          asked ??= readHistory(mapId);
+          const response = await reading;
           if (!response.ok) throw new Error(await readApiError(response));
           body = (await response.json()) as MapWithLayers & {
             projectId?: string | null;
@@ -360,21 +365,17 @@ export function useBuilderReload({
         // A recovered reload clears the load lane's standing failure —
         // its banner must not outlive the condition.
         clearFailure("load");
-        // Seed the undo/redo buttons; also re-runs after assistant turns.
-        const { at } = known;
-        void fetch(`/api/maps/${mapId}/history`).then(async (r) => {
-          if (r.ok && !cancelled) {
-            const facts = await r.json() as HistoryAvailability;
-            if (facts.editRevision !== sequence.revision) return;
-            known.drawn(facts);
-            if (known.at === at) setHistory(facts);
-          }
-        });
+        // The undo/redo buttons, and what the drawings below will show of it.
+        const facts = await historyBeforeDrawing(mapId, sequence.revision, asked!);
+        if (cancelled) return;
+        if (!facts) askHistory();
+        else if (known.at === at) setHistory(facts);
         const answers = await replaceRenders(
           body.layers.map((l) => l.id),
           { seed: recoverySeed?.renders, cancelled: () => cancelled },
         );
         if (!answers) return;
+        if (facts) known.drawn(facts, answers);
         const loaded = body.layers.map((l) => l.id);
         const previous = loadedLayersRef.current?.mapId === mapId ? loadedLayersRef.current.ids : null;
         loadedLayersRef.current = { mapId, ids: new Set(loaded) };
@@ -399,6 +400,6 @@ export function useBuilderReload({
     return () => {
       cancelled = true;
     };
-  }, [sequence, known, drafts, goesOn, mapId, reloadKey, recoverySeed, clearFailure, fail, importFocusRef, truthSeqRef, authoritativeLayersRef, layerConfirmedAtRef, layerRemovedAtRef, mapFieldEditedAtRef, reloadEpochRef, mapAppliedAtRef, serverMapRef, drawnHereRef, setMap, setMapProjectId, setHistory, replaceRenders, setFitBounds, framedOpening, whenPlaced, cameraRef]);
+  }, [sequence, known, drafts, goesOn, mapId, reloadKey, recoverySeed, clearFailure, fail, importFocusRef, truthSeqRef, authoritativeLayersRef, layerConfirmedAtRef, layerRemovedAtRef, mapFieldEditedAtRef, reloadEpochRef, mapAppliedAtRef, serverMapRef, drawnHereRef, setMap, setMapProjectId, setHistory, askHistory, replaceRenders, setFitBounds, framedOpening, whenPlaced, cameraRef]);
 
 }

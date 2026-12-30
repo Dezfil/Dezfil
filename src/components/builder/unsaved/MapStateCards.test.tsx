@@ -95,7 +95,7 @@ it("asks before it drops the changes, one row for each, and reads the map in pla
   expect(recovered).not.toHaveBeenCalled();
   await press("Reload…");
   await press("Drop my changes and reload");
-  expect(recovered).toHaveBeenCalledWith({ map: fresh, renders: {} });
+  expect(recovered).toHaveBeenCalledWith({ map: fresh, history: fresh, renders: {} });
   expect(sequence.disposed).toBe(true);
 });
 

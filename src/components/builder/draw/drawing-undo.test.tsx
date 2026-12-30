@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { metadataDb } from "@/lib/metadata/db";
 import { drawnMap, point, type DrawnMap, type Way } from "@/lib/test-support/drawn-map";
 import { drawingPage, type DrawingPage } from "../../testing/drawing-page";
 import { closeDraw, drawState, setDrawSelection } from "./draw-mode";
@@ -216,7 +217,7 @@ it("lets go of a selected shape that an undo takes away, and keeps one that come
   expect(page.shown.draw.selectedRing!.geometry).toEqual(second.geometry);
 });
 
-it("says whose a shape is that only somebody else can take back, and does nothing", async () => {
+it("says whose a shape is that only somebody else can take back, to a key as well, and does nothing", async () => {
   await on.draw("bob", point(10));
   await page.reload();
   expect(page.words("undo")).toBe("Can’t undo bob drawing a shape in Sketch: only bob can change these shapes.");
@@ -225,6 +226,8 @@ it("says whose a shape is that only somebody else can take back, and does nothin
   await page.do(() => page.press.key("undo"));
   expect(page.sent.some((line) => line.endsWith("/undo"))).toBe(false);
   expect(on.steps()).toEqual(before);
+  // The button has the reason in its hint; a key has only this.
+  expect(page.warned()).toBe(page.words("undo"));
 });
 
 it("counts what is left when the bar closes on an undo", async () => {
@@ -247,4 +250,137 @@ it("leaves the view where it is when the first shape brings its layer, and still
   await page.do(() => page.shown.mutations.reload());
   expect(page.shown.map!.layers).toHaveLength(2);
   expect(page.fits).toHaveLength(1);
+});
+
+describe("what counts as shown", () => {
+  /** How many shapes the map draws now. */
+  const onScreen = () => (Object.values(page.shown.renders) as { geojson?: { features: unknown[] } }[])
+    .reduce((all, { geojson }) => all + (geojson?.features.length ?? 0), 0);
+  /** Two presses: whatever goes had been on the screen, and else it is said. */
+  const pressed = async () => {
+    const before = await stored(sketch), seen = onScreen();
+    await page.do(() => page.press.key("undo"));
+    const after = await stored(sketch);
+    if (seen < before.length) {
+      expect(after).toEqual(before);
+      expect(page.warned()).toContain("Nothing was undone");
+      expect(onScreen()).toBe(before.length);
+    } else expect(after).toEqual(before.slice(0, -1));
+  };
+  let sketch: string;
+  beforeEach(async () => { await points([10, 10], [20, 20]); sketch = table(); });
+  const slowly = () => new Promise((go) => setTimeout(go, 1_200));
+
+  it.each(["soon", "late"])("a history that answers %s after the drawings were asked for proves nothing of them", async (when) => {
+    // The history is asked and does not answer; a program draws meanwhile.
+    const history = page.hold(`GET /api/maps/${on.mapId}/history`, "before");
+    await page.reload(1);
+    await history.met;
+    if (when === "late") { await page.act(() => {}); await slowly(); await page.settle(1); expect(onScreen()).toBe(2); }
+    await on.add("ada", sketch, point(99));
+    history.go();
+    await page.settle();
+    expect(page.words("undo")).toBe("Undo drawing a shape in Sketch");
+    await pressed();
+    await pressed();
+  });
+
+  it("nor does one read after an answer of the assistant's", async () => {
+    const history = page.hold(`GET /api/maps/${on.mapId}/history`, "before");
+    await page.act(() => { void page.shown.mutations.turn(async () => {}); });
+    await history.met;
+    await slowly(); await page.settle(1);
+    await on.add("ada", sketch, point(99));
+    history.go();
+    await page.settle();
+    await pressed();
+    await pressed();
+  });
+
+  it("nor does an undo whose drawings could not be read", async () => {
+    await page.do(() => { void page.shown.mutations.patchMap({ name: "Renamed" }); });
+    await on.add("ada", sketch, point(99));
+    page.answer("GET /api/layers/", () => Response.json({ error: { code: "query_timeout", message: "Too slow." } }, { status: 422 }));
+    // The rename lies below the shape, so the page reads the map again first.
+    await page.do(() => page.press.key("undo"));
+    expect(page.warned()).toContain("Nothing was undone");
+    expect(await stored(sketch)).toEqual([10, 20, 99]);
+    expect(onScreen()).toBe(0);
+    await page.do(() => page.press.key("undo"));
+    expect(await stored(sketch)).toEqual([10, 20, 99]);
+    expect(onScreen()).toBe(3);
+  });
+});
+
+it("does not take a shape again that somebody drew again after it was taken back here", async () => {
+  await points([10, 10], [20, 20]);
+  await page.do(() => page.press.key("undo"));
+  expect(await stored()).toEqual([10]);
+  expect((await on.replay("ada", "redo")).status).toBe(200);
+  // The page learns of it only with the rename that it takes back.
+  await page.do(() => { void page.shown.mutations.patchMap({ name: "Renamed" }); });
+  await page.do(() => { page.press.key("undo"); page.press.key("undo"); });
+  expect(page.shown.map!.name).toBe("Survey");
+  expect(await stored()).toEqual([10, 20]);
+  expect(page.warned()).toContain("Nothing was undone");
+  await page.do(() => page.press.key("undo"));
+  expect(await stored()).toEqual([10]);
+});
+
+describe("a press that takes nothing says so", () => {
+  const refuse = (code: string, message: string, status = 409) => page.answer(`POST /api/maps/${on.mapId}/undo`, () => Response.json({ error: { code, message } }, { status }));
+
+  it.each([
+    ["storage_full", "The data folder is nearly full. Free space, then try again."],
+    ["sketch_gone", "The drawing was replaced meanwhile. Nothing was written."],
+    ["input_changed", "The dataset changed."],
+  ])("for a refusal of its own: %s", async (code, message) => {
+    await points([10, 10], [20, 20]);
+    refuse(code, message);
+    await page.do(() => page.press.key("undo"));
+    expect(page.warned()).toBe(message);
+    expect(await stored()).toEqual([10, 20]);
+    await page.do(() => page.press.key("undo"));
+    expect(page.warned()).toBe("");
+    expect(await stored()).toEqual([10]);
+  });
+
+  it("but not where there is nothing to undo any more", async () => {
+    await points([10, 10]);
+    refuse("invalid_request", "Nothing to undo.");
+    await page.do(() => page.press.key("undo"));
+    expect(page.warned()).toBe("");
+  });
+
+  it("while the drawer may not change the map, and goes on once they may again", async () => {
+    page.close();
+    const drawn = (await on.draw("bob", point(10))).body;
+    await on.add("bob", drawn.table, point(20));
+    await on.add("bob", drawn.table, point(30));
+    page = await drawingPage("bob", on.mapId);
+    const role = (as: string) => metadataDb().prepare("UPDATE project_people SET role = ? WHERE account_id = 'bob'").run(as);
+    const [first, second] = await on.shapes("bob", drawn.table);
+    const at = async () => lngs(await on.shapes("bob", drawn.table));
+    // His page is open. He is a viewer now, and still takes his shapes away and moves on.
+    role("viewer");
+    await page.do(() => { void page.shown.draw.session.deleteFeature({ layerId: drawn.layerId, table: drawn.table, featureId: second.id, kind: "point" }); });
+    expect(await at()).toEqual([10, 30]);
+    await page.do(() => page.press.key("undo"));
+    expect(await at()).toEqual([10, 30]);
+    expect(page.warned()).toContain("Can’t undo");
+    role("editor");
+    // Every press now takes a step or says why not, and the deleted shape stays away.
+    for (const left of [[10], []]) {
+      await page.do(() => page.press.key("undo"));
+      expect(await at()).toEqual(left);
+      expect(page.warned()).toBe("");
+    }
+    expect(page.words("undo")).toBe("Nothing to undo");
+    for (const back of [[10], [10, 30]]) {
+      await page.do(() => page.press.key("redo"));
+      expect(await at()).toEqual(back);
+    }
+    expect((await on.shapes("bob", drawn.table))[0]).toEqual(first);
+    expect(page.words("redo")).toBe("Nothing to redo");
+  });
 });

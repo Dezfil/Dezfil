@@ -114,10 +114,12 @@ it("orders real layer, map and history hooks with accepted field intent and inde
   settleTurn();
   await w.settle();
   expect(w.calls[6].method).toBe("GET");
+  expect(w.calls[7].path).toBe("/api/maps/map/history");
+  w.calls[7].ok({ canUndo: true, canRedo: false, editRevision: "assistant-result" });
   w.calls[6].ok({ ...map, layers: [], editRevision: "assistant-result" });
   await assistant; await w.settle();
-  expect(w.calls[7].headers.get("X-Edit-Revision")).toBe("assistant-result");
-  w.calls[7].ok({ ...map, layers: [], name: "after assistant", editRevision: "later" });
+  expect(w.calls[8].headers.get("X-Edit-Revision")).toBe("assistant-result");
+  w.calls[8].ok({ ...map, layers: [], name: "after assistant", editRevision: "later" });
   await later;
   harness.unmount();
 });

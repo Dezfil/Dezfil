@@ -113,12 +113,12 @@ export async function drawingPage(account: string, mapId: string) {
       });
     }
   };
-  const open = async () => {
+  const open = async (held = 0) => {
     page = host.document.createElement("div");
     host.document.body.appendChild(page);
     root = createRoot(page as unknown as Element);
     await act(async () => root.render(<SignedIn account={{ name: account, sqlName: account, pictureVersion: null } as never}><Page /></SignedIn>));
-    await settle();
+    await settle(held);
   };
   const leave = () => act(() => { resetDraw(); root.unmount(); host.document.body.removeChild(page); });
   await open();
@@ -157,7 +157,8 @@ export async function drawingPage(account: string, mapId: string) {
     },
     /** The next request like this never reaches the server. */
     answer(matches: string, instead: () => Response, before?: Promise<void>) { rules.push({ matches, instead, before, met: () => {} }); },
-    async reload() { leave(); await open(); },
+    /** The page opened anew, but for `held` answers that the test holds back. */
+    async reload(held = 0) { leave(); await open(held); },
     close() {
       leave();
       delete (HostElement.prototype as unknown as Record<string, unknown>).getBoundingClientRect;
