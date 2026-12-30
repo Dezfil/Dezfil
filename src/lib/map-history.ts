@@ -18,6 +18,7 @@ import { historyChangesPublication, requireLivePublicationChange } from "./publi
 import { requireOfferedReplay } from "./basemap-rule";
 import { listLayers } from "@/lib/metadata/maps";
 import { admitMapSql, recheckSaved, savesAsOwner, type SavedAdmission } from "./save-admission";
+import { historyChanged, replayShape } from "./sketch/replay";
 
 /** The map + fresh history availability — what undo/redo return, and what
  * the builder seeds its buttons from. */
@@ -104,6 +105,9 @@ function restoredSql(steps: HistoryStep[], direction: "undo" | "redo"): string[]
   return [...sql];
 }
 
+/** What one undo or redo would replay now: read whole each time it is asked. */
+const nextSteps = (id: string, direction: "undo" | "redo") => direction === "undo" ? undoSteps(id) : redoSteps(id);
+
 const stepKey = (steps: HistoryStep[]) => steps.map((step) => step.id).join("|");
 
 /**
@@ -115,7 +119,7 @@ const stepKey = (steps: HistoryStep[]) => steps.map((step) => step.id).join("|")
 async function admitReplay(scope: AccountScope, id: string, direction: "undo" | "redo", expectedRevision: unknown):
   Promise<{ key: string; saved: SavedAdmission[] } | null> {
   const map = requireMapFor(scope, id, "edit");
-  const steps = direction === "undo" ? undoSteps(id) : redoSteps(id);
+  const steps = nextSteps(id, direction);
   // A replay that would change a publication setting is refused before any
   // SQL it restores is evaluated.
   if (historyChangesPublication(map, listLayers(id), steps, direction)) { requireMapFor(scope, id, "publication"); requireLivePublicationChange(scope, id); }
@@ -130,12 +134,33 @@ async function admitReplay(scope: AccountScope, id: string, direction: "undo" | 
   return { key: stepKey(steps), saved };
 }
 
+/** A drawn shape's step is replayed alone, with the shape's own rules. The
+ * map itself does not change by it, so its revision stays. */
+async function applyShapeStep(scope: AccountScope, id: string, direction: "undo" | "redo", step: HistoryStep,
+  expectedRevision: unknown): Promise<MapWithHistory> {
+  const accepted = await replayShape(scope, step, direction, {
+    admit: () => {
+      requireMapFor(scope, id, "edit");
+      requireDocumentRevision(scope, { kind: "map", id, expectedRevision });
+      if (nextSteps(id, direction)[0]?.id !== step.id) throw historyChanged();
+    },
+    settle: () => {
+      setHistoryCursor(id, direction === "undo" ? step.seq - 1 : step.seq);
+      return { map: mapWithLayersFor(scope, id, "edit"), history: captureHistory(scope, id) };
+    },
+  });
+  return { ...accepted.map, history: await presentHistory(scope, id, accepted.history) };
+}
+
 async function applyHistory(
   scope: AccountScope,
   id: string,
   direction: "undo" | "redo",
   expectedRevision: unknown,
 ): Promise<MapWithHistory> {
+  requireMapFor(scope, id, "edit");
+  const [next] = nextSteps(id, direction);
+  if (next?.scope === "shape") return applyShapeStep(scope, id, direction, next, expectedRevision);
   const removedLayers: string[] = [];
   const admitted = await admitReplay(scope, id, direction, expectedRevision);
   const accepted = metadataDb().transaction(() => {
@@ -143,7 +168,10 @@ async function applyHistory(
     // away a publication setting is the owner's alone, refused whole, and on
     // a live publication who may publish decides it too.
     const map = requireMapFor(scope, id, "edit");
-    const steps = direction === "undo" ? undoSteps(id) : redoSteps(id);
+    const steps = nextSteps(id, direction);
+    // A shape drawn since the admission does not move the map's revision, and
+    // its step is replayed in its own way.
+    if (steps[0]?.scope === "shape") throw historyChanged();
     if (historyChangesPublication(map, listLayers(id), steps, direction)) { requireMapFor(scope, id, "publication"); requireLivePublicationChange(scope, id); }
     requireOfferedReplay(map, steps, direction);
     if (admitted) recheckSaved(scope, ...admitted.saved);

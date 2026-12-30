@@ -40,16 +40,24 @@ async function seed() {
   return { hers, his, before };
 }
 
+/** What is left can still be taken back, over the places the steps left. */
+async function takesBackTheRest(shapeOf: string) {
+  expect((await on.replay("ada", "undo")).status).toBe(200);
+  expect(await on.shapes("ada", shapeOf)).toHaveLength(1);
+  expect((await on.replay("ada", "undo")).body).toMatchObject({ name: "First name" });
+}
+
 it.each(["the drawing", "the dataset"])("deleting %s takes its shapes' steps from another person's map, and nothing else of it", async (road) => {
-  const { his, before } = await seed();
+  const { hers, his, before } = await seed();
   const [load, status] = road === "the drawing" ? [on.route.sketch, 200] : [on.route.table, 204];
   expect((await on.call("bob", load, { name: his.table }, "DELETE")).status).toBe(status);
   expect(on.table(his.tableId)).toBeUndefined();
   expect(adas()).toEqual({ ...before, steps: before.steps.filter(({ table }) => table !== his.tableId) });
+  await takesBackTheRest(hers.table);
 });
 
 it("deleting the drawn layer takes its shapes' steps along, whoever deletes it", async () => {
-  const { his, before } = await seed();
+  const { hers, his, before } = await seed();
   expect((await on.removeLayer("ada", his.layerId)).status).toBe(200);
   const rest = before.steps.filter(({ table }) => table !== his.tableId);
   // Bob's dataset stays his, and taking the layer off can be undone.
@@ -58,17 +66,19 @@ it("deleting the drawn layer takes its shapes' steps along, whoever deletes it",
   expect(on.steps().at(-1)).toMatchObject({ scope: "layer", op: "delete", target: his.layerId });
   expect((await on.replay("ada", "undo")).status).toBe(200);
   expect(adas().layers).toEqual(before.layers);
+  await takesBackTheRest(hers.table);
 });
 
 it("deleting the drawn layer by its drawer takes the table and the steps", async () => {
-  const { his, before } = await seed();
+  const { hers, his, before } = await seed();
   expect((await on.removeLayer("bob", his.layerId)).status).toBe(200);
   expect(on.table(his.tableId)).toBeUndefined();
   expect(on.steps()).toEqual(before.steps.filter(({ table }) => table !== his.tableId));
+  await takesBackTheRest(hers.table);
 });
 
 it("deleting the drawer's account leaves no form of their shapes behind, in the store or in its files", async () => {
-  const { his, before } = await seed();
+  const { hers, his, before } = await seed();
   metadataDb().prepare("UPDATE accounts SET is_admin = 1 WHERE id = 'ada'").run();
   metadataDb().prepare("UPDATE accounts SET status = 'deactivated', last_sign_in_at = 'time' WHERE id = 'bob'").run();
   const files = () => ["metadata.sqlite", "metadata.sqlite-wal"].map((name) => path.join(on.directory, name))
@@ -81,4 +91,5 @@ it("deleting the drawer's account leaves no form of their shapes behind, in the 
   expect(on.table(his.tableId)).toBeUndefined();
   expect(adas()).toEqual({ ...before, steps: before.steps.filter(({ table }) => table !== his.tableId) });
   expect(files()).not.toContain("13.123459876");
+  await takesBackTheRest(hers.table);
 });

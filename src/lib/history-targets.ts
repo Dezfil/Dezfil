@@ -9,13 +9,17 @@ import { requireMapFor } from "./map-access";
 import { historyChangesPublication, requireLivePublicationChange } from "./publication-settings";
 import { requireOfferedReplay } from "./basemap-rule";
 import { admitHistoryTarget } from "./history-admission-cache";
+import { requireShapeReplay } from "./sketch/replay";
+import { shapeIdOf } from "./sketch/shape-steps";
 
 export interface HistoryTarget {
   /** Each step with the thing it changed: `name` is the map's or the layer's
-   * name now, and for a layer that is not on the map the one it had last.
+   * name now, and for a layer that is not on the map the one it had last. For
+   * a drawn shape it is the layer it was drawn into, with `featureId` for the
+   * shape itself.
    * `follows`: the map's part in adding or removing a layer, and no change of
    * its own. */
-  steps: { id: string; scope: HistoryStep["scope"]; targetId: string; name: string; op: HistoryStep["op"]; follows?: true; author: AccountActor | null; createdAt: string }[];
+  steps: { id: string; scope: HistoryStep["scope"]; targetId: string; name: string; op: HistoryStep["op"]; featureId?: string; follows?: true; author: AccountActor | null; createdAt: string }[];
   eligible: boolean;
   reason: string | null;
 }
@@ -52,6 +56,7 @@ export async function historyTarget(scope: AccountScope, map: MapRecord, layers:
   const names = targetNames(map, layers, steps);
   const target: HistoryTarget = {
     steps: steps.map((step, i) => ({ id: step.id, scope: step.scope, targetId: step.targetId, name: names[i], op: step.op,
+      ...(step.scope === "shape" ? { featureId: shapeIdOf(step) } : {}),
       ...(followsLayer(step, steps) ? { follows: true as const } : {}),
       author: step.authorId ? labels.get(step.authorId) ?? null : null, createdAt: step.createdAt })),
     eligible: true, reason: null,
@@ -62,6 +67,7 @@ export async function historyTarget(scope: AccountScope, map: MapRecord, layers:
       requireMapFor(scope, map.id, "publication");
       requireLivePublicationChange(scope, map.id);
     }
+    if (steps[0].scope === "shape") requireShapeReplay(scope, steps[0]);
     requireOfferedReplay(map, steps, direction);
     await admitHistoryTarget(scope, map.id, revision, steps, direction);
   } catch (error) {

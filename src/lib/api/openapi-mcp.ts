@@ -135,9 +135,10 @@ export const HISTORY_SCHEMAS = {
             eligible: { type: "boolean", description: "Whether the caller may replay the entire target under current edit, SQL and publication rules." },
             reason: { type: ["string", "null"], description: "The refusal reason, or null when eligible." },
             steps: { type: "array", items: { type: "object", properties: {
-              id: { type: "string" }, scope: { type: "string", enum: ["map", "layer"] },
-              targetId: { type: "string" },
-              name: { type: "string", description: "What the step changed: the map's or the layer's name now, or for a layer that is not on the map the one it had last." },
+              id: { type: "string" }, scope: { type: "string", enum: ["map", "layer", "shape"] },
+              targetId: { type: "string", description: "The map or the layer the step changed; for a drawn shape, the layer it was drawn into." },
+              name: { type: "string", description: "What the step changed: the map's or the layer's name now, or for a layer that is not on the map the one it had last. A drawn shape has the name of the layer it was drawn into." },
+              featureId: { type: "string", description: "On the step of a drawn shape: the shape's id in the sketch's features." },
               op: { type: "string", enum: ["add", "update", "delete"] },
               follows: { type: "boolean", enum: [true], description: "On a step of the map that is only a part of adding or removing a layer: the widgets bound to the layer, or its place in the legend." },
               createdAt: { type: "string", format: "date-time" },
