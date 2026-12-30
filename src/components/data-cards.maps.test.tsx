@@ -8,7 +8,7 @@ import { TableCard } from "./data-cards";
 import { OtherTabsLook } from "./look/OtherTabsLook";
 import { SignedIn } from "./sharing/signed-in";
 import { TablePicturesCredit, TablePicturesShown } from "./table-pictures-shown";
-import { AGAIN_MS, IN_VIEW_MS } from "./table-picture-ask";
+import { AGAIN_MS, FRESH_MS, IN_VIEW_MS } from "./table-picture-ask";
 import { HostEvent, installDomHost, type HostElement } from "./testing/dom-host";
 import { otherTabs } from "./testing/other-tabs";
 
@@ -84,7 +84,15 @@ const draw = (content: ReactNode) => act(async () => root.render(
   </SignedIn>));
 const pass = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 const withMaps = () => host.document.documentElement.setAttribute("data-look-datacards", "map");
-const picture = () => new Response(new Blob(["webp"]), { headers: { "content-type": "image/webp" } });
+const picture = () => new Response(new Blob(["webp"]), { headers: { "content-type": "image/webp", etag: '"a"' } });
+/** The person goes elsewhere for a while and comes back: the tab, or the card on the screen. */
+const comeBack = async (how: "to the tab" | "to the card") => {
+  const look = async (there: boolean) => act(async () => {
+    if (how === "to the card") for (const observer of observers) observer.told([{ isIntersecting: there }]);
+    else { (host.document as unknown as { visibilityState: string }).visibilityState = there ? "visible" : "hidden"; host.document.dispatchEvent(new HostEvent("visibilitychange")); }
+  });
+  await look(false); await pass(FRESH_MS); await look(true); await pass(IN_VIEW_MS);
+};
 const address = (id: string, theme = "light") => `/api/tables/${id}/picture?theme=${theme}&width=544`;
 const strips = () => container.querySelectorAll("[data-table-strip]").map((el) => el.getAttribute("data-table-strip"));
 const images = () => container.querySelectorAll("img").map((img) => img.getAttribute("src"));
@@ -103,6 +111,7 @@ describe("without small maps", () => {
     expect(container.querySelectorAll("[data-card-count]")).toHaveLength(0);
     const strip = container.querySelector("[data-table-card]")!.children[0].children[0];
     expect([strip.className.includes("mapStrip"), strip.getAttribute("style") ?? strip.style.height]).toEqual([false, "92px"]);
+    await comeBack("to the tab");
     expect([asked, observers.size, strips(), credit()]).toEqual([[], 0, [], []]);
   });
 });
@@ -197,6 +206,33 @@ describe("with small maps", () => {
     expect([images(), revoked, credit().length]).toEqual([["blob:2"], ["blob:1"], 1]);
     await draw(null);
     expect([revoked, credit(), observers.size]).toEqual([["blob:1", "blob:2"], [], 0]);
+  });
+
+  it.each(["to the tab", "to the card"] as const)("lets go of the picture of a table somebody lost, once they come back %s", async (how) => {
+    answers.set(address("t1"), picture);
+    await draw(cards(table()));
+    await pass(IN_VIEW_MS);
+    await comeBack(how);
+    // Still theirs: the same picture stands, and was not fetched into a new one.
+    expect([asked.length, images(), revoked]).toEqual([2, ["blob:1"], []]);
+    // The connection is down, or the server is: nothing is known, and it stays.
+    for (const answer of [() => { throw new TypeError("Failed to fetch"); }, () => new Response("", { status: 503 })]) {
+      answers.set(address("t1"), answer);
+      await comeBack(how);
+      expect([strips(), images(), credit().length]).toEqual([["map"], ["blob:1"], 1]);
+    }
+    answers.set(address("t1"), () => Response.json({ error: { code: "not_found" } }, { status: 404 }));
+    await comeBack(how);
+    expect([asked.length, strips(), images(), revoked, credit()]).toEqual([5, ["drawing"], [], ["blob:1"], []]);
+  });
+
+  it("shows the other picture when a table has one", async () => {
+    answers.set(address("t1"), picture);
+    await draw(cards(table()));
+    await pass(IN_VIEW_MS);
+    answers.set(address("t1"), () => new Response(new Blob(["other"]), { headers: { "content-type": "image/webp", etag: '"b"' } }));
+    await comeBack("to the tab");
+    expect([images(), revoked]).toEqual([["blob:2"], ["blob:1"]]);
   });
 
   it("goes back to the drawing when the picture does not open", async () => {

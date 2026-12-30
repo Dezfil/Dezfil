@@ -1,13 +1,17 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { TableCardImage } from "./table-card-image";
-import { AGAIN_MS, IN_VIEW_MS, TablePictureAsk } from "./table-picture-ask";
+import { AGAIN_MS, FRESH_MS, IN_VIEW_MS, TablePictureAsk } from "./table-picture-ask";
 
 /**
  * When a card asks for its picture: while it is on the screen and there is no
  * answer yet. One that is only scrolled past asks for nothing, and one that
  * left does not go on asking, so the server makes no picture nobody looks at.
+ * A picture that is shown is asked about again when somebody comes back to it,
+ * since they may have lost the table meanwhile.
  */
-const PICTURE = { state: "picture", picture: new Blob(["webp"]) } as const;
+const PICTURE = { state: "picture", picture: new Blob(["webp"]), tag: '"a"' } as const;
+const SAME = { state: "same" } as const;
+const GONE = { state: "gone" } as const;
 const MAKING = { state: "making" } as const;
 const NONE = { state: "none" } as const;
 
@@ -16,14 +20,15 @@ afterEach(() => { vi.useRealTimers(); });
 
 /** A card whose asks are answered in this order; null for one that fails. */
 function card(...answers: (TableCardImage | null)[]) {
-  const signals: AbortSignal[] = [], shown: Blob[] = [];
-  const ask = new TablePictureAsk(async (signal) => {
-    signals.push(signal);
+  const signals: AbortSignal[] = [], shown: (Blob | null)[] = [], held: (string | null)[] = [];
+  const ask = new TablePictureAsk(async (signal, tag) => {
+    signals.push(signal); held.push(tag);
     const answer = answers[signals.length - 1];
     if (!answer) throw new Error("no answer");
     return answer;
   }, (picture) => shown.push(picture));
-  return { ask, signals, shown, asks: () => signals.length };
+  const comeBack = async () => { ask.view(false); ask.view(true); await vi.advanceTimersByTimeAsync(IN_VIEW_MS); };
+  return { ask, signals, shown, held, comeBack, asks: () => signals.length };
 }
 const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 
@@ -105,4 +110,67 @@ it("ends with its card: no ask waits, one under way is called off, and what it b
   await pass(0);
   expect(underWay.signals[0].aborted).toBe(true);
   expect(underWay.shown).toEqual([]);
+});
+
+it("asks about the picture it shows again when somebody comes back to it, once the last answer is old", async () => {
+  const { ask, asks, shown, held, comeBack } = card(PICTURE, SAME, { ...PICTURE, tag: '"b"' });
+  ask.view(true);
+  await pass(IN_VIEW_MS);
+  // Looked at all the while, or back at once: the answer still holds.
+  await pass(FRESH_MS - IN_VIEW_MS - 1);
+  await comeBack();
+  expect([asks(), held]).toEqual([1, [null]]);
+  await pass(FRESH_MS);
+  expect(asks()).toBe(1);
+  await comeBack();
+  expect([asks(), held.at(-1), shown.length]).toEqual([2, '"a"', 1]);
+  // That answer counts from when it came.
+  await pass(FRESH_MS / 2);
+  await comeBack();
+  expect(asks()).toBe(2);
+  await pass(FRESH_MS);
+  await comeBack();
+  expect([asks(), held.at(-1), shown.length]).toEqual([3, '"a"', 2]);
+  await pass(FRESH_MS);
+  await comeBack();
+  expect(held.at(-1)).toBe('"b"');
+});
+
+it.each([
+  ["the table is not there for this person any longer", GONE],
+  ["there is no picture of it any longer", NONE],
+])("lets go of the picture at once when %s", async (_, answer) => {
+  const { ask, shown, held, comeBack } = card(PICTURE, answer, PICTURE);
+  ask.view(true);
+  await pass(IN_VIEW_MS);
+  await pass(FRESH_MS);
+  await comeBack();
+  expect(shown).toEqual([PICTURE.picture, null]);
+  // Whoever gets the table back has its picture again, from nothing.
+  if (answer !== GONE) return;
+  await pass(FRESH_MS);
+  await comeBack();
+  expect([held.at(-1), shown.at(-1)]).toEqual([null, PICTURE.picture]);
+});
+
+it("lets go of the picture of a table that changed, and goes on asking until there is another", async () => {
+  const { ask, asks, shown, comeBack } = card(PICTURE, MAKING, PICTURE);
+  ask.view(true);
+  await pass(IN_VIEW_MS);
+  await pass(FRESH_MS);
+  await comeBack();
+  expect([asks(), shown.at(-1)]).toEqual([2, null]);
+  await pass(AGAIN_MS[0]);
+  expect([asks(), shown.at(-1)]).toEqual([3, PICTURE.picture]);
+});
+
+it("keeps the picture when the ask fails, and asks again the next time", async () => {
+  const { ask, asks, shown, held, comeBack } = card(PICTURE, null, GONE);
+  ask.view(true);
+  await pass(IN_VIEW_MS);
+  await pass(FRESH_MS);
+  await comeBack();
+  expect([asks(), shown]).toEqual([2, [PICTURE.picture]]);
+  await comeBack();
+  expect([asks(), held.at(-1), shown.at(-1)]).toEqual([3, '"a"', null]);
 });

@@ -19,20 +19,26 @@ function wantOf(request: Request): { theme: TablePictureTheme; width: number } {
 
 /** A table's small picture, as the table is now. Whether somebody may see it
  * is asked at every read and is whether they may read the table: the browser
- * may keep what it was sent, but asks again before it shows it. A picture
- * nobody has made yet is made while somebody asks for it, and the answer says
- * so; asking again brings it. */
+ * may keep what it was sent, but asks again before it shows it. It is asked
+ * a second time once the picture is read, and the answer given in the same
+ * turn, since the person may have lost the table meanwhile, or the table its
+ * data. A picture nobody has made yet is made while somebody asks for it, and
+ * the answer says so; asking again brings it. */
 export async function GET(request: Request, { params }: Params) {
   try {
-    const scope = requireRequestScope(request), { name } = await params, want = wantOf(request);
-    const { table, ownerId } = addressDataset(scope, name);
-    const answer = await tablePictures().read(table, ownerId, want.theme, tablePictureWidth(want.width));
-    if (answer.state !== "picture") return privateResponse(NextResponse.json(answer, { status: answer.state === "making" ? 202 : 200 }));
-    const etag = `"${createHash("sha256").update(answer.bytes).digest("base64url")}"`;
+    const { name } = await params, reached = () => addressDataset(requireRequestScope(request), name);
+    const { table: asked } = reached(), { theme, width } = wantOf(request), pictures = tablePictures();
+    const bytes = await pictures.kept(asked, theme, tablePictureWidth(width));
+    const { table, ownerId } = reached(), changed = table.id !== asked.id || table.file !== asked.file;
+    if (changed || !bytes) {
+      const state = changed ? "making" : pictures.want(table, ownerId, theme);
+      return privateResponse(NextResponse.json({ state }, { status: state === "making" ? 202 : 200 }));
+    }
+    const etag = `"${createHash("sha256").update(bytes).digest("base64url")}"`;
     const headers = { etag, "cache-control": "private, no-cache", vary: "Cookie" };
     const held = request.headers.get("if-none-match")?.split(",").some((tag) => tag.trim().replace(/^W\//, "") === etag);
     if (held) return new NextResponse(null, { status: 304, headers });
-    return new NextResponse(new Uint8Array(answer.bytes), { headers: { ...headers, "content-type": "image/webp" } });
+    return new NextResponse(new Uint8Array(bytes), { headers: { ...headers, "content-type": "image/webp" } });
   } catch (error) {
     return privateResponse(errorResponse(error));
   }

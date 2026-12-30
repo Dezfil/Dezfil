@@ -20,13 +20,13 @@ it("drains the picture being made, with its pass, and forgets what is wanted and
   const fake = tablePictureBrowser(), service = new TablePictures({ baseUrl: "http://fixture.test", available: () => true, mapsDue: () => false, driver: fake.driver });
   const table = async (at: number) => stored(`SELECT ST_Point(${at}, 1) AS geom`, geometry);
   const empty = await stored("SELECT ST_Point(1, 2) AS geom WHERE false", geometry);
-  await service.read(empty, "test-account", "light", 272); await service.drain();
+  service.want(empty, "test-account", "light"); await service.drain();
   fake.hold();
   const target = await table(1), waiting = await table(2), theirs = { ...target, id: "theirs", name: "theirs", file: "tables/theirs.parquet" };
   insertTable(control, theirs);
-  await service.read(target, "test-account", "light", 272);
+  service.want(target, "test-account", "light");
   while (!fake.drawn.length) await new Promise((resolve) => setTimeout(resolve, 5));
-  await service.read(waiting, "test-account", "light", 272); await service.read(theirs, "control", "light", 272);
+  service.want(waiting, "test-account", "light"); service.want(theirs, "control", "light");
   const work = "memory:table-picture-work", passes = "memory:table-picture-passes";
   const accounts = () => ({ store: "table:accounts", entries: (metadataDb().prepare("SELECT id FROM accounts WHERE id = 'control'").all() as { id: string }[]).map((row) => row.id) });
   const probes = {
@@ -59,7 +59,7 @@ it("stands among the stores that an account's deletion empties", async () => {
   const table = await stored("SELECT ST_Point(1, 2) AS geom WHERE false", geometry);
   // Wanted or known to have none: something of it is held either way.
   Object.assign(service, { options: { ...service["options"], available: () => true, mapsDue: () => true } });
-  await service.read(table, "test-account", "light", 272);
+  service.want(table, "test-account", "light");
   expect(service.heldForTests().wanted).toHaveLength(1);
   await purgeRetainedStores();
   expect(service.heldForTests()).toMatchObject({ wanted: [], setbacks: [] });
