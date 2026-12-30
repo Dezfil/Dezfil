@@ -56,6 +56,15 @@ export async function exportGeoJsonSeq(
   outFile: string,
   signal?: AbortSignal,
 ): Promise<number> {
+  try { return await writeRows(scope, input, outFile, signal); }
+  catch (error) {
+    // What stopped it is the reason, whatever the stopped work said of it.
+    signal?.throwIfAborted();
+    throw error;
+  }
+}
+
+function writeRows(scope: DatasetScope, input: ExportInput, outFile: string, signal?: AbortSignal): Promise<number> {
   return boundedEvaluation(
     async (conn) => {
       const compiledSql = await namedSql(conn, input.sql);
@@ -82,7 +91,7 @@ export async function exportGeoJsonSeq(
       }
     },
     {
-      scope, signal,
+      scope, signal, stopEnds: true,
       budgetMs: limits.tileBuildTimeoutMs,
       timeoutError: () =>
         new ApiError(

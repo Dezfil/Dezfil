@@ -12,7 +12,7 @@ import { closeTileArchives } from "./serve";
 import { metadataDb } from "@/lib/metadata/db";
 import { archiveServable, tileQueryScope, tileReachKey, requireTileAccess, tileAccessAvailable, type TileAccess } from "./access";
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { readdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { limits } from "@/lib/limits";
@@ -139,6 +139,16 @@ interface BuildAttempt {
   done: ReturnType<typeof Promise.withResolvers<void>>;
   deletionWork: AccountWorkLease;
   storage: StorageWriter;
+  /** Stops this attempt alone, and no other. */
+  stop: AbortController;
+  /** Aborts when the attempt is stopped or the storage is full, with what
+   * stopped it as its reason. */
+  signal: AbortSignal;
+}
+
+/** Nothing failed: what the attempt would make can no longer be shown. */
+class TileBuildStopped extends Error {
+  constructor(because: string) { super(`The preparation was stopped: ${because}.`); this.name = "TileBuildStopped"; }
 }
 
 /** A layer's attempt for one requesting reach. */
@@ -226,6 +236,13 @@ function generation(layerId: string): number {
   return generations.get(layerId) ?? 0;
 }
 
+/** From here on no attempt of this layer that has begun can be published,
+ * and one at work is stopped. An attempt still waiting ends at its turn. */
+function fenceLayer(layerId: string, because: string): void {
+  generations.set(layerId, generation(layerId) + 1);
+  for (const attempt of active.values()) if (attempt.input.layerId === layerId) attempt.stop.abort(new TileBuildStopped(because));
+}
+
 function attemptCanCommit(attempt: BuildAttempt): boolean {
   try {
     attempt.deletionWork.assertCommit();
@@ -239,28 +256,23 @@ function attemptCanCommit(attempt: BuildAttempt): boolean {
   }
 }
 
-/** What a stopped tiler leaves beside its output, such as the journal of the
- * store it was still writing. The attempt's id makes the prefix its own. */
-async function attemptSidecars(scratchBase: string): Promise<string[]> {
-  const folder = path.dirname(scratchBase), prefix = `${path.basename(scratchBase)}.`;
-  try { return (await readdir(folder)).filter(name => name.startsWith(prefix)).map(name => path.join(folder, name)); }
-  catch { return []; }
-}
-
 async function runBuild(attempt: BuildAttempt): Promise<void> {
   const { input, fingerprint } = attempt;
+  // Everything the attempt writes lies in this folder, so that its end needs
+  // no list of what the programs leave beside their output.
   const scratchBase = path.join(
     tileScratchDir(),
     `${input.layerId}.${attempt.id}`,
   );
-  const exportFile = `${scratchBase}.geojsonl`;
-  const archiveFile = `${scratchBase}.pmtiles`;
+  const exportFile = path.join(scratchBase, "layer.geojsonl");
+  const archiveFile = path.join(scratchBase, "layer.pmtiles");
   try {
     ensureTileDirs();
     // A queued attempt may have been deleted before its turn reached the
     // process-wide worker. It has nothing to do and must write no state.
     attempt.storage.assertCanCommit();
     if (!attemptCanCommit(attempt)) return;
+    mkdirSync(scratchBase);
     // The export's own evaluation is the archive's evidence: the identities
     // it bound, with the artifacts it read, whatever the render saw before.
     const { value: featureCount, inputs } = await collectInputs(() => exportGeoJsonSeq(tileQueryScope(attempt.access),
@@ -270,13 +282,13 @@ async function runBuild(attempt: BuildAttempt): Promise<void> {
         geometryColumn: input.geometryColumn,
         columns: input.columns,
       },
-      exportFile, attempt.storage.signal,
+      exportFile, attempt.signal,
     ));
     bindDeletionDatasets(inputs.datasets.map(input => input.id));
     trackBuildInputs(attempt.id, input.layerId, inputs);
     attempt.storage.assertCanCommit();
     if (!attemptCanCommit(attempt)) return;
-    await runTippecanoe(exportFile, archiveFile, attempt.storage.signal);
+    await runTippecanoe(exportFile, archiveFile, attempt.signal);
     attempt.storage.assertCanCommit();
     if (!attemptCanCommit(attempt)) return;
     // The record names the data the archive actually holds.
@@ -296,9 +308,11 @@ async function runBuild(attempt: BuildAttempt): Promise<void> {
     if (map) notifyPicture(map.map_id);
   } catch (error) {
     // The failure is this attempt's alone: it never replaces the layer's
-    // record, which still names whatever archive others are served.
+    // record, which still names whatever archive others are served. Of a
+    // stopped attempt, what stopped it is the failure.
     if (attemptCanCommit(attempt)) {
-      const failure = isStorageExhausted(error) ? storageExhausted() : error, part = partInEnding(error);
+      const cause: unknown = attempt.signal.aborted ? attempt.signal.reason : error;
+      const failure = isStorageExhausted(cause) ? storageExhausted() : cause, part = partInEnding(cause);
       if (part !== "beside") failures.set(attempt.key, {
         fingerprint,
         generation: attempt.generation,
@@ -316,9 +330,10 @@ async function runBuild(attempt: BuildAttempt): Promise<void> {
     }
   } finally {
     untrackBuildInputs(attempt.id);
-    await Promise.allSettled(
-      [exportFile, archiveFile, ...await attemptSidecars(scratchBase)].map(file => observeDeletionCleanup(() => rm(file, { force: true }))),
-    );
+    // Both programs are gone by now. What cannot be removed goes at the next
+    // start, with the rest of the scratch.
+    try { await observeDeletionCleanup(() => rm(scratchBase, { recursive: true, force: true })); }
+    catch (error) { console.warn(`[tiles] the files of build ${attempt.id} could not be removed:`, error); }
     if (active.get(attempt.key) === attempt) {
       // A withdrawn capability leaves no stuck build status. Retrying after
       // reactivation or through a current publication starts a fresh attempt.
@@ -351,6 +366,7 @@ function start(access: TileAccess, input: TileBuildInput): void {
   const deletionWork = admitAccountWork([access.ownerId, ...("scope" in access.credential ? [access.credential.scope.accountId] : [])]);
   let storage: StorageWriter;
   try { storage = new StorageWriter(); } catch (error) { deletionWork.release(); throw error; }
+  const stop = new AbortController();
   const attempt: BuildAttempt = {
     access,
     id: randomUUID(),
@@ -359,7 +375,8 @@ function start(access: TileAccess, input: TileBuildInput): void {
     fingerprint,
     generation: generation(input.layerId),
     done: Promise.withResolvers<void>(),
-    deletionWork, storage,
+    deletionWork, storage, stop,
+    signal: AbortSignal.any([storage.signal, stop.signal]),
   };
   try {
   inDetachedDeletionWork(attempt.deletionWork, () => bindDeletionDatasets(input.inputs?.datasets.map(input => input.id) ?? []));
@@ -458,23 +475,24 @@ export function ensureTiles(access: TileAccess, input: TileBuildInput): TileStat
 /** Invalidate a layer's tile lifecycle because the data under it changed
  * deleting the record alone leaves a build already running free to
  * commit an archive of the old data under an unchanged fingerprint.
- * Fence first, so an in-flight attempt cannot commit; the served
+ * Fence first, so an in-flight attempt cannot commit and stops; the served
  * archive is deliberately kept — it serves until a fresh build renames
  * over it. Returns whether a record was dropped. */
 export function invalidateTileBuild(layerId: string): boolean {
-  generations.set(layerId, generation(layerId) + 1);
+  fenceLayer(layerId, "the data under the layer changed");
   for (const key of [...failures.keys()]) if (keyOfLayer(key, layerId)) failures.delete(key);
   const existed = getTileRecord(layerId) !== null;
   deleteTileRecord(layerId);
   return existed;
 }
 
-/** Remove a layer's tile artifacts — archive, record, scratch leftovers.
- * Called wherever the layer (or its map) is deleted. */
+/** Remove a layer's tile artifacts — archive and record — and stop what is
+ * being prepared for it, whose own end removes its scratch. Called wherever
+ * the layer, its map or a table it reads is deleted. */
 export async function removeTileArtifacts(layerId: string): Promise<void> {
-  // Fence first: work crossing this point may finish computing, but cannot
-  // rename output or write tile state for the deleted lifecycle.
-  generations.set(layerId, generation(layerId) + 1);
+  // Fence first, before anything is waited for: work crossing this point
+  // cannot rename output or write tile state for the deleted lifecycle.
+  fenceLayer(layerId, "the layer or its data was deleted");
   forgetLayer(layerId);
   deleteTileRecord(layerId);
   removeTileEvidence(layerId);
@@ -524,7 +542,7 @@ export async function sweepTileArchives(): Promise<number> {
  * retained lifecycle state. Authority is restricted to captured layer ids. */
 export async function eraseTileArtifacts(layerIds: readonly string[]): Promise<void> {
   const waits = [...active.values()].filter(a => layerIds.includes(a.input.layerId)).map(a => a.done.promise);
-  for (const id of layerIds) { generations.set(id, generation(id) + 1); forgetLayer(id); }
+  for (const id of layerIds) { fenceLayer(id, "the account was deleted"); forgetLayer(id); }
   await Promise.all(waits);
   await closeTileArchives(layerIds);
   for (const id of layerIds) {
@@ -532,7 +550,7 @@ export async function eraseTileArtifacts(layerIds: readonly string[]): Promise<v
     let names: string[];
     try { names = await readdir(tileScratchDir()); }
     catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; names = []; }
-    for (const name of names.filter(n => n.startsWith(`${id}.`))) await withStorageRecovery(() => rm(path.join(tileScratchDir(), name), { force: true }));
+    for (const name of names.filter(n => n.startsWith(`${id}.`))) await withStorageRecovery(() => rm(path.join(tileScratchDir(), name), { recursive: true, force: true }));
     generations.delete(id); forgetLayer(id);
   }
 }

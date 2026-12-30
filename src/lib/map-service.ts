@@ -541,6 +541,6 @@ export async function removeMap(scope: AccountScope, id: string, opts: { expecte
   })());
   if (map.publishToken) invalidatePublishedToken(map.publishToken);
   // Archives and thumbnails are files, not rows — remove them explicitly.
-  await removeImages();
-  await Promise.all(layerIds.map((lid) => removeTileArtifacts(lid)));
+  // The archives come first: that also stops their preparation at once.
+  await Promise.all([...layerIds.map((lid) => removeTileArtifacts(lid)), removeImages()]);
 }

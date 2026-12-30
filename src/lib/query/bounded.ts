@@ -67,6 +67,10 @@ export interface EvaluationOptions {
   again?: boolean;
   /** Materialization opts into one catalog snapshot for all its statements. */
   pinBindings?: boolean;
+  /** The work writes a file that whoever stops it removes. A stop then begins
+   * the same short grace as the time limit does, and the evaluation settles
+   * only once nothing writes any more. */
+  stopEnds?: boolean;
 }
 
 /**
@@ -147,6 +151,12 @@ class EngineEndedUnder extends ApiError {
 /** The part a failed evaluation had in its engine's ending, or null where the
  * failure is another. */
 export const partInEnding = (error: unknown) => error instanceof EngineEndedUnder ? error.fault : null;
+
+/** Every evaluation under way, whichever server bundle runs it. Those that
+ * may not be run again would lose their work with the engine's process. */
+const openKey = Symbol.for("dezfil.query-open");
+const openHost = process as typeof process & { [openKey]?: Set<{ readonly again: boolean }> };
+const open = openHost[openKey] ??= new Set();
 
 /** The end of the line of those that are run again one after another: one line
  * for the one engine, whichever server bundle asks. */
@@ -229,6 +239,8 @@ async function runBoundedEvaluation<T>(
   // acquisition releases its connection whenever it finally arrives.
   const staging = leaseStagingInputs(scope, options.inputs);
   const admission = admitEvaluationWork(scope);
+  const own = { again: options.again === true };
+  open.add(own);
   const connecting = connectQueryInstance();
   connecting.catch(() => {});
   const conn = await new Promise<RemoteConnection>((resolve, reject) => {
@@ -244,6 +256,7 @@ async function runBoundedEvaluation<T>(
       signal?.removeEventListener("abort", onAbort);
     });
   }).catch(async (error: unknown) => {
+    open.delete(own);
     staging.release();
     const drained = connecting.then((late) => late.disconnectSync()).catch(() => {}).finally(() => admission.release());
     if (parent) await drained;
@@ -253,19 +266,27 @@ async function runBoundedEvaluation<T>(
   });
 
   // A statement that has run through the whole grace has not looked at the
-  // interrupt. One that only began late in it gets the grace as well.
-  let overdue: ReturnType<typeof setTimeout>;
+  // interrupt. One that only began late in it gets the grace as well. Before
+  // its time limit, a stopped one waits for those beside it whose work would
+  // be lost with the engine; at the limit it waits for nobody.
+  let overdue: ReturnType<typeof setTimeout> | undefined;
   const judge = (after: number) => {
+    clearTimeout(overdue);
     overdue = setTimeout(() => {
-      const ran = statementPlaces().running(conn) ?? 0;
-      if (ran >= STOP_GRACE_MS) conn.endEngine("a statement did not stop at its time limit");
-      else judge(STOP_GRACE_MS - ran);
+      const ran = statementPlaces().running(conn) ?? 0, late = Date.now() >= deadline + STOP_GRACE_MS;
+      if (ran < STOP_GRACE_MS) judge(STOP_GRACE_MS - ran);
+      else if (!late && [...open].some((one) => one !== own && !one.again)) judge(REINTERRUPT_MS);
+      else conn.endEngine(late ? "a statement did not stop at its time limit" : "a statement did not stop when it was told to");
     }, after);
     overdue.unref();
   };
   judge(Math.max(deadline - Date.now(), 0) + STOP_GRACE_MS);
+  const onStop = () => judge(STOP_GRACE_MS);
+  if (options.stopEnds) signal?.addEventListener("abort", onStop, { once: true });
   const release = () => {
+    open.delete(own);
     clearTimeout(overdue);
+    signal?.removeEventListener("abort", onStop);
     conn.disconnectSync();
     staging.release();
     admission.release();
@@ -380,5 +401,6 @@ async function runBoundedEvaluation<T>(
     }
   } finally {
     if (!deferDisconnect) release();
+    if (options.stopEnds && conn.engine.ended) await conn.engine.whenGone;
   }
 }

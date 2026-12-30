@@ -4975,7 +4975,7 @@
         "file:tile-scratch"
       ],
       "roots": [
-        "tiles/scratch/*.*"
+        "tiles/scratch/*.*/layer.geojsonl"
       ]
     },
     "writer:src/lib/tiles/evidence.ts#writeTileEvidence:mkdirSync": {
@@ -8146,7 +8146,7 @@
         "file:tiles"
       ],
       "roots": [
-        "tiles/scratch/*.*"
+        "tiles/scratch/*.*/layer.pmtiles"
       ]
     },
     "writer:src/lib/tiles/publish-archive.ts#publishTileArchive:renameSync": {
@@ -8506,6 +8506,45 @@
     "memory:src/lib/plain-name.ts#WHOLE": {
       "stores": [
         "memory:immutable-configuration"
+      ]
+    },
+    "memory:src/lib/engine/remote.ts#RemoteInstance.left": {
+      "stores": [
+        "memory:src/lib/duckdb.ts#queryInstancePromise"
+      ]
+    },
+    "memory:src/lib/query/bounded.ts#open": {
+      "stores": [
+        "memory:provider-scheduling"
+      ]
+    },
+    "memory:src/lib/tiles/build.ts#start.stop": {
+      "stores": [
+        "memory:src/lib/tiles/build.ts#active"
+      ]
+    },
+    "location:src/lib/tiles/build.ts#runBuild.archiveFile:path.join": {
+      "stores": [
+        "file:tile-scratch"
+      ],
+      "roots": [
+        "tiles/scratch/*.*/layer.pmtiles"
+      ]
+    },
+    "location:src/lib/tiles/build.ts#runBuild.exportFile:path.join": {
+      "stores": [
+        "file:tile-scratch"
+      ],
+      "roots": [
+        "tiles/scratch/*.*/layer.geojsonl"
+      ]
+    },
+    "writer:src/lib/tiles/build.ts#runBuild:mkdirSync": {
+      "stores": [
+        "file:tile-scratch"
+      ],
+      "roots": [
+        "tiles/scratch/*.*"
       ]
     }
   },

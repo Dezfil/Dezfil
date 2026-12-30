@@ -14,6 +14,7 @@ import { getOwnedTableByName, listReachableTables, listOwnedTables, deleteOwnedT
   ownedDependentLayerIds, updateOwnedTableGeometryType, type ReachedTable } from "@/lib/metadata/owned-tables";
 import { presentDataset, type DatasetPresence } from "@/lib/dataset-presence";
 import { addressDataset, requireOwnDataset } from "@/lib/dataset-address";
+import { layersWithEvidenceOf, runningLayersOf } from "@/lib/tiles/evidence";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { mkdir, stat } from "node:fs/promises";
@@ -406,8 +407,10 @@ export async function removeTable(scope: AccountScope, address: string): Promise
   // Each cleanup step fails independently: a tile
   // reclamation error must not suppress the view drop, or SQL naming the
   // deleted table regains the artifact-path error this removes.
+  // With them the layers whose preparation began, or ended, since then.
+  const drawn = new Set([...dependents, ...runningLayersOf(table.id), ...layersWithEvidenceOf(table.id)]);
   const outcomes = await Promise.allSettled([
-    ...dependents.map((lid) => removeTileArtifacts(lid)),
+    ...[...drawn].map((lid) => removeTileArtifacts(lid)),
     dropTableView(scope, name),
   ]);
   for (const outcome of outcomes) {
