@@ -21,33 +21,33 @@ const controller = {
 } as unknown as PanelController;
 const step = { getState: () => CLOSED_STATE, subscribe: () => () => {}, controller, configure: vi.fn(), open: vi.fn(), confirm: vi.fn(), cancel: vi.fn() } as unknown as MatchingStep;
 const ambiguous: GeometryCandidate = {
-  columns: ["a", "b"], format: "pair", signal: "content", rule: "content", strength: "weak",
+  columns: ["lon", "lat"], format: "pair", signal: "content", rule: "content", strength: "weak",
   sample: { rows: 3, nonNull: 3, readable: 3 }, crs: { stance: "assumed", srid: null, label: "WGS 84 assumed" },
   degreeCompatible: true, reasons: [], applied: false, sourceRetained: true,
-  orientations: [{ lon: "a", lat: "b" }, { lon: "b", lat: "a" }],
+  orientations: [{ lon: "lon", lat: "lat" }, { lon: "lat", lat: "lon" }],
 };
 const inspection: GeometryInspection = {
-  tableId: "t", revision: "r1", columns: [{ name: "id", type: "BIGINT" }, { name: "a", type: "DOUBLE" }, { name: "b", type: "DOUBLE" }],
+  tableId: "t", revision: "r1", columns: [{ name: "id", type: "BIGINT" }, { name: "lon", type: "DOUBLE" }, { name: "lat", type: "DOUBLE" }],
   geometryColumn: null, geometryRecord: null, currentChoice: null, mode: "unmodified", candidates: [ambiguous],
 };
 const answer: GeometryPreview = {
-  tableId: "t", revision: "r1", choice: { format: "pair", columns: ["a", "b"] }, canApply: true, issues: [], rowCount: 3, unreadableCount: 1, geometryType: "POINT",
+  tableId: "t", revision: "r1", choice: { format: "pair", columns: ["lon", "lat"] }, canApply: true, issues: [], rowCount: 3, unreadableCount: 1, geometryType: "POINT",
   extent: [8, 50, 9, 51], degreeCompatible: true, projectionSuggestion: null,
   sample: {
     rows: [
-      { index: 0, values: { id: 1, a: 8.57, b: 50.05 }, status: "readable" },
-      { index: 1, values: { id: 2, a: null, b: 50.06 }, status: "unreadable" },
+      { index: 0, values: { id: 1, lon: 8.57, lat: 50.05 }, status: "readable" },
+      { index: 1, values: { id: 2, lon: null, lat: 50.06 }, status: "unreadable" },
     ],
     features: { type: "FeatureCollection", features: [] },
   },
 };
-const key = "r1|" + JSON.stringify({ format: "pair", columns: ["a", "b"] });
+const key = "r1|" + JSON.stringify({ format: "pair", columns: ["lon", "lat"] });
 const open: PanelState = {
   ...CLOSED_STATE, phase: "open", inspection, mode: "first",
-  choice: { format: "pair", columns: ["a", "b"], projection: { kind: "implicit", code: null, text: "" } },
+  choice: { format: "pair", columns: ["lon", "lat"], projection: { kind: "implicit", code: null, text: "" } },
   preview: { status: "ready", key, answerKey: key, answerRecord: null, message: null, answer },
 };
-const state = (panel: PanelState, over: Partial<MatchingStepState> = {}): MatchingStepState => ({ panel, confirmable: false, busy: false, resolved: null, ...over });
+const state = (panel: PanelState, over: Partial<MatchingStepState> = {}): MatchingStepState => ({ panel, rows: [], confirmable: false, busy: false, resolved: null, ...over });
 const html = (s: MatchingStepState, waiting: string[] = []) => renderToStaticMarkup(<ColumnMatchingStep state={s} step={step} waiting={waiting} />);
 const text = (h: string) => h.replace(/<[^>]+>/g, "");
 const order = (h: string, parts: string[]) => parts.map((p) => h.indexOf(p)).every((at, i, all) => at >= 0 && (i === 0 || at > all[i - 1]));
@@ -73,6 +73,14 @@ describe("the column-matching step's frame", () => {
     expect(h).toContain(">latitude<");
     expect(h.match(/<tr data-bad="true">/g)).toHaveLength(1);
     expect(h).toContain("8.57");
+  });
+  it("before a choice is made the grid shows the table's own rows, and the empty fields ask for a column", () => {
+    const h = html(state({ ...open, inspection: { ...inspection, candidates: [] }, choice: { ...open.choice, columns: [] }, preview: CLOSED_STATE.preview }, { rows: [{ id: 7, lon: "Ada", lat: 3 }] }));
+    expect(text(h)).toContain("Preview of the first row");
+    expect(h).toContain(">Ada<");
+    expect(h).not.toContain("data-pick");
+    expect(h.match(/<option value="" selected="">Choose a column<\/option>/g)).toHaveLength(2);
+    expect(html(state(open))).not.toContain("Choose a column");
   });
   it("the note names the files waiting behind this one, and is absent when nothing waits", () => {
     expect(text(html(state(open)))).not.toContain("wait for this step");

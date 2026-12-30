@@ -1,12 +1,18 @@
 "use client";
 
 import { useEffect, useMemo, useSyncExternalStore } from "react";
-import type { DataTable } from "../api";
+import { readApiError, type DataTable, type TableInspection } from "../api";
 import { geometryClient, type GeometryClient } from "../set-geometry/client";
 import { createMatchingStep, type MatchingStep, type MatchingStepState, type StepOutcome } from "./matching-step";
 
 const subscribeNothing = () => () => {};
 const nothing = () => null;
+
+async function readRows(name: string): Promise<TableInspection["preview"]> {
+  const response = await fetch(`/api/tables/${encodeURIComponent(name)}`);
+  if (!response.ok) throw new Error(await readApiError(response));
+  return ((await response.json()) as TableInspection).preview;
+}
 
 /**
  * The dialog's handle on its pending step: one step per held table, none while no table is held,
@@ -22,7 +28,7 @@ export function useMatchingStep({ table, onResolved, client = geometryClient }: 
   client?: GeometryClient;
 }): { state: MatchingStepState | null; step: MatchingStep | null } {
   // The step is the table's: a new held table is a new step; no table, no step.
-  const step = useMemo(() => (table ? createMatchingStep({ client, table }) : null), [client, table]);
+  const step = useMemo(() => (table ? createMatchingStep({ client, readRows, table }) : null), [client, table]);
   useEffect(() => {
     step?.configure({ onResolved });
   }, [step, onResolved]);

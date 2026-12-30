@@ -291,7 +291,7 @@ test.describe("column matching", () => {
     clean(errors);
   });
 
-  test("an attribute CSV with no candidate stops too: the step opens on the fallback, says that no column looks like coordinates, and Keep without geometry leaves the plain table", async ({ page, context }) => {
+  test("an attribute CSV with no candidate stops too: the step opens empty, says that no column looks like coordinates, and Keep without geometry leaves the plain table", async ({ page, context }) => {
     const errors = trackConsole(page);
     await routeHouse(context);
     await page.goto("/data");
@@ -301,11 +301,15 @@ test.describe("column matching", () => {
     await expectStepFor(page, `${name}.csv`);
     expect((await inspect(page, name)).candidates, "the fixture carries no candidate").toEqual([]);
     await expect(dialog(page)).toContainText("No columns look like coordinates. Choose them, or keep the file as a plain table.");
-    // the first format with the first columns it accepts, in column order.
+    // a pair to choose, with the file's own rows to choose by.
     await expect(step(page).getByRole("button", { name: "Coordinate pair" })).toHaveAttribute("aria-pressed", "true");
-    await expect(step(page).getByLabel("Longitude column")).toHaveValue("label");
-    await expect(step(page).getByLabel("Latitude column")).toHaveValue("amount");
-    // nothing reads, Set geometry off.
+    await expect(step(page).getByLabel("Longitude column")).toHaveValue("");
+    await expect(step(page).getByLabel("Latitude column")).toHaveValue("");
+    await expect(step(page)).toContainText("Preview of the first 3 rows");
+    await expect(confirm(page)).toBeDisabled();
+    // chosen all the same, nothing reads, and Set geometry stays off.
+    await step(page).getByLabel("Longitude column").selectOption("label");
+    await step(page).getByLabel("Latitude column").selectOption("amount");
     await expect(step(page)).toContainText("0 of 3 sampled rows can be read.");
     await expect(confirm(page)).toBeDisabled();
     await cancel(page).click();

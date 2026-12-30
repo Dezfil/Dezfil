@@ -1,14 +1,20 @@
 import type { DataTable } from "../api";
 import type { GeometryClient } from "../set-geometry/client";
 import { applyEnabled, createPanelController, type PanelController, type PanelState } from "../set-geometry/panel-controller";
+import { previewable } from "../set-geometry/projection";
 
 /** How a step ended: the set committed, or the file stays a plain table. */
 export type StepOutcome = "confirmed" | "closed";
+
+type Row = Record<string, unknown>;
 
 export interface MatchingStepState {
   /** The panel controller's state: the inspection, the choice, the
    * keyed preview, the refusal. The controls read it as the panel does. */
   panel: PanelState;
+  /** The table's own first rows, for as long as no choice was previewed:
+   * the person sees what the columns hold while choosing. */
+  rows: Row[];
   /** Confirm is on: the controller's own Apply gate. */
   confirmable: boolean;
   /** The set is in flight: every way out of the step is inert. */
@@ -26,8 +32,8 @@ export interface MatchingStep {
    * effect so the dialog's latest closure takes the outcome. */
   configure(callbacks: { onResolved: (outcome: StepOutcome, table: DataTable) => void }): void;
   /** Open on the landed table: it has no geometry, so the opening
-   * rule fills the controls from the API's first candidate or from the
-   * merged fallback, and the projection stays implicit. */
+   * rule fills the controls from the API's first candidate that fits, or
+   * leaves them empty, and the projection stays implicit. */
   open(): Promise<void>;
   /** The controller's apply; on success the step resolves confirmed with
    * the set's table. A refusal leaves the step open, as the panel does. */
@@ -53,26 +59,37 @@ export interface MatchingStep {
  * the controller's, inherited unchanged. Pure of React, so its tests
  * hold it without a DOM.
  */
-export function createMatchingStep({ client, table, onResolved: initial = () => {} }: {
+export function createMatchingStep({ client, readRows, table, onResolved: initial = () => {} }: {
   client: GeometryClient;
+  readRows: (name: string) => Promise<Row[]>;
   table: DataTable;
   onResolved?: (outcome: StepOutcome, table: DataTable) => void;
 }): MatchingStep {
   const controller = createPanelController({ client, name: table.name });
   let onResolved = initial;
   let resolved: StepOutcome | null = null;
+  let rows: Row[] | null = null;
   const listeners = new Set<() => void>();
   let state = derive();
 
   function derive(): MatchingStepState {
     const panel = controller.getState();
-    return { panel, confirmable: applyEnabled(panel), busy: panel.applying, resolved };
+    return { panel, rows: rows ?? [], confirmable: applyEnabled(panel), busy: panel.applying, resolved };
   }
   const notify = () => {
     state = derive();
     for (const l of listeners) l();
   };
+  /** Read once, and only where the choice stands empty. Without them the
+   * grid shows the columns alone, and the choice can be made all the same. */
+  const showRows = () => {
+    const { phase, choice } = controller.getState();
+    if (rows !== null || phase !== "open" || previewable(choice)) return;
+    rows = [];
+    readRows(table.name).then((read) => { rows = read; notify(); }, () => {});
+  };
   controller.subscribe(notify);
+  controller.subscribe(showRows);
 
   const resolve = (outcome: StepOutcome, landed: DataTable) => {
     if (resolved !== null) return;

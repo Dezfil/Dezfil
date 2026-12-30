@@ -1,4 +1,4 @@
-import type { GeometryRecord } from "@/lib/geometry-evidence";
+import type { GeometryCandidate, GeometryRecord } from "@/lib/geometry-evidence";
 import { describe, expect, it, vi } from "vitest";
 import { GeometryApiError, type GeometryClient } from "./client";
 import { readout } from "./derivations";
@@ -13,12 +13,16 @@ function deferred<T>(): Deferred<T> {
 }
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
+const found = (over: Partial<GeometryCandidate>): GeometryCandidate => ({
+  columns: ["payload"], format: "wkt", signal: "content", rule: "content", strength: "weak", sample: { rows: 3, nonNull: 3, readable: 2 },
+  crs: { stance: "assumed", srid: null, label: "WGS 84 assumed" }, degreeCompatible: true, reasons: [], applied: false, sourceRetained: true, ...over,
+});
+/** A table whose text reads as every kind of text there is, beside a pair. */
 const inspection = (over: Partial<GeometryInspection> = {}): GeometryInspection => ({
   tableId: "t", revision: "r1",
   columns: [{ name: "id", type: "BIGINT" }, { name: "payload", type: "VARCHAR" }, { name: "x", type: "DOUBLE" }, { name: "y", type: "DOUBLE" }],
   geometryColumn: null, geometryRecord: null, currentChoice: null, mode: "unmodified",
-  candidates: [{ columns: ["payload"], format: "wkt", signal: "content", rule: "content", strength: "weak", sample: { rows: 3, nonNull: 3, readable: 2 },
-    crs: { stance: "assumed", srid: null, label: "WGS 84 assumed" }, degreeCompatible: true, reasons: [], applied: false, sourceRetained: true }],
+  candidates: [found({}), found({ format: "wkb" }), found({ format: "h3" }), found({ format: "pair", columns: ["x", "y"], orientations: [{ lon: "x", lat: "y" }] })],
   ...over,
 });
 function answer(choice: GeometryChoice, over: Partial<GeometryPreview> = {}, statuses: GeometryPreview["sample"]["rows"][number]["status"][] = ["readable", "unreadable", "missing"]): GeometryPreview {
@@ -160,7 +164,7 @@ describe("the set-geometry panel controller", () => {
     c.setFormat("pair");
     expect(previews).toHaveLength(3);
     expect(previews[1].choice).toEqual({ format: "wkb", columns: ["payload"] });
-    expect(previews[2].choice).toEqual({ format: "pair", columns: ["payload", "id"] });
+    expect(previews[2].choice).toEqual({ format: "pair", columns: ["x", "y"] });
     // In flight: the WKT answer is still what the page draws.
     expect(c.getState().preview.status).toBe("pending");
     expect(c.getState().preview.answer?.choice).toEqual(wkt);
@@ -437,9 +441,62 @@ describe("the set-geometry panel controller", () => {
     const { c, previews } = await opened();
     c.setFormat("pair");
     c.chooseProjection("25833");
-    expect(previews.at(-1)?.choice).toEqual({ format: "pair", columns: ["payload", "id"], epsg: 25833 });
+    expect(previews.at(-1)?.choice).toEqual({ format: "pair", columns: ["x", "y"], epsg: 25833 });
     c.setFormat("h3");
     expect(previews.at(-1)?.choice).toEqual({ format: "h3", columns: ["payload"] });
+  });
+});
+
+describe("what was chosen for one format", () => {
+  const nothingFits = { candidates: [] as GeometryCandidate[] };
+  it("is there again after a look at another one, with its projection", async () => {
+    const { c, previews } = await opened();
+    c.setFormat("pair");
+    c.setColumn(0, "id");
+    c.chooseProjection("25833");
+    c.setFormat("wkt");
+    c.chooseProjection("4326");
+    c.setFormat("pair");
+    expect(c.getState().choice).toMatchObject({ format: "pair", columns: ["id", "y"], projection: { kind: "explicit", code: 25833 } });
+    expect(previews.at(-1)?.choice).toEqual({ format: "pair", columns: ["id", "y"], epsg: 25833 });
+    c.setFormat("wkt");
+    expect(previews.at(-1)?.choice).toEqual({ format: "wkt", columns: ["payload"], epsg: 4326 });
+  });
+  it("is there again also when it was opened with, or is only half made", async () => {
+    const saved = await opened({ ...nothingFits, geometryColumn: "geometry", currentChoice: { format: "pair", columns: ["x", "y"], epsg: 25833 } }, { geometryColumn: "geometry", crsAssumed: false });
+    saved.c.setFormat("wkt");
+    expect(saved.c.getState().choice.columns).toEqual([]);
+    saved.c.setFormat("pair");
+    expect(saved.c.getState().choice).toMatchObject({ columns: ["x", "y"], projection: { code: 25833 } });
+
+    const half = await opened(nothingFits);
+    half.c.setColumn(1, "y");
+    half.c.setFormat("h3");
+    half.c.setFormat("pair");
+    expect(half.c.getState().choice.columns).toEqual(["", "y"]);
+  });
+  it("is forgotten when the panel opens anew", async () => {
+    const { c, inspects, first } = await opened();
+    c.setFormat("pair");
+    c.setColumn(0, "id");
+    c.cancel();
+    const again = c.open({ geometryColumn: null, crsAssumed: false });
+    await flush();
+    inspects.at(-1)!.resolve(first);
+    await again;
+    c.setFormat("pair");
+    expect(c.getState().choice.columns).toEqual(["x", "y"]);
+  });
+  it("starts empty where no column fits the format, and then nothing is asked for and nothing can be applied", async () => {
+    const { c, previews } = await opened(nothingFits);
+    expect(c.getState().choice).toMatchObject({ format: "pair", columns: [] });
+    c.setFormat("wkt");
+    expect(c.getState().choice).toMatchObject({ format: "wkt", columns: [] });
+    expect(previews).toHaveLength(0);
+    expect(c.getState().preview.status).toBe("idle");
+    expect(applyEnabled(c.getState())).toBe(false);
+    c.setColumn(0, "payload");
+    expect(previews.at(-1)?.choice).toEqual({ format: "wkt", columns: ["payload"] });
   });
 });
 
