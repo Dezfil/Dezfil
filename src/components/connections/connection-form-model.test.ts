@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { missingFields, stillMissing, switchesAfter } from "./connection-form-model";
+import { addressOf, missingFields, namedIn, stillMissing, switchesAfter } from "./connection-form-model";
 
 const full = { name: "City", host: "db.example.org", database: "gis", username: "reader", password: "secret" };
 
@@ -33,18 +33,28 @@ describe("the switches after a pasted string", () => {
   const V = { ssl: true, sslVerify: true }, S = { ssl: true, sslVerify: false }, OFF = { ssl: false, sslVerify: false };
 
   it("are what the string says, where it says something", () => {
-    for (const now of [V, S, OFF]) for (const own of [V, S, OFF]) {
-      expect(switchesAfter({ ssl: true, sslVerify: true }, now, own)).toEqual(V);
-      expect(switchesAfter({ ssl: true, sslVerify: false }, now, own)).toEqual(S);
-      expect(switchesAfter({ ssl: false }, now, own)).toEqual(OFF);
+    for (const own of [V, S, OFF]) {
+      expect(switchesAfter({ ssl: true, sslVerify: true }, own)).toEqual(V);
+      expect(switchesAfter({ ssl: true, sslVerify: false }, own)).toEqual(S);
+      expect(switchesAfter({ ssl: false }, own)).toEqual(OFF);
     }
   });
 
-  it.each([
-    [V, V, V], [V, S, V], [V, OFF, V],
-    [S, V, V], [S, S, S], [S, OFF, S],
-    [OFF, V, V], [OFF, S, S], [OFF, OFF, OFF],
-  ])("are never lowered by one that says nothing: now %j, the person's %j", (now, own, after) => {
-    expect(switchesAfter({}, now, own)).toEqual(after);
+  it("are the person's after one that says nothing", () => {
+    for (const own of [V, S, OFF]) expect(switchesAfter({}, own)).toEqual(own);
+  });
+});
+
+describe("the address a pasted string gives", () => {
+  it("is as in an empty form where the string leaves something out", () => {
+    expect(addressOf({ host: "db.example.org" })).toEqual({ host: "db.example.org", port: "5432", database: "", username: "", password: "" });
+    expect(addressOf({ host: "db.example.org", port: "", password: "" }).port).toBe("5432");
+  });
+
+  it("is all of the string's where it names everything", () => {
+    const said = { host: "db.example.org", port: "6543", database: "gis", username: "reader", password: " s " };
+    expect(addressOf(said)).toEqual(said);
+    expect(namedIn(said)).toEqual(["host", "port", "database", "username", "password"]);
+    expect(namedIn({ host: "db.example.org", database: "" })).toEqual(["host"]);
   });
 });

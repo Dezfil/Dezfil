@@ -82,7 +82,7 @@ export function ResultTable({
     openerRef.current?.focus();
   };
 
-  const openPeek = (cell: HTMLElement, value: unknown) => {
+  const openPeek = (cell: HTMLElement, value: unknown, type: string) => {
     const host = hostRef.current;
     if (!host) return;
     const hr = host.getBoundingClientRect();
@@ -90,16 +90,16 @@ export function ResultTable({
     openerRef.current = cell;
     setCopied(false);
     setPeek({
-      value: fullValue(value),
+      value: fullValue(value, type),
       left: Math.max(0, Math.min(tr.left - hr.left, hr.width - 380)),
       top: tr.bottom - hr.top + 4,
     });
   };
 
   const numbers = useMemo(() => new Map(columns.map((c) => [c.name, numberColumn(c.type, rows.map((row) => row[c.name]))])), [columns, rows]);
-  const cell = (column: string, value: unknown) => {
-    const plain = formatCell(value);
-    const number = numbers.get(column);
+  const cell = (column: ResultColumn, value: unknown) => {
+    const plain = formatCell(value, column.type);
+    const number = numbers.get(column.name);
     if (!number) return { ...plain, whole: plain.kind !== "geometry" && plain.text.length <= FITS };
     if (typeof value !== "number" && typeof value !== "string") return { ...plain, whole: true };
     const { text, cut } = number(value);
@@ -128,7 +128,7 @@ export function ResultTable({
               <tr key={i}>
                 <td className={styles.rn}>{i + 1}</td>
                 {columns.map((c) => {
-                  const f = cell(c.name, row[c.name]);
+                  const f = cell(c, row[c.name]);
                   return (
                     <td
                       key={c.name}
@@ -139,11 +139,11 @@ export function ResultTable({
                       // pointer: Enter or Space opens the
                       // peek, whose Copy is a button of its own.
                       tabIndex={0}
-                      onClick={(e) => openPeek(e.currentTarget, row[c.name])}
+                      onClick={(e) => openPeek(e.currentTarget, row[c.name], c.type)}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" || e.key === " ") {
                           e.preventDefault();
-                          openPeek(e.currentTarget, row[c.name]);
+                          openPeek(e.currentTarget, row[c.name], c.type);
                         }
                       }}
                     >

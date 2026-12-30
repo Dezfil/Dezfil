@@ -31,7 +31,7 @@ The two [links to your own pages](#link-to-your-own-pages) are variables alone.
 
 <!-- settings-general:end -->
 
-The sign-in page shows the message as plain text, and names the contact in its lost-password line. [Configuration](../configuration.md) shows how a change in Settings applies.
+The sign-in page shows the message as plain text, and names the contact in its lost-password line. The landing page is for people who asked for no page: whoever followed a link to a map gets that map after signing in with a password. [Configuration](../configuration.md) shows how a change in Settings applies.
 
 ## Link to your own pages
 

@@ -12,6 +12,33 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - On an instance opened over plain `http`, at any address but `localhost`, a change made with
   a slider in a layer's settings is saved, and so are a new widget and a new order of the
   legend. None of them was stored before, and nothing said so.
+- **Sign out** is visible on a phone and a tablet. It showed only under a mouse pointer.
+- After signing in with a password, the page you asked for opens, with everything in its
+  address, also what stands behind a `#`. The landing page of the settings opens for people who asked for no page.
+- A page with a `#` in its address, such as a row of the settings, goes to the sign-in page
+  when its session ends, where it stayed blank. Back to such a page shows it again, where
+  the page before it stayed on screen.
+- A `postgres://` address pasted over another one replaces all of it. The port, user,
+  password, database and encryption of the first one stayed where the second named none.
+  What you typed or chose yourself as the name and the encryption stays.
+- In the API, a `url` without a port in `PATCH /api/connections/postgis/{id}` means port
+  5432. It kept the saved port. For a connection saved with another port that is a new
+  address, which needs the password again: send the port, in the `url` or as `port`, to
+  keep it.
+- A connection name you have already used is refused with a message, when you add a
+  connection and when you rename one. The API answers `409 name_taken` there; it answered
+  500 before.
+- A time difference reads **1 day 2 hours** in results, tables, tooltips and pop-ups, also on
+  published maps. It was `[object Object]` or a row of raw numbers. The API's values are as
+  they were, and the answer that draws a layer names such fields in `intervalFields`.
+- A list, a row and a map in a cell of a dataset's **Data preview** and of a query's rows in
+  the map builder show what they hold, as on the **SQL** page. They were `[object Object]`.
+- A GeoJSON file can hold time differences, as text like a CSV. The download failed before,
+  and so did a large layer with such a column, which draws from tiles.
+- The coordinates in the status bar can be copied with the mouse: the last ones stay when
+  the pointer leaves the map.
+- A member who opens the address of **Users** gets a page that says only admins can see it,
+  with a way back. It was a bare error text. The API still answers 403.
 
 ## [0.13.0]
 

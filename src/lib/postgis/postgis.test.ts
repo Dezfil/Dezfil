@@ -421,8 +421,7 @@ describe("connection input contract", () => {
     expect(resolved.values.ssl).toBe(false);
   });
 
-  it("keeps a stored non-default port when an edit URL omits the port", () => {
-    const url = "postgres://reader@new.example.org/gis?sslmode=require";
+  it.each(["postgres://reader@new.example.org/gis?sslmode=require", "postgres://reader@db.example.org/gis", "host=db.example.org dbname=gis user=reader"])("takes the usual port for %s, not the stored one: a string is a whole address", (url) => {
     expect(parseConnectionUrl(url).port).toBeUndefined();
     const current = {
       name: "City",
@@ -438,7 +437,13 @@ describe("connection input contract", () => {
       { url },
       current,
     );
-    expect(resolved.values.port).toBe(6432);
+    expect(resolved.values.port).toBe(5432);
+    // Another address, so the stored password is not sent there.
+    expect(resolved).toMatchObject({ endpointChanged: true, passwordReentryRequired: true });
+    // A port of its own wins, and an edit without a string keeps the stored one.
+    expect(resolveUpdateConnectionInput({ url, port: 6432 }, current).values.port).toBe(6432);
+    expect(resolveUpdateConnectionInput({ url: url.startsWith("host") ? `${url} port=6433` : url.replace("/gis", ":6433/gis") }, current).values.port).toBe(6433);
+    expect(resolveUpdateConnectionInput({ database: "other" }, current).values.port).toBe(6432);
   });
 
   it("keeps the stored password for blank and omitted edits unless the URL supplies one", () => {

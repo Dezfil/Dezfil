@@ -1315,7 +1315,7 @@
       "src/components/ListHeading.tsx :: ListHeading <button.primary> {action.label}",
       "src/components/TableDetailScreen.tsx :: TableDetail <button.primary> \"Add to a map\"",
       "src/components/TableDetailScreen.tsx :: TableDetail <button.primary> \"Set geometry\"",
-      "src/components/users/UsersScreen.tsx :: AdminsOnly <Link.primary> \"Go to Home\""
+      "src/components/users/AdminsOnly.tsx :: AdminsOnly <Link.primary> \"Go to Home\""
     ]
   },
   {

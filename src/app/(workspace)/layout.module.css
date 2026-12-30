@@ -512,6 +512,24 @@
   opacity: 1; pointer-events: auto;
 }
 .accountOut:hover { color: var(--fg); background: var(--bg-hover); }
+/* No hovering pointer, a phone or a tablet: nothing opens the rail, so Sign
+   out cannot wait for it. It stands seen at rest and as large as the other
+   rows: in the shut rail on a row of its own under the account, as under
+   Icons only, and in the rail standing open at the end of the account's row,
+   where the name ends before it. */
+@media (hover: none) {
+  .accountRow .accountOut {
+    right: 0; width: var(--control); height: var(--control);
+    border-radius: var(--radius-control); opacity: 1; pointer-events: auto;
+  }
+  .accountLabel { padding-right: 44px; }
+  :global(:root:not([data-look-rail="open"])) .accountRow {
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  :global(:root:not([data-look-rail="open"])) .accountRow .accountOut {
+    position: static; transform: none; align-self: flex-start;
+  }
+}
 .accountError {
   position: fixed; left: calc(var(--gutter) + 62px + var(--rail-shift)); bottom: var(--gutter);
   max-width: min(400px, calc(100vw - 100px)); z-index: 20;

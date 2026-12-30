@@ -27445,7 +27445,7 @@
                   "url": {
                     "type": "string",
                     "writeOnly": true,
-                    "description": "A Postgres URL or libpq key-value string. It is interpreted once and never stored or returned. SSL mode verify-full requires SSL and checks the certificate; require requires SSL alone; prefer, disable and allow map to SSL not required (outgoing prefer, which may still negotiate TLS). Verify-ca, unknown and conflicting repeated modes are refused before source contact, even with explicit fields. Identical repeats are accepted; empty modes are absent. Absent mode defaults to verify-full on create. Explicit fields override only a valid URL. channel_binding=require is left out, and SSL and the certificate check stand in its place: refused with ssl or sslVerify false, or a mode without SSL. Both string forms refuse unsupported protection requests before source contact or explicit-field overrides. Every occurrence is checked, with case-insensitive names; encoding, repeats and URI fragments cannot hide a refusal. HTTP 400 invalid_request: This connection string uses the unsupported protection parameter sslrootcert; Dezfil supports connection fields, SSL and the certificate check. The first refused parameter's name replaces sslrootcert; the SSL-mode refusal wins. Saved connections are not rechecked because their original string was never stored. See https://dezfil.io/docs/api/http-api/ (Connections) for parameter dispositions."
+                    "description": "A Postgres URL or libpq key-value string. It is interpreted once and never stored or returned. No port means 5432. SSL mode verify-full requires SSL and checks the certificate; require requires SSL alone; prefer, disable and allow map to SSL not required (outgoing prefer, which may still negotiate TLS). Verify-ca, unknown and conflicting repeated modes are refused before source contact, even with explicit fields. Identical repeats are accepted; empty modes are absent. Absent mode defaults to verify-full on create. Explicit fields override only a valid URL. channel_binding=require is left out, and SSL and the certificate check stand in its place: refused with ssl or sslVerify false, or a mode without SSL. Both string forms refuse unsupported protection requests before source contact or explicit-field overrides. Every occurrence is checked, with case-insensitive names; encoding, repeats and URI fragments cannot hide a refusal. HTTP 400 invalid_request: This connection string uses the unsupported protection parameter sslrootcert; Dezfil supports connection fields, SSL and the certificate check. The first refused parameter's name replaces sslrootcert; the SSL-mode refusal wins. Saved connections are not rechecked because their original string was never stored. See https://dezfil.io/docs/api/http-api/ (Connections) for parameter dispositions."
                   },
                   "host": {
                     "type": "string"
@@ -27538,6 +27538,16 @@
                 "schema": {
                   "type": "string",
                   "const": "GET, HEAD, OPTIONS, POST"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "name_taken: Another of the account's connections has this name. Nothing was saved, and the database was not contacted unless the name was taken while it was being tested.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -27840,7 +27850,7 @@
                   "url": {
                     "type": "string",
                     "writeOnly": true,
-                    "description": "A Postgres URL or libpq key-value string. An individually supplied field wins over its valid URL part. SSL mode verify-full requires SSL and checks the certificate; require requires SSL alone; prefer, disable and allow map to SSL not required (outgoing prefer, which may still negotiate TLS). Verify-ca, unknown and conflicting repeated modes are refused before source contact, even with explicit fields. Identical repeats are accepted; empty modes are absent. Absent mode retains the saved SSL settings on edit, and require keeps a saved certificate check. channel_binding=require is left out, and SSL and the certificate check stand in its place: refused with ssl or sslVerify false, or a mode without SSL. Both string forms refuse unsupported protection requests before source contact or explicit-field overrides. Every occurrence is checked, with case-insensitive names; encoding, repeats and URI fragments cannot hide a refusal. HTTP 400 invalid_request: This connection string uses the unsupported protection parameter sslrootcert; Dezfil supports connection fields, SSL and the certificate check. The first refused parameter's name replaces sslrootcert; the SSL-mode refusal wins. Saved connections are not rechecked because their original string was never stored. See https://dezfil.io/docs/api/http-api/ (Connections) for parameter dispositions."
+                    "description": "A Postgres URL or libpq key-value string. An individually supplied field wins over its valid URL part. No port means 5432, not the saved one. SSL mode verify-full requires SSL and checks the certificate; require requires SSL alone; prefer, disable and allow map to SSL not required (outgoing prefer, which may still negotiate TLS). Verify-ca, unknown and conflicting repeated modes are refused before source contact, even with explicit fields. Identical repeats are accepted; empty modes are absent. Absent mode retains the saved SSL settings on edit, and require keeps a saved certificate check. channel_binding=require is left out, and SSL and the certificate check stand in its place: refused with ssl or sslVerify false, or a mode without SSL. Both string forms refuse unsupported protection requests before source contact or explicit-field overrides. Every occurrence is checked, with case-insensitive names; encoding, repeats and URI fragments cannot hide a refusal. HTTP 400 invalid_request: This connection string uses the unsupported protection parameter sslrootcert; Dezfil supports connection fields, SSL and the certificate check. The first refused parameter's name replaces sslrootcert; the SSL-mode refusal wins. Saved connections are not rechecked because their original string was never stored. See https://dezfil.io/docs/api/http-api/ (Connections) for parameter dispositions."
                   },
                   "host": {
                     "type": "string"
@@ -27934,7 +27944,7 @@
             }
           },
           "409": {
-            "description": "input_changed: Another change was saved while this one was being tested. Nothing was saved.",
+            "description": "input_changed: Another change was saved while this one was being tested. name_taken: Another of the account's connections has this name. Nothing was saved.",
             "content": {
               "application/json": {
                 "schema": {
@@ -93960,6 +93970,13 @@
             "type": "boolean",
             "description": "True when the data ships without the layer's live filters (range/time filters on non-aggregated layers) — the builder canvas enforces them client-side, so slider and playback moves never refetch. Absent when every filter is already applied in the SQL."
           },
+          "intervalFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Present when any feature property is a time difference (INTERVAL): their names. Their values are text such as `1 day 02:00:00`, inline and in tiles; a short one, `02:00:00`, reads like a time of day."
+          },
           "error": {
             "type": "object",
             "description": "Present when ok is false: why the layer cannot render right now. code is one of the documented error codes (query_timeout, sql_error, render_cap_exceeded, render_bytes_exceeded, tiler_unavailable, tile_build_failed, …) and is what truth surfaces present; message carries the detail. Both builder and published viewer show an errored layer as a visible failed state, never as silent absence.",
@@ -95904,7 +95921,7 @@
     "egress_blocked": "The destination address is blocked by the egress policy (loopback, private, link-local, or metadata space); the configured allowlist admits exceptions.",
     "imagery_unavailable": "The satellite imagery did not answer a tile the instance relays with one: it could not be reached, its address is refused by the egress policy, it answered an error, too slowly, past the size bound or with something other than a raster image, or its tile address carries a user name or password and is not drawn. The message says which, never the tile address or its key.",
     "area_too_large": "The selected area exceeds the import budget for the chosen theme.",
-    "name_taken": "A table of that name already exists. Operations never replace or rename around an existing table. Choose another name.",
+    "name_taken": "A table of that name already exists. Operations never replace or rename around an existing table. The same answer refuses a PostGIS connection named like another of the account's connections. Choose another name.",
     "not_refreshable": "The table has no re-runnable remote source, so it cannot be refreshed.",
     "dependencies_unresolved": "A layer's or workflow step's statement could not be analyzed, or the check ran out of time, so the datasets a map or workflow reads, or what reads a table, cannot be listed completely. Fix the SQL and try again.",
     "export_failed": "The project archive could not be assembled; nothing was delivered. Retry, and check the server's disk space if it recurs.",

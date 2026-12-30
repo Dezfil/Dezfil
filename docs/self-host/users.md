@@ -15,7 +15,7 @@ order: 7
 
 ![The Users page: the Invite button, the search box, and the list of people with their email, role, status and last sign-in, one of them under Deactivated](../images/self-host/users-list.webp)
 
-Admins manage every account on the **Users** page, in the side menu; members do not see it. An admin adds each person; the first account comes from setup or the configured external owner.
+Admins manage every account on the **Users** page, in the side menu. Only admins can see it. An admin adds each person; the first account comes from setup or the configured external owner.
 
 | To | Do this on **Users** |
 |---|---|

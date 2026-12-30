@@ -15,14 +15,34 @@ export const LOCKED_BY_URL = "On, because this URL asks for a protected connecti
 export interface Switches { ssl: boolean; sslVerify: boolean }
 
 /** The switches after a pasted string that says this of SSL. One that says
- * nothing leaves them as the person has them: it lowers nothing that is on,
- * and what an earlier string turned off goes with that string. `own` is how
- * the person had them before any string did. */
-export function switchesAfter(said: Partial<Switches>, now: Switches, own: Switches): Switches {
-  return said.ssl === undefined
-    ? { ssl: now.ssl || own.ssl, sslVerify: now.sslVerify || own.sslVerify }
-    : { ssl: said.ssl, sslVerify: said.ssl && Boolean(said.sslVerify) };
+ * nothing leaves them as the person has them: what an earlier string turned on
+ * or off goes with that string. `own` is how the person had them before any
+ * string did. */
+export function switchesAfter(said: Partial<Switches>, own: Switches): Switches {
+  return said.ssl === undefined ? own : { ssl: said.ssl, sslVerify: said.ssl && Boolean(said.sslVerify) };
 }
+
+/** The port a Postgres server has unless its address says another. */
+export const DEFAULT_PORT = "5432";
+
+const ADDRESS = ["host", "port", "database", "username", "password"] as const;
+export type AddressFields = Record<(typeof ADDRESS)[number], string>;
+
+/** The whole address as a pasted string gives it. What the string leaves out
+ * is as in an empty form, never as an earlier string had it: a password left
+ * standing would go to a server it does not belong to. */
+export function addressOf(said: Partial<AddressFields>): AddressFields {
+  return {
+    host: said.host ?? "",
+    port: said.port || DEFAULT_PORT,
+    database: said.database ?? "",
+    username: said.username ?? "",
+    password: said.password ?? "",
+  };
+}
+
+/** The fields such a string has a value for. */
+export const namedIn = (said: Partial<AddressFields>) => ADDRESS.filter((field) => said[field]);
 
 /** The fields a connection cannot do without, in the form's order, each with
  * what is said at it while it is empty. */
