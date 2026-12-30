@@ -3068,6 +3068,11 @@
         "memory:immutable-configuration"
       ]
     },
+    "memory:src/lib/api/openapi-import-area.ts#IMPORT_AREA_PATHS": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
     "memory:src/lib/api/openapi-imports.ts#IMPORT_PATHS": {
       "stores": [
         "memory:immutable-configuration"
@@ -7053,6 +7058,11 @@
       ]
     },
     "memory:src/lib/export/project-export.ts#assembleProjectExport.result.file": {
+      "stores": [
+        "memory:request-closures"
+      ]
+    },
+    "memory:src/lib/postgis/source-failure.ts#SourceEngineError.#words": {
       "stores": [
         "memory:request-closures"
       ]

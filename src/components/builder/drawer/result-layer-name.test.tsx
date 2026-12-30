@@ -11,7 +11,7 @@ vi.mock("./use-dry-run", async (original) => ({
   ...(await original<typeof import("./use-dry-run")>()),
   useDryRun: () => ready,
 }));
-const ready = { state: "ready", preview: { rowCount: 3, geometry: "classified", geometryType: "POLYGON", warnings: [] } };
+const ready = { state: "ready", preview: { rowCount: 3, shapeCount: 3, shapeType: "POLYGON", counts: "counted", geometry: "classified", geometryType: "POLYGON", warnings: [] } };
 const pick = vi.hoisted(() => ({ table: (() => {}) as (name: string) => void, layer: (() => {}) as (name: string | null) => void }));
 vi.mock("./TablePicker", () => ({
   TablePicker: (props: { onPick: (name: string) => void; onPickContext: (name: string | null) => void }) => {
@@ -31,7 +31,7 @@ afterEach(() => form.unmount());
 
 async function run(originLayer: Origin, choose: () => void = () => {}) {
   const onRun = vi.fn<(step: AuthoredStep) => void>();
-  await form.render(<ParameterForm operation={buffer} tables={tables} recipes={[]} originLayer={originLayer} busy={false} error={null} onRun={onRun} />);
+  await form.render(<ParameterForm operation={buffer} tables={tables} recipes={[]} originLayer={originLayer} running={null} failure={null} onRun={onRun} />);
   choose();
   await form.settle();
   await form.type(form.one('[type="number"]'), "500");

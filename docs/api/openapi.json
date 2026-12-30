@@ -19858,6 +19858,10 @@
                       ],
                       "renderCapFeatures": 250000,
                       "previewRows": 1000,
+                      "importAreaKm2": {
+                        "overture": 25000,
+                        "osm": 10000
+                      },
                       "geocoderConfigured": false,
                       "defaults": {
                         "newMap.basemap": "auto",
@@ -24158,7 +24162,7 @@
     "/api/imports/overture/preview": {
       "post": {
         "summary": "Run an Overture query and return its features",
-        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Runs exactly the query an import with the same body would run and returns the matching features as GeoJSON — capped by the render cap with truncation stated — so a selection can be inspected on a map before importing (the dialog's Run Query button). The answer, envelope included, is bounded by Bytes drawn per layer (renderCapBytes), counted as it is built; above it the preview answers 422 render_bytes_exceeded with no partial result. The import is not held to that limit.",
+        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Runs exactly the query an import with the same body would run and returns the matching features as GeoJSON — capped by the render cap with truncation stated — so a selection can be inspected on a map before importing (the dialog's Preview on map button). The answer, envelope included, is bounded by Bytes drawn per layer (renderCapBytes), counted as it is built; above it the preview answers 422 render_bytes_exceeded with no partial result. The import is not held to that limit.",
         "tags": [
           "Tables"
         ],
@@ -26702,6 +26706,333 @@
         ]
       }
     },
+    "/api/imports/start-area": {
+      "get": {
+        "summary": "Read where an area to import starts",
+        "description": "A dataset is reached by its owner and by the owner and people of every project it is filed in. Lists, schema discovery and counts cover exactly the reached datasets and name each one's owner and the name the caller would type for it: the plain name for the caller's own, <sql name>.<name> for another owner's. Another owner's dataset is shown without connection facts and without links to what the caller cannot reach: a PostGIS snapshot shows its origin kind, with neither its connection nor its remote schema and table. A bare dataset name in a path or parameter is the caller's own dataset. On dataset reads, features, downloads and operation parameters, another owner's dataset the caller reaches is addressed by its qualified name, and in a /api/tables path also by its identifier; changing one by any address answers forbidden. Datasets change, refresh and go only by their owner; administrators reach nothing more. Upload and sketch suffixes ignore other accounts' names. Unreached and missing datasets, maps and project references return not_found before source or artifact access; a refused change leaves resources unchanged. Refresh and geometry changes preserve the dataset's identity and owner and recheck account activity at commit. One box around the caller's data, for the bbox of an Overture or OpenStreetMap import: the dataset changed last, joined with those that overlap it, not all of them. Null when no dataset has a place. It says nothing else of the datasets, and it can be larger than one import may cover (importAreaKm2 in the runtime configuration).",
+        "tags": [
+          "Tables"
+        ],
+        "x-tool": "read_import_start_area",
+        "x-effects": {
+          "readOnly": true,
+          "writes": []
+        },
+        "x-mcp": {
+          "destructiveHint": false,
+          "openWorldHint": false,
+          "idempotentHint": true
+        },
+        "x-tool-output": {
+          "envelope": "result-history"
+        },
+        "x-display": {
+          "verb": "Read where an area to import starts"
+        },
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "A project's id: its datasets, whoever owns them, instead of the caller's own."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The box, or null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "area"
+                  ],
+                  "properties": {
+                    "area": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 4,
+                      "maxItems": 4,
+                      "description": "[west, south, east, north] in WGS 84 degrees."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "method_not_allowed: the method is unsupported for this path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "description": "Exactly the documented methods for this path.",
+                "schema": {
+                  "type": "string",
+                  "const": "GET, HEAD, OPTIONS"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "CookieSession": []
+          },
+          {
+            "BearerToken": []
+          }
+        ]
+      },
+      "head": {
+        "summary": "Read response headers",
+        "description": "Automatic HEAD uses GET with no response body.",
+        "tags": [
+          "Tables"
+        ],
+        "x-tool": false,
+        "x-effects": {
+          "readOnly": true,
+          "writes": []
+        },
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "A project's id: its datasets, whoever owns them, instead of the caller's own."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The box, or null."
+          },
+          "401": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error with a machine-readable code and human message."
+          },
+          "405": {
+            "description": "Unsupported method. HEAD has no response body.",
+            "headers": {
+              "Allow": {
+                "description": "Exactly the documented methods for this path.",
+                "schema": {
+                  "type": "string",
+                  "const": "GET, HEAD, OPTIONS"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "CookieSession": []
+          },
+          {
+            "BearerToken": []
+          }
+        ]
+      },
+      "options": {
+        "summary": "Read allowed methods",
+        "description": "Automatic OPTIONS returns no body and the Allow header. Authentication is required.",
+        "tags": [
+          "System"
+        ],
+        "x-tool": false,
+        "x-effects": {
+          "readOnly": true,
+          "writes": []
+        },
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Allowed methods.",
+            "headers": {
+              "Allow": {
+                "description": "Exactly the documented methods for this path.",
+                "schema": {
+                  "type": "string",
+                  "const": "GET, HEAD, OPTIONS"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "method_not_allowed: the method is unsupported for this path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "description": "Exactly the documented methods for this path.",
+                "schema": {
+                  "type": "string",
+                  "const": "GET, HEAD, OPTIONS"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "CookieSession": []
+          },
+          {
+            "BearerToken": []
+          }
+        ]
+      }
+    },
     "/api/connections/postgis": {
       "get": {
         "summary": "List PostGIS connections",
@@ -26882,7 +27213,7 @@
                   "url": {
                     "type": "string",
                     "writeOnly": true,
-                    "description": "A Postgres URL or libpq key-value string. It is interpreted once and never stored or returned. SSL mode verify-full requires SSL and checks the certificate; require requires SSL alone; prefer, disable and allow map to SSL not required (outgoing prefer, which may still negotiate TLS). Verify-ca, unknown and conflicting repeated modes are refused before source contact, even with explicit fields. Identical repeats are accepted; empty modes are absent. Absent mode defaults to verify-full on create. Explicit fields override only a valid URL. Both string forms refuse unsupported protection requests before source contact or explicit-field overrides. Nonempty options, service and min_protocol_version are refused. Every occurrence is checked, with case-insensitive inventory names; encoding, repeats and URI fragments cannot hide a refusal. HTTP 400 invalid_request: This connection string uses the unsupported protection parameter channel_binding; Dezfil supports connection fields, SSL and the certificate check. The first refused parameter's canonical name replaces channel_binding; the existing SSL-mode refusal wins. Saved connections are not rechecked because their original string was never stored. See https://dezfil.io/docs/api/http-api/ (Connections) for parameter dispositions."
+                    "description": "A Postgres URL or libpq key-value string. It is interpreted once and never stored or returned. SSL mode verify-full requires SSL and checks the certificate; require requires SSL alone; prefer, disable and allow map to SSL not required (outgoing prefer, which may still negotiate TLS). Verify-ca, unknown and conflicting repeated modes are refused before source contact, even with explicit fields. Identical repeats are accepted; empty modes are absent. Absent mode defaults to verify-full on create. Explicit fields override only a valid URL. channel_binding=require is left out, and SSL and the certificate check stand in its place: refused with ssl or sslVerify false, or a mode without SSL. Both string forms refuse unsupported protection requests before source contact or explicit-field overrides. Every occurrence is checked, with case-insensitive names; encoding, repeats and URI fragments cannot hide a refusal. HTTP 400 invalid_request: This connection string uses the unsupported protection parameter sslrootcert; Dezfil supports connection fields, SSL and the certificate check. The first refused parameter's name replaces sslrootcert; the SSL-mode refusal wins. Saved connections are not rechecked because their original string was never stored. See https://dezfil.io/docs/api/http-api/ (Connections) for parameter dispositions."
                   },
                   "host": {
                     "type": "string"
@@ -26908,7 +27239,7 @@
                   },
                   "sslVerify": {
                     "type": "boolean",
-                    "description": "True also checks the server before signing in: a trusted authority must have issued its certificate for the host as given. True without SSL is refused. Omitted, it is true with SSL, unless the url says sslmode=require."
+                    "description": "True also checks the server before signing in: a trusted authority must have issued its certificate for the host as given. True without SSL is refused. Omitted, it is true with SSL, unless the url says sslmode=require without channel_binding=require."
                   }
                 },
                 "required": [
@@ -27196,7 +27527,7 @@
     "/api/connections/postgis/{id}": {
       "patch": {
         "summary": "Update a PostGIS connection",
-        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Connections are private to the authenticated account, including for administrators. Names are unique only within that account. Hidden or missing connection references return not_found before reading credentials, contacting the source or changing stored health. Imports and refreshes recheck connection ownership and account activity before committing. Snapshots and their project memberships include only the caller's datasets. A project grant never reaches a connection: one behind a dataset shared with the caller is listed, browsed, tested and used by nobody but its owner, answering not_found as one that does not exist; refreshing such a dataset is its owner's act alone; no operation transfers a connection. Accepts any subset of editable fields. Connectivity changes are tested as a merged candidate before storage. A blank or omitted password keeps the stored password only when the host and port still identify the saved endpoint and the update does not turn SSL or its certificate check off. Changing the host or port, or turning either off, requires an entered password. So does every change but the name's where the instance's encryption key cannot read the stored one, as after a restore with another key. Credentials and a submitted URL are never returned.",
+        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Connections are private to the authenticated account, including for administrators. Names are unique only within that account. Hidden or missing connection references return not_found before reading credentials, contacting the source or changing stored health. Imports and refreshes recheck connection ownership and account activity before committing. Snapshots and their project memberships include only the caller's datasets. A project grant never reaches a connection: one behind a dataset shared with the caller is listed, browsed, tested and used by nobody but its owner, answering not_found as one that does not exist; refreshing such a dataset is its owner's act alone; no operation transfers a connection. Accepts any subset of editable fields. Connectivity changes are tested as a merged candidate before storage. A blank or omitted password keeps the stored password only when the host and port still identify the saved endpoint and the update does not turn SSL or its certificate check off. Changing the host or port, or turning either off, requires an entered password. So does every change but the name's where the instance's encryption key cannot read the stored one, as after a restore with another key. When the connection's address, user, password or protection was changed while the update was being tested, 409 input_changed answers and nothing is saved: read it again, then redo the change. Credentials and a submitted URL are never returned.",
         "tags": [
           "Connections"
         ],
@@ -27277,7 +27608,7 @@
                   "url": {
                     "type": "string",
                     "writeOnly": true,
-                    "description": "A Postgres URL or libpq key-value string. An individually supplied field wins over its valid URL part. SSL mode verify-full requires SSL and checks the certificate; require requires SSL alone; prefer, disable and allow map to SSL not required (outgoing prefer, which may still negotiate TLS). Verify-ca, unknown and conflicting repeated modes are refused before source contact, even with explicit fields. Identical repeats are accepted; empty modes are absent. Absent mode retains the saved SSL settings on edit, and require keeps a saved certificate check. Both string forms refuse unsupported protection requests before source contact or explicit-field overrides. Nonempty options, service and min_protocol_version are refused. Every occurrence is checked, with case-insensitive inventory names; encoding, repeats and URI fragments cannot hide a refusal. HTTP 400 invalid_request: This connection string uses the unsupported protection parameter channel_binding; Dezfil supports connection fields, SSL and the certificate check. The first refused parameter's canonical name replaces channel_binding; the existing SSL-mode refusal wins. Saved connections are not rechecked because their original string was never stored. See https://dezfil.io/docs/api/http-api/ (Connections) for parameter dispositions."
+                    "description": "A Postgres URL or libpq key-value string. An individually supplied field wins over its valid URL part. SSL mode verify-full requires SSL and checks the certificate; require requires SSL alone; prefer, disable and allow map to SSL not required (outgoing prefer, which may still negotiate TLS). Verify-ca, unknown and conflicting repeated modes are refused before source contact, even with explicit fields. Identical repeats are accepted; empty modes are absent. Absent mode retains the saved SSL settings on edit, and require keeps a saved certificate check. channel_binding=require is left out, and SSL and the certificate check stand in its place: refused with ssl or sslVerify false, or a mode without SSL. Both string forms refuse unsupported protection requests before source contact or explicit-field overrides. Every occurrence is checked, with case-insensitive names; encoding, repeats and URI fragments cannot hide a refusal. HTTP 400 invalid_request: This connection string uses the unsupported protection parameter sslrootcert; Dezfil supports connection fields, SSL and the certificate check. The first refused parameter's name replaces sslrootcert; the SSL-mode refusal wins. Saved connections are not rechecked because their original string was never stored. See https://dezfil.io/docs/api/http-api/ (Connections) for parameter dispositions."
                   },
                   "host": {
                     "type": "string"
@@ -27302,7 +27633,7 @@
                   },
                   "sslVerify": {
                     "type": "boolean",
-                    "description": "True also checks the server before signing in: a trusted authority must have issued its certificate for the host as given. True without SSL is refused. Omitted, a url with verify-full turns it on and a saved true stays: false alone turns it off."
+                    "description": "True also checks the server before signing in: a trusted authority must have issued its certificate for the host as given. True without SSL is refused. Omitted, a url with verify-full or channel_binding=require turns it on and a saved true stays: false alone turns it off."
                   }
                 }
               }
@@ -27366,6 +27697,16 @@
                 "schema": {
                   "type": "string",
                   "const": "DELETE, OPTIONS, PATCH"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "input_changed: Another change was saved while this one was being tested. Nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -85938,7 +86279,7 @@
       },
       "FeaturePreview": {
         "type": "object",
-        "description": "A Run Query result: the features the matching import would land, capped by the render cap and bounded by Bytes drawn per layer.",
+        "description": "What a preview on the map shows: the features the matching import would land, capped by the render cap and bounded by Bytes drawn per layer.",
         "properties": {
           "geojson": {
             "type": "object",
@@ -87042,6 +87383,22 @@
           },
           "previewRows": {
             "type": "integer"
+          },
+          "importAreaKm2": {
+            "type": "object",
+            "required": [
+              "overture",
+              "osm"
+            ],
+            "description": "The largest area one import may cover, in km², measured as the box around the shape. An Overture theme takes a share of its number: places 1, buildings 0.2, transportation 0.5, divisions 20, base 4, addresses 0.2. A country or a state of the divisions theme has no limit.",
+            "properties": {
+              "overture": {
+                "type": "number"
+              },
+              "osm": {
+                "type": "number"
+              }
+            }
           },
           "geocoderConfigured": {
             "type": "boolean",
@@ -90431,6 +90788,13 @@
               "null"
             ],
             "description": "The most recently observed PostGIS version, or null when none has been observed or PostGIS was absent."
+          },
+          "leftOut": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Only in the answer to a create or an update whose url asked for something Dezfil cannot use: what was left out, as in channel_binding=require. SSL and the certificate check are on in its place."
           }
         }
       },

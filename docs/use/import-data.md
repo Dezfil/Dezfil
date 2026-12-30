@@ -22,7 +22,7 @@ Open **Add data** on the **Data** page or on **Home**. In a map, **Add layer** h
 ## Upload files
 
 1. Open **Data** in the side menu and click **Add data**. You should see the dialog on **Files**, with **Upload file** selected.
-2. Drop one or more files on **Drop files. Each becomes a queryable table**, or click to choose them. You should see each file's name, upload progress and place in the batch, such as (1 of 3).
+2. Drop one or more files on **Drop files. Each becomes a queryable table**, or click to choose them. You should see each file's name and upload progress.
 
 When every file has landed, the dialog closes, unless a CSV first stops at [Column matching](#csv-columns). You should see a notice such as **world_cities is ready.** and a card for each new dataset.
 
@@ -32,7 +32,7 @@ Each dataset is named after its file, in lower case with underscores: `World Cit
 
 A file that fails stays in the dialog with the reason; the rest uploads.
 
-When the **Data** page shows one project, what you import joins it. See [Share and publish](share-and-publish.md).
+What you import while the **Data** page shows one project joins it.
 
 ## Formats
 
@@ -90,9 +90,9 @@ Dezfil keeps a copy of the file, not a live link: see [Refresh an import](#refre
 ## Import from Overture Maps
 
 1. In **Add data**, click **Overture Maps**.
-2. Under **Query Area**, choose the area. **BBox** › **Rectangle** starts with a box on the map: drag its corners, and pan or zoom to move it.
+2. Under **Query Area**, choose the area. **BBox** › **Rectangle** starts with a box around your data, or in a map in what it shows: drag its corners, and pan or zoom to move it. The line below says how much fits in one import. Without data yet, zoom in until the box appears.
 3. Under **Theme**, click **Places**, **Buildings**, **Transportation**, **Divisions**, **Base · land & water** or **Addresses**.
-4. Click **Run Query** to look first. You should see the features on the map beside the form, and their count.
+4. To look first, click **Preview on map**. You should see the features on the map, and their count.
 5. Click **Import as table**. You should see the dialog close and the new dataset on the **Data** page.
 
 Other areas: **Current View**, a polygon you **Draw** or pick with **Select from Layer**, or a **Country**, **State** or **City** under **Boundaries**.
@@ -109,9 +109,9 @@ Under **Area rule**, **Entirely inside** keeps only features fully inside the ar
 4. Under **Quick queries**, click **Buildings**, **Roads**, **Amenities** or **Landuse**, or type a tag such as `shop=bakery` in **Tags** and press Enter. Every tag listed is imported together.
 5. Click **Import as table**. You should see the dialog close and up to three new datasets.
 
-The result is split by geometry into `<name>_points`, `<name>_lines` and `<name>_polygons`, keeping those that hold features. Each has a `name` column, a column for each tag key you asked for, such as `amenity`, and all its tags in a `tags` column.
+**Table names start with** names them, as shown under it: `<name>_points`, `<name>_lines` and `<name>_polygons`. Empty ones are skipped. Each has a `name` column, a column for each tag key you asked for, such as `amenity`, and all its tags in a `tags` column.
 
-To write the request yourself, click **Edit query**, change the Overpass QL and click **Use query**. In it, `{{bbox}}` stands for your area.
+To write the request yourself, click **Edit query**, change the Overpass QL and click **Use query**. In it, `{{bbox}}` stands for your area; without it, the query sets its own.
 
 ## Connect a PostGIS database
 
@@ -129,7 +129,7 @@ Next time, **PostGIS** opens on your **Saved connections**: click one for its ta
 
 Use a database user that may only read. The password is stored encrypted and never shown again.
 
-To import part of a table, open **Filter or row limit** first. **Filter** takes a `WHERE` condition, such as `population > 100000`; **Row limit** caps the rows.
+To import part of a table, open **Filter or row limit** first. **Filter** takes a `WHERE` condition, such as `population > 100000`.
 
 What people in your projects see of a connection: [Share and publish](share-and-publish.md#what-viewers-and-editors-can-do).
 
@@ -145,33 +145,33 @@ Datasets imported from a link, Overture Maps, OpenStreetMap or PostGIS can be fe
 
 When a newer Overture Maps release is out, the page says so: click **Update to it**.
 
-A connection's page refreshes its snapshots one by one or with **Refresh all**.
+A connection's page under **Connections** refreshes its snapshots one by one or with **Refresh all**.
 
 An upload cannot be refreshed: a new version becomes a new dataset.
 
 ## Troubleshooting
 
-**The import says "Unsupported file type".** Dezfil reads the format from the file's extension. Convert the file to one of the [formats](#formats).
+**The import says "Unsupported file type".** Dezfil reads the format from the file's extension. Convert it to one of the [formats](#formats).
 
-**A CSV lands without points.** Open the dataset, click **Set geometry**, fill in the fields as for **Column matching**, and click **Apply**. Or rename the columns as in [CSV columns](#csv-columns) and upload again.
+**A CSV lands without points.** Open the dataset, click **Set geometry**, fill in the fields as for **Column matching**, and click **Apply**.
 
 **The map is empty or wrong, and the dataset says WGS 84 assumed.** The file declared no coordinate system. On its page, click **WGS 84 assumed**, choose the file's projection and click **Apply**.
 
 **The dataset says Header looks broken.** The header row is missing or not split. Fix the first row and upload again.
 
-**The import says the file or area is too large.** Choose a smaller file or area, or ask an admin to raise the limit the message names, in **Settings** › **Limits** › **Imports** or with its variable. [Limits](../api/limits.md) lists them all.
+**The import says the file or area is too large.** Choose a smaller one, or ask an admin to raise the limit the message names, in **Settings** › **Limits** › **Imports** or with its variable. [Limits](../api/limits.md) lists them all.
 
 **"The requested address is not reachable from this server".** Dezfil blocks private addresses, such as a database on your own network. An operator allows a host with `DEZFIL_EGRESS_ALLOWLIST`: see [Data and services](../self-host/configuration/services.md).
 
 **Overture Maps Places with a Category answer "An unexpected server error occurred."** Choose **Any category**, then keep the category you want in **SQL**, such as `WHERE category = 'restaurant'`.
 
-**"The server's certificate is not one a trusted authority issued for this host".** It is self-signed, from a provider's authority, or for another name. An operator can [add the authority](../self-host/what-leaves-the-instance.md#trust-a-private-certificate-authority), or you clear the check.
+**"The server's certificate is not one a trusted authority issued for this host".** It is self-signed, from a provider's authority, or for another name. An operator can [add the authority](../self-host/what-leaves-the-instance.md#trust-a-private-certificate-authority), or you clear the check, without `channel_binding=require` in the URL.
 
 **The connection says "PostGIS not installed: only attribute tables can be imported".** Install the PostGIS extension in the database, then click **Test now** on the connection's page.
 
 ## Next steps
 
-- Put a dataset on a map: [Build a map](build-a-map.md), or **Add to a map** on its page or after an upload on **Home**.
+- Put a dataset on a map: [Build a map](build-a-map.md), or **Add to a map** on its page.
 - Share datasets through a project: [Share and publish](share-and-publish.md).
 - Query your datasets: [Query with SQL](sql.md).
 - Import from a script or an AI agent: the [API quickstart](../api/quickstart.md) and [Connect an AI agent](../api/mcp.md).

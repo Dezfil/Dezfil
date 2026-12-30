@@ -4,7 +4,7 @@ import { ApiError } from "@/lib/api/errors";
 import { readCapped } from "@/lib/net/read-capped";
 import { openRemote } from "@/lib/net/remote-fetch";
 import { OVERTURE_BUCKET, OVERTURE_REGION } from "./bucket";
-import { compareReleases } from "./release-order";
+import { compareReleases, RELEASES_FRESH_MS } from "./release-order";
 
 /**
  * Overture release discovery (the release picker is honest). The public
@@ -37,7 +37,6 @@ function listUrl(): string {
 const FALLBACK_RELEASES = ["2026-06-17.0", "2026-05-20.0"];
 
 const RELEASE_PATTERN = /^\d{4}-\d{2}-\d{2}\.\d+$/;
-const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const LISTING_TIMEOUT_MS = 10_000;
 /** A listing of release prefixes is a few kilobytes; far more is not one. */
 const LISTING_MAX_BYTES = 1_000_000;
@@ -119,7 +118,7 @@ export async function readOvertureReleases(options: { refresh?: boolean; signal?
   });
 }
 
-const isFresh = (at: number): boolean => Date.now() - at < CACHE_TTL_MS;
+const isFresh = (at: number): boolean => Date.now() - at < RELEASES_FRESH_MS;
 
 /** The best list there is without asking. */
 function known(): OvertureReleaseList {

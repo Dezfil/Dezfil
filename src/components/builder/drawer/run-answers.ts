@@ -1,3 +1,4 @@
+import { ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
 import { readApiFailure } from "../../api";
 import { unexplainedAnswer } from "../../failure-copy";
 import { PollAbandoned, pollUntilTerminal } from "./poll";
@@ -11,7 +12,8 @@ export class RunError extends Error implements RunTrouble {
 }
 
 /** What an answer brings. Only the app's own refusal says that nothing came of
- * a request: a proxy can answer for a server that is still at work. */
+ * a request: a proxy can answer for a server that is still at work, and may
+ * do it in the same form with a code of its own. */
 export async function answer<T>(part: RunPart, asked: Promise<Response>): Promise<T> {
   let response: Response;
   try {
@@ -21,7 +23,8 @@ export async function answer<T>(part: RunPart, asked: Promise<Response>): Promis
   }
   if (!response.ok) {
     const { code, message, unread } = await readApiFailure(response);
-    throw new RunError(part, unread ? null : code, message);
+    if (unread || !Object.hasOwn(ERROR_CATALOGUE, code)) throw new RunError(part, null, unexplainedAnswer(response.status));
+    throw new RunError(part, code, message);
   }
   try {
     return (await response.json()) as T;
@@ -53,16 +56,29 @@ export async function answerWithin<T>(ms: number, part: RunPart, ask: (heard: Ab
 const ASK_ON_MS = 60_000;
 export const patience = { forMs: ASK_ON_MS, lost: (cause: unknown) => cause instanceof RunError && withoutReason(cause.code) };
 
-interface Member {
+/** A step in one run of its recipe, as everyone reads it who may read the
+ * recipe. Its job is for whoever started it alone. */
+export interface RunMember {
   stepId: string;
   state: string;
   jobId: string | null;
   stoppedBy: string | null;
   stoppedReason: string | null;
+  attempt?: { state: string } | null;
+}
+
+/** The recipe's runs, newest first. */
+export async function recipeRuns(part: RunPart, recipeId: string, signal?: AbortSignal): Promise<{ id: string; members: RunMember[] }[]> {
+  const { runs } = await answer<{ runs: { id: string; members: RunMember[] }[] }>(
+    part,
+    fetch(`/api/recipes/${encodeURIComponent(recipeId)}/runs`, { cache: "no-store", signal }),
+  );
+  return runs;
 }
 
 /**
- * The job of a new step whose start was not answered.
+ * The job of a step whose start was not answered. `before` are the runs that
+ * the recipe had by then; a new step has none.
  *
  * The recipe lists the run before the server begins to admit its job, names
  * the job once it has one, and drops the run again when it refuses it. So a
@@ -70,17 +86,14 @@ interface Member {
  * refused, and only a list that never had it leaves the question open: the
  * request may still be on its way.
  */
-export async function startedJob(recipeId: string, stepId: string, lost: RunError, withinMs: number, signal?: AbortSignal): Promise<string> {
+export async function startedJob(recipeId: string, stepId: string, lost: RunError, withinMs: number, { signal, before }: { signal?: AbortSignal; before?: ReadonlySet<string> } = {}): Promise<string> {
   const began = Date.now();
   let seen = false;
-  let member: Member | null = null;
+  let member: RunMember | null = null;
   try {
-    member = await pollUntilTerminal<Member | null>({
+    member = await pollUntilTerminal<RunMember | null>({
       read: async (heard) => {
-        const { runs } = await answer<{ runs: { members: Member[] }[] }>(
-          "follow",
-          fetch(`/api/recipes/${encodeURIComponent(recipeId)}/runs`, { cache: "no-store", signal: heard }),
-        );
+        const runs = (await recipeRuns("follow", recipeId, heard)).filter((run) => !before?.has(run.id));
         const found = runs.flatMap((run) => run.members).find((each) => each.stepId === stepId) ?? null;
         seen ||= found !== null;
         return found;

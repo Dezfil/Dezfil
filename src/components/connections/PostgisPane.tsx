@@ -227,7 +227,6 @@ export function PostgisPane({
         <div className={styles.formWrap}>
           <RuledConnectionForm
             mode="add"
-            layout="stacked"
             onCancel={connections.length ? () => setStep({ kind: "pick" }) : undefined}
             cancelLabel="Back"
             onSaved={(connection) => {

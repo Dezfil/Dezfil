@@ -1,8 +1,10 @@
 import { notFound } from "next/navigation";
+import { QueryLimitProvider } from "@/components/builder/QueryLimitProvider";
 import { TableDetailScreen } from "@/components/TableDetailScreen";
 import { ApiError } from "@/lib/api/errors";
 import { requirePageScope } from "@/lib/auth/scope-page";
 import { addressDataset } from "@/lib/dataset-address";
+import { limits } from "@/lib/limits";
 
 /** The open-with-panel address: `?geometry=set` opens the
  * set-geometry panel on mount; the builder's catalog door uses it. */
@@ -27,9 +29,11 @@ export default async function TablePage({
   }
   const query = await searchParams;
   return (
-    <TableDetailScreen
-      name={name}
-      openGeometry={query[OPEN_GEOMETRY_PARAM] === OPEN_GEOMETRY_VALUE}
-    />
+    <QueryLimitProvider ms={limits.queryTimeoutMs}>
+      <TableDetailScreen
+        name={name}
+        openGeometry={query[OPEN_GEOMETRY_PARAM] === OPEN_GEOMETRY_VALUE}
+      />
+    </QueryLimitProvider>
   );
 }

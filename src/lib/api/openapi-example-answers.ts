@@ -500,6 +500,7 @@ export const CONFIG = {
   ],
   renderCapFeatures: 250000,
   previewRows: 1000,
+  importAreaKm2: { overture: 25000, osm: 10000 },
   geocoderConfigured: false,
   defaults: {
     "newMap.basemap": "auto",

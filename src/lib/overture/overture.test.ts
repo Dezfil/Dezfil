@@ -499,7 +499,7 @@ describe("feature scopes and level counts", () => {
     expect(sql).not.toContain("subtype =");
   });
 
-  it("the Run Query preview shares the import's filters and states its cap", () => {
+  it("the preview shares the import's filters and states its cap", () => {
     const sql = buildOverturePreview(
       {
         theme: "divisions",

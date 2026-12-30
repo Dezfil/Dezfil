@@ -38,7 +38,7 @@ const FORMS: Record<string, Record<string, number>> = {
   "save as dataset": { "Name for the new dataset": 30 },
   "new connection": { "Paste a connection URL": 34, "Connection name": 34, Host: 34, Password: 34 },
   "PostGIS import": { "Table name": 30, Filter: 30, "Row limit": 30 },
-  "OpenStreetMap import": { "Table name": 36 },
+  "OpenStreetMap import": { "Table names start with": 36 },
   "Overture import": { Country: 36, Release: 36, "Table name": 36 },
   "link import": { "File URL": 38, "Table name": 38 },
   "settings general": { "Instance name": 30, "Landing page": 30 },

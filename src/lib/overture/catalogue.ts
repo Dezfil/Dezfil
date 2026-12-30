@@ -68,6 +68,12 @@ export const OVERTURE_THEMES: Record<OvertureTheme, ThemeSpec> = {
   },
 };
 
+/** The largest area one import of a theme may cover: the workspace's setting,
+ * by how dense the theme is. */
+export function themeAreaLimit(theme: OvertureTheme, maxKm2: number): number {
+  return maxKm2 * OVERTURE_THEMES[theme].budgetFactor;
+}
+
 export function isOvertureTheme(value: unknown): value is OvertureTheme {
   return typeof value === "string" && value in OVERTURE_THEMES;
 }

@@ -739,7 +739,7 @@
       "src/components/ui/Field.tsx :: Textarea <textarea.field>",
       "src/components/ui/Field.tsx :: Select <select.choice.field> {children}",
       "src/components/NameField.tsx :: NameField <TextInput.field.input>",
-      "src/components/OsmPane.tsx :: OsmPane <TextInput.field.mono>",
+      "src/components/OsmNameField.tsx :: OsmNameField <TextInput.field.input>",
       "src/components/OverturePane.tsx :: OverturePane <TextInput.field.mono>",
       "src/components/UrlImportPane.tsx :: UrlImportPane <TextInput.field.mono> placeholder \"derived from the URL\"",
       "src/components/UrlImportPane.tsx :: UrlImportPane <TextInput.field.mono> placeholder \"https://… · s3://… · gs://…",
@@ -1336,27 +1336,22 @@
     "id": "src/components/OsmPane.module.css :: .formPart[data-disabled]",
     "kind": "disabled",
     "elements": [
-      "src/components/OsmPane.tsx :: OsmPane <div.formPart>"
+      "src/components/OsmPane.tsx :: OsmPane <div.formPart>",
+      "src/components/OsmPane.tsx :: OsmPane <div.formPart> #2"
     ],
     "inside": [
       "src/components/AreaSemanticsToggle.tsx :: AreaSemanticsToggle <button> \"Entirely inside\"",
       "src/components/AreaSemanticsToggle.tsx :: AreaSemanticsToggle <button> \"Touching the area\"",
       "src/components/AreaSemanticsToggle.tsx :: AreaSemanticsToggle <p.note> \"crossing the edge are included.\" {edgeN",
-      "src/components/OsmPane.tsx :: OsmPane <b> {areaKm2 === null ? \"—\" : formatKm2(area",
       "src/components/OsmPane.tsx :: OsmPane <button.preset> {PRESET_ICONS[p.key]} {p.label}",
       "src/components/OsmPane.tsx :: OsmPane <button> \"×\"",
       "src/components/OsmPane.tsx :: OsmPane <div.sectT> \"Query Area\"",
       "src/components/OsmPane.tsx :: OsmPane <div.sectT> \"Quick queries\"",
       "src/components/OsmPane.tsx :: OsmPane <div.sectT> \"Tags\"",
       "src/components/OsmPane.tsx :: OsmPane <input> placeholder \"key=value ⏎\"",
-      "src/components/OsmPane.tsx :: OsmPane <small> \"Lands split by geometry:\" \"_points / _l",
       "src/components/OsmPane.tsx :: OsmPane <span.chip> {entry}",
-      "src/components/OsmPane.tsx :: OsmPane <span> {mode === \"layer\" && shape?.kind === \"fe",
       "src/components/ui/ChoiceGroup.tsx :: ChoiceGroup <button> {choice.label}",
-      "src/components/ui/ChoiceGroup.tsx :: ChoiceGroup <span> {choice.title}",
-      "src/components/OsmPane.tsx :: OsmPane <FieldLabel> \"Table name\"",
-      "src/components/OsmPane.tsx :: OsmPane <TextInput.field.mono>",
-      "src/components/ui/Field.tsx :: FieldLabel <small> {note}"
+      "src/components/ui/ChoiceGroup.tsx :: ChoiceGroup <span> {choice.title}"
     ]
   },
   {
@@ -1381,7 +1376,7 @@
     "id": "src/components/OsmPane.module.css :: .runBtn:disabled",
     "kind": "disabled",
     "elements": [
-      "src/components/OsmPane.tsx :: OsmPane <button.runBtn> {running ? \"Running…\" : \"Run Query\"}"
+      "src/components/OsmPane.tsx :: OsmPane <button.runBtn> {running ? \"Loading preview…\" : \"Preview"
     ]
   },
   {
@@ -1405,7 +1400,7 @@
     "id": "src/components/OverturePane.module.css :: .runBtn:disabled",
     "kind": "disabled",
     "elements": [
-      "src/components/OverturePane.tsx :: OverturePane <button.runBtn> {running ? \"Running…\" : \"Run Query\"}"
+      "src/components/OverturePane.tsx :: OverturePane <button.runBtn> {running ? \"Loading preview…\" : \"Preview"
     ]
   },
   {

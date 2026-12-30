@@ -111,9 +111,8 @@ test("Overture: the real import road through the S3-endpoint seam", async ({
   // count, preview and import then run for REAL.
   const s3 = await startOvertureS3Fixture(31878);
   try {
-    // The mini-map inherits its area from the builder's viewport (same
-    // fact the OSM drive documents) — seed a Berlin viewport where the
-    // fixture's four building polygons live.
+    // In a map the area starts with the map's own view: seed a Berlin
+    // viewport, where the fixture's four building polygons live.
     await page.goto("/maps");
     const mapId = await page.evaluate(async () => {
       const r = await fetch("/api/maps", {
@@ -150,9 +149,9 @@ test("Overture: the real import road through the S3-endpoint seam", async ({
       { timeout: 15_000 },
     );
     await page.getByRole("button", { name: "Buildings", exact: true }).click();
-    await expect(page.getByText("Selected area")).toBeVisible();
-    // Run Query counts and previews over the fixture parquet itself.
-    await page.getByRole("button", { name: "Run Query", exact: true }).click();
+    await expect(page.locator("[data-area-line]")).toHaveText(/^Selected area[\d,.]+ of up to [\d,]+ km²$/);
+    // The preview counts and shows features from the fixture parquet itself.
+    await page.getByRole("button", { name: "Preview on map", exact: true }).click();
     await expect(page.getByText(/Showing 4 features/)).toBeVisible({
       timeout: 30_000,
     });
@@ -175,7 +174,7 @@ test("Overture: the real import road through the S3-endpoint seam", async ({
     await expect(srcDrawer).toBeHidden();
     // The run result invalidated on the theme flip — re-run before the
     // import so the drive keeps asserting the same road as before.
-    await page.getByRole("button", { name: "Run Query", exact: true }).click();
+    await page.getByRole("button", { name: "Preview on map", exact: true }).click();
     await expect(page.getByText(/Showing 4 features/)).toBeVisible({
       timeout: 30_000,
     });
@@ -212,7 +211,7 @@ test("Overture: the real import road through the S3-endpoint seam", async ({
     await dialog.getByText("Overture Maps", { exact: true }).first().click();
     await page.getByRole("button", { name: "Buildings", exact: true }).click();
     await expect(page.getByText("Selected area")).toBeVisible();
-    await page.getByRole("button", { name: "Run Query", exact: true }).click();
+    await page.getByRole("button", { name: "Preview on map", exact: true }).click();
     await expect(dialog.locator('[role="alert"]')).toContainText(
       "Could not read Overture data from S3",
       { timeout: 30_000 },
@@ -237,10 +236,8 @@ test("OSM: the real import road through the Overpass seam", async ({
   await routeHouse(context, { basemapStyleStub: true });
   const fixtures = await startFixtureServer(31877);
   try {
-    // The mini-map inherits its area from the builder's viewport; a
-    // dialog opened from /data starts world-sized and trips the
-    // documented area cap. Real users import from where they look —
-    // seed a Berlin viewport and open the dialog in the builder.
+    // In a map the area starts with the map's own view: seed a Berlin
+    // viewport and open the dialog in the builder.
     await page.goto("/maps");
     const mapId = await page.evaluate(async () => {
       const r = await fetch("/api/maps", {
@@ -264,7 +261,7 @@ test("OSM: the real import road through the Overpass seam", async ({
     const dialog = page.getByRole("dialog", { name: "Add layer" });
     await expect(dialog).toBeVisible();
     await dialog.getByText("OpenStreetMap", { exact: true }).first().click();
-    // The inherited rect scope is armed; pick a real preset.
+    // The rectangle is there; pick a real preset.
     await page.getByRole("button", { name: "Amenities", exact: true }).click();
     await page.locator("#osm-name").fill(osmName);
     await page
@@ -297,10 +294,10 @@ test("OSM: the real import road through the Overpass seam", async ({
     await dialog.getByText("OpenStreetMap", { exact: true }).first().click();
     const drawer = page.getByRole("region", { name: "Overpass query" });
     await expect(drawer).toBeHidden();
-    // Name it while the form is still live — an armed custom query
-    // detaches the form, name field included.
+    // The names the tables will get stand under the field.
     await page.locator("#osm-name").fill(customName);
-    const runBtn = page.getByRole("button", { name: "Run Query", exact: true });
+    await expect(dialog.locator("#osm-name-note li")).toHaveText([`${customName}_points`, `${customName}_lines`, `${customName}_polygons`]);
+    const runBtn = page.getByRole("button", { name: "Preview on map", exact: true });
     const importBtn = page.getByRole("button", {
       name: "Import as table",
       exact: true,
@@ -310,7 +307,7 @@ test("OSM: the real import road through the Overpass seam", async ({
     await expect(drawer).toBeVisible();
     await expect(runBtn).toBeDisabled();
     await expect(importBtn).toBeDisabled();
-    await expect(dialog.locator("[data-disabled]")).toHaveCount(1);
+    await expect(dialog.locator("[data-disabled]")).toHaveCount(2);
     // Cancel: the draft dies, the form returns, nothing marked custom.
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(drawer).toBeHidden();
@@ -331,7 +328,7 @@ test("OSM: the real import road through the Overpass seam", async ({
     await page.getByRole("button", { name: "Use query", exact: true }).click();
     await expect(drawer).toBeHidden();
     await expect(page.getByText("Custom query", { exact: true })).toBeVisible();
-    await expect(dialog.locator("[data-disabled]")).toHaveCount(1);
+    await expect(dialog.locator("[data-disabled]")).toHaveCount(2);
     await importBtn.click();
     await expect(
       page.getByRole("button", { name: new RegExp(layerNameFor(`${customName}_points`)) }).first(),

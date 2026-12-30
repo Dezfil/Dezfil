@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import type { PgConnection } from "@/lib/metadata/connections";
 import { HookHarness } from "../workflow-canvas/hook-harness";
-vi.mock("react", async (original) => ({ ...await original<typeof import("react")>(), useState: (await import("../workflow-canvas/hook-harness")).hookReact.useState }));
+vi.mock("react", async (original) => {
+  const { useState, useRef, useEffect } = (await import("../workflow-canvas/hook-harness")).hookReact;
+  return { ...await original<typeof import("react")>(), useState, useRef, useEffect };
+});
 import { FieldMessage, TextInput } from "@/components/ui/Field";
 import { ConnectionForm } from "./ConnectionForm";
 
@@ -17,7 +20,7 @@ function change(element: ReactElement<Props>, value: string) {
 }
 afterEach(() => vi.unstubAllGlobals());
 describe("invalid-paste parity in the production form callbacks", () => {
-  it("fills nothing, shows the exact refusal and preserves submission after a refused paste", async () => {
+  it("fills nothing, shows the exact refusal and sends nothing after a refused paste", async () => {
     const send = vi.fn().mockResolvedValue(Response.json({ error: { message: "Source rejected" } }, { status: 502 }));
     vi.stubGlobal("fetch", send);
     const h = new HookHarness(() => ConnectionForm({ mode: "add", onSaved: vi.fn() }));
@@ -28,6 +31,12 @@ describe("invalid-paste parity in the production form callbacks", () => {
     change(url(), "postgres://reader:prior-secret@prior.example.org/gis?sslmode=disable");
     const inputs = () => all().filter((n) => (n.type === "input" || n.type === TextInput) && n.props.placeholder !== "postgres://user:password@host:5432/database?sslmode=verify-full").map((n) => [n.props.value, n.props.checked]);
     const before = inputs();
+    const submit = () => (all().find((n) => n.props.children === "Test & save connection")!.props.onClick as () => void)();
+    submit();
+    await vi.waitFor(() => expect(all().some((n) => n.props.role === "alert")).toBe(true));
+    expect(JSON.parse(send.mock.calls[0][1].body)).toMatchObject({ host: "prior.example.org", password: "prior-secret", ssl: false });
+    const alert = all().find((n) => n.props.role === "alert");
+    send.mockClear();
     change(url(), "postgres://new:refused-secret@new.example.org/new?sslmode=unknown");
     expect(inputs()).toEqual(before);
     const notice = all().find((n) => n.type === FieldMessage && n.props.children)!;
@@ -37,15 +46,11 @@ describe("invalid-paste parity in the production form callbacks", () => {
     expect(notice).toBeDefined();
     expect(nodes(notice).flatMap((n) => n.props.children)).toContain("This URL uses an unsupported or conflicting SSL mode; use verify-full for SSL with the server's certificate checked, require for SSL alone, or prefer, disable or allow for SSL not required.");
     expect(JSON.stringify(notice)).not.toContain("refused-secret");
-    const submit = all().find((n) => n.props.children === "Test & save connection")!;
-    expect(submit.props.disabled).toBe(false);
-    (submit.props.onClick as () => void)();
-    await vi.waitFor(() => expect(send).toHaveBeenCalledOnce());
-    expect(JSON.parse(send.mock.calls[0][1].body)).toMatchObject({ host: "prior.example.org", password: "prior-secret", ssl: false });
-    await vi.waitFor(() => expect(all().some((n) => n.props.role === "alert")).toBe(true));
-    const alert = all().find((n) => n.props.role === "alert");
-    change(url(), "postgres://new:refused-secret@new.example.org/new?sslmode=verify-ca");
     expect(all().find((n) => n.props.role === "alert")).toEqual(alert);
+    submit();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(send, "the fields of the text before are not sent").not.toHaveBeenCalled();
+    expect(url().props["aria-invalid"]).toBe(true);
     change(url(), "postgres://new:corrected-secret@new.example.org/new?sslmode=require");
     expect(all().some((n) => n.type === FieldMessage && n.props.children)).toBe(false);
     expect(url().props["aria-invalid"]).toBeUndefined();
@@ -113,23 +118,58 @@ describe("the certificate check in the form", () => {
     f.end();
   });
 
-  it("goes back to where the form started when a pasted string says nothing of SSL, and says so", () => {
-    const silent = "postgres://reader:secret@db.example.org/gis";
-    const f = form();
-    f.paste(`${silent}?sslmode=disable`);
-    expect([f.ssl(), f.check()]).toEqual([false, undefined]);
-    f.paste(silent);
-    expect([f.ssl(), f.check()]).toEqual([true, true]);
-    expect(f.said()).toContain("from the URL; SSL, certificate checked. Check them, then test.");
+  const SILENT = "postgres://reader:secret@db.example.org/gis";
+  const openUrl = (f: ReturnType<typeof form>) => (f.all().find((n) => n.props.children === "Paste a new connection URL")!.props.onClick as () => void)();
+  const SSL = "Require SSL for this connection", CHECK = "Check the server's certificate";
+
+  it("takes back what an earlier string turned off when the next one says nothing of SSL, and says so", () => {
+    for (const connection of [undefined, { ...saved, sslVerify: true }]) {
+      const f = form(connection);
+      if (connection) openUrl(f);
+      f.paste(`${SILENT}?sslmode=disable`);
+      f.paste(SILENT);
+      expect([f.ssl(), f.check()]).toEqual([true, true]);
+      expect(f.said()).toContain("from the URL; SSL, certificate checked. Check them, then test.");
+      f.end();
+    }
+  });
+
+  it.each<[string, PgConnection | undefined, [string, boolean][], [boolean, boolean | undefined]]>([
+    ["a check turned on for a saved connection without one", saved, [[CHECK, true]], [true, true]],
+    ["SSL and the check turned on for a saved connection without SSL", { ...saved, ssl: false }, [[SSL, true]], [true, true]],
+    ["a check turned off for a saved connection with one", { ...saved, sslVerify: true }, [[CHECK, false]], [true, false]],
+    ["a check turned off for a new connection", undefined, [[CHECK, false]], [true, false]],
+    ["SSL turned off for a new connection", undefined, [[SSL, false]], [false, undefined]],
+    ["nothing touched", saved, [], [true, false]],
+  ])("leaves the switches as the person has them when a pasted string says nothing of SSL: %s", async (_what, connection, own, expected) => {
+    const send = vi.fn().mockResolvedValue(Response.json({ error: { message: "Source rejected" } }, { status: 502 }));
+    vi.stubGlobal("fetch", send);
+    const f = form(connection);
+    if (connection) openUrl(f);
+    else change(f.all().find((n) => n.props.placeholder === "City geodata")!, "City");
+    for (const [label, on] of own) f.set(label, on);
+    f.paste(SILENT.replace("secret", "rotated"));
+    expect([f.ssl(), f.check()]).toEqual(expected);
+    // A string that asked for something in between changes nothing about that.
+    f.paste(`${SILENT}?sslmode=disable`);
+    f.paste(SILENT.replace("secret", "rotated"));
+    expect([f.ssl(), f.check()]).toEqual(expected);
+    (f.all().find((n) => ["Test & save connection", "Test & save changes"].includes(n.props.children as string))!.props.onClick as () => void)();
+    await vi.waitFor(() => expect(send).toHaveBeenCalledOnce());
+    expect(JSON.parse(send.mock.calls[0][1].body)).toMatchObject({ password: "rotated", ssl: expected[0], sslVerify: Boolean(expected[1]) });
     f.end();
-    const edit = form(saved);
-    (edit.all().find((n) => n.props.children === "Paste a new connection URL")!.props.onClick as () => void)();
-    edit.paste(`${silent}?sslmode=verify-full`);
-    expect([edit.ssl(), edit.check()]).toEqual([true, true]);
-    edit.paste(silent);
-    expect([edit.ssl(), edit.check()]).toEqual([true, false]);
-    expect(edit.said()).toContain("SSL, certificate not checked");
-    edit.end();
+  });
+
+  it("keeps on what an earlier string turned on when the next one says nothing of SSL", () => {
+    const f = form(saved);
+    openUrl(f);
+    f.paste(`${SILENT}?sslmode=verify-full`);
+    f.paste(SILENT);
+    expect([f.ssl(), f.check()]).toEqual([true, true]);
+    f.set(CHECK, false);
+    f.paste(`${SILENT}?application_name=x`);
+    expect([f.ssl(), f.check()]).toEqual([true, false]);
+    f.end();
   });
 
   it("explains the check beside it, on or off", () => {

@@ -51,7 +51,7 @@ import {
   SourceChip,
   isRefreshableImport,
 } from "./table-chips";
-import { useRecipes } from "./builder/drawer/use-recipes";
+import { useTableRecipes } from "./table-page/use-table-recipes";
 import gallery from "./gallery.module.css";
 import { TabPanel, Tabs } from "./ui/Tabs";
 import { AsyncState } from "./ui/AsyncState";
@@ -96,7 +96,7 @@ export function TableDetailScreen({
   // anonymous table: the name of the step that wrote it lives only in the
   // recipe, which is the drawer, which is exactly the surface the guardrail
   // says results must not depend on.
-  const { recipes, error: recipesError, reload: reloadRecipes } = useRecipes();
+  const { recipes, reload: reloadRecipes } = useTableRecipes();
   const { state: tableState, table: read, rereadError, rereading, retry: retryTable, reread, take } = useTableRead(name);
   const refresh = useTableRefresh(read, reread);
   // The set-geometry panel: one controller per dataset; a successful
@@ -166,7 +166,7 @@ export function TableDetailScreen({
       refresh={refresh}
       addToMap={addToMap}
       setAddToMap={setAddToMap}
-      recipes={recipesError ? null : recipes}
+      recipes={recipes}
       onRunSettled={runSettled}
       panel={panel}
       router={router}
@@ -213,7 +213,7 @@ function TableDetail({
   refresh: ReturnType<typeof useTableRefresh>;
   addToMap: string | null;
   setAddToMap: (name: string | null) => void;
-  recipes: ReturnType<typeof useRecipes>["recipes"] | null;
+  recipes: ReturnType<typeof useTableRecipes>["recipes"];
   onRunSettled: () => void;
   panel: ReturnType<typeof useSetGeometryPanel>;
   router: ReturnType<typeof useRouter>;

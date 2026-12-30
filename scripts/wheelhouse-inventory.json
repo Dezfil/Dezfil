@@ -142,7 +142,7 @@
     "file": "src/components/OsmPane.module.css",
     "rule": "font-size",
     "value": "12.5px",
-    "count": 3
+    "count": 2
   },
   {
     "file": "src/components/OsmPane.module.css",
@@ -166,7 +166,7 @@
     "file": "src/components/OverturePane.module.css",
     "rule": "font-size",
     "value": "12.5px",
-    "count": 4
+    "count": 3
   },
   {
     "file": "src/components/OverturePane.module.css",

@@ -1,11 +1,10 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
-import { ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
+import { useSyncExternalStore } from "react";
 import type { DataTable } from "../api";
 import { onPrivateReset, privateStateOpen } from "../auth/private-state";
+import { answer, RunError } from "../builder/drawer/run-answers";
 import { fetchConnections } from "../connections/connection-view";
-import { unexplainedAnswer } from "../failure-copy";
 import {
   markOf,
   refreshOutcome,
@@ -36,76 +35,52 @@ export interface RefreshRun {
   release?: string;
   /** Null while it runs. */
   outcome: RefreshOutcome | null;
-}
-
-export interface RefreshResult {
-  run: RefreshRun;
   /** The refreshed table, when the answer carried it. */
   table?: DataTable;
 }
 
-const runs = new Map<string, RefreshRun>();
+const NONE: ReadonlyMap<string, RefreshRun> = new Map();
+/** By the table's id; another map after every change. */
+let runs = NONE;
+/** The requests that are waited for. One that is not here any more has no
+ * say in what its table came to. */
+const requests = new Map<string, AbortController>();
 const listeners = new Set<() => void>();
-const tell = () => {
+function change(next: ReadonlyMap<string, RefreshRun>): void {
+  runs = next;
   for (const listener of listeners) listener();
-};
+}
 onPrivateReset(() => {
-  runs.clear();
-  tell();
+  requests.clear();
+  change(NONE);
 });
 
 function put(id: string, run: RefreshRun): void {
-  if (!privateStateOpen()) return;
-  runs.set(id, run);
-  tell();
+  if (privateStateOpen()) change(new Map(runs).set(id, run));
 }
 
 export function dismissRefresh(id: string): void {
-  if (runs.delete(id)) tell();
+  if (runs.has(id)) change(new Map([...runs].filter(([each]) => each !== id)));
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export function useRefreshRuns(): ReadonlyMap<string, RefreshRun> {
+  return useSyncExternalStore(subscribe, () => runs, () => NONE);
 }
 
 export function useRefreshRun(id: string | null): RefreshRun | null {
-  const subscribe = useCallback((listener: () => void) => {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
-  }, []);
   return useSyncExternalStore(subscribe, () => (id === null ? null : runs.get(id) ?? null), () => null);
-}
-
-type Answered = { answer: RefreshAnswer; table?: DataTable };
-
-/** The server's answer, or that none of Dezfil's own came: a proxy in front
- * of it answers in its place. Its "busy" handed nothing on; any other of its
- * answers leaves open what happened. */
-async function answerOf(response: Response): Promise<Answered> {
-  let body: unknown = null;
-  try {
-    body = await response.json();
-  } catch {
-    // No JSON, so not Dezfil's.
-  }
-  if (response.ok) {
-    const table = body as DataTable | null;
-    return typeof table?.id === "string" ? { answer: { kind: "done" }, table } : { answer: { kind: "lost" } };
-  }
-  const error = (body as { error?: { code?: unknown; message?: unknown } } | null)?.error;
-  if (typeof error?.code === "string" && Object.hasOwn(ERROR_CATALOGUE, error.code) && typeof error.message === "string") {
-    return { answer: { kind: "refused", code: error.code, message: error.message } };
-  }
-  if (response.status === 429 || response.status === 503) {
-    return { answer: { kind: "refused", code: "unexplained", message: unexplainedAnswer(response.status) } };
-  }
-  return { answer: { kind: "lost" } };
 }
 
 async function readAgain(name: string): Promise<ReadAgain> {
   try {
-    const response = await fetch(`/api/tables/${encodeURIComponent(name)}`);
-    if (response.status === 404) return { kind: "gone" };
-    if (!response.ok) return { kind: "unread" };
-    return { kind: "table", mark: markOf((await response.json()) as DataTable) };
-  } catch {
-    return { kind: "unread" };
+    return { kind: "table", mark: markOf(await answer<DataTable>("read", fetch(`/api/tables/${encodeURIComponent(name)}`))) };
+  } catch (cause) {
+    return { kind: cause instanceof RunError && cause.code === "not_found" ? "gone" : "unread" };
   }
 }
 
@@ -122,30 +97,45 @@ async function connectionNow(table: RefreshableTable): Promise<ConnectionNow | n
   }
 }
 
-/** Refresh a table and say what came of it. Only a refresh that was called
- * off throws; every other end is an outcome. */
-export async function startRefresh(table: RefreshableTable, { release, signal }: { release?: string; signal?: AbortSignal } = {}): Promise<RefreshResult> {
+/** Refresh a table, unless it is being refreshed. What comes of it is in the
+ * store: every end but a cancelled one is an outcome. */
+export async function startRefresh(table: RefreshableTable, { release }: { release?: string } = {}): Promise<void> {
+  if (runs.get(table.id)?.outcome === null) return;
+  const request = new AbortController();
+  requests.set(table.id, request);
+  const wanted = () => requests.get(table.id) === request;
   const before = markOf(table);
   const run = { before, together: (table.refreshedWith ?? 0) > 0, ...(release ? { release } : {}) };
   put(table.id, { ...run, outcome: null });
-  let answered: Answered;
+  let answered: RefreshAnswer = { kind: "lost" };
+  let refreshed: DataTable | undefined;
   try {
-    answered = await answerOf(await fetch(`/api/tables/${encodeURIComponent(table.name)}/refresh`, {
+    const body = await answer<DataTable | null>("start", fetch(`/api/tables/${encodeURIComponent(table.name)}/refresh`, {
       method: "POST",
-      signal,
+      signal: request.signal,
       ...(release ? { headers: { "content-type": "application/json" }, body: JSON.stringify({ release }) } : {}),
     }));
-  } catch (error) {
-    if (signal?.aborted) {
-      dismissRefresh(table.id);
-      throw error;
+    if (typeof body?.id === "string") {
+      answered = { kind: "done" };
+      refreshed = body;
     }
-    answered = { answer: { kind: "lost" } };
+  } catch (cause) {
+    if (cause instanceof RunError && cause.code !== null) answered = { kind: "refused", code: cause.code, message: cause.message };
   }
-  const { answer } = answered;
-  const failed = answer.kind !== "done";
-  const [now, connection] = failed ? await Promise.all([readAgain(table.name), connectionNow(table)]) : [{ kind: "unread" } as const, null];
-  const settled = { ...run, outcome: refreshOutcome({ before, answer, now, connection }) };
-  put(table.id, settled);
-  return { run: settled, table: answered.table };
+  if (!wanted()) return;
+  const [now, connection] = answered.kind === "done"
+    ? [{ kind: "unread" } as const, null]
+    : await Promise.all([readAgain(table.name), connectionNow(table)]);
+  if (!wanted()) return;
+  requests.delete(table.id);
+  put(table.id, { ...run, outcome: refreshOutcome({ before, answer: answered, now, connection }), ...(refreshed ? { table: refreshed } : {}) });
+}
+
+/** Wait no longer for a refresh. The server is not asked to stop. */
+export function cancelRefresh(id: string): void {
+  const request = requests.get(id);
+  if (!request) return;
+  requests.delete(id);
+  request.abort();
+  dismissRefresh(id);
 }

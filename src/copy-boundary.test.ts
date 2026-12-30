@@ -45,8 +45,7 @@ const DEFERRED_FILES = new Set([
 /** The ruled no-value glyph: "—" standing alone in a stat slot.
  * Exact site identities, two-way. */
 const GLYPH_SITES = new Set([
-  'src/components/OsmPane.tsx :: <b>{areaKm2 === null ? "—" : formatKm2(areaKm2)}</b>',
-  'src/components/OverturePane.tsx :: <b>{area === null ? "—" : formatKm2(area)}</b>',
+  'src/components/area-line.ts :: : { value: "—", problem: null, said: "", fits: false };',
   'src/components/connections/ConnectionsLedger.tsx :: <span className={styles.count}>{snapshots.length ? formatCount(snapshots.length) : "—"}</span>',
   'src/components/api.ts :: if (n === null || n === undefined || !Number.isFinite(n)) return "—";',
   // The workflow card's run slot when the history read failed.

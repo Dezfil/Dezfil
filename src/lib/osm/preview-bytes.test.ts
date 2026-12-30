@@ -6,7 +6,7 @@ import { osmPreviewAnswer, type OsmFeaturePreview } from "./preview-answer";
 import { previewOsm } from "./import";
 
 /**
- * OpenStreetMap Run Query previews under Bytes drawn per layer. The
+ * OpenStreetMap previews under Bytes drawn per layer. The
  * features are placed and counted while they are assembled, so the
  * collection the preview used to build whole, every feature the response
  * holds, is never built: assembly stops once the answer is over the limit,

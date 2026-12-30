@@ -44,7 +44,7 @@ const MOVED: Record<Role, string[]> = {
   muted: [
     "src/components/AddDataDialog.module.css :: .scopeNote",
     "src/components/MiniMap.module.css :: .legendRow[data-off]",
-    "src/components/OsmPane.module.css :: .field small",
+    "src/components/OsmNameField.module.css :: .note",
     "src/components/OsmPane.module.css :: .hint",
     "src/components/OverturePane.module.css :: .cityEmpty",
     "src/components/OverturePane.module.css :: .cityList small",

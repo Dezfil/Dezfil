@@ -202,7 +202,7 @@ describe("the catalogue address at save", () => {
   });
 
   it("is recorded by the assistant's projection as its scheme and host", () => {
-    expect(recordedArguments({ templatesCatalogueUrl: at("catalogue.example"), "templates.catalogue": false }))
+    expect(recordedArguments({ templatesCatalogueUrl: at("catalogue.example"), "templates.catalogue": false }, buildTools().find(t => t.name === "update_instance_settings")))
       .toEqual({ templatesCatalogueUrl: "https://catalogue.example", "templates.catalogue": false });
   });
 });

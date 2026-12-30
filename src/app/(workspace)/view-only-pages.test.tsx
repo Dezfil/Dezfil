@@ -5,6 +5,7 @@ import * as metadata from "@/lib/metadata/db";
 import { testAccountRequest, testAccountScope } from "@/lib/test-support/accounts";
 import { LayerDownloadControlProvider } from "@/components/builder/LayerDownloadControlProvider";
 import { MapBuilder } from "@/components/builder/MapBuilder";
+import { QueryLimitProvider } from "@/components/builder/QueryLimitProvider";
 import { PreviewPageProvider } from "@/components/map-preview/preview-page";
 import { MapReader } from "@/components/reader/MapReader";
 import { ScreenDefaultsProvider } from "@/components/screen-defaults";
@@ -72,7 +73,10 @@ function opened(element: ReactElement<Record<string, unknown>>): { framed: unkno
 }
 /** The screen a page opens, inside the providers around it. */
 function screenOf(page: ReactElement<Record<string, unknown>>): ReactElement<Record<string, unknown>> {
-  const provider = page.props.children as ReactElement<{ children: ReactElement<Record<string, unknown>> }>;
+  type Around = ReactElement<{ children: ReactElement<Record<string, unknown>> }>;
+  const outer = page.props.children as Around;
+  // The builder is told how long a query may take as well.
+  const provider = outer.type === QueryLimitProvider ? outer.props.children as Around : outer;
   expect(provider.type).toBe(ScreenDefaultsProvider);
   return provider.props.children;
 }

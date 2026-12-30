@@ -6,7 +6,7 @@ import { featureBytes } from "./feature-bytes";
 import { featureClass, featureWithin, shapeFeature, type BuiltFeature, type ShapedFeature, type WithinShape } from "./geometry";
 import { planPreview } from "./preview-plan";
 
-/** A Run Query result: the features the matching import would land, the
+/** What a preview answers: the features the matching import would land, the
  * points first, then the lines, then the polygons, capped by the render cap
  * with truncation stated. */
 export interface OsmFeaturePreview {

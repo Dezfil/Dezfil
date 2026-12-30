@@ -28,6 +28,7 @@ import {
   type ConnectionHealth,
   type ConnectionTarget,
 } from "./access";
+import { databaseSaid, plainCause, SourceEngineError } from "./source-failure";
 import {
   isConnectionLevelFailure,
   recordConnectionFailure,
@@ -83,20 +84,14 @@ const CAUSES: [RegExp, string][] = [
   [/server closed the connection|terminating connection|no connection to the server|could not (?:connect|receive data|send data|translate)|connection (?:to server .{0,80})?(?:was |has been )?(?:closed|lost|refused|reset|timed out)|SSL (?:SYSCALL|connection|error)|broken pipe|the database system is/i, ": the connection to the database was lost. Try again, and check the connection if it happens again"],
   [/timeout|timed out/i, ": the database did not finish in time. Import fewer rows, with a filter or a row limit"],
 ];
-/** What a log may say of any other cause: words the database always writes the
- * same way, and never what stands around them. */
-const PLAIN = /syntax error|does not exist|invalid input syntax|must be type boolean|division by zero|out of range|out of memory|invalid memory alloc request size|no space left|invalid geometry|conflict with recovery/i;
 
 /** Why a table did not come, for the person who asked for it. The database's
  * own words may quote any value, and the engine's are about this server: both
  * stay with the error for the server's use, and never in the answer or the log. */
 export function importReadError(error: unknown, filtered: boolean): ApiError {
-  const message = error instanceof Error ? error.message : "";
-  // The engine repeats the statement, where a table or a filter may have any
-  // words. The database's own stand in the line behind its mark.
-  const said = ([...message.matchAll(/\b(?:ERROR|FATAL|PANIC):\s*([^\n]*)/g)].at(-1)?.[1] ?? message).replace(/"[^"\n]*"/g, "");
+  const said = databaseSaid(error);
   const why = CAUSES.find(([words]) => words.test(said))?.[1];
-  console.error(`[postgis] a table could not be read${why ?? `: ${PLAIN.exec(said)?.[0].toLowerCase() ?? "not a cause that is known here"}`}`);
+  console.error(`[postgis] a table could not be read${why ?? `: ${plainCause(said)}`}`);
   const refusal = new ApiError("malformed_file", `The table could not be read from PostGIS${why ?? (filtered ? ". Check the filter expression" : "")}.`, 422);
   refusal.cause = error;
   return refusal;
@@ -145,10 +140,12 @@ export async function buildPostgisArtifact(
       if (isTrustedOperationRefusal(error)) throw error;
       throw importReadError(error, recipe.filter !== undefined);
     }
-    return {
-      ...(await measureArtifact(conn, artifact, geometryColumns[0]?.name ?? null)),
-      connectionHealth,
-    };
+    try {
+      return { ...(await measureArtifact(conn, artifact, geometryColumns[0]?.name ?? null)), connectionHealth };
+    } catch (error) {
+      // The file is this server's: the connection did its part.
+      throw error instanceof SourceEngineError ? importReadError(error, false) : error;
+    }
   });
 }
 
