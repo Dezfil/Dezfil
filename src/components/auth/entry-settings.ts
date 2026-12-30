@@ -17,9 +17,17 @@ export const LANDING_PAGES = [
 /** The sign-in page's line about a lost password: the contact named, its
  * trailing period dropped so the sentence ends once, or the built-in line. */
 export function forgotLine(contact: string | null | undefined): string {
-  const named = String(contact ?? "").trim().replace(/[.\s]+$/, "");
+  const named = namedContact(contact);
   return named ? `Forgot your password? Ask ${named}.` : "Forgot your password? An admin can reset it.";
 }
+
+/** Who makes a new sign-in link, under one that does not work: the same
+ * contact, or an admin. */
+export function newLinkLine(contact: string | null | undefined): string {
+  return `Ask ${namedContact(contact) || "an admin"} for a new one.`;
+}
+
+const namedContact = (contact: string | null | undefined) => String(contact ?? "").trim().replace(/[.\s]+$/, "");
 
 /** Where a person lands after signing in: the chosen page's own route, or
  * Home for anything else. The stored value is never used as an address. */

@@ -50,9 +50,16 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   (`refreshedWith`).
 - The API says beside its list of Overture releases where the list comes from (`source`)
   and when it was read (`readAt`).
+- The API says whether a sign-in link works, without spending it: `POST /api/auth/link`
+  with the link's secret in the body answers `usable`, true or false. It needs no sign-in,
+  and never says why a link does not work.
 
 ### Changed
 
+- A sign-in link that does not work says so as soon as it is opened: "This sign-in link
+  doesn’t work", whom to ask for a new one, and **Go to sign in**. It asked for a new
+  password first and refused it then. A newer link pasted into the same tab is taken
+  without a reload.
 - The lines under a table's name say in plain words where it comes from, such as "Made by
   Buffer from stops", and how it stands: "Up to date", or "Out of date: stops changed". The
   time stands once, in the chip "updated 35 min ago", which shows the exact time on a tap

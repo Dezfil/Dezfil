@@ -805,7 +805,7 @@
     "elements": [
       "src/components/AddDataDialog.tsx :: AddDataDialogBody <IconButton.close.hint.iconBtn>",
       "src/components/UserBadge.tsx :: UserBadge <IconButton.accountOut.hint.iconBtn>",
-      "src/components/auth/EntryScreen.tsx :: EntryScreen <IconButton.eye.hint.iconBtn>",
+      "src/components/auth/EntryForm.tsx :: EntryForm <IconButton.eye.hint.iconBtn>",
       "src/components/builder/BasemapPanel.tsx :: BasemapPanel <IconButton.groupEye.hint.iconBtn>",
       "src/components/builder/BasemapPanel.tsx :: BasemapPanel <IconButton.groupEye.hint.iconBtn> #2",
       "src/components/builder/BuilderStageControls.tsx :: BuilderStageControls <StageButton.fullscreenBtn.hint.iconBtn.stageBtn>",
@@ -1522,7 +1522,7 @@
     "elements": [
       "src/components/auth/ArrivalScreen.tsx :: ArrivalScreen <Button.btn.submit> \"Sign out\"",
       "src/components/auth/ArrivalScreen.tsx :: ArrivalScreen <Button.btn.submit> \"Stay signed in\"",
-      "src/components/auth/EntryScreen.tsx :: EntryScreen <Button.btn.submit> {setup ? \"Create account\" : redeem ? \"Se",
+      "src/components/auth/EntryForm.tsx :: EntryForm <Button.btn.submit> {setup ? \"Create account\" : redeem ? \"Se",
       "src/components/auth/StartSignIn.tsx :: StartSignIn <Button.btn.submit> {label}",
       "src/components/builder/add-layer/CatalogTablesView.tsx :: CatalogTablesView <Button.btn.primaryBtn> {busy ? \"Adding…\" : \"Add layer\"}",
       "src/components/builder/draw/DrawDock.tsx :: DrawDock <Button.btn.dockDone> \"Done\"",
