@@ -8,6 +8,7 @@ import SignInPage from "@/app/(entry)/sign-in/page";
 import { requirePasswordSignIn } from "@/lib/auth/external-sign-in/refusal";
 import { HostElement, installDomHost } from "../testing/dom-host";
 import { EntryScreen, LINKS_UNAVAILABLE } from "./EntryScreen";
+import { CHECKING_LINK, DEAD_LINK } from "./link-state";
 
 /**
  * The entry screen on an instance with a sign-in service: the instance's
@@ -176,8 +177,17 @@ describe("the entry pages", () => {
     expect(on).not.toContain("<input");
     mode.enabled = false;
     const off = renderToStaticMarkup(AcceptPage());
-    expect(off).toContain("Choose your password");
+    expect(off).toContain(CHECKING_LINK);
+    expect(off).not.toContain("<input");
     expect(off).not.toContain(LINKS_UNAVAILABLE);
+  });
+
+  it("ask nothing about an opened link with the mode on", async () => {
+    await open(AcceptPage());
+    expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).toEqual(["/api/auth/entry"]);
+    expect(container.querySelector("h1")?.textContent).toBe("Sign in");
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(LINKS_UNAVAILABLE);
+    expect(container.textContent).not.toContain(DEAD_LINK);
   });
 
   it("send the arrival address to sign-in when the mode is off, and draw the arrival when it is on", () => {

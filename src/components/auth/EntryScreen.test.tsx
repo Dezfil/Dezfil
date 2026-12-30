@@ -2,15 +2,17 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HostEvent, installDomHost, type HostElement } from "../testing/dom-host";
-import { EntryScreen, NOT_CREATED } from "./EntryScreen";
+import { NOT_CREATED } from "./EntryForm";
+import { EntryScreen } from "./EntryScreen";
 import { RESET_PASSWORD_COMMAND } from "./LostPassword";
 
 /**
  * The entry screen with what an admin set for it: the sign-in page's
  * message drawn as text, the lost-password line from the contact, and
  * the page a person lands on after signing in, creating the first account
- * or redeeming an invitation. The entry read and the entry forms are
- * fakes; the browser's address is a recorded replace.
+ * or redeeming an invitation, whose link works here. The entry read, the
+ * link's question and the entry forms are fakes; the browser's address is a
+ * recorded replace.
  */
 
 vi.mock("@/components/theme", () => ({
@@ -42,6 +44,7 @@ beforeEach(() => {
   vi.stubGlobal("sessionStorage", memoryStorage());
   vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit = {}) => {
     if (url === "/api/auth/entry") return Response.json(entry);
+    if (url === "/api/auth/link") return Response.json({ usable: true });
     posted.push({ url, body: JSON.parse(String(init.body)) });
     return Response.json({ account: { id: "ada" } });
   }));

@@ -510,6 +510,10 @@ test.describe("the Settings page", () => {
       await redeem.getByRole("button", { name: "Set password", exact: true }).click();
       await expect(redeem).toHaveURL(new URL("/maps", baseURL).href);
 
+      // The page of a link that does not work names the same contact.
+      await redeem.goto("/accept");
+      await expect(redeem.getByRole("status")).toContainText("Ask the GIS team at gis@example.test for a new one.");
+
       // Reset to defaults returns no message, the built-in line and Home.
       const reset = signIn.getByRole("button", { name: "Reset to defaults: Sign-in", exact: true });
       const resetWrite = settingsWrite(page);

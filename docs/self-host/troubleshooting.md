@@ -236,9 +236,9 @@ After a fix, replace the container: Dezfil looks for the renderer as it starts, 
 
 In password mode, with no other admin to sign in, run `docker exec -it dezfil reset-password` on the server: it prints a one-time link to choose a new password. [Recover the admin account](users.md#recover-the-admin-account) has the rest, and [its messages](users.md#the-recovery-command-stops-with-a-message) what to do when it stops.
 
-### A link says "This sign-in link is unavailable."
+### A link says "This sign-in link doesn’t work"
 
-The link expired, was used, or was replaced by a newer one. An admin makes a new one on **Users**, as [Users](users.md#the-person-sees-this-sign-in-link-is-unavailable) shows. For a recovery link, run the script again.
+The link expired, was used, or was replaced by a newer one. An admin makes a new one on **Users**, as [Users](users.md#the-person-sees-this-sign-in-link-doesnt-work) shows. For a recovery link, run the script again.
 
 ### Saved addresses say "The instance’s encryption key cannot read the saved address. Save it again."
 

@@ -96,7 +96,7 @@ test.describe("the person's look", () => {
         const accept = await person.api.get("/accept");
         expect(accept.status()).toBe(200);
         const entry = await accept.text();
-        expect(entry).toContain("Choose your password");
+        expect(entry).toContain("Checking this sign-in link…");
         expect(servedLookProblems(entry, {})).toEqual([]);
         const nobody = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
         try {
