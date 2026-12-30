@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import type { Layer } from "@/lib/metadata/maps";
 import { CollapsibleSection } from "../CollapsibleSection";
 import { SwitchRow } from "../../ui/Switch";
@@ -9,9 +10,10 @@ import styles from "../StylePanel.module.css";
 /**
  * The Tooltip and Pop-up field sections, out of `StylePanel.tsx`. Each
  * section is one Automatic switch — an immediate on/off state — over a
- * pick-many checkbox list of fields: the ruled split exactly. Behaviour
- * is unchanged: automatic means null; explicit lists keep the layer's
- * field order, not click order.
+ * pick-many checkbox list of fields: the ruled split exactly. Automatic
+ * means null; explicit lists keep the layer's field order, not click order.
+ * The tooltip has a switch of its own over them: a layer whose list is empty
+ * shows none, so off is that empty list, and on is what stood before it.
  */
 
 const AUTO_FIELDS = 8;
@@ -26,6 +28,7 @@ function FieldsSection({
   label,
   stored,
   fields,
+  offSwitch,
   onChange,
 }: {
   layerId: string;
@@ -34,33 +37,50 @@ function FieldsSection({
   /** Null = automatic. */
   stored: string[] | null;
   fields: Field[];
+  /** The name of the switch that takes the whole thing off, where it has one. */
+  offSwitch?: string;
   onChange: (next: string[] | null) => void;
 }) {
   const auto = stored === null;
+  const off = offSwitch !== undefined && stored?.length === 0;
+  const before = useRef<string[] | null>(null);
+  const change = (next: string[] | null) => {
+    if (next?.length === 0) before.current = stored;
+    onChange(next);
+  };
   const toggle = (fieldName: string) => {
     if (stored === null) return;
     const current = new Set(stored);
     if (current.has(fieldName)) current.delete(fieldName);
     else current.add(fieldName);
     // Preserve the layer's field order, not click order.
-    onChange(fields.map((f) => f.name).filter((n) => current.has(n)));
+    change(fields.map((f) => f.name).filter((n) => current.has(n)));
   };
   return (
     <CollapsibleSection layerId={layerId} name={name} label={label} owns={[name]} set={fieldWords(stored, fields)}>
-      <SwitchRow
+      {offSwitch && (
+        <SwitchRow
+          className={styles.checkRow}
+          checked={!off}
+          disabled={fields.length === 0}
+          onChange={(e) => change(e.target.checked ? before.current : [])}
+          label={offSwitch}
+        />
+      )}
+      {!off && <SwitchRow
         className={styles.checkRow}
         checked={auto}
         disabled={fields.length === 0}
         onChange={(e) =>
-          onChange(
+          change(
             e.target.checked
               ? null
               : fields.slice(0, AUTO_FIELDS).map((f) => f.name),
           )
         }
         label="Automatic (first fields)"
-      />
-      {!auto && (
+      />}
+      {!auto && !off && (
         <div className={styles.fieldChecks}>
           {fields.map((f) => (
             <label key={f.name} className={styles.checkRow}>
@@ -95,8 +115,10 @@ export function HoverFieldsSections({
           us only when hoverable. */}
       <FieldsSection
         layerId={layer.id}
+        key={`${layer.id} tooltip`}
         name="tooltip"
         label="Tooltip"
+        offSwitch="Show tooltip"
         stored={layer.tooltip}
         fields={fields}
         onChange={onTooltip}
