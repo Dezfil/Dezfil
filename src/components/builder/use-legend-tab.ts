@@ -4,6 +4,7 @@ import { useCallback, useMemo, type Dispatch, type RefObject, type SetStateActio
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import type { Corner } from "@/lib/corners";
 import type { LegendAttrs } from "@/lib/viz";
+import { randomId } from "@/lib/random-id";
 
 /**
  * The Legend tab's write wiring, out of `MapBuilder.tsx` (at-touch
@@ -44,7 +45,7 @@ export function useLegendTab({
       // null→null step and undo to nothing.
       void patchMap(
         { legendOrder: arrangement },
-        { changeGroup: crypto.randomUUID() },
+        { changeGroup: randomId() },
       );
     },
     [patchMap, setMap, truthSeqRef, mapFieldEditedAtRef],

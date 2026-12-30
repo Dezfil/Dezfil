@@ -13,6 +13,7 @@ import {
 } from "react";
 import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
 import { CHANGE_GROUP_HEADER } from "@/lib/api/change-group";
+import { randomId } from "@/lib/random-id";
 import { acceptedDocumentFacts } from "../accepted-document-facts";
 import type { LayerRenderData } from "./render-data";
 import { BuilderDrafts, storedAlready, type DraftLane } from "./builder-drafts";
@@ -329,7 +330,7 @@ export function useMutationLane({
           // that it is not saved, and can be sent again.
           if (sequence.stale) return false;
           const reason = await refusalReason(sent.response);
-          drafts.keep(ticket, serverMapRef.current, { reason, again: () => sendMapRef.current(ticket, { ...opts, changeGroup: crypto.randomUUID() }) });
+          drafts.keep(ticket, serverMapRef.current, { reason, again: () => sendMapRef.current(ticket, { ...opts, changeGroup: randomId() }) });
           return false;
         }
         const updated = sent.body;
@@ -458,7 +459,7 @@ export function useMutationLane({
         // write a unique group so the server's legacy rapid-write coalescer
         // cannot merge it with a preceding, separate interaction.
         if (opts.separateHistoryStep) {
-          headers[CHANGE_GROUP_HEADER] = crypto.randomUUID();
+          headers[CHANGE_GROUP_HEADER] = randomId();
         }
         const changesRender =
           body.sql !== undefined ||

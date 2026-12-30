@@ -10,6 +10,7 @@ import {
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import type { LayerField } from "@/lib/layer-service";
 import { MAX_WIDGETS, WIDGET_KINDS, widgetWords, type MapWidget } from "@/lib/widgets";
+import { randomId } from "@/lib/random-id";
 import { SortableCards } from "../widgets/SortableCards";
 import type { ReorderHandle } from "../reorder-a11y";
 import { IconButton } from "../ui/IconButton";
@@ -173,7 +174,7 @@ export function WidgetsTab({
     if (!draft || !valid) return;
     const widget: MapWidget = {
       ...materialize(draft),
-      id: draft.id ?? crypto.randomUUID(),
+      id: draft.id ?? randomId(),
     };
     // Clear the preview in the same commit as the list change, so the
     // saved widget and its preview never coexist for a frame.

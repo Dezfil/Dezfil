@@ -7,6 +7,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- On an instance opened over plain `http`, at any address but `localhost`, a change made with
+  a slider in a layer's settings is saved, and so are a new widget and a new order of the
+  legend. None of them was stored before, and nothing said so.
+
 ## [0.13.0]
 
 ### Added
