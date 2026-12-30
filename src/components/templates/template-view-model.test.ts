@@ -93,6 +93,13 @@ describe("a layer's style in words", () => {
     }))).toBe("One colour, outline by kind, size by riders, line width by width, height by floors, labelled by name");
   });
 
+  it("writes a column's name as words, and two that would read the same as they are", () => {
+    const by = (attribute: string): CategoricalFill => ({ type: "categorical", attribute, palette: "p", map: [], other: ink });
+    const label = { attribute: "osm_id", size: 12, color: ink, haloWidth: 0, haloColor: ink };
+    expect(styleWords(layer({ fill: by("depth_class"), strokeBy: by("occurred_at"), pointRadiusBy: { attribute: "occurredAt", domain: [0, 1], range: [1, 2] }, label })))
+      .toBe("Coloured by depth class, 0 categories, outline by occurred_at, size by occurredAt, labelled by OSM ID");
+  });
+
   it("words cells as the map draws them: their own fill, labelled with their value", () => {
     const cellFill = { type: "continuous", attribute: "count", palette: "p", domain: [0, 9], stops: [ink, ink] } as const;
     const cells = layer(
@@ -100,6 +107,8 @@ describe("a layer's style in words", () => {
       { type: "hexbin", cellKm: 1, aggregate: { fn: "count" }, fill: cellFill } as unknown as Layer["viz"],
     );
     expect(styleWords(cells)).toBe("Coloured by count on a continuous ramp, labelled with each cell's value");
+    const summed = { type: "grid", cellKm: 1, aggregate: { fn: "sum", attribute: "pop_est" }, fill: { ...cellFill, attribute: "value" } } as unknown as Layer["viz"];
+    expect(styleWords(layer({}, summed))).toBe("Coloured by sum of pop est on a continuous ramp");
   });
 });
 

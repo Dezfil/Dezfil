@@ -5,6 +5,7 @@ import type {
   WidgetType,
 } from "@/lib/widgets";
 import { WIDGET_TITLE_MAX } from "@/lib/widgets";
+import { countedWords, columnWords } from "@/lib/style/field-name";
 
 /** The open editor's working copy — a widget being added or edited.
  *
@@ -36,15 +37,20 @@ export const WIDGET_TYPES: readonly WidgetType[] = [
   "note",
 ];
 
+/** The title a new widget gets. It is saved with the widget and is then a
+ * title like any other. */
 export function suggestTitle(d: Draft): string {
   if (d.type === null) return "";
   if (d.type === "note") return "Note";
-  if (d.type === "formula") {
-    return d.agg === "count" ? "Row count" : d.field ? `${d.agg} ${d.field}` : "";
-  }
-  if (d.type === "category") return d.field ? `By ${d.field}` : "";
-  return d.field ?? "";
+  if (d.type === "formula" && d.agg === "count") return "Row count";
+  if (!d.field) return "";
+  if (d.type === "formula") return fitted(countedWords({ fn: d.agg, attribute: d.field }));
+  return fitted(d.type === "category" ? `By ${columnWords(d.field, true)}` : columnWords(d.field));
 }
+
+/** A widget with a longer title cannot be saved, and nobody typed this one. */
+const fitted = (title: string) =>
+  title.length > WIDGET_TITLE_MAX ? `${title.slice(0, WIDGET_TITLE_MAX - 1).trimEnd()}…` : title;
 
 /** A fresh add: no type, nothing chosen. */
 export function emptyDraft(): Draft {

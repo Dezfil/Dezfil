@@ -111,6 +111,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The timeline has its column's name in words too, such as "Collisions · Occurred at".
 - Pop-ups and tooltips have the names of columns in words, and say of a cell or a cluster
   what is counted: "Count", "Average of price".
+- A new widget gets its title in words, such as "Sum of population" or "By borough". A
+  widget you have keeps its title. The page of a template writes column names so as well.
 - In **Add layer** › **SQL query** and in **Edit source**, the button is off once
   **Run preview** has shown that the query cannot be a layer. Beside it stands "No geometry
   column" or "Fix the query first", until the text changes.
