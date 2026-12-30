@@ -107,6 +107,35 @@ describe("widget draft — type transitions", () => {
     const unnamed = nextDraft(typed("formula"), { type: "note" }, LAYER);
     expect(unnamed.title).toBe("Note");
   });
+
+  it.each<[string, WidgetType, Partial<Draft>, string]>([
+    ["a count", "formula", {}, "Row count"],
+    ["a sum", "formula", { agg: "sum", field: "population" }, "Sum of population"],
+    ["an average", "formula", { agg: "avg", field: "price_eur" }, "Average of price eur"],
+    ["the lowest", "formula", { agg: "min", field: "openedAt" }, "Lowest opened at"],
+    ["the highest", "formula", { agg: "max", field: "Median income" }, "Highest Median income"],
+    ["a number without its field", "formula", { agg: "sum" }, ""],
+    ["categories", "category", { field: "borough" }, "By borough"],
+    ["categories by a sum", "category", { field: "depth_class", agg: "sum", aggField: "km" }, "By depth class"],
+    ["a histogram", "histogram", { field: "gi_star" }, "Gi star"],
+    ["a histogram without its field", "histogram", {}, ""],
+  ])("suggests a title in words for %s", (_case, type, patch, title) => {
+    const next = nextDraft(typed(type), patch, LAYER);
+    expect(next.title).toBe(title);
+    expect(next.field).toBe(patch.field ?? null);
+  });
+
+  it("suggests no title that cannot be saved", () => {
+    const field = "average_daily_traffic_volume_weekday_northbound_2024";
+    const long = nextDraft(typed("formula"), { agg: "avg", field }, LAYER);
+    expect(long.title).toBe("Average of average daily traffic volume weekday northbound…");
+    expect(draftValid(long)).toBe(true);
+  });
+
+  it("keeps the title of a widget that is there, whoever wrote it", () => {
+    const old = { ...materialize({ ...typed("formula"), agg: "sum", field: "population" }, "w", true), title: "sum population" };
+    expect(nextDraft(draftOf(old), { field: "price" }, LAYER).title).toBe("sum population");
+  });
 });
 
 describe("widget draft — validity", () => {

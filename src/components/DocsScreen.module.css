@@ -79,6 +79,8 @@
   border-radius: var(--radius-lg);
   padding: 12px 14px;
   background: var(--bg-panel);
+  /* A long address or name goes on in the next line on a phone. */
+  overflow-wrap: anywhere;
 }
 
 .opHead {
@@ -147,6 +149,7 @@
   font-size: 13px;
   color: var(--fg-muted);
   vertical-align: top;
+  overflow-wrap: anywhere;
 }
 
 .errorTable tr:last-child td {

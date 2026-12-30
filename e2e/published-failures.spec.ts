@@ -78,8 +78,12 @@ test("a preview after the sign-in has ended leads to the sign-in page", async ({
     const mapId = await drafted(theirs, "Previewed");
     await theirs.goto(`/maps/${mapId}`);
     await theirs.getByRole("button", { name: "Publish", exact: true }).click();
-    await expect(theirs.getByRole("button", { name: "Preview", exact: true })).toBeEnabled();
-    expect((await guest.api.post("/api/auth/sign-out")).status()).toBe(200);
+    // The sign-in ends as the preview asks, before the page hears of it from
+    // a question of its own.
+    await theirs.route((url) => url.pathname === `/api/maps/${mapId}/preview`, async (route) => {
+      expect((await guest.api.post("/api/auth/sign-out")).status()).toBe(200);
+      await route.continue();
+    });
     await theirs.getByRole("button", { name: "Preview", exact: true }).click();
     await expect(theirs).toHaveURL((url) => url.pathname === "/sign-in");
     await expect(theirs.locator("[data-map-preview]")).toHaveCount(0);

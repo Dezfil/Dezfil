@@ -8,6 +8,7 @@ import {
   isValidFilters,
   isValidLegendLabels,
   isValidLegendAttrs,
+  LEGEND_CHANNELS,
   MAX_LEGEND_TEXT,
 } from "@/lib/viz";
 
@@ -150,7 +151,7 @@ export function layerFieldsFromBody(body: Record<string, unknown>): UpdateLayerF
     if (body.legendAttrs !== null && !isValidLegendAttrs(body.legendAttrs))
       throw new ApiError(
         "invalid_request",
-        "legendAttrs must map legend channels (fill, stroke, radius, width) to short attribute names, or a null value to hide that channel's attribute line; null for the whole field is all-automatic.",
+        `legendAttrs must map legend channels (${LEGEND_CHANNELS.join(", ")}) to short attribute names, or a null value to hide that channel's attribute line; null for the whole field is all-automatic.`,
         400,
       );
     fields.legendAttrs = body.legendAttrs;

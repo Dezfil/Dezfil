@@ -1,4 +1,5 @@
 import type { Layer } from "@/lib/metadata/maps";
+import { cellCounts, wordsTogether } from "@/lib/style/field-name";
 import type { FillPaint } from "@/lib/style/style";
 import type { TemplateDetail } from "@/lib/templates/card";
 import type { TemplateSource } from "@/lib/templates/format";
@@ -53,19 +54,19 @@ const METHOD: Record<string, string> = {
   custom: "breaks set by hand",
 };
 
-function fillWords(fill: FillPaint): string {
+function fillWords(fill: FillPaint, named: (field: string) => string): string {
   switch (fill.type) {
     case "constant":
       return "One colour";
     case "categorical":
-      return `Coloured by ${fill.attribute}, ${fill.map.length} ${fill.map.length === 1 ? "category" : "categories"}`;
+      return `Coloured by ${named(fill.attribute)}, ${fill.map.length} ${fill.map.length === 1 ? "category" : "categories"}`;
     case "quantile": {
       const classes = fill.colors.length;
       const method = METHOD[fill.method ?? "quantile"];
-      return `Coloured by ${fill.attribute} in ${classes} ${classes === 1 ? "class" : "classes"}, ${method}`;
+      return `Coloured by ${named(fill.attribute)} in ${classes} ${classes === 1 ? "class" : "classes"}, ${method}`;
     }
     case "continuous":
-      return `Coloured by ${fill.attribute} on a continuous ramp`;
+      return `Coloured by ${named(fill.attribute)} on a continuous ramp`;
   }
 }
 
@@ -73,12 +74,15 @@ function fillWords(fill: FillPaint): string {
  * the data drives, its labels and an opacity below full. */
 export function styleWords(layer: Pick<Layer, "style" | "viz">): string {
   const style = layer.viz ? effectiveStyle(layer.style, layer.viz) : layer.style;
-  const parts = [fillWords(style.fill)];
-  if (style.strokeBy && style.strokeBy.type !== "constant") parts.push(`outline by ${style.strokeBy.attribute}`);
-  if (style.pointRadiusBy) parts.push(`size by ${style.pointRadiusBy.attribute}`);
-  if (style.strokeWidthBy) parts.push(`line width by ${style.strokeWidthBy.attribute}`);
-  if (style.heightBy) parts.push(`height by ${style.heightBy.attribute}`);
-  if (style.label) parts.push(style.label.attribute ? `labelled by ${style.label.attribute}` : "labelled with each cell's value");
+  const paints = [style.fill, style.strokeBy].flatMap((paint) => (paint && paint.type !== "constant" ? [paint.attribute] : []));
+  const others = [style.pointRadiusBy, style.strokeWidthBy, style.heightBy, style.label].flatMap((by) => by?.attribute ?? []);
+  const named = wordsTogether([...paints, ...others].map((name) => ({ name, counts: cellCounts(layer.viz, name) })), true);
+  const parts = [fillWords(style.fill, named)];
+  if (style.strokeBy && style.strokeBy.type !== "constant") parts.push(`outline by ${named(style.strokeBy.attribute)}`);
+  if (style.pointRadiusBy) parts.push(`size by ${named(style.pointRadiusBy.attribute)}`);
+  if (style.strokeWidthBy) parts.push(`line width by ${named(style.strokeWidthBy.attribute)}`);
+  if (style.heightBy) parts.push(`height by ${named(style.heightBy.attribute)}`);
+  if (style.label) parts.push(style.label.attribute ? `labelled by ${named(style.label.attribute)}` : "labelled with each cell's value");
   if (style.opacity < 1) parts.push(`${Math.round(style.opacity * 100)}% opacity`);
   return parts.join(", ");
 }

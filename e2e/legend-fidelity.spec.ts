@@ -254,6 +254,10 @@ test("values wrap, sit compact, and read the UI face on the interactive surfaces
     .first()
     .evaluate((el) => getComputedStyle(el).fontWeight);
   expect(attrWeight).toBe("400");
+  // Nobody named it: the column "riders", as a word.
+  await expect(
+    page.locator('[data-map-legend] [class*="attr"]').first(),
+  ).toHaveText("Riders");
 
   // Editing containment: opening the long value's editor keeps the
   // field inside the card.

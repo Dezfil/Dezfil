@@ -4,8 +4,10 @@
 // LegendFor's own null-for-constants answer is pinned too: label slots
 // stay a data-driven concern.
 import { describe, expect, it } from "vitest";
+import type { Aggregate, LayerViz } from "../viz";
 import { constantSwatch, legendFor } from "./legend";
 import { defaultStyle } from "./defaults";
+import type { FillPaint, SizeScale } from "./style";
 
 describe("constantSwatch", () => {
   it("gives an all-constant point layer its fill", () => {
@@ -62,9 +64,58 @@ describe("legendItems' special presentations stay their own", () => {
       radiusKm: 1,
     } as never);
     expect(legend).not.toBeNull();
-    expect(legend!.sizes[0]?.attribute).toBe("point count");
+    expect(legend!.sizes[0]?.attribute).toBe("Point count");
     expect(
       constantSwatch(style, { type: "cluster", radiusKm: 1 } as never, "POINT"),
     ).toBeNull();
+  });
+});
+
+describe("the names in a legend", () => {
+  const ink = { r: 1, g: 2, b: 3, a: 1 };
+  const by = (attribute: string): FillPaint => ({ type: "categorical", attribute, palette: "p", map: [{ value: "a", color: ink }], other: ink });
+  const sized = (attribute: string): SizeScale => ({ attribute, domain: [0, 9], range: [2, 9] });
+  /** Every channel as [what it follows, what is shown]. */
+  const names = (style: Parameters<typeof legendFor>[0], viz?: LayerViz) => {
+    const legend = legendFor(style, viz);
+    return [...(legend?.paints ?? []), ...(legend?.sizes ?? [])].map((c) => [c.attribute, c.words]);
+  };
+  const plain = defaultStyle("POINT", 0);
+  const cells = (aggregate: Aggregate, height?: Aggregate): LayerViz =>
+    ({ type: "hexbin", cellKm: 1, aggregate, ...(height && { elevation: { aggregate: height, height: 100 } }) });
+  const people: Aggregate = { fn: "sum", attribute: "people" };
+
+  it("are words, with the column's own name beside them", () => {
+    expect(names({ ...plain, fill: by("depth_class"), pointRadiusBy: sized("magnitude"), strokeWidthBy: sized("osm_id") })).toEqual([
+      ["depth_class", "Depth class"], ["magnitude", "Magnitude"], ["osm_id", "OSM ID"],
+    ]);
+  });
+
+  it("are the columns' own where two would read the same, and words where one column does two things", () => {
+    expect(names({ ...plain, fill: by("occurred_at"), strokeBy: by("occurredAt"), pointRadiusBy: sized("size") })).toEqual([
+      ["occurred_at", "occurred_at"], ["occurredAt", "occurredAt"], ["size", "Size"],
+    ]);
+    expect(names({ ...plain, fill: by("km_run"), pointRadiusBy: sized("km_run") })).toEqual([["km_run", "Km run"], ["km_run", "Km run"]]);
+  });
+
+  it.each<[string, LayerViz, string[][]]>([
+    ["a count", cells({ fn: "count" }), [["value", "Count"]]],
+    ["a sum", cells(people), [["value", "Sum of people"]]],
+    ["a grid's average", { type: "grid", cellKm: 1, aggregate: { fn: "avg", attribute: "price_eur" } }, [["value", "Average of price eur"]]],
+    ["a sum that rises by the count", cells(people, { fn: "count" }), [["value", "Sum of people"], ["count", "Count"]]],
+    ["a count that rises by the highest", cells({ fn: "count" }, { fn: "max", attribute: "people" }), [["value", "Count"], ["max people", "Highest people"]]],
+    ["two sums that would read the same", cells({ fn: "sum", attribute: "pop_total" }, { fn: "sum", attribute: "popTotal" }),
+      [["value", "Sum of pop_total"], ["sum popTotal", "Sum of popTotal"]]],
+  ])("say what cells count: %s", (_case, viz, said) => {
+    expect(names({ ...plain, fill: by("value") }, viz)).toEqual(said);
+  });
+
+  it("take a column that is called value as a column where nothing is counted", () => {
+    expect(names({ ...plain, fill: by("value"), pointRadiusBy: sized("count") }, { type: "points" })).toEqual([["value", "Value"], ["count", "Count"]]);
+  });
+
+  it("are the app's own for clusters and for lines between two places", () => {
+    expect(names(plain, { type: "cluster", radiusPx: 40, color: "fixed", showCounts: true })).toEqual([["Point count", "Point count"]]);
+    expect(names(plain, { type: "arc", origin: null, dest: null, height: 1, targetColor: ink })).toEqual([["Origin to destination", "Origin to destination"]]);
   });
 });

@@ -120,9 +120,8 @@ export function pointerHandlers(ctx: PointerContext): {
       setHover(null);
       return;
     }
-    const props =
-      (object as { properties?: Record<string, unknown> }).properties ?? {};
-    const entries = hintRows(owner, props, inTiles(layerId));
+    const { properties, clusterId } = object as { properties?: Record<string, unknown>; clusterId?: number | null };
+    const entries = hintRows(owner, properties ?? {}, inTiles(layerId), clusterId != null);
     setHover(entries.length === 0 ? null : { x, y, entries });
   };
 

@@ -18,9 +18,9 @@ import styles from "./MapCanvas.module.css";
 function Rows({ rows }: { rows: FieldRow[] }) {
   return (
     <>
-      {rows.map(([field, text]) => (
+      {rows.map(([field, words, text]) => (
         <div key={field} className={styles.tipRow}>
-          <span className={styles.tipKey}>{field}</span>
+          <span className={styles.tipKey}>{words}</span>
           <span className={styles.tipVal} title={text}>{text}</span>
         </div>
       ))}

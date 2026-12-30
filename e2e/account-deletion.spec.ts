@@ -21,7 +21,7 @@ test("Users requires separate deactivation, exact email and a fresh private-coun
     expect((await target.api.post("/api/maps", { data: { name: `Private map ${tag}`, projectId: project } })).status()).toBe(201);
     await page.goto("/users");
     const me = (await (await request.get("/api/account")).json()).account;
-    const own = page.getByRole("button", { name: new RegExp(`${me.name}.*you`) });
+    const own = page.getByRole("button", { name: new RegExp(`${me.name}.*You`) });
     await own.click(); await expect(page.getByRole("link", { name: "Change password", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Delete account", exact: true })).toHaveCount(0);
     const row = page.getByRole("button", { name: new RegExp(target.email) });

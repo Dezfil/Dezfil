@@ -14,10 +14,10 @@ const popup = (card: PopupCard) =>
 const words = (html: string) => html.replace(/<svg.*?<\/svg>/g, "").split(/<[^>]*>/).filter(Boolean);
 
 describe("the card a click opens", () => {
-  const card: PopupCard = { layer: "Districts", title: "Mitte", rows: [["population", "385,748"], ["area", "39.5"]] };
+  const card: PopupCard = { layer: "Districts", title: "Mitte", rows: [["population", "Population", "385,748"], ["area_km2", "Area km2", "39.5"]] };
 
   it("says the layer, the title and the fields, in that order", () => {
-    expect(words(popup(card))).toEqual(["Districts", "Mitte", "population", "385,748", "area", "39.5"]);
+    expect(words(popup(card))).toEqual(["Districts", "Mitte", "Population", "385,748", "Area km2", "39.5"]);
   });
 
   it("is a group named after its place, with its close last", () => {
@@ -27,7 +27,7 @@ describe("the card a click opens", () => {
   });
 
   it("says the layer once where the layer is the title", () => {
-    expect(words(popup({ layer: null, title: "Trees", rows: [["height", "12"]] }))).toEqual(["Trees", "height", "12"]);
+    expect(words(popup({ layer: null, title: "Trees", rows: [["height", "Height", "12"]] }))).toEqual(["Trees", "Height", "12"]);
   });
 
   it("ends under the title where that was the only field", () => {
@@ -38,7 +38,7 @@ describe("the card a click opens", () => {
 
   it("gives a long value whole on pointing at it", () => {
     const long = "a".repeat(300);
-    expect(popup({ ...card, rows: [["note", long]] })).toContain(`title="${long}"`);
+    expect(popup({ ...card, rows: [["note", "Note", long]] })).toContain(`title="${long}"`);
   });
 
   it("is nothing without a clicked place", () => {
@@ -48,7 +48,7 @@ describe("the card a click opens", () => {
 
 describe("the hint under the pointer", () => {
   it("lists its fields without a title", () => {
-    const html = renderToStaticMarkup(<MapTooltip hover={{ x: 0, y: 0, entries: [["name", "Mitte"], ["population", "385,748"]] }} />);
-    expect(words(html)).toEqual(["name", "Mitte", "population", "385,748"]);
+    const html = renderToStaticMarkup(<MapTooltip hover={{ x: 0, y: 0, entries: [["name", "Name", "Mitte"], ["population", "Population", "385,748"]] }} />);
+    expect(words(html)).toEqual(["Name", "Mitte", "Population", "385,748"]);
   });
 });

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import type { FieldStats } from "@/lib/layer-service";
+import { columnWords } from "@/lib/style/field-name";
 import { isAggregated } from "@/lib/viz";
 import {
   timeToMs,
@@ -151,7 +152,7 @@ export function useTimeline({
     const { layer, dock: d, filter, index } = resolved;
     const [lo0, hi0] = stats.extent;
     return {
-      title: `${layer.name} · ${d.field}`,
+      title: `${layer.name} · ${columnWords(d.field)}`,
       extent: stats.extent,
       bins: stats.bins,
       window,

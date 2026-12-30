@@ -33,7 +33,6 @@ import {
   diffImages,
   stableJson,
 } from "@/lib/metadata/history";
-import type { LayerStyle } from "@/lib/style/style";
 import { computeSizeScale } from "@/lib/style/classify";
 import {
   AGG_ELEV,
@@ -43,44 +42,9 @@ import {
   type LayerFilter,
   type AggregatedViz,
   type CellElevation,
-  type LegendAttrs,
-  type LegendChannelKey,
 } from "@/lib/viz";
-import { legendFor, legendSlotCount } from "@/lib/style/legend";
-
-/**
- * The attribute-name overrides that survive a style/viz change: a channel
- * keeps its override only while it still shows and is driven by the same
- * attribute. Returns the pruned record (null when nothing survives), or
- * undefined when nothing needs pruning.
- */
-function staleLegendAttrs(
-  attrs: LegendAttrs,
-  before: LayerStyle,
-  after: LayerStyle,
-): LegendAttrs | null | undefined {
-  const channelAttribute = (style: LayerStyle): Map<string, string> => {
-    const legend = legendFor(style);
-    const m = new Map<string, string>();
-    for (const p of legend?.paints ?? []) m.set(p.channel, p.attribute);
-    for (const s of legend?.sizes ?? []) m.set(s.channel, s.attribute);
-    return m;
-  };
-  const was = channelAttribute(before);
-  const now = channelAttribute(after);
-  const kept: LegendAttrs = {};
-  let pruned = false;
-  for (const [channel, name] of Object.entries(attrs)) {
-    const attribute = now.get(channel);
-    if (attribute !== undefined && attribute === was.get(channel)) {
-      kept[channel as LegendChannelKey] = name;
-    } else {
-      pruned = true;
-    }
-  }
-  if (!pruned) return undefined;
-  return Object.keys(kept).length ? kept : null;
-}
+import { legendSlotCount } from "@/lib/style/legend";
+import { namesAfter } from "@/lib/style/typed-names";
 
 export async function deriveAndCommitUpdate(
   scope: AccountScope,
@@ -275,16 +239,14 @@ export async function deriveAndCommitUpdate(
     fields = { ...fields, legendLabels: null };
   }
 
-  // Attribute-name overrides are per channel; when a channel's driving
-  // attribute changes (or the channel goes away) its override would name
-  // the wrong variable — drop just that channel's override.
+  // A name typed for a channel would name the wrong thing once the channel
+  // shows another column or count: that one goes, and no other.
   if (fields.legendAttrs === undefined && layer.legendAttrs !== null) {
-    const stale = staleLegendAttrs(
-      layer.legendAttrs,
-      effectiveStyle(layer.style, layer.viz),
-      effectiveStyle(fields.style ?? layer.style, fields.viz ?? layer.viz),
-    );
-    if (stale !== undefined) fields = { ...fields, legendAttrs: stale };
+    const names = namesAfter(layer.legendAttrs, layer, {
+      style: fields.style ?? layer.style,
+      viz: fields.viz ?? layer.viz,
+    });
+    if (names !== undefined) fields = { ...fields, legendAttrs: names };
   }
 
   const committed = metadataDb().transaction(() => {

@@ -417,7 +417,7 @@ function LegendBlock({
           <GradientRamp className={styles.heatRamp} gradient={HEAT_RAMP_CSS} />
           <span className={styles.label}>
             <InlineLabel
-              auto="density"
+              auto="Density"
               override={labels?.[0] ?? null}
               onCommit={onLabel ? (v) => onLabel(0, v) : null}
               context={layerName}
@@ -441,7 +441,7 @@ function LegendBlock({
   const attrSpan = (channel: keyof LegendAttrs, auto: string) => {
     const name = attrName(channel, auto);
     return name === null ? null : (
-      <span className={styles.attr}>
+      <span className={styles.attr} title={clickable ? undefined : name}>
         {editText(
           { field: "attr", channel },
           `Edit ${CHANNEL_NAME[channel] ?? channel} variable name, ${layerName}`,
@@ -464,11 +464,11 @@ function LegendBlock({
         {editText({ field: "title" }, `Edit legend title, ${layerName}`, title)}
         {!multi &&
           legend.paints[0] &&
-          attrSpan(legend.paints[0].channel, legend.paints[0].attribute)}
+          attrSpan(legend.paints[0].channel, legend.paints[0].words)}
         {!multi &&
           legend.sizes[0] &&
           !legend.paints[0] &&
-          attrSpan(legend.sizes[0].channel, legend.sizes[0].attribute)}
+          attrSpan(legend.sizes[0].channel, legend.sizes[0].words)}
       </div>
       {legend.paints.map((p, pi) => {
         const base = paintBase[pi];
@@ -477,7 +477,7 @@ function LegendBlock({
             {multi && (
               <div className={styles.channelHead}>
                 {CHANNEL_NAME[p.channel]}
-                {attrSpan(p.channel, p.attribute)}
+                {attrSpan(p.channel, p.words)}
               </div>
             )}
             {p.kind === "continuous" && p.ramp ? (
@@ -527,7 +527,7 @@ function LegendBlock({
             {multi && (
               <div className={styles.channelHead}>
                 {CHANNEL_NAME[s.channel]}
-                {attrSpan(s.channel, s.attribute)}
+                {attrSpan(s.channel, s.words)}
               </div>
             )}
             <div className={styles.sizeRow}>

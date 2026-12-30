@@ -60,11 +60,11 @@ interface Slot {
   placeholder: string;
 }
 
-/** One data-driven channel: its key and the automatic attribute name the
- * legend would show (the name is editable per channel). */
+/** One data-driven channel: its key and the automatic name the legend would
+ * show (the name is editable per channel). */
 interface Channel {
   key: LegendChannelKey;
-  attribute: string;
+  words: string;
 }
 
 /** Flatten a legend into its label slots, in display order:
@@ -82,8 +82,8 @@ function slotsFor(legend: Legend): Slot[] {
 
 function channelsFor(legend: Legend): Channel[] {
   return [
-    ...legend.paints.map((p) => ({ key: p.channel, attribute: p.attribute })),
-    ...legend.sizes.map((s) => ({ key: s.channel, attribute: s.attribute })),
+    ...legend.paints.map((p) => ({ key: p.channel, words: p.words })),
+    ...legend.sizes.map((s) => ({ key: s.channel, words: s.words })),
   ];
 }
 
@@ -300,6 +300,11 @@ function LegendEditor({
   const attrsValue = (
     state: Record<string, string | null>,
   ): LegendAttrs | null => {
+    // A name typed for a channel that the map leaves out for now, as clusters
+    // do a layer's colors, has no field here and goes along as it is.
+    const away = (
+      Object.entries(layer.legendAttrs ?? {}) as [LegendChannelKey, string | null][]
+    ).filter(([key]) => !channels.some((c) => c.key === key));
     const entries = channels
       .map((c) => {
         const v = state[c.key];
@@ -308,7 +313,8 @@ function LegendEditor({
         return t === "" ? null : ([c.key, t] as const);
       })
       .filter((e): e is [LegendChannelKey, string | null] => e !== null);
-    return entries.length ? Object.fromEntries(entries) : null;
+    const all = [...away, ...entries];
+    return all.length ? Object.fromEntries(all) : null;
   };
   const committedJson = JSON.stringify([
     layer.legendTitle ?? null,
@@ -461,7 +467,7 @@ function LegendEditor({
 
   const commitAttrs = (state: Record<string, string | null> = attrs) => {
     const value = attrsValue(state);
-    if (JSON.stringify(value) !== JSON.stringify(layer.legendAttrs)) {
+    if (canonAttrs(value) !== canonAttrs(layer.legendAttrs)) {
       sentAttrs.current.push(canonAttrs(value));
       onAttrs(layer.id, value);
     }
@@ -515,7 +521,7 @@ function LegendEditor({
               tier="place"
               className={styles.attrInput}
               value={hidden ? "" : (attrs[c.key] ?? "")}
-              placeholder={hidden ? "hidden" : c.attribute}
+              placeholder={hidden ? "hidden" : c.words}
               disabled={hidden}
               aria-label={`${c.key} variable name, ${layer.name}`}
               onChange={(e) => {

@@ -315,3 +315,15 @@ it("sets a field not being typed in to a change from elsewhere that left its own
   expect(field(TITLE).value).toBe("Elsewhere");
   expect(field(FILL).value, "only the pieces the change touched took the stored text").toBe("Stored fill");
 });
+
+it("keeps the names of what the map leaves out for now", async () => {
+  // Drawn as clusters, the layer has no colors and no sizes of its own to name.
+  await changedElsewhere({ viz: { type: "cluster", radiusPx: 40, color: "fixed", showCounts: true }, legendAttrs: { height: "Floors", fill: "Stored fill" } });
+  expect(host.document.querySelector(`input[aria-label="${FILL}, Harbours"]`)).toBeNull();
+  field(RADIUS).focus();
+  await leave(RADIUS);
+  expect(answer(), "a field left as it was saved something").toBeUndefined();
+  await type(RADIUS, "Ships");
+  await leave(RADIUS);
+  expect(answer().body).toEqual({ legendAttrs: { height: "Floors", fill: "Stored fill", radius: "Ships" } });
+});

@@ -1,4 +1,6 @@
+import { bubbleCounts } from "@/lib/cluster";
 import { AUTO_TOOLTIP_FIELDS } from "@/lib/field-dependencies";
+import { cellCounts, wordsTogether } from "@/lib/style/field-name";
 import { fieldText, isEmptyValue, namesSomething } from "@/lib/style/field-text";
 import { formatCompact } from "@/lib/style/legend";
 import type { RenderedLayer } from "./MapCanvas";
@@ -11,8 +13,8 @@ import type { RenderedLayer } from "./MapCanvas";
 type Fields = Record<string, unknown>;
 type SaidLayer = Pick<RenderedLayer, "name" | "style" | "viz" | "popup" | "tooltip">;
 
-/** A field and its value, as they are written. */
-export type FieldRow = [field: string, text: string];
+/** A field by its own name, then its name and its value as they are written. */
+export type FieldRow = [field: string, words: string, text: string];
 
 export interface PopupCard {
   /** The layer, over the title. Null where the layer itself is the title. */
@@ -57,15 +59,23 @@ function shown(layer: SaidLayer, props: Fields, fields: string[] | null | undefi
   return fieldEntries(props, fields ?? null, tiled, cells(layer)?.aggregate.fn === "count");
 }
 
-/** A cell's numbers read exactly like its label and the legend: compact, no
- * floating-point noise. Everything else reads as the answer has it. */
-function written(layer: SaidLayer, [field, value]: [string, unknown]): FieldRow {
-  return [field, cells(layer) && typeof value === "number" ? formatCompact(value) : fieldText(field, value)];
+/** The rows of one card or hint. A cell's numbers read exactly like its label
+ * and the legend: compact, no floating-point noise. Everything else reads as
+ * the answer has it. */
+function written(layer: SaidLayer, entries: [string, unknown][], bubble = false): FieldRow[] {
+  const { viz } = layer;
+  const words = wordsTogether(entries.map(([name]) => ({
+    name,
+    counts: bubble && viz?.type === "cluster" ? bubbleCounts(viz.color, name) : cellCounts(viz, name),
+  })));
+  return entries.map(([field, value]) =>
+    [field, words(field), cells(layer) && typeof value === "number" ? formatCompact(value) : fieldText(field, value)]);
 }
 
-/** The hint under the pointer: the layer's hover fields. */
-export function hintRows(layer: SaidLayer, props: Fields, tiled: boolean): FieldRow[] {
-  return shown(layer, props, layer.tooltip, tiled).map((entry) => written(layer, entry));
+/** The hint under the pointer: the layer's hover fields. `bubble` says that
+ * the pointer is on a cluster, whose fields are counts and not a row's. */
+export function hintRows(layer: SaidLayer, props: Fields, tiled: boolean, bubble = false): FieldRow[] {
+  return written(layer, shown(layer, props, layer.tooltip, tiled), bubble);
 }
 
 /** A day or a moment, which the answer spells as text. */
@@ -99,7 +109,7 @@ export function popupCard(layer: SaidLayer, props: Fields, tiled: boolean): Popu
     : labelled !== null && isName(props[labelled])
       ? labelled
       : entries.find(([field, value]) => isName(value) && !namesSomething(field))?.[0];
-  const rows = entries.filter(([field]) => field !== titled).map((entry) => written(layer, entry));
+  const rows = written(layer, entries.filter(([field]) => field !== titled));
   return titled === undefined
     ? { layer: null, title: layer.name, rows }
     : { layer: layer.name, title: String(props[titled]).trim(), rows };

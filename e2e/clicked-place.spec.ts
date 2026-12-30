@@ -136,9 +136,9 @@ test("a click on a published map says which place it is, and draws a line around
   await page.mouse.click(middle(west).x, middle(west).y);
   const card = page.getByRole("group", { name: "Westend", exact: true });
   await expect(card).toBeVisible();
-  // The layer, the title, and the other fields: a number with its commas, a
-  // code as it is.
-  await expect(card).toHaveText(/^Districts\s*Westend\s*population\s*385,748\s*code\s*10115$/);
+  // The layer, the title, and the other fields by names in words: a number
+  // with its commas, a code as it is.
+  await expect(card).toHaveText(/^Districts\s*Westend\s*Population\s*385,748\s*Code\s*10115$/);
   await expect.poll(() => alongTheEdge(page, west, DARK)).toBeGreaterThan(0);
   expect(await hasOwnColor(page, west, WEST), "the clicked place keeps its color").toBe(true);
   // The pointer moves on inside of it.

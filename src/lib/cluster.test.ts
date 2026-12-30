@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildClusterIndex, clusterBubbles, type ClusterPoint } from "./cluster";
+import type { Aggregate } from "./viz";
+import { bubbleCounts, buildClusterIndex, clusterBubbles, type ClusterPoint } from "./cluster";
 
 /** Two tight groups around Berlin, far enough apart to never co-cluster
  * at city zoom, plus one remote outlier. */
@@ -66,5 +67,13 @@ describe("client-side clustering", () => {
       .find((b) => b.count === 6)!;
     expect(big).toBeDefined();
     expect(big.value).toBe(expected);
+  });
+
+  it("knows what each property of a bubble counts, and claims no other", () => {
+    const sum: Aggregate = { fn: "sum", attribute: "riders" };
+    const bubble = clusterBubbles(buildClusterIndex(points(), 60, sum), 5, sum).find((b) => b.clusterId !== null)!;
+    expect(Object.keys(bubble.properties).map((name) => bubbleCounts(sum, name))).toEqual([{ fn: "count" }, sum]);
+    expect(bubbleCounts(sum, "riders")).toBeUndefined();
+    expect(bubbleCounts("fixed", "sum riders")).toBeUndefined();
   });
 });

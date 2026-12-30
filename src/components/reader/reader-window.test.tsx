@@ -30,12 +30,12 @@ const MARCH = Date.UTC(2024, 2, 1), JUNE = Date.UTC(2024, 5, 1);
 const layer = {
   id: "trips", mapId: "map-1", name: "Trips", sql: "SELECT * FROM trips", style: defaultStyle("POINT"), visible: true, tooltip: null,
   popup: null, publishedFields: null, inLegend: true, viz: POINTS_VIZ, legendTitle: null, legendLabels: null, legendAttrs: null, ordinal: 0,
-  filters: [{ field: "seen", kind: "timerange", min: "2024-02-01T00:00:00", max: null }],
+  filters: [{ field: "seen_at", kind: "timerange", min: "2024-02-01T00:00:00", max: null }],
   createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z",
 } as Layer;
 const map = {
   id: "map-1", name: "Trips", viewport: { lng: 13.4, lat: 52.5, zoom: 10 }, basemap: null, customBasemap: null, basemapLayers: null,
-  note: null, legendCorner: null, legendOrder: null, timeline: { layerId: "trips", field: "seen", speed: 1 },
+  note: null, legendCorner: null, legendOrder: null, timeline: { layerId: "trips", field: "seen_at", speed: 1 },
   widgets: [{ id: "kinds", type: "category", layerId: "trips", title: "Kinds", field: "kind", agg: "count", aggField: null, unit: null,
     note: null, format: null, visible: true }],
   widgetsPublished: false, publishToken: null, publishedAt: null, published: false, createdAt: "2026-01-01T00:00:00Z",
@@ -72,12 +72,17 @@ afterEach(() => {
 const rest = () => act(async () => { await vi.advanceTimersByTimeAsync(300); });
 const step = async (work: () => unknown) => { await act(async () => { await work(); }); await rest(); };
 const asked = () => calls.filter((c) => c.url === "/api/maps/map-1/widget-values").map((c) => c.body);
-const range = (dims = props().stage.canvasDims.trips) => dims.find((d) => d.field === "seen")?.range;
+const range = (dims = props().stage.canvasDims.trips) => dims.find((d) => d.field === "seen_at")?.range;
 
 describe.each([["a map", false], ["a template's page", true]])("the timeline of %s", (_name, besidePanel) => {
   beforeEach(() => step(() => root.render(
     <ReaderStage mapId="map-1" map={map} projectId={null} renders={renders} besidePanel={besidePanel} basemapUrl="https://tiles.test/style.json"
       basemapOverrideUrl={null} basemapOverrideAttribution={[]} basemaps={BASEMAPS} />)));
+
+  it("is named by its layer and the words of its column, which it asks about by name", () => {
+    expect(props().timeline.title).toBe("Trips · Seen at");
+    expect(calls.map((c) => c.url)).toContain("/api/layers/trips/fields/seen_at");
+  });
 
   it("asks for the stored window's numbers as ever while nobody moves it", () => {
     expect(asked()).toEqual([{ selections: [] }]);

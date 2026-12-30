@@ -293,7 +293,7 @@ test.describe("account entry", () => {
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL(new URL("/", baseURL).href);
     await page.goto("/users");
-    const self = page.getByRole("button", { name: /Browser fixture.*you/ });
+    const self = page.getByRole("button", { name: /Browser fixture.*You/ });
     // Each column's heading stands over its values: the person, email, role,
     // status and last sign-in start at the same left edge in both rows.
     const lefts = (row: Locator) => row.evaluate(element =>

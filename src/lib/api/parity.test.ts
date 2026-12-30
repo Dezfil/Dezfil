@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { LEGEND_CHANNELS } from "@/lib/viz";
 import { buildOpenApiDocument } from "./openapi";
 import { documentedRoutes, implementedRoutes, key, walk } from "../../../test-support/api-route-inventory";
 
@@ -233,7 +234,11 @@ describe("API parity", () => {
     // The three attribute-name states are documented on the layer.
     expect(
       doc.components.schemas.Layer.properties?.legendAttrs?.description,
-    ).toMatch(/hides/);
+    ).toMatch(/hides.*as words, such as "Depth class" for depth_class/);
+    // Every channel a name can be typed for, where it is read and where it is written.
+    for (const schema of ["Layer", "LayerUpdate"]) {
+      expect(doc.components.schemas[schema].properties?.legendAttrs?.description, schema).toContain(LEGEND_CHANNELS.join(", "));
+    }
   });
 
   it("documents Auto basemap semantics", () => {

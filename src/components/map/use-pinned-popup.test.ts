@@ -176,9 +176,9 @@ describe("the feature the pinned pop-up describes", () => {
   it("follows a place with no identity of its own through new data, to its new values", () => {
     const c = canvas([layer("L", [plain("x", 1), plain("y", 2, { people: 10 })])]);
     c.click("L", 1);
-    expect(c.pinned()?.card).toEqual({ layer: "Layer L", title: "y", rows: [["people", "10"]] });
+    expect(c.pinned()?.card).toEqual({ layer: "Layer L", title: "y", rows: [["people", "People", "10"]] });
     c.draw([layer("L", [plain("Y", 2, { people: 397000 })])]);
-    expect(c.pinned()?.card).toEqual({ layer: "Layer L", title: "Y", rows: [["people", "397,000"]] });
+    expect(c.pinned()?.card).toEqual({ layer: "Layer L", title: "Y", rows: [["people", "People", "397,000"]] });
     expect(c.pinned()?.place.index).toBe(0);
   });
 
@@ -218,7 +218,7 @@ describe("the feature the pinned pop-up describes", () => {
     c.draw([layer("L", [plain("", 1, { people: 7 })], { popup: [] })]);
     expect(c.pinned()).toBe(before);
     c.draw([layer("L", [plain("x", 1, { people: 8 })])]);
-    expect(c.pinned()?.card.rows).toEqual([["people", "8"]]);
+    expect(c.pinned()?.card.rows).toEqual([["people", "People", "8"]]);
   });
 });
 

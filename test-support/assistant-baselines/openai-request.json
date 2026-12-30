@@ -7000,7 +7000,7 @@
                   "object",
                   "null"
                 ],
-                "description": "Per-channel legend attribute-name overrides (fill, stroke, radius, width → short string, or null to hide that channel's attribute line); null = all automatic."
+                "description": "Per-channel legend attribute-name overrides (fill, stroke, radius, width, height → short string, or null to hide that channel's attribute line); null = all automatic."
               },
               "id": {}
             }
@@ -7691,7 +7691,7 @@
               "object",
               "null"
             ],
-            "description": "Per-channel legend attribute-name overrides (fill, stroke, radius, width → short string, or null to hide that channel's attribute line); null = all automatic."
+            "description": "Per-channel legend attribute-name overrides (fill, stroke, radius, width, height → short string, or null to hide that channel's attribute line); null = all automatic."
           }
         },
         "required": [
