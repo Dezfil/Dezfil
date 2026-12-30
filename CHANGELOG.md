@@ -21,6 +21,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A `postgres://` address pasted over another one replaces all of it. The port, user,
   password, database and encryption of the first one stayed where the second named none.
   What you typed or chose yourself as the name and the encryption stays.
+- In the API, a `url` without a port in `PATCH /api/connections/postgis/{id}` means port
+  5432. It kept the saved port. For a connection saved with another port that is a new
+  address, which needs the password again: send the port, in the `url` or as `port`, to
+  keep it.
 - A connection name you have already used is refused with a message, when you add a
   connection and when you rename one. The API answers `409 name_taken` there; it answered
   500 before.

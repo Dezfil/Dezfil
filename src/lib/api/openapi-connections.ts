@@ -71,6 +71,7 @@ export const CONNECTION_PATHS = {
                   description:
                     "A Postgres URL or libpq key-value string. It is " +
                     "interpreted once and never stored or returned. " +
+                    "No port means 5432. " +
                     "SSL mode verify-full requires SSL and checks the " +
                     "certificate; require requires SSL alone; prefer, disable " +
                     "and allow map to SSL not required (outgoing prefer, which " +
@@ -153,6 +154,7 @@ export const CONNECTION_PATHS = {
                   description:
                     "A Postgres URL or libpq key-value string. An " +
                     "individually supplied field wins over its valid URL part. " +
+                    "No port means 5432, not the saved one. " +
                     "SSL mode verify-full requires SSL and checks the " +
                     "certificate; require requires SSL alone; prefer, disable " +
                     "and allow map to SSL not required (outgoing prefer, which " +
