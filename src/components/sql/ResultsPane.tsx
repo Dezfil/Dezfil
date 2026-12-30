@@ -354,7 +354,7 @@ export function ResultsPane(p: Props) {
           </div>
         )}
         {shown.kind === "error" && (tooBig(shown) ? (
-          <TooBigBlock detail={technicalDetail(shown.failure)}>{saveOf(shown.failure, "secondary")}</TooBigBlock>
+          <TooBigBlock detail={technicalDetail(shown.failure)}>{saveOf({ sql: shown.failure.ran.sql, runId: shown.failure.runId }, "secondary")}</TooBigBlock>
         ) : (
           <div className={styles.errorWrap}>
             <FailureNote key={shown.failure.runId} failure={shown.failure} onUseName={p.onUseName} onDismiss={p.onDismissError} />

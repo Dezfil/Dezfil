@@ -27,6 +27,14 @@ describe("numbers in a result", () => {
     const html = draw([{ street: "a", year: 12345678, rate: 0.123456789 }]);
     expect(cells(html, "td").map((c) => c.title)).toEqual([undefined, undefined, undefined, "Click to read the whole value"]);
   });
+
+  it("say so too where a whole number is longer than a column is wide", () => {
+    const longest = "-170141183460469231731687303715884105728";
+    const [, , short] = cells(draw([{ street: "a", year: longest, rate: 1 }]), "td");
+    expect(short).toEqual({ right: true, title: undefined, text: longest });
+    const [, , long] = cells(draw([{ street: "a", year: "9".repeat(150), rate: 1 }]), "td");
+    expect(long).toEqual({ right: true, title: "Click to read the whole value", text: `${"9".repeat(120)}…` });
+  });
 });
 
 it("keeps its headings without rows, with a sentence under them", () => {

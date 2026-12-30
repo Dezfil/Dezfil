@@ -117,8 +117,10 @@ describe("a table that is not there", () => {
     refuse(UNKNOWN);
     await type("SELECT * FROM trps");
     await run();
-    await type("SELECT 1 FROM trps");
-    expect(button("Use that name")).toBeUndefined();
+    for (const changed of ["SELECT 1 FROM trps", "SELECT * FROM trps2", "-- SELECT * FROM trps"]) {
+      await type(changed);
+      expect(button("Use that name"), changed).toBeUndefined();
+    }
     expect(alert()).toContain("Did you mean trips?");
     await type("SELECT * FROM trps");
     expect(button("Use that name")).toBeDefined();

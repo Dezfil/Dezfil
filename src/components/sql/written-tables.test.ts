@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { writtenNames } from "./written-tables";
+import { statementsOf, writtenNames } from "./written-tables";
 
 const keys = (sql: string) => writtenNames(sql).tables.map((t) => t.key);
 
@@ -31,17 +31,34 @@ describe("the tables a query names", () => {
     ["a list that is not a FROM clause", "SELECT a, b FROM c GROUP BY d, e ORDER BY f, g", ["c"]],
     ["the engine’s own tables", "SELECT * FROM information_schema.tables", []],
     ["a name that WITH defines, also in its own query", "WITH q AS (SELECT * FROM a), RQ(x, y) AS NOT MATERIALIZED (FROM q) SELECT * FROM q JOIN rq ON true, b", ["a", "b"]],
+    ["the WITH around it, where a query of WITH reads a table of its own name", "WITH roads AS (SELECT * FROM roads) SELECT * FROM roads", ["roads"]],
+    ["a name of WITH before it is made", "WITH q AS (SELECT * FROM later), later AS (SELECT 1) SELECT * FROM q JOIN later ON true JOIN b ON true", ["later", "b"]],
+    ["the other name in front of a table", "FROM r: roads, p: ada.parks, q: (SELECT 1), f: range(3) SELECT r.id", ["roads", "ada.parks"]],
     ["a name of WITH RECURSIVE", "WITH RECURSIVE t(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM t) SELECT * FROM t", []],
   ])("never takes for one %s", (_what, sql, found) => expect(keys(sql)).toEqual(found));
 
   it("says when a table is read that the text does not show", () => {
     expect(writtenNames("SELECT * FROM query_table('roads') JOIN parks ON true")).toMatchObject({ hidden: true, tables: [{ key: "parks" }] });
+    for (const how of ["main.query_table", '"query_table"', "system.main.QUERY"]) expect(writtenNames(`SELECT * FROM ada.roads JOIN ${how}('x') ON true`).hidden, how).toBe(true);
     expect(writtenNames("SELECT query FROM range(3)").hidden).toBe(false);
   });
 
-  it("says which statement a table stands in, and whether it goes by another name there", () => {
-    const seen = writtenNames("SELECT * FROM a x JOIN b AS y ON true ASOF JOIN c USING (t), d; FROM e WHERE f.g; SELECT * FROM h").tables;
-    expect(seen.map((t) => [t.key, t.statement, t.renamed])).toEqual([["a", 0, true], ["b", 0, true], ["c", 0, false], ["d", 0, false], ["e", 1, false], ["h", 2, false]]);
+  it("says what each query calls the things it reads", () => {
+    const names = (sql: string) => {
+      const { scope } = writtenNames(sql).dotted.at(-1)!;
+      return Object.fromEntries(scope.names);
+    };
+    expect(names("SELECT * FROM a x JOIN b AS y ON true ASOF JOIN ada.c USING (t), d, (SELECT 1) q, range(2) r, range(3) WHERE f.g")).toEqual({
+      x: [null], y: [null], c: ["ada.c"], d: ["d"], q: [null], r: [null], range: [null],
+    });
+    expect(names("WITH w AS (SELECT 1) SELECT * FROM w JOIN z: a ON true JOIN (b JOIN c USING (id)) ON f.g")).toEqual({ w: [null], z: [null], b: ["b"], c: ["c"] });
+    expect(names("SELECT * FROM a UNION SELECT * FROM b a WHERE f.g")).toEqual({ a: [null] });
+    expect(names("SELECT * FROM a JOIN x a ON f.g")).toEqual({ a: ["a", null] });
+  });
+
+  it("says where each statement begins and ends", () => {
+    const sql = "-- one\nSELECT 1; /* two */ SELECT 2\n\n; ; SELECT 3 -- three";
+    expect(statementsOf(sql).map((s) => sql.slice(s.from, s.to))).toEqual(["SELECT 1", "SELECT 2", "SELECT 3"]);
   });
 
   it("forgets a WITH where its statement or its brackets end", () => {

@@ -3,7 +3,7 @@
 import { Button } from "../ui/Button";
 import { EngineWords } from "../ui/EngineWords";
 import { ErrorNote } from "../ui/ErrorNote";
-import { nameToUse, type MissingTable } from "./missing-table";
+import { nameToUse, type MissingTable, type Ran } from "./missing-table";
 import { tableReference } from "./sql-draft";
 import styles from "./SqlConsole.module.css";
 
@@ -11,9 +11,8 @@ import styles from "./SqlConsole.module.css";
 export interface RunFailure {
   code: string;
   message: string;
-  /** The exact SQL that ran, and where it stood in the editor. */
-  sql: string;
-  from: number;
+  /** The exact SQL that ran, and the editor's text it stood in. */
+  ran: Ran;
   /** It was a selection, and ran alone. */
   selection: boolean;
   runId: number;

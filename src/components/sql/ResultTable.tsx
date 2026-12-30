@@ -8,6 +8,9 @@ import { numberColumn } from "./number-column";
 import { formatCell, fullValue } from "./result-format";
 import styles from "./SqlConsole.module.css";
 
+/** What the widest column shows whole. The rest is a click away. */
+const FITS = 40;
+
 /**
  * The console's result table: a sticky-header grid of the preview rows with
  * row numbers, a footer naming the cap and the total when the result is
@@ -97,10 +100,10 @@ export function ResultTable({
   const cell = (column: string, value: unknown) => {
     const plain = formatCell(value);
     const number = numbers.get(column);
-    if (!number) return { ...plain, whole: plain.kind !== "geometry" && plain.text.length <= 40 };
+    if (!number) return { ...plain, whole: plain.kind !== "geometry" && plain.text.length <= FITS };
     if (typeof value !== "number" && typeof value !== "string") return { ...plain, whole: true };
     const { text, cut } = number(value);
-    return { text, kind: "number", whole: !cut };
+    return { text, kind: "number", whole: !cut && text.length <= FITS };
   };
 
   return (

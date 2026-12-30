@@ -28,7 +28,7 @@ import { HistoryList } from "./HistoryList";
 import { ResultsPane, type QueryRun, type ResultsTab, type Shown } from "./ResultsPane";
 import { documentPosition, locateNamed } from "./error-locate";
 import { failureReason } from "./failure-reason";
-import { missingTable, nameToUse, placeOf, withTableName } from "./missing-table";
+import { missingTable, nameToUse, placeOf, ranIn, withTableName } from "./missing-table";
 import { resultName } from "./result-name";
 import { downloadResult } from "./sql-download";
 import {
@@ -266,7 +266,7 @@ export function SqlConsole() {
       const trimmed = sql.trim();
       if (!trimmed) return;
       // Where the sent text begins in the editor.
-      const from = (meta?.from ?? 0) + sql.length - sql.trimStart().length;
+      const ran = ranIn(draftRef.current, trimmed, (meta?.from ?? 0) + sql.length - sql.trimStart().length);
       if (controller.current) cancel();
       const id = ++runId.current;
       const c = new AbortController();
@@ -277,12 +277,12 @@ export function SqlConsole() {
       const at = new Date().toISOString();
       const failed = (err: ApiErrorBody["error"]) => {
         const missing = missingTable(trimmed, err, sources.current.tables, sources.current.me);
-        setView({ kind: "error", failure: { code: err.code, message: err.message, sql: trimmed, from, selection: meta?.selection ?? false, runId: id, missing } });
+        setView({ kind: "error", failure: { code: err.code, message: err.message, ran, selection: meta?.selection ?? false, runId: id, missing } });
         // The assistant hears every failure, paired with the SQL that met it:
         // the snapshot never keeps an earlier success under a newer failure.
         setLastExecution(failedSnapshot(trimmed, err.code, err.message));
         const inRun = missing?.at ?? err.position ?? locateNamed(trimmed, err.message);
-        const place = placeOf(draftRef.current, trimmed, from);
+        const place = placeOf(draftRef.current, ran);
         setErrorAt(inRun && place !== null ? documentPosition(draftRef.current, place, inRun) : null);
         // The list says the table is there and the server could not read it:
         // the list may be the older of the two.
@@ -376,13 +376,13 @@ export function SqlConsole() {
      still stands in the editor, as one step that can be undone. Nothing
      runs. */
   const failure = view.kind === "error" ? view.failure : null;
-  const place = failure?.missing && nameToUse(failure.missing) !== null ? placeOf(draft, failure.sql, failure.from) : null;
+  const place = failure?.missing && nameToUse(failure.missing) !== null ? placeOf(draft, failure.ran) : null;
   const useThatName = () => {
     const name = failure?.missing ? nameToUse(failure.missing) : null;
     if (!failure?.missing || name === null || place === null || !editorRef.current) return;
-    const mended = withTableName(failure.sql, failure.missing.key, name);
+    const mended = withTableName(failure.ran.sql, failure.missing.key, name);
     if (!mended) return;
-    const text = draft.slice(0, place) + mended.text + draft.slice(place + failure.sql.length);
+    const text = draft.slice(0, place) + mended.text + draft.slice(place + failure.ran.sql.length);
     const changed = { from: place + mended.from, to: place + mended.to };
     // A selection that ran alone is selected again, so that it runs alone
     // again. Otherwise the caret stands behind the name.

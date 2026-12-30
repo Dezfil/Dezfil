@@ -1,8 +1,9 @@
 import { UNKNOWN_TABLE_MESSAGE } from "@/lib/query/engine-words";
 import type { TableListing } from "../api";
 import type { SqlPosition } from "../sql-editor-extensions";
+import { classifyReference } from "@/lib/query/reference-forms";
 import { identifierFor, tableReference } from "./sql-draft";
-import { writtenNames, type WrittenTable } from "./written-tables";
+import { statementsOf, writtenNames, type Dotted, type WrittenTable } from "./written-tables";
 
 /**
  * Which table a failed query could not find, and what may have been meant.
@@ -123,26 +124,39 @@ export function nameToUse(missing: MissingTable): string | null {
   return missing.is === "close" && missing.names.length === 1 ? missing.names[0] : null;
 }
 
+/** How many parts at the front of a dotted name are this table, 0 for none:
+ * two in `ada.roads.name` and `main.roads.name`, one in `roads.name`. What a
+ * name means is said by the nearest query that has it, so that `roads.name`
+ * in `EXISTS (SELECT 1 FROM parks roads WHERE roads.name = …)` is the park's. */
+function frontOf({ parts, star, scope }: Dotted, key: string): number {
+  const short = key.slice(key.lastIndexOf(".") + 1);
+  let near: Dotted["scope"] | null = scope;
+  while (near && !near.names.has(short)) near = near.above;
+  const called = near?.names.get(short) ?? [];
+  for (let n = star ? parts.length : parts.length - 1; n > 0; n--) {
+    const form = classifyReference(parts.slice(0, n));
+    if (n === 1 && parts[0].toLowerCase() === short) return called.length > 0 && called.every((of) => of === key) ? 1 : 0;
+    if (form.form !== "engine" && (form.form === "plain" ? form.name : `${form.qualifier}.${form.name}`) === key) return called.includes(key) ? n : 0;
+  }
+  return 0;
+}
+
 /**
  * The SQL with another table in the place of a wrong name: wherever it stands
- * as a table and, in the same statement, in front of a column. There it goes
- * by the table's own name without its owner, unless the query gave it another
- * one. `from` and `to` are where the first one stands then. Null when the
- * wrong name is not there.
+ * as a table and, where the query calls it by that name, in front of a
+ * column. There it goes by the table's own name without its owner. `from` and
+ * `to` are where the first one stands then. Null when the wrong name is not
+ * there.
  */
 export function withTableName(sql: string, key: string, name: string): { text: string; from: number; to: number } | null {
   const { tables, dotted } = writtenNames(sql);
   const uses = tables.filter((t) => t.key === key);
   if (uses.length === 0) return null;
   const edits = uses.map((t) => ({ from: t.from, to: t.to, put: tableReference(name) }));
-  const plain = new Set(uses.filter((t) => !t.renamed).map((t) => t.statement));
   const short = identifierFor(name.slice(name.indexOf(".") + 1));
-  const typed = key.split(".");
-  for (const { statement, parts, spans } of dotted) {
-    if (!plain.has(statement)) continue;
-    // `ada.roads.name`, or `roads.name` for the same table.
-    const front = [typed, typed.slice(-1)].find((f) => parts.length > f.length && f.every((part, i) => part === parts[i].toLowerCase()));
-    if (front) edits.push({ from: spans[0].from, to: spans[front.length - 1].to, put: short });
+  for (const one of dotted) {
+    const front = frontOf(one, key);
+    if (front > 0) edits.push({ from: one.spans[0].from, to: one.spans[front - 1].to, put: short });
   }
   edits.sort((a, b) => a.from - b.from);
   let text = "";
@@ -157,10 +171,36 @@ export function withTableName(sql: string, key: string, name: string): { text: s
   return { text: text + sql.slice(at), ...first };
 }
 
+/** A query that ran, and the editor's text around it at that time. */
+export interface Ran {
+  sql: string;
+  /** Where it stood in `doc`. */
+  from: number;
+  doc: string;
+}
+
+/** The text that was sent, as it stood in the editor. One that did not come
+ * from there stands alone. */
+export const ranIn = (doc: string, sql: string, from: number): Ran => (doc.startsWith(sql, from) ? { sql, from, doc } : { sql, from: 0, doc: sql });
+
 /** Where the query that ran stands in the editor's text now: where it stood
- * when it ran, or wherever it stands once. Null when it was changed since. */
-export function placeOf(draft: string, ran: string, stood: number): number | null {
-  if (draft.startsWith(ran, stood)) return stood;
-  const at = draft.indexOf(ran);
-  return at >= 0 && draft.indexOf(ran, at + 1) < 0 ? at : null;
+ * when it ran, or wherever it stands once. Null when it was changed since:
+ * when a letter of its statement is another one, something was added to the
+ * statement, or it is a comment now. */
+export function placeOf(draft: string, { sql, from, doc }: Ran): number | null {
+  if (draft === doc) return from;
+  const within = (all: { from: number; to: number }[], begin: number, end: number) => all.filter((s) => s.from < end && s.to > begin);
+  const ran = within(statementsOf(doc), from, from + sql.length);
+  // What ran was a part of a comment, say: only the same text is sure.
+  if (ran.length === 0) return null;
+  const begin = Math.min(from, ran[0].from);
+  const block = doc.slice(begin, Math.max(from + sql.length, ran[ran.length - 1].to));
+  const now = statementsOf(draft);
+  const places: number[] = [];
+  for (let at = draft.indexOf(block); at >= 0; at = draft.indexOf(block, at + 1)) {
+    const there = within(now, at, at + block.length);
+    if (there.length === ran.length && there.every((s, i) => s.from - at === ran[i].from - begin && s.to - at === ran[i].to - begin)) places.push(at);
+  }
+  const place = places.includes(begin) ? begin : places.length === 1 ? places[0] : null;
+  return place === null ? null : place + from - begin;
 }
