@@ -27,9 +27,9 @@ beforeEach(() => {
     if (url === "/api/config") return Response.json({ externalSignIn: { enabled: false } });
     if (url === "/api/account") return Response.json({ account: { ...account, id: "me" } });
     if (url === "/api/users") return Response.json({ users: listed, deletions: entries });
-    if (url.endsWith("/deletion-preview")) return Response.json({ account, invited: true, totals: {}, people: 0, confirmation: "a".repeat(64) });
+    if (url.endsWith("/deletion-preview")) return Response.json({ account, invited: true, totals: {}, people: 0, you: false, confirmation: "a".repeat(64) });
     if (method === "DELETE" || url.endsWith("/finish")) {
-      listed = []; entries = result === "completed" ? [] : [{ id: "deletion", state: result, account }];
+      listed = []; entries = result === "completed" ? [] : [{ id: "deletion", state: result, invited: true, account }];
       return Response.json({ id: "deletion", state: result }, { status: result === "completed" ? 200 : 202 });
     }
     throw new Error(`Unexpected ${method} ${url}`);
@@ -66,13 +66,13 @@ it.each(["pending", "needs-retry"] as const)("never claims completion for %s and
   expect(host.document.body.textContent).not.toContain("Deletion unfinished");
 });
 it("shows only the pending row when the profile and reservation coexist", async () => {
-  listed = [{ ...account, status: "deactivated" }]; entries = [{ id: "deletion", state: "pending", account }];
+  listed = [{ ...account, status: "deactivated" }]; entries = [{ id: "deletion", state: "pending", invited: false, account }];
   await mount(); expect(host.document.querySelectorAll('button[aria-expanded="false"]')).toHaveLength(1);
   await act(async () => q('button[aria-expanded="false"]')!.click());
   expect(host.document.body.textContent).toContain("Finish deleting"); expect(host.document.body.textContent).not.toContain("Reactivate");
 });
 it("never turns a failed continuation into a completion notice", async () => {
-  listed = []; entries = [{ id: "deletion", state: "needs-retry", account }];
+  listed = []; entries = [{ id: "deletion", state: "needs-retry", invited: false, account }];
   const ordinary = globalThis.fetch;
   vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => url.endsWith("/finish")
     ? Promise.resolve(Response.json({ error: { code: "internal", message: "Could not finish." } }, { status: 500 })) : ordinary(url, init)));
@@ -97,7 +97,7 @@ describe("a pending deletion on the page", () => {
   const statusReads = () => calls.filter(call => call === "GET /api/users/deletions/deletion").length;
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
-    listed = []; entries = [{ id: "deletion", state: "pending", account }]; answers = [];
+    listed = []; entries = [{ id: "deletion", state: "pending", invited: false, account }]; answers = [];
     const ordinary = globalThis.fetch;
     vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
       if (url === "/api/users/deletions/deletion" && (init?.method ?? "GET") === "GET") {

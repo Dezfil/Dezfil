@@ -56,17 +56,17 @@ export function UsersScreen() {
     // Dialog cleanup has released inertness and its opener may now be gone.
     if (focusSearch.current && !deleting) { focusSearch.current = false; search.current?.focus(); }
   });
-  function deleted(account: ReadablePendingDeletion["account"], status: DeletionStatus) {
+  function deleted({ account, invited }: Pick<ReadablePendingDeletion, "account" | "invited">, status: DeletionStatus) {
     setData(current => current ? { ...current, users: current.users.filter(user => user.id !== account.id),
       deletions: [...current.deletions.filter(value => value.id !== status.id),
-        ...(status.state === "completed" ? [] : [{ id: status.id, state: status.state, account }])] } : null);
+        ...(status.state === "completed" ? [] : [{ id: status.id, state: status.state, invited, account }])] } : null);
     setDeleting(null); setHandOver(null); setOpen(null); focusSearch.current = true;
     if (status.state === "completed") show(`${account.name}: deleted`);
   }
   async function finish(value: ReadablePendingDeletion) {
     if (finishing.current) return;
     finishing.current = true; setBusy(true); setError(null);
-    try { deleted(value.account, await finishDeletion(value.id)); }
+    try { deleted(value, await finishDeletion(value.id)); }
     catch (cause) { setError(failureMessage(cause)); setAttempt(value => value + 1); }
     finally { finishing.current = false; setBusy(false); }
   }
@@ -154,6 +154,6 @@ export function UsersScreen() {
         onToggle={() => setOpen(open === value.id ? null : value.id)} onFinish={() => void finish(value)} />)}
     </div>
     </ListArea>
-    {deleting && <DeleteAccountDialog account={deleting} onClose={() => setDeleting(null)} onDone={status => deleted(deleting, status)} />}
+    {deleting && <DeleteAccountDialog account={deleting} onClose={() => setDeleting(null)} onDone={status => deleted({ account: deleting, invited: deleting.lastSignInAt === null }, status)} />}
   </div>;
 }

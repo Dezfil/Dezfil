@@ -50,6 +50,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   (`refreshedWith`).
 - The API says beside its list of Overture releases where the list comes from (`source`)
   and when it was read (`readAt`).
+- The API says of a deletion that is not over whether an invitation is being deleted
+  (`invited`), and of a deletion you are about to confirm whether you are one of the people
+  who lose access (`you`). `people` counts you too, as before.
 
 ### Changed
 
@@ -319,6 +322,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   three or more, is finished by it first. The words stood at the bottom of the map, and
   nothing named the way out while a tool was picked.
 - What a map says of its saves stands under that bar. It was squeezed in beside the tools.
+- A deletion of an account that stopped says so (`needs-retry`) wherever it is asked for,
+  also when the volume took no writes any more. It answered `pending` then until the next
+  restart, though nobody carried it on.
 
 ### Fixed
 

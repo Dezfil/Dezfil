@@ -6,7 +6,7 @@ import { getAccount } from "@/lib/metadata/accounts";
 import { testAccountRequest, testAccountScope } from "@/lib/test-support/accounts";
 import { GET as status } from "@/app/api/users/deletions/[id]/route";
 import { authenticateSession, issueSession } from "./credentials";
-import { acceptAccountDeletion } from "./account-deletion";
+import { acceptAccountDeletion, startAccountDeletion } from "./account-deletion";
 import { admitAccountWork, drainAccountWork, type AccountWorkLease } from "./account-deletion-admission";
 
 /**
@@ -18,8 +18,8 @@ import { admitAccountWork, drainAccountWork, type AccountWorkLease } from "./acc
  */
 
 const scratch = process.env.DEZFIL_DATA_DIR!;
-let directory: string, id: string, leaked: AccountWorkLease | null;
-beforeEach(() => {
+let directory: string, id: string, work: Promise<unknown>, leaked: AccountWorkLease | null;
+beforeEach(async () => {
   directory = mkdtempSync(path.join(scratch, "deletion-waiting-"));
   vi.stubEnv("DEZFIL_DATA_DIR", directory); closeMetadataDb();
   for (const account of ["admin", "target"]) testAccountScope(undefined, account);
@@ -29,10 +29,10 @@ beforeEach(() => {
   // its consumer never releases.
   leaked = admitAccountWork(["target"]);
   const actor = authenticateSession(issueSession(getAccount("admin")!, db, Date.now()).secret)!;
-  id = acceptAccountDeletion(actor, "target", () => {}).id;
+  ({ id, work } = await startAccountDeletion(actor, "target", () => acceptAccountDeletion(actor, "target", () => {})));
 });
-afterEach(() => {
-  leaked?.release();
+afterEach(async () => {
+  leaked?.release(); await work;
   vi.useRealTimers(); vi.restoreAllMocks(); closeMetadataDb(); vi.unstubAllEnvs();
   rmSync(directory, { recursive: true, force: true });
 });

@@ -38,7 +38,7 @@ it.each(corruptions)("isolates an unreadable deletion from Users, invitations an
   expect(response.status).toBe(200);
   const body = await response.json();
   expect(body.deletions).toContainEqual({ id, state: "unreadable" });
-  expect(body.deletions).toContainEqual(expect.objectContaining({ id: control, state: "pending", account: expect.objectContaining({ id: "control" }) }));
+  expect(body.deletions).toContainEqual(expect.objectContaining({ id: control, state: "needs-retry", invited: true, account: expect.objectContaining({ id: "control" }) }));
   expect(body.users.map((user: { id: string }) => user.id).sort()).toEqual(["admin", "other"]);
   expect(deletionReservesEmail("fresh@example.test")).toBe(false);
   writeStoredSettings({ peopleLimit: 5 }, metadataDb());

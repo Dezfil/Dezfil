@@ -6076,7 +6076,22 @@
         "memory:account-deletion-continuations"
       ]
     },
-    "memory:src/lib/auth/account-deletion.ts#holder.running": {
+    "memory:src/lib/auth/account-deletion-state.ts#deletionsInHand": {
+      "stores": [
+        "memory:account-deletion-continuations"
+      ]
+    },
+    "memory:src/lib/auth/account-deletion-state.ts#deletionsInHand.running": {
+      "stores": [
+        "memory:account-deletion-continuations"
+      ]
+    },
+    "memory:src/lib/auth/account-deletion-state.ts#deletionsInHand.starting": {
+      "stores": [
+        "memory:account-deletion-continuations"
+      ]
+    },
+    "memory:src/lib/auth/account-deletion-state.ts#holdDeletionStart.start": {
       "stores": [
         "memory:account-deletion-continuations"
       ]

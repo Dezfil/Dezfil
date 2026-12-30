@@ -11,7 +11,7 @@ beforeEach(() => {
   host = installDomHost(); const container = host.document.createElement("div"); host.document.body.appendChild(container); root = createRoot(container as unknown as Element);
   calls = []; refusal = null; done.mockClear();
   value = { account: { id: "target", name: "Cy Marsh", email: "cy@example.test" }, invited: false,
-    totals: { maps: 2, datasets: 3, workflows: 1, projects: 1, connections: 0, publishedLinks: 1 }, people: 2, confirmation: "a".repeat(64) };
+    totals: { maps: 2, datasets: 3, workflows: 1, projects: 1, connections: 0, publishedLinks: 1 }, people: 2, you: false, confirmation: "a".repeat(64) };
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     calls.push(`${init?.method ?? "GET"} ${url}`);
     if (init?.method === "DELETE") {
