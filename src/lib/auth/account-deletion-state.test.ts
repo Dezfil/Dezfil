@@ -1,5 +1,6 @@
 import { chmodSync, existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import path from "node:path";
+import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DELETE as remove } from "@/app/api/users/[id]/route";
 import { GET as preview } from "@/app/api/users/[id]/deletion-preview/route";
@@ -195,6 +196,23 @@ describe("an acceptance that was rolled back while its record could not be clear
     expect(await work).toEqual({ id, state: "completed" });
     expect(stand()).toEqual({ status: "deleted" }); expect(existsSync(folder())).toBe(false);
     expect((await (await users(request("/api/users"))).json()).deletions).toEqual([]);
+  });
+
+  it("leaves a record alone that another server is just accepting", () => {
+    const other = new Database(metadataDb().name, { timeout: 0 });
+    try {
+      const write = journals.writeDeletionJournal;
+      vi.spyOn(journals, "writeDeletionJournal").mockImplementationOnce(journal => {
+        write(journal);
+        // The other server's store does not have the acceptance yet.
+        expect(journals.deletionJournals(other)).toEqual([]);
+        expect(() => journals.readDeletionJournal(journal.id, other)).toThrow(expect.objectContaining({ code: "not_found" }));
+        journals.discoverAccountDeletions(other);
+      });
+      const { id } = accept();
+      expect(journals.deletionJournals(other).map(journal => journal.id)).toEqual([id]);
+      expect(pendingAccountDeletion("target")).toEqual({ id, state: "needs-retry" });
+    } finally { other.close(); }
   });
 
   it("does not take a deletion that was accepted for one", async () => {
