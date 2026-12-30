@@ -102,7 +102,7 @@ describe("the look and this browser's other tabs", () => {
     expect(tabs.heard).toEqual([]);
   });
 
-  it("turns a switch here when it was turned there, and leaves the rest of the look for the next load", () => {
+  it("turns an extra here when it was turned there, and leaves the rest of the look for the next load", () => {
     const server = fakeServer({ color: "harbor" }), { root, attributes } = fakeRoot();
     const session = openLookSession("ada", server.stored(), server.send, root);
     tabs.say("ada", { ...defaultLook(), color: "slate", layerPanel: "short" });

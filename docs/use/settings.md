@@ -28,7 +28,7 @@ You should see the whole workspace take the new color at once, and **Saved** bes
 
 Above the cards, **Preview** shows a small builder over a map in your look. It stays in sight as you scroll, so you see what a pick does to the cards and panels over a map.
 
-There is no Save button: each pick is kept the moment you click it. Every row works the same way, and its first choice is Dezfil's default. A switch starts off.
+There is no Save button: each pick is kept the moment you click it. Every row works the same way, and its first choice is Dezfil's default.
 
 | Card | Row | Choices | What it changes |
 |---|---|---|---|
@@ -40,8 +40,8 @@ There is no Save button: each pick is kept the moment you click it. Every row wo
 | **Text** | **Typeface** | **Inter**, **System** | The face of everything you read: Inter, or your computer's own. Identifiers and values keep the mono face. |
 | **Layout** | **Corners** | **Rounded**, **Soft** | The rounded edges of cards, fields, buttons and panels. **Soft** is tighter. |
 | | **Side menu** | **Opens on hover**, **Always open**, **Icons only** | How the side menu opens: when your pointer or focus rests on it, always open with labels, or icons only. |
-| **Extras** | **Short layer settings** | Off, on | [How much of a layer's settings](#show-less-of-a-layers-settings) the map builder shows at first. |
-| | **Small maps on data cards** | Off, on | Whether a dataset's card on **Data** [shows where its data lies](#see-where-your-data-lies). |
+| **Extras** | **Short layer settings** | **Off**, **On** | [How much of a layer's settings](#show-less-of-a-layers-settings) the map builder shows at first. |
+| | **Small maps on data cards** | **Off**, **On** | Whether a dataset's card on **Data** [shows where its data lies](#see-where-your-data-lies). |
 
 To go back, click **Reset to defaults** at the top right of a card. It shows while one of the card's rows differs from the default, and returns every row of the card, **Transparency** too while it is out of sight.
 
@@ -53,7 +53,7 @@ People who open your published maps see Dezfil's default look, whatever you pick
 
 ### Show less of a layer's settings
 
-A layer's panel in the map builder shows every visualization type and opens every section. For a shorter one, turn on **Short layer settings** in the **Extras** card. A map open in another tab of the same browser follows at once. With it on:
+A layer's panel in the map builder shows every visualization type and opens every section. For a shorter one, set **Short layer settings** in the **Extras** card to **On**. A map open in another tab of the same browser follows at once. With it on:
 
 - **Visualization** leaves out the types the layer's data rules out, and says why: **The other types need points.** or **Arc and Line need an origin and a destination.** A type that is off only because the layer draws as map tiles stays, grayed out.
 - **Visualization** and the section with the layer's color start open, and the others start closed. A closed section says what is set, such as **Single color, 1.2** for an outline or **Automatic** for a tooltip.
@@ -62,7 +62,7 @@ A section you open or close yourself stays that way for that layer until you rel
 
 ### See where your data lies
 
-On **Data**, in **Grid view**, a dataset's card has a drawing of its kind of shapes, with its number of rows over it. For a small map instead, turn on **Small maps on data cards** in the **Extras** card. A **Data** page open in another tab of the same browser follows at once. With it on:
+On **Data**, in **Grid view**, a dataset's card has a drawing of its kind of shapes, with its number of rows over it. For a small map instead, set **Small maps on data cards** in the **Extras** card to **On**. A **Data** page open in another tab of the same browser follows at once. With it on:
 
 - The map shows the dataset's own shapes, light or dark as your theme is. The name comes first, and the number of rows and the size stand in small under it.
 - The server makes a map the first time its card is on somebody's screen, one after the other, and makes the pictures of maps and image exports first. So new cards get theirs bit by bit, on their own. A dataset that changed gets a new one.
@@ -167,7 +167,7 @@ Your SQL draft and query history stay in each browser too, as [Query with SQL](s
 
 **The card asks for more characters, or says "This password is too common. Choose a different one."** Choose a longer password that is less common.
 
-**Another browser shows another theme or look.** The theme belongs to each browser: click the theme button there. A page already open takes your new look when you reload it. The switches in **Extras** are the exception: a page open in another tab of the same browser takes them at once.
+**Another browser shows another theme or look.** The theme belongs to each browser: click the theme button there. A page already open takes your new look when you reload it. The picks in **Extras** are the exception: a page open in another tab of the same browser takes them at once.
 
 **The card says "The file is an SVG image. Choose a still JPEG, PNG or WebP image."** Dezfil keeps still JPEG, PNG and WebP pictures only, never an SVG, a GIF or an animated image. Save the picture as a JPEG or PNG and choose it again. Your picture stays as it was.
 

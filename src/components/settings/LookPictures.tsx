@@ -1,7 +1,10 @@
 "use client";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import type { PicturePick } from "./look-tab";
-import { CursorIcon } from "@/components/ui/icons";
+import {
+  CaretIcon, CursorIcon, VizArcIcon, VizClusterIcon, VizGridIcon, VizHeatmapIcon, VizHexbinIcon, VizIconIcon, VizLineIcon, VizPolygonIcon,
+} from "@/components/ui/icons";
+import { DataMotif } from "@/components/gallery-icons";
 import { DEFAULT_CATEGORICAL, paletteByName } from "@/lib/style/palettes";
 import { SAMPLE_GROUNDS } from "./basemap-grounds";
 import styles from "./LookPictures.module.css";
@@ -47,7 +50,7 @@ function Scaled({ pick, value, size, className, children }: {
 }) {
   const box = useRef<HTMLSpanElement>(null);
   useFitScale(box, LOGICAL[size]);
-  return <span ref={box} className={className ? `${styles.art} ${className}` : styles.art} {...{ [`data-picture-${pick}`]: value }}>
+  return <span ref={box} className={className ? `${styles.art} ${className}` : styles.art} {...{ [`data-picture-${pick.toLowerCase()}`]: value }}>
     <span className={styles.stage} data-size={size}>{children}</span>
   </span>;
 }
@@ -146,19 +149,24 @@ const CELLS = (() => {
 const MAINS = ["M12 92 L60 80 L100 88 L130 74 L170 80 L210 64 L240 68", "M128 12 L134 46 L130 74 L140 114"];
 const STOPS: readonly (readonly [number, number])[] = [[60, 80], [100, 88], [134, 46], [170, 80], [210, 64]];
 
-/** A small map in both themes: the root's theme shows one. */
+/** The ground, a road and the river in both themes: the root's theme shows one. */
+function MapGround() {
+  return (["light", "dark"] as const).map(theme => {
+    const ground = SAMPLE_GROUNDS[theme];
+    return <g key={theme} className={theme === "light" ? styles.pnDay : styles.pnNight}>
+      <rect width="240" height="150" fill={ground.land} />
+      <path d="M0 128 L240 104 M86 0 L104 150" stroke={ground.road} strokeWidth="3" fill="none" />
+      <path d={RIVER} stroke={ground.water} strokeWidth="7" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </g>;
+  });
+}
+
+/** A small map with its data on it. */
 function PanelsMap() {
   const cycle = paletteByName(DEFAULT_CATEGORICAL, "categorical")!.colors;
   const [teal, pink] = [cycle[0], cycle[6]];
   return <svg className={styles.pnMap} viewBox="0 0 240 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-    {(["light", "dark"] as const).map(theme => {
-      const ground = SAMPLE_GROUNDS[theme];
-      return <g key={theme} className={theme === "light" ? styles.pnDay : styles.pnNight}>
-        <rect width="240" height="150" fill={ground.land} />
-        <path d="M0 128 L240 104 M86 0 L104 150" stroke={ground.road} strokeWidth="3" fill="none" />
-        <path d={RIVER} stroke={ground.water} strokeWidth="7" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      </g>;
-    })}
+    <MapGround />
     {CELLS.map((cell, i) => <path key={i} d={cell.d} fill={cell.fill} fillOpacity="0.78" />)}
     {MAINS.map(d => <path key={d} d={d} stroke={teal} strokeWidth="1.2" fill="none" strokeLinejoin="round" strokeLinecap="round" />)}
     {STOPS.map(([x, y]) => <circle key={`${x} ${y}`} cx={x} cy={y} r="2.2" fill={pink} />)}
@@ -173,6 +181,71 @@ function PanelsPicture({ value }: { value: string }) {
     <span className={styles.pnHead}><b>Dezfil</b><i /></span>
     <span className={styles.pnRail}><i data-on="" /><i /><i /><i /><i /></span>
     <span className={styles.pnCard}><b /><i /><i /></span>
+  </Scaled>;
+}
+
+/* ---- Extras: each draws its screen without it and with it. ---- */
+
+const OTHER_TYPES = [VizArcIcon, VizLineIcon, VizClusterIcon, VizIconIcon, VizHexbinIcon, VizGridIcon, VizHeatmapIcon];
+
+/** An open section of a layer's settings: its title and its fields. */
+function LayerSection({ title, fields }: { title: string; fields: number }) {
+  return <span className={styles.lpSection}>
+    <span className={styles.lpTitle}><b>{title}</b><span data-open=""><CaretIcon /></span></span>
+    {Array.from({ length: fields }, (_, index) => <span key={index} className={styles.lpField}><i /><i /></span>)}
+  </span>;
+}
+
+/** A layer's settings over its map: every type, most of them grey, and
+ * section after section past the picture's end; or the one type that fits,
+ * the closed sections with what is set, and the next layer in sight. */
+function LayerPanelPicture({ value }: { value: string }) {
+  const short = value === "short";
+  return <Scaled pick="layerPanel" value={value} size="m">
+    <PanelsMap />
+    <span className={styles.lpPanel}>
+      <span className={styles.lpTypes}>
+        <i data-on=""><VizPolygonIcon /></i>
+        {short ? <span className={styles.lpWhy}><i /><i /></span> : OTHER_TYPES.map((Icon, index) => <i key={index}><Icon /></i>)}
+      </span>
+      <LayerSection title="Fill" fields={short ? 1 : 2} />
+      {short
+        ? [["Outline", "1.2"], ["Label", "Name"], ["Filters", "None"]].map(([title, set]) =>
+          <span key={title} className={styles.lpTitle}><b>{title}</b><small>{set}</small><CaretIcon /></span>)
+        : <LayerSection title="Outline" fields={3} />}
+    </span>
+  </Scaled>;
+}
+
+/** Two shapes of a city's districts and the points in it, where they lie:
+ * drawn on the same small map as the Panels pictures. */
+const DISTRICTS = ["M84 44 L112 30 L130 52 L108 74 L86 66Z", "M112 30 L148 34 L156 58 L130 52Z", "M130 52 L156 58 L146 88 L108 74Z"];
+const TREES: readonly (readonly [number, number])[] = [[92, 50], [104, 40], [112, 58], [120, 46], [126, 66], [134, 40], [138, 74], [142, 54], [150, 66], [100, 66], [118, 78], [130, 86]];
+
+function CardMap({ children }: { children: ReactNode }) {
+  return <svg viewBox="40 14 160 88" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    <MapGround />
+    {children}
+  </svg>;
+}
+
+/** Two cards of the Data page: the drawing of a kind of shapes under the
+ * number of rows, or a small map of where the shapes lie. */
+function DataCardsPicture({ value }: { value: string }) {
+  const map = value === "map";
+  const cards = [
+    { name: "Districts", rows: "12", kind: "polygon", shapes: DISTRICTS.map(d => <path key={d} d={d} className={styles.dcArea} />) },
+    { name: "Trees", rows: "840", kind: "point", shapes: TREES.map(([x, y]) => <circle key={`${x} ${y}`} cx={x} cy={y} r="3" className={styles.dcPoint} />) },
+  ] as const;
+  return <Scaled pick="dataCards" value={value} size="m">
+    <span className={styles.dcCards}>{cards.map(card => <span key={card.name} className={styles.dcCard}>
+      <span className={styles.dcStrip}>
+        {map ? <CardMap>{card.shapes}</CardMap> : <><DataMotif kinds={[card.kind]} /><span><b>{card.rows}</b> rows</span></>}
+      </span>
+      <b className={styles.dcName}>{card.name}</b>
+      {map && <small className={styles.dcRows}>{card.rows} rows</small>}
+      <span className={styles.dcChips}><i /><i data-on="" /></span>
+    </span>)}</span>
   </Scaled>;
 }
 
@@ -191,6 +264,8 @@ const PICTURES: Record<PicturePick, (props: { value: string }) => ReactNode> = {
   corners: CornersPicture,
   rail: RailPicture,
   panels: PanelsPicture,
+  layerPanel: LayerPanelPicture,
+  dataCards: DataCardsPicture,
 };
 
 /** The picture of one option of one pick. */

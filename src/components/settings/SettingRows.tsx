@@ -16,28 +16,26 @@ export function Rows({ children }: { children: ReactNode }) {
 }
 
 /** A settings row: the label (and a meta line) at the left, the control at
- * the right and named by the label. `stack` puts a wide control under it;
- * `end` gives the words the row and puts a small control, a switch, at its
- * end, for a row that a sentence explains.
+ * the right and named by the label. `stack` puts a wide control under it,
+ * which the meta line, addressed as `<id>-meta`, may describe.
  * `mark` stands beside the label, outside it, so the control's name never
  * changes: the quiet Saved of a row whose control fills its width. */
-export function SettingRow({ id, label, meta, after, stack, end, mark, children }: {
+export function SettingRow({ id, label, meta, after, stack, mark, children }: {
   id: string;
   label: ReactNode;
   meta?: ReactNode;
   /** Quiet words after the control. */
   after?: ReactNode;
   stack?: boolean;
-  end?: boolean;
   mark?: ReactNode;
   children: ReactNode;
 }) {
   const labelId = `${id}-label`;
   const name = <b id={labelId}>{label}</b>;
-  return <div className={styles.row} id={id} data-stack={stack || undefined} data-end={end || undefined}>
+  return <div className={styles.row} id={id} data-stack={stack || undefined}>
     <div className={styles.rowLabel}>
       {mark === undefined ? name : <span className={styles.labelLine}>{name}{mark}</span>}
-      {meta && <span id={end ? `${id}-meta` : undefined} className={styles.rowMeta}>{meta}</span>}
+      {meta && <span id={stack ? `${id}-meta` : undefined} className={styles.rowMeta}>{meta}</span>}
     </div>
     <div className={styles.rowControl} role="group" aria-labelledby={labelId}>
       {children}

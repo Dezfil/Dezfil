@@ -90,7 +90,7 @@ Dezfil keeps a copy of the file, not a live link: see [Refresh an import](#refre
 ## Import from Overture Maps
 
 1. In **Add data**, click **Overture Maps**.
-2. Under **Query Area**, choose the area. **BBox** › **Rectangle** starts with a box around your data, or in a map in what it shows: drag its corners, and pan or zoom to move it. The line below says how much fits in one import. Without data yet, zoom in until the box appears.
+2. Under **Query Area**, choose the area. **BBox** › **Rectangle** starts with a box around your data, or in what a zoomed-in map shows: drag its corners, and pan or zoom to move it. The line below says how much fits in one import. Without data yet, zoom in until the box appears.
 3. Under **Theme**, click **Places**, **Buildings**, **Transportation**, **Divisions**, **Base · land & water** or **Addresses**.
 4. To look first, click **Preview on map**. You should see the features on the map, and their count.
 5. Click **Import as table**. You should see the dialog close and the new dataset on the **Data** page.

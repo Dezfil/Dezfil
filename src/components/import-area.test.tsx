@@ -178,10 +178,112 @@ describe("inside a map", () => {
     expect(bboxAreaKm2(await bboxAsked())).toBeGreaterThan(24_000);
   });
 
-  it("comes closer where the cut rectangle would be too small to hold", async () => {
-    await open("overture", { initialViewport: { lng: 2.35, lat: 48.85, zoom: 2 } });
-    expect(view().zoom).toBeGreaterThan(5);
+  const WORLD = { lng: -166.3, lat: -9.3, zoom: 0.86 };
+
+  it.each(["overture", "osm"] as const)("%s goes to the person's data where the view shows too much, never to the view's middle", async (pane) => {
+    await open(pane, { initialViewport: WORLD, projectId: "p 1" });
+    if (pane === "osm") await press("Buildings");
+    expect(asked.map(({ path }) => path).filter((path) => path.startsWith("/api/imports/start-area"))).toEqual(["/api/imports/start-area?project=p%201"]);
+    expect({ rectangle: rectangle(), problem: problem(), off: off() }).toEqual({ rectangle: true, problem: "", off: [false, false] });
+    near(await bboxAsked(), [13.0675, 52.3335, 13.7825, 52.6965]);
+  });
+
+  it.each(["overture", "osm"] as const)("%s stays on a view that shows too much, and asks to come closer, where there is no data to go to", async (pane) => {
+    answers["/api/imports/start-area"] = { area: null };
+    await open(pane, { initialViewport: WORLD });
+    if (pane === "osm") await press("Buildings");
+    expect(view()).toEqual({ lng: expect.closeTo(WORLD.lng, 6), lat: expect.closeTo(WORLD.lat, 6), zoom: WORLD.zoom });
+    expect({ rectangle: rectangle(), line: line(), off: off() }).toEqual({ rectangle: false, line: ZOOM_FIRST, off: [true, true] });
+    await move(10, { lng: 139.7, lat: 35.7 });
     expect({ rectangle: rectangle(), off: off() }).toEqual({ rectangle: true, off: [false, false] });
+  });
+});
+
+/** The window grows while it opens, and with it the map's place in it. */
+describe("a window that is still growing", () => {
+  const FULL = { ...PLACE };
+  const size = (share: number) => act(async () => {
+    Object.assign(PLACE, { width: FULL.width * share, height: FULL.height * share });
+    // What the real one tells, in its order.
+    for (const type of ["movestart", "move", "resize", "moveend"]) map()?.tell(type);
+  });
+  /** The person takes hold of a corner. */
+  const hold = async (name: string) => {
+    const corner = page.one(`[data-corner="${name}"]`);
+    Object.assign(corner, { setPointerCapture() {}, releasePointerCapture() {} });
+    await act(async () => page.props(corner).onPointerDown!({ preventDefault() {}, stopPropagation() {}, currentTarget: corner, pointerId: 1 }));
+  };
+  beforeEach(() => { Object.assign(PLACE, { width: FULL.width / 2, height: FULL.height / 2 }); });
+  afterEach(() => { Object.assign(PLACE, FULL); });
+
+  const STARTS: [string, Opened, Bbox | null][] = [
+    ["around the data", {}, FRANCE],
+    ["in a map's own view", { initialViewport: { lng: 2.35, lat: 48.85, zoom: 7 } }, null],
+    ["in a map of the world", { initialViewport: { lng: -166.3, lat: -9.3, zoom: 0.86 } }, FRANCE],
+  ];
+  it.each(STARTS)("keeps the first area within the limit, %s", async (_, props, area) => {
+    answers["/api/imports/start-area"] = { area };
+    await open("overture", props);
+    for (const share of [0.7, 0.9, 1]) { await size(share); await page.settle(); }
+    expect({ problem: problem(), off: off() }).toEqual({ problem: "", off: [false, false] });
+    const box = await bboxAsked();
+    expect(bboxAreaKm2(box)).toBeGreaterThan(24_000);
+    expect(bboxAreaKm2(box)).toBeLessThanOrEqual(25_000);
+    expect(asked.filter(({ path }) => path.startsWith("/api/imports/start-area")).length, "the data is asked for once").toBe(area ? 1 : 0);
+  });
+
+  it("goes to the data when only the full window shows too much", async () => {
+    // At this zoom the small window's rectangle is large enough to hold, the full one's is not.
+    await open("overture", { initialViewport: { lng: 2.35, lat: 48.85, zoom: 5.1 } });
+    expect(view().lng, "the small window stays").toBeCloseTo(2.35, 6);
+    await size(1);
+    await page.settle();
+    expect(view().lng).toBeCloseTo(13.42, 1);
+    expect(off()).toEqual([false, false]);
+  });
+
+  it("leaves a rectangle taken hold of while the data was still being asked for", async () => {
+    let arrive = () => {};
+    answers["/api/imports/start-area"] = () => new Promise<Response>((resolve) => { arrive = () => resolve(Response.json({ area: BERLIN })); });
+    await open("overture", { initialViewport: { lng: 2.35, lat: 48.85, zoom: 5.1 } });
+    await size(1);
+    expect(asked.some(({ path }) => path.startsWith("/api/imports/start-area")), "the harness: it is being asked").toBe(true);
+    await hold("nw");
+    const before = { view: view(), line: line() };
+    arrive();
+    await page.settle();
+    expect({ rectangle: rectangle(), view: view(), line: line() }).toEqual({ rectangle: true, ...before });
+  });
+
+  it("comes back to the same area after a boundary, during which the window grew", async () => {
+    answers["/api/imports/start-area"] = { area: FRANCE };
+    await open("overture");
+    const first = await bboxAsked();
+    await press("Boundaries");
+    await act(async () => page.props(page.one("[id=\"ovt-country\"]")).onChange!({ target: { value: "FR" } }));
+    await page.settle();
+    await size(1);
+    await press("BBox");
+    await page.settle();
+    near(await bboxAsked(), first);
+  });
+
+  it("leaves a map the person moved, and a rectangle they took hold of", async () => {
+    await open("overture");
+    await move(9, { lng: 100, lat: 14 });
+    const mine = view();
+    await size(1);
+    expect(view()).toEqual(mine);
+
+    page.unmount();
+    page = mountForm();
+    Object.assign(window, { setTimeout, clearTimeout });
+    await size(0.5);
+    await open("overture");
+    const before = view();
+    await hold("nw");
+    await size(1);
+    expect(view()).toEqual(before);
   });
 });
 

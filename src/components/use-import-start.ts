@@ -31,8 +31,9 @@ const isBox = (value: unknown): value is Bbox => Array.isArray(value) && value.l
 /**
  * Where an import's area starts, and how large it may be: in a map its own
  * view, elsewhere around the data of the project the window was opened in,
- * else around the person's own. Both are read once, when the source opens;
- * what cannot be read is as if there were none.
+ * else around the person's own. A map whose view shows too much for an area
+ * asks for that data too, and only then. Each is read once; what cannot be
+ * read is as if there were none.
  */
 export function useImportStart({ initialViewport, projectId }: {
   initialViewport?: MiniViewport | null;
@@ -42,15 +43,15 @@ export function useImportStart({ initialViewport, projectId }: {
   const [known, setKnown] = useState<{ limits: ImportLimits; start: RectStart | null }>({ limits: { overture: null, osm: null }, start: null });
   useEffect(() => {
     let cancelled = false;
+    let asked: Promise<Bbox | null> | null = null;
+    const data = () => asked ??= read(`/api/imports/start-area${projectId ? `?project=${encodeURIComponent(projectId)}` : ""}`)
+      .then((answer) => (isBox(answer?.area) ? answer.area : null));
     void (async () => {
-      const [config, answer] = await Promise.all([
-        read("/api/config"),
-        inMap ? null : read(`/api/imports/start-area${projectId ? `?project=${encodeURIComponent(projectId)}` : ""}`),
-      ]);
+      const [config, box] = await Promise.all([read("/api/config"), inMap ? null : data()]);
       if (cancelled) return;
       setKnown({
         limits: { overture: limitOf(config, "overture"), osm: limitOf(config, "osm") },
-        start: inMap ? { kind: "view" } : isBox(answer?.area) ? { kind: "data", box: answer.area } : { kind: "zoom" },
+        start: inMap ? { kind: "view", otherwise: data } : box ? { kind: "data", box } : { kind: "zoom" },
       });
     })();
     return () => { cancelled = true; };

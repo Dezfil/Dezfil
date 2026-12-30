@@ -714,6 +714,7 @@ export function MiniMap({
         e.stopPropagation();
         const container = containerRef.current;
         if (!container || gestureTeardown.current) return;
+        touch();
         const bounds = container.getBoundingClientRect();
         const target = e.currentTarget;
         target.setPointerCapture(e.pointerId);
@@ -757,7 +758,7 @@ export function MiniMap({
           window.removeEventListener("pointercancel", onEnd);
         };
       },
-    [setRect],
+    [setRect, touch],
   );
 
   const startVertexDrag = useCallback(

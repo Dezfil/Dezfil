@@ -9,13 +9,16 @@ import { FADE_MS, SaveUnit, UNDO_MS, type UnitControl, type UnitNote, type UnitS
  */
 
 /** The picks the tab draws as a row of pictures, one per choice. */
-export const PICTURE_PICKS = ["color", "contrast", "font", "background", "corners", "rail", "panels"] as const satisfies readonly LookKey[];
+export const PICTURE_PICKS = ["color", "contrast", "font", "background", "corners", "rail", "panels", "layerPanel", "dataCards"] as const satisfies readonly LookKey[];
 export type PicturePick = (typeof PICTURE_PICKS)[number];
 
 /** A pick drawn as a row of pictures, one per choice. */
 export interface PictureRow {
   readonly key: PicturePick;
   readonly label: string;
+  /** Where it shows and what it does while on, under the label, for a pick
+   * that is about one screen. */
+  readonly about?: string;
   /** The row's address inside the tab. */
   readonly id: string;
   /** Words the search also finds the row by. */
@@ -38,25 +41,11 @@ export interface SegmentRow {
   readonly under: { readonly key: PicturePick; readonly value: string };
 }
 
-/** The picks the tab draws as switches: today's way of working, off, or
- * another one, on. A pick is one of these when it offers two values, today's
- * first. */
-export const SWITCH_PICKS = ["layerPanel", "dataCards"] as const satisfies readonly LookKey[];
-export type SwitchPick = (typeof SWITCH_PICKS)[number];
+/** The picks of the Extras card: ways of working on one screen, off until
+ * somebody wants them. A page open in another tab takes them at once. */
+export const EXTRA_PICKS = ["layerPanel", "dataCards"] as const satisfies readonly PicturePick[];
 
-/** A pick drawn as a switch, with what turning it on does under its label. */
-export interface SwitchRow {
-  readonly key: SwitchPick;
-  readonly label: string;
-  readonly about: string;
-  readonly id: string;
-  readonly keys: string;
-}
-
-export type LookRow = PictureRow | SegmentRow | SwitchRow;
-
-/** A switch's value while it is on, and while it is off. */
-export const switchValue = (key: SwitchPick, on: boolean): string => lookChoices(key)[on ? 1 : 0];
+export type LookRow = PictureRow | SegmentRow;
 
 /** Whether a row is in sight while its card shows these values: always,
  * unless it belongs under another pick's value. */
@@ -73,8 +62,8 @@ export interface LookCard {
 /** The cards, top to bottom: Color leads, as it changes the most. Panels
  * leads the second card, Transparency under it while Panels is Liquid,
  * then Background. A card left with one row keeps
- * its place and names only what it holds. Extras, the last, holds the
- * switches: ways of working that are off until somebody wants them. */
+ * its place and names only what it holds. Extras, the last, holds the ways
+ * of working that are off until somebody wants them. */
 export const LOOK_CARDS: readonly LookCard[] = [
   { id: "appearance-color", title: "Color and contrast", rows: [
     { key: "color", label: "Color", id: "set-color",
@@ -98,10 +87,10 @@ export const LOOK_CARDS: readonly LookCard[] = [
   ] },
   { id: "appearance-extras", title: "Extras", rows: [
     { key: "layerPanel", label: "Short layer settings", id: "set-layer-panel",
-      about: "Shows only the types that fit the layer. Sections you rarely change start closed and say what is set.",
+      about: "In the map builder: a layer shows only the types that fit it, and the sections you rarely change start closed.",
       keys: "map builder style panel compact simple fewer types visualization sections collapsed closed folded" },
     { key: "dataCards", label: "Small maps on data cards", id: "set-data-cards",
-      about: "Shows where a table’s data lies. The name comes first, the number of rows gets smaller.",
+      about: "On the Data page: each card shows where the table’s data lies.",
       keys: "table tables card thumbnail preview location place extent shapes" },
   ] },
 ];
