@@ -358,18 +358,17 @@ test("adding, sources, linking through ports and the picker, the controls, the n
     const layoutBefore = await readLayout(page, id);
     // my_buffer reads the stations (CRS assumed): classified, warned.
     await selectTile(page, "my_buffer");
-    await expect(panel(page).locator("[data-preview-line]")).toContainText("3 rows");
-    await expect(panel(page).locator("[data-preview-line]")).toContainText(/polygon/i);
-    await expect(panel(page).locator("[data-preview-warning]").first()).toContainText(/WGS 84 was assumed/i);
+    await expect(panel(page).locator("[data-preview-line]")).toHaveText("Makes 3 polygons");
+    await expect(panel(page).locator("[data-preview-warning]").first()).toHaveText(/^Measurements may be off\. .*WGS 84 was assumed\.$/);
     // The SQL node: a no-geometry result.
     await selectTile(page, `${stations}_named`);
-    await expect(panel(page).locator("[data-preview-line]")).toContainText("No geometry: a table, not a layer");
+    await expect(panel(page).locator("[data-preview-line]")).toHaveText(/^Makes a table with /);
     // Undetermined: spatial with no rows to classify.
     const sql = panel(page).getByLabel(/^SQL/);
     await sql.fill(`SELECT * FROM ${stations} WHERE 1 = 0`);
-    await expect(panel(page).locator("[data-preview-line]")).toContainText("Geometry: no geometries to classify");
+    await expect(panel(page).locator("[data-preview-line]")).toHaveText("Makes no shapes");
     await sql.fill(`SELECT name FROM ${stations}`);
-    await expect(panel(page).locator("[data-preview-line]")).toContainText("No geometry: a table, not a layer");
+    await expect(panel(page).locator("[data-preview-line]")).toHaveText(/^Makes a table with /);
     // An incomplete node: the cafés buffer has no input.
     const incomplete = (await readRecipe(page, id)).steps.find((s) => s.parameters.name === `${cafes}_buffer` || (s.operation === "buffer" && !s.parameters.input));
     if (incomplete) {

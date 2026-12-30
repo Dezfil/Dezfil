@@ -46,18 +46,18 @@ describe("the node panel's dry run", () => {
     expect(asked.request).toMatchObject({ operation: "sql_step", writtenIn: { kind: "workflow", id: "w1" } });
   });
 
-  it("names the preview's geometry kind as a plain word", () => {
-    const draw = (geometryType: string | null) => {
-      asked.gate = { state: "ready", preview: { rowCount: 1204, geometry: "classified", geometryType, warnings: [] } };
+  it("says what the step would make as the tool's own form does, and warns beside it", () => {
+    const warning = "Positions may be off. “roads” came without a coordinate system, so WGS 84 was assumed.";
+    const draw = (shapeType: string | null, warnings: string[] = []) => {
+      asked.gate = { state: "ready", preview: { rowCount: 1204, shapeCount: 1204, shapeType, counts: "counted", geometry: "classified", geometryType: shapeType, warnings } };
       const html = renderToStaticMarkup(
         <NodePanel recipeId="w1" member={member} graph={{ members: [member], edges: [], presentSourceCount: 0 }}
           operations={OPERATIONS} tables={[]} onClose={() => {}} onRemove={() => {}} />,
       );
       asked.gate = { state: "checking" };
-      return /data-preview-line[^>]*>([\s\S]*?)<\/p>/.exec(html)?.[1].replace(/<[^>]+>/g, "");
+      return [...html.matchAll(/data-preview-(?:line|warning)[^>]*>([\s\S]*?)<\/p>/g)].map((p) => p[1]);
     };
-    expect(draw("MULTIPOLYGON")).toBe("1,204 rows · Polygons");
-    expect(draw("POINT+POLYGON")).toBe("1,204 rows · Mixed");
-    expect(draw(null)).toBe("1,204 rows · Geometry");
+    expect(draw("MULTIPOLYGON", [warning])).toEqual(["Makes <strong>1,204 polygons</strong>", warning]);
+    expect(draw("POINT+POLYGON")).toEqual(["Makes <strong>1,204 shapes</strong>"]);
   });
 });

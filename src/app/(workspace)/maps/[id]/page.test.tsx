@@ -4,6 +4,7 @@ import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LayerDownloadControlProvider } from "@/components/builder/LayerDownloadControlProvider";
+import { QueryLimitProvider } from "@/components/builder/QueryLimitProvider";
 import MapBuilderPage from "./page";
 
 vi.mock("@/components/builder/MapBuilder", () => ({
@@ -25,12 +26,13 @@ afterEach(() => {
 async function renderedPage(): Promise<
   ReactElement<{
     preparationTimeoutMs: number;
+    children: ReactElement<{ ms: number }>;
   }>
 > {
   return (await MapBuilderPage({
     params: Promise.resolve({ id: createMap(testAccountScope(), "Budget fixture").id }),
     searchParams: Promise.resolve({}),
-  })) as ReactElement<{ preparationTimeoutMs: number }>;
+  })) as Awaited<ReturnType<typeof renderedPage>>;
 }
 
 describe("map builder layer-download control budget", () => {
@@ -50,5 +52,8 @@ describe("map builder layer-download control budget", () => {
 
     expect(page.type).toBe(LayerDownloadControlProvider);
     expect(page.props.preparationTimeoutMs).toBe(37_000);
+    // What the tools wait for an answer follows from it as well.
+    expect(page.props.children.type).toBe(QueryLimitProvider);
+    expect(page.props.children.props.ms).toBe(7_000);
   });
 });

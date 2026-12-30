@@ -97,11 +97,11 @@ Hidden widgets never go out. A widget on a hidden layer still shows its numbers,
 3. Click **Filter rows**, under **Data**. You should see its form, with **Rows to filter** set to **world_cities** and the line **Pre-filled from the layer “World cities”.**
 4. Set **Field** to **population**.
 5. Type `10000000` in **Value**.
-6. Set **Comparison** to **greater_than**. You should see **Dry run: 15 rows · Points** above **Run**, and **Saved as a dataset and added to the map.** under **Result**.
+6. Set **Comparison** to **greater_than**. You should see **Makes 15 points** above **Run**, and **Saved as a dataset and added to the map.** under **Result**.
 7. Replace the text in **Table name** with `big_cities`.
 8. Click **Run**. You should see **World cities (Filter rows)** and **reading big_cities · 15 rows · Points** in the drawer, and the new layer at the top of the list.
 
-![The Tools drawer on the Filter rows form: Rows to filter set to world_cities, Field population, Comparison greater_than, Value 10000000, Table name big_cities, the dry run line 15 rows · Points and the Run button](../images/use/widgets-and-tools-tool-form.webp)
+![The Tools drawer on the Filter rows form: Rows to filter set to world_cities, Field population, Comparison greater_than, Value 10000000, Table name big_cities, the line Makes 15 points and the Run button](../images/use/widgets-and-tools-tool-form.webp)
 
 The new layer opens with its style panel, ready to style as [Build a map](build-a-map.md) shows. The layer and dataset you started from stay as they were.
 
@@ -170,7 +170,7 @@ Each input takes points, lines or polygons unless the table says otherwise. A di
 
 **A tool is grayed out and says "Needs a geocoding endpoint." or "Needs a routing endpoint."** This instance has no address for the service the tool asks. An admin sets one in **Settings** › **Data & services**, under **Address finder** or **Travel time**. [Data and services](../self-host/configuration/services.md) lists both.
 
-**Run stays grayed out under a sentence such as "Choose a field and a value to run this."** Fill in what the sentence names. **Run** turns on once the dry run answers.
+**Run stays grayed out under a sentence such as "Choose a field and a value to run this."** Fill in what the sentence names. **Run** turns on once the check answers.
 
 **The form says "A table named … already exists."** A tool never replaces a dataset. Type another **Table name**.
 

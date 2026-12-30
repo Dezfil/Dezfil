@@ -19,6 +19,15 @@ describe("the face header's segments", () => {
     expect(html.indexOf("Back to the tools")).toBeLessThan(html.indexOf(">Buffer<"));
   });
 
+  it("the return has an arrow before its word, no part of its name", () => {
+    const html = renderToStaticMarkup(
+      <FaceHeader title="Buffer" onBack={() => {}} onDismiss={() => {}} />,
+    );
+    const back = html.slice(html.indexOf("<button"), html.indexOf("</button>"));
+    expect(back).toMatch(/<svg[^>]*aria-hidden="true"/);
+    expect(back.indexOf("<svg")).toBeLessThan(back.indexOf("Tools"));
+  });
+
   it("without a way back, the single segment is the face's own name", () => {
     const html = renderToStaticMarkup(
       <FaceHeader
@@ -35,16 +44,25 @@ describe("the face header's segments", () => {
     expect(html).not.toContain("data-drawer-dismiss");
   });
 
-  it("with segments off, the title is the plain heading it was, in no segment", () => {
+  it("puts a face's own action at the right, just before the dismissal, and not beside the title", () => {
     const html = renderToStaticMarkup(
-      <FaceHeader title="Assistant" onDismiss={() => {}} segments={false} />,
+      <FaceHeader title="Assistant" onDismiss={() => {}} actions={<button data-own />} />,
     );
-    // The word sits directly in the heading, no segment span, no glyph slot.
-    expect(html).toMatch(/<h3 class="[^"]*">Assistant<\/h3>/);
-    expect(html).not.toContain("data-face-name");
-    // And the row wears one class, not the path's second.
-    const head = html.match(/<div class="([^"]*)"/)![1];
-    expect(head.split(" ")).toHaveLength(1);
+    const ends = html.slice(html.indexOf("data-face-actions"));
+    expect(html.indexOf("data-own")).toBeGreaterThan(html.indexOf("data-face-actions"));
+    expect(ends.indexOf("data-own")).toBeLessThan(ends.indexOf("Close the drawer"));
+  });
+});
+
+describe("the assistant's title", () => {
+  it.each([[0], [1]])("is the segment the tools' faces have, with %i turns in the conversation", (turns) => {
+    const html = renderToStaticMarkup(
+      <FaceHeader title="Assistant" onDismiss={() => {}} actions={turns ? <button data-own /> : undefined} />,
+    );
+    const tools = renderToStaticMarkup(<FaceHeader title="Tools" onDismiss={() => {}} />);
+    const shape = (of: string) => of.match(/<h3[^>]*>/)![0];
+    expect(shape(html)).toBe(shape(tools));
+    expect(html).toMatch(/data-face-name="true">Assistant</);
   });
 });
 
@@ -75,9 +93,9 @@ describe("the tool's glyph before its name", () => {
 });
 
 describe("the drawing of the button that brings a pane up", () => {
-  it.each([true, false])("stands before the pane's name and is no part of it (segments %s)", (segments) => {
+  it("stands before the pane's name and is no part of it", () => {
     const html = renderToStaticMarkup(
-      <FaceHeader title="Assistant" emblem={<svg data-drawing />} onDismiss={() => {}} segments={segments} />,
+      <FaceHeader title="Assistant" emblem={<svg data-drawing />} onDismiss={() => {}} />,
     );
     const heading = html.slice(html.indexOf("<h3"), html.indexOf("</h3>"));
     expect(heading).toMatch(/<span[^>]*aria-hidden="true"[^>]*><svg data-drawing/);

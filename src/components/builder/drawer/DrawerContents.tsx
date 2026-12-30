@@ -113,6 +113,7 @@ export function DrawerContents({
         recipeId: recipe?.id ?? target,
         recipe,
         recipeName: originLayer ? `Analysis of ${originLayer.name}` : "Recipe",
+        tool: toolLabel,
         step,
         // Bound as soon as it exists, so a failure and a retry join the same
         // recipe instead of leaving an orphan behind.
@@ -138,7 +139,9 @@ export function DrawerContents({
             geometryType: outcome.geometryType,
             spatial: outcome.spatial,
             layerName: outcome.layerName,
-            notice: outcome.notice ?? "",
+            notice: outcome.notice,
+            warnings: outcome.warnings,
+            end: outcome.end,
           },
         });
       });
@@ -166,7 +169,7 @@ export function DrawerContents({
           title={face.operation.label}
           mark={markOf(face.operation)}
           onBack={() => {
-            authoring.clearError();
+            authoring.clearFailure();
             setFace({ kind: "picking" });
           }}
           onDismiss={() => onDone?.()}
@@ -187,8 +190,8 @@ export function DrawerContents({
               }
             : null
         }
-            busy={authoring.busy}
-            error={authoring.error}
+            running={authoring.running}
+            failure={authoring.failure}
             onRun={run}
           />
         </FaceBody>

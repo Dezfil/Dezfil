@@ -1,44 +1,20 @@
-/* One header row per face (tools; a path of segments, the pick of row C
-   in). */
+/* One header row per face: a path of segments. They stand on the header's
+   line the way the inspector's tabs stand on their strip's, bottom-aligned
+   so a segment's underline meets the border. */
 
 .head {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  align-items: flex-end;
+  gap: 2px;
   /* The header's underline sits at the same viewport line as the
      inspector tab strip's (a field round): both
      cards start at top 62px; the inspector reaches its border at
      10px padding + the kit's 36px tab, and this card's 1px top
      padding means 46px here lands the two borders on one line. */
   height: 46px;
-  padding: 0 12px;
+  padding: 0 10px;
   border-bottom: 1px solid var(--border);
   flex: none;
-}
-
-/* The drawer's faces: a path of segments. The segments stand on the
-   header's line the way the inspector's tabs stand on their strip's,
-   bottom-aligned so a segment's underline meets the border. The
-   assistant pane leaves this off and keeps the plain title below. */
-.path {
-  align-items: flex-end;
-  gap: 2px;
-  padding: 0 10px;
-}
-
-/* The plain title (the assistant pane): the strip's register, like the
-   Layers tab — no underline, no segment box; the
-   presentation every face had before 0190. */
-.title {
-  flex: 1;
-  min-width: 0;
-  font-family: var(--font-ui);
-  font-size: var(--text-body);
-  font-weight: 600;
-  color: var(--accent);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* A segment: the kit's tab in box and register (Tabs.module.css), with
@@ -74,6 +50,13 @@
 .segment:hover {
   color: var(--fg);
   background: var(--bg-raised);
+}
+
+/* The arrow that makes the word a way back. */
+.segment svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
 }
 
 /* Where you are: the strip's active tab in register and underline, like
@@ -127,6 +110,16 @@
   white-space: nowrap;
 }
 
+/* The dismissal, and a face's own action before it: at the right whatever
+   the title is, centred on the segments' word (the reference's 5px lift). */
+.ends {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 5px auto;
+}
+
 .dismiss {
   flex: none;
   display: inline-flex;
@@ -146,12 +139,6 @@
   background: var(--bg-hover);
 }
 
-/* In the path, the dismissal is right-aligned and centred on the
-   segments' word (the reference's 5px lift). */
-.path .dismiss {
-  margin: 0 0 5px auto;
-}
-
 /* The face's scrolling body, under its fixed header. */
 .faceBody {
   flex: 1;
@@ -167,14 +154,8 @@
 /* In a phone's card: the helper's own name, and a close a finger wide. */
 :global(body[data-builder-phone]) .emblem {
   display: inline-flex;
-  margin-right: 8px;
-  vertical-align: -2px;
-  color: var(--accent);
-}
-
-/* The other head's row has a gap of its own. */
-:global(body[data-builder-phone]) .current .emblem {
   margin-right: 2px;
+  color: var(--accent);
 }
 
 :global(body[data-builder-phone]) .emblem svg {
@@ -183,16 +164,12 @@
 }
 
 :global(body[data-builder-phone]) .head {
+  align-items: center;
   height: 45px;
   padding: 0 0 0 16px;
 }
 
-:global(body[data-builder-phone]) .path {
-  align-items: center;
-}
-
-:global(body[data-builder-phone]) .title,
-:global(body[data-builder-phone]) .path:not(:has(.segment)) .current {
+:global(body[data-builder-phone]) .head:not(:has(.segment)) .current {
   font-family: var(--font-display);
   font-size: var(--text-heading);
   font-weight: 600;
@@ -212,8 +189,11 @@
   margin-left: -12px;
 }
 
+:global(body[data-builder-phone]) .ends {
+  margin: 0 8px 0 auto;
+}
+
 :global(body[data-builder-phone]) .dismiss {
   width: 44px;
   height: 44px;
-  margin: 0 8px 0 auto;
 }

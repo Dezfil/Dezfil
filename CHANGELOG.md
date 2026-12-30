@@ -178,6 +178,27 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   you’re not in".
 - The export of a project says whose each dataset is and whether a workflow or a tool made
   it, and lists every file by the name it has in the zip.
+- Inside a tool, **Tools** has an arrow before it that says it is the way back. The
+  **Assistant** has the underlined title of **Tools** and **Layers**, on every page.
+- While a tool runs, its button names it, such as "Running Buffer…", with a ring you can
+  see, and a screen reader says so once.
+- A tool that failed for no reason you can act on says which tool it was, that your
+  settings are kept, and has the server's words under **Technical detail**. When the
+  connection is lost while it runs, the form asks on for a minute, then says to look in
+  **Data** before you run it again. When the dataset was made and its layer was not, the
+  drawer names the dataset.
+- The warning about an input without a coordinate system says what may be off:
+  measurements when the tool measures a distance or an area, positions when it works on
+  the shapes in another way, such as **Centroid** or **Intersect / clip**, which said
+  nothing before. It names the datasets, and it is one sentence in the tools, in workflows
+  and in the API.
+- The API's check before a run also answers **shapeCount**, the rows that have a shape,
+  **shapeType**, what those shapes are, and **counts**, whether the numbers were counted or
+  are the most there can be.
+- The check before **Run** says in one sentence what the tool makes, such as "Makes
+  4,812 polygons", "Makes a table with 12 rows" or "Makes no shapes", and names the rows
+  that have no shape. A step of a workflow says it with the same words. The warning about
+  an assumed coordinate system stands beside it in amber, and again on the result.
 - The pop-up of a map says which place it is about: its title is what the layer’s labels
   show, or else the first text among its fields that is no id or code, and the layer’s name
   stands over it. A title is never cut, and a value that is cut can be read whole by

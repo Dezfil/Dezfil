@@ -1015,7 +1015,7 @@ const USE_MAPS_SCENES = [
   },
   {
     // The Tools drawer opened with the cities' layer selected, on Filter
-    // rows filled in as the page's steps fill it: the dry run's line and
+    // rows filled in as the page's steps fill it: the check's line and
     // Run ready. Run is never clicked, so no dataset is made.
     id: "widgets-and-tools-tool-form",
     file: "use/widgets-and-tools-tool-form.webp",
@@ -1036,7 +1036,7 @@ const USE_MAPS_SCENES = [
       await drawer.locator('[data-param="comparison"]').selectOption("greater_than");
       await drawer.locator('[data-param="value"]').fill("10000000");
       await drawer.locator("[data-output-name]").fill("big_cities");
-      await drawer.locator("[data-dry-run]", { hasText: `${USE_MAPS.megacities.features} rows` }).waitFor();
+      await drawer.locator("[data-dry-run]", { hasText: `${USE_MAPS.megacities.features} points` }).waitFor();
       if (await drawer.getByRole("button", { name: "Run", exact: true }).isDisabled()) throw new Error("Run is not ready on the Filter rows form.");
     },
   },
