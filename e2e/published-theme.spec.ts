@@ -1,15 +1,16 @@
 // Published-view theme: the mode the publisher composes in is captured
 // at publication from both product surfaces, served pre-paint in the
-// route's HTML, switchable by the reader for the current page load only,
-// and updatable in place over the API without rotating the token. The
-// theme switch preserves the live viewer — no canvas remount. Light
+// route's HTML, and updatable in place over the API without rotating the
+// token. The page has no switch of its own for it: the basemap a reader
+// picks takes the page's tone along, for the current page load only, and
+// preserves the live viewer — no canvas remount. Light
 // chrome asserts the exact light token, dark the exact night token, and
 // the attached screenshot pair is the charter's placement evidence.
 //
 // retired per-link memory, so the reload steps below assert the opposite
-// of what they once did: the switch is gone, a value left under the old
+// of what they once did: the pick is gone, a value left under the old
 // storage key is ignored, and an authored change reaches a reader who
-// already switched.
+// already picked something else.
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -18,6 +19,7 @@ import {
   FIXTURES_DIR,
   addLayer,
   createMap,
+  pickBasemap,
   publishMap,
   readPublished,
   routeHouse,
@@ -87,7 +89,7 @@ test("the publisher's light mode reaches readers; the toggle is live and load-lo
   await routeHouse(readerContext, { basemapStyleStub: true });
   const reader = await readerContext.newPage();
   const readerErrors = trackConsole(reader);
-  await test.step("the page opens light and the switch is live, without a canvas remount", async () => {
+  await test.step("the page opens light and goes dark with the picked basemap, without a canvas remount", async () => {
     await reader.goto(`/v/${token}`);
     await expect(reader.locator(".maplibregl-canvas")).toBeVisible();
     expect(await wrapperTheme(reader)).toBe("light");
@@ -107,9 +109,7 @@ test("the publisher's light mode reaches readers; the toggle is live and load-lo
         }
       ).__keep = true;
     });
-    await reader
-      .getByRole("button", { name: "Switch to dark theme" })
-      .click();
+    await pickBasemap(reader, "Dark");
     expect(await wrapperTheme(reader)).toBe("dark");
     expect(await wrapperBg(reader)).toBe(DARK_BG);
     expect(
@@ -131,10 +131,10 @@ test("the publisher's light mode reaches readers; the toggle is live and load-lo
   });
 
   // Retired per-link memory. These two steps assert the replacement
-  // contract, in the direction that can actually fail: the switch must
+  // contract, in the direction that can actually fail: the pick must
   // be GONE after a reload, and a value left behind storage key must be
   // ignored rather than honored.
-  await test.step("the switch does not survive a reload — the authored mode returns", async () => {
+  await test.step("the pick does not survive a reload — the authored mode returns", async () => {
     await reader.reload();
     await expect(reader.locator(".maplibregl-canvas")).toBeVisible();
     expect(await wrapperTheme(reader)).toBe("light");
@@ -157,12 +157,12 @@ test("the publisher's light mode reaches readers; the toggle is live and load-lo
     expect(await wrapperBg(reader)).toBe(LIGHT_BG);
   });
 
-  await test.step("an authored change reaches a reader who already switched", async () => {
-    // The field-reported failure, as a test: switch as a reader, have
+  await test.step("an authored change reaches a reader who already went dark", async () => {
+    // The field-reported failure, as a test: go dark as a reader, have
     // the author change the default, reload — the change must land. Under
     // the old memory it never did, which is what made a theme change look
     // like it needed a republish.
-    await reader.getByRole("button", { name: "Switch to dark theme" }).click();
+    await pickBasemap(reader, "Dark");
     expect(await wrapperTheme(reader)).toBe("dark");
     await page.evaluate(async (id) => {
       const r = await (async function readThenWritePublicationSetup() { const basis = await (await fetch(`/api/maps/${id}`)).json(); return fetch(`/api/maps/${id}/publish`, {
@@ -213,25 +213,21 @@ test("the publisher's light mode reaches readers; the toggle is live and load-lo
     expect(published.theme).toBe("dark");
   });
 
-  await test.step("the toggle is keyboard-operable and exposes its state", async () => {
+  await test.step("Light, Dark and Auto are picked by keyboard, and Auto is the mode the page opened in", async () => {
     await reader.goto(`/v/${token}`);
-    const toggle = reader.getByRole("button", {
-      name: /Switch to (light|dark) theme/,
-    });
-    await expect(toggle).toBeVisible();
-    // aria-pressed says dark-is-on; the fresh page is authored dark now.
-    expect(await toggle.getAttribute("aria-pressed")).toBe("true");
-    await toggle.focus();
-    expect(
-      await toggle.evaluate((el) => el.matches(":focus-visible")),
-    ).toBe(true);
-    await reader.keyboard.press("Enter");
-    expect(await wrapperTheme(reader)).toBe("light");
-    expect(
-      await reader
-        .getByRole("button", { name: "Switch to dark theme" })
-        .getAttribute("aria-pressed"),
-    ).toBe("false");
+    const switcher = reader.getByRole("button", { name: "Basemap", exact: true });
+    await expect(switcher).toBeVisible();
+    // The fresh page is authored dark now, on Auto.
+    for (const [name, tone] of [["Light", "light"], ["Dark", "dark"], ["Light", "light"], ["Auto", "dark"]] as const) {
+      await switcher.focus();
+      await reader.keyboard.press("Enter");
+      const card = reader.getByRole("button", { name, exact: true });
+      await card.focus();
+      expect(await card.evaluate((el) => el.matches(":focus-visible"))).toBe(true);
+      await reader.keyboard.press("Enter");
+      await expect(reader.locator("[data-published-view]"), name).toHaveAttribute("data-view-theme", tone);
+      await expect(switcher).toBeFocused();
+    }
   });
 
   await test.step("the console stayed clean", async () => {
@@ -324,9 +320,10 @@ test("the published stack is one cluster the author gates", async ({
     await expect(
       reader.getByRole("button", { name: /Tilt the map|Back to flat/ }),
     ).toBeVisible();
+    // Going dark is the basemap's to do: no button of its own stands here.
     await expect(
-      reader.getByRole("button", { name: /Switch to (light|dark) theme/ }),
-    ).toBeVisible();
+      reader.getByRole("button", { name: /theme/i }),
+    ).toHaveCount(0);
     // The stock MapLibre cluster is retired on every surface — it was the
     // second, differently-styled compass, and it vanished whenever the
     // widget rail appeared.
@@ -387,7 +384,7 @@ test("the published stack is one cluster the author gates", async ({
         method: "POST",
         headers: { "X-Edit-Revision": basis.editRevision, "content-type": "application/json" },
         body: JSON.stringify({
-          viewerControls: { basemap: false, theme: false },
+          viewerControls: { basemap: false },
         }),
       }); })();
       if (!r.ok) throw new Error(await r.text());
@@ -395,9 +392,6 @@ test("the published stack is one cluster the author gates", async ({
     await reader.goto(`/v/${token}`);
     await expect(reader.locator(".maplibregl-canvas")).toBeVisible();
     await expect(reader.getByRole("button", { name: "Basemap" })).toHaveCount(0);
-    await expect(
-      reader.getByRole("button", { name: /Switch to (light|dark) theme/ }),
-    ).toHaveCount(0);
     // Navigation is never the author's to remove.
     await expect(reader.getByRole("button", { name: "Zoom in" })).toBeVisible();
     await expect(
@@ -463,18 +457,18 @@ test("the published stack is one cluster the author gates", async ({
 
   await test.step("at 1024x600 the top-left column clears the viewport bottom", async () => {
     // Criterion 9, measured rather than argued: with every control on,
-    // the stack is seven buttons tall and the title, failure rows and a
+    // the stack is six buttons tall and the title, failure rows and a
     // top-left legend stack beneath it. The column is bounded so the whole
     // group stays inside the viewport at the smallest desktop size the
     // suite exercises.
-    // The previous step left two controls unchecked; this one is about
-    // the full-height column, so put them back first.
+    // The previous step left a control unchecked; this one is about
+    // the full-height column, so put it back first.
     await page.evaluate(async (id) => {
       await (async function readThenWritePublicationSetup() { const basis = await (await fetch(`/api/maps/${id}`)).json(); return fetch(`/api/maps/${id}/publish`, {
         method: "POST",
         headers: { "X-Edit-Revision": basis.editRevision, "content-type": "application/json" },
         body: JSON.stringify({
-          viewerControls: { basemap: true, theme: true, tilt: true, fit: true },
+          viewerControls: { basemap: true, tilt: true, fit: true },
         }),
       }); })();
     }, mapId);
@@ -522,7 +516,6 @@ test("the published stack is one cluster the author gates", async ({
         body: JSON.stringify({
           viewerControls: {
             basemap: true,
-            theme: true,
             tilt: true,
             fit: true,
             coords: true,
@@ -562,9 +555,6 @@ test("the published stack is one cluster the author gates", async ({
       reader.getByRole("button", { name: "Fit to data" }),
     ).toBeVisible();
     await expect(reader.getByRole("button", { name: "Basemap" })).toHaveCount(0);
-    await expect(
-      reader.getByRole("button", { name: /Switch to (light|dark) theme/ }),
-    ).toHaveCount(0);
     await expect(
       reader.getByRole("button", { name: /Tilt the map|Back to flat/ }),
     ).toHaveCount(0);

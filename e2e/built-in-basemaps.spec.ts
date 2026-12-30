@@ -301,9 +301,11 @@ test("a link published before the host was named follows it, as do its embed and
       await context.close();
     });
   }
-  await test.step("after: Auto, in the reader's own theme", async () => {
+  await test.step("after: Light, picked over Auto", async () => {
     const { context, page, watch } = await opens(browser, after, { at: `/v/${auto}` }, host.style("dark"));
-    await page.getByRole("button", { name: "Switch to light theme" }).click();
+    await page.getByRole("button", { name: "Basemap", exact: true }).click();
+    await page.getByRole("button", { name: "Light", exact: true }).click();
+    await expect(page.locator("[data-published-view]")).toHaveAttribute("data-view-theme", "light");
     await expectGround(page.locator(`[data-painted-basemap="${host.style("positron")}"]`), BUILT_IN_GROUNDS.positron);
     expect(stylesAsked(watch, host)).toEqual([host.style("dark"), host.style("positron")]);
     expect(watch.outside()).toEqual([]);

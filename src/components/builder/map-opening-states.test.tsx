@@ -68,7 +68,7 @@ describe("a map that did not open in the builder", () => {
   beforeEach(() => reload.mockClear());
 
   it.each([
-    ["no answer", () => Promise.reject(new TypeError("Failed to fetch")), "The server can't be reached. Check your connection, then try again.", ""],
+    ["no answer", () => Promise.reject(new TypeError("Failed to fetch")), "The server can’t be reached. Check your connection, then try again.", ""],
     ["busy", refused(503, "ingress_unavailable", "Not yet."), "The server is busy. Try again in a moment.", "Technical detailNot yet."],
     ["slow", refused(504, "query_timeout", "Too long."), "The server did not answer in time. Try again in a moment.", "Technical detailToo long."],
     ["a problem", refused(500, "internal", "The store is closed."), "Something went wrong on the server. Try again in a moment.", "Technical detailThe store is closed."],

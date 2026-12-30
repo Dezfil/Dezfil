@@ -97,8 +97,6 @@ export interface ViewerControls {
   tilt: boolean;
   /** The fit-to-data button. */
   fit: boolean;
-  /** The reader's light/dark toggle. */
-  theme: boolean;
   /** The basemap picker. */
   basemap: boolean;
   /** The cursor coordinate readout in the attribution strip. */
@@ -110,15 +108,15 @@ export interface ViewerControls {
 export const ALL_VIEWER_CONTROLS: ViewerControls = {
   tilt: true,
   fit: true,
-  theme: true,
   basemap: true,
   coords: true,
 };
 
 /** Normalize a stated or stored control set. A stated setting fills its
  * omitted members with enabled; null — never published with one, or
- * published — reads as every control on. Unknown keys and non-boolean
- * values are ignored rather than trusted. */
+ * published — reads as every control on. Unknown keys, a control that pages
+ * no longer have among them, and non-boolean values are ignored rather than
+ * trusted: what is stored of them goes when the set is next written. */
 export function normalizeViewerControls(
   value: Partial<ViewerControls> | null | undefined,
 ): ViewerControls {
@@ -128,7 +126,6 @@ export function normalizeViewerControls(
   return {
     tilt: pick("tilt"),
     fit: pick("fit"),
-    theme: pick("theme"),
     basemap: pick("basemap"),
     coords: pick("coords"),
   };
