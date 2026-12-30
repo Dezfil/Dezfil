@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { boundsOf, type Bounds } from "@/lib/geo-bounds";
 import { cornersOnScreen } from "@/lib/pictures/framing";
 import { tablePictureDefinition, type TableShapes } from "./drawing";
-import { TABLE_PICTURE_FRAME } from "./shape";
+import { TABLE_PICTURE_FRAME, tablePicturePointRadius } from "./shape";
 
 /**
  * What a table's picture frames: all the data it draws, wherever that lies.
@@ -89,4 +89,8 @@ it.each([
   ["nowhere", points()],
 ])("frames nothing of data that lies %s", (_, drawn) => {
   expect(viewOf(drawn)).toBeNull();
+});
+
+it("draws the few points of a small table large, and many as on the table's page", () => {
+  expect([1, 20, 21, 200, 201, 300_000].map(tablePicturePointRadius)).toEqual([9, 9, 6, 6, 3.5, 3.5]);
 });

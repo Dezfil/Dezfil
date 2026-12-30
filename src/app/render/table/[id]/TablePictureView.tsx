@@ -10,7 +10,7 @@ import { attemptTablePreviewWebGLMap } from "@/components/map/table-preview-webg
 import { BASEMAP_FALLBACKS, type PreviewBasemaps } from "@/lib/basemap";
 import type { ExportImageDefinition } from "@/lib/export/image-definition";
 import type { TablePictureState, TableShapes } from "@/lib/table-pictures/drawing";
-import { TABLE_PICTURE_FRAME } from "@/lib/table-pictures/shape";
+import { TABLE_PICTURE_FRAME, tablePicturePointRadius } from "@/lib/table-pictures/shape";
 
 type Standing = { failed: string } | { drawn: string } | null;
 
@@ -41,7 +41,7 @@ export function TablePictureView({ tableId, basemaps }: { tableId: string; basem
       let landed = false;
       attachPreviewStyle(map, ground, () => fail("The basemap could not be loaded."));
       map.on("style.load", () => {
-        addPreviewShapes(map, shapes as unknown as GeoJSON.GeoJSON, host.current, theme);
+        addPreviewShapes(map, shapes as unknown as GeoJSON.GeoJSON, host.current, theme, tablePicturePointRadius(shapes.features.length));
         landed = true;
       });
       const state: TablePictureState = { table: tableId, style: url, shapes: shapes.features.length };

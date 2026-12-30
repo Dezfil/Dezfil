@@ -9,17 +9,17 @@ import { tablePictureDefinition, type TableShapes } from "@/lib/table-pictures/d
 const STYLES = { light: "https://maps.example/positron", dark: "https://maps.example/dark" };
 const maps = vi.hoisted(() => [] as unknown[]);
 interface StandIn {
-  options: Record<string, unknown>; sources: Map<string, { data: unknown }>; layers: string[]; removed: boolean; settled: boolean;
+  options: Record<string, unknown>; sources: Map<string, { data: unknown }>; layers: string[]; paint: Record<string, Record<string, unknown>>; removed: boolean; settled: boolean;
   fire(name: string, event?: unknown): void;
 }
 vi.mock("@/lib/maplibre", async (original) => ({ ...await original<object>(), Map: class {
-  sources = new Map<string, unknown>(); layers: string[] = []; handlers = new Map<string, ((event: unknown) => void)[]>(); removed = false; settled = false;
+  sources = new Map<string, unknown>(); layers: string[] = []; paint: Record<string, unknown> = {}; handlers = new Map<string, ((event: unknown) => void)[]>(); removed = false; settled = false;
   constructor(readonly options: object) { maps.push(this); }
   on(name: string, listener: (event: unknown) => void) { this.handlers.set(name, [...this.handlers.get(name) ?? [], listener]); }
   once() {} off() {} triggerRepaint() {} setStyle() {}
   fire(name: string, event: unknown = {}) { this.handlers.get(name)?.forEach((listener) => listener(event)); }
   addSource(id: string, source: unknown) { this.sources.set(id, source); }
-  addLayer({ id }: { id: string }) { this.layers.push(id); }
+  addLayer({ id, paint }: { id: string; paint: unknown }) { this.layers.push(id); this.paint[id] = paint; }
   loaded() { return this.settled; } areTilesLoaded() { return this.settled; } isMoving() { return false; }
   remove() { this.removed = true; }
 } }));
@@ -52,6 +52,8 @@ it.each(["light", "dark"] as const)("draws the shapes on the %s style and says s
   act(() => { map!.fire("style.load"); map!.fire("idle"); });
   expect(map!.sources.get("table")!.data).toEqual(shapes);
   expect(map!.layers).toEqual(["table-fill", "table-line", "table-circle"]);
+  // One point alone is drawn large enough to be found on a card.
+  expect(map!.paint["table-circle"]["circle-radius"]).toBe(9);
   expect(says()).toEqual({ ready: "true", failed: null, state: JSON.stringify({ table: "a-table", style: STYLES[theme], shapes: 1 }) });
 });
 

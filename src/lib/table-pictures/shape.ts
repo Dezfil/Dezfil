@@ -16,6 +16,14 @@ export function tablePictureHeight(width: number): number {
   return Math.round((width * TABLE_PICTURE_FRAME.height) / TABLE_PICTURE_FRAME.width);
 }
 
+/** How large a point is drawn, in the frame's pixels. A card shows the frame at
+ * about a third of its size, where the few points of a small table would be
+ * hard to find; many are drawn as on the table's page, or they would run
+ * into one another. */
+export function tablePicturePointRadius(shapes: number): number {
+  return shapes <= 20 ? 9 : shapes <= 200 ? 6 : 3.5;
+}
+
 /** The kept width that fills this many of a screen's own pixels, or the widest. */
 export function tablePictureWidth(pixels: number): TablePictureWidth {
   return TABLE_PICTURE_WIDTHS.find((width) => width >= pixels) ?? TABLE_PICTURE_WIDTHS[TABLE_PICTURE_WIDTHS.length - 1];
