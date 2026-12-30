@@ -19,6 +19,10 @@
       "description": "Uploaded data as queryable tables."
     },
     {
+      "name": "Connections",
+      "description": "PostGIS databases to import tables from. Each stays with its owner and is never shared."
+    },
+    {
       "name": "Query",
       "description": "Read-only SQL against tables."
     },
@@ -33,6 +37,10 @@
     {
       "name": "Publish",
       "description": "Read-only shareable views."
+    },
+    {
+      "name": "Published",
+      "description": "What a published map's page asks for its readers, without an account."
     },
     {
       "name": "Sketches",
@@ -1017,6 +1025,230 @@
           },
           "507": {
             "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      },
+      "options": {
+        "summary": "Read allowed methods",
+        "description": "Automatic OPTIONS returns no body and the Allow header. Authentication is required.",
+        "tags": [
+          "System"
+        ],
+        "x-tool": false,
+        "x-effects": {
+          "readOnly": true,
+          "writes": []
+        },
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Allowed methods.",
+            "headers": {
+              "Allow": {
+                "description": "Exactly the documented methods for this path.",
+                "schema": {
+                  "type": "string",
+                  "const": "OPTIONS, POST"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "method_not_allowed: the method is unsupported for this path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "description": "Exactly the documented methods for this path.",
+                "schema": {
+                  "type": "string",
+                  "const": "OPTIONS, POST"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "CookieSession": []
+          },
+          {
+            "BearerToken": []
+          }
+        ]
+      }
+    },
+    "/api/auth/link": {
+      "post": {
+        "summary": "Ask whether a sign-in link works",
+        "description": "At most 65,536 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Cookie mutations and entry submissions require an Origin matching the trusted request origin. Explicit bearer authentication does not use cookies. Responses are private, no-store. The sign-in page asks this with the secret of the link it was opened by. usable is true while redeeming that secret would find a working link, by the rule redemption itself applies, and false for everything else: a secret never issued, used, expired or replaced, one whose account is deactivated or gone, and a text that is no secret. Every false answer is the same and says neither which it was nor whose link. Nothing is spent, extended, tidied or written. The answer holds for this moment and reserves nothing: redemption looks again. A store that cannot be read is an error, never usable: false. A pause of public access leaves it open, as it leaves redemption open. In external sign-in mode, this operation returns 403 external_sign_in_only before reading its body. Stored passwords and links are unchanged.",
+        "tags": [
+          "Accounts"
+        ],
+        "x-tool": false,
+        "x-effects": {
+          "readOnly": true,
+          "writes": []
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The address the instance is opened at, its scheme, host and port, such as http://localhost:3000. Missing or another origin: 403 forbidden."
+          }
+        ],
+        "requestBody": {
+          "x-byte-limit": 65536,
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "secret": {
+                    "type": "string",
+                    "writeOnly": true,
+                    "description": "The link's secret: the part of its address after #secret=. Send it here, never in an address."
+                  }
+                },
+                "required": [
+                  "secret"
+                ]
+              }
+            }
+          },
+          "x-byte-error": "request_body_too_large"
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInLinkState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "method_not_allowed: the method is unsupported for this path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "description": "Exactly the documented methods for this path.",
+                "schema": {
+                  "type": "string",
+                  "const": "OPTIONS, POST"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ingress_unavailable: The instance cannot accept sign-ins yet.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4571,7 +4803,7 @@
     "/api/users/{id}/deletion-preview": {
       "get": {
         "summary": "Preview user deletion",
-        "description": "Requires a current admin account through a cookie session or bearer token. Cookie mutations require the same trusted Origin. Responses, including refusals, are private, no-store. Returns only the account identity already visible in Users, totals per owned kind and distinct other active people whose present reach shrinks. Never returns private names, project references, rosters or content. The opaque confirmation is bound to the target, requesting admin, eligibility generation, inventory identities, publication links, grants and filings. Same-count swaps, publication changes and a reactivate/deactivate cycle invalidate it; unrelated surviving-document edits do not. A pending deletion returns its identifier and unfinished state instead. Self and active-target refusals are identical to deletion. This read erases nothing.",
+        "description": "Requires a current admin account through a cookie session or bearer token. Cookie mutations require the same trusted Origin. Responses, including refusals, are private, no-store. Returns only the account identity already visible in Users, totals per owned kind and the distinct active people whose present reach shrinks, the reading admin included; you says whether they are one of them. Never returns private names, project references, rosters or content. The opaque confirmation is bound to the target, requesting admin, eligibility generation, inventory identities, publication links, grants and filings. Same-count swaps, publication changes and a reactivate/deactivate cycle invalidate it; unrelated surviving-document edits do not. A pending deletion returns its identifier and unfinished state instead. Self and active-target refusals are identical to deletion. This read erases nothing.",
         "tags": [
           "Accounts"
         ],
@@ -4917,7 +5149,7 @@
     "/api/users/deletions/{id}": {
       "get": {
         "summary": "Read user deletion status",
-        "description": "Requires a current admin account through a cookie session or bearer token. Cookie mutations require the same trusted Origin. Responses, including refusals, are private, no-store. Returns pending or needs-retry for unfinished deletion. A pending deletion also carries admittedReads, the reads admitted before it that it still waits on: erasure starts once they settle, and a count that stays above zero means a reader has not let go. An unreadable deletion record returns 409 deletion_unreadable and remains untouched. No stage, failure detail or content is exposed. Completed identifiers return 404 not_found because their temporary records have been removed; after an accepted response, clients may refresh list_users to reconcile a missing identifier. A missing identifier without prior acceptance is not proof that an account was deleted.",
+        "description": "Requires a current admin account through a cookie session or bearer token. Cookie mutations require the same trusted Origin. Responses, including refusals, are private, no-store. Returns pending or needs-retry for unfinished deletion. It is pending while it is being started, runs or waits, and needs-retry as soon as nobody carries it on: after a failure, or after a restart. The list, the preview and a repeated deletion say the same. A pending deletion also carries admittedReads, the reads admitted before it that it still waits on: erasure starts once they settle, and a count that stays above zero means a reader has not let go. An unreadable deletion record returns 409 deletion_unreadable and remains untouched. No stage, failure detail or content is exposed. Completed identifiers return 404 not_found because their temporary records have been removed; after an accepted response, clients may refresh list_users to reconcile a missing identifier. A missing identifier without prior acceptance is not proof that an account was deleted.",
         "tags": [
           "Accounts"
         ],
@@ -58575,7 +58807,7 @@
                     "description": "The authored default theme for readers."
                   },
                   "viewerControls": {
-                    "$ref": "#/components/schemas/ViewerControls"
+                    "$ref": "#/components/schemas/ViewerControlsInput"
                   }
                 }
               }
@@ -59518,7 +59750,7 @@
             "style": "deepObject",
             "explode": true,
             "schema": {
-              "$ref": "#/components/schemas/ViewerControls"
+              "$ref": "#/components/schemas/ViewerControlsInput"
             },
             "description": "The reader controls a draft is shown with, as publishing takes them: one that is left out is on. In the address each is a parameter of its own, as in viewerControls[tilt]=false. A published map is shown with its stored ones whatever this says. An unknown control, or a value other than true or false, is refused."
           }
@@ -59654,7 +59886,7 @@
             "style": "deepObject",
             "explode": true,
             "schema": {
-              "$ref": "#/components/schemas/ViewerControls"
+              "$ref": "#/components/schemas/ViewerControlsInput"
             },
             "description": "The reader controls a draft is shown with, as publishing takes them: one that is left out is on. In the address each is a parameter of its own, as in viewerControls[tilt]=false. A published map is shown with its stored ones whatever this says. An unknown control, or a value other than true or false, is refused."
           }
@@ -65398,6 +65630,19 @@
         ],
         "additionalProperties": false
       },
+      "SignInLinkState": {
+        "type": "object",
+        "properties": {
+          "usable": {
+            "type": "boolean",
+            "description": "Whether the link could be redeemed at this moment."
+          }
+        },
+        "required": [
+          "usable"
+        ],
+        "additionalProperties": false
+      },
       "SignedOut": {
         "type": "object",
         "properties": {
@@ -65839,6 +66084,10 @@
                   "needs-retry"
                 ]
               },
+              "invited": {
+                "type": "boolean",
+                "description": "The person never signed in, so an invitation is being deleted."
+              },
               "account": {
                 "type": "object",
                 "additionalProperties": false,
@@ -65867,6 +66116,7 @@
             "required": [
               "id",
               "state",
+              "invited",
               "account"
             ]
           },
@@ -65957,7 +66207,12 @@
           },
           "people": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "Active people who lose access to something, the reading admin included."
+          },
+          "you": {
+            "type": "boolean",
+            "description": "Whether the reading admin is one of those people."
           },
           "confirmation": {
             "type": "string",
@@ -65969,6 +66224,7 @@
           "invited",
           "totals",
           "people",
+          "you",
           "confirmation"
         ]
       },
@@ -86724,6 +86980,9 @@
               "name": {
                 "type": "string"
               },
+              "owner": {
+                "$ref": "#/components/schemas/Person"
+              },
               "owned": {
                 "type": "boolean",
                 "description": "True when the caller owns the workflow and so may file it."
@@ -93959,7 +94218,7 @@
       },
       "ViewerControls": {
         "type": "object",
-        "description": "Which optional reader controls a publication exposes. Zoom and point-north are never listed: a published map a reader cannot navigate reads as broken, so they are not the author's to remove. Every member defaults to true.",
+        "description": "Which optional reader controls a publication exposes, each of them stated. Zoom and point-north are never listed: a published map a reader cannot navigate reads as broken, so they are not the author's to remove.",
         "properties": {
           "tilt": {
             "type": "boolean",
@@ -93969,17 +94228,40 @@
             "type": "boolean",
             "description": "The fit-to-data button."
           },
-          "theme": {
-            "type": "boolean",
-            "description": "The reader's light/dark toggle."
-          },
           "basemap": {
             "type": "boolean",
-            "description": "The basemap picker."
+            "description": "The basemap picker. The page's cards take the tone of the basemap a reader picks, so without it readers keep the mode the map opens in."
           },
           "coords": {
             "type": "boolean",
             "description": "The cursor coordinate readout in the attribution strip."
+          }
+        }
+      },
+      "ViewerControlsInput": {
+        "type": "object",
+        "description": "Which optional reader controls a publication is to expose. Zoom and point-north are never listed: a published map a reader cannot navigate reads as broken, so they are not the author's to remove. Every member defaults to true.",
+        "properties": {
+          "tilt": {
+            "type": "boolean",
+            "description": "The 3D tilt toggle."
+          },
+          "fit": {
+            "type": "boolean",
+            "description": "The fit-to-data button."
+          },
+          "basemap": {
+            "type": "boolean",
+            "description": "The basemap picker. The page's cards take the tone of the basemap a reader picks, so without it readers keep the mode the map opens in."
+          },
+          "coords": {
+            "type": "boolean",
+            "description": "The cursor coordinate readout in the attribution strip."
+          },
+          "theme": {
+            "type": "boolean",
+            "deprecated": true,
+            "description": "Accepted and ignored: published pages have no light and dark button any more. A set that states nothing but this counts as no set at all. No answer names it."
           }
         }
       },
@@ -94071,7 +94353,7 @@
               "light",
               "dark"
             ],
-            "description": "The authored default theme: the mode the publisher stated or was composing in when the map was published. Publications made before this field existed read dark until published anew. A reader may switch locally for the current page load only (the remembered per-link override was retired); the switch never changes this value, and the next load starts from it again."
+            "description": "The authored default theme: the mode the publisher stated or was composing in when the map was published. Publications made before this field existed read dark until published anew. The page opens in it. A basemap that a reader picks takes the page's cards to its own tone for that page load only: the pick never changes this value, and the next load starts from it again."
           },
           "basemapUrl": {
             "type": [
@@ -94085,7 +94367,7 @@
               "object",
               "null"
             ],
-            "description": "Non-null when the basemap follows the effective theme (a genuine Auto with no deployment override): the style URL for each mode (`light`, `dark`), so a reader theme switch swaps styles without another round trip. Null for an explicit basemap or an overridden Auto. In the builder every explicit basemap stays fixed in both themes; on the published viewer the Dark and Light styles are excepted, and the reader's theme control moves them as a pair — they are the two modes. Streets and Satellite stay fixed there too. Where the built-in styles have no address on this instance it stays a pair, and `light` and `dark` are both null."
+            "description": "Non-null when the basemap follows the mode the map opens in (a genuine Auto with no deployment override): the style URL for each mode (`light`, `dark`), of which the page draws the one that `theme` names. Null for an explicit basemap, which is the same in both modes, or an overridden Auto. Where the built-in styles have no address on this instance it stays a pair, and `light` and `dark` are both null."
           },
           "basemapKey": {
             "type": [
@@ -94099,7 +94381,7 @@
               "satellite",
               null
             ],
-            "description": "The authored basemap choice; null = Auto. The reader's picker marks its card from this and resolves a return to Auto — the resolved URL alone cannot say whether Auto or an explicit style sharing that URL was authored. Note the published Dark/Light exception described on `basemapForTheme`: a reader's theme control moves those two as a pair."
+            "description": "The authored basemap choice; null = Auto. The reader's picker marks its card from this and resolves a return to Auto — the resolved URL alone cannot say whether Auto or an explicit style sharing that URL was authored."
           },
           "customBasemap": {
             "$ref": "#/components/schemas/CustomBasemap",
@@ -94107,7 +94389,7 @@
           },
           "basemapPinned": {
             "type": "boolean",
-            "description": "Whether this deployment pins Auto in both themes. A reader's theme switch leaves a pinned Auto alone; an explicit reader pick still applies for that page load."
+            "description": "Whether this deployment pins Auto in both themes. An explicit reader pick still applies for that page load."
           },
           "basemapKind": {
             "type": "string",

@@ -18,6 +18,7 @@ import * as providers from "./account-erasure-provider-caches";
 import * as files from "@/lib/ingest/account-files";
 import * as journals from "./account-deletion-journal";
 import { acceptAccountDeletion, finishAccountDeletion, pendingAccountDeletion } from "./account-deletion";
+import { deletionsInHand } from "./account-deletion-state";
 import { layerDownloadTickets } from "@/lib/export/layer-download-tickets";
 import { signIn } from "./accounts";
 import { hashPassword } from "./passwords";
@@ -139,9 +140,9 @@ it("keeps journal and process memory obligations isolated until each deletion co
   const target = acceptAccountDeletion(actor!, "target", () => {});
   metadataDb().exec("UPDATE accounts SET status='deactivated',last_sign_in_at='time' WHERE id='control'");
   const control = acceptAccountDeletion(actor!, "control", () => {});
-  const host = process as typeof process & { [key: symbol]: { prepared: Map<string, unknown>; running: Map<string, unknown> } };
-  const work = host[Symbol.for("dezfil.account-deletion-continuations")];
-  const keys = () => [...work.prepared.keys(), ...work.running.keys()];
+  const host = process as typeof process & { [key: symbol]: { prepared: Map<string, unknown> } };
+  const copies = host[Symbol.for("dezfil.account-deletion-copies")];
+  const keys = () => [...copies.prepared.keys(), ...deletionsInHand.running.keys()];
   expect(keys().some(key => key.endsWith(target.id))).toBe(true); expect(keys().some(key => key.endsWith(control.id))).toBe(true);
   // Accepted accounts admit no new lease. The pre-existing prepared-copy
   // entries still populate the shared holder until actual completion.

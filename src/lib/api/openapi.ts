@@ -57,6 +57,7 @@ import { SKETCH_PATHS } from "./openapi-sketches";
 import { LAYER_RESOURCE_PATHS, LAYER_QUERY_PATHS, LAYER_SCHEMAS } from "./openapi-layers";
 import { STYLE_SCHEMAS } from "./openapi-style";
 import { RECIPE_DEPENDENCY_SCHEMAS, RECIPE_SCHEMAS } from "./openapi-recipe-schemas";
+import { VIEWER_CONTROLS_SCHEMAS } from "./openapi-viewer-controls";
 
 /**
  * The OpenAPI description of Dezfil's API — the single source of truth for
@@ -105,10 +106,12 @@ export function buildOpenApiDocument() {
       { name: "Accounts", description: "Local accounts and authentication." },
       { name: "System", description: "Health and configuration." },
       { name: "Tables", description: "Uploaded data as queryable tables." },
+      { name: "Connections", description: "PostGIS databases to import tables from. Each stays with its owner and is never shared." },
       { name: "Query", description: "Read-only SQL against tables." },
       { name: "Maps", description: "Maps group ordered, styled layers." },
       { name: "Layers", description: "A layer is SQL + name + style." },
       { name: "Publish", description: "Read-only shareable views." },
+      { name: "Published", description: "What a published map's page asks for its readers, without an account." },
       {
         name: "Sketches",
         description:
@@ -2824,32 +2827,7 @@ export function buildOpenApiDocument() {
             publishedAt: { type: "string" },
           },
         },
-        ViewerControls: {
-          type: "object",
-          description:
-            "Which optional reader controls a publication exposes" +
-            ". Zoom and point-north are never listed: a published map " +
-            "a reader cannot navigate reads as broken, so they are not the " +
-            "author's to remove. Every member defaults to true.",
-          properties: {
-            tilt: { type: "boolean", description: "The 3D tilt toggle." },
-            fit: { type: "boolean", description: "The fit-to-data button." },
-            theme: {
-              type: "boolean",
-              description: "The reader's light/dark toggle.",
-            },
-            basemap: {
-              type: "boolean",
-              description: "The basemap picker.",
-            },
-            coords: {
-              type: "boolean",
-              description:
-                "The cursor coordinate readout in the attribution strip" +
-                ".",
-            },
-          },
-        },
+        ...VIEWER_CONTROLS_SCHEMAS,
         PublicationState: {
           type: "object",
           description:
@@ -2878,9 +2856,9 @@ export function buildOpenApiDocument() {
                 "The authored default theme: the mode the " +
                 "publisher stated or was composing in when the map was " +
                 "published. Publications made before this field existed " +
-                "read dark until published anew. A reader may switch " +
-                "locally for the current page load only (the remembered " +
-                "per-link override was retired); the switch never changes " +
+                "read dark until published anew. The page opens in it. A " +
+                "basemap that a reader picks takes the page's cards to its " +
+                "own tone for that page load only: the pick never changes " +
                 "this value, " +
                 "and the next load starts from it again.",
             },
@@ -2896,16 +2874,12 @@ export function buildOpenApiDocument() {
             basemapForTheme: {
               type: ["object", "null"],
               description:
-                "Non-null when the basemap follows the effective theme " +
-                "(a genuine Auto with no deployment override): the style " +
-                "URL for each mode (`light`, `dark`), so a reader theme " +
-                "switch swaps styles without another round trip. Null for " +
-                "an explicit basemap or an overridden Auto. In the builder " +
-                "every explicit basemap stays fixed in both themes; on " +
-                "the published viewer the Dark and Light styles are " +
-                "excepted, and the reader's theme control moves them " +
-                "as a pair — they are the two modes. Streets and Satellite " +
-                "stay fixed there too. Where the built-in styles have no " +
+                "Non-null when the basemap follows the mode the map opens " +
+                "in (a genuine Auto with no deployment override): the style " +
+                "URL for each mode (`light`, `dark`), of which the page " +
+                "draws the one that `theme` names. Null for " +
+                "an explicit basemap, which is the same in both modes, or " +
+                "an overridden Auto. Where the built-in styles have no " +
                 "address on this instance it stays a pair, and `light` and " +
                 "`dark` are both null.",
             },
@@ -2917,9 +2891,7 @@ export function buildOpenApiDocument() {
                 "reader's picker marks its card from this and resolves a " +
                 "return to Auto — the resolved URL alone cannot say " +
                 "whether Auto or an explicit style sharing that URL was " +
-                "authored. Note the published Dark/Light exception " +
-                "described on `basemapForTheme`: a reader's theme control " +
-                "moves those two as a pair.",
+                "authored.",
             },
             customBasemap: {
               $ref: "#/components/schemas/CustomBasemap",
@@ -2934,8 +2906,7 @@ export function buildOpenApiDocument() {
               type: "boolean",
               description:
                 "Whether this deployment pins Auto in both themes" +
-                ". A reader's theme switch leaves a pinned Auto alone; " +
-                "an explicit reader pick still applies for that page load.",
+                ". An explicit reader pick still applies for that page load.",
             },
             basemapKind: {
               type: "string",

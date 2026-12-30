@@ -415,6 +415,7 @@ export const PROJECT_DEPENDENCY_SCHEMAS = {
           ...DOCUMENT_FACT_PROPERTIES,
           id: { type: "string" },
           name: { type: "string" },
+          owner: { $ref: "#/components/schemas/Person" },
           owned: {
             type: "boolean",
             description: "True when the caller owns the workflow and so may file it.",

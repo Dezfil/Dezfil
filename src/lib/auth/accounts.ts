@@ -17,7 +17,7 @@ import { withPasswordCheckLimit } from "./password-check-limits";
 
 /** Call under the write transaction, after authorizing the caller. */
 export function requireAvailableEmail(email: string, exceptId: string | null, db: Database, admin = false): void {
-  if (deletionReservesEmail(email)) throw new AuthError("email_taken", "An account already uses this email address.", 409);
+  if (deletionReservesEmail(email, db)) throw new AuthError("email_taken", "An account already uses this email address.", 409);
   const duplicate = db.prepare("SELECT id, status FROM accounts WHERE email = ?").get(normalizeEmail(email)) as
     { id: string; status: IdentityStatus } | undefined;
   if (duplicate && duplicate.id !== exceptId) {

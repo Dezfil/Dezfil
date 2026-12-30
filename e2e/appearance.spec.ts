@@ -96,7 +96,7 @@ test.describe("the person's look", () => {
         const accept = await person.api.get("/accept");
         expect(accept.status()).toBe(200);
         const entry = await accept.text();
-        expect(entry).toContain("Choose your password");
+        expect(entry).toContain("Checking this sign-in link…");
         expect(servedLookProblems(entry, {})).toEqual([]);
         const nobody = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
         try {
@@ -134,7 +134,7 @@ test.describe("the person's look", () => {
                 expect({ status, location }, `${who} ${path}`).toEqual({ status: 404, location: null });
                 expect(servedLookProblems(body, {}), `${who} ${path}`).toEqual([]);
                 expect(body, `${who} ${path}`).toContain("Map not found");
-                expect(body, `${who} ${path}`).toContain("This link is no longer available.");
+                expect(body, `${who} ${path}`).toContain("Ask whoever sent it to you for a new link.");
                 expect(body, `${who} ${path}`).not.toContain("Nothing is at this address.");
               }
             }

@@ -1,12 +1,11 @@
-/* The status chip's tones, on the gallery's chip (moved from the
-   Workflows list's stylesheet; the muted tone is the chip's
-   own look). */
-.stateChip[data-tone="ok"] {
-  background: var(--health-ok-dim);
-  border-color: color-mix(in srgb, var(--health-ok) 25%, transparent);
-  color: var(--health-ok);
+/* The status chip's tones, on the gallery's chip. The muted tone is the
+   chip's own look. */
+.stateChip svg {
+  width: 11px;
+  height: 11px;
+  margin-left: -1px;
+  stroke-width: 2.4;
 }
-.stateChip[data-tone="ok"] i { background: var(--health-ok); }
 .stateChip[data-tone="accent"] {
   background: var(--accent-dim);
   border-color: transparent;

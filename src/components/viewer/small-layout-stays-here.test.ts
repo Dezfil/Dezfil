@@ -48,4 +48,17 @@ describe("the small layout", () => {
       "src/components/viewer/small-screen.ts",
     ]);
   });
+
+  it("is an embed's by a rule of the published page, which the builder does not ask", () => {
+    const asking = files.filter((file) => /\b(useSmallScreen|viewerShape)\b/.test(text(file)));
+    expect(asking).toEqual(["src/components/viewer/PublishedView.tsx", "src/components/viewer/small-screen.ts"]);
+  });
+
+  it("shows a reader with a mouse that its card scrolls", () => {
+    const css = text("src/components/viewer/small/SmallLayout.module.css");
+    const fine = css.match(/@media \(hover: hover\) and \(pointer: fine\) \{\s*\.list \{([^}]*)\}/)?.[1];
+    expect(fine).toContain("scrollbar-width: thin");
+    expect(text("src/components/viewer/small/SmallCard.tsx")).toMatch(/data-viewer-list data-bar-stays/);
+    expect(text("src/app/globals.css")).toMatch(/\[data-bar-stays\] \{\s*scrollbar-color: var\(--border-strong\) transparent/);
+  });
 });

@@ -87,9 +87,8 @@ export interface PublishedView {
    * page's first render uses exactly this. Null for a built-in style with
    * no address on this instance: the data draws on the plain background. */
   basemapUrl: string | null;
-  /** Non-null when the basemap follows the effective theme (a genuine
-   * Auto with no deployment override): the style for each mode, so the
-   * reader toggle can swap without another round trip. Fixed choices and
+  /** Non-null when the basemap follows the page's mode (a genuine
+   * Auto with no deployment override): the style for each. Fixed choices and
    * overridden Auto stay on basemapUrl in both themes. It stays a pair
    * where the built-in styles have no address, both sides null. */
   basemapForTheme: { light: string | null; dark: string | null } | null;
@@ -104,9 +103,8 @@ export interface PublishedView {
    * who switches to one has no way back within the load, decided with
    * eyes open. */
   customBasemap: CustomBasemap | null;
-  /** Whether this deployment pins Auto in both themes. The
-   * reader's theme control leaves a pinned Auto alone; an explicit pick
-   * still applies. */
+  /** Whether this deployment pins Auto in both themes. An explicit pick of
+   * a reader still applies. */
   basemapPinned: boolean;
   /** The style's kind: group toggles act on vector only. */
   basemapKind: BasemapKind;

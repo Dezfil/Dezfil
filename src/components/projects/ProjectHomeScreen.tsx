@@ -6,18 +6,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { readApiError } from "../api";
-import {
-  IconDownload,
-  IconFolderPlus,
-  IconGrid,
-  IconList,
-} from "../gallery-icons";
+import { IconGrid, IconList } from "../gallery-icons";
 import { invalidateProjects } from "../shell/use-project-name";
 import { contributePath, releasePath } from "../shell/path-model";
 import { TextInput } from "../ui/Field";
-import { Button } from "../ui/Button";
 import { AddDataDialog } from "../AddDataDialog";
 import { BackLink } from "../BackLink";
+import { HeadName } from "../HeadName";
 import { NewWorkflowDialog } from "../NewWorkflowDialog";
 import { skippedNotice, skipTone } from "../skipped-members";
 import { useUnsavedNote } from "../unsaved-note";
@@ -25,7 +20,6 @@ import { uploadSettleNotice } from "../upload-settle-notice";
 import type { NoticeTone } from "../use-transient-notice";
 import { useUploadQueue, type UploadQueue } from "../use-upload-queue";
 import { ErrorNote } from "../ui/ErrorNote";
-import { Menu, MenuItem, MenuLine } from "../ui/Menu";
 import { Spinner } from "../Spinner";
 import { useOperations } from "../builder/drawer/use-operations";
 import { AddItemsDialog } from "./AddItemsDialog";
@@ -37,6 +31,7 @@ import { ExportProjectDialog } from "./ExportProjectDialog";
 import { ReadOnlyNote } from "./ReadOnlyNote";
 import { HomeSections, type HomeView } from "./HomeSections";
 import { KindIcon } from "./ProjectPicture";
+import { ProjectHeadActs } from "./ProjectHeadActs";
 import { ProjectCrumbTail } from "../shell/ProjectCrumbTail";
 import type { PictureBasemaps } from "@/lib/picture-credit";
 import { PictureRendererNotice } from "../PictureRendererNotice";
@@ -44,7 +39,6 @@ import { PlainCrumbTail } from "../shell/PlainCrumbTail";
 import { RoleLine } from "../sharing/PeopleMarks";
 import { MembersLine } from "../sharing/MembersLine";
 import { ShareDialog } from "../sharing/ShareDialog";
-import { PencilIcon, PeopleIcon, TrashIcon } from "../ui/icons";
 import { useSignedInSqlName } from "../sharing/signed-in";
 import { LeaveProjectDialog } from "./LeaveProjectDialog";
 import { ownPages } from "./leaving";
@@ -458,7 +452,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
               }}
             />
           ) : (
-            <h1 ref={titleRef} title={record.name}>{record.name}</h1>
+            <h1 ref={titleRef} title={record.name}><HeadName name={record.name} /></h1>
           )}
           {!owns && record.owner && (
             <RoleLine owner={record.owner} role={role} />
@@ -520,41 +514,17 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
           )}
           {frozen && <ReadOnlyNote owner={record.owner} role={role} />}
         </div>
-        <div className={styles.headActs} data-head-acts>
-          {files && (
-            <Button size="chrome" onClick={() => setPicking(true)}>
-              <IconFolderPlus /> Add items
-            </Button>
-          )}
-          {hasContent && (
-            <Button size="chrome" onClick={() => setExporting(true)}>
-              <IconDownload /> Export project
-            </Button>
-          )}
-          {owns && (
-            <Button size="chrome" onClick={() => setSharing(true)} data-share-action>
-              <PeopleIcon /> Share
-            </Button>
-          )}
-          <Menu
-            label="Project actions"
-            triggerLabel="More"
-            trigger="⋯"
-            className={styles.menuWrap}
-            triggerClassName={styles.menuTrigger}
-            menuClassName={styles.menu}
-          >
-            {owns ? (
-              <>
-                <MenuItem onSelect={() => setNameDraft(record.name)} icon={<PencilIcon />}>Rename</MenuItem>
-                <MenuLine />
-                <MenuItem danger onSelect={() => setConfirmingDelete(true)} icon={<TrashIcon />}>Delete project</MenuItem>
-              </>
-            ) : (
-              <MenuItem danger onSelect={() => setLeaving(true)}>Leave project</MenuItem>
-            )}
-          </Menu>
-        </div>
+        <ProjectHeadActs
+          owns={owns}
+          files={files}
+          exports={hasContent}
+          onAdd={() => setPicking(true)}
+          onExport={() => setExporting(true)}
+          onShare={() => setSharing(true)}
+          onRename={() => setNameDraft(record.name)}
+          onDelete={() => setConfirmingDelete(true)}
+          onLeave={() => setLeaving(true)}
+        />
       </div>
 
       {actionError && (

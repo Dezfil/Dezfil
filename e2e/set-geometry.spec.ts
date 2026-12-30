@@ -177,10 +177,11 @@ function project(camera: Camera, lon: number, lat: number): { x: number; y: numb
   const py = (la: number) => ((180 - (180 / Math.PI) * Math.log(Math.tan(Math.PI / 4 + (la * Math.PI) / 360))) / 360) * world;
   return { x: px(lon) - px(camera.lng) + camera.width / 2, y: py(lat) - py(camera.lat) + camera.height / 2 };
 }
-const INK = { light: [13, 125, 92], dark: [69, 197, 143] } as const;
+/** The colour of data, one in both themes. */
+const INK = [18, 147, 154] as const;
 /** Whether the preview ink is painted within a small window around each
  * point of the host, read from a screenshot decoded in the page. */
-async function inkAt(page: Page, points: { x: number; y: number }[], theme: "light" | "dark", radius = 6): Promise<boolean[]> {
+async function inkAt(page: Page, points: { x: number; y: number }[], radius = 6): Promise<boolean[]> {
   const box = await mapHost(page).boundingBox();
   if (!box) throw new Error("the map host is not on screen");
   const shot = await page.screenshot({ clip: box });
@@ -210,7 +211,7 @@ async function inkAt(page: Page, points: { x: number; y: number }[], theme: "lig
         return false;
       });
     },
-    { b64: shot.toString("base64"), points, ink: INK[theme], radius },
+    { b64: shot.toString("base64"), points, ink: INK, radius },
   );
 }
 async function expectInk(page: Page, theme: "light" | "dark", places: (readonly [number, number])[], present = true) {
@@ -222,7 +223,7 @@ async function expectInk(page: Page, theme: "light" | "dark", places: (readonly 
     expect(p.y).toBeGreaterThan(0);
     expect(p.y).toBeLessThan(camera.height);
   }
-  await expect.poll(() => inkAt(page, points, theme), { timeout: 10_000 }).toEqual(points.map(() => present));
+  await expect.poll(() => inkAt(page, points), { message: `${theme}: the data is drawn there`, timeout: 10_000 }).toEqual(points.map(() => present));
 }
 async function expectInset(page: Page, [lon, lat]: readonly [number, number]) {
   const inset = page.locator("[data-world-inset]");

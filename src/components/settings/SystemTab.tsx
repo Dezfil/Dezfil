@@ -1,12 +1,12 @@
 "use client";
 import Link from "next/link";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ErrorNote } from "@/components/ui/ErrorNote";
 import { PARTS } from "@/lib/system/part-test-answer";
 import type { PartStates } from "@/lib/system/part-states";
 import { accountRequest } from "./api";
 import { INSTANCE_SETTINGS, useInstanceRead, type InstanceRead } from "./instance-read";
-import { Rows, SettingRow, ValueText } from "./SettingRows";
+import { Rows, SettingRow, ValueText, VariableName } from "./SettingRows";
 import { Note, SettingsCard } from "./SettingsCard";
 import { useDrawn } from "./settings-land";
 import { PartRow, State } from "./StatusRows";
@@ -106,25 +106,19 @@ function Source({ source }: { source: SettingSource }) {
   return <ValueText muted>{source.kind === "environment" ? "Environment" : source.kind === "default" ? "Default" : "Stored"}</ValueText>;
 }
 
-/** A variable's name with a place to break after each underscore, taken
- * only where the table is too narrow for whole names; a copy of it reads
- * the name unchanged. */
-function VariableName({ name }: { name: string }) {
-  const parts = name.split("_");
-  return <>{parts.map((part, i) => <Fragment key={i}>{part}{i < parts.length - 1 && <>_<wbr /></>}</Fragment>)}</>;
-}
-
+/** The roles are written out: a narrow card draws the table's parts as
+ * blocks, and a browser may then no longer read them as a table. */
 function ServerSettingsCard({ read }: { read: InstanceRead }) {
   return <SettingsCard id="system-settings" title="Server settings" headingId="system-settings-heading">
     <Note>Values from the environment change when the server restarts.</Note>
     <div className={styles.tableBox}>
-      <table className={styles.table}>
-        <thead><tr><th scope="col">Setting</th><th scope="col">Variable</th><th scope="col">Value</th><th scope="col">Source</th></tr></thead>
-        <tbody>{serverSettingsRows(read).map(row => <tr key={row.key} id={row.id}>
-          <td className={styles.setting}>{row.label}</td>
-          <td className={styles.variable}><ValueText mono><VariableName name={row.variable} /></ValueText></td>
-          <td><Shown value={row.value} /></td>
-          <td className={styles.source}><Source source={row.source} /></td>
+      <table role="table" className={styles.table}>
+        <thead role="rowgroup"><tr role="row">{["Setting", "Variable", "Value", "Source"].map(name => <th key={name} role="columnheader" scope="col">{name}</th>)}</tr></thead>
+        <tbody role="rowgroup">{serverSettingsRows(read).map(row => <tr key={row.key} role="row" id={row.id}>
+          <td role="cell" className={styles.setting}>{row.label}</td>
+          <td role="cell" className={styles.variable}><ValueText mono><VariableName name={row.variable} /></ValueText></td>
+          <td role="cell"><Shown value={row.value} /></td>
+          <td role="cell" className={styles.source}><Source source={row.source} /></td>
         </tr>)}</tbody>
       </table>
     </div>

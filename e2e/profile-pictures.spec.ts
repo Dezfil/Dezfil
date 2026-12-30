@@ -511,7 +511,7 @@ test("an admin removes another person's picture from their Users row, active or 
       await expect(removeButton(row)).toBeVisible();
       expect(await inDangerZone(removeButton(row))).toBe(false);
       await removeButton(row).click();
-      await expect(page.getByRole("status").filter({ hasText: `${ada.name}: picture removed` })).toBeVisible();
+      await expect(page.getByRole("status").filter({ hasText: `${ada.name}’s picture is removed.` })).toBeVisible();
       await expectLetters(userRow(page, ada).locator("[data-face]"), twoWords(ada.name));
       await expect(removeButton(row)).toHaveCount(0);
       expect((await (await ada.api.get("/api/account")).json()).account.pictureVersion).toBeUndefined();
@@ -525,7 +525,7 @@ test("an admin removes another person's picture from their Users row, active or 
       expect(await inDangerZone(removeButton(row))).toBe(false);
       expect(await inDangerZone(row.getByRole("button", { name: "Delete account", exact: true }))).toBe(true);
       await removeButton(row).click();
-      await expect(page.getByRole("status").filter({ hasText: `${cy.name}: picture removed` })).toBeVisible();
+      await expect(page.getByRole("status").filter({ hasText: `${cy.name}’s picture is removed.` })).toBeVisible();
       await expectLetters(userRow(page, cy).locator("[data-face]"), twoWords(cy.name));
       const listed = (await (await request.get("/api/users")).json()).users.find((user: { id: string }) => user.id === cy.id);
       expect(listed.pictureVersion).toBeUndefined();

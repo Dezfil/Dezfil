@@ -73,6 +73,7 @@ import {
   addLayer,
   patchLayer,
   patchMap,
+  pickBasemap,
   publishMap,
   routeHouse,
   seedCsv,
@@ -930,9 +931,9 @@ for (const theme of THEMES) {
     await visit(page, `/v/${token}`, "published");
     await expect(page.locator(".maplibregl-canvas")).toBeVisible({ timeout: 30_000 });
     await expect(page.locator("[data-map-legend]").first()).toBeVisible({ timeout: 30_000 });
-    // The page opens in the author's mode; the reader's switch takes it to the other.
+    // The page opens in the author's mode; the basemap a reader picks takes it to the other.
     const view = page.locator("[data-published-view]");
-    if ((await view.getAttribute("data-view-theme")) !== theme) await page.getByRole("button", { name: `Switch to ${theme} theme`, exact: true }).click();
+    if ((await view.getAttribute("data-view-theme")) !== theme) await pickBasemap(page, theme === "dark" ? "Dark" : "Light");
     await expect(view).toHaveAttribute("data-view-theme", theme);
     annotate(`a published page (${theme}): no restatement on the root; a published page never takes a look and reads the roles' default values`);
     await readScreen(page, theme, "a published page", [

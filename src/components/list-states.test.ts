@@ -59,7 +59,7 @@ describe("loading and failed, page by page", () => {
 
 describe("what happened", () => {
   it.each([
-    ["no answer at all", { status: null, code: null, words: null }, "The server can't be reached. Check your connection, then try again.", null],
+    ["no answer at all", { status: null, code: null, words: null }, "The server can’t be reached. Check your connection, then try again.", null],
     ["busy, with words", { status: 503, code: "ingress_unavailable", words: "Not yet." }, "The server is busy. Try again in a moment.", "Not yet."],
     ["busy, without a word", { status: 503, code: null, words: null }, "The server is busy. Try again in a moment.", "Request failed (503)"],
     ["too long", { status: 504, code: null, words: null }, "The server did not answer in time. Try again in a moment.", "Request failed (504)"],
@@ -100,8 +100,8 @@ describe("empty", () => {
 describe("empty because of the project filter", () => {
   const lab: ProjectScope = { kind: "project", id: "p" };
   const scope = (picked: ProjectScope, over: Partial<NonNullable<ListAt["scope"]>> = {}) =>
-    ({ held: 0, left: 0, scope: { picked, name: "Berlin Mobility Lab", viewOnly: false, frozenBy: null, elsewhere: true, ...over } });
-  const VIEW = "You can view this project, but you cannot add to it.";
+    ({ held: 0, left: 0, scope: { picked, name: "Berlin Mobility Lab", viewOnly: false, frozen: false, frozenBy: null, elsewhere: true, ...over } });
+  const VIEW = "You are a Viewer here. Editors can add to it.";
 
   it.each([
     ["maps", "No maps in Berlin Mobility Lab yet", "A new map you make here goes into this project.", "New map"],
@@ -123,6 +123,10 @@ describe("empty because of the project filter", () => {
       expect(frozen("data", role)).toEqual(["No data in Kiezblocks yet", NOBODY, null]);
       expect(frozen("workflows", role)).toEqual(["No workflows in Kiezblocks yet", NOBODY, null]);
     }
+    // Without the owner's name there is no such sentence, and an Editor is not promised either.
+    const unnamed = { id: "p", name: "Kiezblocks", role: "viewer" as const, ownerDeactivated: true };
+    expect(read("maps", { held: 0, left: 0, scope: scopeAt(lab, { projects: [unnamed], all: [] }) }))
+      .toEqual(["No maps in Kiezblocks yet", "You are a Viewer here.", null]);
   });
 
   it.each([
@@ -194,7 +198,7 @@ describe("a map that is opened", () => {
   });
 
   it.each([
-    ["no answer at all", { status: null, code: null, words: null }, "The server can't be reached. Check your connection, then try again.", null],
+    ["no answer at all", { status: null, code: null, words: null }, "The server can’t be reached. Check your connection, then try again.", null],
     ["busy", { status: 503, code: null, words: "Not yet." }, "The server is busy. Try again in a moment.", "Not yet."],
     ["too long", { status: 504, code: null, words: null }, "The server did not answer in time. Try again in a moment.", "Request failed (504)"],
     ["anything else", {}, "Something went wrong on the server. Try again in a moment.", "The store is closed."],

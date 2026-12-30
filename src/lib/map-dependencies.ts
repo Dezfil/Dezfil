@@ -1,6 +1,7 @@
 import { documentFacts, type DocumentFacts } from "./metadata/document-facts";
 import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
 import { REACHED_PROJECTS } from "@/lib/auth/reach";
+import { personLabel, type PersonLabel } from "@/lib/metadata/accounts";
 import { metadataDb } from "@/lib/metadata/db";
 import { ApiError } from "@/lib/api/errors";
 import { listLayers } from "@/lib/metadata/maps";
@@ -53,8 +54,13 @@ export interface MapDependency {
   producer: Producer | null;
 }
 
-/** A producing workflow, and whether the reader owns it (and so may file it). */
-export type Producer = { id: string; name: string; owned: boolean } & DocumentFacts;
+/** A producing workflow, whose it is, and whether the reader owns it (and so
+ * may file it). Its owner is told as a dataset's is, and to the same people:
+ * whoever reaches the workflow. */
+export type Producer = { id: string; name: string; owner: PersonLabel; owned: boolean } & DocumentFacts;
+
+type ProducerRow = { id: string; name: string; owner_id: string; output_table_id: string;
+  owner_name: string; owner_sql_name: string; owner_picture_version: string | null };
 
 /** The workflow-origin producers by output identity, among the workflows the
  * reader reaches: every runner's recorded output counts, each dataset being
@@ -63,13 +69,18 @@ export type Producer = { id: string; name: string; owned: boolean } & DocumentFa
 export function currentProducers(scope: AccountScope): Map<string, Producer> {
   return metadataDb().transaction(() => {
   const me = requireAccountScope(scope);
-  const rows = metadataDb().prepare(`SELECT r.id, r.name, r.owner_id, o.output_table_id FROM step_runner_outputs o
-    JOIN recipe_steps s ON s.id = o.step_id JOIN recipes r ON r.id = s.recipe_id
-    WHERE r.origin = 'workflow' AND (r.owner_id = @me OR r.project_id IN (${REACHED_PROJECTS}))
-    ORDER BY r.created_at DESC, r.id DESC, s.ordinal`).all({ me }) as { id: string; name: string; owner_id: string; output_table_id: string }[];
+  const rows = metadataDb().prepare(`SELECT r.id, r.name, r.owner_id, o.output_table_id,
+      a.name AS owner_name, a.sql_name AS owner_sql_name, a.picture_version AS owner_picture_version FROM step_runner_outputs o
+    JOIN recipe_steps s ON s.id = o.step_id JOIN recipes r ON r.id = s.recipe_id JOIN accounts a ON a.id = r.owner_id
+    WHERE r.origin = 'workflow' AND a.status NOT IN ('deleting', 'deleted') AND (r.owner_id = @me OR r.project_id IN (${REACHED_PROJECTS}))
+    ORDER BY r.created_at DESC, r.id DESC, s.ordinal`).all({ me }) as ProducerRow[];
   const producers = new Map<string, Producer>();
   for (const row of rows) {
-    if (!producers.has(row.output_table_id)) producers.set(row.output_table_id, { id: row.id, name: row.name, owned: row.owner_id === me, ...documentFacts({ kind: "workflow", id: row.id }) });
+    if (!producers.has(row.output_table_id)) producers.set(row.output_table_id, {
+      id: row.id, name: row.name, owned: row.owner_id === me,
+      owner: personLabel(row.owner_name, row.owner_sql_name, row.owner_picture_version),
+      ...documentFacts({ kind: "workflow", id: row.id }),
+    });
   }
   return producers;
   })();

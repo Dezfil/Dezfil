@@ -139,9 +139,9 @@ Sign-in pauses after too many failures within 15 minutes, for one account or fro
 
 Wait until the time shown, and trust the proxy. To allow more failures, raise the **per address** or **per account** number of **Failed sign-ins before a pause** in **Settings** > **Security**.
 
-### Published maps say "Too many requests"
+### Published maps say "The server is busy."
 
-A layer of a published map reads "unavailable: Too many requests. Retry after the indicated delay." Each visitor's address has its own budget, and behind an untrusted proxy all visitors share one.
+A published map, a widget or a selection reads it once a visitor's budget of requests is used up. Behind an untrusted proxy all visitors share one budget.
 
 Trust the proxy, or raise **Requests per visitor** and **Tile requests per visitor** in **Settings** > **Limits**.
 
@@ -207,7 +207,7 @@ This instance's storage is full: <free> free of <total>. Delete datasets or maps
 | Cleanup also answers `storage_exhausted` | The recovery reserve is finite. Free space elsewhere on the volume or enlarge it, keeping Dezfil's remaining files together. |
 | The **Data** page or **Add data** shows "Storage is full: <free> free.", or the **Storage** card names the threshold | It goes once free space is above the threshold. |
 | The log reports full or available storage | Each transition names the data folder and free bytes once. Repeated requests in the same state add no transition line. |
-| An account shows **Deletion unfinished** | Free space for compaction, then use **Finish deleting** in **Users**. See [Delete an account](users.md#deactivate-or-delete-an-account). |
+| An account shows **Deletion unfinished** | Free space for compaction, then click **Finish deleting** in the red note on **Users**. See [Delete an account](users.md#deactivate-or-delete-an-account). |
 
 Retry above the [storage threshold](../api/limits.md#storage-space).
 
@@ -236,9 +236,9 @@ After a fix, replace the container: Dezfil looks for the renderer as it starts, 
 
 In password mode, with no other admin to sign in, run `docker exec -it dezfil reset-password` on the server: it prints a one-time link to choose a new password. [Recover the admin account](users.md#recover-the-admin-account) has the rest, and [its messages](users.md#the-recovery-command-stops-with-a-message) what to do when it stops.
 
-### A link says "This sign-in link is unavailable."
+### A link says "This sign-in link doesn’t work"
 
-The link expired, was used, or was replaced by a newer one. An admin makes a new one on **Users**, as [Users](users.md#the-person-sees-this-sign-in-link-is-unavailable) shows. For a recovery link, run the script again.
+The link expired, was used, or was replaced by a newer one. An admin makes a new one on **Users**, as [Users](users.md#the-person-sees-this-sign-in-link-doesnt-work) shows. For a recovery link, run the script again.
 
 ### Saved addresses say "The instance’s encryption key cannot read the saved address. Save it again."
 

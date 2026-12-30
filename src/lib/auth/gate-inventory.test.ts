@@ -23,6 +23,7 @@ import * as setup from "@/app/api/auth/setup/route";
 import * as externalStart from "@/app/api/auth/external/start/route";
 import * as externalArrival from "@/app/api/auth/external/arrive/route";
 import * as redeem from "@/app/api/auth/redeem/route";
+import * as link from "@/app/api/auth/link/route";
 
 const origin = "http://instance.test";
 const methods = ["GET", "HEAD", "OPTIONS", "POST", "PUT", "DELETE", "PATCH"];
@@ -35,6 +36,7 @@ const excluded = [
   { path: "/api/auth/sign-in", handlers: signIn, allowed: ["OPTIONS", "POST"] },
   { path: "/api/auth/setup", handlers: setup, allowed: ["OPTIONS", "POST"] },
   { path: "/api/auth/redeem", handlers: redeem, allowed: ["OPTIONS", "POST"] },
+  { path: "/api/auth/link", handlers: link, allowed: ["OPTIONS", "POST"] },
   { path: "/api/auth/external/start", handlers: externalStart, allowed: ["OPTIONS", "POST"] },
   { path: "/api/auth/external/arrive", handlers: externalArrival, allowed: ["OPTIONS", "POST"] },
 ];
@@ -87,7 +89,7 @@ it.each([
   ["same-origin", { origin }, 413],
   ["cross-site", { origin: "https://elsewhere.test" }, 403],
 ] as const)("answers a large anonymous %s entry post having taken at most its handler's bound", async (_label, headers, status) => {
-  for (const [path, handlers] of [["/api/auth/sign-in", signIn], ["/api/auth/setup", setup], ["/api/auth/redeem", redeem]] as const) {
+  for (const [path, handlers] of [["/api/auth/sign-in", signIn], ["/api/auth/setup", setup], ["/api/auth/redeem", redeem], ["/api/auth/link", link]] as const) {
     const answer = await bytesTakenBeforeAnswer(path, handlers.POST, headers);
     expect.soft(answer.status, path).toBe(status);
     // The 64 KiB handler bound plus a few 4 KiB chunks of read-ahead.
@@ -242,7 +244,7 @@ it("holds one closed exclusion inventory against the literal compiled matcher an
     "/api/published/token", "/api/published/token/render", "/api/published/token/render/id/extra",
     "/api/published/token/widget-values/extra", "/api/published/token/tiles/layer/0/0/0",
     "/api/published/token/%72ender/id", "/api/auth/sign-out", "/api/auth/session", "/api/auth/entry",
-    "/api/auth/sign-in/extra", "/api/auth/sign-inx", "/api/auth/%73etup", "/api/auth/setup.json",
+    "/api/auth/sign-in/extra", "/api/auth/sign-inx", "/api/auth/link/extra", "/api/auth/links", "/api/auth/%73etup", "/api/auth/setup.json",
     "/api/published/t%2Foken/widget-values", "/api/published/%74oken/render/l%2Fayer",
     "/api/account", "/api/account/picture/extra", "/api/account/%70icture", "/api/account/picture.webp"]) {
     expect(routerMatches({ config, nextConfig, url }), url).toBe(true);

@@ -1,7 +1,7 @@
 "use client";
 
 import { ErrorNote } from "../ui/ErrorNote";
-import { failureProse, type AnswerState } from "./dashboard-state";
+import { failureWords, type AnswerState, type FailureWords } from "./dashboard-state";
 import styles from "./Widgets.module.css";
 
 /**
@@ -16,13 +16,16 @@ import styles from "./Widgets.module.css";
 export function SettleStatus({
   states,
   layerNames,
-  audience,
+  audience = "author",
+  words = failureWords(audience),
   onRetry,
   layersLoading = false,
 }: {
   states: Record<string, AnswerState>;
   layerNames: Record<string, string>;
-  audience: "author" | "reader";
+  audience?: "author" | "reader";
+  /** What it says of a failure, where the page has words of its own. */
+  words?: FailureWords;
   onRetry: (layerId: string) => void;
   layersLoading?: boolean;
 }) {
@@ -35,21 +38,23 @@ export function SettleStatus({
   if (failed.length === 0 && !busy && !layersLoading) return null;
   return (
     <div className={styles.settleStatus} data-settle-status>
-      {failed.map(([id, s]) => (
-        <div key={id} className={styles.noteFloat} data-settle-failed={id}>
-          <ErrorNote
-            tone="warn"
-            message={
-              <>
-                Selection not applied to &ldquo;
-                {layerNames[id] ?? "this layer"}&rdquo;:{" "}
-                {failureProse(s.error, audience)}
-              </>
-            }
-            onRetry={() => onRetry(id)}
-          />
-        </div>
-      ))}
+      {failed.map(([id, s]) => {
+        const { says, again } = words(s.error);
+        return (
+          <div key={id} className={styles.noteFloat} data-settle-failed={id}>
+            <ErrorNote
+              tone="warn"
+              message={
+                <>
+                  Selection not applied to &ldquo;
+                  {layerNames[id] ?? "this layer"}&rdquo;: {says}
+                </>
+              }
+              onRetry={again ? () => onRetry(id) : undefined}
+            />
+          </div>
+        );
+      })}
       {/* Busy shows ALONGSIDE failures: with several settle layers one can
           be recomputing while another stays failed, and suppressing the
           in-flight marker would leave that layer's canonical render

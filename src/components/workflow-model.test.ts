@@ -18,7 +18,7 @@ describe("the chip a card wears", () => {
     expect(chipFor(sum("run_again", 3))).toEqual({ label: "3 to run again", tone: "warn" });
     expect(chipFor(sum("never_run", 3))).toEqual({ label: "Never run", tone: "muted" });
     expect(chipFor(sum("partly_never_run", 1))).toEqual({ label: "1 never run", tone: "muted" });
-    expect(chipFor(sum("up_to_date"))).toEqual({ label: "Up to date", tone: "ok" });
+    expect(chipFor(sum("up_to_date"))).toEqual({ label: "Up to date", tone: "muted", tick: true });
   });
 });
 

@@ -35,7 +35,7 @@ const table = (over: Partial<TableListing>) =>
   ({ id: "t", name: "t", projectIds: [], rowCount: 12, geometryColumn: "geom", geometryType: "POLYGON", ...over }) as unknown as TableListing;
 const dep = (
   id: string,
-  producer: { id: string; name: string; owned?: boolean } | null = null,
+  producer: DependencyWire["producer"] = null,
   owned = true,
 ): DependencyWire => ({
   id,
@@ -172,10 +172,27 @@ describe("the picker under sharing", () => {
     expect(c.summary.brought).toBe(2);
   });
 
-  it("names what a picked object brings and what is not theirs to add", () => {
-    expect(bringAlong([dep("t1"), dep("t2", null, false), dep("t3", null, false)])).toEqual({
+  const theirs = (id: string) => ({ ...dep(id, null, false), owner: ada });
+  const said = (kind: "map" | "workflow", ...rest: [Parameters<typeof bringAlong>[1], Parameters<typeof bringAlong>[2]?]) => {
+    const along = bringAlong(kind, ...rest);
+    return { brings: along.brings, notYours: along.notYours.map((item) => `${item.owner?.name} ${item.kind} ${item.name}`) };
+  };
+
+  it("names what a picked object brings, and what stays out with its owner", () => {
+    expect(said("map", [dep("t1"), theirs("t2"), theirs("t3")])).toEqual({
       brings: ["t1"],
-      notYours: ["ada.t2", "ada.t3"],
+      notYours: ["Ada Okafor dataset t2", "Ada Okafor dataset t3"],
     });
+  });
+
+  it("counts the workflow of somebody else that makes one's own dataset, for a map alone: a workflow brings no other", () => {
+    const deps = [dep("t1", { id: "wa", name: "Rent pressure", owner: ada, owned: false }), dep("t4", { id: "wa", name: "Rent pressure", owner: ada, owned: false }), theirs("t2")];
+    expect(said("map", deps).notYours).toEqual(["Ada Okafor dataset t2", "Ada Okafor workflow Rent pressure"]);
+    expect(said("workflow", deps).notYours).toEqual(["Ada Okafor dataset t2"]);
+  });
+
+  it("says of nothing that is in the project already that it stays out", () => {
+    const deps = [dep("t1", { id: "wa", name: "Rent pressure", owner: ada, owned: false }), theirs("t2"), theirs("t3")];
+    expect(said("map", deps, { workflows: new Set(["wa"]), tables: new Set(["t2"]) }).notYours).toEqual(["Ada Okafor dataset t3"]);
   });
 });

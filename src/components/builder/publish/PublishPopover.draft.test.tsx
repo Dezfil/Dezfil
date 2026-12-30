@@ -23,8 +23,8 @@ const app = vi.hoisted(() => ({ theme: "light" as "light" | "dark" }));
 vi.mock("@/components/theme", () => ({ useTheme: () => ({ theme: app.theme }) }));
 
 const LENA = { name: "Lena Vogel", sqlName: "lena_vogel" }, JONAS = { name: "Jonas Weber", sqlName: "jonas_weber" };
-const CONTROLS = ["3D tilt", "Fit to data", "Light / dark", "Basemap picker", "Cursor coordinates"];
-const ON = { tilt: true, fit: true, theme: true, basemap: true, coords: true };
+const CONTROLS = ["3D tilt", "Fit to data", "Basemap picker", "Cursor coordinates"];
+const ON = { tilt: true, fit: true, basemap: true, coords: true };
 const ALWAYS = "Zoom and north are always on.", NEXT_LOAD = "Changes reach the live link on the next load.";
 const NO_ONE = "No one can publish maps on this instance.";
 const NOT_PUBLISHED = "Couldn't publish the map. Is the server reachable?";
@@ -156,14 +156,14 @@ describe("a draft's choices in the Publish panel", () => {
     const no = () => Response.json({ error: { code: "invalid_request", message: "No." } }, { status: 400 });
     answers = [no, () => Response.json({ id: "m", editRevision: "r2" }), no];
     await draw(draft({ name: "Untitled map" })); await toggle();
-    await turn("Light / dark", false);
+    await turn("Cursor coordinates", false);
     await act(async () => props(panel()!.querySelector("input[aria-describedby]")!).onChange({ target: { value: "Harbour" } }));
     await press("Publish map");
-    expect([writes.map((write) => write.method), shown().off]).toEqual([["PATCH"], ["Light / dark"]]);
+    expect([writes.map((write) => write.method), shown().off]).toEqual([["PATCH"], ["Cursor coordinates"]]);
     await press("Publish map");
     await draw();
-    expect([writes.map((write) => write.method), shown().off]).toEqual([["PATCH", "PATCH", "POST"], ["Light / dark"]]);
-    expect(writes[2].body).toEqual({ theme: "light", viewerControls: { ...ON, theme: false } });
+    expect([writes.map((write) => write.method), shown().off]).toEqual([["PATCH", "PATCH", "POST"], ["Cursor coordinates"]]);
+    expect(writes[2].body).toEqual({ theme: "light", viewerControls: { ...ON, coords: false } });
   });
 
   const locked = () => [...CONTROLS.map((name) => box(name)!.disabled), ...["Light", "Dark", "Publish map"].map((name) => button(name)!.disabled)];
@@ -252,11 +252,11 @@ describe("a draft's choices in the Publish panel", () => {
   it("stay when the connection breaks over the name, and nothing was asked to be published", async () => {
     answers = [cut];
     await draw(draft({ name: "Untitled map" })); await toggle();
-    await turn("Light / dark", false);
+    await turn("Cursor coordinates", false);
     await act(async () => props(panel()!.querySelector("input[aria-describedby]")!).onChange({ target: { value: "Harbour" } }));
     await press("Publish map");
     expect(panel()!.textContent).toContain(NOT_PUBLISHED);
-    expect([writes.map((write) => write.method), looks, shown().off]).toEqual([["PATCH"], 0, ["Light / dark"]]);
+    expect([writes.map((write) => write.method), looks, shown().off]).toEqual([["PATCH"], 0, ["Cursor coordinates"]]);
     // The name may be stored all the same.
     expect(changed).toHaveBeenCalledOnce();
   });

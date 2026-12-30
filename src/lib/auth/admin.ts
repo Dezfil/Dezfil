@@ -61,7 +61,7 @@ export function changeAccountAccess(context: AuthContext, accountId: string,
   patch: { isAdmin?: boolean; status?: "active" | "deactivated" }, db: Database = metadataDb(), now = Date.now()) {
   return db.transaction(() => {
     const actor = requireAdmin(context, db, now);
-    if (journalForAccount(accountId) || (db.prepare("SELECT status FROM accounts WHERE id=?").get(accountId) as { status: string } | undefined)?.status === "deleting") {
+    if (journalForAccount(accountId, db) || (db.prepare("SELECT status FROM accounts WHERE id=?").get(accountId) as { status: string } | undefined)?.status === "deleting") {
       throw new AuthError("deletion_in_progress", ERROR_CATALOGUE.deletion_in_progress, 409);
     }
     const account = getAccount(accountId, db);

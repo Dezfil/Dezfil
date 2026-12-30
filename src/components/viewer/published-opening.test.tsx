@@ -54,7 +54,7 @@ const view = (tiles: "building" | "ready" = "ready"): ViewData => ({
       tiles: tiles === "ready" ? { state: tiles, url: "/api/published/tok/tiles/T/{z}/{x}/{y}", bounds: [100, -10, 120, 10] } : { state: tiles } } },
   ].map((layer) => ({ name: layer.id, style: defaultStyle("POINT"), visible: true, tooltip: null, popup: null, inLegend: false,
     viz: { type: "points" }, legendTitle: null, legendLabels: null, legendAttrs: null, liveFilters: [], ...layer })),
-  viewerControls: { tilt: true, fit: true, coords: true, theme: true, basemap: true },
+  viewerControls: { tilt: true, fit: true, coords: true, basemap: true },
 } as unknown as ViewData);
 
 const cleanups: (() => void)[] = [];
@@ -140,6 +140,20 @@ describe("a published map its author framed", () => {
     expect(at()).toEqual(held(UPRIGHT));
     expect(at().zoom).toBeLessThan(SAVED.zoom - 1.5);
     expect([at().pitch, at().bearing]).toEqual([SAVED.pitch, SAVED.bearing]);
+  });
+
+  it("shows an embed the same way in a column of 700, where the plain link keeps the author's view", async () => {
+    const column: Size = { width: 700, height: 480 };
+    await open({ size: column, embedded: true });
+    expect(at()).toEqual(held(column));
+    expect(at().zoom).toBeLessThan(SAVED.zoom - 0.5);
+    expect(told().fitBounds).toBeNull();
+  });
+
+  it.each([["the plain link in it", { size: { width: 700, height: 480 } }], ["an embed 900 wide", { size: { width: 900, height: 480 }, embedded: true }]])("opens %s at the author's view", async (_, page) => {
+    await open(page);
+    expect(at()).toEqual(SAVED);
+    expect(map.shown).toEqual([]);
   });
 
   it("shows it anew on a phone that is turned, and leaves a map the reader has moved", async () => {

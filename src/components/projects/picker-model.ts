@@ -2,6 +2,7 @@ import type { MapOverview, TableListing } from "../api";
 import { geometryChipLabel } from "../table-chips";
 import { nodeWord, type WorkflowListing } from "../workflow-model";
 import { addable, distinctProducers, type DependencyWire } from "./add-model";
+import type { NotYours } from "./not-yours";
 import { whereNames } from "./recent-model";
 import type { FilingBases } from "./filing-intent";
 
@@ -228,11 +229,22 @@ export function pickerEmptyLine(tab: keyof PickerLists, others: boolean): string
   return others ? `${line} Other people add their own.` : line;
 }
 
-/** What a picked map or workflow brings, by name, and what it depends on
- * that is someone else's, by the name its reader types: named, never sent. */
-export function bringAlong(deps: DependencyWire[]): { brings: string[]; notYours: string[] } {
+/** What a picked map or workflow brings, by name, and what would come along
+ * if it were not somebody else's: the datasets, and the workflows that make
+ * the ones a map brings. Named, never sent. What the project holds already is
+ * in it and does not stay out. */
+export function bringAlong(
+  kind: PickKind,
+  deps: DependencyWire[],
+  held: Members = NO_MEMBERS,
+): { brings: string[]; notYours: NotYours[] } {
+  const mine = deps.filter(addable);
+  const makers = kind === "map" ? distinctProducers(mine, new Set(mine.map((d) => d.id))) : [];
   return {
-    brings: deps.filter(addable).map((d) => d.name),
-    notYours: deps.filter((d) => !addable(d)).map((d) => d.qualifiedName ?? d.name),
+    brings: mine.map((d) => d.name),
+    notYours: [
+      ...deps.filter((d) => !addable(d) && !held.tables.has(d.id)).map((d) => ({ kind: "dataset" as const, name: d.name, owner: d.owner })),
+      ...makers.filter((p) => !addable(p) && !held.workflows.has(p.id)).map((p) => ({ kind: "workflow" as const, name: p.name, owner: p.owner })),
+    ],
   };
 }

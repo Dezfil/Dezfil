@@ -31,6 +31,17 @@
   align-items: start;
 }
 
+/* In a card too narrow for both side by side the control stands under its
+   label, as it does in a stacked row, and what is too long breaks. */
+@container (max-width: 420px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 8px;
+    align-items: start;
+    overflow-wrap: anywhere;
+  }
+}
+
 .rowLabel {
   display: flex;
   flex-direction: column;
@@ -219,4 +230,13 @@
   font-family: var(--font-mono);
   font-size: var(--text-meta);
   color: var(--fg);
+  white-space: nowrap;
+}
+
+/* The name of a variable: whole where it fits, else in pieces at its
+   underscores. */
+@container (max-width: 420px) {
+  .lockedNote code {
+    white-space: normal;
+  }
 }

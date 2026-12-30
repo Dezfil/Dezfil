@@ -32,7 +32,7 @@ import { isAnonymousOperation } from "./request-policy";
 const STAYS_OPEN = new Set([
   // The way in.
   "GET /setup", "GET /sign-in", "GET /accept", "GET /arrive", "GET /api/auth/entry",
-  "POST /api/auth/setup", "POST /api/auth/sign-in", "POST /api/auth/redeem",
+  "POST /api/auth/setup", "POST /api/auth/sign-in", "POST /api/auth/redeem", "POST /api/auth/link",
   "POST /api/auth/external/start", "POST /api/auth/external/arrive",
   // The router hands the arrival page every method; it holds nothing of the instance.
   ...["OPTIONS", "POST", "PUT", "PATCH", "DELETE"].map(method => `${method} /arrive`),

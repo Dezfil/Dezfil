@@ -11,10 +11,11 @@ import { useCardPlan } from "./use-card-plan";
 import styles from "./SmallLayout.module.css";
 
 /**
- * A published page on a phone, and in any frame as small: the name and the
- * map's buttons at the top, and one card that holds the time strip, the
- * legend and the widget cards. The card stands at the foot, or at the right
- * of a phone on its side, and never takes a touch that starts on the map.
+ * A published page on a phone, in any frame as small, and in an embed that is
+ * not wide: the name and the map's buttons at the top, and one card that holds
+ * the time strip, the legend and the widget cards. The card stands at the foot,
+ * or at the right of a frame that lies on its side, and never takes a touch
+ * that starts on the map.
  */
 export function SmallLayout({
   shape,
@@ -40,7 +41,7 @@ export function SmallLayout({
   const hasStrip = Boolean(timeline);
   const hasCard = hasStrip || hasList;
   const side = shape === "side";
-  const { stops, first, over, meets, nameRef, controlsRef, cardRef, stripRef, listRef, creditRef } = useCardPlan({
+  const { stops, first, over, meets, notes, nameRef, controlsRef, cardRef, stripRef, listRef, creditRef } = useCardPlan({
     shape,
     buttons,
     holds: `${hasStrip} ${hasList}`,
@@ -56,11 +57,11 @@ export function SmallLayout({
             {card}
           </div>
         ) : <SmallName ref={nameRef} name={name} />}
-        <div className={styles.under}>
+        <div className={styles.under} data-notes-under={notes !== null || undefined}>
           <div ref={controlsRef} className={styles.controls} data-viewer-controls data-meets-credit={meets || undefined}>
             {controls}
           </div>
-          <div className={styles.notes} data-viewer-notes>
+          <div className={styles.notes} data-viewer-notes style={notes === null ? undefined : { maxHeight: notes }}>
             <div className={styles.lasting}>
               {preparing && <span className={styles.preparing}>preparing tiles…</span>}
               {troubles}

@@ -1,13 +1,10 @@
 "use client";
-import { useEditorRequest } from "../../document-editor-context";
-
-import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { isUntitled } from "@/lib/map-name";
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import { PauseSentence, usePublishedPause } from "@/components/published-pause";
 import { useInstanceRule, useRuleRefusal } from "@/components/use-instance-rules";
 import { PAUSE_LEAD } from "@/lib/publish/published-pause";
-import { readApiError } from "../../api";
 import { AsyncState, useAsync } from "@/components/ui/AsyncState";
 import { MapNameField } from "@/components/MapNameField";
 import { SharedDatasets } from "@/components/SharedDatasets";
@@ -24,28 +21,15 @@ import {
 } from "@/components/ui/icons";
 import { PreviewButton } from "../../map-preview/preview-door";
 import { useDraft } from "./draft-choices";
-import { fieldsHeading, fieldsUnread } from "./fields-words";
+import { fieldsHeading } from "./fields-words";
 import { sendsFilteredRows } from "./filtered-rows";
 import { ReaderControls } from "./ReaderControls";
 import { ReaderOptions } from "./ReaderOptions";
+import { readSharedFields, useFieldsSave, type LayerFieldsStatement } from "./shared-fields";
 import { UnpublishQuestion } from "./UnpublishQuestion";
 import { usePublish } from "./use-publish";
 import { formatRelativeTime } from "../../when";
 import styles from "./PublishPopover.module.css";
-
-interface LayerFieldsStatement {
-  layerId: string;
-  name: string;
-  hidden?: boolean;
-  mode?: "derived" | "list";
-  fields?: { name: string; required: boolean }[];
-  available?: string[];
-  /** The author's raw explicit list; edits write against this, never
-   * against the effective set, so a listed-and-currently-required field
-   * survives unrelated toggles. */
-  list?: string[] | null;
-  error?: string;
-}
 
 /** The disclosure row's counts: published layers, and their fields. A
  * hidden layer appears in the detail and in neither number; when any
@@ -95,29 +79,17 @@ export function SharedFields({
   readOnly?: boolean;
   onLayerChange?: () => void;
 }) {
-  const request = useEditorRequest();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [patchError, setPatchError] = useState<string | null>(null);
 
   const { state, retry } = useAsync<LayerFieldsStatement[]>(
-    useCallback(async () => {
-      let response: Response;
-      try {
-        response = await fetch(`/api/maps/${mapId}/published-fields`);
-      } catch {
-        // The voice rule (R10): a user sentence, not the engine's.
-        throw new Error(fieldsUnread(published));
-      }
-      if (!response.ok) throw new Error(await readApiError(response));
-      const body = (await response.json()) as {
-        layers: LayerFieldsStatement[];
-      };
-      return body.layers;
-    }, [mapId, published]),
+    useCallback(() => readSharedFields(mapId, published), [mapId, published]),
     `${mapId}|${revision}`,
   );
+  const { busy, unsaved, save, dismiss } = useFieldsSave(mapId, published, () => {
+    retry();
+    onLayerChange?.();
+  });
 
   // The last loaded statement, kept on screen while a refresh is in
   // flight — a checkbox toggle must not collapse the list into a spinner.
@@ -135,26 +107,6 @@ export function SharedFields({
   // a stale statement could resurrect the previous edit.
   const settling = state.status !== "ready";
 
-  const patch = async (layerId: string, publishedFields: string[] | null) => {
-    setBusy(true);
-    try {
-      const response = await request(`/api/layers/${layerId}`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ publishedFields }),
-      });
-      if (!response.ok) {
-        setPatchError(await readApiError(response));
-        return;
-      }
-      setPatchError(null);
-      retry();
-      onLayerChange?.();
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const toggleField = (layer: LayerFieldsStatement, field: string) => {
     // Edit the raw list, seeded from the effective set on the first
     // toggle out of derived mode. Membership is the author's — a listed
@@ -163,13 +115,20 @@ export function SharedFields({
     const next = current.includes(field)
       ? current.filter((f) => f !== field)
       : [...current, field];
-    void patch(layer.layerId, next);
+    void save(layer.layerId, field, next);
   };
 
   const detail = (layers: LayerFieldsStatement[]) => (
     <div className={styles.fieldsBody}>
       {layers.map((layer) => {
         const isOpen = editing === layer.layerId;
+        const edits = isOpen && !layer.hidden && !layer.error;
+        // A change that was not saved says so under its own tick; under the
+        // layer where that tick is not on the screen, or was a button.
+        const notes = unsaved.filter((one) => one.layerId === layer.layerId);
+        const ticks = edits ? (layer.available ?? []) : [];
+        const said = (here: typeof notes) =>
+          here.map((one) => <ErrorNote key={one.field ?? ""} message={one.message} onDismiss={() => dismiss(one)} />);
         return (
           <div key={layer.layerId} className={styles.fieldsLayer}>
             <div className={styles.layerLine}>
@@ -194,7 +153,7 @@ export function SharedFields({
                 </>
               )}
             </div>
-            {isOpen && !layer.hidden && !layer.error && (
+            {edits && (
               <div className={styles.editor}>
                 {(layer.available ?? []).length === 0 ? (
                   <p className={styles.editorNote}>
@@ -206,23 +165,25 @@ export function SharedFields({
                       (f) => f.name === name,
                     );
                     return (
-                      <Checkbox
-                        key={name}
-                        className={styles.fieldOption}
-                        checked={entry !== undefined}
-                        disabled={busy || settling || locked || readOnly || entry?.required}
-                        onChange={() => toggleField(layer, name)}
-                        label={
-                          <>
-                            <span className={styles.fieldName}>{name}</span>
-                            {entry?.required && (
-                              <span className={styles.fieldRequired}>
-                                needed to render
-                              </span>
-                            )}
-                          </>
-                        }
-                      />
+                      <Fragment key={name}>
+                        <Checkbox
+                          className={styles.fieldOption}
+                          checked={entry !== undefined}
+                          disabled={busy || settling || locked || readOnly || entry?.required}
+                          onChange={() => toggleField(layer, name)}
+                          label={
+                            <>
+                              <span className={styles.fieldName}>{name}</span>
+                              {entry?.required && (
+                                <span className={styles.fieldRequired}>
+                                  needed to render
+                                </span>
+                              )}
+                            </>
+                          }
+                        />
+                        {said(notes.filter((one) => one.field === name))}
+                      </Fragment>
                     );
                   })
                 )}
@@ -231,13 +192,14 @@ export function SharedFields({
                     variant="quiet"
                     className={styles.resetBtn}
                     disabled={busy || settling || locked}
-                    onClick={() => void patch(layer.layerId, null)}
+                    onClick={() => void save(layer.layerId, null, null)}
                   >
                     Reset to automatic
                   </Button>
                 )}
               </div>
             )}
+            {said(notes.filter((one) => one.field === null || !ticks.includes(one.field)))}
           </div>
         );
       })}
@@ -275,12 +237,6 @@ export function SharedFields({
           <>
             {state.status === "failed" && (
               <ErrorNote message={state.error} onRetry={retry} />
-            )}
-            {patchError && (
-              <ErrorNote
-                message={patchError}
-                onDismiss={() => setPatchError(null)}
-              />
             )}
             {detail(shown)}
           </>

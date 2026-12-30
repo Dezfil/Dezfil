@@ -27,6 +27,10 @@
   --grp-geometry: #8b6fd4;
   --grp-aggregation: #c2812f;
   --grp-statistics: #c26588;
+  /* The colour of data: what a preview, a small map and a drawn shape are
+     drawn in. The first of the default palette, one value in both themes; no
+     look sets it, so a person's Color is never a data colour. */
+  --data-1: #12939a;
   /* Derived tables and their workflow folders share one source hue. */
   --source-operation: #7a5cc4;
   /* The dot before the word of a table's source: tones that can be told
@@ -106,8 +110,6 @@
   --swatch-border: rgba(36, 50, 48, 0.18);
   --shadow: rgba(36, 50, 48, 0.16);
   --on-accent: #ffffff;
-  --verb-get: #1e7a52;
-  --verb-post: #2f66cc;
 
   /* Type */
   --font-display: var(--font-gabarito), "Avenir Next", sans-serif;
@@ -240,8 +242,6 @@
   --swatch-border: rgba(255, 255, 255, 0.12);
   --shadow: rgba(0, 0, 0, 0.4);
   --on-accent: #06231a;
-  --verb-get: #6cc08b;
-  --verb-post: #74a6ff;
 
   /* SQL syntax — night chart room hues */
   --code-keyword: #5fe3ab;
@@ -401,6 +401,15 @@ button:disabled {
 }
 
 :hover::-webkit-scrollbar-thumb {
+  background-color: var(--border-strong);
+}
+
+/* Where nothing but the bar says that there is more, it is always there. */
+[data-bar-stays] {
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+[data-bar-stays]::-webkit-scrollbar-thumb {
   background-color: var(--border-strong);
 }
 
@@ -643,8 +652,6 @@ button:disabled {
   --source-dot-sketch: #a82a7c;
   --source-dot-template: #007c67;
   --graticule: rgba(31, 44, 62, 0.05);
-  --verb-get: #1e7a52;
-  --verb-post: #2f66cc;
   --code-keyword: #0a6248;
   --code-function: #7c5cb0;
   --code-string: #96571d;

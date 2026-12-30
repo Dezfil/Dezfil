@@ -229,6 +229,13 @@ export async function publishMap(page: Page, mapId: string): Promise<string> {
   return result.json.token as string;
 }
 
+/** Picks a card of a published page's basemap switcher. The page's cards take
+ * the tone of Dark, Light and Streets with it. */
+export async function pickBasemap(page: Page, card: "Auto" | "Dark" | "Light" | "Streets"): Promise<void> {
+  await page.getByRole("button", { name: "Basemap", exact: true }).click();
+  await page.getByRole("button", { name: card, exact: true }).click();
+}
+
 export async function readLayer<T = Record<string, unknown>>(
   page: Page,
   id: string,
@@ -584,7 +591,7 @@ export async function tiltDiagnostic(
         : tiltFamily.length === 0
           ? "ok-state but no tilt-family control rendered"
           : `control present, named ${JSON.stringify(tiltFamily)}`,
-    couldNotLoad: await page.getByText("The map could not load.").count(),
+    couldNotLoad: await page.getByText("This map didn’t load").count(),
     failedLayerRetries: await page.locator("[data-layer-retry]").count(),
     payload: await page
       .evaluate(async (t) => {

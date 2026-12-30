@@ -8,6 +8,7 @@ import type { PublishedView as PublicView } from "@/lib/publish/publish-service"
 import type { LayerRenderData } from "@/lib/layer-service";
 import type { RenderedLayer } from "../map/MapCanvas";
 import { HintLayer } from "../ui/HintLayer";
+import { StateNews } from "../ui/StateCard";
 import {
   legendName,
   orderForLegend,
@@ -17,6 +18,7 @@ import { LIVE_FILTER_SLOTS, type LiveDim } from "@/lib/live-filters";
 import { SettleStatus } from "../widgets/SettleStatus";
 import widgetStyles from "../widgets/Widgets.module.css";
 import { readAgain } from "../read-again";
+import { failureFacts, readJson } from "../read-failure";
 import {
   useWidgetDashboard,
   type DashboardLayer,
@@ -31,28 +33,34 @@ import {
 } from "@/lib/map-extent";
 import { fetchPublishedExtent } from "./published-extent";
 import { useAskAgain } from "./use-ask-again";
+import { useTryAgain } from "./use-try-again";
 import { publishedEndpoints } from "./published-endpoints";
 import { movedWindow, msToTimeValue } from "./published-window";
 import {
   BASEMAP_FALLBACKS,
   basemapCreditIn,
   basemapKindIn,
-  offeredOnly,
   type BasemapKey,
   type BasemapStyle,
 } from "@/lib/basemap";
 import { labelBasemapTone } from "@/lib/basemap-effective";
-import { useSyncViewTheme, useViewTheme } from "./use-view-theme";
+import { useSyncViewTheme } from "./use-view-theme";
+import { viewTheme } from "./view-theme";
 import { BasemapCredit } from "../map/BasemapCredit";
 import { BasemapPicker } from "../map/BasemapPicker";
 import { StageButton, StageStack } from "../map/StageStack";
-import { FitIcon, MoonIcon, SunIcon } from "../ui/icons";
+import { FitIcon } from "../ui/icons";
 import type { CameraHandle } from "../map/camera-handle";
 import { timeToMs, windowToRange, type TimeWindowMs } from "@/lib/time";
 import { createStatusChannel } from "@/lib/map-status";
 import { CursorReadout } from "./CursorReadout";
 import { PublishedNotFound } from "./PublishedNotFound";
 import { FailedLayers } from "./FailedLayers";
+import { chartWords, selectionWords } from "./failure-words";
+import { layerTrouble } from "./layer-trouble";
+import { focusMap } from "./focus-map";
+import { useMoveFocusOn } from "./gone-with-focus";
+import { OPEN, READING, afterFailedRead, type MapRead } from "./map-read";
 import { DesktopLayout } from "./DesktopLayout";
 import { ViewerTimeline } from "./ViewerTimeline";
 import { SmallLayout } from "./small/SmallLayout";
@@ -68,7 +76,6 @@ const MapCanvas = dynamic(
   { ssr: false },
 );
 
-type Status = "loading" | "ok" | "notfound" | "error";
 /** The page's own answer, or a preview of it, which also names the layers that
  * the person who looks cannot see. */
 export type ViewData = PublicView & Partial<Pick<MapPreview, "unavailableLayers">>;
@@ -129,7 +136,7 @@ export function PublishedView({
   basemaps: BasemapStyle[];
   /** The generated embed's marked view: zoom, north and fit
    * only. An embed is usually small and sits inside someone else's page,
-   * where a theme or basemap switch belongs to the host, not to us. */
+   * where the choice of a basemap belongs to the host, not to us. */
   embedded?: boolean;
   /** Whether the map opens framed to its data. The page decides it as it is
    * served, by the builder's own rule (map-opening.ts): only a map with no
@@ -144,33 +151,31 @@ export function PublishedView({
   /** What stands where there is no such map. */
   gone?: ReactNode;
 }) {
-  const [status, setStatus] = useState<Status>("loading");
+  const [read, setRead] = useState<MapRead>(READING);
   const [view, setView] = useState<ViewData | null>(null);
   const [fitBounds, setFitBounds] = useState<Bounds | null>(null);
   // Live view status for the cursor readout — the builder's channel
   // pattern, so cursor motion re-renders only the readout.
   const [statusChannel] = useState(createStatusChannel);
-  // Reader theme: a load-local switch over the authored default the route
-  // stamped before paint — nothing is remembered, so every fresh load
-  // opens the way the author currently publishes. The sync keeps the
-  // wrapper's chrome scope on the effective theme, whether the reader
-  // switched or a payload refresh carried an authored update.
-  const { effective: effectiveViewTheme, toggle: toggleViewTheme, rootRef: viewerRootRef } = useViewTheme();
-  // The reader's basemap, also load-local. `undefined` means untouched —
-  // distinct from an explicit Auto, which is a choice the reader made.
+  const viewerRootRef = useRef<HTMLDivElement | null>(null);
+  // The reader's basemap, and with it the page's tone: nothing is remembered,
+  // so every fresh load opens the way the author currently publishes.
+  // `undefined` means untouched — distinct from an explicit Auto, which is a
+  // choice the reader made.
   const [readerBasemap, setReaderBasemap] = useState<
     BasemapKey | null | undefined
   >(undefined);
   useSyncViewTheme(
     viewerRootRef,
-    view ? effectiveViewTheme(view.theme ?? "dark") : null,
+    view ? viewTheme(view.theme ?? "dark", readerBasemap) : null,
   );
 
   // Bumped to refetch while tiles are preparing.
   const [pollTick, setPollTick] = useState(0);
-  // A refetch that fails leaves the view and the status as they were, so
-  // it is counted instead: the poll waits on every read, failed or not.
-  const [failedReads, setFailedReads] = useState(0);
+  // A refetch that fails leaves the view and the page as they were, so
+  // the reads that ended are counted: the poll waits on every one of them,
+  // failed or not.
+  const [reads, setReads] = useState(0);
   const framed = useRef(false);
 
   // The docked timeline, viewer side: everything a viewer does — scrub,
@@ -192,10 +197,10 @@ export function PublishedView({
   // either.
   const [fitFailure, setFitFailure] = useState<string | null>(null);
   const fitSeqRef = useRef(0);
-  // A phone's page, or any frame as small, has a layout of its own. It says
-  // here what its parts cover of the map; the desktop's covers nothing a fit
-  // has to be told of.
-  const small = useSmallScreen();
+  // A phone's page, any frame as small, and an embed that is not wide have a
+  // layout of their own. It says here what its parts cover of the map; the
+  // desktop's covers nothing a fit has to be told of.
+  const small = useSmallScreen(embedded);
   const coveredRef = useRef<FitPadding | null>(null);
   const onCovered = useCallback((covered: FitPadding | null) => {
     coveredRef.current = covered;
@@ -217,29 +222,13 @@ export function PublishedView({
 
   useEffect(() => {
     let cancelled = false;
-    const failedRead = () => {
-      setStatus((s) => (s === "ok" ? s : "error"));
-      setFailedReads((n) => n + 1);
-    };
     (async () => {
       try {
-        const response = await readAgain(addresses.view);
-        if (response.status === 404) {
-          if (!cancelled) setStatus("notfound");
-          return;
-        }
-        if (!response.ok) {
-          // A refetch that fails must not replace a usable page with the
-          // page-level splash: one layer's failure never takes the view
-          // down. Once the page reads ok it stays ok — only a load with
-          // nothing on screen errors.
-          if (!cancelled) failedRead();
-          return;
-        }
-        const data = (await response.json()) as ViewData;
+        const data = await readJson<ViewData>("open the map", addresses.view, undefined, readAgain);
         if (cancelled) return;
         setView(data);
-        setStatus("ok");
+        setReads((n) => n + 1);
+        setRead(OPEN);
         if (!timeSeeded.current && data.timeline) {
           timeSeeded.current = true;
           setTimeState({
@@ -294,14 +283,18 @@ export function PublishedView({
             setFitBounds(local.bounds);
           }
         }
-      } catch {
-        if (!cancelled) failedRead();
+      } catch (cause) {
+        if (cancelled) return;
+        // A refetch that fails must not replace a usable page with the
+        // page-level splash: one layer's failure never takes the view down.
+        setRead((before) => afterFailedRead(before, failureFacts(cause)));
+        setReads((n) => n + 1);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [addresses.view, pollTick, framing]);
+  }, [addresses.view, addresses.preview, pollTick, framing]);
 
   // Tiles still preparing when the page loaded: poll (within the published
   // freshness bound) until they settle, then draw.
@@ -312,22 +305,22 @@ export function PublishedView({
       ),
     [view],
   );
-  // Failed layers are a visible state, never silent absence — every
-  // envelope class, inline and tiled alike. The reader sees the
-  // documented catalogue prose keyed on the code, never engine text. A
-  // preview says in its card which ones the person who looks cannot see.
-  const failedLayers = useMemo(
-    () =>
-      (view?.layers ?? []).filter((l) => l.visible && !l.render.ok && !view?.unavailableLayers?.includes(l.id)),
-    [view],
-  );
   useEffect(() => {
-    if (status !== "ok" || preparing.length === 0) return;
+    if (read.is !== "ok" || preparing.length === 0) return;
     const timer = setTimeout(() => setPollTick((t) => t + 1), 5000);
     return () => clearTimeout(timer);
-  }, [status, preparing, failedReads]);
+  }, [read, preparing, reads]);
 
-  useAskAgain(view, failedReads, useCallback(() => setPollTick((t) => t + 1), []));
+  // Failed layers are a visible state, never silent absence — every
+  // envelope class, inline and tiled alike. A preview says in its card
+  // which ones the person who looks cannot see, and the page's own tries
+  // for a busy server come before a layer is called missing.
+  const readAnew = useCallback(() => setPollTick((t) => t + 1), []);
+  const askingAgain = useAskAgain(read.is === "ok" ? view : null, reads, readAnew);
+  const { trying, answered, tryAgain } = useTryAgain(reads, readAnew);
+  const trouble = useMemo(() => view && layerTrouble(view, askingAgain), [view, askingAgain]);
+  const toMap = useCallback(() => focusMap(viewerRootRef.current), [viewerRootRef]);
+  const onSplashGone = useMoveFocusOn(toMap);
 
   const renderedLayers: RenderedLayer[] = useMemo(
     () =>
@@ -453,30 +446,24 @@ export function PublishedView({
     [renderedLayers, dash.settleRenders],
   );
 
-  if (status !== "ok" || !view) {
-    return <WithoutMap status={status === "ok" ? "error" : status} gone={gone} card={card?.(null)} />;
+  if (read.is !== "ok" || !view) {
+    const openAnew = () => { setRead(READING); readAnew(); };
+    return <WithoutMap read={read.is === "ok" ? READING : read} gone={gone} card={card?.(null)} onAgain={openAnew} onGone={onSplashGone} />;
   }
 
   const timeline = view.timeline;
 
-  // The effective theme: the reader's load-local switch, else the
-  // authored default. The canvas fallback follows too.
-  const authoredTheme = view.theme ?? "dark";
-  const effTheme = effectiveViewTheme(authoredTheme);
+  // The page's tone, which the canvas fallback follows too.
+  const effTheme = viewTheme(view.theme ?? "dark", readerBasemap);
 
   // The effective basemap. The reader's pick wins over the authored key;
   // `undefined` means they never touched it.
   const authoredKey = view.basemapKey ?? null;
-  // The pick applies exactly as made. The Dark/Light pairing is a move
-  // the THEME control makes — see onToggleTheme below — not a rule
-  // applied to the current key on every render: deriving it here would
-  // make picking Light in dark mode snap straight back to Dark, so one
-  // of the two cards could never be chosen at all.
   const themedKey: BasemapKey | null =
     readerBasemap === undefined ? authoredKey : readerBasemap;
-  // The authored custom style is the effective basemap until the reader picks a built-in — fixed in
-  // both themes, credited from its save-time snapshot. The switch is one-way for the load (decided
-  // with eyes open): the custom style is not a picker card, so there is no way back until reload.
+  // The authored custom style is the effective basemap until the reader picks a built-in, credited
+  // from its save-time snapshot. The switch is one-way for the load (decided with eyes open): the
+  // custom style is not a picker card, so there is no way back until reload.
   const authoredCustom = view.customBasemap ?? null;
   const customActive = authoredCustom !== null && readerBasemap === undefined;
   // A listed style with no address draws the plain background; the
@@ -488,10 +475,10 @@ export function PublishedView({
   const themedBasemapUrl = customActive
     ? authoredCustom.url
     : themedKey === null
-      ? // Auto. A deployment override pins it in both themes; otherwise
-        // it follows the effective theme — from the payload's pair when
-        // the author was on Auto, and resolved here when they were not
-        // (the payload carries no pair in that case).
+      ? // Auto. A deployment override pins it; otherwise it is the style
+        // of the author's mode — from the payload's pair when the author
+        // was on Auto, and resolved here when they were not (the payload
+        // carries no pair in that case).
         view.basemapPinned
         ? basemapUrl
         : (view.basemapForTheme?.[effTheme] ?? styleUrl(effTheme))
@@ -510,7 +497,7 @@ export function PublishedView({
     ? basemapCreditIn(basemaps, themedKey)
     : (view.basemapAttribution ?? basemapCreditIn(basemaps, themedKey));
   // Labels follow the basemap the reader actually sees: their pick over
-  // the saved one, on the reader's theme where its tone is not known.
+  // the saved one, on the page's tone where its own is not known.
   const labelTone = labelBasemapTone({
     key: themedKey,
     custom: customActive,
@@ -529,37 +516,10 @@ export function PublishedView({
   // accepted that minimal-chrome composition; enabling copy inside a
   // cross-origin iframe would also require a clipboard-write allowance.
   const showCoords = !embedded && controls?.coords !== false;
-  // An embed never offers theme or basemap: it sits inside someone
-  // else's page, where those choices are the host's.
-  const showTheme = !embedded && controls?.theme !== false;
+  // An embed never offers the basemap: it sits inside someone else's
+  // page, where that choice is the host's.
   const showBasemap = !embedded && controls?.basemap !== false;
   const stackTilt = !embedded && showTilt;
-
-  // The theme control moves an unpinned Auto (which follows the theme by
-  // definition) and moves the Dark/Light pair with it — those two styles
-  // *are* the modes, so leaving them fixed while the chrome flipped read
-  // as a bug. Streets and Satellite are choices about content, not mode,
-  // and stay put. This supersedes fixed-explicit-basemap rule for those
-  // two, on the published viewer only. The pair is taken where the
-  // instance offers it, as the switcher lists only offered styles, or
-  // where it is the publication's own style, which the map holds even
-  // hidden; otherwise the chrome flips and the style stays. A map on its
-  // own custom style still carries the key it was on before, but that
-  // key is not a style the publication holds: its own style is the
-  // custom one, so the stored key opens no way onto a hidden pair.
-  const ownKey = authoredCustom === null ? authoredKey : null;
-  const onToggleTheme = () => {
-    const pair = effTheme === "dark" ? "light" : "dark";
-    // A custom style pins both themes: the pairing below must not fire
-    // while it is active, or a mere theme toggle would set
-    // readerBasemap and silently replace the custom style for the rest
-    // of the load.
-    if (!customActive && (themedKey === "dark" || themedKey === "light") &&
-        (pair === ownKey || offeredOnly(basemaps).some((b) => b.key === pair))) {
-      setReaderBasemap(pair);
-    }
-    toggleViewTheme(authoredTheme);
-  };
 
   // Fit measures what the reader is actually looking at: the timeline
   // window, their widget selections, and the layer filters the canvas
@@ -616,18 +576,11 @@ export function PublishedView({
             {fitFailure}
           </span>
         )}
-        <FailedLayers
-          layers={failedLayers.map((l) => ({
-            id: l.id,
-            name: l.name,
-            failure: l.render.ok ? null : (l.render.error ?? null),
-          }))}
-          onRetry={() => setPollTick((t) => t + 1)}
-        />
+        <FailedLayers trouble={trouble} trying={trying} onTry={tryAgain} onLeft={toMap} />
       </>
     ),
     // Zoom in, zoom out and north always stand.
-    buttons: 3 + [stackTilt, showFit, showTheme, showBasemap].filter(Boolean).length,
+    buttons: 3 + [stackTilt, showFit, showBasemap].filter(Boolean).length,
     controls: (
       <StageStack
         cameraRef={cameraRef}
@@ -640,18 +593,6 @@ export function PublishedView({
             action="Fit to data"
             icon={<FitIcon />}
             onClick={fitToData}
-          />
-        )}
-        {showTheme && (
-          <StageButton
-            action={
-              effTheme === "dark"
-                ? "Switch to light theme"
-                : "Switch to dark theme"
-            }
-            icon={effTheme === "dark" ? <MoonIcon /> : <SunIcon />}
-            aria-pressed={effTheme === "dark"}
-            onClick={onToggleTheme}
           />
         )}
         {showBasemap && (
@@ -671,7 +612,7 @@ export function PublishedView({
             widgets,
             values: dash.values,
             valuesState: dash.valuesState,
-            audience: "reader",
+            words: chartWords,
             onRetryValues: dash.retryValues,
             selections: dash.selections,
             onToggleCategory: dash.toggleCategory,
@@ -685,10 +626,11 @@ export function PublishedView({
         <SettleStatus
           states={dash.settleStates}
           layerNames={Object.fromEntries(
-            view.layers.map((l) => [l.id, l.name]),
+            view.layers.map((l) => [l.id, legendName(l)]),
           )}
-          audience="reader"
+          words={selectionWords}
           onRetry={dash.retrySettle}
+          layersLoading={askingAgain}
         />
       </>
     ),
@@ -729,9 +671,15 @@ export function PublishedView({
 
   return (
     <div className={styles.viewer} ref={viewerRootRef} data-viewer-small={small ?? undefined}>
-      {/* The shared tooltip, scoped to the reader's theme (the Menu
+      {/* The shared tooltip, scoped to the page's tone (the Menu
           precedent — a body portal would strand it unthemed). */}
       <HintLayer scope={viewerRootRef} />
+      {/* Said again when the reader's own try ends in the same words. */}
+      <StateNews
+        of={trouble && `${answered} ${trouble.aloud}`}
+        words={trouble?.aloud ?? ""}
+        urgent={trouble?.again}
+      />
       <div className={styles.canvas}>
         <MapCanvas
           basemapUrl={themedBasemapUrl}

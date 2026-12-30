@@ -1,5 +1,5 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Checkbox, TextInput } from "@/components/ui/Field";
 import { ErrorNote } from "@/components/ui/ErrorNote";
@@ -8,13 +8,16 @@ import { readApiFailure } from "../api";
 import type { HandOver } from "./SignInHandOver";
 import styles from "./UsersScreen.module.css";
 
-export function InviteUserRow({ onCreated, onCancel, onReactivate, onRefused }: {
+export function InviteUserRow({ external = false, onCreated, onCancel, onReactivate, onRefused }: {
+  /** People sign in through a sign-in service: no link comes next. */
+  external?: boolean;
   onCreated: (value: HandOver) => void; onCancel: () => void; onReactivate: (id: string) => Promise<void>;
   /** The server refused the invitation, so what the page knows of the count may be behind. */
   onRefused?: () => void;
 }) {
   const [name, setName] = useState(""), [email, setEmail] = useState(""), [admin, setAdmin] = useState(false);
   const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
+  const admins = useId();
   const [reactivateId, setReactivateId] = useState<string | null>(null);
   async function submit(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError(null); setReactivateId(null);
@@ -42,11 +45,14 @@ export function InviteUserRow({ onCreated, onCancel, onReactivate, onRefused }: 
       <TextInput aria-label="Name" placeholder="Name" autoComplete="off" value={name} maxLength={80} required disabled={busy} onChange={event => setName(event.target.value)} autoFocus />
       <TextInput aria-label="Email" type="email" placeholder="Email" autoComplete="off" value={email} required disabled={busy}
         onChange={event => { setEmail(event.target.value); setReactivateId(null); setError(null); }} />
-      <Checkbox label="Admin" checked={admin} disabled={busy} onChange={event => setAdmin(event.target.checked)} />
+      <Checkbox label="Admin" checked={admin} disabled={busy} aria-describedby={admin ? admins : undefined} onChange={event => setAdmin(event.target.checked)} />
       <div className={styles.newActions}><Button variant="quiet" disabled={busy} onClick={onCancel}>Cancel</Button>
         <Button variant="primary" type="submit" busy={busy} disabled={!name.trim() || !email.trim()}>Create account</Button></div>
     </form>
-    {admin && <p className={styles.note}>Admin access does not open other people’s private work.</p>}
+    <div className={styles.notes}>
+      <p className={styles.note}>Dezfil sends no email. {external ? "They sign in at the sign-in service with this email address." : "Next you get a sign-in link to pass on yourself."}</p>
+      {admin && <p id={admins} className={styles.note}>Admins manage people and this instance’s settings. Like everyone, they see only their own work and what is shared with them.</p>}
+    </div>
     {error && <div className={styles.invitationError}><ErrorNote message={error} onDismiss={() => { setError(null); setReactivateId(null); }} />
       {reactivateId && <Button busy={busy} onClick={() => void reactivate()}>Reactivate existing account</Button>}
     </div>}

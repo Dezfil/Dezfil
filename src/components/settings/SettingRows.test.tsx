@@ -89,7 +89,8 @@ describe("the locked field", () => {
     expect(html).toContain('aria-label="Largest upload"');
     expect(html).toContain("<svg");
     expect(text(html)).toBe("Set in the server's environment by DEZFIL_UPLOAD_MAX_MB.");
-    expect(html).toContain("<code>DEZFIL_UPLOAD_MAX_MB</code>");
+    // In a narrow card the name breaks after an underscore.
+    expect(html).toContain("<code>DEZFIL_<wbr/>UPLOAD_<wbr/>MAX_<wbr/>MB</code>");
   });
 
   it("draws a fixed setting the same way, with the variable it changes by", () => {

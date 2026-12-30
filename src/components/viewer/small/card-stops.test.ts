@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afterTap, cardPlan, landing, pullSpeed, type CardRoom } from "./card-stops";
+import { afterTap, cardPlan, landing, pullSpeed, type CardRoom, notesUnder } from "./card-stops";
 
 /**
  * The card at the foot of a small published page: how high it may stand,
@@ -74,6 +74,30 @@ describe("the card's stops", () => {
   });
 });
 
+describe("the card at the side of a frame higher than a phone", () => {
+  const side = (room: Partial<CardRoom>) => plan({ shape: "side", ...room });
+
+  it("is as high as what it holds, never higher, and opens so", () => {
+    // 28 for the handle, then the list, or the time strip over it.
+    expect(side({ frame: 800, list: 420 })).toMatchObject({ stops: [74, 448], first: 1, over: false });
+    expect(side({ frame: 800, strip: 110, list: 300 })).toMatchObject({ stops: [138, 438], first: 1 });
+    // Too short to be worth a pull: no handle, and the air in its place.
+    expect(side({ frame: 800, list: 60 }).stops).toEqual([72]);
+  });
+
+  it("never ends outside its frame, however much it holds", () => {
+    for (const frame of [480, 600, 800, 898]) for (const list of [200, 500, 900, 2000]) {
+      const { stops, first } = side({ frame, list });
+      expect(stops[first], `${list} in ${frame}`).toBe(Math.min(28 + list, frame - 20));
+    }
+  });
+
+  it("leaves the map's buttons one column", () => {
+    expect(side({ frame: 800, buttons: 4 }).rows).toBe(4);
+    expect(side({ frame: 480, buttons: 4 }).rows).toBe(4);
+  });
+});
+
 describe("the map's buttons", () => {
   it("stand in one column where the height is there, and in more where it is not", () => {
     expect(plan({}).rows).toBe(7);
@@ -90,6 +114,16 @@ describe("the map's buttons", () => {
   it("are never without a row, however low the frame", () => {
     expect(plan({ frame: 120 }).rows).toBe(1);
   });
+});
+
+describe("the notes on what went wrong", () => {
+  it.each([
+    ["a frame of 400 by 300 with six buttons in a row", { beside: 70, under: 62 }, 42],
+    ["an embed of that size with four", { beside: 170, under: 62 }, 42],
+    ["one with words enough beside the buttons", { beside: 210, under: 62 }, null],
+    ["a phone held upright", { beside: 310, under: 200 }, null],
+    ["no room for a line under the buttons either", { beside: 70, under: 50 }, null],
+  ])("%s", (_, room, height) => { expect(notesUnder(room)).toBe(height); });
 });
 
 describe("where the card comes to rest", () => {

@@ -120,7 +120,7 @@ export function SmallCard({
         </div>
       )}
       {list && (
-        <div id={listId} className={styles.list} data-viewer-list onFocus={onListFocus}>
+        <div id={listId} className={styles.list} data-viewer-list data-bar-stays onFocus={onListFocus}>
           <div ref={listRef}>{list}</div>
         </div>
       )}

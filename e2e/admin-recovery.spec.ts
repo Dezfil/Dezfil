@@ -65,8 +65,7 @@ test("a terminal recovery link chooses a password, signs into the same admin and
     expect(requestedURLs.some(url => url.includes("dz_link_") || url.includes("#secret="))).toBe(false);
     expect(JSON.stringify(await (await page.request.get("/api/users")).json()).includes("dz_link_")).toBe(false);
     await page.goto(link);
-    await page.getByLabel("Password", { exact: true }).fill(replacement);
-    await page.getByRole("button", { name: "Set password", exact: true }).click();
-    await expect(page.getByText("This sign-in link is unavailable.", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "This sign-in link doesn’t work" })).toBeVisible();
+    await expect(page.getByLabel("Password", { exact: true })).toHaveCount(0);
   } finally { await other.close(); }
 });

@@ -6,8 +6,7 @@ import { previewInk } from "./preview-ink";
  * all in the one preview ink. A small picture may ask for larger points. The
  * map's style must have loaded. */
 export function addPreviewShapes(map: maplibregl.Map, data: GeoJSON.GeoJSON, host: Element | null, theme: "dark" | "light", pointRadius = 3.5): void {
-  // The one ink a preview draws in: the interface's accent where it stands.
-  const color = previewInk(host, theme);
+  const color = previewInk(host);
   map.addSource("table", { type: "geojson", data });
   map.addLayer({
     id: "table-fill",

@@ -440,7 +440,7 @@ test("the button's top edge is level with the title's box on every page", async 
   }
 });
 
-test("the Data page is called Data in its heading, the rail, the breadcrumb and the browser title; the route stays", async ({
+test("the Data page is called Data in its heading, the rail and the browser title, and the bar does not repeat it; the route stays", async ({
   page,
   context,
 }) => {
@@ -458,8 +458,9 @@ test("the Data page is called Data in its heading, the rail, the breadcrumb and 
     page.locator('nav[aria-label="Product navigation"] a[href="/data"]'),
   ).toHaveText("Data");
   await expect(
-    page.locator('nav[aria-label="Breadcrumb"] a[href="/data"]'),
-  ).toHaveText("Data");
+    page.locator('nav[aria-label="Product navigation"] a[href="/data"]'),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveCount(0);
   await expect(page).toHaveTitle(/^Data · /);
 });
 

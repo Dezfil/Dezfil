@@ -20,8 +20,7 @@
   z-index: 4;
 }
 
-/* The "See N" / "Close" affordance wears the geometry chip's dress; its
-   chevron turns when the folder is open. */
+/* The chevron of "See N" and "Close" turns when the folder is open. */
 .see svg {
   transition: transform var(--dur-micro) ease;
 }

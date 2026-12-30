@@ -46,7 +46,7 @@ beforeEach(() => {
     }
     if (url === "/api/maps/m/publish") {
       return Response.json({ token: "token-owner", publishedAt: "2026-10-01T00:00:00Z", theme: "light",
-        viewerControls: { tilt: true, fit: true, theme: true, basemap: true, coords: false } });
+        viewerControls: { tilt: true, fit: true, basemap: true, coords: false } });
     }
     return Response.json({ error: { code: "not_found", message: "Not found." } }, { status: 404 });
   }));
@@ -99,7 +99,7 @@ describe("who may publish, in the publish popover", () => {
       await open(true);
       expect(sentences()).toEqual([sentence]);
       for (const mode of ["Light", "Dark"]) expect(button(mode)!.disabled, mode).toBe(true);
-      for (const control of ["3D tilt", "Fit to data", "Light / dark", "Basemap picker", "Cursor coordinates"]) {
+      for (const control of ["3D tilt", "Fit to data", "Basemap picker", "Cursor coordinates"]) {
         expect(checkbox(control)!.disabled, control).toBe(true);
       }
       for (const kept of ["Copy link", "Embed", "Unpublish"]) expect(button(kept)!.disabled, kept).toBe(false);
