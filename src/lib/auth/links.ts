@@ -3,11 +3,12 @@ import { requirePasswordSignIn } from "./external-sign-in/refusal";
 import type { Database } from "better-sqlite3";
 import { metadataDb } from "@/lib/metadata/db";
 import { getAccount } from "@/lib/metadata/accounts";
-import { linkByHash, revokeSessions, revokeTokens } from "@/lib/metadata/auth-credentials";
+import { revokeSessions, revokeTokens } from "@/lib/metadata/auth-credentials";
 import { stopAccountAssistantWork } from "@/lib/assistant/retained-work";
-import { issueSession, secretHash } from "./credentials";
+import { issueSession } from "./credentials";
 import { maintainCredentials } from "./credential-maintenance";
 import { AuthError, requireAuthenticationWanted } from "./errors";
+import { workingLink } from "./link-check";
 import { hashPassword, validatePassword } from "./passwords";
 import { securitySettings } from "./security-settings";
 
@@ -22,12 +23,8 @@ export async function redeemSignInLink(secret: string, password: string,
   requirePasswordSignIn();
   maintainCredentials(db, now);
   const readLink = (at: number) => {
-    const link = linkByHash(secretHash(secret), db);
-    const account = link && getAccount(link.account_id, db);
-    if (!link || !account || link.revoked_at !== null || link.consumed_at !== null ||
-        link.expires_at <= at || account.status === "deactivated") {
-      throw new AuthError("invalid_link", "This sign-in link is unavailable.", 401);
-    }
+    const link = workingLink(secret, db, at);
+    if (!link) throw new AuthError("invalid_link", "This sign-in link is unavailable.", 401);
     return link;
   };
   readLink(now ?? Date.now());

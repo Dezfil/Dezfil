@@ -188,9 +188,9 @@ The command works with the server running or stopped, and a second run replaces 
 
 ## Troubleshooting
 
-### The person sees "This sign-in link is unavailable."
+### The person sees "This sign-in link doesn’t work"
 
-The link expired, was used, or was replaced by a newer one, or the account is deactivated. Open their row, click **New sign-in link** or **Reset password**, and send the new link. A deactivated account needs **Reactivate** first.
+The link expired, was used, replaced by a newer one or cut off, or the account is deactivated. Open their row, click **New sign-in link** or **Reset password**, and send the new link. A deactivated account needs **Reactivate** first.
 
 ### Creating an account says "This account is deactivated. Reactivate it in Users."
 
