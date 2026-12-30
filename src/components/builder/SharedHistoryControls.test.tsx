@@ -36,4 +36,11 @@ describe("Undo and Redo in the header", () => {
   it("keep what they said while a save is on its way", () => {
     expect(hints({ saving: true })[1]).toEqual({ name: "Redo removing Stations", hint: "Redo removing Stations (⇧⌘Z / Ctrl+Y)", disabled: true });
   });
+
+  it("offer the last point while a shape is unfinished, and nothing to redo", () => {
+    expect(hints({ drawing: "point" })).toEqual([
+      { name: "Undo the last point", hint: "Undo the last point (⌘Z / Ctrl+Z)", disabled: false },
+      { name: "Nothing to redo", hint: "Nothing to redo", disabled: true },
+    ]);
+  });
 });

@@ -40,7 +40,11 @@ function accessEnded(status: number, code: unknown, method: string, path: string
 export class DocumentSequence {
   private tail: Promise<unknown> | null = null;
   private waiting = 0;
+  private edits = 0;
   get pending() { return this.waiting > 0; }
+  /** Whether an edit is on its way: not a step of the history, a drawn shape
+   * or a reading of the map, behind which an undo can still wait. */
+  get editing() { return this.edits > 0; }
   idle = async () => { while (this.tail) await this.tail; };
   private closed = false;
   get disposed() { return this.closed; }
@@ -96,14 +100,15 @@ export class DocumentSequence {
   headers(initial?: HeadersInit) {
     return this.revision ? editHeaders({ editRevision: this.revision }, initial) : new Headers(initial);
   }
-  enqueue<T>(work: () => Promise<T>): Promise<T> {
+  enqueue<T>(work: () => Promise<T>, kind: "edit" | "step" = "edit"): Promise<T> {
     const execute = () => {
       if (this.closed) return Promise.reject<T>(new Error("This editor is closed."));
       try { return work(); } catch (error) { return Promise.reject<T>(error); }
     };
-    this.waiting++;
+    const edits = kind === "edit" ? 1 : 0;
+    this.waiting++; this.edits += edits;
     const result = this.tail ? this.tail.then(execute) : execute();
-    const settled = result.finally(() => { this.waiting--; if (this.tail === tail) this.tail = null; });
+    const settled = result.finally(() => { this.waiting--; this.edits -= edits; if (this.tail === tail) this.tail = null; });
     const tail = settled.catch(() => undefined);
     this.tail = tail;
     return settled;

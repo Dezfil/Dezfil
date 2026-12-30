@@ -11,14 +11,14 @@ import type { CameraHandle } from "../../map/camera-handle";
 import type { SketchGeometry } from "@/lib/sketch/geometry";
 import { formatDistanceKm, haversineKm } from "@/lib/geo-measure";
 import {
-  registerDraftCancel,
   registerDraftFinish,
   useDrawMode,
   type DrawSelection,
 } from "./draw-mode";
 import type { SketchFeatureBody } from "./use-draw-session";
 import type { SelectedSketchGeometry } from "./use-draw-integration";
-import { circleRing, closeRing, rectangleRing } from "./draft-geometry";
+import { dragDraftOf, setDraft, takeBackPoint, theDraft, useDraft, vertexDraftOf, type VertexDraft } from "./draft";
+import { circleRing, closeRing, rectangleRing, type Ground } from "./draft-geometry";
 import { POINT_MARK_PX, selectionMarkFor } from "./selection-mark";
 import { SelectedMark } from "./SelectedMark";
 import { underPreview } from "../../map-preview/under-preview";
@@ -34,19 +34,6 @@ import styles from "./draw.module.css";
  * truth; screen positions are projected through the camera bridge and
  * reprojected on every camera frame. Visual reference:
  */
-
-type Ground = [number, number];
-
-interface VertexDraft {
-  tool: "line" | "polygon";
-  positions: Ground[];
-}
-interface DragDraft {
-  tool: "rectangle" | "circle" | "freehand";
-  start: Ground;
-  current: Ground;
-  path: Ground[];
-}
 
 /** Snap distance to a polygon's first vertex, in screen pixels. */
 const SNAP_PX = 10;
@@ -84,8 +71,9 @@ export function DrawOverlay({
   const [rect, setRect] = useState<{ left: number; top: number } | null>(
     null,
   );
-  const [vertexDraft, setVertexDraft] = useState<VertexDraft | null>(null);
-  const [dragDraft, setDragDraft] = useState<DragDraft | null>(null);
+  const draft = useDraft();
+  const vertexDraft = vertexDraftOf(draft);
+  const dragDraft = dragDraftOf(draft);
   const [cursor, setCursor] = useState<Ground | null>(null);
   const [draggingHandle, setDraggingHandle] = useState<{
     index: number;
@@ -141,30 +129,15 @@ export function DrawOverlay({
     observerRef.current = observer;
   }, []);
 
-  // The Escape ladder's first rung: a draft consumes the
-  // press without disarming the tool.
-  useEffect(() => {
-    registerDraftCancel(() => {
-      if (vertexDraft || dragDraft) {
-        setVertexDraft(null);
-        setDragDraft(null);
-        return true;
-      }
-      return false;
-    });
-    return () => registerDraftCancel(null);
-  }, [vertexDraft, dragDraft]);
-
-  // A tool change abandons the draft — adjusted during render (the
-  // documented reset-on-prop-change pattern), never in an effect.
-  const [draftKey, setDraftKey] = useState<string>(
+  // A tool change abandons the draft (draw-mode.ts) and the ghost at the
+  // pointer — adjusted during render (the documented reset-on-prop-change
+  // pattern), never in an effect.
+  const [cursorKey, setCursorKey] = useState<string>(
     `${mode.open}:${mode.tool ?? ""}`,
   );
   const nextKey = `${mode.open}:${mode.tool ?? ""}`;
-  if (draftKey !== nextKey) {
-    setDraftKey(nextKey);
-    setVertexDraft(null);
-    setDragDraft(null);
+  if (cursorKey !== nextKey) {
+    setCursorKey(nextKey);
     setCursor(null);
   }
 
@@ -195,7 +168,7 @@ export function DrawOverlay({
 
   const finishVertexDraft = useCallback(
     (draft: VertexDraft) => {
-      setVertexDraft(null);
+      setDraft(null);
       if (draft.tool === "line") {
         if (draft.positions.length < 2) return;
         void commit({
@@ -219,31 +192,30 @@ export function DrawOverlay({
   // Done finishes it too.
   useEffect(() => {
     registerDraftFinish(() => {
-      if (vertexDraft) finishVertexDraft(vertexDraft);
+      const placed = vertexDraftOf(theDraft());
+      if (placed) finishVertexDraft(placed);
     });
     return () => registerDraftFinish(null);
-  }, [vertexDraft, finishVertexDraft]);
+  }, [finishVertexDraft]);
 
   // Enter finishes a vertex draft; Backspace removes the last vertex.
   useEffect(() => {
     if (!armedShape) return;
     const onKey = (e: KeyboardEvent) => {
-      if (underPreview()) return;
-      if (e.key === "Enter" && vertexDraft) {
+      const placed = vertexDraftOf(theDraft());
+      if (underPreview() || !placed) return;
+      if (e.key === "Enter") {
         e.preventDefault();
-        finishVertexDraft(vertexDraft);
+        finishVertexDraft(placed);
       }
-      if ((e.key === "Backspace" || e.key === "Delete") && vertexDraft) {
+      if (e.key === "Backspace" || e.key === "Delete") {
         e.preventDefault();
-        const positions = vertexDraft.positions.slice(0, -1);
-        setVertexDraft(
-          positions.length ? { ...vertexDraft, positions } : null,
-        );
+        takeBackPoint();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [armedShape, vertexDraft, finishVertexDraft]);
+  }, [armedShape, finishVertexDraft]);
 
   const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     if (!armedShape || e.button !== 0) return;
@@ -252,7 +224,7 @@ export function DrawOverlay({
     const tool = mode.tool;
     if (tool === "rectangle" || tool === "circle" || tool === "freehand") {
       svgRef.current?.setPointerCapture(e.pointerId);
-      setDragDraft({ tool, start: ground, current: ground, path: [ground] });
+      setDraft({ tool, start: ground, current: ground, path: [ground] });
     }
   };
 
@@ -261,23 +233,23 @@ export function DrawOverlay({
     const ground = toGround(e);
     if (!ground) return;
     setCursor(ground);
-    setDragDraft((draft) => {
-      if (!draft) return draft;
-      if (draft.tool === "freehand") {
-        const last = draft.path[draft.path.length - 1];
-        if (screenDistance(last, ground) < SAMPLE_PX)
-          return { ...draft, current: ground };
-        return { ...draft, current: ground, path: [...draft.path, ground] };
-      }
-      return { ...draft, current: ground };
+    const dragged = dragDraftOf(theDraft());
+    if (!dragged) return;
+    const sampled =
+      dragged.tool === "freehand" &&
+      screenDistance(dragged.path[dragged.path.length - 1], ground) >= SAMPLE_PX;
+    setDraft({
+      ...dragged,
+      current: ground,
+      path: sampled ? [...dragged.path, ground] : dragged.path,
     });
   };
 
   const onPointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (!dragDraft) return;
+    const draft = dragDraftOf(theDraft());
+    if (!draft) return;
     svgRef.current?.releasePointerCapture(e.pointerId);
-    const draft = dragDraft;
-    setDragDraft(null);
+    setDraft(null);
     if (draft.tool === "rectangle") {
       const p = toScreen(draft.start);
       const q = toScreen(draft.current);
@@ -324,9 +296,10 @@ export function DrawOverlay({
       return;
     }
     if (tool === "line" || tool === "polygon") {
+      const placed = vertexDraftOf(theDraft());
       const draft =
-        vertexDraft && vertexDraft.tool === tool
-          ? vertexDraft
+        placed && placed.tool === tool
+          ? placed
           : { tool, positions: [] as Ground[] };
       // Closing on the first vertex.
       if (
@@ -337,20 +310,21 @@ export function DrawOverlay({
         finishVertexDraft(draft);
         return;
       }
-      setVertexDraft({ ...draft, positions: [...draft.positions, ground] });
+      setDraft({ ...draft, positions: [...draft.positions, ground] });
     }
   };
 
   const onDoubleClick = (e: React.MouseEvent<SVGSVGElement>) => {
     if (!armedShape) return;
     e.preventDefault();
-    if (!vertexDraft) return;
+    const placed = vertexDraftOf(theDraft());
+    if (!placed) return;
     // The double-click's own second vertex is the duplicate.
     const positions =
-      vertexDraft.positions.length > 1
-        ? vertexDraft.positions.slice(0, -1)
-        : vertexDraft.positions;
-    finishVertexDraft({ ...vertexDraft, positions });
+      placed.positions.length > 1
+        ? placed.positions.slice(0, -1)
+        : placed.positions;
+    finishVertexDraft({ ...placed, positions });
   };
 
   /* ---------- rendering ---------- */

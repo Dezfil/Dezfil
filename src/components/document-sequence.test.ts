@@ -19,6 +19,19 @@ describe("one document sequence", () => {
     expect(sent).toEqual(["sql:first", "camera", "style:second", "undo:third"]);
   });
 
+  it("tells an edit on its way from a step of the history, behind which another can wait", async () => {
+    const sequence = new DocumentSequence();
+    let release!: () => void;
+    const slow = new Promise<void>((resolve) => { release = resolve; });
+    const step = sequence.enqueue(() => slow, "step");
+    expect([sequence.pending, sequence.editing]).toEqual([true, false]);
+    const edit = sequence.enqueue(async () => {});
+    expect([sequence.pending, sequence.editing]).toEqual([true, true]);
+    release();
+    await Promise.all([step, edit]);
+    expect([sequence.pending, sequence.editing]).toEqual([false, false]);
+  });
+
   it("composes changed fields, removals and identified list items against accepted state", () => {
     const before = { style: { opacity: 1, fill: "red", label: "old" as string | undefined }, widgets: [{ id: "a", title: "old", visible: true }] };
     const intent = fieldIntent(before, { style: { opacity: 0.5, fill: "red", label: undefined }, widgets: [{ id: "a", title: "new", visible: true }] });

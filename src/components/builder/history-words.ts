@@ -54,16 +54,20 @@ function listed(names: string[], map: boolean): string {
   return all.join(" and ");
 }
 
+/** What was done to a drawn shape. */
+const SHAPE_ACT = { add: "drawing a shape in", delete: "deleting a shape in", update: "moving a corner in" } as const;
+
 /** What pressing takes back or does again, after the verb: "Jonas’s change
- * to Collisions", "adding Lane gaps". Empty when no step is known. */
+ * to Collisions", "adding Lane gaps", "drawing a shape in Sketch". Empty when
+ * no step is known. */
 export function changeWords(steps: Steps, me: string | null): string {
   if (steps.length === 0) return "";
   const who = whose(steps[0].author, me), { names, map, op } = things(steps);
-  if (op !== "update") {
-    const act = `${op === "add" ? "adding" : "removing"} ${names[0]}`;
-    if (who === "own" || who === "unknown") return act;
-    return `${who === "deleted" ? "a deleted account" : who.name} ${act}`;
-  }
+  const acted = (act: string) => who === "own" || who === "unknown" ? act
+    : `${who === "deleted" ? "a deleted account" : who.name} ${act}`;
+  // A shape's step stands alone, whoever drew it and in whatever turn.
+  if (steps[0].scope === "shape") return acted(`${SHAPE_ACT[steps[0].op]} ${steps[0].name}`);
+  if (op !== "update") return acted(`${op === "add" ? "adding" : "removing"} ${names[0]}`);
   const many = names.length + (map ? 1 : 0) > 1, to = `to ${listed(names, map)}`;
   if (who === "own") return `your ${many ? "changes" : "change"} ${to}`;
   if (typeof who === "object") return `${who.name}’s ${many ? "changes" : "change"} ${to}`;
@@ -98,4 +102,9 @@ export function offWords(direction: HistoryDirection, off: HistoryOff): string {
 export function stepWords(direction: HistoryDirection, target: HistoryTarget | undefined, me: string | null): string {
   const change = target ? changeWords(target.steps, me) : "";
   return change ? `${WORD[direction]} ${change}` : WORD[direction];
+}
+
+/** Said when the next step was not the one the person could see. */
+export function nothingMoved(direction: HistoryDirection): string {
+  return `Nothing was ${direction === "undo" ? "undone" : "redone"}, because the map had a newer change. The map shows it now. Press ${WORD[direction]} again to go on.`;
 }
