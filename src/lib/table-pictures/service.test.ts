@@ -14,7 +14,7 @@ import { cleanupGeometryTest, setupGeometryTest, stored } from "@/lib/test-suppo
 import { tablePictureBrowser as browser, webpOf as webp } from "@/lib/test-support/table-pictures";
 import { previewBasemaps } from "@/lib/basemap-offer";
 import * as maps from "@/lib/pictures/start";
-import { tablePassesForTests } from "./pass";
+import * as passes from "./pass";
 import * as sample from "./sample";
 import { TablePictures, WANTED_MS } from "./service";
 import { TABLE_PICTURE_WIDTHS, tablePictureHeight, type TablePictureTheme } from "./shape";
@@ -57,7 +57,7 @@ it("makes the picture that is asked for, one for each theme, and keeps it", asyn
     expect(new Uint8Array((await service.kept(table, "dark", width))!)).toEqual(webp(width, tablePictureHeight(width)));
   }
   // Its pass is gone with it.
-  expect(tablePassesForTests()).toEqual([]);
+  expect(passes.tablePassesForTests()).toEqual([]);
 });
 
 it("runs nothing while nobody asks", async () => {
@@ -177,6 +177,38 @@ it.each([["1"], ["2"], ["3"]])("with ten table pictures waiting and %s places, a
     for (const name of files()) await unlink(path.join(process.env.DEZFIL_DATA_DIR!, TABLE_PICTURE_FOLDER, name));
     service.clear();
   }
+});
+
+it("puts one that was cut off at the end of the line, so that a slow table holds up no other and has its turns", async () => {
+  const fake = browser(), service = serviceWith(fake.driver), [slow, slower, quick, last] = [await point(1), await point(2), await point(3), await point(4)];
+  const slows = new Set([slow.id, slower.id]), all = [slow, slower, quick, last];
+  // Another image asks for a place whenever a slow table is drawn, and their cards ask on.
+  for (let turn = 1; turn <= 8; turn += 1) {
+    const waiting = all.filter(({ id }) => !fake.drawn.some(({ table }) => table === id) || slows.has(id));
+    fake.hold();
+    for (const table of waiting) await ask(service, table);
+    service.tick();
+    await vi.waitFor(() => expect(fake.drawn).toHaveLength(turn));
+    if (slows.has(fake.drawn[turn - 1].table)) await image(other([], "image"), false);
+    else fake.release();
+    await service.drain();
+  }
+  const names = new Map([[slow.id, "slow"], [slower.id, "slower"], [quick.id, "quick"], [last.id, "last"]]);
+  expect(fake.drawn.map(({ table }) => names.get(table))).toEqual(["slow", "slower", "quick", "last", "slow", "slower", "slow", "slower"]);
+  fake.release();
+  for (const table of all) expect(await settled(service, table), names.get(table.id)).toBe("picture");
+});
+
+it("leaves none of many out: each is made in the order it was asked for, however many wait", async () => {
+  const fake = browser(), service = serviceWith(fake.driver), table = await point();
+  fake.hold();
+  expect(await ask(service, table)).toBe("making");
+  // Far more than one screen shows, asked for by many people at once.
+  const others = Array.from({ length: 400 }, (_, i) => ({ ...table, id: `t${i}` }));
+  vi.spyOn(passes, "tableStands").mockReturnValue(true);
+  for (const one of others) expect(service.want(one, OWNER, "light")).toBe("making");
+  expect(service.heldForTests().wanted.map((name) => name.split(".")[0])).toEqual([table.id, ...others.map(({ id }) => id)]);
+  service.clear(); fake.release();
 });
 
 it("is not begun while an image is drawn, a map's picture is due, or a published map is drawn or waited for", async () => {

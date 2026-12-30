@@ -22,8 +22,6 @@ import { keepTablePicture, readTablePicture } from "./store";
 /** How long a picture is wanted after somebody last asked for it. Whoever has
  * the card in view asks again every few seconds; nothing is made for others. */
 export const WANTED_MS = 15_000;
-/** The most pictures wanted at once; a card beyond them asks again. */
-const MOST_WANTED = 200;
 /** How often the service looks whether the next may be begun, while one is wanted. */
 const LOOK_MS = 500;
 /** What a picture that did not come out waits: the second attempt is made
@@ -53,7 +51,8 @@ export interface TablePicturesOptions {
 /**
  * Makes the small pictures of tables, for cards that are looked at and for
  * nobody else: a picture is wanted while a card asks for it, and forgotten
- * soon after. One is made at a time, and none is begun while a map's picture
+ * soon after. One is made at a time, in the order they were asked for, and
+ * one that is cut off waits for its next turn. None is begun while a map's picture
  * or an export is drawn or due, or readers of published maps wait. Nothing
  * runs while nothing is wanted, and nothing of it is stored but the pictures.
  */
@@ -87,7 +86,9 @@ export class TablePictures {
       this.wants.delete(key);
       return "none";
     }
-    if (this.wants.has(key) || this.wants.size < MOST_WANTED) this.wants.set(key, want);
+    // One that waits keeps its place in the line, and none is left out of it:
+    // there is one for a table and a theme at most.
+    this.wants.set(key, want);
     if (!this.timer) {
       this.timer = setInterval(() => this.tick(), LOOK_MS);
       this.timer.unref();
@@ -120,9 +121,11 @@ export class TablePictures {
   }
 
   private settle(key: string, want: Want, error: unknown): void {
-    // It gave way to another image. Its card still asks for it.
-    if (error instanceof EvaluationCancelled) return;
+    const wanted = this.wants.get(key);
     this.wants.delete(key);
+    // It gave way to another image, and goes to the end of the line: one that
+    // takes long may be cut off each time, and the others would wait for ever.
+    if (error instanceof EvaluationCancelled) { if (wanted) this.wants.set(key, wanted); return; }
     // The table changed or went meanwhile: its card asks for what is there now.
     if (!tableStands(picturedOf(want))) return;
     const code = error && typeof error === "object" && "code" in error ? error.code : null;
