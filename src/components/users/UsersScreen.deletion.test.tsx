@@ -246,6 +246,23 @@ describe("a deletion whose answer got lost", () => {
   });
 });
 
+it("counts a person once when two lists come before the page is drawn again", async () => {
+  await mount(); await deletePerson(cy);
+  const slow: PromiseWithResolvers<Response>[] = [];
+  instead["DELETE /api/users/cy"] = () => refusal(409, "deletion_changed", "Review a fresh deletion preview.");
+  instead["GET /api/users"] = () => { const one = Promise.withResolvers<Response>(); slow.push(one); return one.promise; };
+  await click("Delete account");
+  delete instead["DELETE /api/users/cy"]; await click("Review again"); const input = q('[role="dialog"]')!.querySelector("input")!;
+  await act(async () => (input as unknown as Record<string, { onChange: (event: unknown) => void }>)[Object.keys(input).find(name => name.startsWith("__reactProps$"))!].onChange({ target: { value: cy.email } }));
+  await click("Delete account");
+  const list = () => Response.json({ users: listed, deletions: known });
+  // The first list was asked for before the deletion, so the page asks anew.
+  await act(async () => slow[0].resolve(list())); await wait(0);
+  expect(slow).toHaveLength(3);
+  await act(async () => { slow[1].resolve(list()); slow[2].resolve(list()); }); await wait(0);
+  expect(q('[role="dialog"]')).toBeNull(); expect(statuses()).toEqual([OVER]);
+});
+
 it("takes no list that was asked for before the deletion began", async () => {
   result = "pending"; await mount(); await deletePerson(cy);
   // A refusal has the page read the list again; the answer is slow, and by

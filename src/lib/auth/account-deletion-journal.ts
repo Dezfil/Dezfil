@@ -83,12 +83,19 @@ function accepted(journal: DeletionJournal, db: Database): boolean {
 }
 /** What is left of an acceptance that was rolled back is no deletion to
  * anybody. Whoever meets it tries again to clear it away, and goes on as if it
- * were gone. A record and its acceptance are written in one step that nothing
- * else in this process can come between, so none is met halfway. */
+ * were gone. In this process a record and its acceptance are one step that
+ * nothing comes between. Another server on the same store, as while one takes
+ * over from the other, can meet the record before the store has it, so it is
+ * only cleared away while nobody else can write the store. */
 function isDeletion(journal: DeletionJournal, db: Database): boolean {
   if (accepted(journal, db)) return true;
-  try { discardPreparedJournal(journal.id); } catch { /* The next one to meet it tries again. */ }
-  return false;
+  if (db.inTransaction) return false;
+  try {
+    return db.transaction(() => {
+      if (accepted(journal, db)) return true;
+      discardPreparedJournal(journal.id); return false;
+    }).immediate();
+  } catch { return accepted(journal, db); /* Else the next one to meet it tries again. */ }
 }
 export function readDeletionJournal(id: string, db: Database = metadataDb()): DeletionJournal {
   const journal = readRecord(id);
@@ -140,8 +147,7 @@ export function discardPreparedJournal(id: string): void {
 export function discoverAccountDeletions(db: Database = metadataDb()): void {
   for (const journal of deletionRecords()) {
     if (journal.state === "unreadable") continue;
-    if (accepted(journal, db)) writeDeletionJournal({ ...journal, state: "needs-retry" });
-    else removeDeletionJournal(journal.id);
+    if (isDeletion(journal, db)) writeDeletionJournal({ ...journal, state: "needs-retry" });
   }
   let names: string[];
   try { names = readdirSync(folder()); } catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return; throw error; }

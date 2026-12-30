@@ -60,7 +60,7 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
   const onArrived = useCallback(() => setArrived(null), []);
   // Whose deletion ended since the line about them was closed, or since
   // another act of the admin's was said.
-  const [done, setDone] = useState<Leaving[]>([]);
+  const [done, setDone] = useState<(Leaving & { id: string })[]>([]);
   const { notice, action, show } = useTransientNotice();
   // Whom the notice is about, and whether what it says of them still holds.
   const about = useRef<{ id: string; holds: (now: Account) => boolean } | null>(null);
@@ -68,7 +68,7 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
   const { data, unread, forgetUnread, pending, waiting, again, write, showDeleting } = useUsersList({
     onClosed,
     onList: (list, ended) => {
-      const person = (id: string) => peopleIn(list).find(one => one.id === id), over = ended.done.map(leaving);
+      const person = (id: string) => peopleIn(list).find(one => one.id === id), over = ended.done.map(one => ({ id: one.account.id, ...leaving(one) }));
       if (about.current) {
         const now = person(about.current.id);
         if (!now || !about.current.holds(now)) { about.current = null; show(null); }
@@ -76,10 +76,11 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
       // The deletion the window asks about has begun, or is over: its answer
       // got lost, or another admin was first. The lines above the list tell.
       if (deleting && !person(deleting.id)) {
-        if (isOver(deleting.id, list) && !ended.done.some(one => one.account.id === deleting.id)) over.push({ name: deleting.name, invited: isInvitation(deleting) });
+        if (isOver(deleting.id, list) && !over.some(one => one.id === deleting.id)) over.push({ id: deleting.id, name: deleting.name, invited: isInvitation(deleting) });
         putAway();
       }
-      if (over.length > 0) setDone(current => [...current, ...over]);
+      // Two lists can come before the page is drawn again, and both tell.
+      if (over.length > 0) setDone(current => [...current, ...over.filter(one => !current.some(said => said.id === one.id))]);
       if (ended.neverBegan.length > 0) setError(ended.neverBegan.map(one => neverBeganNote(leaving(one))).join(" "));
     },
   });
