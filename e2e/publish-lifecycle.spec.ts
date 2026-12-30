@@ -123,7 +123,8 @@ test("publish, unpublish, republish — the link lifecycle a reader sees", async
   await test.step("what readers get is chosen on the draft, and its preview has it", async () => {
     await expect(panel).toContainText("Zoom and north are always on.");
     await panel.getByRole("button", { name: "Dark", exact: true }).click();
-    await panel.getByRole("checkbox", { name: "Fit to data" }).uncheck();
+    await panel.getByText("Fit to data", { exact: true }).click();
+    await expect(panel.getByRole("checkbox", { name: "Fit to data" })).not.toBeChecked();
     await panel.getByRole("button", { name: "Preview", exact: true }).click();
     const preview = page.locator("[data-map-preview]");
     await expect(preview.locator(".maplibregl-canvas")).toBeVisible();
