@@ -11,8 +11,8 @@ import { ListArea, type ListShown } from "../../ui/ListArea";
 import { ErrorNote } from "../../ui/ErrorNote";
 import { ScopeFilter } from "../../scope/ScopeFilter";
 import { ALL_SCOPE, pickedProject, scopeRows } from "../../scope/model";
+import { IconData } from "../../gallery-icons";
 import { tablesShown } from "../../list-states";
-import { CATALOG_SOURCES } from "../../SourceNav";
 import { groupTables } from "../drawer/derived-tables";
 import { useRecipes } from "../drawer/use-recipes";
 import { filterTables } from "./catalog-state";
@@ -160,7 +160,7 @@ export function CatalogTableBrowser({ listing, selected, onPick, onUpload }: Pro
           <p className={styles.stateHint}>No table name matches “{query}”.</p>
         )}
         {onUpload ? (
-          <ListArea shown={shown} icon={CATALOG_SOURCES.tables.logo} title={search} onAdd={onUpload} onAll={showAll} onAgain={onRetry}>
+          <ListArea shown={shown} icon={<IconData />} title={search} onAdd={onUpload} onAll={showAll} onAgain={onRetry}>
             {groups}
           </ListArea>
         ) : (
