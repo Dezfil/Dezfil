@@ -13,7 +13,7 @@ import type { RenderedLayer } from "./MapCanvas";
 
 const sketch = { id: "L", tooltip: [], popup: [], viz: { type: "points" } } as unknown as RenderedLayer;
 
-function pointer(pick: (layerId: string, feature: { featureId: string | null; kind: string | null }) => boolean) {
+function pointer(pick: (layerId: string, feature: { featureId: string | null; kind: string | null }) => boolean, layer = sketch) {
   const canvas = { style: { cursor: "" } };
   const hover: (HoverInfo | null)[] = [];
   const pinned: (PinnedPopup | null)[] = [];
@@ -27,7 +27,7 @@ function pointer(pick: (layerId: string, feature: { featureId: string | null; ki
     interactive: true,
     isDragging: () => false,
     pinnedRef: { current: null },
-    layersRef: { current: [sketch] },
+    layersRef: { current: [layer] },
     markScaleRef: { current: 1 },
     onFeaturePickRef: { current: pick },
     setHover: (value) => hover.push(value),
@@ -57,4 +57,13 @@ describe("sketch picking over a narrowed render with empty interaction lists", (
     handlers.onClick(at(narrowed));
     expect(pinned).toEqual([null]);
   });
+});
+
+it("tells a cluster under the pointer from a point between the clusters", () => {
+  const clusters = { id: "L", tooltip: null, popup: null, viz: { type: "cluster", radiusPx: 40, color: "fixed", showCounts: true } } as unknown as RenderedLayer;
+  const { handlers, hover } = pointer(() => false, clusters);
+  const over = (clusterId: number | null) => ({ ...at({}), object: { properties: { points: 12 }, clusterId } }) as unknown as PickingInfo;
+  handlers.onHover(over(4));
+  handlers.onHover(over(null));
+  expect(hover.map((hint) => hint?.entries)).toEqual([[["points", "Count", "12"]], [["points", "Points", "12"]]]);
 });

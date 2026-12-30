@@ -25,13 +25,13 @@ describe("the title of a pop-up", () => {
   it("is what the layer's labels show, which is not repeated below", () => {
     expect(popupCard(layer({ label: "also" }), mitte, false)).toEqual({
       layer: "Districts", title: "Zentrum",
-      rows: [["id", "1001"], ["name", "Mitte"], ["population", "397,000"], ["per_100k", "243.8"]],
+      rows: [["id", "ID", "1001"], ["name", "Name", "Mitte"], ["population", "Population", "397,000"], ["per_100k", "Per 100k", "243.8"]],
     });
   });
 
   it("is a label the pop-up's own list leaves out", () => {
     expect(popupCard(layer({ label: "name", popup: ["population"] }), mitte, false)).toEqual({
-      layer: "Districts", title: "Mitte", rows: [["population", "397,000"]],
+      layer: "Districts", title: "Mitte", rows: [["population", "Population", "397,000"]],
     });
   });
 
@@ -48,17 +48,17 @@ describe("the title of a pop-up", () => {
   it("is no id and no code, though they are text, unless the labels show them", () => {
     const land = { feature_id: "8c5f", country_code: "DE", postcode: "10115", name: "Berlin" };
     expect(popupCard(layer(), land, false)).toEqual({
-      layer: "Districts", title: "Berlin", rows: [["feature_id", "8c5f"], ["country_code", "DE"], ["postcode", "10115"]],
+      layer: "Districts", title: "Berlin", rows: [["feature_id", "Feature ID", "8c5f"], ["country_code", "Country code", "DE"], ["postcode", "Postcode", "10115"]],
     });
     expect(popupCard(layer({ label: "country_code" }), land, false)?.title).toBe("DE");
     expect(popupCard(layer({ popup: ["feature_id", "country_code"] }), land, false)).toEqual({
-      layer: null, title: "Districts", rows: [["feature_id", "8c5f"], ["country_code", "DE"]],
+      layer: null, title: "Districts", rows: [["feature_id", "Feature ID", "8c5f"], ["country_code", "Country code", "DE"]],
     });
   });
 
   it("is the layer's name for a place without any text, with nothing over it", () => {
     expect(popupCard(layer({ popup: ["population", "id"] }), mitte, false)).toEqual({
-      layer: null, title: "Districts", rows: [["population", "397,000"], ["id", "1001"]],
+      layer: null, title: "Districts", rows: [["population", "Population", "397,000"], ["id", "ID", "1001"]],
     });
   });
 
@@ -74,10 +74,17 @@ describe("the title of a pop-up", () => {
   it("of cells is the layer's name, and their numbers are the legend's short ones", () => {
     const viz: LayerViz = { type: "hexbin", cellKm: 1, aggregate: { fn: "sum", attribute: "people" } } as LayerViz;
     expect(popupCard(layer({ viz }), { value: 123456.789, count: 12345, note: "text" }, false)).toEqual({
-      layer: null, title: "Districts", rows: [["value", "123,000"], ["count", "12,300"], ["note", "text"]],
+      layer: null, title: "Districts", rows: [["value", "Sum of people", "123,000"], ["count", "Count", "12,300"], ["note", "Note", "text"]],
     });
     const counted = { ...viz, aggregate: { fn: "count" } } as LayerViz;
-    expect(popupCard(layer({ viz: counted }), { value: 7, count: 7 }, false)?.rows).toEqual([["count", "7"]]);
+    expect(popupCard(layer({ viz: counted }), { value: 7, count: 7 }, false)?.rows).toEqual([["count", "Count", "7"]]);
+  });
+
+  it("stands over the columns' own names where two would read the same", () => {
+    const flights = { plate: "EU", occurred_at: "2024-03-01", occurredAt: "2024-03-02", km_run: 12 };
+    expect(popupCard(layer(), flights, false)?.rows).toEqual([
+      ["occurred_at", "occurred_at", "2024-03-01"], ["occurredAt", "occurredAt", "2024-03-02"], ["km_run", "Km run", "12"],
+    ]);
   });
 
   it("of a single point between clusters does not follow labels nobody sees", () => {
@@ -101,7 +108,29 @@ describe("a pop-up without fields", () => {
 describe("the hint under the pointer", () => {
   it("lists the hover fields, the label's too, written as in the pop-up", () => {
     expect(hintRows(layer({ label: "name", tooltip: ["name", "population", "also"] }), { ...mitte, also: null }, false)).toEqual([
-      ["name", "Mitte"], ["population", "397,000"], ["also", "—"],
+      ["name", "Name", "Mitte"], ["population", "Population", "397,000"], ["also", "Also", "—"],
     ]);
+  });
+
+  it("writes a value by the column's own name, which says that it is a code", () => {
+    expect(hintRows(layer(), { osmId: 1234567, osmLength: 1234567 }, false)).toEqual([
+      ["osmId", "OSM ID", "1234567"], ["osmLength", "OSM length", "1,234,567"],
+    ]);
+  });
+
+  it("of a cell says what is counted, and the same count once", () => {
+    const viz = { type: "grid", cellKm: 1, aggregate: { fn: "count" } } as LayerViz;
+    expect(hintRows(layer({ viz }), { value: 7, count: 7 }, false)).toEqual([["count", "Count", "7"]]);
+    // Both are chosen: two equal lines would say less.
+    expect(hintRows(layer({ viz, tooltip: ["value", "count"] }), { value: 7, count: 7 }, false)).toEqual([["value", "value", "7"], ["count", "count", "7"]]);
+    expect(hintRows(layer(), { value: 7, count: 8 }, false)).toEqual([["value", "Value", "7"], ["count", "Count", "8"]]);
+  });
+
+  it("of a cluster says its counts, and of a point between clusters its columns", () => {
+    const viz = { type: "cluster", radiusPx: 40, color: { fn: "sum", attribute: "price_eur" }, showCounts: true } as LayerViz;
+    expect(hintRows(layer({ viz }), { points: 12, "sum price_eur": 3400 }, false, true)).toEqual([
+      ["points", "Count", "12"], ["sum price_eur", "Sum of price eur", "3400"],
+    ]);
+    expect(hintRows(layer({ viz }), { points: 3, price_eur: 20 }, false)).toEqual([["points", "Points", "3"], ["price_eur", "Price eur", "20"]]);
   });
 });

@@ -1,5 +1,5 @@
 import Supercluster from "supercluster";
-import type { Aggregate } from "@/lib/viz";
+import type { Aggregate, ClusterViz } from "@/lib/viz";
 
 /**
  * Client-side point clustering, on supercluster. Points aggregate into
@@ -112,6 +112,18 @@ function aggregateValue(
   }
 }
 
+/** The name that a bubble's points go by among its properties, and the one its
+ * aggregate does. */
+const BUBBLE_POINTS = "points";
+const aggregateName = (aggregate: Extract<Aggregate, { attribute: string }>) => `${aggregate.fn} ${aggregate.attribute}`;
+
+/** What one of a bubble's own properties counts. A point between the bubbles
+ * has the properties of its row, whatever they are called. */
+export function bubbleCounts(color: ClusterViz["color"], property: string): Aggregate | undefined {
+  if (property === BUBBLE_POINTS) return { fn: "count" };
+  return color !== "fixed" && color.fn !== "count" && property === aggregateName(color) ? color : undefined;
+}
+
 /** The bubbles for one integer zoom, world-wide — pan never re-clusters. */
 export function clusterBubbles(
   index: ClusterIndex,
@@ -142,9 +154,9 @@ export function clusterBubbles(
         clusterId,
         expansionZoom,
         properties: {
-          points: count,
+          [BUBBLE_POINTS]: count,
           ...(aggregate && aggregate.fn !== "count" && value !== null
-            ? { [`${aggregate.fn} ${aggregate.attribute}`]: value }
+            ? { [aggregateName(aggregate)]: value }
             : null),
         },
       };
