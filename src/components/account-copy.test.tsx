@@ -11,10 +11,10 @@ it("describes the shipped instance settings without promising existing sharing l
   expect(html).not.toMatch(/coming soon|Members &amp; sharing/);
   expect(html).toContain("Only admins can change the instance name.");
 });
-it("names token reach and the limit of the browser connection check", () => {
+it("names the reach of a token and of an AI client", () => {
   expect(renderToStaticMarkup(<TokensCard admin={false} />)).toContain("Tokens use your current access, including shared projects.");
   const html = renderToStaticMarkup(<McpCard />);
-  expect(html).toContain("This checks your browser session.");
+  expect(html).toContain("Lets an AI client work in this Dezfil as you.");
   expect(html).toContain("API contract and edit revisions");
 });
 it("keeps ownership and discard surprises on the surfaces where they occur", () => {

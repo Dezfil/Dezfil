@@ -1,0 +1,48 @@
+/* A box of code to copy. The text and its button share the row, each in
+   its own room, so the button never covers the text however narrow the
+   box is. */
+
+.holder {
+  width: 100%;
+}
+
+.box {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px;
+  background: var(--bg-raised);
+  border-radius: var(--radius);
+}
+
+.configuration {
+  flex: 1;
+  min-width: 0;
+  padding: 4px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+}
+
+/* The browser sets its own monospace on a code element itself, so the
+   block's face reaches its configuration only when the element asks. */
+.configuration code {
+  font-family: var(--font-mono);
+  font-size: inherit;
+}
+
+/* As wide for Copy as for Copied, so a press does not wrap the text anew. */
+.copy {
+  min-width: 68px;
+}
+
+.refused {
+  color: var(--fg-muted);
+  font-size: var(--text-label);
+}
+
+.refused:not(:empty) {
+  margin-top: 6px;
+}

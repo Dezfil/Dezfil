@@ -259,6 +259,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   list.
 - **Column matching** says why it asks. Its buttons read **Keep without geometry** and
   **Set geometry**; they were **Cancel** and **Confirm**.
+- **Settings** › **API & MCP** connects an AI client in three steps: make a token, add Dezfil
+  to your client, check that the server answers. Each command or configuration has **Copy** in
+  its own box, also the second one of Codex. A check that failed says whether your browser
+  could not reach the server, or the server answered with an error or not in time.
 
 ### Fixed
 

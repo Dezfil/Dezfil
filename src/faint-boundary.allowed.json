@@ -1537,6 +1537,7 @@
       "src/components/projects/AddToProjectDialog.tsx :: AddToProjectDialog <Button.btn.go>",
       "src/components/projects/RecentList.tsx :: FilingRow <Button.add.btn> {moves ? \"Move\" : \"Add\"}",
       "src/components/set-geometry/ProposalStrip.tsx :: ProposalStrip <Button.btn.door> \"Set geometry\"",
+      "src/components/settings/CodeBox.tsx :: CodeBox <Button.btn.copy> {told === 'copied' ? 'Copied' : 'Copy'}",
       "src/components/sharing/HandOver.tsx :: HandOver <Button.btn.handOverBtn>",
       "src/components/sharing/ShareDialog.tsx :: ShareDialog <Button.addBtn.btn> \"Add\"",
       "src/components/templates/TemplateView.tsx :: CopyAction <Button.btn.copyAction> \"Make a copy\"",

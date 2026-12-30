@@ -1,36 +1,34 @@
-/* The MCP server card's own parts; the card, its notes, field and
-   actions are the Settings card's. The endpoint and the configuration
-   are literal code. */
+/* The MCP server card's own parts; the card, its notes, field and actions
+   are the Settings card's. */
 
-.endpoint {
-  font-family: var(--font-mono);
+/* What the card is for, over its whole width. The address is a plain fact:
+   code by its face, quiet like the words around it. */
+.lead {
   font-size: var(--text-label);
-  color: var(--accent);
-  background: var(--accent-dim);
-  border-radius: var(--radius);
-  padding: 6px 10px;
-  overflow-wrap: anywhere;
+  line-height: 1.5;
+  color: var(--fg-muted);
 }
 
-.configuration {
-  width: 100%;
-  box-sizing: border-box;
-  overflow-x: auto;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  padding: 12px;
-  background: var(--bg-raised);
-  border-radius: var(--radius);
-  color: var(--fg);
-  font-family: var(--font-mono);
-  font-size: var(--text-label);
-}
-
-/* The browser sets its own monospace on a code element itself, so the
-   block's face reaches its configuration only when the element asks. */
-.configuration code {
+.lead code {
   font-family: var(--font-mono);
   font-size: inherit;
+  overflow-wrap: anywhere;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.step h3 {
+  font-size: var(--text-body);
+  font-weight: 600;
+  line-height: 1.35;
 }
 
 .status {
@@ -38,8 +36,9 @@
   font-size: var(--text-label);
 }
 
-.status[data-failed] {
-  color: var(--danger);
+.connected {
+  color: var(--fg);
+  font-size: var(--text-label);
 }
 
 /* A link out of the app carries the drawn external mark after its text. */
