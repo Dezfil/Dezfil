@@ -8492,6 +8492,21 @@
       "roots": [
         "table-pictures/*"
       ]
+    },
+    "memory:src/lib/export/download-name.ts#FOREIGN": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
+    "memory:src/lib/export/project-archive.ts#BETWEEN_WORDS": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
+    "memory:src/lib/plain-name.ts#WHOLE": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
     }
   },
   "files": {

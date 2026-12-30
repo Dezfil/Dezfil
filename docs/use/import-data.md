@@ -15,24 +15,22 @@ order: 1
 
 ![The Add data dialog: the sources Files, Overture Maps, OpenStreetMap and PostGIS on the left, and the Upload file tab with its drop box and the formats it takes](../images/use/import-data-add-data.webp)
 
-Everything you import becomes a dataset: a table you can put on a map, query with SQL or use in a workflow.
+Every import becomes a dataset: a table to put on a map, query with SQL or use in a workflow.
 
 Open **Add data** on the **Data** page or on **Home**. In a map, **Add layer** has the same sources under **Import** and adds the result as a layer: see [Build a map](build-a-map.md).
 
 ## Upload files
 
 1. Open **Data** in the side menu and click **Add data**. You should see the dialog on **Files**, with **Upload file** selected.
-2. Drop one or more files on **Drop files. Each becomes a queryable table**, or click to choose them. You should see each file's name and upload progress.
+2. Drop one or more files, or a folder, on **Drop files. Each becomes a queryable table**, or click to choose files. You should see each file's name and upload progress.
 
 When every file has landed, the dialog closes, unless a CSV first stops at [Column matching](#csv-columns). You should see a notice such as **world_cities is ready.** and a card for each new dataset.
 
 Files dropped anywhere on the **Data** page upload too.
 
-Each dataset is named after its file, in lower case with underscores: `World Cities.csv` becomes `world_cities`. A taken name gets `_2`, `_3` and so on.
+Each dataset is named after its file, in lower case with underscores: `World Cities.csv` becomes `world_cities`, and `Straße Köln.csv` becomes `strasse_koln`. A taken name gets `_2`, `_3` and so on.
 
-A file that fails stays in the dialog with the reason; the rest uploads.
-
-What you import while the **Data** page shows one project joins it.
+A file that fails stays in the dialog with the reason; the rest uploads. What you import while the **Data** page shows one project joins it.
 
 ## Formats
 
@@ -82,7 +80,7 @@ The address starts with `https://`, `http://`, `s3://`, `gs://` or `az://` and e
 
 Private buckets and `az://` addresses need credentials on the server: see [Data and services](../self-host/configuration/services.md).
 
-Dezfil keeps a copy of the file, not a live link: see [Refresh an import](#refresh-an-import).
+Dezfil keeps a copy of the file: see [Refresh an import](#refresh-an-import).
 
 > [!NOTE]
 > If the fields are grayed out with "Only admins can import from links on this instance.", an admin can change **Who may import from links** in **Settings** › **Data & services**.
@@ -92,7 +90,7 @@ Dezfil keeps a copy of the file, not a live link: see [Refresh an import](#refre
 1. In **Add data**, click **Overture Maps**.
 2. Under **Query Area**, choose the area. **Box** › **Rectangle** starts with a box around your data, or in what a zoomed-in map shows: drag its corners, and pan or zoom to move it. The line below says how much fits in one import. Without data yet, zoom in until the box appears.
 3. Under **Theme**, click **Places**, **Buildings**, **Transportation**, **Divisions**, **Base · land & water** or **Addresses**.
-4. To look first, click **Preview on map**. You should see the features on the map, and their count.
+4. To look first, click **Preview on map**. You should see the features and their count.
 5. Click **Import as table**. You should see the dialog close and the new dataset on the **Data** page.
 
 Other areas: **Current View**, a polygon you **Draw** or pick with **Select from Layer**, or a **Country**, **State** or **City** under **Boundaries**.
@@ -151,7 +149,7 @@ An upload cannot be refreshed: a new version becomes a new dataset.
 
 ## Troubleshooting
 
-**The import says "Unsupported file type".** Dezfil reads the format from the file's extension. Convert it to one of the [formats](#formats).
+**The import says "Unsupported file type".** Convert the file to one of the [formats](#formats), with its extension.
 
 **A CSV lands without points.** Open the dataset, click **Set geometry**, fill in the fields as for **Column matching**, and click **Apply**.
 
@@ -163,7 +161,7 @@ An upload cannot be refreshed: a new version becomes a new dataset.
 
 **"The requested address is not reachable from this server".** Dezfil blocks private addresses, such as a database on your own network. An operator allows a host with `DEZFIL_EGRESS_ALLOWLIST`: see [Data and services](../self-host/configuration/services.md).
 
-**Overture Maps Places with a Category answer "An unexpected server error occurred."** Choose **Any category**, then keep the category you want in **SQL**, such as `WHERE category = 'restaurant'`.
+**Overture Maps Places with a Category answer "An unexpected server error occurred."** Choose **Any category**, then filter in **SQL**, such as `WHERE category = 'restaurant'`.
 
 **"The server's certificate is not one a trusted authority issued for this host".** It is self-signed, from a provider's authority, or for another name. An operator can [add the authority](../self-host/what-leaves-the-instance.md#trust-a-private-certificate-authority), or you clear the check, without `channel_binding=require` in the URL.
 

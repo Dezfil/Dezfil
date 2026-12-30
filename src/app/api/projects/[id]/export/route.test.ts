@@ -397,6 +397,25 @@ describe("the project export capability", () => {
     await expect.poll(stagingResidue).toEqual([]);
   });
 
+  it("keeps the letters of the names, in the download, its folder and its files", async () => {
+    seedMap("m-u", "Radwege Köln / 北京", at(1));
+    const project = createProject(testAccountScope(), {
+      name: "Zählstellen",
+      members: { ...{ addMaps: ["m-u"] }, expectedRevisions: readFilingRevisions({ addMaps: ["m-u"] }, undefined) },
+    });
+    const prepared = await post(project.id, { maps: ["m-u"], file: "Zählstellen Übersicht Straßen ..." });
+    const grant = (await prepared.json()) as { ticket: string; key: string; filename: string };
+    expect(grant.filename).toBe("zählstellen-übersicht-straßen.zip");
+    const download = await redeem(project.id, grant.ticket, grant.key);
+    expect(download.headers.get("content-disposition"))
+      .toBe("attachment; filename=\"zahlstellen-ubersicht-strassen.zip\"; filename*=UTF-8''z%C3%A4hlstellen-%C3%BCbersicht-stra%C3%9Fen.zip");
+    const zip = await JSZip.loadAsync(Buffer.from(await download.arrayBuffer()));
+    expect(Object.keys(zip.files).filter((k) => !zip.files[k].dir).sort()).toEqual([
+      "zählstellen-übersicht-straßen.dezfil/maps/radwege-köln-北京.json",
+      "zählstellen-übersicht-straßen.dezfil/project.json",
+    ]);
+  });
+
   it("tickets are single-use and key-checked", async () => {
     seedMap("m-1", "Solo", at(1));
     const project = createProject(testAccountScope(), {

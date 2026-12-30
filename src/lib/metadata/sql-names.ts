@@ -9,8 +9,11 @@
  * to it, so no write path changes it.
  *
  * This module is loaded by the metadata migrations as well as the app, so it
- * stays dependency-free and uses only erasable TypeScript syntax.
+ * needs nothing but the plain-name rule, which needs nothing itself, and both
+ * use only erasable TypeScript syntax.
  */
+
+import { plainName } from "../plain-name";
 
 /** Every catalogue or schema name the query engine itself uses or could
  * resolve as the first part of a two-part name. The engine's in-memory
@@ -61,13 +64,7 @@ export function isValidSqlName(name: string): boolean {
  * the edges, a letter prefixed before a leading digit, cut to the maximum
  * length. Null when the result is too short or carries a reserved prefix. */
 function candidate(text: string): string | null {
-  const words = text
-    .normalize("NFKD")
-    .replace(/\p{M}+/gu, "")
-    .toLowerCase()
-    .split(/[^a-z0-9]+/)
-    .filter(Boolean);
-  let name = words.join("_");
+  let name = plainName(text);
   if (/^[0-9]/.test(name)) name = DIGIT_PREFIX + name;
   name = name.slice(0, MAX_LENGTH).replace(/_+$/, "");
   if (name.length < MIN_LENGTH) return null;

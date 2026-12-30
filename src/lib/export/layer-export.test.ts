@@ -429,13 +429,13 @@ describe("layer export — lifecycle and hygiene", () => {
 });
 
 describe("layer export — private native-download hand-off", () => {
-  async function stored(sql = "SELECT name, geometry FROM stations") {
+  async function stored(sql = "SELECT name, geometry FROM stations", name = "Stations") {
     const { createMap } = await import("@/lib/map-service");
     const { createLayer } = await import("@/lib/layer-service");
     const { updateLayerFields } = await import("@/lib/metadata/maps");
     const map = createMap(testAccountScope(), "download-map");
     const layer = await createLayer(testAccountScope(), map.id, {
-      name: "Stations",
+      name,
       sql: "SELECT name, geometry FROM stations",
     }, { expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision });
     if (sql !== layer.sql) updateLayerFields(layer.id, { sql });
@@ -503,6 +503,17 @@ describe("layer export — private native-download hand-off", () => {
     expect(text).toContain("name,geometry");
     expect(Buffer.byteLength(text)).toBe(length);
     await vi.waitFor(async () => expect(await exportScratch()).toEqual([]));
+  });
+
+  it("keeps the letters of the layer's name, streamed and prepared", async () => {
+    const layer = await stored(undefined, "Zählstellen (Köln)");
+    const header = "attachment; filename=\"Zahlstellen Koln.csv\"; filename*=UTF-8''Z%C3%A4hlstellen%20K%C3%B6ln.csv";
+    const direct = await route(layer.id, "csv");
+    expect(direct.headers.get("content-disposition")).toBe(header);
+    await direct.text();
+    const prepared = await route(layer.id, "csv", `?__ui_download=${encodeURIComponent(await prepare(layer.id))}`);
+    expect(prepared.headers.get("content-disposition")).toBe(header);
+    await prepared.text();
   });
 
   it("keeps the bare GET coded-error envelope and leaves no residue", async () => {

@@ -2,6 +2,7 @@ import type { AccountScope } from "@/lib/auth/scope";
 import type { Database } from "better-sqlite3";
 import { ApiError } from "@/lib/api/errors";
 import { deriveTableName } from "@/lib/ingest/naming";
+import { plainName } from "@/lib/plain-name";
 import { requireAccountScope } from "@/lib/auth/scope";
 import { requireRecipe, listSteps, recipeStanding, type RecipeStep } from "@/lib/metadata/owned-recipes";
 import { tableNameHeld } from "@/lib/metadata/owned-tables";
@@ -69,7 +70,7 @@ export function typedOutputNameProblem(typed: unknown): ApiError | null {
   if (trimmed === "") {
     return new ApiError("invalid_request", "The result needs a name.", 400);
   }
-  if (!/[a-z0-9]/i.test(trimmed.normalize("NFKD"))) {
+  if (plainName(trimmed) === "") {
     return new ApiError("invalid_request", "That name has no letters or digits in it.", 400);
   }
   return null;

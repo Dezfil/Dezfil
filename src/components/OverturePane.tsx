@@ -18,6 +18,7 @@ import {
   type ResolvedScope,
 } from "@/lib/overture/query";
 import type { PolygonalGeometry } from "@/lib/geo-shape";
+import { plainName } from "@/lib/plain-name";
 import { areaLine } from "./area-line";
 import { AreaSemanticsToggle } from "./AreaSemanticsToggle";
 import { QueryAreaLine } from "./QueryAreaLine";
@@ -126,15 +127,7 @@ type ScopeParam =
   | { type: "polygon"; ring: [number, number][] }
   | { type: "feature"; geometry: PolygonalGeometry; label?: string };
 
-function slug(s: string): string {
-  const cleaned = s
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "");
-  return cleaned || "area";
-}
+const slug = (s: string) => plainName(s) || "area";
 
 const BOUNDARY_MODES: QueryAreaMode[] = ["country", "state", "city"];
 
