@@ -103,10 +103,10 @@ const saved = (id: string) => row(id).querySelectorAll('[role="status"]').map(el
 const top = () => container.querySelector("[data-appearance-top]")!;
 /** What an earlier version stamped for the kinds of surface Liquid reached, or null. */
 const liquidOnRoot = () => host.document.documentElement.getAttribute("data-look-liquid");
-/** The nine picks at Dezfil's default: what a reset returns. */
+/** The ten picks at Dezfil's default: what a reset returns. */
 const PICKS_DEFAULT = {
   color: "kelp", contrast: "standard", font: "inter", background: "atlantic", corners: "rounded", rail: "hover", panels: "glass",
-  transparency: "clear", layerPanel: "full",
+  transparency: "clear", layerPanel: "full", dataCards: "drawing",
 };
 /** The row of switches an earlier version showed under Liquid. */
 const KINDS = "set-liquid-panels";
@@ -118,7 +118,7 @@ describe("the Appearance tab", () => {
     await open();
     expect(requests).toEqual([{ method: "GET", body: undefined }]);
     expect(cards().map(section => section.querySelector("h2")!.textContent)).toEqual(["Color and contrast", "Panels and background", "Text", "Layout", "Extras"]);
-    expect(container.querySelectorAll('[role="switch"]').map(element => element.getAttribute("aria-label"))).toEqual(["Short layer settings"]);
+    expect(container.querySelectorAll('[role="switch"]').map(element => element.getAttribute("aria-label"))).toEqual(["Short layer settings", "Small maps on data cards"]);
     const rows = container.querySelectorAll("[data-stack]");
     expect(rows.map(element => element.getAttribute("id"))).toEqual(["set-color", "set-contrast", "set-panels", "set-background", "set-typeface", "set-corners", "set-side-menu"]);
     expect(names("set-color")).toEqual(["Kelp", "Harbor", "Heather", "Slate"]);
@@ -409,7 +409,7 @@ describe("Panels, with Liquid in one recipe", () => {
     expect(picked("set-transparency")).toEqual(["Medium"]);
   });
 
-  it("returns the nine picks with Reset to Dezfil's default under Liquid, and Undo writes back what it changed", async () => {
+  it("returns the ten picks with Reset to Dezfil's default under Liquid, and Undo writes back what it changed", async () => {
     stored = { ...stored, panels: "liquid", ...RETIRED_KINDS } as Look;
     await open();
     await press(top(), "Reset to Dezfil's default");
@@ -452,7 +452,7 @@ describe("Extras, the switches", () => {
     expect(toggle().checked).toBe(true);
     await press(card("Extras"), "Reset to defaults: Extras");
     await settle();
-    expect(writes().at(-1)).toEqual({ look: { layerPanel: "full" } });
+    expect(writes().at(-1)).toEqual({ look: { layerPanel: "full", dataCards: "drawing" } });
     expect(onRoot()).toEqual({ color: "harbor", rail: "icons" });
     expect(toggle().checked).toBe(false);
     await press(card("Extras"), "Undo reset to defaults: Extras");

@@ -67,6 +67,7 @@ import { AddToProjectDialog } from "./projects/AddToProjectDialog";
 import { ListCount, ListHeading } from "./ListHeading";
 import { PlusIcon } from "./ui/icons";
 import { useAsyncCollection } from "./use-async-collection";
+import { TablePicturesCredit } from "./table-pictures-shown";
 import gallery from "./gallery.module.css";
 import styles from "./TablesScreen.module.css";
 import { readList } from "./read-failure";
@@ -874,6 +875,7 @@ export function TablesScreen({
           )}
         </ListArea>
       </div>
+      <TablePicturesCredit />
 
       <AddDataDialog
         open={dialogOpen}

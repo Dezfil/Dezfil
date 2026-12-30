@@ -1584,7 +1584,7 @@
     },
     {
       "name": "get_settings",
-      "description": "Workspace settings. The signed-in account's display name, per-screen view/sort preferences, how the SQL console's source list groups datasets and its look (color, contrast, typeface, background, corners, side menu, panels and how short a layer's settings are), plus the instance name shown beside the wordmark and in browser titles (null when unnamed). Cookie or bearer authentication is required. Responses, including refusals, are private, no-store.",
+      "description": "Workspace settings. The signed-in account's display name, per-screen view/sort preferences, how the SQL console's source list groups datasets and its look (color, contrast, typeface, background, corners, side menu, panels, how short a layer's settings are and whether data cards have a small map), plus the instance name shown beside the wordmark and in browser titles (null when unnamed). Cookie or bearer authentication is required. Responses, including refusals, are private, no-store.",
       "input_schema": {
         "type": "object",
         "properties": {}
@@ -1801,6 +1801,15 @@
                 ],
                 "default": "full",
                 "description": "Short layer settings. How much of a layer's settings the map builder shows at first. With full, every type and every section, open. With short, only the types that fit the layer, and the sections rarely changed start closed and say what is set."
+              },
+              "dataCards": {
+                "type": "string",
+                "enum": [
+                  "drawing",
+                  "map"
+                ],
+                "default": "drawing",
+                "description": "Small maps on data cards. What a table's card on the Data page has on top. With drawing, a drawing of its kind of shapes under its number of rows. With map, a small map of where its data lies, made on the server once the card is on the screen, and the number of rows in small under the name."
               }
             }
           }

@@ -134,7 +134,7 @@ const attrsOf = (panels: Panels, step: Step = "clear"): LookAttributes => ({
   ...(step === "clear" ? {} : { "data-look-transparency": step }),
 });
 /** Every pick of the look, in the order the own-settings read lists them. */
-const PICKS = ["color", "contrast", "font", "background", "corners", "rail", "panels", "transparency", "layerPanel"];
+const PICKS = ["color", "contrast", "font", "background", "corners", "rail", "panels", "transparency", "layerPanel", "dataCards"];
 
 /** Kelp's tones by day and by night, as the shipped palettes state them. */
 interface Tones { panel: RGBA; ground: RGBA; raised: RGBA; hover: RGBA; ink: RGBA; muted: RGBA; accent: RGBA; border: RGBA; moreBorder: RGBA; shadow: RGBA }
@@ -842,7 +842,7 @@ test.describe("Panels in the Appearance tab", () => {
 
       await test.step("an own-settings write naming one of Liquid's former kinds is refused by its position, and the look stays as it was", async () => {
         const before = await settings();
-        expect(Object.keys(before).sort(), "the own-settings read lists the nine picks").toEqual([...PICKS].sort());
+        expect(Object.keys(before).sort(), "the own-settings read lists the ten picks").toEqual([...PICKS].sort());
         const refused = await person.api.patch("/api/settings", { data: { look: { panels: "paper", liquidMenus: "on" } } });
         expect(refused.status()).toBe(400);
         const body = (await refused.json()) as { error: { code: string; message: string } };

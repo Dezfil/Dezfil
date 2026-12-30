@@ -457,6 +457,12 @@
   content: none;
 }
 
+/* A table's small map, in the shape its picture is drawn in. */
+.mapStrip {
+  composes: strip;
+  aspect-ratio: 720 / 290;
+}
+
 /* A map without a picture: the sign, and the words where there is room, in
    the middle of the chart paper and over its fade. */
 .noPicture {
@@ -631,6 +637,14 @@
    its "Empty". */
 .cardInfo {
   margin-top: 8px;
+}
+
+/* A dataset card's rows and size, where a small map has the strip. */
+.cardCount {
+  composes: cardInfo;
+  color: var(--fg-muted);
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
 }
 
 .cardChips {

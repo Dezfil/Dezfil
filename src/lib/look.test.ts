@@ -11,7 +11,7 @@ import { defaultLook, LOOK_ATTRIBUTES, LOOK_KEYS, lookAttributes, lookChoices, n
  * settings in full. */
 const TODAY = {
   color: "kelp", contrast: "standard", font: "inter", background: "atlantic", corners: "rounded", rail: "hover", panels: "glass",
-  transparency: "clear", layerPanel: "full",
+  transparency: "clear", layerPanel: "full", dataCards: "drawing",
 };
 /** The kinds of surface an earlier version let Liquid reach one by one,
  * which an account may still keep. */
@@ -20,14 +20,15 @@ const EVERY_KIND = Object.fromEntries(RETIRED_KINDS.map(key => [key, "on"]));
 const NO_KIND = Object.fromEntries(RETIRED_KINDS.map(key => [key, "off"]));
 
 describe("the look's picks and Dezfil's default", () => {
-  it("names the nine picks, each offering the catalogue's choices with today's value first", () => {
-    expect([...LOOK_KEYS]).toEqual(["color", "contrast", "font", "background", "corners", "rail", "panels", "transparency", "layerPanel"]);
+  it("names the ten picks, each offering the catalogue's choices with today's value first", () => {
+    expect([...LOOK_KEYS]).toEqual(["color", "contrast", "font", "background", "corners", "rail", "panels", "transparency", "layerPanel", "dataCards"]);
     expect(defaultLook()).toEqual(TODAY);
     for (const key of LOOK_KEYS) expect(lookChoices(key)[0]).toBe(TODAY[key]);
     expect(lookChoices("background")).toEqual(["atlantic", "plain", "graticule", "hex"]);
     expect(lookChoices("panels")).toEqual(["glass", "liquid", "paper"]);
     expect(lookChoices("transparency")).toEqual(["clear", "medium", "firm"]);
     expect(lookChoices("layerPanel")).toEqual(["full", "short"]);
+    expect(lookChoices("dataCards")).toEqual(["drawing", "map"]);
   });
 });
 
@@ -40,12 +41,12 @@ describe("reading a stored look", () => {
   it("keeps every pick the version offers and fills the missing ones with their defaults", () => {
     expect(normalizeLook({ color: "harbor", rail: "icons" })).toEqual({ ...TODAY, color: "harbor", rail: "icons" });
     const every = { color: "slate", contrast: "more", font: "system", background: "hex", corners: "soft", rail: "open", panels: "paper",
-      transparency: "firm", layerPanel: "short" };
+      transparency: "firm", layerPanel: "short", dataCards: "map" };
     expect(normalizeLook(every)).toEqual(every);
   });
 
   it("reads a value the version does not offer, or one of the wrong kind, as that pick's default", () => {
-    expect(normalizeLook({ color: "teal", contrast: "MORE", font: 1, background: "contours", corners: ["soft"], rail: "", transparency: "opaque", layerPanel: "on" }))
+    expect(normalizeLook({ color: "teal", contrast: "MORE", font: 1, background: "contours", corners: ["soft"], rail: "", transparency: "opaque", layerPanel: "on", dataCards: true }))
       .toEqual(TODAY);
     expect(normalizeLook({ color: "heather", background: "soundings" })).toEqual({ ...TODAY, color: "heather" });
     // A retired look.
@@ -99,16 +100,17 @@ describe("the root's attributes", () => {
     expect(lookAttributes({ ...TODAY, panels: "liquid", transparency: "opaque" })).toEqual({ "data-look-panels": "liquid" });
   });
 
-  it("name the layer's settings when they are short, in small letters as an attribute's name is", () => {
+  it("name a pick of two words in small letters as an attribute's name is", () => {
     expect(lookAttributes({ ...TODAY, layerPanel: "short" })).toEqual({ "data-look-layerpanel": "short" });
     expect(lookAttributes({ ...TODAY, layerPanel: "none" })).toEqual({});
+    expect(lookAttributes({ ...TODAY, dataCards: "map" })).toEqual({ "data-look-datacards": "map" });
   });
 
   it("are drawn from one fixed list, one attribute per pick", () => {
     expect([...LOOK_ATTRIBUTES]).toEqual(["data-look-color", "data-look-contrast", "data-look-font", "data-look-background",
-      "data-look-corners", "data-look-rail", "data-look-panels", "data-look-transparency", "data-look-layerpanel"]);
+      "data-look-corners", "data-look-rail", "data-look-panels", "data-look-transparency", "data-look-layerpanel", "data-look-datacards"]);
     const every = lookAttributes({ color: "slate", contrast: "more", font: "system", background: "hex", corners: "soft", rail: "open",
-      panels: "liquid", transparency: "medium", layerPanel: "short" });
+      panels: "liquid", transparency: "medium", layerPanel: "short", dataCards: "map" });
     expect(Object.keys(every)).toEqual([...LOOK_ATTRIBUTES]);
   });
 });

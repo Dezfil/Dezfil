@@ -180,6 +180,9 @@ export const SETTING_CATALOGUE: readonly SettingDefinition[] = [
   stored("look.layerPanel", "Short layer settings", "How much of a layer's settings the map builder shows at first. With full, every type and every section, open. " +
     "With short, only the types that fit the layer, and the sections rarely changed start closed and say what is set.",
     "full", choice("full", "short"), "account"),
+  stored("look.dataCards", "Small maps on data cards", "What a table's card on the Data page has on top. With drawing, a drawing of its kind of shapes under its number of rows. " +
+    "With map, a small map of where its data lies, made on the server once the card is on the screen, and the number of rows in small under the name.",
+    "drawing", choice("drawing", "map"), "account"),
   { ...deployment("port", "PORT", "text", "Listening port", "Port used by the server and its internal API calls.", { rule: "runtime-port-or-request-origin" }, "3000 in the container"), scope: "platform", changedBy: "platform" },
   { ...deployment("extensionDir", "DUCKDB_EXTENSION_DIR", "path", "Engine extensions", "Location of the baked offline extension bundle.", { rule: "engine-default-extension-directory" }, "/app/duckdb-extensions in the container"), scope: "platform", changedBy: "platform" },
 ];

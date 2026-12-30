@@ -827,6 +827,7 @@ export const SETTINGS = {
     panels: "glass",
     transparency: "clear",
     layerPanel: "full",
+    dataCards: "drawing",
   },
 };
 
@@ -911,5 +912,6 @@ export const SETTINGS_CHANGED = {
     panels: "glass",
     transparency: "clear",
     layerPanel: "full",
+    dataCards: "drawing",
   },
 };

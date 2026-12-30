@@ -38,7 +38,7 @@ const index = (admin = true, overrides: Partial<IndexSources> = {}) => buildSear
 const paths = (hits: SearchHit[]) => hits.map(hitPath);
 
 describe("Appearance in the search", () => {
-  const rows = ["Color", "Contrast", "Panels", "Background", "Typeface", "Corners", "Side menu", "Short layer settings"];
+  const rows = ["Color", "Contrast", "Panels", "Background", "Typeface", "Corners", "Side menu", "Short layer settings", "Small maps on data cards"];
   const appearance = (query: string, overrides: Partial<IndexSources> = {}, admin = true) =>
     searchSettings(index(admin, overrides), query).filter(hit => hitPath(hit).startsWith("You / Appearance · "));
 
@@ -91,6 +91,8 @@ describe("Appearance in the search", () => {
     expect(appearance("paper").find(hit => hit.name === "Panels")?.meta).toBe("Panels and background · Glass");
     expect(appearance("short layer").map(hit => hit.meta)).toEqual(["Extras · Off"]);
     expect(appearance("short layer", { look: { ...defaultLook(), layerPanel: "short" } }).map(hit => hit.meta)).toEqual(["Extras · On"]);
+    expect(appearance("data cards").map(hit => hit.meta)).toEqual(["Extras · Off"]);
+    expect(appearance("small maps", { look: { ...defaultLook(), dataCards: "map" } }).map(hit => hit.meta)).toEqual(["Extras · On"]);
     expect(appearance("always open").find(hit => hit.name === "Side menu")).toBeUndefined();
   });
 

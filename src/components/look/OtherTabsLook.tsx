@@ -6,7 +6,7 @@ import { useSignedInSqlName } from "../sharing/signed-in";
 import { hearOtherTabs } from "./other-tabs";
 
 /** The picks a page works by, and so takes from another tab at once. */
-const AT_ONCE = ["data-look-layerpanel"] as const;
+const AT_ONCE = ["data-look-layerpanel", "data-look-datacards"] as const;
 
 function take(root: Element, look: Look): void {
   const attributes = lookAttributes(look);

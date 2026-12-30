@@ -1380,6 +1380,13 @@
   },
   {
     "layer": "digits",
+    "id": "src/components/gallery.module.css :: .cardCount",
+    "elements": [
+      "src/components/data-cards.tsx :: TableCard <p.cardCount.cardInfo> {`${formatCount(t.rowCount)} ${t.rowCoun"
+    ]
+  },
+  {
+    "layer": "digits",
     "id": "src/components/gallery.module.css :: .cardWhen",
     "elements": [
       "src/components/MapsScreen.tsx :: MapsScreen <span.cardWhen>",

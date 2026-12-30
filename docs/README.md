@@ -102,7 +102,7 @@ Do things in the app: data, maps, SQL, workflows and sharing.
 - [Your settings](use/settings.md)
   - path: `docs/use/settings.md`
   - summary: Change your look, light or dark, how your lists are laid out and sorted, and your name, picture, email and password.
-  - read when: you want the dark theme, another color, typeface, background or panel style, or the side menu always open; a layer's settings in the map builder are too long, and you want only what fits the layer; you want your maps, data, workflows or projects as a list, or sorted another way; you want to change your display name, picture, email or password; you want to know which choices follow you to another browser
+  - read when: you want the dark theme, another color, typeface, background or panel style, or the side menu always open; a layer's settings in the map builder are too long, or you want data cards to show where the data lies; you want your maps, data, workflows or projects as a list, or sorted another way; you want to change your display name, picture, email or password; you want to know which choices follow you to another browser
   - audience: user
 
 - [Your AI key](use/ai-key.md)

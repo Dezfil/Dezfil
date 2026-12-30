@@ -75,6 +75,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   and say what is set, such as "Single color, 1.2". It is kept with your account and reaches
   a map open in the same browser at once. In the API it is `look.layerPanel`, `full` or
   `short`.
+- The second switch in **Extras** is **Small maps on data cards**, off at first: a table's
+  card on the **Data** page then shows where its data lies, its own shapes on a light or a
+  dark map, with the name first and the number of rows in small under it. The server makes a
+  map when somebody has the card on the screen, after the pictures of maps and image
+  exports. In the API the switch is `look.dataCards`, `drawing` or `map`, and the picture is
+  `GET /api/tables/{name}/picture`.
 - A filter on a list of values says how many it keeps, such as "Keeps 11 of 12 values", and
   a closed **Filters** section says how many filters are in it, as in "Filters · 1".
 

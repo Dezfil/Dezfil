@@ -25,9 +25,11 @@ import {
   HeaderChip,
   SourceChip,
 } from "./table-chips";
+import { useDataCardMode } from "./data-card-mode";
 import { updatedAt } from "./data-folders";
 import { datasetSqlName } from "./dataset-sql-name";
 import { escapeBelongsToMenu } from "./menu-escape";
+import { TableMapStrip } from "./TableMapStrip";
 import { OwnerPill } from "./sharing/PeopleMarks";
 import type { PersonLabel } from "./sharing/people";
 import gallery from "./gallery.module.css";
@@ -123,7 +125,9 @@ export function TableActions({
 }
 
 /** A table's card in the grid: the strip's motif and reading, the name
- * and time, the chips, the quick actions on hover. */
+ * and time, the chips, the quick actions on hover. For somebody who wants
+ * small maps on their cards, the strip is one, and the reading is a line
+ * under the name. */
 export function TableCard({
   table: t,
   index,
@@ -137,6 +141,7 @@ export function TableCard({
   /** Someone else's dataset: its owner, marked in the corner. */
   owner?: PersonLabel | null;
 }) {
+  const withMap = useDataCardMode() === "map";
   return (
     <article
       className={gallery.card}
@@ -153,18 +158,22 @@ export function TableCard({
           if (e.key === "Enter") actions.onOpen();
         }}
       >
-        <div className={gallery.strip} style={{ height: 92 }}>
-          <DataMotif
-            kinds={geometryFamilies(t.geometryType, t.geometryColumn)}
-          />
-          <span className={gallery.overlayData}>
-            <b>{formatCompactCount(t.rowCount)}</b>{" "}
-            <span className={gallery.cap}>
-              rows ·{" "}
-              <span className={gallery.num}>{formatBytes(t.sizeBytes)}</span>
+        {withMap ? (
+          <TableMapStrip table={t} />
+        ) : (
+          <div className={gallery.strip} style={{ height: 92 }}>
+            <DataMotif
+              kinds={geometryFamilies(t.geometryType, t.geometryColumn)}
+            />
+            <span className={gallery.overlayData}>
+              <b>{formatCompactCount(t.rowCount)}</b>{" "}
+              <span className={gallery.cap}>
+                rows ·{" "}
+                <span className={gallery.num}>{formatBytes(t.sizeBytes)}</span>
+              </span>
             </span>
-          </span>
-        </div>
+          </div>
+        )}
         <div className={gallery.cardBody}>
           <div className={gallery.cardTop}>
             {/* The card name reads in the UI face with the rest of
@@ -180,6 +189,11 @@ export function TableCard({
               {formatRelativeTime(updatedAt(t))}
             </span>
           </div>
+          {withMap && (
+            <p className={gallery.cardCount} data-card-count="">
+              {`${formatCount(t.rowCount)} ${t.rowCount === 1 ? "row" : "rows"} · ${formatBytes(t.sizeBytes)}`}
+            </p>
+          )}
           <div className={gallery.cardChips}>
             <SourceChip table={t} />
             <GeometryChip table={t} />
