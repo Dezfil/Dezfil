@@ -342,6 +342,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A deletion of an account that stopped says so (`needs-retry`) wherever it is asked for,
   also when the volume took no writes any more. It answered `pending` then until the next
   restart, though nobody carried it on.
+- A deletion that the server could not take on, for want of disk space for example, no longer
+  counts as one that began. It blocked the person until the next restart: they could not be
+  reactivated, and it could not be finished either.
 - **Create account** can be reached without scrolling sideways on a phone.
 - When you are no longer an admin, **Users** takes the names and emails off the page and
   says that only admins can see it.

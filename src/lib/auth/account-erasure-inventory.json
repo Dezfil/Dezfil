@@ -5938,7 +5938,7 @@
         "artifact-inputs/thumbnails/*.json"
       ]
     },
-    "location:src/lib/auth/account-deletion-journal.ts#deletionJournals:folder": {
+    "location:src/lib/auth/account-deletion-journal.ts#deletionRecords:folder": {
       "stores": [
         "file:account-deletion-journals"
       ],
@@ -6018,7 +6018,7 @@
         "account-deletions/*.json"
       ]
     },
-    "location:src/lib/auth/account-deletion-journal.ts#readDeletionJournal.file:journalPath": {
+    "location:src/lib/auth/account-deletion-journal.ts#readRecord.file:journalPath": {
       "stores": [
         "file:account-deletion-journals"
       ],

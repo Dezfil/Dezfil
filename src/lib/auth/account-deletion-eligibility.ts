@@ -11,7 +11,7 @@ import { AuthError } from "./errors";
 export function deletionEligibility(context: AuthContext, accountId: string, db: Database) {
   const actor = requireAdmin(context, db, Date.now());
   if (actor.id === accountId) throw new AuthError("self_change_refused", ERROR_CATALOGUE.self_change_refused, 409);
-  const pending = journalForAccount(accountId);
+  const pending = journalForAccount(accountId, db);
   if (pending) return { actor, pending, account: null };
   const account = getAccount(accountId, db);
   if (!account) throw new AuthError("not_found", "Account not found.", 404);
