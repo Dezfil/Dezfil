@@ -52,7 +52,7 @@ export function RecordEntryRow({ entry, expanded, onToggle, liveText, layerDataD
   const check = isCheckEntry(entry);
   const [words, cut] = useCutWords([entry.label, entry.status, entry.elapsed, check]);
   return (
-    <div className={styles.recordEntry} data-record-entry={entry.id} data-status={entry.status} data-tool={entry.tool} data-automatic={entry.automatic || undefined}>
+    <div className={styles.recordEntry} data-record-entry={entry.id} data-status={entry.status} data-dropped={entry.dropped || undefined} data-tool={entry.tool} data-automatic={entry.automatic || undefined}>
       {check ? <CheckNote entry={entry} expanded={expanded} onToggle={onToggle} liveText={liveText} /> : (
       <button type="button" className={styles.line} aria-expanded={expanded} disabled={running} onClick={onToggle} title={entry.label}>
         <span className={styles.lineStatus} aria-label={STATUS_WORD[entry.status]}>

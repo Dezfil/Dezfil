@@ -108,7 +108,7 @@ To offer a model Dezfil does not list, or other effort levels, add a model catal
 
 - `anthropic` and `openai` each hold a list of models. Leave out a provider you do not change.
 - Each model has exactly `id`, `name` and `efforts`. A model whose `id` Dezfil lists replaces it in its place; a new `id` joins the end of the list.
-- `efforts` are the levels the chip offers after **Default**: `low`, `medium`, `high`, `xhigh` or `max` for Anthropic, and `none`, `minimal`, `low`, `medium`, `high` or `xhigh` for OpenAI. An empty list offers **Default** alone.
+- `efforts` are the levels the chip offers after **Model’s own setting**: `low`, `medium`, `high`, `xhigh` or `max` for Anthropic, and `none`, `minimal`, `low`, `medium`, `high` or `xhigh` for OpenAI. With an empty list the chip's menu has no **Effort** part.
 
 While `DEZFIL_AI_MODELS_ANTHROPIC` or `DEZFIL_AI_MODELS_OPENAI` is set, a model reaches the chip only if the list names it.
 
@@ -187,9 +187,9 @@ The person has no key and the server sees none. To give the instance one, in **S
 
 The provider refused the instance key. With OpenAI, the message names OpenAI. Create a new key, set it, and replace the container. A person's own key says **Your Anthropic key was rejected.** instead, and they replace it themselves.
 
-### Sending fails with "The Anthropic API request failed: Connection error."
+### A reply ends with "The assistant couldn’t answer."
 
-The server cannot reach the provider. With OpenAI, the message names OpenAI. The server, not the browser, calls `api.anthropic.com` or `api.openai.com` over HTTPS. Allow that connection from the host and the container's network.
+The model, its provider or the server failed, and **Technical detail** under it says how. With "The Anthropic API request failed: Connection error.", the server cannot reach the provider. With OpenAI, the message names OpenAI. The server, not the browser, calls `api.anthropic.com` or `api.openai.com` over HTTPS. Allow that connection from the host and the container's network.
 
 ### The check line says "This instance cannot take a picture of the map."
 

@@ -38,7 +38,7 @@ The assistant acts with your account, so it can open and change only what you ca
 
 While it works, the box reads **Working…** and **Send** turns into **Stop**.
 
-An action's line shows a spinner, then a check mark when it is done or a cross when it is not.
+An action's line shows a spinner, then a check mark when it is done or a cross when it is not. The cross is red after an error, and grey when you said no or stopped.
 
 Changes from one message form one step in the map's history, so **Undo** in the top bar takes them back together. An edit of your own in between starts a new step.
 
@@ -46,13 +46,13 @@ Changes from one message form one step in the map's history, so **Undo** in the 
 
 After a message that changed the map, the assistant takes a picture of the map and looks at it. The line reads **Checked the map.**, followed by what the model saw.
 
-Click the small picture to open **The image the model was given**. Whoever runs your instance can turn this automatic check off; you can still ask the assistant to look at the map.
+Click the small picture to open **The image the model was given**. Whoever runs your instance can turn this automatic check off.
 
 ### What it did
 
 Click an action's line to see the SQL it ran, or the values it used, and the operation's name.
 
-When an action makes a file, a button downloads it, such as **Download the PNG** for a map image or **Download the GeoJSON file** for a layer's data.
+When an action makes a file, a button such as **Download the PNG** downloads it.
 
 ## Confirm or cancel an action
 
@@ -99,7 +99,7 @@ If you edited your draft after you asked, the query goes below your draft instea
 
 With each message, the assistant gets your draft, the text you selected, and the last run's SQL with its row count and columns, or its error. It can run read-only queries to see data.
 
-To fix a failed query, ask while the **Last run** chip shows the error, such as `Why does this fail?`, then insert the corrected query.
+To fix a failed query, ask `Why does this fail?` while the **Last run** chip shows the error, then insert the corrected query.
 
 On the SQL page the assistant only reads. To have it change a map or a dataset, ask on the map.
 
@@ -111,15 +111,15 @@ On the SQL page the assistant only reads. To have it change a map or a dataset, 
 2. Click **Assistant**. You should see the **Workflow** chip.
 3. If the pane holds an earlier conversation, click **Clear conversation**, the broom at its top. You should see an empty pane, which the buttons below need.
 4. Click a tool's tile on the canvas. You should see the **Node** chip and **Explain this node** above the box. A source or a note gives no **Node** chip.
-5. Click **Explain this node**. It sends those words as your message, and the reply explains what the node does.
+5. Click **Explain this node**. It sends those words, and the reply explains what the node does.
 
-After a run you start or watch on this page, the **Last run** chip shows its outcome and, in an empty conversation, **Diagnose the last run** appears above the box. An earlier run counts for neither: to ask about a run that failed before you opened the page, run the workflow again here.
+After a run you start or watch on this page, the **Last run** chip shows its outcome and, in an empty conversation, **Diagnose the last run** appears above the box. An earlier run counts for neither: run the workflow again here.
 
 On a workflow the assistant only reads: it explains nodes and runs but does not edit or run the workflow. [Workflows](workflows.md) covers building and running one.
 
 ## Choose a model
 
-Where your instance offers more than one model, a button under the box names the model in use. Click it and pick a model under **Model**. Where that model has levels, click the button again and pick one under **Effort**.
+Where your instance offers more than one model, a button under the box names the model in use. Click it and pick a model under **Model**. Where that model has levels, click the button again and pick one under **Effort**. More effort is slower and costs more.
 
 Your choice holds for every page in this browser tab, and a new tab starts with the instance's default.
 
@@ -127,20 +127,22 @@ While a request runs, the button is locked to the model that answers it. Where y
 
 ## Stop, clear and come back
 
-- **Stop** ends a request. Actions that finished stay done, as their lines show.
+- **Stop** ends a request, and a grey line under the reply says so. Actions that finished stay done.
 - **Clear conversation**, the broom at the top of the pane, removes the whole conversation. Your next message starts fresh, and the model sees nothing of what came before.
 - One conversation follows you between the map, SQL and workflow pages of one browser tab. Closing the tab or signing out ends it.
 - A reload ends it too, but brings back an unfinished request.
 - The pane opens closed each time you open a page. Click **Assistant** to see the conversation again.
 
 > [!NOTE]
-> If you reload or leave the page during a request, the next pane reads how it ended and shows its lines. If it cannot tell yet, click **Check request outcome**.
+> If you reload or leave the page during a request, the next pane shows how far it came, and may say "This reply was interrupted." If it cannot tell yet, click **Check request outcome**.
 
 ## Troubleshooting
 
 **The pane asks for a key, or a note says a key was rejected.** See [Your AI key](ai-key.md#troubleshooting).
 
-**The pane says "The assistant couldn't be reached."** The page could not ask the server whether the assistant is on. Click **Try again**.
+**The pane says "The assistant couldn't be reached."** The server did not answer. Click **Try again**.
+
+**A reply ends with "The assistant couldn’t answer."** The model, its provider or the server failed. **Technical detail** holds what it said. **Try again** asks the same question once more. It is not there when the reply had already changed something.
 
 **The pane says "The assistant is at capacity: eight requests are open on this instance.", or "You have four requests open, the most one person may."** Answer or cancel an action listed under it, or wait for a request to finish.
 
@@ -148,13 +150,9 @@ While a request runs, the button is locked to the model that answers it. Where y
 
 **The check line says "This instance cannot take a picture of the map."** The server has no browser to draw maps with. Whoever runs it sets one up, or turns the automatic check off, as [Set up the assistant](../self-host/assistant.md#the-check-line-says-this-instance-cannot-take-a-picture-of-the-map) shows.
 
-**Tools closes when you open the assistant.** On a window narrower than 1,860 pixels, **Tools** and the assistant take turns on the map: opening one closes the other. Widen the window to keep both open.
+**Tools closes when you open the assistant.** On a window narrower than 1,860 pixels, **Tools** and the assistant take turns on the map: opening one closes the other. With **Settings** › **Appearance** › **Side menu** set to **Always open**, both need 2,016 pixels.
 
-With **Settings** › **Appearance** › **Side menu** set to **Always open**, the window needs 2,016 pixels for both.
-
-**The pane says "The message and its context are too large to send."** Shorten the message, or click **Clear conversation**: each message carries the conversation before it, and on the SQL page your draft. [Limits](../api/limits.md#the-assistant-and-agents) lists the sizes.
-
-**The pane says "Page context exceeds 64 KiB of UTF-8 JSON."** On the SQL page, shorten your draft or selection. [Limits](../api/limits.md#the-assistant-and-agents) lists the sizes.
+**The pane says "The message and its context are too large to send.", or "Page context exceeds 64 KiB of UTF-8 JSON."** Shorten the message, or click **Clear conversation**: each message carries the conversation before it. On the SQL page, shorten your draft or selection. [Limits](../api/limits.md#the-assistant-and-agents) lists the sizes.
 
 ## Next steps
 

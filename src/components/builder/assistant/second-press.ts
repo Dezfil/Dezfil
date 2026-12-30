@@ -11,6 +11,14 @@ import { conversation } from "./conversation-store";
 const SECOND_PRESS_MS = 500;
 const since = (at: number | null) => at === null ? Infinity : performance.now() - at;
 
+/** For Try again: a press on a card or on Try again itself can fail at once,
+ * and put that button under its own second half. */
+export const isSecondPress = () => since(conversation.pressed) < SECOND_PRESS_MS;
+
+/** For Stop, which gets the focus from Try again: the second Enter would stop
+ * what the first one began. A pointer has to travel there, and means it. */
+export const isSecondEnter = (press: { detail: number }) => press.detail === 0 && conversation.replaced !== null && isSecondPress();
+
 /** For a card that follows another one without a message in between. The first
  * card takes a press at once. */
 export function useFollowingCard(actionId: string | undefined): () => boolean {

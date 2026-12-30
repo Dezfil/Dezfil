@@ -178,6 +178,17 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   you’re not in".
 - The export of a project says whose each dataset is and whether a workflow or a tool made
   it, and lists every file by the name it has in the zip.
+- The assistant's model menu says that more effort is slower and costs more. The first
+  choice there reads **Model’s own setting**, where it read **Default**.
+- What you said No to in the assistant, and what was dropped because you went on or
+  stopped, has a grey cross. Red is left for what was refused or may have failed.
+- A reply of the assistant that you stopped says so in a grey line under it, and keeps
+  it. So does one that was interrupted, by leaving the page for example. A red box is
+  left for what broke: the pane says that the assistant couldn’t answer, with what the
+  provider said under **Technical detail**.
+- **Try again** under such a reply asks the same question once more, in its place and
+  about the same layer, SQL text or workflow node. It is not there when the reply had
+  already changed something.
 - Inside a tool, **Tools** has an arrow before it that says it is the way back. The
   **Assistant** has the underlined title of **Tools** and **Layers**, on every page.
 - While a tool runs, its button names it, such as "Running Buffer…", with a ring you can
@@ -244,6 +255,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   is going, and otherwise says that it may be.
 - "Couldn't cancel the run" stays until you act on it. The next look at the run took it
   away after a second.
+- A question whose reply the server no longer knows stays in the assistant's conversation.
+  The next message took its place.
+- When an answer on a card of the assistant is refused, the card that comes back says why.
 - The green color a place has under the pointer goes when the pointer leaves the map. The
   last place stayed green. The place an open pop-up is about keeps its own color.
 - The notice that a drawing is saved counts the shapes that were still being saved when

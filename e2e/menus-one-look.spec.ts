@@ -369,7 +369,7 @@ test("the fourteen menus are one sheet, one row and one line", async ({ page }) 
 });
 
 test("a tick stands on the chosen row alone, whole and seen", async ({ page }) => {
-  for (const [name, chosen] of [["Project filter", ["All projects"]], ["Role in Share", ["Editor"]], ["Assistant's model", ["One model-one", "Default"]], ["Workflow input picker", [`${points} 12 rows`]]] as const) {
+  for (const [name, chosen] of [["Project filter", ["All projects"]], ["Role in Share", ["Editor"]], ["Assistant's model", ["One model-one", "Model’s own setting"]], ["Workflow input picker", [`${points} 12 rows`]]] as const) {
     await test.step(name, async () => {
       const one = named(name);
       await one.visit(page);
@@ -449,7 +449,7 @@ test("the SQL page's menus and the assistant's are worked with keys alone", asyn
       if (name === "Assistant's model") {
         await expect(from).toContainText("Two");
         await open(page, one, "keys");
-        expect(await tickedIn(sheet)).toEqual(["Two model-two", "Default"]);
+        expect(await tickedIn(sheet)).toEqual(["Two model-two", "Model’s own setting"]);
         await page.keyboard.press("Escape");
       }
       await expect(from).toBeFocused();
