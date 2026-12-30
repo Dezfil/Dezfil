@@ -105,7 +105,15 @@ To delete an account with everything it owns:
 
 1. Deactivate the account first.
 2. Open the row and click **Delete account**. The window counts what goes with it, and who loses access to shared work, you included.
-3. Type the account's email in the box, where the window asks for it, and click **Delete account**. You should see **Ana Diaz: deleted**. An account that owns much may first show **Deleting**, then leave the list.
+3. Type the account's email in the box, where the window asks for it, and click **Delete account**. You should see **Ana Diaz’s account is deleted.**
+
+The page follows it under **Being deleted**, also when you come back:
+
+| The row says | It means |
+|---|---|
+| **Deleting** | It runs. |
+| **Deleting · waiting for 2 running jobs** | Work that began before still reads the person's data, such as a query, an import or a workflow run. The deletion goes on when it ends. |
+| **Deletion unfinished** | It stopped. [Finish it](#a-row-says-deletion-unfinished). |
 
 > [!WARNING]
 > Deleting cannot be undone. It removes everything the account owns, wherever it is filed, and takes its published maps offline. To keep someone's work for the team, leave the account deactivated.
@@ -203,7 +211,7 @@ The person has an account already. Type their email in **Search users…** to fi
 
 ### A row says "Deletion unfinished"
 
-Dezfil could not delete everything yet, for example for want of disk space. The account stays closed: nobody can sign in to it or open its work. Free the space, then open the row and click **Finish deleting**. It is safe to repeat, also after a restart, so never edit the database or remove its files by hand.
+Dezfil could not delete everything yet, for example for want of disk space or after a restart. Nobody can sign in to the account or open its work. Free the space, then click **Finish deleting** in the red note. It is safe to repeat, so never edit the database or remove its files by hand.
 
 A program outside Dezfil that keeps the database open, such as a replication tool, also stops a deletion from finishing. Stop it first.
 

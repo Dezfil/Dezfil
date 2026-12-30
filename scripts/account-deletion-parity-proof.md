@@ -72,7 +72,7 @@ unfinished screenshots in `test-results`. The journeys check actual Users
 rows, separate deactivation of an admin, self-row controls, private counts,
 exact-email arming, Cancel/Escape focus restoration, Tab containment, stale
 preview refusal and retyping, pending status, failure after acceptance, reload,
-and both Finish deleting entrances. Only the test preload holds work and fails
+and Finish deleting in the note above the list. Only the test preload holds work and fails
 compaction; preview, deletion, listing and continuation use the real routes.
 No response is mocked. A pending response is never asserted to be completion.
 

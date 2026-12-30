@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { StatusDot } from "@/components/ui/Status";
 import { ChevronIcon } from "@/components/ui/icons";
 import { Face } from "@/components/people/Face";
+import { accountInitials } from "@/components/UserBadge";
 import { isInvitation } from "./act-words";
 import { SignInHandOver, signsInAtTheService, type HandOver } from "./SignInHandOver";
 import { formatDay } from "../when";
@@ -33,8 +34,7 @@ export function UserRow({ account, own, open, busy, handOver, external = false, 
   return <div className={styles.row} data-open={open || undefined} data-off={account.status === "deactivated" || undefined}>
     <button className={styles.rowLine} type="button" aria-expanded={open} aria-controls={id} disabled={busy}
       onClick={() => { setConfirm(null); onToggle(); }}>
-      <span className={styles.person}><Face person={account} className={styles.avatar}
-        letters={account.name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join("").toUpperCase()} />
+      <span className={styles.person}><Face person={account} className={styles.avatar} letters={accountInitials(account.name)} />
         <span className={styles.identity}><b>{account.name}</b>{own && <span className={styles.you}>You</span>}</span></span>
       <span className={styles.email}>{account.email}</span><span className={styles.role}>{account.isAdmin ? "Admin" : "Member"}</span>
       <StatusDot state={status} tone={account.status === "active" ? "live" : "quiet"} />

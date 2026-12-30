@@ -2696,6 +2696,15 @@ textarea.kit-field-field {
   background: var(--warn);
 }
 
+/* What went wrong reads in its color too, the words with the mark. */
+.kit-status-dot[data-danger] {
+  color: var(--danger);
+}
+
+.kit-status-dot[data-danger]::before {
+  background: var(--danger);
+}
+
 @layer kit {
   .kit-status-dotText {
     white-space: nowrap;

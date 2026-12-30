@@ -266,6 +266,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   whether you are one of them, and how to keep the person’s work instead.
 - An invitation nobody used is deleted as one: **Delete invitation** says that the sign-in
   link stops working and that nothing else is lost.
+- On **Users**, a person being deleted stands in a group of their own, **Being deleted**, and
+  a line above the list says that it runs and that you can leave the page. It says when the
+  deletion is done, also when another admin finished it, and how many running jobs it still
+  waits for.
+- A deletion that stopped is said in red above the list, with **Finish deleting**. It stood
+  behind a line you had to open.
 
 ### Fixed
 
