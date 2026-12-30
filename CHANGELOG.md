@@ -108,6 +108,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   it is no longer shown in capitals.
 - The legend of hex bins and grids says what a cell counts, such as "Count" or "Sum of
   population". It said "value".
+- The timeline has its column's name in words too, such as "Collisions · Occurred at".
 - In **Add layer** › **SQL query** and in **Edit source**, the button is off once
   **Run preview** has shown that the query cannot be a layer. Beside it stands "No geometry
   column" or "Fix the query first", until the text changes.

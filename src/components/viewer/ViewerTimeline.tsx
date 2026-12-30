@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { PublishedTimeline } from "@/lib/publish/publish-service";
+import { columnWords } from "@/lib/style/field-name";
 import { timeToMs, type TimeWindowMs } from "@/lib/time";
 import { TimelineBar } from "../map/TimelineBar";
 import { settledWindow } from "./published-window";
@@ -46,7 +47,7 @@ export function ViewerTimeline({
 
   return (
     <TimelineBar
-      title={timeline.field}
+      title={columnWords(timeline.field)}
       extent={extent}
       bins={timeline.bins}
       window={window}

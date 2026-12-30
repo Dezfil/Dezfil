@@ -35,7 +35,7 @@ const view = (stored: typeof seen): ViewData => ({
   basemapUrl: BASEMAPS[0].url, basemapForTheme: null, basemapKey: BASEMAPS[0].key, customBasemap: null, basemapPinned: false,
   basemapKind: "vector", basemapAttribution: BUILT_IN_ATTRIBUTION, basemapLayers: null, note: null, legendCorner: null,
   legendOrder: null,
-  timeline: { layerId: "L", field: "seen", speed: 1, window: stored,
+  timeline: { layerId: "L", field: "seenAt", speed: 1, window: stored,
     extent: { min: "2024-01-01 00:00:00", max: "2024-04-10 00:00:00" }, bins: [1, 2, 3] },
   widgets: [{ id: "count", type: "formula", layerId: "L", title: "Ships", field: null, agg: "count", aggField: null,
     unit: null, note: null, format: null, visible: true }],
@@ -100,6 +100,10 @@ describe("a published card and the reader's window", () => {
     expect(page.asked().map((c) => [c.method, c.body])).toEqual([["GET", null]]);
   });
 
+  it("has the words of the timeline's column over the strip", async () => {
+    expect((await open()).text()).toContain("Seen at");
+  });
+
   it("asks once for a burst of moves, for the window the map then shows", async () => {
     const page = await open();
     await page.answer(0, 100);
@@ -111,7 +115,7 @@ describe("a published card and the reader's window", () => {
     expect(page.asked().slice(1).map((c) => [c.method, c.body])).toEqual([
       ["POST", { selections: [], timeline: { min: "2024-01-04T00:00:00.000", max: null } }],
     ]);
-    expect(drawn.filters.L).toEqual([{ field: "seen", kind: "timerange", range: [START + 3 * DAY, OPEN_END_MS] }]);
+    expect(drawn.filters.L).toEqual([{ field: "seenAt", kind: "timerange", range: [START + 3 * DAY, OPEN_END_MS] }]);
     await page.answer(1, 97);
     expect(page.text()).toContain("97");
   });
