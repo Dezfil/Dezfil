@@ -8,7 +8,7 @@ import { PICTURE_QUALITY } from "@/lib/pictures/card";
 import { TABLE_PICTURE_FRAME, TABLE_PICTURE_WIDTHS, tablePictureHeight, type TablePictureTheme } from "./shape";
 
 /** Changes when what a picture draws does, so that none made before is shown. */
-export const TABLE_PICTURE_RECIPE = 3;
+export const TABLE_PICTURE_RECIPE = 4;
 
 /** Room between the shapes and the picture's edge. */
 const ROOM = 40;

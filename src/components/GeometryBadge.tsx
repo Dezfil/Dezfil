@@ -51,7 +51,7 @@ function Glyph({ type }: { type: string | null }) {
 
 export function GeometryBadge({ table }: { table: DataTable }) {
   return (
-    <span className={styles.badge} data-spatial={table.geometryColumn !== null}>
+    <span className={styles.badge}>
       <Glyph type={table.geometryType} />
       {geometryChipLabel(table)}
     </span>

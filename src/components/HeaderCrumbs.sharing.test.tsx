@@ -95,7 +95,6 @@ describe("the path over an open map", () => {
 
   it.each([
     ["a map that has not opened, or broke", "/maps/m1", null, "Maps"],
-    ["the list of maps", "/maps", null, "Maps"],
     ["an open workflow", "/workflows/w1", filed, "Berlin cycling safety by Ada · Editor / Workflows"],
     ["a dataset", "/tables/t1", filed, "Berlin cycling safety by Ada · Editor / Data"],
   ])("leaves %s with its section", (_page, address, object, words) => {

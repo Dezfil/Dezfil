@@ -27,6 +27,10 @@
   --grp-geometry: #8b6fd4;
   --grp-aggregation: #c2812f;
   --grp-statistics: #c26588;
+  /* The colour of data: what a preview, a small map and a drawn shape are
+     drawn in. The first of the default palette, one value in both themes; no
+     look sets it, so a person's Color is never a data colour. */
+  --data-1: #12939a;
   /* Derived tables and their workflow folders share one source hue. */
   --source-operation: #7a5cc4;
   /* The dot before the word of a table's source: tones that can be told

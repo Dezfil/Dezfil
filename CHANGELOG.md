@@ -289,6 +289,22 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   list.
 - **Column matching** says why it asks. Its buttons read **Keep without geometry** and
   **Set geometry**; they were **Cancel** and **Confirm**.
+- Projects, Maps, Workflows, Data, Connections, Templates, Users, Settings and the API
+  reference say their name once, as the title in the page. The bar at the top no longer
+  repeats it. On the page of one thing, such as a dataset or a project, it still leads back
+  to the list.
+- The side menu tells a screen reader which page is open.
+- Pointing at an entry of the side menu, or at a tab in the column of Settings, no longer
+  looks like choosing it: the entry under the pointer is grey, the open one keeps its colour.
+- What only describes a thing is grey: the workspace's name in the bar, what a table is made
+  of, such as **Points**, on cards, on its page and in **Add layer**, and **Up to date** on a
+  workflow, which has a tick. The interface's color is left for what you can press, where
+  you are and what is running or live.
+- The shapes of your data have a color of their own, the teal that is the first of
+  Dezfil's colors for data, by day and by night: on a table's page, in SQL, in a workflow,
+  in **Set geometry** and on the cards. They had the interface's color, and changed with
+  the one you picked in **Appearance**. **Small maps on data cards** are drawn again, each
+  when its card is on the screen.
 - **Settings** › **API & MCP** connects an AI client in three steps: make a token, add Dezfil
   to your client, check that the server answers. Each command or configuration has **Copy** in
   its own box, also the second one of Codex. A check that failed says whether your browser
@@ -445,6 +461,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   free map. They stood at its height, where its cards could cover them.
 - The map's own buttons, such as **Zoom in**, work while a draw tool is picked. A click on
   one of them put a point on the map behind it.
+- The pages of a project and of a dataset fit on a phone. A long name breaks into lines
+  instead of being cut, after "_", "-" or "." where it can, and the buttons stand in one
+  row under it. **Export project** is in the **⋯** menu there.
+- Every tab of **Settings** fits on a phone. Where a card is too narrow for a label and its
+  field side by side, also beside an open side menu, the field stands under its label. The
+  name of a server variable breaks at its underscores instead of standing out of the card.
 
 ## [0.12.0]
 

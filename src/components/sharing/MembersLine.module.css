@@ -6,11 +6,13 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  max-width: 100%;
   margin: 7px 0 2px -4px;
   padding: 3px 8px 3px 4px;
   border-radius: var(--radius-pill);
   font-size: var(--text-label);
   text-align: left;
+  overflow-wrap: anywhere;
   color: var(--fg-muted);
   transition:
     background var(--dur-micro) ease,

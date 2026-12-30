@@ -44,6 +44,7 @@ export function UserBadge({ account }: { account: Account | null }) {
   return <div className={styles.accountRow}>
     <Link href={ACCOUNT_ADDRESS} className={styles.railLink}
       data-active={pathname === ACCOUNT_ADDRESS || undefined}
+      aria-current={pathname === ACCOUNT_ADDRESS ? "page" : undefined}
       aria-label={account ? `${account.name}, account` : "Account"}
       {...railHint(mode, account?.name ?? "Account")}>
       <span className={styles.railIcon}>{account

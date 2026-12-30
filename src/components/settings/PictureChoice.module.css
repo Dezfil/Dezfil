@@ -11,6 +11,13 @@
   width: 100%;
 }
 
+/* On a phone a name needs half the row. */
+@container (max-width: 320px) {
+  .pictures {
+    --picture-columns: 2;
+  }
+}
+
 .card {
   display: flex;
   flex-direction: column;

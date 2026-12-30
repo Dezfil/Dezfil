@@ -552,9 +552,12 @@
     "id": "src/components/settings/SettingRows.module.css :: .lockedNote code",
     "kind": "identifier",
     "elements": [
-      "src/components/settings/SettingRows.tsx :: Sentence <code> {state.variable}",
-      "src/components/settings/SettingRows.tsx :: Sentence <code> {state.variable} #2",
-      "src/components/settings/SettingRows.tsx :: Sentence <code> {state.variable} #3"
+      "src/components/settings/SettingRows.tsx :: Sentence <code>",
+      "src/components/settings/SettingRows.tsx :: Sentence <code> #2",
+      "src/components/settings/SettingRows.tsx :: Sentence <code> #3"
+    ],
+    "inherits": [
+      "src/components/settings/SettingRows.tsx :: VariableName <Fragment> \"_\" {part}"
     ]
   },
   {
@@ -567,11 +570,11 @@
     ],
     "inherits": [
       "src/components/settings/AssistantKeyCard.tsx :: AssistantKeyCard <span.mono> {key.lastFour}",
-      "src/components/settings/SystemTab.tsx :: VariableName <Fragment> \"_\" {part}"
+      "src/components/settings/SettingRows.tsx :: VariableName <Fragment> \"_\" {part}"
     ],
     "split": {
       "src/components/settings/AssistantKeyCard.tsx :: AssistantKeyCard <span.mono> {key.lastFour}": "identifier",
-      "src/components/settings/SystemTab.tsx :: VariableName <Fragment> \"_\" {part}": "identifier"
+      "src/components/settings/SettingRows.tsx :: VariableName <Fragment> \"_\" {part}": "identifier"
     }
   },
   {
@@ -1357,7 +1360,7 @@
       "src/components/PublishChip.tsx :: PublishChip <span.chip> \"Draft\"",
       "src/components/PublishChip.tsx :: PublishedChip <span.chip> {live}",
       "src/components/PublishChip.tsx :: PublishedChip <span.chip> {paused}",
-      "src/components/WorkflowFolder.tsx :: FolderCard <span.chip.chipGeo.see> {open ? \"Close\" : `See ${folder.outputs.",
+      "src/components/WorkflowFolder.tsx :: FolderCard <span.chip.chipSee.see> {open ? \"Close\" : `See ${folder.outputs.",
       "src/components/WorkflowFolder.tsx :: FolderCard <span.chip> \"Workflow\"",
       "src/components/WorkflowStatusChip.tsx :: WorkflowStatusChip <span.chip.stateChip> {chip.label}",
       "src/components/home/HomeLead.tsx :: TemplateLead <span.chip> {tag}",
@@ -1778,7 +1781,7 @@
     "inherits": [
       "src/components/settings/AssistantKeyCard.tsx :: AssistantKeyCard <span.mono> {key.lastFour}",
       "src/components/settings/SystemTab.tsx :: ExternalSignInCard <span.fact> {row.value}",
-      "src/components/settings/SystemTab.tsx :: VariableName <Fragment> \"_\" {part}"
+      "src/components/settings/SettingRows.tsx :: VariableName <Fragment> \"_\" {part}"
     ]
   },
   {

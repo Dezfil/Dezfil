@@ -1,5 +1,5 @@
 "use client";
-import { useRef, type ReactNode } from "react";
+import { Fragment, useRef, type ReactNode } from "react";
 import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
 import { fieldError, FieldMessage, NumberInput, Textarea, TextInput } from "@/components/ui/Field";
 import { LockIcon } from "@/components/ui/icons";
@@ -121,13 +121,21 @@ export function ValueText({ mono, muted, children }: { mono?: boolean; muted?: b
   return <span className={styles.value} data-mono={mono || undefined} data-muted={muted || undefined}>{children}</span>;
 }
 
+/** A variable's name with a place to break after each underscore, taken
+ * only where its place is too narrow for whole names; a copy of it reads
+ * the name unchanged. */
+export function VariableName({ name }: { name: string }) {
+  const parts = name.split("_");
+  return <>{parts.map((part, i) => <Fragment key={i}>{part}{i < parts.length - 1 && <>_<wbr /></>}</Fragment>)}</>;
+}
+
 function Sentence({ state }: { state: ServerSetState }) {
   if (state.kind === "locked") {
     return state.invalid
-      ? <><code>{state.variable}</code> in the server&apos;s environment is not valid, so the default is used.</>
-      : <>Set in the server&apos;s environment by <code>{state.variable}</code>.</>;
+      ? <><code><VariableName name={state.variable} /></code> in the server&apos;s environment is not valid, so the default is used.</>
+      : <>Set in the server&apos;s environment by <code><VariableName name={state.variable} /></code>.</>;
   }
-  return state.variable ? <>Changes with <code>{state.variable}</code> when the server restarts.</> : null;
+  return state.variable ? <>Changes with <code><VariableName name={state.variable} /></code> when the server restarts.</> : null;
 }
 
 /** A value the server decides: a disabled field with a lock inside and,

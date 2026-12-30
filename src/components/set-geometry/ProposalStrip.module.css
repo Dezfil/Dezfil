@@ -11,6 +11,7 @@
   background: var(--accent-dim);
   color: var(--fg);
   font-size: var(--text-body);
+  overflow-wrap: anywhere;
 }
 
 .strip > svg {
@@ -29,6 +30,8 @@
 .acts {
   margin-left: auto;
   display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 6px;
 }
 

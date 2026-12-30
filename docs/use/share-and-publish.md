@@ -174,7 +174,7 @@ For a layer's data, pick **Data** in the same menu.
 
 ## Export a project
 
-1. On the project's page, click **Export project**. On **Projects**, a card's **Export bundle** button opens the same dialog.
+1. On the project's page, click **Export project** (on a phone, under **⋯**). On **Projects**, a card's **Export bundle** button does the same.
 2. Under **Contents**, tick what to export and click **Next**.
 3. Under **Review**, choose the **Dataset format**: **GeoParquet**, **GeoJSON** or **CSV**.
 4. Click **Download**. You should see your browser save a zip file named after the project.

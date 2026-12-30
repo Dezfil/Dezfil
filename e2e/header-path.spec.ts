@@ -290,7 +290,9 @@ test("the path, the titles, the instance name and the re-measure", async ({
       .getByRole("link", { name: "Connections", exact: true })
       .click();
     await title(page).toBe(`Connections · ${INSTANCE}`);
-    await expect(crumbs(page)).not.toContainText(CONNECTION_RENAMED);
+    // The list says its name in its title, so the bar holds no path at all.
+    await expect(crumbs(page)).toHaveCount(0);
+    await expect(page.locator("#header-crumb-slot")).toBeEmpty();
   });
 
   await test.step("staleness: an object rename updates the title; navigating away retains nothing", async () => {

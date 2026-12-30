@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import styles from "@/app/(workspace)/layout.module.css";
 import { useOpenMap } from "@/components/shell/open-map";
+import { currentMark, namedByTitle } from "@/components/shell/page-name";
 import { usePathObject } from "@/components/shell/path-model";
 import { useProjectFact } from "@/components/shell/use-project-name";
 import { PeopleChip } from "@/components/sharing/PeopleMarks";
@@ -164,11 +165,13 @@ function RailLink({
   pathname: string;
 }) {
   const mode = useRailItemMode();
+  const active = link.match(pathname);
   return (
     <Link
       href={link.href}
       className={styles.railLink}
-      data-active={link.match(pathname) || undefined}
+      data-active={active || undefined}
+      aria-current={active ? currentMark(pathname, link.href) : undefined}
       {...railHint(mode, link.label)}
     >
       <RailRow icon={link.icon} label={link.label} />
@@ -246,7 +249,9 @@ export function sectionFor(pathname: string): { href: string; label: string } {
    wordmark is the root — the Workspace segment is retired — then the
    project when an object page contributes one, then the section, then
    a slot the page fills with its own tail (the bold, editable name).
-   Over an open map the section is left out: the map's name needs the room. */
+   Over an open map the section is left out: the map's name needs the room.
+   On a page whose title says its name the path is hidden, never left out:
+   the next page looks the slot up while it is drawn. */
 export function HeaderCrumbs() {
   const pathname = usePathname();
   const openMap = useOpenMap(pathname);
@@ -266,7 +271,7 @@ export function HeaderCrumbs() {
       ? peopleMark(project, people.get(object.projectId))
       : null;
   return (
-    <nav className={styles.crumbs} aria-label="Breadcrumb" data-open-map={openMap || undefined}>
+    <nav className={styles.crumbs} aria-label="Breadcrumb" hidden={namedByTitle(pathname)} data-open-map={openMap || undefined}>
       {project !== null && object?.projectId && (
         <>
           <Link

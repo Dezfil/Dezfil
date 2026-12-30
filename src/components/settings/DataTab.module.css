@@ -100,6 +100,22 @@
   background: var(--fg-faint);
 }
 
+/* Under the label or the title, what a Test says starts where they start,
+   and a bar has the row's width. */
+@container (max-width: 420px) {
+  .headEnd {
+    max-width: 100%;
+  }
+
+  .test {
+    justify-content: flex-start;
+  }
+
+  .bar {
+    width: 100%;
+  }
+}
+
 /* the quiet line under a locked row: the row's whole width */
 .under {
   flex-basis: 100%;

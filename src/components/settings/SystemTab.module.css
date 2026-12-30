@@ -3,7 +3,9 @@
    beside them, the provider's chip, and the server's
    settings table, where a variable's name and a source never break inside
    a word and a setting's name wraps only between its words; in a card too
-   narrow for whole names, a variable's name breaks at its underscores. */
+   narrow for whole names, a variable's name breaks at its underscores, and
+   in one too narrow for four columns each setting's facts stand under its
+   name. */
 
 .state {
   display: inline-flex;
@@ -121,6 +123,46 @@
     white-space: normal;
     overflow-wrap: normal;
     word-break: normal;
+  }
+}
+
+/* The columns' names are still read out, for there is no room to draw them
+   over facts that stand one under the other. */
+@container server-settings (max-width: 420px) {
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table :is(tbody, tr, td) {
+    display: block;
+  }
+
+  .table tr {
+    padding: 11px 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .table tbody tr:first-child {
+    border-top: 0;
+    padding-top: 2px;
+  }
+
+  .table td {
+    padding: 0;
+    border-top: 0;
+  }
+
+  .table .setting {
+    font-weight: 500;
+  }
+
+  .table .variable {
+    margin-bottom: 8px;
+    overflow-wrap: anywhere;
   }
 }
 

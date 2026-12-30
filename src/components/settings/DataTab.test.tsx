@@ -464,7 +464,7 @@ describe("the words of Data & services", () => {
     addresses.isochroneUrl = { set: true, origin: "https://router.example" };
     await open();
     const said = (element: HostElement): string[] => element.childNodes.flatMap(node => node instanceof HostElement
-      ? (node.getAttribute("aria-hidden") === "true" ? [] : said(node)) : [node.textContent.trim()]).filter(Boolean);
+      ? (node.getAttribute("aria-hidden") === "true" ? [] : node.tagName === "CODE" ? [node.textContent] : said(node)) : [node.textContent.trim()]).filter(Boolean);
     const expected = new Set([
       "Address finder", "Travel time", "OpenStreetMap", "Overture Maps", "Cloud storage", "Templates", "Private network", "Connections and imports",
       "Catalogue", "In use", "Catalogue address", "Downloaded", "None", "Remove all", "https://github.com",
