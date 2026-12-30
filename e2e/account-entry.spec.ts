@@ -82,6 +82,30 @@ test.describe("account entry", () => {
     } finally { await replay.dispose(); }
   });
 
+  test("the page asked for opens after signing in, and a tap signs out where nothing hovers", async ({ browser, baseURL }) => {
+    const touch = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] }, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const page = await touch.newPage();
+    const signIn = async () => {
+      await page.getByLabel("Email", { exact: true }).fill(email);
+      await page.getByLabel("Password", { exact: true }).fill(password);
+      await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    };
+    try {
+      await page.goto("/maps?asked=for");
+      await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+      await signIn();
+      await expect(page).toHaveURL(new URL("/maps?asked=for", baseURL).href);
+      const signOut = page.getByRole("button", { name: "Sign out", exact: true });
+      await expect(signOut).toHaveCSS("opacity", "1");
+      await signOut.tap();
+      // Signed out by hand, a person asked for no page.
+      await expect(page).toHaveURL(new URL("/sign-in", baseURL).href);
+      await page.goto(`/sign-in?next=${encodeURIComponent("//elsewhere.example/maps")}`);
+      await signIn();
+      await expect(page).toHaveURL(new URL("/", baseURL).href);
+    } finally { await touch.close(); }
+  });
+
   test("an unused hand-over link replaces a different account's signed-in browser", async ({ page, baseURL, playwright }) => {
     await page.goto("/sign-in");
     await page.getByLabel("Email", { exact: true }).fill(email);
@@ -332,6 +356,10 @@ test.describe("account entry", () => {
       await expect(recipient).toHaveURL(new URL("/", baseURL).href);
       const account = (await (await recipient.request.get("/api/account")).json()).account;
       expect((await recipient.request.get("/api/users")).status()).toBe(403);
+      await recipient.goto("/users");
+      await expect(recipient.getByText("Only admins can see this page.", { exact: true })).toBeVisible();
+      await recipient.getByRole("link", { name: "Go to Home", exact: true }).click();
+      await expect(recipient).toHaveURL(new URL("/", baseURL).href);
       const token = await (await recipient.request.post("/api/account/tokens", { headers: { origin }, data: { name: "Users browser CLI" } })).json();
       await page.reload();
       const rowButton = page.getByRole("button", { name: new RegExp(name) });
