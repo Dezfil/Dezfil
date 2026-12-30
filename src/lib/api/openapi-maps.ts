@@ -606,7 +606,7 @@ export const MAP_PUBLISH_PATHS = {
                     ".",
                 },
                 viewerControls: {
-                  $ref: "#/components/schemas/ViewerControls",
+                  $ref: "#/components/schemas/ViewerControlsInput",
                 },
               },
             },

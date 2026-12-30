@@ -40,16 +40,16 @@ import {
   BASEMAP_FALLBACKS,
   basemapCreditIn,
   basemapKindIn,
-  offeredOnly,
   type BasemapKey,
   type BasemapStyle,
 } from "@/lib/basemap";
 import { labelBasemapTone } from "@/lib/basemap-effective";
-import { useSyncViewTheme, useViewTheme } from "./use-view-theme";
+import { useSyncViewTheme } from "./use-view-theme";
+import { viewTheme } from "./view-theme";
 import { BasemapCredit } from "../map/BasemapCredit";
 import { BasemapPicker } from "../map/BasemapPicker";
 import { StageButton, StageStack } from "../map/StageStack";
-import { FitIcon, MoonIcon, SunIcon } from "../ui/icons";
+import { FitIcon } from "../ui/icons";
 import type { CameraHandle } from "../map/camera-handle";
 import { timeToMs, windowToRange, type TimeWindowMs } from "@/lib/time";
 import { createStatusChannel } from "@/lib/map-status";
@@ -136,7 +136,7 @@ export function PublishedView({
   basemaps: BasemapStyle[];
   /** The generated embed's marked view: zoom, north and fit
    * only. An embed is usually small and sits inside someone else's page,
-   * where a theme or basemap switch belongs to the host, not to us. */
+   * where the choice of a basemap belongs to the host, not to us. */
   embedded?: boolean;
   /** Whether the map opens framed to its data. The page decides it as it is
    * served, by the builder's own rule (map-opening.ts): only a map with no
@@ -157,20 +157,17 @@ export function PublishedView({
   // Live view status for the cursor readout — the builder's channel
   // pattern, so cursor motion re-renders only the readout.
   const [statusChannel] = useState(createStatusChannel);
-  // Reader theme: a load-local switch over the authored default the route
-  // stamped before paint — nothing is remembered, so every fresh load
-  // opens the way the author currently publishes. The sync keeps the
-  // wrapper's chrome scope on the effective theme, whether the reader
-  // switched or a payload refresh carried an authored update.
-  const { effective: effectiveViewTheme, toggle: toggleViewTheme, rootRef: viewerRootRef } = useViewTheme();
-  // The reader's basemap, also load-local. `undefined` means untouched —
-  // distinct from an explicit Auto, which is a choice the reader made.
+  const viewerRootRef = useRef<HTMLDivElement | null>(null);
+  // The reader's basemap, and with it the page's tone: nothing is remembered,
+  // so every fresh load opens the way the author currently publishes.
+  // `undefined` means untouched — distinct from an explicit Auto, which is a
+  // choice the reader made.
   const [readerBasemap, setReaderBasemap] = useState<
     BasemapKey | null | undefined
   >(undefined);
   useSyncViewTheme(
     viewerRootRef,
-    view ? effectiveViewTheme(view.theme ?? "dark") : null,
+    view ? viewTheme(view.theme ?? "dark", readerBasemap) : null,
   );
 
   // Bumped to refetch while tiles are preparing.
@@ -200,10 +197,10 @@ export function PublishedView({
   // either.
   const [fitFailure, setFitFailure] = useState<string | null>(null);
   const fitSeqRef = useRef(0);
-  // A phone's page, or any frame as small, has a layout of its own. It says
-  // here what its parts cover of the map; the desktop's covers nothing a fit
-  // has to be told of.
-  const small = useSmallScreen();
+  // A phone's page, any frame as small, and an embed that is not wide have a
+  // layout of their own. It says here what its parts cover of the map; the
+  // desktop's covers nothing a fit has to be told of.
+  const small = useSmallScreen(embedded);
   const coveredRef = useRef<FitPadding | null>(null);
   const onCovered = useCallback((covered: FitPadding | null) => {
     coveredRef.current = covered;
@@ -456,24 +453,17 @@ export function PublishedView({
 
   const timeline = view.timeline;
 
-  // The effective theme: the reader's load-local switch, else the
-  // authored default. The canvas fallback follows too.
-  const authoredTheme = view.theme ?? "dark";
-  const effTheme = effectiveViewTheme(authoredTheme);
+  // The page's tone, which the canvas fallback follows too.
+  const effTheme = viewTheme(view.theme ?? "dark", readerBasemap);
 
   // The effective basemap. The reader's pick wins over the authored key;
   // `undefined` means they never touched it.
   const authoredKey = view.basemapKey ?? null;
-  // The pick applies exactly as made. The Dark/Light pairing is a move
-  // the THEME control makes — see onToggleTheme below — not a rule
-  // applied to the current key on every render: deriving it here would
-  // make picking Light in dark mode snap straight back to Dark, so one
-  // of the two cards could never be chosen at all.
   const themedKey: BasemapKey | null =
     readerBasemap === undefined ? authoredKey : readerBasemap;
-  // The authored custom style is the effective basemap until the reader picks a built-in — fixed in
-  // both themes, credited from its save-time snapshot. The switch is one-way for the load (decided
-  // with eyes open): the custom style is not a picker card, so there is no way back until reload.
+  // The authored custom style is the effective basemap until the reader picks a built-in, credited
+  // from its save-time snapshot. The switch is one-way for the load (decided with eyes open): the
+  // custom style is not a picker card, so there is no way back until reload.
   const authoredCustom = view.customBasemap ?? null;
   const customActive = authoredCustom !== null && readerBasemap === undefined;
   // A listed style with no address draws the plain background; the
@@ -485,10 +475,10 @@ export function PublishedView({
   const themedBasemapUrl = customActive
     ? authoredCustom.url
     : themedKey === null
-      ? // Auto. A deployment override pins it in both themes; otherwise
-        // it follows the effective theme — from the payload's pair when
-        // the author was on Auto, and resolved here when they were not
-        // (the payload carries no pair in that case).
+      ? // Auto. A deployment override pins it; otherwise it is the style
+        // of the author's mode — from the payload's pair when the author
+        // was on Auto, and resolved here when they were not (the payload
+        // carries no pair in that case).
         view.basemapPinned
         ? basemapUrl
         : (view.basemapForTheme?.[effTheme] ?? styleUrl(effTheme))
@@ -507,7 +497,7 @@ export function PublishedView({
     ? basemapCreditIn(basemaps, themedKey)
     : (view.basemapAttribution ?? basemapCreditIn(basemaps, themedKey));
   // Labels follow the basemap the reader actually sees: their pick over
-  // the saved one, on the reader's theme where its tone is not known.
+  // the saved one, on the page's tone where its own is not known.
   const labelTone = labelBasemapTone({
     key: themedKey,
     custom: customActive,
@@ -526,37 +516,10 @@ export function PublishedView({
   // accepted that minimal-chrome composition; enabling copy inside a
   // cross-origin iframe would also require a clipboard-write allowance.
   const showCoords = !embedded && controls?.coords !== false;
-  // An embed never offers theme or basemap: it sits inside someone
-  // else's page, where those choices are the host's.
-  const showTheme = !embedded && controls?.theme !== false;
+  // An embed never offers the basemap: it sits inside someone else's
+  // page, where that choice is the host's.
   const showBasemap = !embedded && controls?.basemap !== false;
   const stackTilt = !embedded && showTilt;
-
-  // The theme control moves an unpinned Auto (which follows the theme by
-  // definition) and moves the Dark/Light pair with it — those two styles
-  // *are* the modes, so leaving them fixed while the chrome flipped read
-  // as a bug. Streets and Satellite are choices about content, not mode,
-  // and stay put. This supersedes fixed-explicit-basemap rule for those
-  // two, on the published viewer only. The pair is taken where the
-  // instance offers it, as the switcher lists only offered styles, or
-  // where it is the publication's own style, which the map holds even
-  // hidden; otherwise the chrome flips and the style stays. A map on its
-  // own custom style still carries the key it was on before, but that
-  // key is not a style the publication holds: its own style is the
-  // custom one, so the stored key opens no way onto a hidden pair.
-  const ownKey = authoredCustom === null ? authoredKey : null;
-  const onToggleTheme = () => {
-    const pair = effTheme === "dark" ? "light" : "dark";
-    // A custom style pins both themes: the pairing below must not fire
-    // while it is active, or a mere theme toggle would set
-    // readerBasemap and silently replace the custom style for the rest
-    // of the load.
-    if (!customActive && (themedKey === "dark" || themedKey === "light") &&
-        (pair === ownKey || offeredOnly(basemaps).some((b) => b.key === pair))) {
-      setReaderBasemap(pair);
-    }
-    toggleViewTheme(authoredTheme);
-  };
 
   // Fit measures what the reader is actually looking at: the timeline
   // window, their widget selections, and the layer filters the canvas
@@ -617,7 +580,7 @@ export function PublishedView({
       </>
     ),
     // Zoom in, zoom out and north always stand.
-    buttons: 3 + [stackTilt, showFit, showTheme, showBasemap].filter(Boolean).length,
+    buttons: 3 + [stackTilt, showFit, showBasemap].filter(Boolean).length,
     controls: (
       <StageStack
         cameraRef={cameraRef}
@@ -630,18 +593,6 @@ export function PublishedView({
             action="Fit to data"
             icon={<FitIcon />}
             onClick={fitToData}
-          />
-        )}
-        {showTheme && (
-          <StageButton
-            action={
-              effTheme === "dark"
-                ? "Switch to light theme"
-                : "Switch to dark theme"
-            }
-            icon={effTheme === "dark" ? <MoonIcon /> : <SunIcon />}
-            aria-pressed={effTheme === "dark"}
-            onClick={onToggleTheme}
           />
         )}
         {showBasemap && (
@@ -720,7 +671,7 @@ export function PublishedView({
 
   return (
     <div className={styles.viewer} ref={viewerRootRef} data-viewer-small={small ?? undefined}>
-      {/* The shared tooltip, scoped to the reader's theme (the Menu
+      {/* The shared tooltip, scoped to the page's tone (the Menu
           precedent — a body portal would strand it unthemed). */}
       <HintLayer scope={viewerRootRef} />
       {/* Said again when the reader's own try ends in the same words. */}

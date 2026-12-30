@@ -4,13 +4,11 @@
  * null). Null means Auto: the builder canvas follows the app theme — unless
  * the deployment's own style is set, which pins Auto in both themes
  * (air-gapped instances; the server reads it and hands it down). On
- * published views Auto follows the publication's effective theme — the
- * authored default, or a reader's switch for the current page load
- * (retired the remembered per-link override) — while the deployment override
- * stays fixed in both themes. A published reader may also pick a style for the
- * current load, and there the Dark/Light pair moves with the theme control;
- * every explicit choice still stays fixed in the builder. Server defaults
- * outside a publication keep null's original meaning, the deployment default.
+ * published views Auto follows the mode its author chose, while the deployment
+ * override stays fixed in both. A published reader may pick a style for the
+ * current load, and the page's cards take that style's tone (view-theme.ts).
+ * Server defaults outside a publication keep null's original meaning, the
+ * deployment default.
  */
 
 import type { TileScheme } from "./tile-template";

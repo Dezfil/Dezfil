@@ -152,7 +152,7 @@ test("publish, unpublish, republish — the link lifecycle a reader sees", async
         .getAttribute("data-publish-url")) ?? "";
     expect(firstUrl).toMatch(/\/v\/.+/);
     const stored = (await (await page.request.get(`/api/maps/${mapId}/publish`)).json()) as Record<string, unknown>;
-    expect(stored).toMatchObject({ theme: "dark", viewerControls: { tilt: true, fit: false, theme: true, basemap: true, coords: true } });
+    expect(stored).toMatchObject({ theme: "dark", viewerControls: { tilt: true, fit: false, basemap: true, coords: true } });
     await page.goto(firstUrl);
     await expect(page.locator(".maplibregl-canvas")).toBeVisible();
     await expect(page.locator("[data-published-view]")).toHaveAttribute("data-view-theme", "dark");

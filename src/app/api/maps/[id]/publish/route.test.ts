@@ -7,7 +7,7 @@ import path from "node:path";
 import { DELETE, GET, POST } from "./route";
 import { closeMetadataDb } from "@/lib/metadata/db";
 import { createMap } from "@/lib/map-service";
-import { getPublishedTheme } from "@/lib/metadata/maps";
+import { getPublishedTheme, getViewerControls } from "@/lib/metadata/maps";
 
 /**
  * The publish route's body contract: bodyless and empty requests stay
@@ -122,7 +122,6 @@ describe("publish route viewer controls", () => {
     expect((await state(map.id))!.viewerControls).toEqual({
       tilt: true,
       fit: true,
-      theme: true,
       basemap: true,
       coords: true,
     });
@@ -137,7 +136,6 @@ describe("publish route viewer controls", () => {
     expect((await state(map.id))!.viewerControls).toEqual({
       tilt: false,
       fit: true,
-      theme: true,
       basemap: false,
       coords: true,
     });
@@ -168,12 +166,12 @@ describe("publish route viewer controls", () => {
     const map = createMap(testAccountScope(), "m");
     await post(
       map.id,
-      JSON.stringify({ theme: "light", viewerControls: { theme: false } }),
+      JSON.stringify({ theme: "light", viewerControls: { basemap: false } }),
      readEditRevision({ kind: "map", id: map.id })?.editRevision);
     await post(map.id, JSON.stringify({ theme: "dark" }), readEditRevision({ kind: "map", id: map.id })?.editRevision);
     const after = (await state(map.id))!;
     expect(after.theme).toBe("dark");
-    expect(after.viewerControls.theme).toBe(false);
+    expect(after.viewerControls.basemap).toBe(false);
   });
 
   it("a controls-only update leaves the authored theme alone", async () => {
@@ -215,6 +213,52 @@ describe("publish route viewer controls", () => {
       JSON.stringify({ viewerControls: { zoom: false } }),
      readEditRevision({ kind: "map", id: map.id })?.editRevision);
     expect(res.status).toBe(400);
+  });
+
+  /** What calls made before the light and dark button was taken away state. */
+  describe("the retired light and dark control", () => {
+    const send = (id: string, viewerControls: unknown, more: object = {}) =>
+      post(id, JSON.stringify({ ...more, viewerControls }), readEditRevision({ kind: "map", id })?.editRevision);
+    const ALL = { tilt: true, fit: true, basemap: true, coords: true };
+
+    it.each([true, false])("stated %s with others is taken without a word, and no answer names it", async (theme) => {
+      const map = createMap(testAccountScope(), "m");
+      const res = await send(map.id, { ...ALL, fit: false, theme });
+      expect(res.status).toBe(201);
+      expect((await state(map.id))!.viewerControls).toEqual({ ...ALL, fit: false });
+      expect(getViewerControls(map.id)).toEqual({ ...ALL, fit: false });
+    });
+
+    it.each([true, false])("stated %s alone is no set: a live map keeps its own, and a first publication states none", async (theme) => {
+      const map = createMap(testAccountScope(), "m");
+      expect((await send(map.id, { theme })).status).toBe(201);
+      expect(getViewerControls(map.id)).toBeNull();
+      await send(map.id, { tilt: false, coords: false });
+      const revision = readEditRevision({ kind: "map", id: map.id })?.editRevision;
+      expect((await send(map.id, { theme })).status).toBe(201);
+      expect((await state(map.id))!.viewerControls).toEqual({ ...ALL, tilt: false, coords: false });
+      expect(readEditRevision({ kind: "map", id: map.id })?.editRevision).toBe(revision);
+      // The mode beside it is stated all the same.
+      await send(map.id, { theme }, { theme: "light" });
+      expect(await state(map.id)).toMatchObject({ theme: "light", viewerControls: { tilt: false, coords: false } });
+    });
+
+    it("leaves an empty set what it was: every control on", async () => {
+      const map = createMap(testAccountScope(), "m");
+      await send(map.id, { tilt: false });
+      await send(map.id, {});
+      expect((await state(map.id))!.viewerControls).toEqual(ALL);
+    });
+
+    it.each(["yes", null, 1])("is refused as %j, alone and with others", async (theme) => {
+      const map = createMap(testAccountScope(), "m");
+      for (const stated of [{ theme }, { tilt: false, theme }]) {
+        const res = await send(map.id, stated);
+        expect([res.status, ((await res.json()) as { error: { code: string; message: string } }).error]).toMatchObject(
+          [400, { code: "invalid_request", message: 'The "viewerControls.theme" field accepts true or false.' }]);
+      }
+      expect(await state(map.id)).toBeNull();
+    });
   });
 
   it("a non-object controls field answers invalid_request", async () => {

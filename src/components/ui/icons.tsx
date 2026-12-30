@@ -461,25 +461,6 @@ export function LayersIcon() {
   );
 }
 
-/** The published viewer's theme control. The same crescent
- * and sun the workspace toggle draws, so one idea has one picture. */
-export function MoonIcon() {
-  return (
-    <ChromeSvg>
-      <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
-    </ChromeSvg>
-  );
-}
-
-export function SunIcon() {
-  return (
-    <ChromeSvg>
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
-    </ChromeSvg>
-  );
-}
-
 /** The stage compass. A bold full-height needle whose north half is solid;
  * the caller counter-rotates it with the map bearing. */
 export function CompassNeedleIcon({ bearing }: { bearing: number }) {

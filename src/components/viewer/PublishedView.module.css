@@ -36,7 +36,7 @@
   left: 16px;
   align-items: flex-start;
   z-index: 7;
-  /* The column has a real height budget: the stack is seven
+  /* The column has a real height budget: the stack is six
      controls tall with everything enabled, under the name and above a
      top-left legend. Bounding the column — and letting its two growable
      children, the card on missing layers and the legend, scroll inside it —

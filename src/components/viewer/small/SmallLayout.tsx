@@ -11,10 +11,11 @@ import { useCardPlan } from "./use-card-plan";
 import styles from "./SmallLayout.module.css";
 
 /**
- * A published page on a phone, and in any frame as small: the name and the
- * map's buttons at the top, and one card that holds the time strip, the
- * legend and the widget cards. The card stands at the foot, or at the right
- * of a phone on its side, and never takes a touch that starts on the map.
+ * A published page on a phone, in any frame as small, and in an embed that is
+ * not wide: the name and the map's buttons at the top, and one card that holds
+ * the time strip, the legend and the widget cards. The card stands at the foot,
+ * or at the right of a frame that lies on its side, and never takes a touch
+ * that starts on the map.
  */
 export function SmallLayout({
   shape,

@@ -32,7 +32,7 @@ const viewWith = (render: LayerRenderData): ViewData => ({
     id: "L", name: "Ports", style: defaultStyle("POINT"), visible: true, tooltip: null, popup: null, inLegend: false,
     viz: { type: "points" }, legendTitle: null, legendLabels: null, legendAttrs: null, render, liveFilters: [],
   }],
-  viewerControls: { tilt: true, fit: true, coords: true, theme: true, basemap: true },
+  viewerControls: { tilt: true, fit: true, coords: true, basemap: true },
 } as unknown as ViewData);
 
 const cleanups: (() => void)[] = [];

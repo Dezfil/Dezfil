@@ -33,7 +33,7 @@ const view = (unavailableLayers?: string[]) => ({
     id, name, style: defaultStyle("POINT"), visible: true, tooltip: null, popup: null, inLegend: false,
     viz: { type: "points" }, legendTitle: null, legendLabels: null, legendAttrs: null, render, liveFilters: [],
   })),
-  viewerControls: { tilt: true, fit: true, coords: true, theme: true, basemap: true },
+  viewerControls: { tilt: true, fit: true, coords: true, basemap: true },
   ...(unavailableLayers && { unavailableLayers }),
 } as unknown as ViewData);
 
