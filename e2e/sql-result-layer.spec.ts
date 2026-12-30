@@ -24,11 +24,9 @@ import {
 const runId = Date.now().toString(36);
 const table = `sqlbridge_${runId}`;
 
-// The distinctive opening clause, not the whole sentence: the prose is one
-// export shared by both surfaces now, and re-typing it here a third time is
-// what let this assertion go stale against working code. A missing or wrong
-// explanation still fails; polishing the wording does not.
-const NOT_MAPPABLE_COPY = "A layer needs a geometry column.";
+// The opening clause, not the whole sentence: a missing or wrong explanation
+// still fails; polishing the wording does not.
+const NO_GEOMETRY = "No geometry column, so there is no map.";
 const DIVERGED_COPY =
   "The editor changed since this run. The layer gets the query that produced this result.";
 
@@ -180,7 +178,7 @@ test("a spatial result becomes a layer; the executed SQL is the layer's truth", 
     await expect(
       page.getByRole("button", { name: "Add as map layer" }),
     ).toBeDisabled();
-    await expect(page.getByText(NOT_MAPPABLE_COPY, { exact: false })).toBeVisible();
+    await expect(page.getByText(NO_GEOMETRY)).toBeVisible();
   });
 
   await test.step("a drifted draft is stated, stays untouched, and a chosen name lands", async () => {

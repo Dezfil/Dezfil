@@ -999,6 +999,11 @@
 .snippets {
   width: 280px;
 }
+/* The tools' icons are drawn finer than the kit's. */
+.snippets svg {
+  width: 17px;
+  height: 17px;
+}
 .formats {
   min-width: 260px;
 }

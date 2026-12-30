@@ -207,7 +207,7 @@ const MENUS: Menu[] = [
   },
   { name: "SQL snippets", description: "", visit: sql, from: (page) => page.getByRole("button", { name: "Snippets", exact: true }), sheet: menu("Snippets") },
   {
-    name: "SQL results, Download", description: "every column; geometry as WKT", visit: sql,
+    name: "SQL results, Download", description: "Every column, geometry as WKT", visit: sql,
     from: (page) => page.getByRole("button", { name: "Download", exact: true }), sheet: menu("Download format"),
   },
   {

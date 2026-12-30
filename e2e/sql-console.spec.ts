@@ -274,10 +274,11 @@ test("the SQL console end to end", async ({ page, context }) => {
     await expect(page.getByRole("cell", { name: "42" })).toBeVisible({ timeout: 20_000 });
   });
 
-  await test.step("a failing query shows its code, marks the token and line, and the mark clears on edit", async () => {
+  await test.step("a failing query says why, marks the token and line, and the mark clears on edit", async () => {
+    const alert = page.getByRole("region", { name: "Results", exact: true }).getByRole("alert");
     await typeSql(page, `SELECT *\nFROM nope_table_${runId}`);
     await page.getByRole("button", { name: "Run query" }).click();
-    await expect(page.getByText("sql_error")).toBeVisible({ timeout: 20_000 });
+    await expect(alert).toContainText(`There is no table called nope_table_${runId} in your Sources.`, { timeout: 20_000 });
     await expect(page.locator(".cm-sqlError")).toHaveText(`nope_table_${runId}`);
     await expect(page.locator(".cm-sqlErrorGutter")).toHaveText("2");
     await page.locator(".cm-content").click();
@@ -300,7 +301,7 @@ test("the SQL console end to end", async ({ page, context }) => {
     await page.keyboard.press("Shift+Home");
     await expect(page.getByRole("button", { name: "Run selection" })).toBeVisible();
     await page.getByRole("button", { name: "Run selection" }).click();
-    await expect(page.getByText("sql_error")).toBeVisible({ timeout: 20_000 });
+    await expect(alert).toContainText(`nope_sel_${runId}`, { timeout: 20_000 });
     await expect(page.locator(".cm-sqlError")).toHaveText(`nope_sel_${runId}`);
     await expect(page.locator(".cm-sqlErrorGutter")).toHaveText("4");
     await consumeExpected(consoleErrors, /\/api\/query/);
@@ -442,8 +443,12 @@ test("the SQL console end to end", async ({ page, context }) => {
     await page.reload();
     await expect(page.locator(".cm-content")).toContainText(`remembered_${runId}`, { timeout: 15_000 });
     await expect(page.getByText("Restored your last draft.")).toBeVisible();
-    await page.getByRole("button", { name: "Clear", exact: true }).first().click();
+    // One Clear, and an undo brings the text back.
+    await page.getByRole("button", { name: "Clear", exact: true }).click();
     await expect(page.getByText("Restored your last draft.")).toHaveCount(0);
+    expect((await editorText(page)).trim()).not.toContain(`remembered_${runId}`);
+    await page.keyboard.press("ControlOrMeta+z");
+    expect(await editorText(page)).toContain(`remembered_${runId}`);
   });
 
   await test.step("the Data Explorer door selects and runs the table; it replaces a remembered draft", async () => {
