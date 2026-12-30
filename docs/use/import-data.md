@@ -22,13 +22,11 @@ Open **Add data** on the **Data** page or on **Home**. In a map, **Add layer** h
 ## Upload files
 
 1. Open **Data** in the side menu and click **Add data**. You should see the dialog on **Files**, with **Upload file** selected.
-2. Drop one or more files, or a folder, on **Drop files. Each becomes a queryable table**, or click to choose files. You should see each file's name and upload progress.
+2. Drop files or a folder on **Drop files. Each becomes a queryable table**, or anywhere on the **Data** page, or click to choose files. You should see each file's progress.
 
-When every file has landed, the dialog closes, unless a CSV first stops at [Column matching](#csv-columns). You should see a notice such as **world_cities is ready.** and a card for each new dataset.
+When every file has landed, the dialog closes, unless a CSV stops at [Column matching](#csv-columns). You should see a notice such as **world_cities is ready.** and a card for each new dataset.
 
-Files dropped anywhere on the **Data** page upload too.
-
-Each dataset is named after its file, in lower case with underscores: `World Cities.csv` becomes `world_cities`, and `Straße Köln.csv` becomes `strasse_koln`. A taken name gets `_2`, `_3` and so on.
+Each dataset is named after its file: `World Cities.csv` becomes `world_cities`, and `Straße Köln.csv` becomes `strasse_koln`. A taken name gets `_2`, then `_3`.
 
 A file that fails stays in the dialog with the reason; the rest uploads. What you import while the **Data** page shows one project joins it.
 
@@ -45,36 +43,38 @@ A file that fails stays in the dialog with the reason; the rest uploads. What yo
 
 A file that declares another coordinate system is reprojected to WGS 84, or else refused.
 
-The notice says what a dataset lacks: **Imported with something missing: trees.csv (12 of 300 rows have no geometry)**.
+The notice says what a dataset lacks: **Imported with something missing: trees.csv (12 of 300 rows have no geometry)**. For a CSV it also names first lines left out, and columns that came as one.
 
 ## CSV columns
 
-Dezfil first looks for geometry in a CSV's column names, in this order, whatever their case:
+Dezfil first looks for geometry in a CSV's column names, in this order, in any case:
 
 | Columns | What Dezfil makes |
 |---|---|
 | A text column named `wkt`, `geometry` or `geom` | Geometry read from its WKT text, in place of that column |
-| `longitude` and `latitude`, `lon` and `lat`, `lng` and `lat`, or `long` and `lat`, both numeric | A point for each row; the two columns stay |
+| `longitude` and `latitude`, `lon` and `lat`, `lng` and `lat`, `long` and `lat`, or `Längengrad` and `Breitengrad`, both numeric | A point for each row; the two columns stay |
 | Numeric pairs that share a start, such as `pickup_lon` and `pickup_lat` | A point for each row from the origin pair, or from the only pair; the columns stay |
 
-Then it reads the values. A column whose sampled values all read as WKT, GeoJSON geometry, WKB hex or H3 cells becomes the geometry, and the original columns stay.
+In a file separated by semicolons or tabs, decimal commas are read: `52,5` is a number. A column with only values such as `1,234` stays text: that can also mean 1234.
 
-With no sure match, **Add data** stops at **Column matching**. Columns named `x` and `y` stop there, and so does a named pair with a longitude beyond ±180 or a latitude beyond ±90:
+Then it reads the values. A column whose sampled values all read as WKT, GeoJSON geometry, WKB hex or H3 cells becomes the geometry, and stays.
+
+With no sure match, as with columns named `x` and `y` or a longitude beyond ±180, **Add data** stops at **Column matching**:
 
 ![The Column matching step for a CSV: Coordinate pair selected under Format, the x and y columns chosen under Longitude · x and Latitude · y, the Projection field, the count of sampled rows that read, and a preview of the first rows with the chosen columns tagged](../images/use/import-data-column-matching.webp)
 
-1. Under **Format**, check or change the kind of geometry: **Coordinate pair**, **WKT text**, **GeoJSON**, **WKB hex** or **H3 cell**.
-2. Choose the column. For a pair, choose the columns under **Longitude · x** and **Latitude · y**.
+1. Under **Format**, check the kind of geometry: **Coordinate pair**, **WKT text**, **GeoJSON**, **WKB hex** or **H3 cell**.
+2. Check or choose the column, for a pair under **Longitude · x** and **Latitude · y**. Fields are empty when no column fits.
 3. If **Projection** is empty, choose the system the numbers are in.
-4. Check the preview and the count of rows that read, then click **Set geometry**. You should see the dataset on the **Data** page with its geometry.
+4. Check the preview and the count of rows that read, then click **Set geometry**. You should see the dataset on the **Data** page.
 
-To keep the file as a table without geometry, click **Keep without geometry**. In a map, **Add layer** does so by itself.
+**Keep without geometry** leaves a plain table. In a map, **Add layer** does so by itself.
 
 ## Import from a link
 
 1. In **Add data**, click **Files**, then **From URL**.
 2. Paste the file's address into **File URL**. **Table name** fills in from the file name; change it if you want.
-3. Click **Import as table**. You should see the dialog close and a notice that the dataset is ready.
+3. Click **Import as table**. You should see a notice that the dataset is ready.
 
 The address starts with `https://`, `http://`, `s3://`, `gs://` or `az://` and ends in a file name whose extension is in [Formats](#formats).
 
@@ -97,7 +97,7 @@ Other areas: **Current View**, a polygon you **Draw** or pick with **Select from
 
 **Places** take a **Category**, such as **Restaurants**, and **Divisions** a **Level**, such as **States & regions**.
 
-Under **Area rule**, **Entirely inside** keeps only features fully inside the area; **Touching the area** also keeps those crossing its edge.
+Under **Area rule**, **Entirely inside** leaves out features that cross the area's edge; **Touching the area** keeps them.
 
 ## Import from OpenStreetMap
 
@@ -118,7 +118,7 @@ Dezfil imports a PostGIS table as a snapshot: a copy you can refresh later. It o
 ![The PostGIS source in Add data before any connection is saved: the Connect a PostGIS database form with the Paste a connection URL box, the fields Connection name, Host, Port, Database, Username and Password, Require SSL for this connection, and Test & save connection](../images/use/import-data-postgis.webp)
 
 1. In **Add data**, click **PostGIS**. Without a saved connection, you should see **Connect a PostGIS database**.
-2. Fill in **Connection name**. Then fill in **Host**, **Port**, **Database**, **Username** and **Password**, or paste a [`postgres://` address](../api/http-api.md#connections) into **Paste a connection URL** to fill them. Clear **Require SSL for this connection** for a database without SSL, or **Check the server's certificate** if yours is self-signed.
+2. Fill in **Connection name**, then **Host**, **Port**, **Database**, **Username** and **Password**, or paste a [`postgres://` address](../api/http-api.md#connections) into **Paste a connection URL** to fill them. Clear **Require SSL for this connection** for a database without SSL, or **Check the server's certificate** if yours is self-signed.
 3. Click **Test & save connection**. You should see **Connected** with the PostgreSQL and PostGIS versions, then the database's tables.
 4. Click a table. You should see a **Preview** of up to 5 rows from the database.
 5. Click **Import**. You should see **Imported as** with the dataset's name, and **Open table** and **Import another**.
@@ -155,9 +155,9 @@ An upload cannot be refreshed: a new version becomes a new dataset.
 
 **The map is empty or wrong, and the dataset says WGS 84 assumed.** The file declared no coordinate system. On its page, click **WGS 84 assumed**, choose the file's projection and click **Apply**.
 
-**The dataset says Header looks broken.** The header row is missing or not split. Fix the first row and upload again.
+**A CSV came as one column, or its dataset says Header looks broken.** Look for a missing header row, rows of different lengths or a quote left open, then upload the repaired file.
 
-**The import says the file or area is too large.** Choose a smaller one, or ask an admin to raise the limit the message names, in **Settings** › **Limits** › **Imports** or with its variable. [Limits](../api/limits.md) lists them all.
+**The import says the file or area is too large.** Choose a smaller one, or ask an admin to raise the limit the message names: see [Limits](../api/limits.md).
 
 **"The requested address is not reachable from this server".** Dezfil blocks private addresses, such as a database on your own network. An operator allows a host with `DEZFIL_EGRESS_ALLOWLIST`: see [Data and services](../self-host/configuration/services.md).
 

@@ -318,6 +318,7 @@ A reverse proxy in front of Dezfil has a body limit of its own, which must allow
 | One layer's answer, as JSON | **Bytes drawn per layer** | A points layer draws as tiles. Another layer answers `render_bytes_exceeded`. |
 | A slider, Overture or OpenStreetMap preview, or a sketch's features, as JSON | **Bytes drawn per layer** | 422 `render_bytes_exceeded`, with no part of the answer |
 | One stage of building a layer's tiles | **Tile build time limit** | The layer answers `tile_build_failed`, naming the time limit |
+| The files of building one layer's tiles | **Disk space to prepare a layer** | The layer answers `tile_build_too_large`, and the files are removed |
 | Tools running at once | **Tools running at once** | Later runs wait |
 | Tool runs waiting | **Tools waiting** | 503 `operation_queue_full` |
 | One tool run, waiting not counted | **Time limit per tool run** | 422 `operation_timeout` |
