@@ -12,9 +12,9 @@ import {
 
 /**
  * The draw-mode store — the pick-mode pattern: a module store, because
- * the dock that arms a tool, the overlay that draws, the pill that
- * explains and the canvas that yields clicks are sibling trees. One
- * publisher, many readers.
+ * the dock that arms a tool, the overlay that draws, the pill that names
+ * a selected shape and the canvas that yields clicks are sibling trees.
+ * One publisher, many readers.
  *
  * The store owns the mode — dock open, armed tool, selection — and the
  * two keyboard contracts:
@@ -75,14 +75,19 @@ const listeners = new Set<() => void>();
 
 /** The overlay's draft cancel; true = a draft consumed the Escape. */
 let cancelDraft: (() => boolean) | null = null;
+/** The overlay's finish: keeps a draft that can stand as a shape. */
+let finishDraft: (() => void) | null = null;
 /** The session's undo; called while the dock is open. */
 let undoHandler: (() => void) | null = null;
 /** The session's close — announces and clears the session. */
 let closeHandler: (() => void) | null = null;
-onPrivateReset(() => { resetDraw(); cancelDraft = null; undoHandler = null; closeHandler = null; });
+onPrivateReset(() => { resetDraw(); cancelDraft = null; finishDraft = null; undoHandler = null; closeHandler = null; });
 
 export function registerDraftCancel(fn: (() => boolean) | null): void {
   cancelDraft = fn;
+}
+export function registerDraftFinish(fn: (() => void) | null): void {
+  finishDraft = fn;
 }
 export function registerDrawUndo(fn: (() => void) | null): void {
   undoHandler = fn;
@@ -161,6 +166,15 @@ export function closeDraw(): void {
   if (!state.open) return;
   publish({ open: false, tool: null, selected: null });
   closeHandler?.();
+}
+
+/** Done: closes as the other ways out do, but first keeps a line or polygon
+ * that can stand. It has to be kept before the close, which ends the
+ * session the shape belongs to. */
+export function finishDraw(): void {
+  if (!state.open) return;
+  finishDraft?.();
+  closeDraw();
 }
 
 /** Silent reset for leaving a map: no close announcement —

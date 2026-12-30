@@ -13,10 +13,10 @@ import {
 /**
  * The draw session: dock open to dock close is one session — the first
  * commit mints dataset and layer on the server, every later commit joins
- * them, closing announces the saved layer, and an empty session touches
- * nothing. Client calls are serialized through one lane so a
- * double-click can never mint two sketches; the server serializes again
- * underneath for non-browser callers.
+ * them, closing announces the saved layer once all its shapes are stored,
+ * and an empty session touches nothing. Client calls are serialized
+ * through one lane so a double-click can never mint two sketches; the
+ * server serializes again underneath for non-browser callers.
  */
 
 export interface SketchFeatureBody {
@@ -35,7 +35,8 @@ interface SessionState {
  * dataset, and every later one of the same opening joins it, also when the
  * dock has closed while they waited. */
 interface Drawing {
-  table?: string;
+  /** What the server holds of it; null before its first shape. */
+  stored: SessionState | null;
 }
 
 export interface DrawSessionApi {
@@ -82,15 +83,11 @@ export function useDrawSession(opts: {
     onSelectionGone,
   } = opts;
   const [session, setSession] = useState<SessionState | null>(null);
-  const sessionRef = useRef<SessionState | null>(null);
-  useEffect(() => {
-    sessionRef.current = session;
-  }, [session]);
   const [waiting, setWaiting] = useState<SketchFeatureBody[]>([]);
   // Closing the dock fences in-flight commits: a create or
   // append that settles after the close must not repopulate the session
   // it belonged to. Each opening has its own drawing, replaced at close.
-  const drawingRef = useRef<Drawing>({});
+  const drawingRef = useRef<Drawing>({ stored: null });
   const laneRef = useRef<Promise<void>>(Promise.resolve());
   // Waiting ends with the page.
   const lifeRef = useRef<AbortSignal | undefined>(undefined);
@@ -98,6 +95,15 @@ export function useDrawSession(opts: {
     const life = new AbortController();
     lifeRef.current = life.signal;
     return () => life.abort();
+  }, []);
+
+  // How often a change was refused or lost, so that closing can tell.
+  const refusedRef = useRef(0);
+
+  /** Notes what the server holds of a drawing. Only the open one shows. */
+  const keep = useCallback((drawing: Drawing, stored: SessionState) => {
+    drawing.stored = stored;
+    if (drawing === drawingRef.current) setSession(stored);
   }, []);
 
   /** One change after the other. A server too busy to take one is asked
@@ -108,6 +114,10 @@ export function useDrawSession(opts: {
       send: () => Promise<Response>,
       done: (response: Response) => Promise<void>,
     ): Promise<void> => {
+      const refused = (message: string) => {
+        refusedRef.current += 1;
+        announce(message);
+      };
       const work = async () => {
         const signal = lifeRef.current;
         if (signal?.aborted) return;
@@ -115,10 +125,10 @@ export function useDrawSession(opts: {
           const response = await sendUntilTaken(send, { saves, signal });
           if (signal?.aborted) return;
           if (response.ok) await done(response);
-          else announce(await readApiError(response));
+          else refused(await readApiError(response));
         } catch (cause) {
           if (signal?.aborted) return;
-          announce(
+          refused(
             `${failed} ${
               cause instanceof Error ? cause.message : "Network failure."
             }`,
@@ -144,11 +154,11 @@ export function useDrawSession(opts: {
       return change(
         "The shape could not be saved.",
         () =>
-          drawing.table
-            ? fetch(`/api/sketches/${drawing.table}/features`, init)
+          drawing.stored
+            ? fetch(`/api/sketches/${drawing.stored.table}/features`, init)
             : request(`/api/maps/${mapId}/sketches`, init),
         async (response) => {
-          const { table } = drawing;
+          const { stored } = drawing;
           const made = (await response.json()) as {
             featureId: string;
             table: string;
@@ -156,23 +166,13 @@ export function useDrawSession(opts: {
             layerName: string;
           };
           const committed = { id: made.featureId, kind: feature.kind };
-          const open = drawing === drawingRef.current;
-          if (!table) {
-            drawing.table = made.table;
-            if (open)
-              setSession({
-                table: made.table,
-                layerId: made.layerId,
-                layerName: made.layerName,
-                committed: [committed],
-              });
-            onLayerMinted(made.layerId);
+          if (!stored) {
+            const { table, layerId, layerName } = made;
+            keep(drawing, { table, layerId, layerName, committed: [committed] });
+            onLayerMinted(layerId);
           } else {
-            if (open)
-              setSession((was) =>
-                was && { ...was, committed: [...was.committed, committed] },
-              );
-            await refreshTable(table);
+            keep(drawing, { ...stored, committed: [...stored.committed, committed] });
+            await refreshTable(stored.table);
           }
           await reloadSketches();
         },
@@ -180,33 +180,36 @@ export function useDrawSession(opts: {
         setWaiting((shapes) => shapes.filter((shape) => shape !== feature)),
       );
     },
-    [change, request, mapId, onLayerMinted, refreshTable, reloadSketches],
+    [change, keep, request, mapId, onLayerMinted, refreshTable, reloadSketches],
   );
 
-  /** The shape is gone from the store, so from the session too. */
+  /** The shape is gone from the store, so from its drawing too. */
   const forget = useCallback(
-    async (table: string, featureId: string) => {
-      setSession((was) =>
-        was && was.table === table
-          ? { ...was, committed: was.committed.filter((c) => c.id !== featureId) }
-          : was,
-      );
+    async (drawing: Drawing, table: string, featureId: string) => {
+      const { stored } = drawing;
+      if (stored?.table === table)
+        keep(drawing, {
+          ...stored,
+          committed: stored.committed.filter((c) => c.id !== featureId),
+        });
       await refreshTable(table);
       await reloadSketches();
     },
-    [refreshTable, reloadSketches],
+    [keep, refreshTable, reloadSketches],
   );
 
   const deleteFeature = useCallback(
-    ({ table, featureId }: DrawSelection): Promise<void> =>
-      change(
+    ({ table, featureId }: DrawSelection): Promise<void> => {
+      const drawing = drawingRef.current;
+      return change(
         "The shape could not be deleted.",
         () => fetch(`/api/sketches/${table}/features/${featureId}`, { method: "DELETE" }),
         async () => {
           onSelectionGone();
-          await forget(table, featureId);
+          await forget(drawing, table, featureId);
         },
-      ),
+      );
+    },
     [change, forget, onSelectionGone],
   );
 
@@ -235,30 +238,38 @@ export function useDrawSession(opts: {
   // The session's undo: remove the latest committed shape.
   useEffect(() => {
     registerDrawUndo(() => {
-      const current = sessionRef.current;
-      const last = current?.committed.at(-1);
-      if (!current || !last) return;
+      const drawing = drawingRef.current;
+      const last = drawing.stored?.committed.at(-1);
+      if (!drawing.stored || !last) return;
+      const { table } = drawing.stored;
       void change(
         "The undo could not be confirmed.",
-        () => fetch(`/api/sketches/${current.table}/features/${last.id}`, { method: "DELETE" }),
-        () => forget(current.table, last.id),
+        () => fetch(`/api/sketches/${table}/features/${last.id}`, { method: "DELETE" }),
+        () => forget(drawing, table, last.id),
       );
     });
     return () => registerDrawUndo(null);
   }, [change, forget]);
 
-  // Closing the dock ends the session: announce what was
-  // saved; an empty session vanishes silently.
+  // Closing the dock ends the session: announce what was saved; an empty
+  // session vanishes silently. A shape still on its way counts too, so the
+  // words wait for it, and where one was refused, that is said instead.
   useEffect(() => {
     registerDrawClose(() => {
-      const current = sessionRef.current;
-      drawingRef.current = {};
+      const drawing = drawingRef.current;
+      const refused = refusedRef.current;
+      const signal = lifeRef.current;
+      drawingRef.current = { stored: null };
       setSession(null);
-      if (!current || current.committed.length === 0) return;
-      const n = current.committed.length;
-      announce(
-        `${current.layerName} saved · ${n} ${n === 1 ? "shape" : "shapes"} · ${current.table}`,
-      );
+      void laneRef.current.then(() => {
+        const { stored } = drawing;
+        if (signal?.aborted || refusedRef.current !== refused) return;
+        if (!stored || stored.committed.length === 0) return;
+        const n = stored.committed.length;
+        announce(
+          `${stored.layerName} saved · ${n} ${n === 1 ? "shape" : "shapes"} · ${stored.table}`,
+        );
+      });
     });
     return () => registerDrawClose(null);
   }, [announce]);
