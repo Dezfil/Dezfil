@@ -68,18 +68,12 @@ test("a map whose public access is paused while it is open is the page that a ne
   await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
 });
 
-test("a preview after the sign-in has ended asks for it, over the builder as it was", async ({ page }) => {
+test("a preview after the sign-in has ended leads to the sign-in page", async ({ page }) => {
   const mapId = await drafted(page, "Previewed");
   await page.goto(`/maps/${mapId}`);
   await page.getByRole("button", { name: "Publish", exact: true }).click();
-  await page.route((url) => url.pathname === `/api/maps/${mapId}/preview`, refusal(401, "authentication_required"));
+  await page.context().clearCookies();
   await page.getByRole("button", { name: "Preview", exact: true }).click();
-  const preview = page.locator("[data-map-preview]");
-  await expect(preview.getByRole("heading", { level: 1 })).toHaveText("This map didn’t load");
-  await expect(preview).toContainText("Sign in again to preview this map.");
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-  await preview.getByRole("button", { name: "Try again" }).click();
-  await expect(preview.getByRole("heading", { level: 1 })).toHaveText(`Previewed ${runId}`, { timeout: 30_000 });
-  await preview.getByRole("button", { name: "Back to editing" }).click();
-  await expect(preview).toHaveCount(0);
+  await expect(page).toHaveURL((url) => url.pathname === "/sign-in");
+  await expect(page.locator("[data-map-preview]")).toHaveCount(0);
 });

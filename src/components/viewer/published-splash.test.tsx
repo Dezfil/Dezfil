@@ -5,7 +5,7 @@ import { HostElement, installDomHost } from "../testing/dom-host";
 import { wire } from "../workflow-canvas/fetch-wire";
 import { BANDS, MARK_D } from "../logo-mark-geometry";
 import { PublishedView, type ViewData } from "./PublishedView";
-import { linkAddresses, previewAddresses, type ViewAddresses } from "./view-addresses";
+import { linkAddresses, type ViewAddresses } from "./view-addresses";
 import { BUILT_IN_ATTRIBUTION } from "@/lib/basemap";
 import { defaultStyle } from "@/lib/style/defaults";
 import { BASEMAPS } from "@/lib/test-support/basemaps";
@@ -137,12 +137,5 @@ describe("a map that did not load", () => {
       expect(reads()).toBe(opened ? 2 : 1);
       cleanups.splice(0).forEach((cleanup) => cleanup());
     }
-  });
-
-  it("asks who previews to sign in again", async () => {
-    const { page, read, step, button } = await open(previewAddresses("m1", "light", view.viewerControls));
-    await step(() => read().refuse(401, "authentication_required", "Sign in with a valid session or account token to continue."));
-    expect(page.textContent).toBe("This map didn’t load" + "Sign in again to preview this map." + "Try again");
-    expect(button()).not.toBeNull();
   });
 });

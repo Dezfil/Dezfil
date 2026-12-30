@@ -23,18 +23,12 @@ describe("a read of the map that failed", () => {
     ["a map that is not there", facts(404, "not_found"), { is: "gone" }],
     ["a link that a front answers for", facts(404), { is: "gone" }],
   ])("is said for what it is: %s", (_, why, then) => {
-    expect(afterFailedRead(READING, why, false)).toEqual(then);
+    expect(afterFailedRead(READING, why)).toEqual(then);
   });
 
   it("leaves a map that is there, except where it is gone or paused", () => {
-    expect([facts(500), facts(null), facts(429), facts(504), undefined].map((why) => afterFailedRead(OPEN, why, false))).toEqual(Array(5).fill(OPEN));
-    expect(afterFailedRead(OPEN, facts(404), false)).toEqual({ is: "gone" });
-    expect(afterFailedRead(OPEN, facts(503, "public_access_paused"), false)).toEqual({ is: "paused" });
-  });
-
-  it("asks who previews to sign in again, and nobody else", () => {
-    expect(afterFailedRead(READING, facts(401, "authentication_required"), true)).toEqual(failed("Sign in again to preview this map."));
-    expect(afterFailedRead(READING, facts(401), false)).toEqual(failed(FAULT));
-    expect(afterFailedRead(OPEN, facts(401, "authentication_required"), true)).toBe(OPEN);
+    expect([facts(500), facts(null), facts(429), facts(504), undefined].map((why) => afterFailedRead(OPEN, why))).toEqual(Array(5).fill(OPEN));
+    expect(afterFailedRead(OPEN, facts(404))).toEqual({ is: "gone" });
+    expect(afterFailedRead(OPEN, facts(503, "public_access_paused"))).toEqual({ is: "paused" });
   });
 });

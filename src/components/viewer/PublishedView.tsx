@@ -287,7 +287,7 @@ export function PublishedView({
         if (cancelled) return;
         // A refetch that fails must not replace a usable page with the
         // page-level splash: one layer's failure never takes the view down.
-        setRead((before) => afterFailedRead(before, failureFacts(cause), addresses.preview === true));
+        setRead((before) => afterFailedRead(before, failureFacts(cause)));
         setReads((n) => n + 1);
       }
     })();

@@ -11,12 +11,11 @@ export const OPEN = { is: "ok" } as const satisfies MapRead;
 /**
  * Where the page stands once a read has failed. That the map is gone, and
  * that public access is paused, counts whenever the server says it. Any other
- * failure leaves a map that is there where it is. A preview is read by
- * somebody signed in, who may be signed out by now.
+ * failure leaves a map that is there where it is.
  */
-export function afterFailedRead(before: MapRead, facts: FailureFacts | undefined, preview: boolean): MapRead {
+export function afterFailedRead(before: MapRead, facts: FailureFacts | undefined): MapRead {
   if (facts?.status === 404) return { is: "gone" };
   if (facts?.code === "public_access_paused") return { is: "paused" };
   if (before.is === "ok") return before;
-  return { is: "failed", says: preview && facts?.status === 401 ? "Sign in again to preview this map." : HAPPENED[failureKind(facts)] };
+  return { is: "failed", says: HAPPENED[failureKind(facts)] };
 }

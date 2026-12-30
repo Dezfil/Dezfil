@@ -75,7 +75,7 @@ it("puts the notes under the buttons where no word fits beside them, no lower th
     await act(async () => root.render(<Page onCovered={() => {}} />));
     const [under, height] = notes();
     expect(under).toBe("true");
-    expect(parseInt(height)).toBeGreaterThan(36);
+    expect(parseInt(height ?? "")).toBeGreaterThan(36);
     places["data-viewer-controls"] = rect(12, 66, 56, 260);
     await act(async () => root.render(<Page bare onCovered={() => {}} />));
     await act(async () => root.render(<Page onCovered={() => {}} />));
