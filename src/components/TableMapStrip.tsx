@@ -32,7 +32,8 @@ function watch(element: Element, told: (seen: boolean) => void): () => void {
 /**
  * The picture of a table as it is now, asked for once the strip is seen, or
  * null. It is kept with what it is of: when the table's data or the theme
- * changes, the one before is gone at once and the next is asked for.
+ * changes, the one before is gone at once and the next is asked for. What is
+ * no longer shown is let go of at once.
  */
 function useTablePicture(table: TableListing, strip: RefObject<HTMLElement | null>): { src: string | null; onFailed: () => void } {
   const { theme } = useTheme();
@@ -43,15 +44,20 @@ function useTablePicture(table: TableListing, strip: RefObject<HTMLElement | nul
     const element = strip.current;
     if (!spatial || !element) return;
     let src: string | null = null;
+    const letGo = () => { if (src) URL.revokeObjectURL(src); src = null; };
     const ask = new TablePictureAsk(
-      (signal) => readTableCardImage(tableCardImageAddress(id, theme, tablePictureWidth(pixelsAcross(element))), signal),
-      (blob) => { src = URL.createObjectURL(blob); setPicture({ of, src }); },
+      (signal, shown) => readTableCardImage(tableCardImageAddress(id, theme, tablePictureWidth(pixelsAcross(element))), signal, shown),
+      (blob) => {
+        letGo();
+        if (blob) src = URL.createObjectURL(blob);
+        setPicture(src === null ? null : { of, src });
+      },
     );
     const unwatch = watch(element, (seen) => ask.view(seen));
     return () => {
       unwatch();
       ask.end();
-      if (src) URL.revokeObjectURL(src);
+      letGo();
     };
   }, [id, of, spatial, strip, theme]);
   return { src: picture?.of === of ? picture.src : null, onFailed: useCallback(() => setPicture(null), []) };
