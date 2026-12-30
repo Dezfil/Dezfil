@@ -10,6 +10,12 @@ export function newSecret(kind) {
   return `dz_${kind}_${randomBytes(32).toString("base64url")}`;
 }
 
+/** Whether a text has the form of every link secret made above. Another text
+ * was never one, which is known without looking anything up. */
+export function isLinkSecret(text) {
+  return /^dz_link_[\w-]{43}$/.test(text);
+}
+
 function requireTransaction(db) {
   if (!db.inTransaction) throw new Error("Link issuance requires a write transaction.");
 }

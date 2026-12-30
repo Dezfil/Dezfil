@@ -59,7 +59,7 @@ Both act as your account, with its rights. A change sent with the session cookie
 
 A web page on another site can't call the API: the instance allows no cross-origin requests.
 
-A few calls need no sign-in: `GET /api/health`; `GET /api/auth/entry`, which reads what the sign-in screen shows; signing in, creating the first account and redeeming a sign-in link; the external sign-in start and arrival POSTs; and, unless [public access is paused](../self-host/configuration/rules.md#pause-public-access), a published map's calls under `/api/published/<PUBLISH_TOKEN>`.
+A few calls need no sign-in: `GET /api/health`; `GET /api/auth/entry`, for what the sign-in screen shows; signing in, creating the first account, checking or redeeming a sign-in link; external sign-in start and arrival POSTs; and, unless [public access is paused](../self-host/configuration/rules.md#pause-public-access), a published map's calls under `/api/published/<PUBLISH_TOKEN>`.
 
 [Security and rules](../self-host/configuration/rules.md) lists **Stay signed in for** and the token rules below, with their defaults.
 
@@ -70,7 +70,7 @@ The [door guide](../self-host/sign-in-service.md) gives the signing format and b
 | Read or refusal | Meaning |
 |---|---|
 | `GET /api/auth/entry` | Reports `externalSignIn.enabled` and `externalSignIn.doorUrl`. |
-| `403 external_sign_in_only` | Setup, password sign-in, link issuance and redemption, password changes and email changes are unavailable in this mode. |
+| `403 external_sign_in_only` | Setup, password sign-in, link issuance, checks and redemption, password changes and email changes are unavailable in this mode. |
 | `409 already_signed_in` | Arrival names the browser's current account in `error.account`, without changing or renewing its session. |
 | `401 token_outdated` | Either generation rose. Sign in again and create a new token. |
 

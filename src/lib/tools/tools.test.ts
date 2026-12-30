@@ -105,6 +105,7 @@ describe("tool parity", () => {
       "POST /api/assistant/runs/{id}/cancel",
       "POST /api/auth/external/arrive",
       "POST /api/auth/external/start",
+      "POST /api/auth/link",
       "POST /api/auth/redeem",
       "POST /api/auth/setup",
       "POST /api/auth/sign-in",

@@ -50,6 +50,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   (`refreshedWith`).
 - The API says beside its list of Overture releases where the list comes from (`source`)
   and when it was read (`readAt`).
+- The API says whether a sign-in link works, without spending it: `POST /api/auth/link`
+  with the link's secret in the body answers `usable`, true or false. It needs no sign-in,
+  and never says why a link does not work.
 
 ### Changed
 
