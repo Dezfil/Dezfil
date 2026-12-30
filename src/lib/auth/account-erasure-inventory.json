@@ -4515,6 +4515,21 @@
         "memory:immutable-configuration"
       ]
     },
+    "memory:src/lib/style/field-name.ts#wordsTogether.own": {
+      "stores": [
+        "memory:browser-presentation"
+      ]
+    },
+    "memory:src/lib/style/field-name.ts#wordsTogether.twice": {
+      "stores": [
+        "memory:browser-presentation"
+      ]
+    },
+    "memory:src/lib/style/field-name.ts#wordsTogether.words": {
+      "stores": [
+        "memory:browser-presentation"
+      ]
+    },
     "memory:src/lib/style/natural-breaks.ts#buildCost.i": {
       "stores": [
         "memory:browser-presentation"
