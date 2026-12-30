@@ -329,7 +329,9 @@ test.describe("draw on the map", () => {
     await page.keyboard.press("ControlOrMeta+z");
     await count().toBe(1);
     await expect(page.getByText("1 point", { exact: true })).toBeVisible({ timeout: 20_000 });
-    await expect(bar.getByText("Sketch · 1 shape")).toHaveCount(0);
+    // With the tool put down the bar counts what the drawing holds.
+    await bar.getByRole("button", { name: "Draw points" }).click();
+    await expect(bar.getByText("Sketch · 1 shape · pick a tool to keep drawing", { exact: true })).toBeVisible();
 
     // An unfinished line gives back its points first, and Redo leaves it.
     await bar.getByRole("button", { name: "Draw a line" }).click();
