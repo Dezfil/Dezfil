@@ -7,6 +7,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.13.0]
+
 ### Added
 
 - **Hide tooltips**, a button under **Fit to data**, hides what a map shows of the place
@@ -78,6 +80,17 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- Compatibility: An embedded map in a frame narrower than 900 pixels opens in the form it
+  has on a phone: one card with the timeline, the legend and the widgets, at the right in a
+  frame wider than high, otherwise at the foot. The map opens clear of it, so most open
+  further out than before. Embeds that stand on other sites already change with the update.
+  To keep the layout of a wide screen, make the frame at least 900 wide and 480 high. The
+  link itself opens as before.
+- Compatibility: In the API, the reader control `theme` is retired, since published maps have
+  no sun or moon button any more. Publishing a map and previewing a draft still take
+  `viewerControls.theme` as true or false and ignore it, and a set that states nothing else
+  counts as no set. The answers of a publication, a published map and a preview no longer
+  name it. The `theme` beside `viewerControls`, the mode a map opens in, stays.
 - In a result on the **SQL** page, in a dataset's preview there and in the **Data** tab of a
   workflow, numbers stand on the right under their heading: plain digits without commas, and
   the same number of decimals in a column, six at most. A click still shows the whole value.
@@ -135,12 +148,6 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - **Export** says what each file is for, the same way on a table and on a layer of a map:
   GeoJSON opens in QGIS and most web maps, CSV is for spreadsheets. A table without geometry
   no longer promises geometry in its CSV.
-- An embedded map in a frame narrower than 900 pixels opens in the form it has on a phone:
-  one card with the timeline, the legend and the widgets, at the right in a frame wider than
-  high, otherwise at the foot. The map opens clear of it, so most open further out than
-  before. Embeds that stand on other sites already change with the update. To keep the
-  layout of a wide screen, make the frame at least 900 wide and 480 high. The link itself
-  opens as before.
 - Where a reader has a mouse, the card of a published map in that form has a thin scroll bar
   while it holds more than it shows.
 - A published map has one way to go dark: the basemaps. Its cards take the tone of the
@@ -148,11 +155,6 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   The button with the sun or the moon is gone, and so is **Light / dark** under **Readers
   can** in the Publish panel. A map opens as before, in the mode its author chose. Where the
   author has taken the basemap picker away, readers keep that mode.
-- In the API, the reader control `theme` is retired with that button. Publishing a map and
-  previewing a draft still take `viewerControls.theme` as true or false and ignore it, and a
-  set that states nothing else counts as no set. The answers of a publication, a published
-  map and a preview no longer name it. The `theme` beside `viewerControls`, the mode a map
-  opens in, stays.
 - While a table is refreshed, its page says so and keeps showing it. A refresh that failed
   says whether your data is unchanged and what to do next, such as opening the database
   connection that failed, also after you went elsewhere in the app and came back. An answer
@@ -175,9 +177,6 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `GET /api/tables/{name}/picture`.
 - A filter on a list of values says how many it keeps, such as "Keeps 11 of 12 values", and
   a closed **Filters** section says how many filters are in it, as in "Filters · 1".
-
-### Changed
-
 - The Publish panel says whose eyes a map's fields are for: **Fields readers can see**, and
   **Fields readers will see** before it is published. It said "Shared fields".
 - In **Export image**, each row of XS, S, M and L has its name before it, such as
@@ -484,9 +483,6 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - **Create account** can be reached without scrolling sideways on a phone.
 - When you are no longer an admin, **Users** takes the names and emails off the page and
   says that only admins can see it.
-
-### Fixed
-
 - A name typed in the legend for the size of clusters, the height of hex bins and grids or
   the two ends of a line stays when something else about the layer changes. It went at any
   change of the layer. One typed for what a cell counts goes once the cells count
@@ -1627,7 +1623,8 @@ These notes are for an instance that ran a build from before this release.
   changes made before this version. Changes after it name the account that
   made them.
 
-[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/Dezfil/Dezfil/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/Dezfil/Dezfil/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/Dezfil/Dezfil/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/Dezfil/Dezfil/compare/v0.10.0...v0.11.0
