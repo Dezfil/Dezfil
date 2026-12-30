@@ -1,9 +1,11 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { gateRequest } from "@/lib/auth/gate";
 import { metadataDb } from "@/lib/metadata/db";
 import type { DataTable } from "@/lib/metadata/tables";
 import * as service from "@/lib/table-pictures/service";
+import * as store from "@/lib/table-pictures/store";
 import { tablePictureHeight } from "@/lib/table-pictures/shape";
+import { removeTable } from "@/lib/table-service";
 import { testAccountRequest, testAccountScope } from "@/lib/test-support/accounts";
 import { cleanupGeometryTest, setupGeometryTest, stored } from "@/lib/test-support/geometry";
 import { shareProject, unfileDataset } from "@/lib/test-support/sharing";
@@ -70,6 +72,57 @@ it("goes to whoever may read the table now, and to nobody else", async () => {
   unfileDataset("shared", table.id);
   expect((await get("reader", held)).status).toBe(404);
   expect((await get()).status).toBe(200);
+});
+
+/** Something happens while a kept picture is read from the disk. */
+function whileRead(happens: () => unknown) {
+  const read = store.readTablePicture;
+  vi.spyOn(store, "readTablePicture").mockImplementationOnce(async (name) => { const bytes = await read(name); await happens(); return bytes; });
+}
+const run = (sql: string, ...values: unknown[]) => () => { metadataDb().prepare(sql).run(...values); };
+
+describe.each([["its bytes", false], ["that the browser's own still holds", true]])("answering %s", (_, held) => {
+  it.each([
+    ["the reader left the project", run("DELETE FROM project_people WHERE account_id = 'reader'"), 404],
+    ["the table was taken out of the project", () => unfileDataset("shared", table.id), 404],
+    ["the table was deleted", () => removeTable(testAccountScope(), table.name), 404],
+    ["the reader was signed out", run("DELETE FROM auth_sessions WHERE account_id = 'reader'"), 401],
+    ["the reader's account was closed", run("UPDATE accounts SET status = 'deactivated' WHERE id = 'reader'"), 401],
+  ] as const)("is refused when %s while the picture was read", async (_, happens, status) => {
+    testAccountScope(undefined, "reader");
+    shareProject("test-account", "shared", [["reader", "viewer"]], [table.id]);
+    await made();
+    const etag = (await get("reader")).headers.get("etag")!;
+    whileRead(happens);
+    const answer = await get("reader", held ? { headers: { "if-none-match": etag } } : {});
+    expect([answer.status, answer.headers.get("cache-control")]).toEqual([status, "private, no-store"]);
+    expect(await answer.json()).toHaveProperty("error");
+  });
+});
+
+it("answers that a picture is being made, and not the one of before, when the table changed while it was read", async () => {
+  await made();
+  const etag = (await get()).headers.get("etag")!, file = table.file;
+  for (const held of [false, true]) {
+    metadataDb().prepare("UPDATE data_tables SET file = ? WHERE id = ?").run(file, table.id);
+    whileRead(run("UPDATE data_tables SET file = 'tables/new.parquet' WHERE id = ?", table.id));
+    const answer = await get(undefined, held ? { headers: { "if-none-match": etag } } : {});
+    expect([answer.status, await answer.json()]).toEqual([202, { state: "making" }]);
+  }
+  // Nor is another table's shown that took the name meanwhile.
+  const other = await stored("SELECT ST_Point(1, 2) AS geom", { geometryColumn: "geom", geometryType: "POINT" }), { name } = table;
+  metadataDb().prepare("UPDATE data_tables SET file = ? WHERE id = ?").run(file, table.id);
+  whileRead(() => { run("UPDATE data_tables SET name = 'before' WHERE id = ?", table.id)(); run("UPDATE data_tables SET name = ? WHERE id = ?", name, other.id)(); });
+  expect((await get(undefined, { name })).status).toBe(202);
+});
+
+it("has nothing made for somebody who lost the table while it was looked for", async () => {
+  testAccountScope(undefined, "reader");
+  shareProject("test-account", "shared", [["reader", "viewer"]], [table.id]);
+  whileRead(run("DELETE FROM project_people WHERE account_id = 'reader'"));
+  expect((await get("reader")).status).toBe(404);
+  await pictures.drain();
+  expect([pictures.heldForTests().wanted, fake.drawn]).toEqual([[], []]);
 });
 
 it("makes nothing for a stranger, and none for an absent table", async () => {

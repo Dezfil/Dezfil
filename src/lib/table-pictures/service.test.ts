@@ -33,7 +33,8 @@ function serviceWith(driver: RenderDriver, options: { available?: () => boolean;
   services.push(service);
   return service;
 }
-const ask = async (service: TablePictures, table: DataTable, theme: TablePictureTheme = "light") => (await service.read(table, OWNER, theme, TABLE_PICTURE_WIDTHS[0])).state;
+const ask = async (service: TablePictures, table: DataTable, theme: TablePictureTheme = "light") =>
+  await service.kept(table, theme, TABLE_PICTURE_WIDTHS[0]) ? "picture" : service.want(table, OWNER, theme);
 /** Asks until the answer is not that one is being made. */
 async function settled(service: TablePictures, table: DataTable, theme: TablePictureTheme = "light") {
   for (;;) {
@@ -53,8 +54,7 @@ it("makes the picture that is asked for, one for each theme, and keeps it", asyn
   expect(await settled(service, table)).toBe("picture");
   expect(drawn).toHaveLength(2);
   for (const width of TABLE_PICTURE_WIDTHS) {
-    const answer = await service.read(table, OWNER, "dark", width);
-    expect(answer.state === "picture" && Buffer.from(answer.bytes).equals(Buffer.from(webp(width, tablePictureHeight(width))))).toBe(true);
+    expect(new Uint8Array((await service.kept(table, "dark", width))!)).toEqual(webp(width, tablePictureHeight(width)));
   }
   // Its pass is gone with it.
   expect(tablePassesForTests()).toEqual([]);

@@ -41,10 +41,6 @@ interface Want { table: Table; ownerId: string; theme: TablePictureTheme; ground
  * `again`, and never again for a table that has no shape to draw. */
 interface Setback { failures: number; again: number }
 
-/** What a card is told: the picture, that it is being made, or that there is
- * none now, for whatever reason, which is no concern of a card's. */
-export type TablePictureAnswer = { state: "picture"; bytes: Buffer } | { state: "making" } | { state: "none" };
-
 export interface TablePicturesOptions {
   baseUrl: string;
   now?: () => number;
@@ -70,16 +66,21 @@ export class TablePictures {
   private timer: ReturnType<typeof setInterval> | null = null;
   constructor(private readonly options: TablePicturesOptions) { this.now = options.now ?? Date.now; }
 
-  /** A table's picture as the table is now, for somebody who may read the
-   * table: that is the caller's to have asked, in the same request. */
-  async read(table: Table, ownerId: string, theme: TablePictureTheme, width: TablePictureWidth): Promise<TablePictureAnswer> {
-    const ground = previewBasemaps()[theme];
-    if (!table.geometryColumn || ground === null) return { state: "none" };
-    const bytes = await readTablePicture(tablePictureName(table, theme, groundKey(ground), width));
-    return bytes ? { state: "picture", bytes } : { state: this.want({ table, ownerId, theme, ground, askedAt: this.now() }) };
+  /** The picture that is kept of a table as it is here, or null. The read
+   * takes its time: the caller asks again after it whether the table is still
+   * this one, and whether whoever asked may still read it. */
+  async kept(table: Table, theme: TablePictureTheme, width: TablePictureWidth): Promise<Buffer | null> {
+    const ground = groundOf(table, theme);
+    return ground === null ? null : readTablePicture(tablePictureName(table, theme, groundKey(ground), width));
   }
 
-  private want(want: Want): "making" | "none" {
+  /** Has a picture made that is not kept yet, for somebody who may read the
+   * table now, and says whether it is being made. "None" is for whatever
+   * reason, which is no concern of a card's. */
+  want(table: Table, ownerId: string, theme: TablePictureTheme): "making" | "none" {
+    const ground = groundOf(table, theme);
+    if (ground === null) return "none";
+    const want: Want = { table, ownerId, theme, ground, askedAt: this.now() };
     const key = keyOf(want);
     if (!(this.options.available ?? pictureRendererAvailable)() || readStorageState().full || storageWritersState().fenced ||
         (this.setbacks.get(key)?.again ?? -Infinity) > this.now() || !tableStands(picturedOf(want))) {
@@ -179,6 +180,8 @@ export class TablePictures {
   }
 }
 
+/** What a table's picture stands on, or null for a table that has none. */
+const groundOf = (table: Table, theme: TablePictureTheme): string | null => (table.geometryColumn ? previewBasemaps()[theme] : null);
 const picturedOf = ({ table, ownerId }: Want): PicturedTable => ({ id: table.id, ownerId, file: table.file });
 const groundKey = (style: string) => createHash("sha256").update(JSON.stringify([TABLE_PICTURE_RECIPE, style])).digest("hex").slice(0, 12);
 const keyOf = ({ table, theme, ground }: Want) => tablePictureName(table, theme, groundKey(ground), 0);
