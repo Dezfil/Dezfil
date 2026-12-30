@@ -68,6 +68,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The foot of the map says **Bounds** and **Copy bounds**, and choosing an area to import says
   **Box**, where both said BBox. **From URL** in **Add data** says in plain words that a copy
   is kept, and who sets up the access to a private bucket.
+- Where a service is missing, **Geocode addresses**, **Isochrone / travel-time area** and the
+  place search say "Not set up on this server. An admin can set “Address finder”." (or
+  “Travel time”), by the name it has in **Settings**, where they asked for an endpoint. The
+  codes `geocoder_unconfigured` and `isochrone_unconfigured` stay.
 - The lines under a table's name say in plain words where it comes from, such as "Made by
   Buffer from stops", and how it stands: "Up to date", or "Out of date: stops changed". The
   time stands once, in the chip "updated 35 min ago", which shows the exact time on a tap

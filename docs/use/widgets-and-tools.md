@@ -168,7 +168,7 @@ Each input takes points, lines or polygons unless the table says otherwise. A di
 
 **The bar at the top has no Tools button.** On a window narrower than 1,440 pixels, **Tools** shows its icon alone. It is the wrench right after **Assistant**.
 
-**A tool is grayed out and says "Needs a geocoding endpoint." or "Needs a routing endpoint."** This instance has no address for the service the tool asks. An admin sets one in **Settings** › **Data & services**, under **Address finder** or **Travel time**. [Data and services](../self-host/configuration/services.md) lists both.
+**A tool is grayed out and says "Not set up on this server."** This instance has no address for the service the tool asks. An admin sets one in **Settings** › **Data & services**, under **Address finder** or **Travel time**. [Data and services](../self-host/configuration/services.md) lists both.
 
 **Run stays grayed out under a sentence such as "Choose a field and a value to run this."** Fill in what the sentence names. **Run** turns on once the check answers.
 
