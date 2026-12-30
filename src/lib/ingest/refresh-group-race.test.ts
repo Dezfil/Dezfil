@@ -6,7 +6,7 @@ import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { closeMetadataDb } from "@/lib/metadata/db";
 import { getTableByName } from "@/lib/metadata/tables";
-import { removeTable } from "@/lib/table-service";
+import { inspectTable, removeTable } from "@/lib/table-service";
 import { resetQueryInstance } from "@/lib/duckdb";
 import { ApiError } from "@/lib/api/errors";
 import { importOsm } from "@/lib/osm/import";
@@ -95,6 +95,8 @@ describe("OSM group refresh racing a member delete", () => {
     const names = tables.map((t) => t.name).sort();
     expect(names).toEqual(["grouprace_lines", "grouprace_points"]);
     const pointsBefore = getTableByName("grouprace_points")!;
+    // The read says that one more table changes with this one.
+    expect((await inspectTable(testAccountScope(), "grouprace_points")).refreshedWith).toBe(1);
 
     // Start the group refresh and hold it at the Overpass fetch — the
     // race window the record describes.
@@ -136,6 +138,9 @@ describe("OSM group refresh racing a member delete", () => {
     expect(pointsAfter.file).toBe(pointsBefore.file);
     expect(pointsAfter.importedAt).toBe(pointsBefore.importedAt);
     expect(pointsAfter.rowCount).toBe(pointsBefore.rowCount);
+
+    // What is left of the import is one table, refreshed alone.
+    expect(await inspectTable(testAccountScope(), "grouprace_points")).not.toHaveProperty("refreshedWith");
 
     // Races leave no residue: the tables directory holds exactly the
     // survivor's artifact — every candidate build was cleaned up.

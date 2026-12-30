@@ -17,6 +17,7 @@ import {
   IconTrash,
 } from "./gallery-icons";
 import {
+  CRS_ASSUMED,
   CrsChip,
   GeometryChip,
   geometryChipLabel,
@@ -255,7 +256,7 @@ export function TableRow({
             title="The file declared no CRS; WGS 84 was assumed"
           >
             {" "}
-            · WGS 84 assumed
+            · {CRS_ASSUMED}
           </span>
         )}
         {t.headerSuspect && (

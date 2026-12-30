@@ -1506,7 +1506,7 @@
   },
   {
     "layer": "opacity",
-    "id": "src/components/TableDetailScreen.module.css :: .aux:disabled",
+    "id": "src/components/TableDetailScreen.module.css :: .aux:is(:disabled, [aria-disabled=\"true\"])",
     "kind": "disabled",
     "elements": [
       "src/components/TableDetailScreen.tsx :: TableDetail <ExportMenu.aux.trigger> {trigger}"
@@ -1518,14 +1518,6 @@
     "kind": "no-value",
     "elements": [
       "src/components/TablePreviewGrid.tsx :: TablePreviewGrid <span.nullCell> \"∅\""
-    ]
-  },
-  {
-    "layer": "opacity",
-    "id": "src/components/TableRunState.module.css :: .rerun:disabled",
-    "kind": "disabled",
-    "elements": [
-      "src/components/TableRunState.tsx :: TableRunState <button.rerun> {running ? \"re-running…\" : \"Re-run\"}"
     ]
   },
   {

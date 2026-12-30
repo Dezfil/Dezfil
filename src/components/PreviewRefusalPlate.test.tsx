@@ -1,14 +1,22 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { PreviewRefusalPlate } from "./PreviewRefusalPlate";
+import { TablePreviewMap } from "./TablePreviewMap";
 
-describe("the preview map's refusal plate (the door)", () => {
-  it("states the API's sentence with a mark, and carries the Set geometry door only when the page hands one in", () => {
-    const bare = renderToStaticMarkup(<PreviewRefusalPlate reason="This table has no geometry column." />);
-    expect(bare).toContain("data-preview-refusal");
-    expect(bare).toContain("<span>This table has no geometry column.</span>");
-    expect(bare).not.toContain("Set geometry");
-    const door = renderToStaticMarkup(<PreviewRefusalPlate reason="This table has no geometry column." onSetGeometry={() => {}} />);
-    expect(door).toMatch(/<button[^>]*data-set-geometry-door="plate"[^>]*><svg.*?<\/svg>Set geometry<\/button>/);
-  });
+vi.mock("./map/FeaturePreviewMap", () => ({ FeaturePreviewMap: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+
+it("states its sentence with a mark, and offers nothing to press", () => {
+  const html = renderToStaticMarkup(<PreviewRefusalPlate reason="Too many features to draw." />);
+  expect(html).toContain("data-preview-refusal");
+  expect(html).toContain("<svg");
+  expect(html).toContain("<span>Too many features to draw.</span>");
+  expect(html).not.toContain("<button");
+});
+
+it("a table without geometry says so on its map at once, without a button and without reading features", () => {
+  const html = renderToStaticMarkup(<TablePreviewMap name="stops" hasGeometry={false} />);
+  expect(html).toContain("<span>This table has no geometry yet.</span>");
+  expect(html).not.toContain("<button");
+  expect(html).not.toContain("Reading features");
+  expect(renderToStaticMarkup(<TablePreviewMap name="stops" hasGeometry />)).toContain("Reading features");
 });

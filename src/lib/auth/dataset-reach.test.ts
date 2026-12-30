@@ -179,6 +179,16 @@ describe("reading a reached dataset", () => {
     expect(() => requireReachedTable(scopes.cyd, "derived")).toThrow(expect.objectContaining({ code: "not_found" }));
   });
 
+  it("tells the owner alone how many more tables of an import a refresh replaces", async () => {
+    for (const id of ["cafes_points", "cafes_polygons"]) {
+      insertTable(scopes.ada, { ...tables["ada.roads"], id, name: id, source: "osm", sourceParams: { selectors: ["amenity=cafe"], group: "g1" } });
+      fileDataset("P", id);
+    }
+    expect((await inspectDataset(scopes.ada, requireReachedTable(scopes.ada, "cafes_points"))).refreshedWith).toBe(1);
+    expect(await inspectDataset(scopes.ada, requireReachedTable(scopes.ada, tables["ada.roads"].id))).not.toHaveProperty("refreshedWith");
+    expect(await inspectDataset(scopes.bob, requireReachedTable(scopes.bob, "cafes_points"))).not.toHaveProperty("refreshedWith");
+  });
+
   it("answers the owner's own read by its bare name with its owner and the name she would type", async () => {
     const read = await call("ada", route.table, "/api/tables/derived", "GET", { name: "derived" });
     expect(read.status).toBe(200);

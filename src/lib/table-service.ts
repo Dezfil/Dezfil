@@ -10,7 +10,7 @@ import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
 import { resourceAbsent } from "@/lib/auth/owned-resource";
 import { reachableDatasetIds, reachableProjectIds, requireReachable } from "@/lib/auth/reach";
 import { namesProject, NO_PROJECT, UNREACHED_PROJECT } from "@/lib/project-filter";
-import { getOwnedTableByName, listReachableTables, deleteOwnedTable, reachedTableProjectIds,
+import { getOwnedTableByName, listReachableTables, listOwnedTables, deleteOwnedTable, reachedTableProjectIds,
   ownedDependentLayerIds, updateOwnedTableGeometryType, type ReachedTable } from "@/lib/metadata/owned-tables";
 import { presentDataset, type DatasetPresence } from "@/lib/dataset-presence";
 import { addressDataset, requireOwnDataset } from "@/lib/dataset-address";
@@ -49,6 +49,10 @@ export interface TableInspection extends DataTable, DatasetPresence {
    * was recorded under, so a deleted input reads as missing rather than as
    * whatever now carries its name. Null for an imported table. */
   inputs: ResolvedInput[] | null;
+  /** How many other tables of the same import a refresh of this one
+   * replaces with it. Absent when it is refreshed alone, and on somebody
+   * else's table. */
+  refreshedWith?: number;
 }
 
 /** A listed table plus its artifact's size on disk, the projects it
@@ -133,6 +137,15 @@ export async function inspectTable(scope: AccountScope, name: string, signal?: A
   return inspectDataset(scope, addressDataset(scope, name), signal);
 }
 
+/** The other tables an import group's refresh replaces, counted among those
+ * that are still there. */
+function refreshedTogether(scope: AccountScope, { ownerId, table }: ReachedTable): Pick<TableInspection, "refreshedWith"> {
+  const group = table.sourceParams?.group;
+  if (ownerId !== scope.accountId || typeof group !== "string") return {};
+  const others = listOwnedTables(scope).filter((other) => other.id !== table.id && other.source === table.source && other.sourceParams?.group === group);
+  return others.length > 0 ? { refreshedWith: others.length } : {};
+}
+
 /** A reached dataset's inspection, as its reader may see it: its origin
  * bounded, its recorded inputs resolved within the reader's reach, its
  * memberships in the projects the reader reaches. */
@@ -170,6 +183,7 @@ export async function inspectDataset(scope: AccountScope, reached: ReachedTable,
           sizeBytes: await artifactSize(table),
           projectIds: reachedTableProjectIds(scope).get(table.id) ?? [],
           inputs,
+          ...refreshedTogether(scope, reached),
         };
         const budget = new ResultBudget();
         budget.take(jsonBytes(envelope));

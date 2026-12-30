@@ -38,6 +38,34 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   left.
 - The project filter has a row for your own work in a project you’re not in, while there
   is any, so its numbers add up.
+- The API says how many tables of the same import a refresh of a table replaces with it
+  (`refreshedWith`).
+- The API says beside its list of Overture releases where the list comes from (`source`)
+  and when it was read (`readAt`).
+
+### Changed
+
+- The lines under a table's name say in plain words where it comes from, such as "Made by
+  Buffer from stops", and how it stands: "Up to date", or "Out of date: stops changed". The
+  time stands once, in the chip "updated 35 min ago", which shows the exact time on a tap
+  too. **Re-run** says that it runs, and why it did not start.
+- The page of your own table from Overture Maps says when a newer release is out, with
+  **Update to it**, or that this is the latest one. It offered **Update to latest release**
+  at all times.
+- **WGS 84 assumed** stands once on a table's page, in its chip, with a warning sign. The
+  line below the name and the map no longer repeat it, and the map no longer says
+  "EPSG:4326". Below the **Data** list it is called the same.
+- A table's source has one word and one colour everywhere: Upload, Overture, OpenStreetMap,
+  PostGIS, URL, Result, Drawn and Template. The filter on **Data** named them otherwise than
+  the chips did, and several colours were hard to tell apart, more so in the dark.
+- The page of a table that belongs to somebody else says who can change or delete it.
+- While a table is refreshed, its page says so and keeps showing it. A refresh that failed
+  says whether your data is unchanged and what to do next, such as opening the database
+  connection that failed, also after you went elsewhere in the app and came back. An answer
+  that got lost is no longer shown as nothing. A connection's page speaks the same way.
+- A table without geometry offers **Set geometry** once: beside the two columns that look
+  like coordinates, or at the top of its page. The page opens on **Data preview**, and on
+  the map as soon as the geometry is there.
 - **Settings** › **Appearance** has a last card, **Extras**, with a switch that starts off:
   **Short layer settings**. With it on, a layer's settings show only the types that fit the
   layer and say why the others are missing, and the sections you rarely change start closed
@@ -178,6 +206,23 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   you’re not in".
 - The export of a project says whose each dataset is and whether a workflow or a tool made
   it, and lists every file by the name it has in the zip.
+- **Set geometry** and **Column matching** suggest the projection when a pair of columns
+  holds numbers that are not degrees: the one that puts the rows next to your other data.
+  When none does, or several do, the field is empty and asks for it, and nothing can be
+  applied before. A preview through the API carries the suggestion too
+  (`projectionSuggestion`).
+- With a projection suggested or chosen, **Set geometry** shows the map by itself, once.
+- The column fields in both show the whole name of a column. Its type stands in the open
+  list.
+- **Column matching** says why it asks. Its buttons read **Keep without geometry** and
+  **Set geometry**; they were **Cancel** and **Confirm**.
+
+### Fixed
+
+- Updating an Overture dataset to the latest release no longer moves it back to an older
+  one while Overture cannot be reached. The last list of releases that was read stays in
+  use, and a "latest" that is older than what the dataset has is refused, on the page, in
+  the API and for connected tools.
 - The assistant's model menu says that more effort is slower and costs more. The first
   choice there reads **Model’s own setting**, where it read **Default**.
 - What you said No to in the assistant, and what was dropped because you went on or

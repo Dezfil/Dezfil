@@ -1,3 +1,4 @@
+import type { DataTable } from "../api";
 import { stillSeen, unreachedProjects, type ProjectScope } from "../scope/model";
 import type { PersonLabel } from "../sharing/people";
 
@@ -19,7 +20,7 @@ export interface DependencyWire {
   owner?: PersonLabel;
   /** Whether the reader owns it, and so may file it. */
   owned?: boolean;
-  source: string;
+  source: DataTable["source"];
   rowCount: number;
   projectIds: string[];
   /** The dataset's spatial identity, for the tile. */

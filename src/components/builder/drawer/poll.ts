@@ -1,3 +1,5 @@
+import { whenShown } from "../../server-wait";
+
 /**
  * Waiting for a run to reach a terminal state.
  *
@@ -25,6 +27,8 @@ export interface PollOptions<T> {
    * that. The time starts anew with every answer that comes. Without it the
    * first failure ends the poll. */
   patience?: { forMs: number; lost: (cause: unknown) => boolean };
+  /** Ask nothing while nobody looks at the page. */
+  whileShown?: boolean;
 }
 
 /** Between two questions while no answer comes. */
@@ -51,6 +55,7 @@ export async function pollUntilTerminal<T>({
   timeoutMs = 15 * 60 * 1000,
   signal,
   patience,
+  whileShown = false,
 }: PollOptions<T>): Promise<T> {
   const deadline = Date.now() + timeoutMs;
   let lostSince: number | null = null;
@@ -63,6 +68,10 @@ export async function pollUntilTerminal<T>({
     goOn();
   };
   for (;;) {
+    if (whileShown) {
+      await whenShown(signal);
+      goOn();
+    }
     let value: T;
     try {
       value = await read(patience ? heardFor(LOST_AFTER_MS, signal) : signal);

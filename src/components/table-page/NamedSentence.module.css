@@ -1,0 +1,10 @@
+/* A name in a sentence: one piece, cut with an ellipsis where it would take
+   the line for itself. */
+.name {
+  display: inline-block;
+  max-width: min(100%, 32ch);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}

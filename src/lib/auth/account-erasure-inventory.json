@@ -576,6 +576,11 @@
       "rule": "Forget every remembered over-limit layer answer, so no outcome read from erased layers or data survives.",
       "fixture": "memory:src/lib/render-over-limit.ts#remembered"
     },
+    "memory:src/lib/table-extents.ts#remembered": {
+      "action": "purge",
+      "rule": "Forget every remembered box around a table's shapes, since a deleted account's tables may be among them. The remaining tables' boxes are read from their files again when they are asked for.",
+      "fixture": "memory:src/lib/table-extents.ts#remembered"
+    },
     "memory:src/lib/pictures/small-picture.ts#sizes.kept": {
       "action": "purge",
       "rule": "Forget every small size made of a picture, since a deleted account's map picture may be among them. The remaining pictures' sizes are made again when they are asked for.",
@@ -2335,6 +2340,22 @@
       ]
     },
     "location:src/lib/table-catalogue.ts#readTableCatalogue.artifact:path.join": {
+      "stores": [
+        "file:tables"
+      ],
+      "roots": [
+        "*"
+      ]
+    },
+    "location:src/lib/table-extents.ts#tableBoxes.file:dataDir": {
+      "stores": [
+        "file:tables"
+      ],
+      "roots": [
+        "."
+      ]
+    },
+    "location:src/lib/table-extents.ts#tableBoxes.file:path.join": {
       "stores": [
         "file:tables"
       ],
@@ -4335,6 +4356,11 @@
     "memory:src/lib/render-over-limit.ts#remembered": {
       "stores": [
         "memory:src/lib/render-over-limit.ts#remembered"
+      ]
+    },
+    "memory:src/lib/table-extents.ts#remembered": {
+      "stores": [
+        "memory:src/lib/table-extents.ts#remembered"
       ]
     },
     "memory:src/lib/pictures/small-picture.ts#sizes": {

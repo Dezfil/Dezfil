@@ -88,7 +88,7 @@ Your copy is a new project of your own, private to you until you share it. It ho
 
 The project's note, under its name on the project page, says which template and version the copy came from, and on which day.
 
-The copied datasets appear under **Data** as **From a template**. They are yours to query and to put on other maps. Dezfil never refreshes them from the template's sources.
+The copied datasets appear under **Data** as **Template**. They are yours to query and to put on other maps. Dezfil never refreshes them from the template's sources.
 
 You can copy a template as often as you like. Each copy makes a new project. A dataset whose name you already have takes the next free name, such as `earthquakes_2`.
 

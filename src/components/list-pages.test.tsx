@@ -89,7 +89,7 @@ const PAGES = {
     all: "Show all data",
     inside: "No data in Port traffic yet",
     reached: "No data in a project you’re not in",
-    chip: "Files · 2",
+    chip: "Upload · 2",
   },
   Workflows: {
     screen: () => <WorkflowsScreen />,

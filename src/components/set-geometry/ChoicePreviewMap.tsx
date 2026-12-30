@@ -4,15 +4,16 @@ import type { GeometryRecord } from "@/lib/geometry-evidence";
 import { FeaturePreviewMap, featureBounds } from "../map/FeaturePreviewMap";
 import { InfoIcon } from "../ui/icons";
 import mapStyles from "../TablePreviewMap.module.css";
-import { mapNotice, readout } from "./derivations";
+import { awaitsProjection, mapNotice, readout } from "./derivations";
 import type { GeometryPreview } from "./types";
 import { WorldInset } from "./WorldInset";
 
-/** The preview's drawable features: the sample rows that read, as the API returned them. */
+/** The preview's drawable features: the sample rows that read, as the API returned them,
+ * and none while a projection is still to be chosen. */
 export function sampleCollection(answer: GeometryPreview): GeoJSON.FeatureCollection {
   return {
     type: "FeatureCollection",
-    features: answer.sample.features.features.filter((f) => f.geometry !== null) as GeoJSON.Feature[],
+    features: awaitsProjection(answer) ? [] : answer.sample.features.features.filter((f) => f.geometry !== null) as GeoJSON.Feature[],
   };
 }
 

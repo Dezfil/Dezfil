@@ -67,10 +67,10 @@ With no sure match, **Add data** stops at **Column matching**. Columns named `x`
 
 1. Under **Format**, check or change the kind of geometry: **Coordinate pair**, **WKT text**, **GeoJSON**, **WKB hex** or **H3 cell**.
 2. Choose the column. For a pair, choose the columns under **Longitude · x** and **Latitude · y**.
-3. If the numbers are not in degrees, pick their system under **Projection**, which starts at WGS 84.
-4. Check the preview and the count of rows that read, then click **Confirm**. You should see the dataset on the **Data** page with its geometry.
+3. If **Projection** is empty, choose the system the numbers are in.
+4. Check the preview and the count of rows that read, then click **Set geometry**. You should see the dataset on the **Data** page with its geometry.
 
-To keep the file as a table without geometry, click **Cancel**. In a map, **Add layer** does so by itself.
+To keep the file as a table without geometry, click **Keep without geometry**. In a map, **Add layer** does so by itself.
 
 ## Import from a link
 
@@ -141,11 +141,11 @@ What people in your projects see of a connection: [Share and publish](share-and-
 Datasets imported from a link, Overture Maps, OpenStreetMap or PostGIS can be fetched again from their source.
 
 1. Open the dataset from the **Data** page.
-2. Click the refresh button, **Re-run the stored import**, at the top. You should see **updated just now** beside the dataset's name.
+2. Click the refresh button, **Re-run the stored import**, at the top. You should see **updated just now** under its name. If it fails, the page says whether your data is unchanged.
 
-An Overture Maps dataset refreshes from its own release; for a newer one, click **Update to latest release** under its name.
+When a newer Overture Maps release is out, the page says so: click **Update to it**.
 
-A connection's page under **Connections** in the side menu refreshes its snapshots one by one or with **Refresh all**.
+A connection's page refreshes its snapshots one by one or with **Refresh all**.
 
 An upload cannot be refreshed: a new version becomes a new dataset.
 

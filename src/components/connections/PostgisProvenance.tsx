@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { DataTable } from "@/components/api";
 import type { PgConnection } from "@/lib/metadata/connections";
 import { useAsync, type Async } from "@/components/ui/AsyncState";
+import { copiedFrom } from "@/components/table-page/table-origin";
 import { fetchConnections } from "./connection-view";
 
 export function PostgisProvenanceView({
@@ -13,31 +14,25 @@ export function PostgisProvenanceView({
   table: DataTable;
   state: Async<PgConnection[]>;
 }) {
-  const connectionId = String(table.sourceParams?.connectionId ?? "");
-  const storedName = String(table.sourceParams?.connectionName ?? "?");
-  const schema = String(table.sourceParams?.schema ?? "");
-  const sourceTable = String(table.sourceParams?.table ?? "");
-
-  if (state.status !== "ready") {
-    return <>Snapshot of {schema}.{sourceTable}</>;
-  }
-
+  const copied = copiedFrom(table);
+  if (copied === null) return <>Copied from a PostGIS database</>;
+  if (state.status !== "ready") return <>Copied from {copied.relation}</>;
   const live = state.value.find(
-    (connection) => connection.id === connectionId,
+    (connection) => connection.id === copied.connectionId,
   );
   return (
     <>
-      Snapshot of {schema}.{sourceTable} from {live ? (
+      Copied from {copied.relation} in {live ? (
         <Link href={`/connections/${live.id}`}>&quot;{live.name}&quot;</Link>
       ) : (
-        <>&quot;{storedName}&quot;</>
+        <>&quot;{copied.connectionName}&quot;</>
       )}
     </>
   );
 }
 
-/** A live connection owns its current name and URL. Once it is deleted,
- * the snapshot's stored display name remains provenance text only. */
+/** For the reader's own copy alone. A live connection owns its current name
+ * and URL. Once it is deleted, the stored name remains as text. */
 export function PostgisProvenance({ table }: { table: DataTable }) {
   const connectionId = String(table.sourceParams?.connectionId ?? "");
   const { state } = useAsync(fetchConnections, `provenance:${connectionId}`);

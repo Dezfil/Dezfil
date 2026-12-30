@@ -3,8 +3,10 @@
 import type { DataTable } from "./api";
 import { classOfTable, geometryKindWord } from "./geometry-class";
 import { GeometryIcon, geometryKind } from "./gallery-icons";
-import { CaretIcon } from "./ui/icons";
-import { templateSentence } from "./template-sentence";
+import { Spinner } from "./Spinner";
+import { CaretIcon, WarnIcon } from "./ui/icons";
+import { originLine } from "./table-page/table-origin";
+import { TABLE_SOURCES } from "./table-source";
 import gallery from "./gallery.module.css";
 
 /**
@@ -25,95 +27,21 @@ export function isRefreshableImport(table: {
   );
 }
 
-/** Badge copy per provenance source. */
-export function sourceLabel(table: DataTable): string {
-  switch (table.source) {
-    case "url":
-      return "URL import";
-    case "overture":
-      return "Overture Maps";
-    case "osm":
-      return "OpenStreetMap";
-    case "postgis":
-      return "PostGIS";
-    case "operation":
-      return "Operation result";
-    case "sketch":
-      return "Drawn on a map";
-    case "template":
-      return "From a template";
-    default:
-      return "File upload";
-  }
+/** A chip's hint: where the table comes from, as its page says it. A listing
+ * knows no tool by its name and no input by what it is called today. */
+export function sourceTitle(table: DataTable & { qualifiedName?: string }): string {
+  return originLine(table, { own: table.qualifiedName === undefined || table.qualifiedName === table.name });
 }
-
-export function sourceTitle(table: DataTable): string {
-  switch (table.source) {
-    case "url":
-      return `Imported from ${String(table.sourceParams?.url ?? "a URL")}`;
-    case "overture":
-      return `Overture ${String(table.sourceParams?.theme ?? "")} · release ${String(table.sourceParams?.release ?? "?")}`;
-    case "osm": {
-      const selectors = table.sourceParams?.selectors;
-      return Array.isArray(selectors)
-        ? `Overpass query: ${selectors.map(String).join(", ")}. Refresh re-runs the whole import group`
-        : "Custom Overpass query. Refresh re-runs the whole import group";
-    }
-    case "postgis":
-      return `Snapshot of ${String(table.sourceParams?.schema ?? "")}.${String(table.sourceParams?.table ?? "")} from "${String(table.sourceParams?.connectionName ?? "?")}"`;
-    case "operation": {
-      // never "uploaded". A derived table is described by the operation that
-      // produced it, and by the tables that operation read.
-      const op = String(table.sourceParams?.operation ?? "an operation");
-      const inputs = table.sourceParams?.inputs;
-      const names = Array.isArray(inputs)
-        ? inputs
-            .map((i) =>
-              typeof i === "object" && i !== null && "name" in i
-                ? String((i as { name: unknown }).name)
-                : String(i),
-            )
-            .filter(Boolean)
-        : [];
-      return names.length
-        ? `Produced by ${op} from ${names.join(", ")}`
-        : `Produced by ${op}`;
-    }
-    case "sketch": {
-      // a sketch belongs to the map it was drawn on; the params carry
-      // the map's name for exactly this sentence.
-      const mapName = table.sourceParams?.mapName;
-      return typeof mapName === "string" && mapName
-        ? `Drawn on "${mapName}"`
-        : "Drawn on a map";
-    }
-    case "template":
-      return templateSentence(table.sourceParams);
-    default:
-      return `Uploaded as ${table.sourceFilename ?? "a file"}`;
-  }
-}
-
-export const SOURCE_COLORS: Record<DataTable["source"], string> = {
-  upload: "var(--accent)",
-  url: "#2f66cc",
-  overture: "#1e6ce0",
-  osm: "#76a723",
-  postgis: "#4d84ad",
-  operation: "var(--source-operation)",
-  sketch: "#a84a8f",
-  template: "#9a6b1f",
-};
 
 export function SourceChip({ table }: { table: DataTable }) {
   return (
     <span
       className={gallery.chip}
-      style={{ "--dot": SOURCE_COLORS[table.source] } as React.CSSProperties}
+      style={{ "--dot": TABLE_SOURCES[table.source].dot } as React.CSSProperties}
       title={sourceTitle(table)}
     >
       <i />
-      {sourceLabel(table)}
+      {TABLE_SOURCES[table.source].word}
     </span>
   );
 }
@@ -150,12 +78,20 @@ export function geometryChipLabel(
 export const CRS_DOOR_TIP = "The file declared no CRS. WGS 84 was assumed.";
 export const CRS_DOOR_TIP_ACTION = "Click to choose the projection.";
 
-/** The assumed-CRS chip. On the dataset page alone it is a door:
- * given `onOpen`, it carries the caret the chips use for a door,
- * shows the drawn tooltip on hover and keyboard focus, and opens the panel with the
- * projection field marked. Cards and rows pass nothing and keep the
- * shipped chip. */
-export function CrsChip({ table, onOpen }: { table: DataTable; onOpen?: () => void }) {
+/** One wording for a table whose file named no projection. */
+export const CRS_ASSUMED = "WGS 84 assumed";
+
+/** The assumed-CRS chip. On the table's page, the one place there that says
+ * it, it carries a sign (`onPage`), and is a door where the projection can be
+ * changed: given `onOpen`, it carries the caret the chips use for a door,
+ * shows the drawn tooltip on hover and keyboard focus, and opens the panel
+ * with the projection field marked. Cards and rows pass nothing. */
+export function CrsChip({ table, onPage = false, onOpen, busy = false }: {
+  table: DataTable;
+  onPage?: boolean;
+  onOpen?: () => void;
+  busy?: boolean;
+}) {
   if (!table.crsAssumed) return null;
   if (!onOpen) {
     return (
@@ -163,7 +99,8 @@ export function CrsChip({ table, onOpen }: { table: DataTable; onOpen?: () => vo
         className={gallery.chipWarn}
         title="The file declared no CRS; WGS 84 was assumed"
       >
-        WGS 84 assumed
+        {onPage && <WarnIcon />}
+        {CRS_ASSUMED}
       </span>
     );
   }
@@ -173,16 +110,29 @@ export function CrsChip({ table, onOpen }: { table: DataTable; onOpen?: () => vo
         type="button"
         className={`${gallery.chipWarn} ${gallery.chipDoor}`}
         onClick={onOpen}
+        aria-busy={busy || undefined}
         aria-describedby="crs-chip-tip"
         data-set-geometry-door="crs"
       >
-        WGS 84 assumed
-        <CaretIcon />
+        {onPage && <WarnIcon />}
+        {CRS_ASSUMED}
+        {busy ? <Spinner size={10} tone="current" /> : <CaretIcon />}
       </button>
       <span className={gallery.tip} role="tooltip" id="crs-chip-tip">
         {CRS_DOOR_TIP}
         <small>{CRS_DOOR_TIP_ACTION}</small>
       </span>
+    </span>
+  );
+}
+
+/** Below the Data list: how many of its tables that is true of. */
+export function AssumedTables({ count }: { count: number }) {
+  if (count === 0) return null;
+  return (
+    <span className={gallery.manifestFlag}>
+      <i />
+      <b>{count}</b> {count === 1 ? "table" : "tables"} with {CRS_ASSUMED}
     </span>
   );
 }

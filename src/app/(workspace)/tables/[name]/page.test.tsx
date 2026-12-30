@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as metadata from "@/lib/metadata/db";
 import { testAccountScope } from "@/lib/test-support/accounts";
 import type { AccountScope } from "@/lib/auth/scope";
+import { limits } from "@/lib/limits";
 import TablePage from "./page";
 
 vi.mock("@/components/TableDetailScreen", () => ({ TableDetailScreen: () => null }));
@@ -22,8 +23,9 @@ beforeEach(() => {
 });
 afterEach(() => { vi.restoreAllMocks(); db.close(); });
 
-const open = async (name: string, query: Record<string, string | string[]> = {}) =>
-  (await TablePage({ params: Promise.resolve({ name }), searchParams: Promise.resolve(query) })).props as { name: string; openGeometry: boolean };
+const served = async (name: string, query: Record<string, string | string[]> = {}) =>
+  (await TablePage({ params: Promise.resolve({ name }), searchParams: Promise.resolve(query) })).props;
+const open = async (...address: Parameters<typeof served>) => (await served(...address)).children.props as { name: string; openGeometry: boolean };
 
 describe("the dataset page's open-with-panel address", () => {
   it("opens the panel for ?geometry=set and for nothing else", async () => {
@@ -32,6 +34,10 @@ describe("the dataset page's open-with-panel address", () => {
     expect(await open("trips", { geometry: "clear" })).toEqual({ name: "trips", openGeometry: false });
     expect(await open("trips", { geometry: ["set"] })).toEqual({ name: "trips", openGeometry: false });
   });
+});
+
+it("tells the page this instance's time limit for a query, so that a lost start is known for one", async () => {
+  expect((await served("trips")).ms).toBe(limits.queryTimeoutMs);
 });
 
 describe("the dataset page's address", () => {

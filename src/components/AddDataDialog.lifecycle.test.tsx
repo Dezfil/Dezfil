@@ -1,6 +1,6 @@
 // The Add data dialog mounted over a real upload queue engine: the gate
 // it registers while mounted, the step it shows for a held file,
-// Confirm's set going back to the engine as confirmed, the release on
+// Set geometry's answer going back to the engine as confirmed, the release on
 // unmount, and the ways out of a pending step. Mounted through
 // react-dom's client into the stored-tree host in./testing, in the node
 // environment: no browser, no DOM library. The kit's Dialog is a box
@@ -78,7 +78,7 @@ const inspection = (revision = "r1"): GeometryInspection => ({
     crs: { stance: "assumed", srid: null, label: "WGS 84 assumed" }, degreeCompatible: true, reasons: [], applied: false, sourceRetained: true, orientations: [{ lon: "x", lat: "y" }] }],
 });
 const answer: GeometryPreview = {
-  tableId: "t", revision: "r1", choice: pair, canApply: true, issues: [], rowCount: 3, unreadableCount: 0, geometryType: "POINT", extent: [8, 50, 9, 51], degreeCompatible: true,
+  tableId: "t", revision: "r1", choice: pair, canApply: true, issues: [], rowCount: 3, unreadableCount: 0, geometryType: "POINT", extent: [8, 50, 9, 51], degreeCompatible: true, projectionSuggestion: null,
   sample: { rows: [{ index: 0, values: { id: 1, x: 8.5, y: 50.1 }, status: "readable" }], features: { type: "FeatureCollection", features: [] } },
 };
 const setResult = (name: string): GeometrySetResult => ({
@@ -137,7 +137,7 @@ describe("the Add data dialog over the upload queue", () => {
     host.uninstall();
   });
 
-  it("the mounted dialog's gate holds a weak CSV, the step opens on it through the API, Confirm sends the set and the batch goes on with one landing notice and one refresh", async () => {
+  it("the mounted dialog's gate holds a weak CSV, the step opens on it through the API, Set geometry sends it and the batch goes on with one landing notice and one refresh", async () => {
     await render(true);
     await act(async () => engine.add(files("weak_a.csv", "districts.geojson")));
     await land(0, weak("weak_a"));
@@ -153,10 +153,10 @@ describe("the Add data dialog over the upload queue", () => {
     expect(fake.client.inspect).toHaveBeenCalledWith("weak_a");
     await settle(fake.inspects[0], inspection());
     expect(fake.previews[0].args).toEqual(["weak_a", "r1", pair]);
-    expect(button("Confirm")?.disabled).toBe(true);
+    expect(button("Set geometry")?.disabled).toBe(true);
     await settle(fake.previews[0].d, answer);
-    expect(button("Confirm")?.disabled).toBe(false);
-    await act(async () => { button("Confirm")!.click(); await flush(); });
+    expect(button("Set geometry")?.disabled).toBe(false);
+    await act(async () => { button("Set geometry")!.click(); await flush(); });
     expect(fake.sets[0].args).toEqual(["weak_a", "r1", pair]);
     await settle(fake.sets[0].d, setResult("weak_a"));
     // Confirmed: the step is gone, the listing refresh fired once, the
@@ -220,7 +220,7 @@ describe("the Add data dialog over the upload queue", () => {
     await act(async () => { container.querySelector("[data-land]")!.click(); await flush(); });
   };
 
-  it("a URL import whose answer needs the step opens it and holds the host's hand-off; Confirm forwards the set's table once, and only then", async () => {
+  it("a URL import whose answer needs the step opens it and holds the host's hand-off; Set geometry forwards the set's table once, and only then", async () => {
     await render(true);
     await landFromUrl(landed("weak_url", { source: "url", sourceParams: { url: "http://fixtures/weak_url.csv" }, geometryRecord: null, geometryCandidates: [] }));
     // Held: the host was not handed the table (which would close it).
@@ -231,7 +231,7 @@ describe("the Add data dialog over the upload queue", () => {
     expect(fake.client.inspect).toHaveBeenCalledWith("weak_url");
     await settle(fake.inspects[0], inspection());
     await settle(fake.previews[0].d, answer);
-    await act(async () => { button("Confirm")!.click(); await flush(); });
+    await act(async () => { button("Set geometry")!.click(); await flush(); });
     expect(created).not.toHaveBeenCalled();
     await settle(fake.sets[0].d, setResult("weak_url"));
     // The hand-off, once, with the table as it stands: set.
@@ -241,12 +241,12 @@ describe("the Add data dialog over the upload queue", () => {
     expect(engine.getSnapshot().entries).toEqual([]);
   });
 
-  it("Cancel on a URL step forwards the plain table once", async () => {
+  it("Keep without geometry on a URL step forwards the plain table once", async () => {
     await render(true);
     const plain = landed("weak_url", { source: "url", geometryRecord: null, geometryCandidates: [] });
     await landFromUrl(plain);
     await settle(fake.inspects[0], inspection());
-    await act(async () => { button("Cancel")!.click(); await flush(); });
+    await act(async () => { button("Keep without geometry")!.click(); await flush(); });
     expect(created).toHaveBeenCalledTimes(1);
     expect(created.mock.calls[0][0]).toBe(plain);
     expect(fake.client.set).not.toHaveBeenCalled();
@@ -304,13 +304,13 @@ describe("the Add data dialog over the upload queue", () => {
     expect(fake.client.inspect).toHaveBeenCalledTimes(1);
     // The URL step ends: its table is carried once, and the upload's step takes its turn.
     await settle(fake.inspects[0], inspection());
-    await act(async () => { button("Cancel")!.click(); await flush(); });
+    await act(async () => { button("Keep without geometry")!.click(); await flush(); });
     expect(created).toHaveBeenCalledTimes(1);
     expect(created.mock.calls[0][0]).toBe(plainUrl);
     expect(text()).toContain("weak_a.csv");
     expect(fake.client.inspect).toHaveBeenCalledWith("weak_a");
     await settle(fake.inspects[1], inspection());
-    await act(async () => { button("Cancel")!.click(); await flush(); });
+    await act(async () => { button("Keep without geometry")!.click(); await flush(); });
     expect(engine.getSnapshot().entries[0].state).toBe("imported");
     expect(engine.getSnapshot().settled).toBe(true);
     expect(created).toHaveBeenCalledTimes(1);
@@ -331,7 +331,7 @@ describe("the Add data dialog over the upload queue", () => {
     expect(created).not.toHaveBeenCalled();
     expect(fake.client.inspect).toHaveBeenCalledTimes(1);
     await settle(fake.inspects[0], inspection());
-    await act(async () => { button("Cancel")!.click(); await flush(); });
+    await act(async () => { button("Keep without geometry")!.click(); await flush(); });
     expect(engine.getSnapshot().settled).toBe(true);
     // The Data page closes on a clean settlement: the dialog unmounts with
     // the URL result still held. Settlement never discards it: the host
@@ -342,16 +342,16 @@ describe("the Add data dialog over the upload queue", () => {
   });
 
   /** Reproduction from the review: a local upload in flight, a weak URL
-   * CSV's step active, Confirm pressed with the set still out, then the
+   * CSV's step active, Set geometry pressed with the set still out, then the
    * upload completing with geometry applied. The batch settles clean and
    * the Data host closes on it, unmounting the dialog under the set. */
-  const closeDuringUrlConfirm = async () => {
+  const closeDuringUrlSet = async () => {
     await render(true);
     await act(async () => engine.add(files("districts.geojson")));
     await landFromUrl(landed("weak_url", { source: "url", geometryRecord: null, geometryCandidates: [] }));
     await settle(fake.inspects[0], inspection());
     await settle(fake.previews[0].d, answer);
-    await act(async () => { button("Confirm")!.click(); await flush(); });
+    await act(async () => { button("Set geometry")!.click(); await flush(); });
     expect(fake.sets).toHaveLength(1);
     await land(0, strong("districts"));
     expect(engine.getSnapshot().settled).toBe(true);
@@ -361,15 +361,15 @@ describe("the Add data dialog over the upload queue", () => {
     expect(created).not.toHaveBeenCalled();
   };
 
-  it("the host closing during a URL step's Confirm waits for the set and hands the table over once, with the set's outcome", async () => {
-    await closeDuringUrlConfirm();
+  it("the host closing while a URL step's set is out waits for it and hands the table over once, with the set's outcome", async () => {
+    await closeDuringUrlSet();
     await settle(fake.sets[0].d, setResult("weak_url"));
     expect(created).toHaveBeenCalledTimes(1);
     expect(created.mock.calls[0][0]).toMatchObject({ name: "weak_url", geometryColumn: "geometry" });
   });
 
   it("the same close with the set then refused hands the plain table over once: nobody is left to answer the refusal", async () => {
-    await closeDuringUrlConfirm();
+    await closeDuringUrlSet();
     await act(async () => { fake.sets[0].d.reject(new GeometryApiError("invalid_choice", "The chosen columns cannot be read.", 422)); await flush(); });
     expect(created).toHaveBeenCalledTimes(1);
     expect(created.mock.calls[0][0]).toMatchObject({ name: "weak_url", geometryColumn: null });
@@ -397,11 +397,11 @@ describe("the Add data dialog over the upload queue", () => {
     await land(0, weak("weak_a"));
     await settle(fake.inspects[0], inspection());
     await settle(fake.previews[0].d, answer);
-    await act(async () => { button("Confirm")!.click(); await flush(); });
+    await act(async () => { button("Set geometry")!.click(); await flush(); });
     expect(fake.sets).toHaveLength(1);
     await act(async () => { container.querySelector('[aria-label="Close"]')!.click(); await flush(); });
     await act(async () => { container.querySelector("[data-scrim]")!.click(); await flush(); });
-    await act(async () => { button("Cancel")!.click(); await flush(); });
+    await act(async () => { button("Keep without geometry")!.click(); await flush(); });
     expect(onClose).not.toHaveBeenCalled();
     expect(engine.getSnapshot().matching?.name).toBe("weak_a.csv");
     expect(text()).toContain("Column matching");

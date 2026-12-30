@@ -40,15 +40,16 @@ it.each(cases)("the actual dataset provenance renders %s with %s and its recorde
   const columns = format === "pair" ? ["start_x", "start_y"] : ["column01"];
   const html = markup({ columns, format, signal: "content", rule: "content", crs, unreadableCount: 0 });
   const prose = html.replace(/<[^>]+>/g, "");
-  expect(prose).toContain(`Geometry: ${columns.join(", ")} read as ${label}, ${crs.label}`);
+  // An assumed projection stands once on the page, in the chip.
+  expect(prose).toContain(`Geometry: ${columns.join(", ")} read as ${label}${crs.stance === "assumed" ? "" : `, ${crs.label}`} · Change`);
+  expect(prose.split("WGS 84 assumed")).toHaveLength(crs.stance === "assumed" ? 2 : 1);
   expect(prose).toContain("Uploaded as trips.csv");
-  expect(prose).toContain("last run");
+  // The time stands in the chip alone.
+  expect(prose).not.toContain("last run");
   expect(prose.indexOf("Uploaded as trips.csv")).toBeLessThan(prose.indexOf("Geometry:"));
-  expect(prose.indexOf("Geometry:")).toBeLessThan(prose.indexOf("last run"));
   // The Change door: in the record line of a file
   // upload or URL import with a record, and nowhere else.
   expect(html).toMatch(/Geometry:.*<button[^>]*>Change<\/button>/);
-  expect(prose.indexOf("Change")).toBeLessThan(prose.indexOf("last run"));
   expect(markup({ columns, format, signal: "content", rule: "content", crs, unreadableCount: 0 }, "url")).toContain(">Change<");
   expect(markup({ columns, format, signal: "content", rule: "content", crs, unreadableCount: 0 }, "operation")).not.toContain(">Change<");
   expect(markup({ columns, format, signal: "content", rule: "content", crs, unreadableCount: 0 }, "sketch")).not.toContain(">Change<");
@@ -66,10 +67,10 @@ it("legacy provenance is not invented and source column text is escaped", () => 
 
 it("the assumed chip is a door on an eligible dataset page, the shipped chip elsewhere, and absent when the flag is off", () => {
   const assumed: GeometryRecord = { columns: ["column01"], format: "wkt", signal: "content", rule: "content", crs: { stance: "assumed", srid: null, label: "WGS 84 assumed" }, unreadableCount: 0 };
-  expect(markup(assumed, "upload")).toMatch(/<button[^>]*data-set-geometry-door="crs"[^>]*>WGS 84 assumed/);
+  expect(markup(assumed, "upload")).toMatch(/<button[^>]*data-set-geometry-door="crs"[^>]*><svg.*?<\/svg>WGS 84 assumed<svg/);
   expect(markup(assumed, "url")).toContain('data-set-geometry-door="crs"');
   const operation = markup(assumed, "operation");
-  expect(operation).toContain(">WGS 84 assumed<");
+  expect(operation).toMatch(/<span[^>]*><svg.*?<\/svg>WGS 84 assumed<\/span>/);
   expect(operation).not.toContain('data-set-geometry-door="crs"');
   const declared = markup({ ...assumed, crs: { stance: "declared", srid: 4326, label: "WGS 84" } }, "upload");
   expect(declared).not.toContain("WGS 84 assumed");
@@ -93,7 +94,8 @@ it("a No geometry upload or URL import carries Set geometry in the primary slot;
   const strip = none("upload", [pair]);
   expect(strip).toContain("data-proposal-strip");
   expect(strip.replace(/<[^>]+>/g, "")).toContain("column07 and column06 look like coordinates.");
-  expect(strip).toContain('data-set-geometry-door="primary"');
+  // One door: beside the guess, and none at the top.
+  expect(strip.match(/data-set-geometry-door="[a-z]+"/g)).toEqual(['data-set-geometry-door="strip"']);
   expect(none("upload", [{ ...pair, columns: ["column01"], format: "wkt", orientations: undefined }])).not.toContain("data-proposal-strip");
   expect(none("upload", [{ ...pair, strength: "strong" }])).not.toContain("data-proposal-strip");
   expect(none("sketch", [pair])).not.toContain("data-proposal-strip");

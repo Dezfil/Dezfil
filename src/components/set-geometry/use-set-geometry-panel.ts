@@ -15,11 +15,14 @@ import type { GeometrySetResult, SeedChoice } from "./types";
  * what the next open sees. The page holds it above its loading boundary,
  * so the controller outlives a re-read and the address opens once.
  */
-export function useSetGeometryPanel({ name, table, onApplied, onOpen, client = geometryClient }: {
+export function useSetGeometryPanel({ name, table, onApplied, onOpen, onPlaced, client = geometryClient }: {
   name: string;
   table: TableFacts;
   onApplied: (result: GeometrySetResult) => void;
   onOpen?: () => void;
+  /** The rows were placed under a projection that was suggested or chosen,
+   * the first time since the panel opened. */
+  onPlaced?: () => void;
   client?: GeometryClient;
 }): {
   state: PanelState;
@@ -30,8 +33,8 @@ export function useSetGeometryPanel({ name, table, onApplied, onOpen, client = g
   const [initialOnOpen] = useState(() => onOpen);
   const controller = useMemo(() => createPanelController({ client, name, onOpen: initialOnOpen }), [client, name, initialOnOpen]);
   useEffect(() => {
-    controller.configure({ onApplied, onOpen });
-  }, [controller, onApplied, onOpen]);
+    controller.configure({ onApplied, onOpen, onPlaced });
+  }, [controller, onApplied, onOpen, onPlaced]);
   const state = useSyncExternalStore(controller.subscribe, controller.getState, () => CLOSED_STATE);
   const { geometryColumn, crsAssumed } = table;
   const open = useCallback(

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { DataTable } from "./api";
-import { CRS_DOOR_TIP, CRS_DOOR_TIP_ACTION, CrsChip, isRefreshableImport, SourceChip, sourceLabel, sourceTitle } from "./table-chips";
+import { AssumedTables, CRS_DOOR_TIP, CRS_DOOR_TIP_ACTION, CrsChip, isRefreshableImport, SourceChip, sourceTitle } from "./table-chips";
 
 const table: DataTable = {
   id: "t", name: "trips", sourceFilename: "trips.csv", format: "csv", file: "tables/t.parquet", geometryColumn: "geometry", geometryType: "LINESTRING",
@@ -26,6 +26,23 @@ describe("the assumed-CRS chip as a door", () => {
     expect(html).toContain('title="The file declared no CRS; WGS 84 was assumed"');
     expect(html).toContain(">WGS 84 assumed<");
   });
+});
+
+it("the table's page alone gives the chip its sign, before the words", () => {
+  const door = renderToStaticMarkup(<CrsChip table={table} onPage onOpen={() => {}} />);
+  expect(door).toMatch(/<button[^>]*><svg.*?<\/svg>WGS 84 assumed<svg/);
+  expect(renderToStaticMarkup(<CrsChip table={table} onPage />)).toMatch(/^<span[^>]*><svg.*?<\/svg>WGS 84 assumed<\/span>$/);
+});
+
+it("the chip keeps the size of its neighbours as a button too", () => {
+  // A button's own font shorthand would take the chip's size and weight away.
+  const door = readFileSync("src/components/gallery.module.css", "utf8").match(/\n\.chipDoor \{([^}]*)\}/)![1];
+  expect(door).not.toMatch(/font/);
+});
+
+it("below the list the same words count the tables", () => {
+  const words = (count: number) => renderToStaticMarkup(<AssumedTables count={count} />).replace(/<[^>]+>/g, "");
+  expect([0, 1, 10].map(words)).toEqual(["", "1 table with WGS 84 assumed", "10 tables with WGS 84 assumed"]);
 });
 
 describe("the door's drawn tooltip, read from the stylesheet", () => {
@@ -73,10 +90,9 @@ describe("the chip on the Data page's cards and rows stays as shipped", () => {
 describe("a dataset a copy of a template made", () => {
   const copied: DataTable = { ...table, source: "template", sourceFilename: null, sourceParams: { template: "harbour-stations", version: 2 } };
   it("says where it came from, by the template and its version, and offers no refresh", () => {
-    expect(sourceLabel(copied)).toBe("From a template");
     expect(sourceTitle(copied)).toBe("Copied from the template harbour-stations, version 2");
     expect(sourceTitle({ ...copied, sourceParams: null })).toBe("Copied from a template");
     expect(isRefreshableImport(copied)).toBe(false);
-    expect(renderToStaticMarkup(<SourceChip table={copied} />)).toContain("From a template");
+    expect(renderToStaticMarkup(<SourceChip table={copied} />)).toMatch(/<\/i>Template<\/span>$/);
   });
 });

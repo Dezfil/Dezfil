@@ -10,7 +10,6 @@ import { PlainCrumbTail } from "@/components/shell/PlainCrumbTail";
 import {
   formatBytes,
   formatCount,
-  readApiError,
 } from "./api";
 import { AddToMapDialog, tableSubject } from "./AddToMapDialog";
 import { DeleteTableDialog, type DeletableTable } from "./DeleteTableDialog";
@@ -27,6 +26,16 @@ import { SetGeometryPanel } from "./set-geometry/SetGeometryPanel";
 import { canSetGeometry } from "./set-geometry/eligibility";
 import { ProposalStrip, proposedPair } from "./set-geometry/ProposalStrip";
 import { useSetGeometryPanel } from "./set-geometry/use-set-geometry-panel";
+import { geometryDoor, openingTab, type GeometryDoor, type TablePageTab } from "./table-page/geometry-door";
+import { firstName } from "@/lib/first-name";
+import { NamedSentence } from "./table-page/NamedSentence";
+import { RefreshNote, RefreshStatus } from "./table-page/RefreshReport";
+import { TableOrigin } from "./table-page/TableOrigin";
+import { UpdatedChip } from "./table-page/UpdatedChip";
+import { usePanelFocus } from "./table-page/use-panel-focus";
+import { useTableRead } from "./table-page/use-table-read";
+import { useTableRefresh } from "./table-page/use-table-refresh";
+import type { GeometrySetResult } from "./set-geometry/types";
 import {
   IconAddToMap,
   IconMap,
@@ -40,22 +49,15 @@ import {
   GeometryChip,
   HeaderChip,
   SourceChip,
-  sourceTitle,
   isRefreshableImport,
 } from "./table-chips";
-import { GeometryProvenance } from "./GeometryProvenance";
-import { TableRunState } from "./TableRunState";
-import { useRecipes } from "./builder/drawer/use-recipes";
+import { useTableRecipes } from "./table-page/use-table-recipes";
 import gallery from "./gallery.module.css";
 import { TabPanel, Tabs } from "./ui/Tabs";
-import { AsyncState, useAsync } from "./ui/AsyncState";
+import { AsyncState } from "./ui/AsyncState";
 import { CaretIcon, ChevronIcon, GeoPinIcon } from "./ui/icons";
 import { ErrorNote } from "./ui/ErrorNote";
-import { PostgisProvenance } from "./connections/PostgisProvenance";
-import { formatExactTime, formatRelativeTime } from "./when";
 import styles from "./TableDetailScreen.module.css";
-
-type Tab = "map" | "data";
 
 /** The dataset detail: header with chips and actions, then two
  * tabs — the table's features on a map, and its first rows. */
@@ -82,83 +84,55 @@ export function TableDetailScreen({
   openGeometry?: boolean;
 }) {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
   // The table the delete dialog was opened for, kept as it was when the
   // trash button was pressed: a reread can hand this page a same-named
   // replacement while the dialog is open, and the dialog must not follow it.
   const [deleting, setDeleting] = useState<DeletableTable | null>(null);
-  const [version, setVersion] = useState(0);
-  const [refreshing, setRefreshing] = useState(false);
   const [addToMap, setAddToMap] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>("map");
+  // Until the reader picks a preview, the table decides which one stands.
+  const [chosenTab, setTab] = useState<TablePageTab | null>(null);
   // **Where a derived dataset came from, on the surface a user inspects its
   // features from**. Without it this screen shows an operation's output as an
   // anonymous table: the name of the step that wrote it lives only in the
   // recipe, which is the drawer, which is exactly the surface the guardrail
   // says results must not depend on.
-  const { recipes, error: recipesError, reload: reloadRecipes } = useRecipes();
+  const { recipes, reload: reloadRecipes } = useTableRecipes();
+  const { state: tableState, table: read, rereadError, rereading, retry: retryTable, reread, take } = useTableRead(name);
+  const refresh = useTableRefresh(read, reread);
   // The set-geometry panel: one controller per dataset; a successful
   // apply re-reads the dataset the way a refresh does, so the chip, the
   // record line, the primary action and both previews come from the one
-  // read the page always uses.
-  const reread = useCallback(() => {
-    setError(null);
-    setVersion((v) => v + 1);
-  }, []);
-
-  const { state: tableState, retry: retryTable } = useAsync<TableInspection>(
-    async () => {
-      const response = await fetch(`/api/tables/${encodeURIComponent(name)}`);
-      if (!response.ok) throw new Error(await readApiError(response));
-      return (await response.json()) as TableInspection;
-    },
-    `${name}:${version}`,
-  );
-  // The panel's controller lives here, above the loading boundary: a re-read renders the pending
-  // state and mounts the detail again, and the address must open the panel once, not once per
-  // mount. The facts a door opens on are the current read's.
-  const read = tableState.status === "ready" ? tableState.value : null;
+  // read the page always uses. The shapes are new, so the map comes to the
+  // front, once.
+  const applied = useCallback((result: GeometrySetResult) => {
+    setTab("map");
+    take(result.table);
+    reread();
+  }, [reread, take]);
+  // The panel's controller lives here, above the loading boundary, so the
+  // address opens the panel once, not once per mount. The facts a door opens
+  // on are the current read's.
   const showGeometryData = useCallback(() => setTab("data"), []);
+  // The proof of a projection is where it puts the rows.
+  const showGeometryMap = useCallback(() => setTab("map"), []);
   const panel = useSetGeometryPanel({
     name,
     table: { geometryColumn: read?.geometryColumn ?? null, crsAssumed: read?.crsAssumed ?? false },
-    onApplied: reread,
+    onApplied: applied,
     onOpen: showGeometryData,
+    onPlaced: showGeometryMap,
   });
 
-  const refresh = useCallback(
-    async (release?: string) => {
-      setRefreshing(true);
-      try {
-        const response = await fetch(
-          `/api/tables/${encodeURIComponent(name)}/refresh`,
-          {
-            method: "POST",
-            ...(release
-              ? {
-                  headers: { "content-type": "application/json" },
-                  body: JSON.stringify({ release }),
-                }
-              : {}),
-          },
-        );
-        if (!response.ok) {
-          setError(await readApiError(response));
-          return;
-        }
-        setError(null);
-        setVersion((v) => v + 1);
-      } finally {
-        setRefreshing(false);
-      }
-    },
-    [name],
-  );
+  const runSettled = useCallback(() => {
+    reloadRecipes();
+    reread();
+  }, [reloadRecipes, reread]);
 
   // Pending, failed-with-retry and content are distinct, and the empty
-  // shell is never shown as if the read had finished.
-  usePathContribution(tableState.status === "ready" ? tableState.value : null);
-  if (tableState.status !== "ready") {
+  // shell is never shown as if the read had finished. A table that is read
+  // again stays on the screen meanwhile.
+  usePathContribution(read);
+  if (read === null) {
     return (
       <div>
         <Link href="/data" className={styles.backLink}>
@@ -175,33 +149,37 @@ export function TableDetailScreen({
     );
   }
 
-  const table = tableState.value;
+  const table = read;
   // The shell's path model: the table detail contributes its name —
   // plain, not editable — and its project only when membership is
   // unambiguous (several projects contribute none).
   return (
     <TableDetail
       table={table}
-      tab={tab}
+      tab={chosenTab ?? openingTab(table)}
       setTab={setTab}
-      error={error}
-      setError={setError}
+      rereadError={rereadError}
+      rereading={rereading}
+      reread={reread}
       deleting={deleting}
       setDeleting={setDeleting}
-      refreshing={refreshing}
       refresh={refresh}
       addToMap={addToMap}
       setAddToMap={setAddToMap}
-      recipes={recipesError ? null : recipes}
-      onRunSettled={() => {
-        reloadRecipes();
-        setVersion((v) => v + 1);
-      }}
+      recipes={recipes}
+      onRunSettled={runSettled}
       panel={panel}
       router={router}
       openGeometry={openGeometry}
     />
   );
+}
+
+/** A note leaves the page with what is pressed in it, so the focus goes to
+ * the button that refreshes, where the next step is. */
+function andStayAtRefresh(act: () => void): void {
+  act();
+  document.querySelector<HTMLElement>("[data-refresh-table]")?.focus();
 }
 
 /** The read dataset's screen, split from the read; the panel it docks is
@@ -210,11 +188,11 @@ function TableDetail({
   table,
   tab,
   setTab,
-  error,
-  setError,
+  rereadError,
+  rereading,
+  reread,
   deleting,
   setDeleting,
-  refreshing,
   refresh,
   addToMap,
   setAddToMap,
@@ -225,17 +203,17 @@ function TableDetail({
   openGeometry,
 }: {
   table: TableInspection;
-  tab: Tab;
-  setTab: (tab: Tab) => void;
-  error: string | null;
-  setError: (error: string | null) => void;
+  tab: TablePageTab;
+  setTab: (tab: TablePageTab) => void;
+  rereadError: string | null;
+  rereading: boolean;
+  reread: () => void;
   deleting: DeletableTable | null;
   setDeleting: (table: DeletableTable | null) => void;
-  refreshing: boolean;
-  refresh: (release?: string) => Promise<void>;
+  refresh: ReturnType<typeof useTableRefresh>;
   addToMap: string | null;
   setAddToMap: (name: string | null) => void;
-  recipes: ReturnType<typeof useRecipes>["recipes"] | null;
+  recipes: ReturnType<typeof useTableRecipes>["recipes"];
   onRunSettled: () => void;
   panel: ReturnType<typeof useSetGeometryPanel>;
   router: ReturnType<typeof useRouter>;
@@ -247,15 +225,30 @@ function TableDetail({
   // click, whichever door opened it, rather than nothing until it lands.
   const opening = panel.state.phase === "opening";
   const answer = panelOpen ? panel.state.preview.answer : null;
-  // The doors: only where the API accepts the dataset's source.
-  const doors = canSetGeometry(table);
+  // Only where the API accepts the dataset's source, and to its owner.
+  const canSet = canSetGeometry(table);
   // The proposal strip over the page's own read: the first weak
   // pair candidate; Not now removes it for this visit.
   const proposal =
-    doors && table.geometryColumn === null
+    canSet && table.geometryColumn === null
       ? proposedPair(table.geometryCandidates)
       : null;
   const [proposalDismissed, setProposalDismissed] = useState(false);
+  const door = geometryDoor({
+    geometryColumn: table.geometryColumn,
+    canSet,
+    guess: proposal !== null,
+    dismissed: proposalDismissed,
+    panelOpen,
+  });
+  // The button that was pressed is the one that turns until the panel is there.
+  const [pressed, setPressed] = useState<GeometryDoor | null>(null);
+  const openFrom = (from: GeometryDoor, ...options: Parameters<typeof panel.open>) => {
+    setPressed(from);
+    panel.open(...options);
+  };
+  const busyDoor = opening ? pressed : null;
+  usePanelFocus(panel.state, pressed);
   // The address opens the panel once per dataset, however often the
   // detail mounts; a dataset the API refuses shows the page as shipped
   // with the refusal in its note.
@@ -266,7 +259,7 @@ function TableDetail({
   // The inspection the panel could not open on (a dataset the API refuses,
   // reached by a door or by address): the page's own note, as the API
   // words it, with the page as shipped behind it.
-  const pageError = error ?? panel.state.openError;
+  const pageError = panel.state.openError;
   // While the panel is open the grid shows the answer's own rows with its
   // chosen columns tagged and its unreadable rows marked (live-preview.ts).
   const grid = livePreview(panel.state, table);
@@ -287,105 +280,119 @@ function TableDetail({
             <GeometryChip table={table} />
             <CrsChip
               table={table}
+              onPage
               onOpen={
-                canSetGeometry(table)
-                  ? () => panel.open(null, { markProjection: true })
+                canSet
+                  ? () => openFrom("crs", null, { markProjection: true })
                   : undefined
               }
+              busy={busyDoor === "crs"}
             />
             <HeaderChip table={table} />
-            <span className={gallery.chip}>
-              updated {formatRelativeTime(table.importedAt ?? table.createdAt)}
-            </span>
+            <UpdatedChip at={table.importedAt ?? table.createdAt} />
           </div>
           {/* The name the SQL page opens this dataset by, one's own too. */}
           <p className={styles.inSql} data-sql-name="">
             In SQL: <code>{datasetSqlName(table)}</code>
           </p>
         </div>
-        <div className={styles.actions}>
-          {table.geometryColumn ? (
-            // The list pages' add button, as the door below: one slot, one
-            // treatment whichever state the dataset is in.
-            <button
-              type="button"
-              className={gallery.primary}
-              onClick={() => setAddToMap(table.qualifiedName)}
-              data-add-to-map="primary"
-            >
-              <IconAddToMap />
-              Add to a map
-            </button>
-          ) : (
-            doors && (
-              // The list pages' add button (ListHeading), so the slot reads
-              // as one family with Add data and New map. While the
-              // inspection is read the door is busy the way the kit's
-              // Button is: it cannot fire again, says so, and spins.
+        <div className={styles.side}>
+          <div className={styles.actions}>
+            {table.geometryColumn ? (
+              // The list pages' add button, as the door below: one slot, one
+              // treatment whichever state the dataset is in.
               <button
                 type="button"
                 className={gallery.primary}
-                onClick={() => panel.open()}
-                disabled={opening}
-                aria-busy={opening || undefined}
-                data-set-geometry-door="primary"
+                onClick={() => setAddToMap(table.qualifiedName)}
+                data-add-to-map="primary"
               >
-                <GeoPinIcon />
-                {opening && <Spinner size={12} tone="current" />}
-                Set geometry
+                <IconAddToMap />
+                Add to a map
               </button>
-            )
-          )}
-          <button
-            className={styles.aux}
-            title="Query in SQL"
-            aria-label={`Query ${table.name} in SQL`}
-            onClick={() => router.push(datasetQueryHref(table))}
-          >
-            <IconSql />
-          </button>
-          <ExportMenu
-            name={table.name}
-            dataset={table}
-            spatial={!!table.geometryColumn}
-            triggerClassName={styles.aux}
-          />
-          {own && isRefreshableImport(table) && (
+            ) : (
+              door === "primary" && (
+                // The list pages' add button (ListHeading), so the slot reads
+                // as one family with Add data and New map. While the
+                // inspection is read the door is busy the way the kit's
+                // Button is: it cannot fire again, says so, and spins.
+                <button
+                  type="button"
+                  className={gallery.primary}
+                  onClick={() => openFrom("primary")}
+                  disabled={opening}
+                  aria-busy={busyDoor === "primary" || undefined}
+                  data-set-geometry-door="primary"
+                >
+                  <GeoPinIcon />
+                  {busyDoor === "primary" && <Spinner size={12} tone="current" />}
+                  Set geometry
+                </button>
+              )
+            )}
             <button
               className={styles.aux}
-              title="Re-run the stored import"
-              aria-label="Re-run the stored import"
-              data-busy={refreshing || undefined}
-              disabled={refreshing}
-              onClick={() => void refresh()}
+              title="Query in SQL"
+              aria-label={`Query ${table.name} in SQL`}
+              onClick={() => router.push(datasetQueryHref(table))}
             >
-              <IconRefresh />
+              <IconSql />
             </button>
-          )}
-          {own && (
-            <button
-              className={`${styles.aux} ${styles.auxDanger}`}
-              title="Delete this table and its data"
-              aria-label={`Delete ${table.name}`}
-              onClick={() => setDeleting({ id: table.id, name: table.name, rowCount: table.rowCount })}
-            >
-              <IconTrash />
-            </button>
-          )}
-          {own && deleting && (
-            <DeleteTableDialog
-              table={deleting}
-              onClose={() => setDeleting(null)}
-              onDeleted={() => router.push("/data")}
+            <ExportMenu
+              name={table.name}
+              dataset={table}
+              spatial={!!table.geometryColumn}
+              triggerClassName={styles.aux}
             />
+            {own && isRefreshableImport(table) && (
+              <button
+                className={styles.aux}
+                title="Re-run the stored import"
+                aria-label="Re-run the stored import"
+                data-busy={refresh.running || undefined}
+                // Off while it runs, and still where the focus can stand.
+                aria-disabled={refresh.running || undefined}
+                onClick={() => {
+                  if (!refresh.running) refresh.start();
+                }}
+                data-refresh-table=""
+              >
+                <IconRefresh />
+              </button>
+            )}
+            {own && (
+              <button
+                className={`${styles.aux} ${styles.auxDanger}`}
+                title="Delete this table and its data"
+                aria-label={`Delete ${table.name}`}
+                onClick={() => setDeleting({ id: table.id, name: table.name, rowCount: table.rowCount })}
+              >
+                <IconTrash />
+              </button>
+            )}
+            {own && deleting && (
+              <DeleteTableDialog
+                table={deleting}
+                onClose={() => setDeleting(null)}
+                onDeleted={() => router.push("/data")}
+              />
+            )}
+          </div>
+          {/* Whatever their role on a project it is filed in. */}
+          {!own && (
+            <p className={styles.ownerOnly} data-owner-only="">
+              <NamedSentence sentence="Only {name} can change or delete it." name={firstName(table.owner.name)} whole={table.owner.name} />
+            </p>
           )}
         </div>
       </div>
 
-      {proposal && !proposalDismissed && !panelOpen && (
+      {proposal && door === "strip" && (
         <ProposalStrip
           pair={proposal}
-          onSetGeometry={(seed) => panel.open(seed)}
+          disabled={opening}
+          busy={busyDoor === "strip"}
+          onSetGeometry={(seed) => openFrom("strip", seed)}
           onNotNow={() => setProposalDismissed(true)}
         />
       )}
@@ -393,41 +400,37 @@ function TableDetail({
       {pageError && (
         <ErrorNote
           message={pageError}
-          onDismiss={() => (error ? setError(null) : panel.controller.dismiss())}
+          onDismiss={() => panel.controller.dismiss()}
+        />
+      )}
+      {rereadError && <ErrorNote message={rereadError} onRetry={reread} />}
+
+      <RefreshStatus name={table.name} run={refresh.run} />
+      {refresh.note && (
+        <RefreshNote
+          name={table.name}
+          run={refresh.note}
+          rereading={rereading}
+          onAgain={() => andStayAtRefresh(() => refresh.start(refresh.note?.release))}
+          onReload={() => andStayAtRefresh(refresh.reload)}
+          onDismiss={() => andStayAtRefresh(refresh.dismiss)}
+          onOpen={(path) => router.push(path)}
         />
       )}
 
-      <p className={styles.provenance}>
-        {table.source === "postgis" ? (
-          <PostgisProvenance table={table} />
-        ) : (
-          sourceTitle(table)
-        )}
-        <GeometryProvenance
-          record={table.geometryRecord}
-          onChange={canSetGeometry(table) ? () => panel.open() : undefined}
-        />
-        <TableRunState
-          // A failed read answers `[]` with an error beside it; ownership
-          // is then unknown, never "nothing owns it".
-          recipes={recipes}
+      {!refresh.running && (
+        <TableOrigin
           table={table}
+          own={own}
+          // A failed read answers `[]` with an error beside it; what keeps
+          // the table is then unknown, never "nothing keeps it".
+          recipes={recipes}
           onSettled={onRunSettled}
+          onUpdate={(release) => andStayAtRefresh(() => refresh.start(release))}
+          onChangeGeometry={canSet ? () => openFrom("change") : undefined}
+          changing={busyDoor === "change"}
         />
-        {own && table.source === "overture" && (
-          <button
-            className={styles.provenanceAct}
-            onClick={() => void refresh("latest")}
-            disabled={refreshing}
-            title="Move the stored recipe to the newest Overture release and re-import"
-          >
-            Update to latest release
-          </button>
-        )}
-        {table.importedAt && (
-          <> · last run {formatExactTime(table.importedAt)}</>
-        )}
-      </p>
+      )}
 
       <div className={styles.bodyRow}>
         {(panelOpen || opening) && (
@@ -486,12 +489,8 @@ function TableDetail({
               ) : (
                 <TablePreviewMap
                   name={table.qualifiedName}
-                  crsAssumed={table.crsAssumed}
-                  onSetGeometry={
-                    doors && table.geometryColumn === null
-                      ? () => panel.open()
-                      : undefined
-                  }
+                  hasGeometry={table.geometryColumn !== null}
+                  file={table.file}
                 />
               )}
             </TabPanel>

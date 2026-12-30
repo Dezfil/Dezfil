@@ -31,7 +31,10 @@ import {
   serverAddress,
   shortServerVersion,
 } from "./connection-view";
+import { cancelRefresh, dismissRefresh, startRefresh } from "../table-page/refresh-runs";
 import { refreshSequentially } from "./refresh-sequentially";
+import { SnapshotRefreshNote, wasRefused } from "./SnapshotRefreshNote";
+import { useSnapshotRefreshes } from "./use-snapshot-refreshes";
 import { formatExactTime, formatRelativeTime } from "../when";
 import styles from "./ConnectionDetail.module.css";
 
@@ -39,11 +42,6 @@ interface PageData {
   connection: PgConnection;
   snapshots: DataTable[];
 }
-
-type RefreshState =
-  | { kind: "refreshing" }
-  | { kind: "done" }
-  | { kind: "failed"; message: string };
 
 /** Cancel abandons the wait; the server was not asked to stop,
  * which is out of scope, and that one surprise is named here once. */
@@ -72,7 +70,6 @@ export function ConnectionDetail({ id }: { id: string }) {
   const [savedSnapshots, setSavedSnapshots] = useState<DataTable[] | null>(null);
   const [checking, setChecking] = useState(false);
   const [testingError, setTestingError] = useState<string | null>(null);
-  const [refreshStates, setRefreshStates] = useState<Record<string, RefreshState>>({});
   const [refreshingAll, setRefreshingAll] = useState(false);
   // A plain sentence is said quietly; a settled upload carries its tone,
   // and a warning or failure takes the failure note.
@@ -89,7 +86,6 @@ export function ConnectionDetail({ id }: { id: string }) {
   }, [addOpen]);
   const skipped = useRef(false);
   const uploadQueueRef = useRef<UploadQueue | null>(null);
-  const rowAborts = useRef(new Map<string, AbortController>());
   const runAbort = useRef<AbortController | null>(null);
   const snapshotsReadSeq = useRef(0);
   const refreshSnapshots = useCallback(async () => {
@@ -144,6 +140,11 @@ export function ConnectionDetail({ id }: { id: string }) {
     const latest = (await fetchConnections()).find((item) => item.id === id);
     if (latest) setSavedConnection(latest);
   }, [id]);
+  const rows = useSnapshotRefreshes(savedSnapshots ?? (state.status === "ready" ? state.value.snapshots : []), {
+    reread: useCallback(() => void refreshSnapshots(), [refreshSnapshots]),
+    // A status-read failure does not change the refresh result already shown.
+    onEnded: useCallback(() => void syncConnection().catch(() => {}), [syncConnection]),
+  });
 
   // The shell's path model (on the road): the page contributes its name —
   // the plain tail renders, it never contributes — and re-contributes
@@ -171,7 +172,7 @@ export function ConnectionDetail({ id }: { id: string }) {
   }
 
   const connection = savedConnection ?? state.value.connection;
-  const snapshots = savedSnapshots ?? state.value.snapshots;
+  const snapshots = rows.map((row) => row.table);
   const refreshBlocked = connection.status === "failing";
 
   const test = async () => {
@@ -197,85 +198,26 @@ export function ConnectionDetail({ id }: { id: string }) {
     }
   };
 
-  const refreshOne = async (name: string) => {
-    // One operation per row: a Refresh all reaching a row the user already
-    // set refreshing must not clobber its controller with a second
-    // request (review).
-    if (rowAborts.current.has(name)) return;
-    const controller = new AbortController();
-    rowAborts.current.set(name, controller);
-    setRefreshStates((current) => ({
-      ...current,
-      [name]: { kind: "refreshing" },
-    }));
-    try {
-      const response = await fetch(`/api/tables/${encodeURIComponent(name)}/refresh`, {
-        method: "POST",
-        signal: controller.signal,
-      });
-      if (!response.ok) throw new Error(await readApiError(response));
-      const refreshed = (await response.json()) as DataTable;
-      setSavedSnapshots((current) =>
-        (current ?? snapshots).map((snapshot) =>
-          snapshot.name === name ? refreshed : snapshot,
-        ),
-      );
-      setRefreshStates((current) => ({
-        ...current,
-        [name]: { kind: "done" },
-      }));
-    } catch (error) {
-      if (controller.signal.aborted) {
-        // Cancelled is not failed: the row returns to its stored facts,
-        // and the reconciling read below picks up whatever the server
-        // finished anyway.
-        setRefreshStates((current) => {
-          const { [name]: cancelled, ...rest } = current;
-          void cancelled;
-          return rest;
-        });
-        setNotice(CANCELLED_NOTICE);
-        void refreshSnapshots();
-      } else {
-        setRefreshStates((current) => ({
-          ...current,
-          [name]: {
-            kind: "failed",
-            message: error instanceof Error ? error.message : "Refresh failed.",
-          },
-        }));
-      }
-      throw error;
-    } finally {
-      if (rowAborts.current.get(name) === controller) {
-        rowAborts.current.delete(name);
-      }
-      try {
-        await syncConnection();
-      } catch {
-        // A status-read failure does not change the refresh result already shown.
-      }
-    }
-  };
-
   const refreshAll = async () => {
     const controller = new AbortController();
     runAbort.current = controller;
     setRefreshingAll(true);
-    await refreshSequentially(
-      snapshots.map((snapshot) => snapshot.name),
-      refreshOne,
-      undefined,
-      controller.signal,
-    );
+    await refreshSequentially(snapshots, startRefresh, undefined, controller.signal);
     runAbort.current = null;
     setRefreshingAll(false);
   };
 
+  // Cancelled is not failed: the rows return to their stored facts, and the
+  // list is read again for whatever the server finished anyway.
+  const cancel = (ids: readonly string[]) => {
+    for (const each of ids) cancelRefresh(each);
+    setNotice(CANCELLED_NOTICE);
+    void refreshSnapshots();
+  };
+
   const cancelRefreshes = () => {
     runAbort.current?.abort();
-    for (const controller of rowAborts.current.values()) controller.abort();
-    setNotice(CANCELLED_NOTICE);
+    cancel(rows.filter(({ run }) => run?.outcome === null).map(({ table }) => table.id));
   };
 
   const remove = async () => {
@@ -393,8 +335,8 @@ export function ConnectionDetail({ id }: { id: string }) {
             ) : null}
             {snapshots.length ? (
               <div className={styles.snapshotList}>
-                {snapshots.map((snapshot) => {
-                  const refresh = refreshStates[snapshot.name];
+                {rows.map(({ table: snapshot, run }) => {
+                  const refreshing = run?.outcome === null;
                   const params = snapshot.sourceParams;
                   const schema = storedString(params?.schema);
                   const table = storedString(params?.table);
@@ -414,37 +356,46 @@ export function ConnectionDetail({ id }: { id: string }) {
                         </small>
                       </span>
                       <span className={styles.snapshotMeta}>
-                        {refresh?.kind === "refreshing" ? (
+                        {refreshing ? (
                           <span className={styles.rowBusy} role="status">
                             <Spinner size={10} /> refreshing…
                           </span>
-                        ) : refresh?.kind === "failed" ? (
-                          <span data-failed title={refresh.message}>refresh failed</span>
+                        ) : run && wasRefused(run) ? (
+                          <span data-failed>refresh failed</span>
                         ) : (
                           <>{formatCount(snapshot.rowCount)} rows · refreshed {snapshot.importedAt ? formatRelativeTime(snapshot.importedAt) : "never"}</>
                         )}
                       </span>
                       <span className={styles.snapshotActions}>
-                        {refresh?.kind === "refreshing" ? (
+                        {refreshing ? (
                           <IconButton
                             action={`Cancel refreshing ${snapshot.name}`}
                             icon={<XIcon />}
-                            onClick={() => rowAborts.current.get(snapshot.name)?.abort()}
+                            onClick={() => cancel([snapshot.id])}
                           />
                         ) : (
                           <IconButton
                             action={`Refresh ${snapshot.name}`}
                             icon={<IconRefresh />}
                             disabled={refreshBlocked || refreshingAll}
-                            onClick={() => void refreshOne(snapshot.name).catch(() => {})}
+                            onClick={() => void startRefresh(snapshot)}
                           />
                         )}
                         <Link href={`/tables/${encodeURIComponent(snapshot.name)}`}>
                           Open in Data
                         </Link>
                       </span>
-                      {refresh?.kind === "failed" ? (
-                        <p className={styles.rowError} role="alert">{refresh.message}</p>
+                      {run ? (
+                        <SnapshotRefreshNote
+                          name={snapshot.name}
+                          run={run}
+                          className={styles.rowError}
+                          onReload={() => {
+                            // Whether the other refresh has ended is not known after this either.
+                            if (run.outcome?.kind === "busy") dismissRefresh(snapshot.id);
+                            void refreshSnapshots();
+                          }}
+                        />
                       ) : null}
                     </div>
                   );

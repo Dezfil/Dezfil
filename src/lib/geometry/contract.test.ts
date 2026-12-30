@@ -126,7 +126,7 @@ it("invalid bodies, unavailable columns, projection issues and contention have s
 it("response schemas require every preview/mutation fact and bound corresponding rows",()=>{
   const s=buildOpenApiDocument().components.schemas;
   expect(s.GeometryInspection.required).toEqual(["tableId","revision","columns","geometryColumn","geometryRecord","currentChoice","mode","candidates"]);
-  expect(s.GeometryPreview.required).toEqual(["tableId","revision","choice","canApply","issues","rowCount","unreadableCount","geometryType","extent","degreeCompatible","sample"]);
+  expect(s.GeometryPreview.required).toEqual(["tableId","revision","choice","canApply","issues","rowCount","unreadableCount","geometryType","extent","degreeCompatible","projectionSuggestion","sample"]);
   expect(s.GeometryMutation.required).toEqual(["table","revision","currentChoice","mode","extent"]);
   expect(s.GeometryPreview.properties.sample).toMatchObject({properties:{rows:{maxItems:50},features:{properties:{features:{maxItems:50}}}}});
 });
