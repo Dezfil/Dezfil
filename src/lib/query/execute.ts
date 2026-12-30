@@ -2,10 +2,12 @@ import type { DatasetScope } from "@/lib/query/access";
 import { readBudgetedRows } from "./budget-reader";
 import { ResultBudget, jsonBytes } from "./result-budget";
 import { limits } from "@/lib/limits";
-import { ApiError } from "@/lib/api/errors";
+import { isGeometryColumn } from "@/lib/geometry-column";
+import { ApiError, QUERY_AT_FAULT } from "@/lib/api/errors";
 import { namedSql } from "./named-sql";
 import { wrappable } from "./compile";
-import { enginePosition, sqlError } from "./engine-message";
+import { enginePosition, refusedForItsText, sqlError } from "./engine-message";
+import { mountPlanOf } from "./mount-plan";
 import {
   boundedEvaluation,
   isOutOfMemory,
@@ -61,11 +63,15 @@ export async function executeQuery(
     // The probe's opening text — what the engine quotes ahead of the user's
     // SQL on line one, and what a reported caret is mapped through.
     const probePrefix = "DESCRIBE SELECT * FROM (";
+    // Until the engine has read the query and bound its names, a refusal can
+    // be about its text. After that it is about the work.
+    let read = false;
     try {
       // Preserve the existing diagnostic coordinates before adding accounting
       // projections. Preparation binds types; it does not evaluate row values.
       const diagnostic = await conn.prepare(`${probePrefix.slice(0, -1)}${sub}`);
       diagnostic.destroySync();
+      read = true;
       const budget = new ResultBudget();
       budget.take(jsonBytes({ columns: [], rowCount: 0, preview: [], previewTruncated: true, runtimeMs: 0 }));
       // Schema is part of the answer, not a data cell. It uses the same
@@ -75,14 +81,11 @@ export async function executeQuery(
       ) as { name: string; type: string }[];
 
       // Preview geometry as text, not raw bytes: WKT by default, GeoJSON
-      // when asked — parsed below so the wire carries objects. The
-      // engine's own type name: a geometry is GEOMETRY, or GEOMETRY with
-      // its CRS in parentheses. GEOMETRY_TYPE is a different type — the
-      // enum a geometry's kind is reported in, a text value the text
-      // functions do not take — and the former prefix match wrapped it
-      // into a binder error. Lists and fixed arrays also keep their own type.
+      // when asked — parsed below so the wire carries objects. A geometry's
+      // kind and lists of shapes keep their own type: the text functions do
+      // not take them.
       const geometryColumns = columns
-        .filter((c) => /^GEOMETRY(?:\(.*\))?$/.test(c.type))
+        .filter((c) => isGeometryColumn(c.type))
         .map((c) => c.name);
       const textOf = encoding === "geojson" ? "ST_AsGeoJSON" : "ST_AsText";
       const replace = geometryColumns.length
@@ -120,7 +123,8 @@ export async function executeQuery(
         error instanceof Error && submittedSql.startsWith(sql)
           ? enginePosition(error.message, probePrefix)
           : null;
-      throw sqlError(error, position ? { position } : {});
+      const atFault = !read && refusedForItsText(error, mountPlanOf(conn)?.unread);
+      throw sqlError(error, { ...(position ? { position } : {}), ...(atFault ? QUERY_AT_FAULT : {}) });
     }
   }, { ...options, scope, again: true });
 }

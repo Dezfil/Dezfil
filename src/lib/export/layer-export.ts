@@ -1,6 +1,7 @@
 import { withTrustedMutation } from "@/lib/trusted-mutation";
 import { rethrowStorageFailure } from "@/lib/system/storage-errors";
 import { copyFileWork } from "@/lib/auth/account-deletion-work";
+import { isGeometryColumn } from "@/lib/geometry-column";
 import { registerAccountFile, removeAccountFile } from "@/lib/ingest/file-ownership";
 import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
 import path from "node:path";
@@ -121,7 +122,7 @@ async function exportLayerResultWork(
         if (isAggregated(layer.viz)) {
           const described = await describe(conn, wrappable(compiledSql));
           baseGeometry =
-            described.find((c) => c.type.startsWith("GEOMETRY"))?.name ?? null;
+            described.find((c) => isGeometryColumn(c.type))?.name ?? null;
           if (!baseGeometry) {
             throw new ApiError(
               "invalid_request",
@@ -147,7 +148,7 @@ async function exportLayerResultWork(
         // geometry column is the feature geometry, the rest become WKT.
         const columns = await describe(conn, sql);
         const geometryColumns = columns
-          .filter((c) => c.type.startsWith("GEOMETRY"))
+          .filter((c) => isGeometryColumn(c.type))
           .map((c) => c.name);
         if (geometryColumns.length === 0) {
           throw new ApiError(
@@ -237,7 +238,7 @@ async function exportQueryResultWork(
         const body = wrappable(sql);
         const columns = await describe(conn, body);
         const geometryColumns = columns
-          .filter((c) => c.type.startsWith("GEOMETRY"))
+          .filter((c) => isGeometryColumn(c.type))
           .map((c) => c.name);
         if (format === "geojson" && geometryColumns.length === 0) {
           throw new ApiError(

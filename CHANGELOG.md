@@ -9,6 +9,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- An error answer of the API says when the text of the SQL is at fault (`queryAtFault`): it
+  cannot be read, or names a table, column or function that is not there. A program can
+  then tell a query to fix from a request to try again.
 - **Preview** in the Publish panel shows the page a map's readers would get, before the map
   is public, on somebody else's map, and while published maps are paused. It opens over the
   builder, and **Back to editing**, Back in the browser and Escape lead back to the builder
@@ -42,6 +45,17 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- A layer made from a table gets a readable name: `collision_hotspots` becomes "Collision
+  hotspots". So it is in **Add layer**, after an import, in **Add to a map** and in the name
+  of a tool's result. A name you type stays, and the API takes the name it is given.
+- In **Add layer** › **SQL query** and in **Edit source**, the button is off once
+  **Run preview** has shown that the query cannot be a layer. Beside it stands "No geometry
+  column" or "Fix the query first", until the text changes.
+- **Edit source** shows the layer's data as soon as it opens: its query runs once by
+  itself. **Run preview** can start anew while a query runs, and closing the window stops
+  the query on the server.
+- **Add layer** › **Tables** without a table to offer says why, and what to do next: upload
+  a file when there are none at all, or show all tables when the picked project has none.
 - While a layer is open in the map builder, its row stays at the top of the panel as its
   settings are scrolled, so its name, its eye and its menu are at hand and a click on it
   closes the layer. The row stays in view when the layer closes.
@@ -180,6 +194,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- A query with the kind of a shape (`ST_GeometryType`) before the shape itself can be a
+  layer and be exported. A result with only the kind, or with a list of shapes, is no
+  longer offered as a layer or as GeoJSON.
 - A layer's filters follow its data. After its query was changed, or a shape was drawn into
   it, they kept offering the old values and ranges until the layer was closed and opened.
 - When the server breaks over a change in the **Share** dialog, or its answer gets lost,

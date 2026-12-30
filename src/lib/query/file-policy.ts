@@ -1,14 +1,14 @@
 import { guardProjectionValues } from "./projection-policy";
 import { CATALOG_COLUMNS, inspectCatalogues, narrowCatalogues } from "./catalogue-policy";
 import type { DuckDBConnection } from "@duckdb/node-api";
-import { ApiError } from "@/lib/api/errors";
+import { sqlRejected } from "@/lib/api/errors";
 import { qualifiedNameParts } from "./qualified-name";
 import { constantArgument, constantExpression, foldName, isSqlNode, namesWithin, readTree, sqlTextToRead, type SqlNode } from "./sql-tree";
 import { mountPlanOf } from "./mount-plan";
 import { classifyReference } from "./reference-forms";
 
 const REJECTION = "Queries must use named datasets. File access and engine path discovery are not accepted.";
-function refuse(): never { throw new ApiError("sql_rejected", REJECTION, 400); }
+function refuse(): never { throw sqlRejected(REJECTION); }
 export const READ_ONLY_REJECTION =
   "Only read-only SELECT queries are accepted. Statements that change data " +
   "or schema, alter settings, load extensions, attach databases, or write " +
@@ -38,7 +38,7 @@ const FUNCTIONS_INSIDE = 12;
 function refuseDeepFunctions(value: unknown, depth = 0): void {
   if (Array.isArray(value)) { for (const child of value) refuseDeepFunctions(child, depth); return; }
   if (!isSqlNode(value)) return;
-  if (depth > FUNCTIONS_INSIDE) throw new ApiError("sql_rejected", `More than ${FUNCTIONS_INSIDE} functions are written inside one another. Put the inner ones in a WITH clause.`, 400);
+  if (depth > FUNCTIONS_INSIDE) throw sqlRejected(`More than ${FUNCTIONS_INSIDE} functions are written inside one another. Put the inner ones in a WITH clause.`);
   // What stands before an arrow is a name, or a JSON value: `a->'b'->'c'`.
   for (const [key, child] of Object.entries(value)) refuseDeepFunctions(child, value.class === "LAMBDA" && key === "expr" ? depth + 1 : depth);
 }
@@ -138,7 +138,7 @@ export async function enforceFilePolicy(
   async function walk(value: unknown, dynamic: boolean, ctes: ReadonlySet<string> = new Set()): Promise<void> {
     if (Array.isArray(value)) { for (const child of value) await walk(child, dynamic, ctes); return; }
     if (!isSqlNode(value)) return;
-    if (!onlyReads(value)) throw new ApiError("sql_rejected", READ_ONLY_REJECTION, 400);
+    if (!onlyReads(value)) throw sqlRejected(READ_ONLY_REJECTION);
     const inner = new Set(ctes);
     const entries = isSqlNode(value.cte_map) ? value.cte_map.map : null;
     if (Array.isArray(entries)) {

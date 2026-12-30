@@ -537,6 +537,35 @@
   color: var(--fg-muted);
 }
 
+/* The result's half before there is one. */
+.nothingRun {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  text-align: center;
+  font-size: var(--text-label);
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+
+/* For a screen reader alone: the rows themselves are there to see. */
+.heard {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Why the button beside it is off, after a run that showed it. */
+.blockNote {
+  font-size: var(--text-label);
+  color: var(--fg-muted);
+}
+
 .staleNote {
   flex-shrink: 0;
   font-size: 12px;
@@ -560,6 +589,22 @@
   line-height: 1.5;
   display: flex;
   align-items: center;
+  gap: 8px;
+}
+
+/* No table in the short list beside the SQL editor. */
+.nothingHere p {
+  margin: 0;
+  font-size: var(--text-label);
+  line-height: 1.5;
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+}
+
+.nothingHere[data-on] {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 8px;
 }
 

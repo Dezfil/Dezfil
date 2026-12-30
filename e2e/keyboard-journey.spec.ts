@@ -14,6 +14,7 @@
 import { test, expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
+import { layerNameFor } from "../src/components/layer-name";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import {
@@ -28,6 +29,8 @@ import {
 
 const runId = Date.now().toString(36);
 const tableName = `kbd_${runId}`;
+/** What the layer added from it is called. */
+const layerName = layerNameFor(tableName);
 
 /** Walk Tab from the current focus until the target holds it. Bounded:
  * an unreachable control is a finding, not an infinite loop. */
@@ -148,7 +151,7 @@ test("the core flow is keyboard-operable and announces itself", async ({
       .toBe("riders");
     await saved;
     // The canvas legend now announces the layer with real class entries.
-    const legend = page.locator("[data-corner]", { hasText: tableName });
+    const legend = page.locator("[data-corner]", { hasText: layerName });
     await expect(legend).toBeVisible();
     await expect
       .poll(async () => legend.locator("li").count())
@@ -215,7 +218,7 @@ test("the core flow is keyboard-operable and announces itself", async ({
       published.getByText("basemap offline · data only"),
     ).toBeVisible();
     // The styled legend reached the viewer with its entries.
-    await expect(published.getByText(tableName)).toBeVisible();
+    await expect(published.getByText(layerName)).toBeVisible();
     await expect
       .poll(async () => published.locator("li").count())
       .toBeGreaterThan(1);

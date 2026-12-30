@@ -29,9 +29,9 @@ A layer draws one dataset, or the result of one SQL query, on the map. In the **
 
 1. Under **Sources**, click **Tables**.
 2. Click a dataset in the list. Type in the search box above it to narrow the list. On a map in a project, the list starts on that project: pick **All projects** in the filter above it for the rest.
-3. Click **Add layer**. **Layer name** takes the dataset's name; change it first if you like.
+3. Click **Add layer**. **Layer name** is filled in from the dataset's: `world_cities` gives **World cities**. Change it first if you like.
 
-You should see the dialog close and a new card at the top of the layer list, with its style panel open.
+You should see a new card at the top of the layer list, with its style panel open.
 
 :::
 
@@ -56,7 +56,7 @@ You should see the new layer at the top of the list. [Query with SQL](sql.md) co
 1. Under **Import**, click **Files**, **Overture Maps**, **OpenStreetMap** or **PostGIS**.
 2. Upload, query or connect as [Import data](import-data.md) describes.
 
-You should see a layer for each table with geometry that the import makes, and a notice such as **Added world_cities to this map**.
+You should see a layer for each table with geometry that the import makes, and a notice such as **Added World cities to this map**.
 
 :::
 
@@ -71,8 +71,8 @@ The list shows the layers in drawing order: the top card draws over the ones bel
 | Hide or show a layer | Click its eye, **Hide layer** or **Show layer**. A hidden layer also leaves the legend, and a pop-up about one of its features closes. |
 | Zoom to a layer | Click **Zoom to layer**, the target beside the eye. **Fit to data**, in the map's controls, shows every visible layer. |
 | Change the order | Drag the card by its grip. With the keyboard, focus the grip, press Space, move with the arrow keys and press Space again. |
-| Rename a layer | Double-click its name, replace the old name with the new one and press Enter. |
-| Change its query | **More actions** › **Edit source**. Edit the SQL and click **Update layer**. |
+| Rename a layer | Double-click its name, type the new one and press Enter. |
+| Change its query | **More actions** › **Edit source** shows the query and its rows. Edit the SQL and click **Update layer**. |
 | Copy a layer | **More actions** › **Duplicate** › **Create a copy**. |
 | Download its data | **More actions** › **Export data** › **GeoParquet**, **GeoJSON** or **CSV**. |
 | Delete a layer | **More actions** › **Delete layer** › **Confirm delete**. Its dataset stays under **Data**. |
@@ -214,7 +214,7 @@ To change a shape, click it on the map with **Select a drawn shape**, or while n
 SELECT * FROM earthquakes WHERE ST_X(geometry) BETWEEN -178 AND 178
 ```
 
-**Add layer stays grayed out after you pick a dataset.** The dataset has no geometry column, as the dialog says. If the dialog offers **Set geometry**, click it to give the dataset one on its page. Then open your map again and add the dataset from **Add layer** › **Tables**.
+**Add layer or Update layer is grayed out.** The dialog says why: there is no geometry column, or the query has a mistake. If it offers **Set geometry**, click it to give the dataset one on its page. Then add it again.
 
 **A layer's card says error.** Click the card: its style panel says what went wrong. Fix the query with **More actions** › **Edit source**.
 

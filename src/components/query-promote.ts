@@ -1,3 +1,4 @@
+import { isGeometryColumn } from "@/lib/geometry-column";
 import type { QueryResult } from "./query-types";
 
 /**
@@ -11,7 +12,7 @@ import type { QueryResult } from "./query-types";
  * though the preview shows WKT. The server's layer validation remains
  * the authority at landing time. */
 export function resultIsMappable(result: QueryResult): boolean {
-  return result.columns.some((c) => c.type.startsWith("GEOMETRY"));
+  return result.columns.some((c) => isGeometryColumn(c.type));
 }
 
 /** The explanation the disabled action carries — re-exported from the one

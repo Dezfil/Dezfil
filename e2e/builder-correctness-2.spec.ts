@@ -1,7 +1,7 @@
 // Builder correctness II: the browser-layer regressions for
 // (legend/timeline collision, builder and published viewer), (legend
 // drafts survive commit echoes), (pointer gestures release on cancel),
-// the workbench's no-uninvited-run contract, (text edits never recompute
+// Edit source's one run at opening, (text edits never recompute
 // widget values), (new-layer card is loading / failed-with-retry /
 // loaded — never dead), the compact-width accessible names, and the
 // Data-Explorer no-results state.
@@ -13,12 +13,15 @@
 import { test, expect } from "@playwright/test";
 import type { Page, Route } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
+import { layerNameFor } from "../src/components/layer-name";
 import { listAnswered } from "./support";
 
 const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
 const runId = Date.now().toString(36);
 const tableName = `bcorr2_${runId}`;
+/** What the layer added from it is called. */
+const layerName = layerNameFor(tableName);
 
 // Two categories, a numeric field, and a timestamp spread — enough for a
 // categorical legend with entries, a histogram brush, and the timeline.
@@ -201,7 +204,7 @@ test("builder correctness II — the browser regressions", async ({
       .getByRole("button", { name: "Add layer", exact: true })
       .click();
     await expect(
-      page.getByRole("button", { name: tableName }).first(),
+      page.getByRole("button", { name: layerName }).first(),
     ).toBeVisible({
       timeout: 30_000,
     });
@@ -560,11 +563,9 @@ test("builder correctness II — the browser regressions", async ({
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
   });
 
-  await test.step("the edit workbench never runs SQL uninvited", async () => {
-    // The retired dock auto-ran the selected layer's SQL and held the
-    // answer. Its successor is stricter: opening a layer's source
-    // workbench issues NO query until Run preview is asked for — and
-    // reopening asks for nothing again.
+  await test.step("Edit source runs the stored query once at opening, and nothing else by itself", async () => {
+    // The window opens on the layer's data: one run of its stored query,
+    // at each opening. Everything after that is asked for.
     await page
       .getByRole("tablist", { name: "Builder panels" })
       .getByRole("tab", { name: "Layers" })
@@ -576,27 +577,32 @@ test("builder correctness II — the browser regressions", async ({
     };
     page.on("request", count);
     const row = page
-      .locator("li", { hasText: new RegExp(tableName) })
+      .locator("li", { hasText: new RegExp(layerName) })
       .first();
     await row.getByRole("button", { name: "Layer menu", exact: true }).click();
     await page.getByRole("menuitem", { name: "Edit source" }).click();
     const dialog = page.getByRole("dialog", { name: /Layer source/ });
     await expect(dialog).toBeVisible();
+    await expect(dialog.getByText("The map changes when you press Update layer")).toBeVisible();
+    const said = dialog.locator("[data-preview-says]");
+    await expect(said).toHaveText(/^Preview ready: [\d,]+ rows?\.$/, { timeout: 15_000 });
+    await expect(dialog.getByRole("table")).toBeVisible();
     await page.waitForTimeout(800);
-    expect(queryRequests).toBe(0);
+    expect(queryRequests).toBe(1);
     // An explicit run executes exactly once.
     await page.getByRole("button", { name: /Run preview/ }).click();
     await expect
       .poll(() => queryRequests, { timeout: 15_000 })
-      .toBe(1);
+      .toBe(2);
+    await expect(said).toHaveText(/^Preview ready:/, { timeout: 15_000 });
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
-    // Reopening asks for nothing until asked.
+    // The next opening runs it again, once.
     await row.getByRole("button", { name: "Layer menu", exact: true }).click();
     await page.getByRole("menuitem", { name: "Edit source" }).click();
-    await expect(page.getByRole("dialog", { name: /Layer source/ })).toBeVisible();
+    await expect(said).toHaveText(/^Preview ready:/, { timeout: 15_000 });
     await page.waitForTimeout(800);
-    expect(queryRequests).toBe(1);
+    expect(queryRequests).toBe(3);
     page.off("request", count);
     await page.keyboard.press("Escape");
   });
@@ -638,6 +644,27 @@ test("builder correctness II — the browser regressions", async ({
     await page.waitForTimeout(500);
     expect(queryRequests).toBe(0);
     page.off("request", count);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+  });
+
+  await test.step("Add layer is off while the text that ran has no geometry, and says why", async () => {
+    await page.getByRole("button", { name: "Add layer", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Add layer" });
+    await dialog.getByRole("button", { name: "SQL query" }).click();
+    const editor = page.getByRole("textbox", { name: "New layer SQL" });
+    const add = dialog.getByRole("button", { name: "Add layer", exact: true });
+    const reason = dialog.getByText("No geometry column", { exact: true });
+    await editor.fill("SELECT 1 AS one");
+    await expect(add).toBeEnabled();
+    await dialog.getByRole("button", { name: /Run preview/ }).click();
+    await expect(reason).toBeVisible({ timeout: 15_000 });
+    await expect(add).toBeDisabled();
+    await editor.fill("SELECT ST_Point(13, 52) AS geometry");
+    await expect(add).toBeEnabled();
+    await expect(reason).toHaveCount(0);
+    await editor.fill("SELECT 1 AS one");
+    await expect(add).toBeDisabled();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
   });

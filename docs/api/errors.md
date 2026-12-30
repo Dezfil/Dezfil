@@ -29,7 +29,7 @@ curl -s -w "\n%{http_code}\n" http://localhost:3000/api/query \
 - `<YOUR_TOKEN>` is your API token. The [API quickstart](quickstart.md) shows how to create one.
 
 ```text title="Output"
-{"error":{"code":"sql_error","message":"The query refers to an unknown table.","position":{"line":1,"column":15}}}
+{"error":{"code":"sql_error","message":"The query refers to an unknown table.","position":{"line":1,"column":15},"queryAtFault":true}}
 400
 ```
 :::
@@ -72,6 +72,7 @@ Some codes add a field beside the two:
 | Field | Comes with | What it holds |
 |---|---|---|
 | `position` | `sql_error`, when the engine reports where | The `line` and `column` of the problem in your SQL, counted from 1. |
+| `queryAtFault` | `sql_rejected`, and `sql_error` from `POST /api/query` | `true` when the text of your SQL is wrong: it cannot be read, asks for what is not accepted, or names a table, column or function that is not there for you. Change the query before you send it again. It is left out when something else failed, such as a file that cannot be read or a value in the data. |
 | `retryAfter` | `rate_limited` from sign-in or a password check, and `authentication_busy` | The seconds to wait before you try again. The `Retry-After` header carries the same number. |
 | `retryAt` | `rate_limited` from sign-in or a password check | The time you may try again. |
 | `rule` | `rule_refused` | The instance rule that refused you: `tokens.create`, `publishing.publish`, `connections.create` or `imports.links`. |
@@ -84,7 +85,7 @@ Some codes add a field beside the two:
 One operation adds a field of its own: the `already_signed_in` answer from an external sign-in arrival also holds `account`, the account already signed in to that browser. Its session stays unchanged.
 
 > [!NOTE]
-> Over MCP, a failed call holds `error.code`, `message` and, where applicable, `position`, `issues`, or the count-limit fields above. A tool takes its revision as `expected_revision`. See [Connect an AI agent](mcp.md#troubleshooting).
+> Over MCP, a failed call holds `error.code`, `message` and, where applicable, `position`, `queryAtFault`, `issues`, or the count-limit fields above. A tool takes its revision as `expected_revision`. See [Connect an AI agent](mcp.md#troubleshooting).
 
 ## What to do about common codes
 

@@ -13,6 +13,7 @@ import { test, expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import { isAllowedConsoleError } from "./console-allowlist";
+import { layerNameFor } from "../src/components/layer-name";
 import { MAP_SHOT_STYLE, tiltDiagnostic, listAnswered } from "./support";
 import { failSave, MAP_SAVE_FAILED, takeBack } from "./save-faults";
 
@@ -130,6 +131,8 @@ async function maskedMapShot(
 // Unique per run so repeated local runs never collide on table names.
 const runId = Date.now().toString(36);
 const tableName = `bjourney_${runId}`;
+/** What the layer added from it is called. */
+const layerName = layerNameFor(tableName);
 const verificationScreens = "test-results/verification-screens";
 
 type ConsoleError = { text: string; url?: string };
@@ -394,7 +397,7 @@ test("the core loop through the real UI", async ({ page, context }) => {
     const fillLabel = page.getByText("Fill", { exact: true });
     if (!(await fillLabel.isVisible())) {
       await page
-        .getByRole("button", { name: new RegExp(`^${tableName}`) })
+        .getByRole("button", { name: new RegExp(`^${layerName}`) })
         .click();
     }
     await expect(fillLabel).toBeVisible();
@@ -407,7 +410,7 @@ test("the core loop through the real UI", async ({ page, context }) => {
       .selectOption({ label: "riders" });
     // The canvas legend overlay now carries the layer title and classes.
     const legend = page.locator("[data-corner]", {
-      hasText: tableName,
+      hasText: layerName,
     });
     await expect(legend).toBeVisible();
     await expect
@@ -420,7 +423,7 @@ test("the core loop through the real UI", async ({ page, context }) => {
     // layer to its constant fill — which, shows the compact swatch row
     // instead of vanishing: the class rows going and the single row
     // arriving is the observable signal.
-    const legend = page.locator("[data-corner]", { hasText: tableName });
+    const legend = page.locator("[data-corner]", { hasText: layerName });
     const undo = page.getByRole("button", { name: "Undo" });
     await expect(undo).toBeEnabled();
     await undo.click();
@@ -440,7 +443,7 @@ test("the core loop through the real UI", async ({ page, context }) => {
   });
 
   await test.step("continuous scale, custom palette, gradient legend", async () => {
-    const legend = page.locator("[data-corner]", { hasText: tableName });
+    const legend = page.locator("[data-corner]", { hasText: layerName });
     // The two-mode Scale switch: continuous drops the class rows for a
     // gradient ramp, in the panel and the legend alike.
     await page.getByRole("button", { name: "Continuous", exact: true }).click();
@@ -597,7 +600,7 @@ test("the core loop through the real UI", async ({ page, context }) => {
     await expect.poll(() => patches).toBe(1);
     await expect(opacity).toHaveValue(responseLostOpacity);
     await expect
-      .poll(async () => (await readBuilderLayer(page, tableName)).style.opacity)
+      .poll(async () => (await readBuilderLayer(page, layerName)).style.opacity)
       .toBe(Number(responseLostOpacity));
     const afterResponseLoss = await mapShot();
     expect(afterResponseLoss.equals(beforeResponseLoss)).toBe(false);
@@ -775,7 +778,7 @@ test("the core loop through the real UI", async ({ page, context }) => {
     await page.reload();
     await saveSettled(page);
     await page
-      .getByRole("button", { name: new RegExp(`^${tableName}`) })
+      .getByRole("button", { name: new RegExp(`^${layerName}`) })
       .click();
     await expect(page.getByRole("button", { name: "Heatmap" })).toHaveAttribute(
       "data-active",
@@ -839,7 +842,7 @@ test("the core loop through the real UI", async ({ page, context }) => {
       .locator("select");
     await attributeSelect.selectOption("riders");
     await expect
-      .poll(async () => (await readBuilderLayer(page, tableName)).viz.aggregate)
+      .poll(async () => (await readBuilderLayer(page, layerName)).viz.aggregate)
       .toMatchObject({ fn: "sum", attribute: "riders" });
 
     let patches = 0;
@@ -916,7 +919,7 @@ test("the core loop through the real UI", async ({ page, context }) => {
     page.on("request", counter);
     const maxThumb = page.getByRole("slider", { name: "Maximum" });
     const authoritativeMax = await maxThumb.inputValue();
-    const beforeFilter = await readBuilderLayer(page, tableName);
+    const beforeFilter = await readBuilderLayer(page, layerName);
     expect(beforeFilter.viz.type).toBe("grid");
     const beforeBreaks = beforeFilter.viz.fill?.breaks;
     expect(beforeBreaks).toBeDefined();
@@ -954,7 +957,7 @@ test("the core loop through the real UI", async ({ page, context }) => {
     // A refusal stored nothing: the exact cells come back from the render
     // already held, with no render request.
     expect(refetches).toBe(0);
-    const afterFailure = await readBuilderLayer(page, tableName);
+    const afterFailure = await readBuilderLayer(page, layerName);
     expect(afterFailure.viz.fill?.breaks).toEqual(beforeBreaks);
     await consumeTransportAbort(consoleErrors);
     await page.unroute(/\/api\/layers\/[^/]+$/, fail);
@@ -971,7 +974,7 @@ test("the core loop through the real UI", async ({ page, context }) => {
     await expect.poll(() => patches).toBe(1);
     await expect.poll(() => refetches).toBe(1);
     await saveSettled(page);
-    const settledFilter = await readBuilderLayer(page, tableName);
+    const settledFilter = await readBuilderLayer(page, layerName);
     expect(settledFilter.viz.fill?.breaks).not.toEqual(beforeBreaks);
 
     // Restore the open bound through the precise input, then return to the
@@ -1199,7 +1202,7 @@ return fetch(`/api/layers/${layerId}`, { headers: { "X-Edit-Revision": shown.edi
     await page.reload();
     await saveSettled(page);
     await page
-      .getByRole("button", { name: new RegExp(`^${tableName}`) })
+      .getByRole("button", { name: new RegExp(`^${layerName}`) })
       .click();
   });
 
@@ -1256,7 +1259,7 @@ return fetch(`/api/layers/${layerId}`, { headers: { "X-Edit-Revision": shown.edi
     await minBound.blur();
     await expect
       .poll(async () =>
-        (await readBuilderLayer(page, tableName)).filters?.find(
+        (await readBuilderLayer(page, layerName)).filters?.find(
           (filter) => filter.kind === "timerange" && filter.field === "seen",
         )?.min ?? null,
       )
@@ -1329,7 +1332,7 @@ return fetch(`/api/layers/${layerId}`, { headers: { "X-Edit-Revision": shown.edi
     const recoveredStart = String(Math.floor(released / 1000) * 1000);
     await expect
       .poll(async () => {
-        const min = (await readBuilderLayer(page, tableName)).filters?.find(
+        const min = (await readBuilderLayer(page, layerName)).filters?.find(
           (filter) => filter.kind === "timerange" && filter.field === "seen",
         )?.min;
         return typeof min === "string"
@@ -1726,7 +1729,7 @@ return fetch(`/api/layers/${layerId}`, { headers: { "X-Edit-Revision": shown.edi
     // (First match: a second constant layer would also print its name on
     // the overlay; this one styled layer, whose title appears in the legend
     // heading.)
-    await expect(page.getByText(tableName).first()).toBeVisible();
+    await expect(page.getByText(layerName).first()).toBeVisible();
     await expect
       .poll(async () => page.locator("li").count())
       .toBeGreaterThan(1);
