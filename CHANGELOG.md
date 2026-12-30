@@ -275,6 +275,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - **Users** says in a sentence what you did, such as "Jonas Weber is now an admin.", with
   **Undo** after deactivating somebody and after making or unmaking an admin.
 - After **Create account** the new person is in view and **Copy link** has the focus.
+- The panel with a new sign-in link has **Copy link** as its main button, says to give the
+  link to the person yourself, and when it expires.
+- **Invite** says that Dezfil sends no email, and **Admin** says what an admin can do and
+  what stays private.
 
 ### Fixed
 

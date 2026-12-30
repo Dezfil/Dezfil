@@ -143,7 +143,7 @@ export function UsersScreen() {
       onAgain={() => { forgetUnread(); void again(false); }} onClear={() => setQuery("")}>
     <div className={`${gallery.listCard} ${styles.ledger}`}>
       <div className={`${gallery.listHead} ${styles.columns}`} aria-hidden><span>Person</span><span>Email</span><span>Role</span><span>Status</span><span>Last sign-in</span><span /></div>
-      {inviting && <InviteUserRow onCancel={() => setInviting(false)}
+      {inviting && <InviteUserRow external={data?.external} onCancel={() => setInviting(false)}
         onRefused={() => { setRefusedInvitations(value => value + 1); void again(true); }}
         onCreated={issued => { write(issued.account); setHandOver(issued); invited(issued.account.id); say(issued.account.id, invitedWords(issued.account, issued.signInUrl !== undefined)); }}
         onReactivate={async id => { if (await change(id, { status: "active" })) invited(id); }} />}

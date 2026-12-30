@@ -6,9 +6,9 @@ import { installDomHost, type HostElement } from "../testing/dom-host";
 import { InviteUserRow } from "./InviteUserRow";
 
 /**
- * The invitation row's admin note sits under the form, inside the
- * invitation, and starts where the table's rows and cells start rather than
- * flush against the table's edge.
+ * The invitation row's notes sit under the form, inside the invitation, and
+ * start where the table's rows and cells start rather than flush against the
+ * table's edge.
  */
 
 const SHEET = "src/components/users/UsersScreen.module.css";
@@ -41,17 +41,33 @@ function paddingLeft(selector: string): string | null {
   return paddings.length ? leftOf(paddings[paddings.length - 1]) : null;
 }
 
-it("insets the admin note like the table's rows and cells", async () => {
-  await act(async () => root.render(<InviteUserRow onCreated={() => {}} onCancel={() => {}} onReactivate={async () => {}} />));
+const NO_EMAIL = "Dezfil sends no email. Next you get a sign-in link to pass on yourself.";
+const SERVICE = "Dezfil sends no email. They sign in at the sign-in service with this email address.";
+const ADMINS = "Admins manage people and this instance’s settings. Like everyone, they see only their own work and what is shared with them.";
+
+it.each([[false, NO_EMAIL], [true, SERVICE]])("says from the start that no email is sent, and what an admin can do while Admin is ticked (a sign-in service: %s)", async (external, says) => {
+  await act(async () => root.render(<InviteUserRow external={external} onCreated={() => {}} onCancel={() => {}} onReactivate={async () => {}} />));
+  const notes = () => container.querySelectorAll("p").map(p => p.textContent);
+  expect(notes()).toEqual([says]);
   const admin = container.querySelectorAll("label").find((l) => l.textContent === "Admin")!.querySelector("input")!;
-  await act(async () => { admin.checked = true; admin.click(); });
-  const note = container.querySelectorAll("p").find((p) => p.textContent.startsWith("Admin access"))!;
-  expect(note).toBeTruthy();
-  expect(note.parentElement!.className).toMatch(/invitation/);
+  expect(admin.getAttribute("aria-describedby")).toBeNull();
+  const tick = (checked: boolean) => act(async () => { admin.checked = checked; admin.click(); });
+  await tick(true);
+  expect(notes()).toEqual([says, ADMINS]);
+  expect(container.querySelector(`[id="${admin.getAttribute("aria-describedby")}"]`)?.textContent).toBe(ADMINS);
+  await tick(false);
+  expect(notes()).toEqual([says]);
+});
+
+it("insets the notes like the table's rows and cells", async () => {
+  await act(async () => root.render(<InviteUserRow onCreated={() => {}} onCancel={() => {}} onReactivate={async () => {}} />));
+  const note = container.querySelector("p")!;
+  expect(note.parentElement!.className).toMatch(/notes/);
+  expect(note.parentElement!.parentElement!.className).toMatch(/invitation/);
 
   const rows = paddingLeft(".rowLine");
   expect(rows).toBe("12px");
   expect(paddingLeft(".newRow")).toBe(rows);
   expect(paddingLeft(".ledger .columns")).toBe(rows);
-  expect(paddingLeft(".invitation .note")).toBe(rows);
+  expect(paddingLeft(".notes")).toBe(rows);
 });

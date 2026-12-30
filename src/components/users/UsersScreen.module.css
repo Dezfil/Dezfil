@@ -40,7 +40,8 @@ button.rowLine:hover { background: var(--bg-hover); }
 .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .actions .note { max-width: 56ch; }
 .grow { flex: 1; }
-.note { font-size: var(--text-label); color: var(--fg-muted); line-height: 1.5; }
+.note, .lead { font-size: var(--text-label); color: var(--fg-muted); line-height: 1.5; }
+.lead { color: var(--fg); }
 /* The opened row's facts come first, the actions under them; the two that
    end or remove an account stand apart on the right in the danger look. */
 .facts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: var(--text-label); color: var(--fg-muted); line-height: 1.5; }
@@ -55,9 +56,9 @@ button.rowLine:hover { background: var(--bg-hover); }
 .invitation { background: var(--bg-raised); min-width: 820px; }
 .newRow { padding: 10px 16px 10px 12px; row-gap: 0; }
 .newActions { grid-column: 4 / -1; display: flex; justify-content: flex-end; gap: 6px; }
-/* The note under the invitation keeps the rows' and cells' left inset. */
-.invitation .note { padding: 0 16px 12px 12px; }
+/* The notes under the invitation keep the rows' and cells' left inset. */
+.notes { display: flex; flex-direction: column; gap: 4px; padding: 0 16px 12px 12px; }
 .invitationError { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 0 16px 12px; }
 .group { padding: 8px 16px 8px 12px; background: var(--bg-raised); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); font-size: var(--text-meta); color: var(--fg-muted); min-width: 820px; }
-.passwordLink { display: inline-flex; align-items: center; min-height: var(--control-compact); padding: 0 12px; border: 1px solid var(--border-strong); border-radius: var(--radius); font-size: var(--text-label); font-weight: 600; }
+.passwordLink { display: inline-flex; align-items: center; min-height: var(--control-compact); padding: 0 12px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--bg-panel); color: var(--fg); font-size: var(--text-label); font-weight: 600; }
 .passwordLink:hover { border-color: var(--accent); color: var(--accent); }

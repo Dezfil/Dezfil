@@ -84,6 +84,15 @@ it.each([
   }
 });
 
+it("dresses Change password like the row's other buttons, on both grounds", () => {
+  const css = (file: string, selector: string) => cssRules(file).filter(rule => rule.selector === selector).map(rule => rule.body).join();
+  const link = css("src/components/users/UsersScreen.module.css", ".passwordLink"), button = css("src/components/ui/Button.module.css", '.btn[data-variant="secondary"]');
+  for (const property of ["color", "background", "border"]) {
+    const value = (body: string) => new RegExp(`(?<![-\\w])${property}:\\s*([^;]+);`).exec(body)?.[1];
+    expect(value(button), property).toBeTruthy(); expect(value(link), property).toBe(value(button));
+  }
+});
+
 it("states the facts on the person's own row, which offers no Deactivate", () => {
   // Static: the own row's password link prefetches, which the test host cannot run.
   const html = renderToStaticMarkup(<UserRow account={{ ...person, status: "active" }} own open busy={false} handOver={null}

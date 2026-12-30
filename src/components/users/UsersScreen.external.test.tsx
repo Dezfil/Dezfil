@@ -128,7 +128,7 @@ describe("with the mode off", () => {
   it("hands over the link", async () => {
     await mount(); await invite();
     expect(row("Cy Marsh").querySelector("input")).not.toBeNull();
-    expect(row("Cy Marsh").textContent).toContain("Shown once. No email is sent; share this link privately.");
+    expect(row("Cy Marsh").textContent).toContain("Copy this link now and give it to Cy yourself. It will not be shown again.");
     expect(offered("Cy Marsh")).toEqual(["Copy link", "Done"]);
     expect(container.querySelector('[role="status"]')?.textContent).toBe("Cy Marsh is invited. Give them the link below.");
     const copy = row("Cy Marsh").querySelectorAll("button").find(button => button.textContent === "Copy link");
