@@ -1,5 +1,5 @@
 import { withTrustedMutation } from "@/lib/trusted-mutation";
-import { currentTrustedOperation } from "@/lib/trusted-operation";
+import { currentTrustedOperation, isTrustedOperationRefusal } from "@/lib/trusted-operation";
 import { admitAccountWork } from "@/lib/auth/account-deletion-admission";
 import { registerAccountFile, removeAccountFile } from "@/lib/ingest/file-ownership";
 import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
@@ -11,6 +11,7 @@ import { geometryEvidence } from "@/lib/geometry-evidence";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { dataDir } from "@/lib/config";
+import { withConnection } from "@/lib/duckdb";
 import { ApiError } from "@/lib/api/errors";
 import { metadataDb } from "@/lib/metadata/db";
 import {
@@ -42,6 +43,7 @@ import {
 import { isBbox } from "@/lib/bbox";
 import { isRing } from "@/lib/overture/query";
 import { isPolygonalGeometry, geometryParts } from "@/lib/geo-shape";
+import { heldColumns, type HeldColumns } from "./csv-reading";
 import { buildArtifact, type ArtifactMeta } from "./ingest";
 import { isGdalFormat } from "./gdal-formats";
 import { refreshUrlSpatial } from "./refresh-spatial";
@@ -97,6 +99,16 @@ export function postCommitCleanup(scope: AccountScope, name: string, oldArtifact
   }
 }
 
+/** What the dataset holds now, or nothing where its own file cannot be read:
+ * a refresh is what brings such a one back. */
+async function heldBy(table: DataTable): Promise<HeldColumns | undefined> {
+  try { return await withConnection((conn) => heldColumns(conn, path.join(dataDir(), table.file))); }
+  catch (error) {
+    if (isTrustedOperationRefusal(error)) throw error;
+    return undefined;
+  }
+}
+
 async function rebuildFromUrl(
   accountId: string,
   table: DataTable,
@@ -106,7 +118,8 @@ async function rebuildFromUrl(
   const source = await resolveRemoteSource(url, accountId);
   try {
     const state = getGeometryState(table);
-    return await buildArtifact(source.sourcePath, source.filename, artifact, state?.mode === "set" ? { table, state } : undefined);
+    return await buildArtifact(source.sourcePath, source.filename, artifact, state?.mode === "set" ? { table, state } : undefined,
+      table.format === "csv" ? await heldBy(table) : undefined);
   } finally {
     await source.cleanup();
   }

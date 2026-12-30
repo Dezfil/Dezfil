@@ -8561,6 +8561,22 @@
       "stores": [
         "memory:src/lib/tiles/build.ts#active"
       ]
+    },
+    "location:src/lib/ingest/refresh.ts#heldBy:dataDir": {
+      "stores": [
+        "file:tables"
+      ],
+      "roots": [
+        "."
+      ]
+    },
+    "location:src/lib/ingest/refresh.ts#heldBy:path.join": {
+      "stores": [
+        "file:tables"
+      ],
+      "roots": [
+        "*"
+      ]
     }
   },
   "files": {

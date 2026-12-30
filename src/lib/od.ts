@@ -28,8 +28,8 @@ export interface OdMapping {
 
 const ORIGIN_STEM = /^(origin|source|src|from|start|pickup|o)$/i;
 const DEST_STEM = /^(dest|destination|target|to|end|dropoff|d)$/i;
-const LON_TOKEN = /^(lon|lng|long|longitude|x)$/i;
-const LAT_TOKEN = /^(lat|latitude|y)$/i;
+const LON_TOKEN = /^(lon|lng|long|longitude|längengrad|laengengrad|x)$/i;
+const LAT_TOKEN = /^(lat|latitude|breitengrad|y)$/i;
 
 function tokens(name: string): string[] {
   return name.split(/[_\-\s]+/).filter(Boolean);

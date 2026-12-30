@@ -1,8 +1,15 @@
 /** CSV upload contract. Prose is independently pinned against ingest. */
 export const CSV_GEOMETRY_DESCRIPTION =
+  "Where a CSV's columns are not separated by commas, a column whose " +
+  "filled values are all numbers with a decimal comma or whole numbers is " +
+  "stored as a number, points read as thousands marks, when at least one " +
+  "value cannot be read as thousands (52,5 and not only 1,234); every other " +
+  "column keeps the kind the reader finds. A refresh keeps the kinds the " +
+  "dataset was imported with while the file is the same. " +
   "CSV geometry recognition uses names first, in order: a " +
   "text column named wkt/geometry/geom is parsed as WKT; " +
-  "lon/lat, lng/lat, long/lat, or longitude/latitude pairs " +
+  "lon/lat, lng/lat, long/lat, longitude/latitude, or " +
+  "Längengrad/Breitengrad pairs " +
   "become point geometry when each member is numeric or contains " +
   "no non-blank values; when a member qualifies only by being " +
   "blank, a numeric prefixed pair takes precedence. Empty and " +
