@@ -45,7 +45,8 @@ export function parsePreviewSettings(query: URLSearchParams): PreviewSettings {
   if (theme !== null && theme !== "light" && theme !== "dark") {
     throw new ApiError("invalid_request", `The "theme" parameter accepts "light" or "dark".`, 400);
   }
-  return { theme, viewerControls: controls && normalizeViewerControls(checkedViewerControls(controls)) };
+  const checked = controls ? checkedViewerControls(controls) : undefined;
+  return { theme, viewerControls: checked ? normalizeViewerControls(checked) : null };
 }
 
 /** The set of reader controls in an address, one parameter for each:

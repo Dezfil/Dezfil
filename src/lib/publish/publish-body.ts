@@ -3,7 +3,10 @@ import { ApiError } from "@/lib/api/errors";
 import type { PublishedTheme, ViewerControls } from "@/lib/metadata/maps";
 import type { PublishSettings } from "./publish-service";
 
-const CONTROL_KEYS = ["tilt", "fit", "theme", "basemap", "coords"] as const;
+const CONTROL_KEYS = ["tilt", "fit", "basemap", "coords"] as const;
+/** The light and dark button that published pages once had. Programs that send
+ * the whole set still name it: it is checked as the others are, and left out. */
+const RETIRED_CONTROL = "theme";
 
 function invalid(message: string): never {
   throw new ApiError("invalid_request", message, 400);
@@ -62,14 +65,16 @@ function parseViewerControls(
 }
 
 /** The one check of a stated control set, for publishing and for the look at
- * a draft before it: neither takes what the other refuses. */
-export function checkedViewerControls(stated: unknown): Partial<ViewerControls> {
+ * a draft before it: neither takes what the other refuses. A set that states
+ * nothing but the retired control is none at all: read as an empty one, it
+ * would turn every other control back on. */
+export function checkedViewerControls(stated: unknown): Partial<ViewerControls> | undefined {
   if (typeof stated !== "object" || stated === null || Array.isArray(stated)) {
     invalid(`The "viewerControls" field must be a JSON object.`);
   }
   const source = stated as Record<string, unknown>;
   const unknown = Object.keys(source).filter(
-    (key) => !(CONTROL_KEYS as readonly string[]).includes(key),
+    (key) => key !== RETIRED_CONTROL && !(CONTROL_KEYS as readonly string[]).includes(key),
   );
   if (unknown.length > 0) {
     invalid(
@@ -77,13 +82,12 @@ export function checkedViewerControls(stated: unknown): Partial<ViewerControls> 
         `not ${unknown.join(", ")}.`,
     );
   }
-  const out: Partial<ViewerControls> = {};
-  for (const key of CONTROL_KEYS) {
-    if (!(key in source) || source[key] === undefined) continue;
+  const named = Object.keys(source).filter((key) => source[key] !== undefined);
+  for (const key of named) {
     if (typeof source[key] !== "boolean") {
       invalid(`The "viewerControls.${key}" field accepts true or false.`);
     }
-    out[key] = source[key] as boolean;
   }
-  return out;
+  if (named.length > 0 && named.every((key) => key === RETIRED_CONTROL)) return undefined;
+  return Object.fromEntries(named.filter((key) => key !== RETIRED_CONTROL).map((key) => [key, source[key]]));
 }

@@ -46,7 +46,7 @@ it("asks no more for them once nobody waits for the answer", async () => {
 });
 
 /** A preview asks the operations of somebody signed in, and says so each time. */
-const ON = { tilt: true, fit: true, theme: true, basemap: true, coords: true };
+const ON = { tilt: true, fit: true, basemap: true, coords: true };
 const preview = previewAddresses("m 1", "light", ON);
 
 it.each([

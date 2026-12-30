@@ -48,7 +48,7 @@ function viewOn(key: BasemapKey | null, theme: Mode = "dark", opts: { custom?: b
     basemapKind: key === "satellite" && !custom ? "imagery" : "vector",
     basemapAttribution: custom ? custom.attribution : key === "satellite" ? SATELLITE.attribution : BUILT_IN_ATTRIBUTION,
     basemapLayers: null, note: null, legendCorner: null, legendOrder: null, timeline: null, layers: [], widgets: [],
-    viewerControls: { tilt: true, fit: true, coords: true, theme: true, basemap: true },
+    viewerControls: { tilt: true, fit: true, coords: true, basemap: true },
   } as unknown as ViewData;
 }
 

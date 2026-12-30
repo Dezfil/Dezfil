@@ -50,7 +50,7 @@ const view = (unavailableLayers: string[] = []) => ({
     id, name, style: defaultStyle("POINT"), visible: true, tooltip: null, popup: null, inLegend: false,
     viz: { type: "points" }, legendTitle: null, legendLabels: null, legendAttrs: null, liveFilters: [], render: unavailableLayers.includes(id) ? refused : drawn,
   })),
-  viewerControls: { tilt: true, fit: true, coords: true, theme: true, basemap: true },
+  viewerControls: { tilt: true, fit: true, coords: true, basemap: true },
   unavailableLayers,
 } as unknown as ViewData);
 const NOTE = { id: "n", type: "note", title: "Half", body: "", visible: true } as unknown as MapWidget;

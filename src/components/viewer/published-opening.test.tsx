@@ -54,7 +54,7 @@ const view = (tiles: "building" | "ready" = "ready"): ViewData => ({
       tiles: tiles === "ready" ? { state: tiles, url: "/api/published/tok/tiles/T/{z}/{x}/{y}", bounds: [100, -10, 120, 10] } : { state: tiles } } },
   ].map((layer) => ({ name: layer.id, style: defaultStyle("POINT"), visible: true, tooltip: null, popup: null, inLegend: false,
     viz: { type: "points" }, legendTitle: null, legendLabels: null, legendAttrs: null, liveFilters: [], ...layer })),
-  viewerControls: { tilt: true, fit: true, coords: true, theme: true, basemap: true },
+  viewerControls: { tilt: true, fit: true, coords: true, basemap: true },
 } as unknown as ViewData);
 
 const cleanups: (() => void)[] = [];

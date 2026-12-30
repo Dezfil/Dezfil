@@ -83,6 +83,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   The button with the sun or the moon is gone, and so is **Light / dark** under **Readers
   can** in the Publish panel. A map opens as before, in the mode its author chose. Where the
   author has taken the basemap picker away, readers keep that mode.
+- In the API, the reader control `theme` is retired with that button. Publishing a map and
+  previewing a draft still take `viewerControls.theme` as true or false and ignore it, and a
+  set that states nothing else counts as no set. The answers of a publication, a published
+  map and a preview no longer name it. The `theme` beside `viewerControls`, the mode a map
+  opens in, stays.
 - While a table is refreshed, its page says so and keeps showing it. A refresh that failed
   says whether your data is unchanged and what to do next, such as opening the database
   connection that failed, also after you went elsewhere in the app and came back. An answer
