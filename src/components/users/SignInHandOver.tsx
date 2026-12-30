@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Account } from "@/lib/metadata/accounts";
 import { Button } from "@/components/ui/Button";
 import { FieldLabel, TextInput } from "@/components/ui/Field";
@@ -24,6 +24,9 @@ export function SignInHandOver({ value, onDone }: { value: HandOver; onDone: () 
 
 function LinkHandOver({ value, onDone }: { value: LinkHandOverValue; onDone: () => void }) {
   const [copied, setCopied] = useState(false), [error, setError] = useState<string | null>(null);
+  // The button that asked for the link is gone, and this one is what is next.
+  const next = useRef<HTMLButtonElement>(null);
+  useEffect(() => { next.current?.focus(); }, []);
   async function copy() {
     try { await navigator.clipboard.writeText(value.signInUrl); setCopied(true); }
     catch { setError("The link could not be copied. Select it and copy it manually."); }
@@ -34,6 +37,6 @@ function LinkHandOver({ value, onDone }: { value: LinkHandOverValue; onDone: () 
     <p className={styles.note}>Shown once. No email is sent; share this link privately.</p>
     <p className={styles.note}>Expires {formatExactTime(value.expiresAt)}.</p>
     {error && <ErrorNote message={error} onDismiss={() => setError(null)} />}
-    <div className={styles.actions}><Button onClick={() => void copy()}>{copied ? "Copied" : "Copy link"}</Button><Button variant="primary" onClick={onDone}>Done</Button></div>
+    <div className={styles.actions}><Button ref={next} onClick={() => void copy()}>{copied ? "Copied" : "Copy link"}</Button><Button variant="primary" onClick={onDone}>Done</Button></div>
   </div>;
 }

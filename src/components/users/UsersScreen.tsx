@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Account } from "@/lib/metadata/accounts";
 import type { ReadablePendingDeletion } from "@/lib/auth/account-deletion-status";
 import { ListHeading } from "@/components/ListHeading";
@@ -12,7 +12,7 @@ import { UsersIcon } from "@/components/ui/icons";
 import { listShown } from "@/components/list-states";
 import { Button } from "@/components/ui/Button";
 import { useSearchShortcut } from "@/components/use-search-shortcut";
-import { useTransientNotice } from "@/components/use-transient-notice";
+import { useTransientNotice, type NoticeAction } from "@/components/use-transient-notice";
 import { useLimitMark } from "@/components/use-instance-rules";
 import { accountRequest, failureMessage } from "@/components/settings/api";
 import gallery from "@/components/gallery.module.css";
@@ -20,7 +20,7 @@ import { InviteUserRow } from "./InviteUserRow";
 import { UserRow } from "./UserRow";
 import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import { DeletingUserRow } from "./DeletingUserRow";
-import { isInvitation } from "./act-words";
+import { changeWords, invitedWords, isInvitation, pictureWords, undoOf, type AccessChange } from "./act-words";
 import { deletionUnknown, finishDeletion, type DeletionStatus } from "./deletion-client";
 import { doneLine, neverBeganNote, runningLine, stuckNote } from "./deletion-words";
 import { useUsersList } from "./use-users-list";
@@ -34,8 +34,11 @@ export function UsersScreen() {
   const [query, setQuery] = useState(""), [inviting, setInviting] = useState(false), [open, setOpen] = useState<string | null>(null);
   const [handOver, setHandOver] = useState<HandOver | null>(null);
   const [deleting, setDeleting] = useState<Account | null>(null);
+  // The person an invitation just brought into the list.
+  const [arrived, setArrived] = useState<string | null>(null);
+  const onArrived = useCallback(() => setArrived(null), []);
   // The deletions that ended since the line about them was closed, or since
-  // something else was said.
+  // another act of the admin's was said.
   const [done, setDone] = useState<ReadablePendingDeletion[]>([]);
   const { data, unread, forgetUnread, pending, waiting, again, write, showDeleting } = useUsersList({
     onEnded: ended => {
@@ -46,18 +49,23 @@ export function UsersScreen() {
   const focusSearch = useRef(false), finishing = useRef(false);
   const title = useRef<HTMLHeadingElement>(null);
   const search = useRef<HTMLInputElement>(null); useSearchShortcut(search);
-  const { notice, show } = useTransientNotice();
+  const { notice, action, show } = useTransientNotice();
+  // Whom the notice is about: it goes when they do.
+  const about = useRef<string | null>(null);
   const [refusedInvitations, setRefusedInvitations] = useState(0);
   const limit = useLimitMark("people", data ? `${data.users.length} ${data.deletions.length} ${refusedInvitations}` : null);
   useEffect(() => {
     // Dialog cleanup has released inertness and its opener may now be gone.
     if (focusSearch.current && !deleting) { focusSearch.current = false; search.current?.focus(); }
   });
-  function say(words: string) { setDone([]); show(words); }
+  function say(id: string, words: string, offers: NoticeAction | null = null) {
+    about.current = id; setDone([]); show(words, "ok", offers);
+  }
   /** What the server refused may be old news to this page. */
   function refused(cause: unknown) { setError(failureMessage(cause)); void again(true); }
   async function takenInHand(one: Pick<ReadablePendingDeletion, "account" | "invited">, status: DeletionStatus) {
-    setDone([]); show(null);
+    setDone([]);
+    if (about.current === one.account.id) show(null);
     await showDeleting(one, status);
     setDeleting(null); setHandOver(null); setOpen(null); focusSearch.current = true;
   }
@@ -69,11 +77,13 @@ export function UsersScreen() {
     catch (cause) { if (deletionUnknown(cause)) { focusSearch.current = true; await again(true); } else refused(cause); }
     finally { finishing.current = false; setBusy(false); }
   }
-  async function change(id: string, patch: { isAdmin?: boolean; status?: "active" | "deactivated" }) {
+  async function change(id: string, patch: AccessChange, undoes = false) {
     setBusy(true); setError(null);
     try {
       const { account } = await accountRequest<{ account: Account }>(`/api/users/${encodeURIComponent(id)}`, "PATCH", patch);
-      write(account); say(`${account.name}: ${patch.status === "deactivated" ? "deactivated" : patch.status === "active" ? "reactivated" : account.isAdmin ? "admin access granted" : "admin access removed"}`);
+      const back = undoes ? null : undoOf(patch);
+      write(account);
+      say(id, changeWords(account, patch), back && { label: "Undo", onAct: () => { show(null); focusSearch.current = true; void change(id, back, true); } });
       return true;
     } catch (cause) { refused(cause); return false; }
     finally { setBusy(false); }
@@ -82,7 +92,7 @@ export function UsersScreen() {
     setBusy(true); setError(null);
     try {
       const { account } = await accountRequest<{ account: Account }>(`/api/users/${encodeURIComponent(id)}/picture`, "DELETE");
-      write(account); say(`${account.name}: picture removed`);
+      write(account); say(id, pictureWords(account));
     } catch (cause) { refused(cause); }
     finally { setBusy(false); }
   }
@@ -94,7 +104,7 @@ export function UsersScreen() {
     } catch (cause) { refused(cause); return false; }
     finally { setBusy(false); }
   }
-  function invited(id: string) { setInviting(false); setQuery(""); setOpen(id); }
+  function invited(id: string) { setInviting(false); setQuery(""); setOpen(id); setArrived(id); }
   const matches = (user: { name: string; email: string }) => `${user.name} ${user.email}`.toLowerCase().includes(query.trim().toLowerCase());
   const unreadable = data?.deletions.filter(value => value.state === "unreadable") ?? [];
   const people = data?.users.filter(user => !pending.some(value => value.account.id === user.id)) ?? [];
@@ -110,7 +120,7 @@ export function UsersScreen() {
   const running = runningLine(pending.filter(value => value.state === "pending").map(leaving));
   function row(account: Account) {
     return <UserRow key={account.id} account={account} own={account.id === data?.own} open={open === account.id} busy={busy}
-      handOver={handOver?.account.id === account.id ? handOver : null} external={data?.external}
+      handOver={handOver?.account.id === account.id ? handOver : null} external={data?.external} arrived={arrived === account.id} onArrived={onArrived}
       onToggle={() => { setOpen(open === account.id ? null : account.id); setHandOver(null); }}
       onAccess={patch => change(account.id, patch)} onReset={() => reset(account.id)} onRemovePicture={() => void removePicture(account.id)}
       onDone={() => setHandOver(null)} onDelete={() => setDeleting(account)} />;
@@ -126,7 +136,7 @@ export function UsersScreen() {
     {/* It follows from the list, so it stands after a reload too. */}
     {running && <div className={gallery.notice} role="status" data-deletions-running>{running}</div>}
     <TransientNotice notice={doneLine(done.map(leaving))} tone="ok" stays onDismiss={() => setDone([])} />
-    <TransientNotice notice={notice} tone="ok" onDismiss={() => show(null)} />
+    <TransientNotice notice={notice} tone="ok" action={action} onDismiss={() => show(null)} />
     <div className={gallery.toolbar}><FieldBox as="label" className={gallery.search}><IconSearch /><input ref={search} aria-label="Search users"
       placeholder="Search users…" value={query} onChange={event => setQuery(event.target.value)} /><kbd>/</kbd></FieldBox></div>
     <ListArea shown={place} keep={inviting} icon={<UsersIcon />} title={title} search={search}
@@ -135,7 +145,7 @@ export function UsersScreen() {
       <div className={`${gallery.listHead} ${styles.columns}`} aria-hidden><span>Person</span><span>Email</span><span>Role</span><span>Status</span><span>Last sign-in</span><span /></div>
       {inviting && <InviteUserRow onCancel={() => setInviting(false)}
         onRefused={() => { setRefusedInvitations(value => value + 1); void again(true); }}
-        onCreated={issued => { write(issued.account); setHandOver(issued); invited(issued.account.id); say(`Account created for ${issued.account.name}`); }}
+        onCreated={issued => { write(issued.account); setHandOver(issued); invited(issued.account.id); say(issued.account.id, invitedWords(issued.account, issued.signInUrl !== undefined)); }}
         onReactivate={async id => { if (await change(id, { status: "active" })) invited(id); }} />}
       {active.map(row)}
       {deactivated.length > 0 && <div className={styles.group}>Deactivated · {deactivated.length}</div>}

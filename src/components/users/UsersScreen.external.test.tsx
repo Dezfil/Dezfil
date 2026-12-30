@@ -2,7 +2,7 @@ import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Account } from "@/lib/metadata/accounts";
-import { HostEvent, installDomHost, type HostElement } from "../testing/dom-host";
+import { HostEvent, HostElement, installDomHost } from "../testing/dom-host";
 import { UsersScreen } from "./UsersScreen";
 
 vi.mock("next/link", () => ({
@@ -23,6 +23,8 @@ const ACTIVE: Account = { ...base, id: "ada", name: "Ada Okafor", email: "ada@ex
 const INVITED: Account = { ...base, id: "bo", name: "Bo Quill", email: "bo@example.test", status: "invited" };
 const NEW: Account = { ...base, id: "cy", name: "Cy Marsh", email: "cy@example.test", status: "invited" };
 
+const shown: HostElement[] = [];
+Object.assign(HostElement.prototype, { scrollIntoView(this: HostElement) { shown.push(this); } });
 let config: () => Response;
 let invitation: () => Response;
 let host: ReturnType<typeof installDomHost>;
@@ -98,7 +100,9 @@ describe("in the mode", () => {
     expect(row("Cy Marsh").querySelectorAll("input")).toEqual([]);
     expect(row("Cy Marsh").textContent).not.toContain("Copy link");
     expect(offered("Cy Marsh")).toEqual(["Done"]);
-    expect(container.textContent).toContain("Account created for Cy Marsh");
+    expect(container.querySelector('[role="status"]')?.textContent).toBe("Cy Marsh is invited.");
+    // There is no link to copy, so the person's row is what is next.
+    expect(host.document.activeElement === line("Cy Marsh")).toBe(true); expect(shown.at(-1) === row("Cy Marsh")).toBe(true);
     await press("Done");
     expect(offered("Cy Marsh")).toEqual(["Make admin", "Deactivate", "Delete invitation"]);
     expect(row("Cy Marsh").textContent).toContain(LINE("cy@example.test"));
@@ -126,6 +130,9 @@ describe("with the mode off", () => {
     expect(row("Cy Marsh").querySelector("input")).not.toBeNull();
     expect(row("Cy Marsh").textContent).toContain("Shown once. No email is sent; share this link privately.");
     expect(offered("Cy Marsh")).toEqual(["Copy link", "Done"]);
+    expect(container.querySelector('[role="status"]')?.textContent).toBe("Cy Marsh is invited. Give them the link below.");
+    const copy = row("Cy Marsh").querySelectorAll("button").find(button => button.textContent === "Copy link");
+    expect(host.document.activeElement === copy).toBe(true); expect(shown.at(-1) === row("Cy Marsh")).toBe(true);
   });
 });
 

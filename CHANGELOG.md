@@ -272,6 +272,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   waits for.
 - A deletion that stopped is said in red above the list, with **Finish deleting**. It stood
   behind a line you had to open.
+- **Users** says in a sentence what you did, such as "Jonas Weber is now an admin.", with
+  **Undo** after deactivating somebody and after making or unmaking an admin.
+- After **Create account** the new person is in view and **Copy link** has the focus.
 
 ### Fixed
 

@@ -37,8 +37,8 @@ Admins manage every account on the **Users** page, in the side menu; members do 
 | [External sign-in](configuration/external-sign-in.md) | Invite by verified email. The account gets no link or credential: its row says **They sign in at the sign-in service with ana@example.org. There is no link to send.** Its first ticket activates it and makes it available in the sharing directory. Rows offer no **Reset password**, **New sign-in link** or **Change password**. Password changes, links and local recovery are refused with `external_sign_in_only`. |
 
 1. On **Users**, click **Invite**. A row opens at the top of the list, with **Name** and **Email** fields.
-2. Type the person's name and email address. To make them an admin from the start, tick **Admin**.
-3. Click **Create account**. You should see **Account created for Ana Diaz**, and the row opens on the **Sign-in link**.
+2. Type the person's name and email address. For an admin, tick **Admin**.
+3. Click **Create account**. You should see **Ana Diaz is invited. Give them the link below.**, and their row opens on the **Sign-in link**.
 4. Click **Copy link**. You should see **Copied** on the button.
 5. Send the link to the person yourself, by chat or email, then click **Done**.
 
@@ -54,9 +54,9 @@ The line under the field names the shortest password, and very common passwords 
 ## Make someone an admin
 
 1. Click the person's row to open it.
-2. Click **Make admin**. You should see **Ana Diaz: admin access granted**, and **Admin** in the **Role** column.
+2. Click **Make admin**. You should see **Ana Diaz is now an admin.**, and **Admin** in the **Role** column.
 
-**Remove admin** returns the account to **Member**.
+**Undo**, or **Remove admin** later, returns the account to **Member**.
 
 | An admin | A member |
 |---|---|
@@ -84,7 +84,7 @@ To change your own password, see [Your settings](../use/settings.md#change-your-
 
 ## Remove someone's picture
 
-1. Open the person's row and click **Remove picture**. You should see **Ana Diaz: picture removed**, and their initials.
+1. Open the person's row and click **Remove picture**. You should see **Ana Diaz’s picture is removed.**, and their initials.
 
 The button shows while the person has a picture, active or deactivated. Only they can set a new one, in [Your settings](../use/settings.md#set-your-picture).
 
@@ -93,13 +93,19 @@ The button shows while the person has a picture, active or deactivated. Only the
 To close an account and keep its work:
 
 1. Open the person's row and click **Deactivate**. You should see **Browser sessions will end and API tokens will lose access. Their work stays here.**
-2. Click **Deactivate** again. You should see **Ana Diaz: deactivated**, and the row under **Deactivated · 1**.
+2. Click **Deactivate** again. You should see **Ana Diaz is deactivated. Their work stays, read-only.**, and the row under **Deactivated · 1**.
 
 The person cannot sign in. Their maps, workflows, datasets and projects stay where they are: people who reach them can open them and copy a map or workflow, but nobody can change them. Their published maps stay public.
 
-To undo it, open the row and click **Reactivate**. Everything returns to the same person, their own AI key included.
-
 To take one offline and keep the account, an admin revokes its link through the API: `DELETE /api/publications/<PUBLISH_TOKEN>` with an admin's token, where `<PUBLISH_TOKEN>` ends the map's link, after `/v/`. The link stops working at once. An active owner's link answers 404 and stays.
+
+To reopen the account, click **Undo**, or later **Reactivate** in the row. Everything returns to the same person, their own AI key included:
+
+| After Undo or Reactivate | |
+|---|---|
+| Browser sessions that ended | Stay ended: the person signs in again |
+| API tokens | Work again, unless they expired or were revoked |
+| Sign-in links | None is made, and none lasts longer than before |
 
 To delete an account with everything it owns:
 
