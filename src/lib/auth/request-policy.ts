@@ -55,6 +55,8 @@ export function isAnonymousOperation(pathname: string, method: string): boolean 
   return false;
 }
 
+/** The API's admin addresses. The Users page is none of them: it opens for
+ * everyone signed in and tells a member that only admins see it. */
 export function isAdminRequest(pathname: string): boolean {
-  return pathname === "/users" || pathname === "/api/users" || pathname.startsWith("/api/users/") || pathname.startsWith("/api/instance/");
+  return pathname === "/api/users" || pathname.startsWith("/api/users/") || pathname.startsWith("/api/instance/");
 }

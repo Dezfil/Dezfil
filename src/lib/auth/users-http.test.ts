@@ -76,12 +76,16 @@ it.each(operations.flatMap(operation => ["anonymous", "invalid", "revoked-sessio
   await refusal(gateRequest(input(operation, headers)), status, status === 401 ? "authentication_required" : "forbidden", before);
   await refusal(await invoke(operation, input(operation, headers)), status, status === 401 ? "authentication_required" : "forbidden", before);
 });
-it("redirects anonymous Users visits and refuses non-admin pages before dispatch", async () => {
+it("redirects anonymous Users visits, and refuses a member the list but not the page, which tells them", async () => {
   const response = gateRequest(request("/users", "GET", undefined, {}));
   expect(response.status).toBe(307); expect(response.headers.get("location")).toBe(origin + "/sign-in?next=%2Fusers");
-  await refusal(gateRequest(request("/users", "GET", undefined, cookie(member.secret))), 403, "forbidden", state());
-  const allowed = gateRequest(request("/users"));
-  expect(allowed.headers.get("x-middleware-next")).toBe("1"); expect(allowed.headers.get("cache-control")).toBe("private, no-store");
+  for (const path of ["/api/users", "/api/users?limit=1", `/api/users/${admin.account.id}`]) {
+    await refusal(gateRequest(request(path, "GET", undefined, cookie(member.secret))), 403, "forbidden", state());
+  }
+  for (const headers of [cookie(member.secret), cookie()]) {
+    const allowed = gateRequest(request("/users", "GET", undefined, headers));
+    expect(allowed.headers.get("x-middleware-next")).toBe("1"); expect(allowed.headers.get("cache-control")).toBe("private, no-store");
+  }
 });
 it.each(["invite", "access", "reset"] as const)("refuses cross-site admin %s without state changes", async operation => {
   const headers = { ...cookie(), origin: "https://unrelated.test" }, before = state();
