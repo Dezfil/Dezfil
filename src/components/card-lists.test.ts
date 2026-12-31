@@ -19,6 +19,12 @@ const row = (window: number, gap: number) => {
   return { many, each: (width - gap * (many - 1)) / many };
 };
 
+it("the cards of a project's page are laid out as those of the lists", () => {
+  const own = cssRules("src/components/projects/HomeSections.module.css").find((rule) => rule.selector === ".grid")!.body;
+  expect(own).toMatch(/composes: dataGrid from "\.\.\/gallery\.module\.css"/);
+  expect(own).not.toMatch(/grid-template-columns/);
+});
+
 describe.each([[".grid"], [".dataGrid"]])("the cards of a list, %s", (selector) => {
   it.each([[768, 2], [1024, 3], [1280, 3], [1440, 4]])("fill the page of a window %d wide with %d in a row", (window, many) => {
     const cards = row(window, gapOf(selector));

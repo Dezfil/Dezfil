@@ -146,8 +146,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - In an exported image the credit lies on top of everything else, on a ground of its own where
   it meets another part. Its top left corner is off while the image has a title, and a
   **Histogram** shows its range without the handles.
-- The cards of **Maps**, **Projects**, **Workflows**, **Templates** and **Data** share the width
-  of the page. They had one fixed width, with an empty strip beside them.
+- The cards of **Maps**, **Projects**, **Workflows**, **Templates** and **Data**, and those on a
+  project's page, share the width of the page. They had one fixed width, with an empty strip
+  beside them.
 - In a narrow window the path at the top of a workflow, a dataset or a project is cut before
   the item's own name: the workspace's name goes first, then the project's, then the section's.
 - A project's buttons stand under its name where the row has no room for both, and a long name

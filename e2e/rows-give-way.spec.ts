@@ -97,7 +97,7 @@ for (const [width, many] of [[768, 2], [1024, 3], [1440, 4]] as const) {
   test(`the cards of every list fill a page ${width} wide, ${many} in a row`, async ({ browser, baseURL }) => {
     test.setTimeout(120_000);
     const { context, page } = await open(browser, baseURL!, width, 900);
-    for (const list of ["maps", "projects", "workflows", "templates", "data"]) {
+    for (const list of ["maps", "projects", "workflows", "templates", "data", `projects/${at.full}`]) {
       await page.goto(`/${list}`);
       // The first grid of cards that is drawn, whatever the list calls it.
       const measured = () => page.evaluate(() => {

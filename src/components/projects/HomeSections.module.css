@@ -1,5 +1,5 @@
 /* A project's sections: the section row with its kind mark,
-   the home's 264px card metric shared by all three kinds, and the list
+   the lists' grid of cards for all three kinds, and the list
    mode's per-kind columns beside the gallery's own. */
 
 .section {
@@ -42,12 +42,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Page 13's denser card metric, kept by page 27: one grid for all three
-   kinds so a row of maps and a row of datasets align edge to edge. */
+/* One grid for all three kinds, and the lists' own: a row of maps and a row of
+   datasets align edge to edge, and the cards share the width of the page. */
 .grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, min(264px, 100%));
-  gap: 14px;
+  composes: dataGrid from "../gallery.module.css";
 }
 
 .sharedTag {
