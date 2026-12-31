@@ -199,9 +199,9 @@ To let an agent call these tools, see [Connect an AI agent](../api/mcp.md). [Err
 
 **`sql_rejected` on `read_csv` or another file reader.** A query reads datasets by name, never files by path. Add the file as a dataset with **Add data** at the foot of the pane, then query it by its name.
 
-**The result shows `sql_error` and the editor marks a line.** The message names the problem. Fix the marked place and run again.
+**The result shows `sql_error` and the editor marks a line.** Fix the marked place, as the message says, and run again.
 
-**There is no table called … in your Sources.** Check the name. If the message suggests one, click **Use that name** and run the query again. A dataset that left **Sources** was deleted or is not shared with you.
+**There is no table called … in your Sources.** Check the name. If the message suggests one, click **Use that name** and run again. A dataset that left **Sources** was deleted or is not shared with you.
 
 **The result shows `query_timeout`.** The query ran past your instance's time limit. Narrow it with `WHERE` or `LIMIT`, or ask an admin to raise **Query time limit** in **Settings** › **Limits**.
 
@@ -217,10 +217,11 @@ LIMIT 100;
 
 From a script, download or save it, as [Errors](../api/errors.md#answers-too-large-to-return) shows.
 
-**Save as dataset says a table with that name already exists.** Dezfil never replaces a dataset when you save. Choose another name.
+**Save as dataset says a table with that name already exists.** Choose another name: saving never replaces a dataset.
 
 ## Next steps
 
+- [SQL on a phone](on-a-phone.md#run-a-query).
 - Chain queries and tools into steps that run again: [Workflows](workflows.md).
 - Put more data in reach: [Import data](import-data.md).
 - Style a layer you made from a query: [Build a map](build-a-map.md).

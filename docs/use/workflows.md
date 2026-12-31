@@ -193,7 +193,7 @@ To take one node out, click **Remove node** at the end of its panel. The dialog 
 
 **A run is refused with "Too many operations are already queued".** The instance is busy. Click **Try again** once other runs finish.
 
-**Nothing on the canvas moves or links, and it says "Canvas locked".** Click **unlock**. A reload also starts the canvas unlocked.
+**Nothing on the canvas moves or links, and it says "Canvas locked".** Click **unlock**, or reload.
 
 **The canvas says "Couldn’t confirm that the run started".** The connection broke, so the run may be going. Click **Look again**: it starts nothing.
 
@@ -203,6 +203,7 @@ To take one node out, click **Remove node** at the end of its panel. The dialog 
 
 ## Next steps
 
+- [Workflows on a phone](on-a-phone.md#read-and-run-a-workflow).
 - Start from a finished workflow: [Templates](templates.md).
 - Ask the assistant to explain a node or a failed run: [The assistant](assistant.md).
 - Write your own step in SQL: [Query with SQL](sql.md).
