@@ -163,6 +163,6 @@
 }
 
 /* On a page with a phone's form every control is a finger's size. */
-:global(body[data-phone-page]) .item {
+:global([data-phone-page]) .item {
   min-height: 44px;
 }

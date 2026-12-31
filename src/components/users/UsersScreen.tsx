@@ -15,6 +15,7 @@ import { useSearchShortcut } from "@/components/use-search-shortcut";
 import { useTransientNotice, type NoticeAction } from "@/components/use-transient-notice";
 import { useLimitMark } from "@/components/use-instance-rules";
 import { accountRequest, failureMessage } from "@/components/settings/api";
+import { usePhonePage } from "@/components/phone/phone-page";
 import gallery from "@/components/gallery.module.css";
 import { AdminsOnly } from "./AdminsOnly";
 import { InviteUserRow } from "./InviteUserRow";
@@ -72,6 +73,8 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
       if (ended.neverBegan.length > 0) setError(ended.neverBegan.map(one => neverBeganNote(leaving(one))).join(" "));
     },
   });
+  // On a phone the table is a card per person.
+  const phone = usePhonePage("beside") !== null;
   const title = useRef<HTMLHeadingElement>(null);
   const search = useRef<HTMLInputElement>(null); useSearchShortcut(search);
   const [refusedInvitations, setRefusedInvitations] = useState(0);
@@ -142,7 +145,7 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
   const running = runningLine(pending.filter(value => value.state === "pending").map(leaving));
   function row(account: Account) {
     return <UserRow key={account.id} account={account} own={account.id === data?.own} open={open === account.id} busy={busy}
-      handOver={handOver?.account.id === account.id ? handOver : null} external={data?.external} arrived={arrived === account.id} onArrived={onArrived}
+      handOver={handOver?.account.id === account.id ? handOver : null} external={data?.external} phone={phone} problem={error} arrived={arrived === account.id} onArrived={onArrived}
       onToggle={() => { setOpen(open === account.id ? null : account.id); setHandOver(null); }}
       onAccess={patch => change(account.id, patch)} onReset={() => reset(account.id)} onRemovePicture={() => void removePicture(account.id)}
       onDone={() => setHandOver(null)} onDelete={() => setDeleting(account)} />;
@@ -164,7 +167,7 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
     <ListArea shown={place} keep={inviting} icon={<UsersIcon />} title={title} search={search}
       onAgain={() => { forgetUnread(); void again(false); }} onClear={() => setQuery("")}>
     <div className={`${gallery.listCard} ${styles.ledger}`}>
-      <div className={`${gallery.listHead} ${styles.columns}`} aria-hidden><span>Person</span><span>Email</span><span>Role</span><span>Status</span><span>Last sign-in</span><span /></div>
+      {!phone && <div className={`${gallery.listHead} ${styles.columns}`} aria-hidden><span>Person</span><span>Email</span><span>Role</span><span>Status</span><span>Last sign-in</span><span /></div>}
       {inviting && <InviteUserRow external={data?.external} onCancel={() => setInviting(false)}
         onRefused={() => { setRefusedInvitations(value => value + 1); void again(true); }}
         onCreated={issued => { write(issued.account); setHandOver(issued); invited(issued.account.id); say(issued.account.id, invitedWords(issued.account, issued.signInUrl !== undefined), now => now.status === "invited"); }}
@@ -173,7 +176,7 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
       {deactivated.length > 0 && <div className={styles.group}>Deactivated · {deactivated.length}</div>}
       {deactivated.map(row)}
       {shownPending.length > 0 && <div className={styles.group}>Being deleted · {shownPending.length}</div>}
-      {shownPending.map(value => <DeletingUserRow key={value.id} value={value} waiting={waiting.get(value.id) ?? 0} />)}
+      {shownPending.map(value => <DeletingUserRow key={value.id} value={value} waiting={waiting.get(value.id) ?? 0} phone={phone} />)}
     </div>
     </ListArea>
     {deleting && <DeleteAccountDialog account={deleting} external={data?.external} onClose={() => setDeleting(null)} onRefused={() => again(true)}

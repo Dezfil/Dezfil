@@ -31,6 +31,16 @@ export function undoOf(change: AccessChange): AccessChange | null {
   return change.isAdmin === undefined ? null : { isAdmin: !change.isAdmin };
 }
 
+/** What a button that ends something asks first: the question names the
+ * person, the words under it say what follows. */
+export function questionOf({ name, status }: Pick<Account, "name" | "status">, act: "reset" | "deactivate"): { title: string; words: string } {
+  if (act === "deactivate") return { title: `Deactivate ${name}?`, words: "Browser sessions will end and API tokens will lose access. Their work stays here." };
+  return {
+    title: status === "invited" ? `Make a new sign-in link for ${name}?` : `Reset the password of ${name}?`,
+    words: "The current password, earlier links and browser sessions stop working, and any AI key of theirs is removed. When the link is used, API tokens and assistant work end too.",
+  };
+}
+
 /** With a sign-in service there is no link to give. */
 export const invitedWords = ({ name }: Pick<Person, "name">, link: boolean): string =>
   `${name} is invited.${link ? " Give them the link below." : ""}`;

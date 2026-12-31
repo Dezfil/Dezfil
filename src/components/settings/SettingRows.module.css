@@ -240,3 +240,8 @@
     white-space: normal;
   }
 }
+
+/* A finger's height for a choice on a phone. */
+:global([data-phone-page]) .segment {
+  height: 44px;
+}

@@ -993,7 +993,7 @@ code, .mono { font-family: var(--font-mono); }
 }
 
 /* On a page with a phone's form every control is a finger's size. */
-:global(body[data-phone-page]) .kit-button-btn[data-size] {
+:global([data-phone-page]) .kit-button-btn[data-size] {
   height: 44px;
 }
 
@@ -1673,18 +1673,22 @@ textarea.kit-field-field {
   min-height: 44px;
 }
 
-/* On a page with a phone's form every control is a finger's size. */
-/* Smaller text in a field makes a phone zoom the page in as it is typed in. */
-:global(body[data-phone-page]) :is(.kit-field-field, .kit-field-dropdown)[data-size] {
+/* On a page with a phone's form every control is a finger's size. Smaller
+   text in a field makes a phone zoom the page in as it is typed in. */
+:global([data-phone-page]) :is(.kit-field-field, .kit-field-dropdown)[data-size] {
   height: 44px;
   font-size: var(--text-touch-field);
 }
 
-:global(body[data-phone-page]) textarea.kit-field-field {
+:global([data-phone-page]) .kit-field-box > :is(input, textarea) {
+  font-size: var(--text-touch-field);
+}
+
+:global([data-phone-page]) textarea.kit-field-field {
   height: auto;
 }
 
-:global(body[data-phone-page]) .kit-field-check {
+:global([data-phone-page]) .kit-field-check {
   min-height: 44px;
 }
 
@@ -2185,7 +2189,7 @@ textarea.kit-field-field {
 }
 
 /* On a page with a phone's form every control is a finger's size. */
-:global(body[data-phone-page]) .kit-menu-item {
+:global([data-phone-page]) .kit-menu-item {
   min-height: 44px;
 }
 
@@ -2638,7 +2642,7 @@ textarea.kit-field-field {
 }
 
 /* A finger's height, over and under a chip that stays as low as it is. */
-:global(body[data-phone-page]) .kit-statecard-chipAction {
+:global([data-phone-page]) .kit-statecard-chipAction {
   min-height: 44px;
   margin-block: -13px;
 }
@@ -2883,8 +2887,20 @@ textarea.kit-field-field {
 }
 
 /* On a page with a phone's form every control is a finger's size. */
-:global(body[data-phone-page]) .kit-switch-row {
+:global([data-phone-page]) .kit-switch-row {
   min-height: 44px;
+}
+
+:global([data-phone-page]) .kit-switch-switch {
+  height: 44px;
+}
+
+:global([data-phone-page]) .kit-switch-switch::after {
+  top: 12px;
+}
+
+:global([data-phone-page]) .kit-switch-switch::before {
+  top: 14px;
 }
 
 /* --- Tabs.module.css (fed verbatim, namespaced) --- */
@@ -2964,6 +2980,11 @@ textarea.kit-field-field {
   height: 2px;
   border-radius: 2px;
   background: var(--accent);
+}
+
+/* On a phone a tab has a finger's height. */
+:global([data-phone-page]) .kit-tabs-tab {
+  height: 44px;
 }
 
 /* --- operation-icons.module.css (fed verbatim, namespaced) --- */

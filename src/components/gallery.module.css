@@ -1421,3 +1421,17 @@
   opacity: 1;
   visibility: visible;
 }
+
+/* On a page with a phone's form, the button beside the title and the search
+   have a finger's height, and no key is offered for the search. */
+:global([data-phone-page]) .primary {
+  min-height: 44px;
+}
+
+:global([data-phone-page]) .search {
+  height: 44px;
+}
+
+:global([data-phone-page]) .search kbd {
+  display: none;
+}

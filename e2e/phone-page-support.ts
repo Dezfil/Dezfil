@@ -21,8 +21,9 @@ export async function closePages(): Promise<void> {
   for (const context of open.splice(0)) await context.close();
 }
 
-/** What a finger misses, and what stands over the page's sides. The credit of
- * a map is a sentence with links in it, and is left to its own rule. */
+/** What a finger misses, and what stands over the page's sides. A link in a
+ * sentence is as high as the sentence, and so is a map's credit; the bar and
+ * the side menu of the workspace are the same on every page. */
 export async function faults(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const out: string[] = [];
@@ -30,9 +31,9 @@ export async function faults(page: Page): Promise<string[]> {
     if (document.documentElement.scrollWidth > wide) out.push(`the page scrolls sideways to ${document.documentElement.scrollWidth}`);
     const name = (el: Element) => `${el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40)}"`;
     for (const el of document.querySelectorAll<HTMLElement>("button, a[href], input, select, textarea, summary, [role=button], [role=tab], [role=menuitem]")) {
-      const { visibility, opacity } = getComputedStyle(el);
+      const { visibility, opacity, display } = getComputedStyle(el);
       const box = (el.closest("label") ?? el).getBoundingClientRect();
-      if (visibility === "hidden" || opacity === "0" || box.width < 1 || el.closest(".maplibregl-ctrl-attrib, nextjs-portal, [inert]")) continue;
+      if (visibility === "hidden" || opacity === "0" || box.width < 1 || el.closest(".maplibregl-ctrl-attrib, nextjs-portal, [inert], header, nav[aria-label='Product navigation']") || (el.matches("a") && (display === "inline" || el.closest("p")))) continue;
       if (box.height < 43.5) out.push(`${name(el)} is ${Math.round(box.height)} high`);
       const cut = (up: Element | null): boolean => !!up && (getComputedStyle(up).overflowX !== "visible" || cut(up.parentElement));
       if ((box.left < -0.5 || box.right > wide + 0.5) && !cut(el.parentElement)) out.push(`${name(el)} ends at ${Math.round(box.right)}`);

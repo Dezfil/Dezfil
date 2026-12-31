@@ -186,7 +186,7 @@
 }
 
 /* A finger's height, over and under a chip that stays as low as it is. */
-:global(body[data-phone-page]) .chipAction {
+:global([data-phone-page]) .chipAction {
   min-height: 44px;
   margin-block: -13px;
 }

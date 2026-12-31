@@ -29,7 +29,7 @@
 }
 
 /* The button stays as small as it is and takes a finger. */
-:global(body[data-phone-page]) .themed :global(.maplibregl-ctrl-attrib-button)::after {
+:global([data-phone-page]) .themed :global(.maplibregl-ctrl-attrib-button)::after {
   content: "";
   position: absolute;
   inset: -10px;

@@ -17,6 +17,7 @@ import type { MatchingStep, MatchingStepState, StepOutcome } from "./column-matc
 import { stepTable } from "./column-matching/needs-step";
 import { useMatchingStep } from "./column-matching/use-matching-step";
 import { useUrlHold } from "./column-matching/use-url-hold";
+import { useBuilderPhone } from "./builder/phone/builder-phone";
 import { useStorageFullLine } from "./use-instance-rules";
 import { Dialog } from "./ui/Dialog";
 import { IconButton } from "./ui/IconButton";
@@ -108,6 +109,9 @@ function AddDataDialogBody({
   projectName = null,
 }: Omit<Props, "open">) {
   const router = useRouter();
+  // On a phone the sources stand over the pane, with the way out beside the
+  // window's name; on its side, a phone has room for both beside each other.
+  const phone = useBuilderPhone(), stacked = phone === "foot";
   // Read as the dialog opens, and again as a batch settles: what it wrote
   // or was refused moves the free space while the dialog stays open.
   const storageLine = useStorageFullLine(
@@ -216,7 +220,7 @@ function AddDataDialogBody({
     onClose();
   };
 
-  const close = (
+  const wayOut = (
     <IconButton
       className={styles.close}
       tone="chrome"
@@ -225,6 +229,8 @@ function AddDataDialogBody({
       onClick={leave}
     />
   );
+  const close = stacked ? null : wayOut;
+  const title = <h2 className={styles.navTitle}>Add data</h2>;
 
   return (
     <Dialog
@@ -236,9 +242,10 @@ function AddDataDialogBody({
           ? true
           : undefined
       }
+      data-phone-page={phone ? "window" : undefined}
     >
       <nav className={styles.nav} aria-label="Data sources">
-        <h2 className={styles.navTitle}>Add data</h2>
+        {stacked ? <div className={styles.navHead}>{title}{wayOut}</div> : title}
         {(["files", "overture", "osm", "postgis"] as const).map((key) => (
           <SourceNavButton
             key={key}

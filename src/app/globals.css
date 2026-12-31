@@ -327,8 +327,8 @@ body {
   background-attachment: fixed;
 }
 
-/* A page with a phone's form is pressed with a finger. */
-body[data-phone-page] {
+/* A page or a window with a phone's form is pressed with a finger. */
+[data-phone-page] {
   --hit-area: 44px;
 }
 

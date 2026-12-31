@@ -227,34 +227,47 @@
 
 /* ---------- on a phone ---------- */
 
-/* The sources stand in a row over the pane, which has the whole width. */
-@media (max-width: 700px) {
+/* A pane's own controls have the sizes of a mouse in their own sheets. */
+.dialog[data-phone-page] .main :is(button, input:not([type="checkbox"]), label:has(> input[type="checkbox"])) {
+  min-height: 44px;
+}
+
+/* The four sources stand two by two over the pane, which has the whole width. */
+@media (max-width: 759px) {
   .dialog {
     flex-direction: column;
   }
 
   .nav {
-    flex-direction: row;
-    align-items: center;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
     width: auto;
-    padding: 8px 10px;
-    overflow-x: auto;
+    padding: 6px 10px 10px;
     border-right: 0;
     border-bottom: 1px solid var(--border);
-    scrollbar-width: thin;
   }
 
-  .nav > * {
-    flex: none;
-  }
-
-  /* The name and its sign are enough for a place in a row. */
-  .nav > button small {
-    display: none;
+  .navHead {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-right: -6px;
   }
 
   .navTitle {
     padding: 0 6px;
+  }
+
+  .nav > button {
+    min-height: 44px;
+    padding: 5px 8px;
+  }
+
+  /* The name and its sign are enough for a place this wide. */
+  .nav > button small {
+    display: none;
   }
 
   .navSpace {
@@ -262,11 +275,15 @@
   }
 
   .storageLine {
-    max-width: 240px;
+    grid-column: 1 / -1;
     padding: 0 8px;
   }
 
   .main {
     min-height: 0;
+  }
+
+  .headTitle strong {
+    white-space: nowrap;
   }
 }

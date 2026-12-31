@@ -1,0 +1,117 @@
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Account } from "@/lib/metadata/accounts";
+import { HostElement } from "../testing/dom-host";
+import { mountForm } from "../testing/field-host";
+import { formatDay } from "../when";
+import { UsersScreen } from "./UsersScreen";
+
+/**
+ * The Users page in a window of a phone's size: a card per person that says
+ * who they are and how they stand, with all of their buttons in it. The
+ * question before one of them names the person, and a refusal is told where
+ * it was asked.
+ */
+
+vi.mock("next/link", () => ({ default: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a> }));
+Object.assign(HostElement.prototype, { scrollIntoView() {} });
+
+const base = { isAdmin: false, isOriginal: false, createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z", lastSignInAt: "2026-02-03T00:00:00Z" };
+let users: Account[], refuse: string | null, calls: string[];
+let form: ReturnType<typeof mountForm>;
+
+beforeEach(() => {
+  users = [
+    { ...base, id: "lena", name: "Lena Vogel", email: "lena@example.test", sqlName: "lena", status: "active", isAdmin: true },
+    { ...base, id: "mara", name: "Mara Klein-Ostermann", email: "mara@example.test", sqlName: "mara", status: "active" },
+    { ...base, id: "aylin", name: "Aylin Demir", email: "aylin@example.test", sqlName: "aylin", status: "invited", lastSignInAt: null },
+    { ...base, id: "tom", name: "Tom Berger", email: "tom@example.test", sqlName: "tom", status: "deactivated" },
+  ];
+  refuse = null; calls = [];
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+    const asks = (init?.method ?? "GET") !== "GET";
+    if (asks) calls.push(`${init!.method} ${url}`);
+    if (asks && refuse) return Response.json({ error: { code: "last_admin", message: refuse } }, { status: 409 });
+    if (url === "/api/config") return Response.json({ externalSignIn: { enabled: false } });
+    if (url === "/api/account") return Response.json({ account: users[0] });
+    if (url === "/api/users") return Response.json({ users, deletions: [{ id: "d", state: "pending", invited: false, account: { id: "ida", name: "Ida Brandt", email: "ida@example.test", isAdmin: false } }] });
+    const id = url.split("/")[3];
+    if (url.endsWith("/sign-in-link")) return Response.json({ account: users.find((user) => user.id === id), signInUrl: "https://dezfil.example/redeem#secret=once", expiresAt: "2026-03-01T00:00:00Z" });
+    users = users.map((user) => (user.id === id ? { ...user, ...JSON.parse(init!.body as string) } : user));
+    return Response.json({ account: users.find((user) => user.id === id) });
+  }));
+  form = mountForm();
+  Object.assign(form.document.documentElement, { clientWidth: 390, clientHeight: 844 });
+  Object.assign(form.document.defaultView!, { matchMedia: () => ({ matches: true }), setTimeout, clearTimeout });
+});
+afterEach(() => { form.unmount(); vi.unstubAllGlobals(); });
+
+const show = async () => { await form.render(<UsersScreen />); await form.settle(); };
+const card = (name: string) => form.all("button[aria-expanded]").find((b) => b.textContent.includes(name))!;
+const open = async (name: string) => { await form.press(card(name)); await form.settle(); };
+const press = async (name: string, within = form.document.body as HostElement) => { await form.press(within.querySelectorAll("button").find((b) => b.textContent === name)!); await form.settle(); };
+const question = () => form.all('[role="dialog"]')[0];
+
+describe("Users on a phone", () => {
+  it("says on each card who a person is and how they stand, with no table over it", async () => {
+    await show();
+    expect(form.document.body.getAttribute("data-phone-page")).toBe("beside");
+    expect(form.document.body.textContent).not.toContain("Last sign-in");
+    expect(card("Lena").textContent).toBe("LVLena VogelYoulena@example.testAdmin · Active");
+    expect(card("Mara").textContent).toContain("mara@example.testMember · Active");
+    expect(card("Aylin").textContent).toContain("Member · Invited");
+    expect(card("Tom").textContent).toContain("Member · Deactivated");
+    expect(form.one("[data-deletion]").textContent).toContain("ida@example.test");
+  });
+
+  it("holds the facts and every button in the open card", async () => {
+    await show(); await open("Mara");
+    expect(form.all("p").some((p) => p.textContent.includes(`Last sign-in ${formatDay(base.lastSignInAt)}`))).toBe(true);
+    for (const name of ["Reset password", "Make admin", "Deactivate"]) expect(form.button(name)).toBeTruthy();
+    await open("Aylin");
+    expect(form.all("p").some((p) => p.textContent.includes("Last sign-in Never"))).toBe(true);
+  });
+
+  it("names the person in the question before Deactivate, and does nothing on Cancel", async () => {
+    await show(); await open("Mara"); await press("Deactivate");
+    expect(question().getAttribute("aria-label")).toBe("Deactivate Mara Klein-Ostermann?");
+    expect(question().textContent).toContain("Deactivate Mara Klein-Ostermann?");
+    expect(question().textContent).toContain("Their work stays here.");
+    await press("Cancel", question());
+    expect(question()).toBeUndefined(); expect(calls).toEqual([]);
+    expect(form.document.activeElement).toBe(form.button("Deactivate"));
+    await press("Deactivate"); await press("Deactivate", question());
+    expect(calls).toEqual(["PATCH /api/users/mara"]);
+    expect(question()).toBeUndefined();
+    expect(card("Mara").textContent).toContain("Member · Deactivated");
+  });
+
+  it("names the person in the question before a new link, and hands the link over in the card", async () => {
+    await show(); await open("Mara"); await press("Reset password");
+    expect(question().getAttribute("aria-label")).toBe("Reset the password of Mara Klein-Ostermann?");
+    await press("Reset password", question());
+    expect(question()).toBeUndefined();
+    expect(form.document.activeElement).toBe(form.button("Copy link"));
+    await press("Done");
+    await open("Aylin"); await press("New sign-in link");
+    expect(question().getAttribute("aria-label")).toBe("Make a new sign-in link for Aylin Demir?");
+  });
+
+  it("tells a refusal in the question, which stays open", async () => {
+    await show(); await open("Lena"); await open("Mara"); await press("Deactivate");
+    refuse = "Keep at least one active admin.";
+    await press("Deactivate", question());
+    expect(question().querySelector('[role="alert"]')!.textContent).toContain("Keep at least one active admin.");
+    await press("Cancel", question());
+    await press("Deactivate");
+    expect(question().querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it("asks in the row, as it did, in a wide window", async () => {
+    Object.assign(form.document.documentElement, { clientWidth: 1280, clientHeight: 720 });
+    await show(); await open("Mara"); await press("Deactivate");
+    expect(question()).toBeUndefined();
+    expect(form.document.body.textContent).toContain("Last sign-in");
+    expect(form.document.body.textContent).toContain("Browser sessions will end");
+  });
+});

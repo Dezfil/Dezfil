@@ -100,6 +100,6 @@
 }
 
 /* On a page with a phone's form every control is a finger's size. */
-:global(body[data-phone-page]) .btn[data-size] {
+:global([data-phone-page]) .btn[data-size] {
   height: 44px;
 }
