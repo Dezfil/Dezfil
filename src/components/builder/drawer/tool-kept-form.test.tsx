@@ -9,6 +9,7 @@ import { RecipeDrawerHost } from "./host";
 import type { AuthorOutcome, AuthorStepPort, RunFailure } from "./use-author-step";
 import { useRecipeDrawer } from "./use-recipe-drawer";
 import { toolsDoor } from "./ToolsControl";
+import { ToolDrafts, type FinishedRun, type ToolForm } from "./tool-drafts";
 
 /**
  * A tool that was filled in outlives its panel: closing the panel in any way
@@ -187,4 +188,24 @@ it("forgets everything with the account, and a late end brings nothing back", as
   runs[0].end({}); await form.settle();
   await door();
   expect([tool(), form.all("[data-success-face]").length]).toEqual([null, 0]);
+});
+
+it("does not take a form back that has made its result or was emptied", () => {
+  // The page draws a form once more after its end, and it says then how it stands.
+  const drafts = new ToolDrafts(), buffer = OPERATIONS.find((one) => one.id === "buffer")!;
+  const form = (): ToolForm => ({ form: Symbol("form"), params: { distance: 120 }, name: { text: "ring", typed: true }, pickedLayer: null });
+  const run = { made: { tool: "Buffer", table: "ring" } } as FinishedRun;
+  const done = form(), emptied = form(), next = form();
+  drafts.opens(() => {});
+  drafts.keep(buffer, null, done);
+  drafts.begins(done.form);
+  expect(drafts.ends(done.form, run)).toBe(true);
+  drafts.keep(buffer, null, done);
+  expect([drafts.of("buffer"), drafts.resume()]).toEqual([null, null]);
+  drafts.keep(buffer, null, emptied);
+  drafts.drop(emptied.form);
+  drafts.keep(buffer, null, emptied);
+  expect(drafts.of("buffer")).toBe(null);
+  drafts.keep(buffer, null, next);
+  expect(drafts.of("buffer")?.form).toBe(next.form);
 });

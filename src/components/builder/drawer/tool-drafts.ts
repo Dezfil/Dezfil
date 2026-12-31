@@ -36,6 +36,9 @@ export class ToolDrafts {
   private last: string | null = null;
   /** The form that asked for the run that goes on. */
   private running: symbol | null = null;
+  /** The form that went last. The page draws it once more on its way out, and
+   * what it says of itself then is not kept. */
+  private gone: symbol | null = null;
   /** A run that ended while the panel was closed. */
   private unseen: FinishedRun | null = null;
   /** Shows the end of a run, while the panel is open. */
@@ -60,7 +63,7 @@ export class ToolDrafts {
   of(tool: string): KeptForm | null { return this.forms.get(tool) ?? null; }
   /** Something was typed or picked in a form, or it was run. */
   keep(operation: OperationDef, originLayerId: string | null, form: ToolForm): void {
-    if (!privateStateOpen()) return;
+    if (!privateStateOpen() || form.form === this.gone) return;
     const before = this.forms.get(operation.id);
     this.forms.set(operation.id, { ...form, operation, originLayerId, recipeId: before?.form === form.form ? before.recipeId : null });
     this.last = operation.id;
@@ -89,6 +92,7 @@ export class ToolDrafts {
     return true;
   }
   drop(form: symbol): void {
+    this.gone = form;
     const kept = this.find(form);
     if (!kept) return;
     this.forms.delete(kept.operation.id);
