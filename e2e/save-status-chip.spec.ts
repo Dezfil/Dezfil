@@ -44,9 +44,9 @@ const RESERVATION_VIEWPORTS = [
   { width: 1280, height: 720 },
   { width: 1440, height: 900 },
 ];
-/** Past the name's cap on both surfaces: the card is sized by its
- * content there, so the reservation shows as clearance rather than as an
- * overshoot. */
+/** Longer than the room the actions leave it, in the windows below: the card
+ * is sized by its content there, so the reservation shows as clearance rather
+ * than as an overshoot. */
 const LONG_PATH = `Regional accessibility of primary care practices by public transport, weekday morning peak ${runId}`;
 
 const api = (page: Page, method: string, path: string, body?: unknown, basis?: EditBasis) =>
@@ -162,12 +162,14 @@ test("the header card stops reserving the status's width, on the recorded path a
   });
 
   await test.step("a long path on each surface: the status-only clearance is gone, the ordinary padding and the truncation stand", async () => {
-    await page.setViewportSize(RESERVATION_VIEWPORTS[1]);
-    const surfaces: [string, string, ReturnType<Page["locator"]>][] = [
-      ["builder", `/maps/${longMapId}`, builderPane],
-      ["workflow canvas", `/workflows/${longRecipeId}`, canvasPane],
+    // A workflow's page has fewer actions than a map's, and leaves the name
+    // more room.
+    const surfaces: [string, string, ReturnType<Page["locator"]>, number][] = [
+      ["builder", `/maps/${longMapId}`, builderPane, 1440],
+      ["workflow canvas", `/workflows/${longRecipeId}`, canvasPane, 1100],
     ];
-    for (const [name, route, pane] of surfaces) {
+    for (const [name, route, pane, width] of surfaces) {
+      await page.setViewportSize({ width, height: 900 });
       await page.goto(route);
       await expect(pane).toBeVisible();
       const i = await insets(page);
@@ -187,7 +189,7 @@ test("the header card stops reserving the status's width, on the recorded path a
         )
         .toBeGreaterThanOrEqual(i.left - 0.5);
       expect
-        .soft(i.truncated, `${name}: the long name is still shortened at the cap`)
+        .soft(i.truncated, `${name}: the long name is still shortened where the actions begin`)
         .toBe(true);
     }
   });
