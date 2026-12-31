@@ -197,7 +197,7 @@ export function WorkflowCard({
           <div className={gallery.cardChips}>
             <WorkflowStatusChip summary={w.summary} />
             {/* The status beside it says already that nothing ran. */}
-            {!(onProject && lastRun === null) && (
+            {!(lastRun === null && onProject) && !(w.summary.status === "never_run" && (lastRun === null || lastRun === "pending")) && (
               <span
                 className={gallery.chip}
                 title={
