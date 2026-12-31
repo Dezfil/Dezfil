@@ -34,6 +34,13 @@ describe("the style of a published layer", () => {
     expect(COLUMNS.filter((c) => sent.includes(`"${c}"`))).toEqual(COLUMNS.filter((c) => read(viz).has(c)));
   });
 
+  it.each(["hexbin", "grid"] as const)("names no column of a %s layer that its points are drawn or labeled by", (type) => {
+    const viz = { ...defaultViz(type), fill: { type: "constant", color: RED } } as LayerViz;
+    const sent = publishedStyle(painted, viz);
+    expect(COLUMNS.filter((c) => JSON.stringify(sent).includes(`"${c}"`) || read(viz).has(c))).toEqual([]);
+    expect(sent.label, "the cells' own values").toMatchObject({ size: 12 });
+  });
+
   it.each(["heatmap", "cluster"] as const)("keeps what a %s layer draws with", (type) => {
     const sent = publishedStyle(painted, defaultViz(type));
     expect(isValidStyle(sent)).toBe(true);

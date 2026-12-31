@@ -227,6 +227,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   They kept the colors the points had.
 - An arc or a line without an origin and a destination asks for them. The panel said that the
   SQL failed, and the chart over the class boundaries was missing.
+- The label of a layer's points is there again after **Hex bins** or **Grid** and back, as their
+  colors and sizes are. It was gone. While cells are drawn, its column is not published.
 - Classes of whole numbers keep their labels, such as "19 – 22", after **Hex bins** or **Grid**
   and back. They read "18 – 22" from then on.
 - A widget's editor says when a layer has no column that fits, where its list was empty.

@@ -24,6 +24,7 @@ import {
   type AggregatedViz,
   type HexbinViz,
   type LayerFilter,
+  effectiveStyle,
 } from "@/lib/viz";
 import { classifyFill } from "@/lib/style/classify";
 import { createCustomPalette, deleteCustomPalette } from "@/lib/metadata/palettes";
@@ -194,16 +195,24 @@ describe("aggregated rendering", () => {
     }, { expectedRevision: readEditRevision({ kind: "map", id: (readEditLayer(layer.id)?.mapId ?? "missing") })?.editRevision });
     expect(labeled.style.label?.attribute).toBe("name");
 
-    // Points → hexbin: cells label themselves; the stale attribute drops
-    // (it would otherwise leave every cell silently unlabeled).
-    const asHex = await updateLayer(testAccountScope(), layer.id, { viz: defaultViz("hexbin") }, { expectedRevision: readEditRevision({ kind: "map", id: (readEditLayer(layer.id)?.mapId ?? "missing") })?.editRevision });
-    expect(asHex.style.label).toBeDefined();
-    expect(asHex.style.label?.attribute).toBeUndefined();
+    // Points → hexbin: cells label themselves, whatever column the points are
+    // labeled by. That one stays for the points, as their colors do.
+    const change = (fields: Parameters<typeof updateLayer>[2]) => updateLayer(testAccountScope(), layer.id, fields,
+      { expectedRevision: readEditRevision({ kind: "map", id: (readEditLayer(layer.id)?.mapId ?? "missing") })?.editRevision });
+    const asHex = await change({ viz: defaultViz("hexbin") });
+    expect(asHex.style.label?.attribute).toBe("name");
+    expect(effectiveStyle(asHex.style, asHex.viz).label).toEqual({ ...asHex.style.label, attribute: undefined });
+    await change({ style: { ...asHex.style, label: { ...asHex.style.label!, size: 20 } } });
+    await change({ viz: defaultViz("grid") });
+    const back = await change({ viz: { type: "points" } });
+    expect(back.style.label).toMatchObject({ attribute: "name", size: 20 });
 
-    // Hexbin → points: an attribute-less label has nothing to say on
-    // simple features — the dead config drops entirely.
-    const back = await updateLayer(testAccountScope(), layer.id, { viz: { type: "points" } }, { expectedRevision: readEditRevision({ kind: "map", id: (readEditLayer(layer.id)?.mapId ?? "missing") })?.editRevision });
-    expect(back.style.label).toBeUndefined();
+    // An attribute-less label, given to the cells, has nothing to say on
+    // simple features: the dead config drops entirely.
+    await change({ style: { ...back.style, label: undefined } });
+    const cells = await change({ viz: defaultViz("hexbin") });
+    await change({ style: { ...cells.style, label: { ...label, attribute: undefined } } });
+    expect((await change({ viz: { type: "points" } })).style.label).toBeUndefined();
   });
 
   it("changing the aggregate reclassifies but keeps ramp choices", async () => {
