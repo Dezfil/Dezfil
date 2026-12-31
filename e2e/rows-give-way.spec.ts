@@ -5,8 +5,8 @@ import { test, expect, type Browser, type Page } from "@playwright/test";
 import { phone } from "./small-screen-support";
 import { addLayer, createMap, seedCsv } from "./support";
 
-const PROJECT = "Cycling and safety in Vale Novo", WORKFLOW = "Collisions per district and year";
-let at: { project: string; workflow: string; loose: string; map: string };
+const PROJECT = "Cycling and safety in Vale Novo", LONG = "Cycling and safety in Vale Novo and in the villages along the river, 2021 to 2025", WORKFLOW = "Collisions per district and year";
+let at: { project: string; long: string; workflow: string; loose: string; map: string };
 
 const open = (browser: Browser, baseURL: string, width: number, height: number) =>
   phone(browser, baseURL, { width, height }, { storageState: ".claude/browser-auth.json", extraHTTPHeaders: { origin: new URL(baseURL).origin }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 });
@@ -32,11 +32,12 @@ test.beforeAll(async ({ browser, baseURL }) => {
   const table = `rows_${Date.now().toString(36)}`;
   await seedCsv(page, table, `station,riders,lon,lat\n${Array.from({ length: 60 }, (_, i) => `Station ${i},${i * 10},${(-8.7 + ((i * 0.618) % 1) * 0.1).toFixed(5)},${(38.5 + ((i * 0.381) % 1) * 0.05).toFixed(5)}`).join("\n")}\n`);
   const project = (await send<{ id: string }>(page, "POST", "/api/projects", { name: PROJECT, note: "Counting stations and lanes, for the yearly report." })).id;
+  const long = (await send<{ id: string }>(page, "POST", "/api/projects", { name: LONG })).id;
   const workflow = (await send<{ recipe: { id: string; editRevision: number } }>(page, "POST", "/api/recipes", { name: WORKFLOW, projectId: project })).recipe.id;
   const loose = (await send<{ recipe: { id: string } }>(page, "POST", "/api/recipes", { name: WORKFLOW })).recipe.id;
   const map = await createMap(page, "Counters by lane");
   await addLayer(page, map, "Counters", `SELECT * FROM ${table}`);
-  at = { project, workflow, loose, map };
+  at = { project, long, workflow, loose, map };
   await context.close();
 });
 
@@ -63,16 +64,25 @@ test("the path over a workflow is cut before the workflow's own name", async ({ 
   await context.close();
 });
 
-for (const [width, under] of [[768, true], [899, true], [1024, false]] as const) {
-  test(`a project's name is whole at ${width}, its buttons ${under ? "under" : "beside"} it`, async ({ browser, baseURL }) => {
+for (const [width, menu, under] of [[768, false, true], [899, false, true], [900, false, true], [960, false, false], [1023, false, false], [1024, false, false], [900, true, true], [1024, true, true], [1180, true, false]] as const) {
+  test(`a project's name is whole at ${width}${menu ? " beside an open side menu" : ""}, its buttons ${under ? "under" : "beside"} it`, async ({ browser, baseURL }) => {
     const { context, page } = await open(browser, baseURL!, width, 800);
-    await page.goto(`/projects/${at.project}`);
-    await expect(page.getByRole("heading", { level: 1, name: PROJECT })).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByRole("button", { name: "Add items" })).toBeVisible();
-    const name = await read(page, "main h1"), button = await page.getByRole("button", { name: "Add items" }).boundingBox();
-    expect(name.whole).toBe(true);
-    if (under) expect(button!.y).toBeGreaterThanOrEqual(name.bottom);
-    else expect(button!.x).toBeGreaterThanOrEqual(name.right - 1);
+    for (const [project, title] of [[at.project, PROJECT], [at.long, LONG]] as const) {
+      await page.goto(`/projects/${project}`);
+      await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible({ timeout: 30_000 });
+      // As the choice in Settings writes it on the page.
+      if (menu) await page.evaluate(() => document.documentElement.setAttribute("data-look-rail", "open"));
+      const add = page.getByRole("button", { name: "Add items" }), more = page.getByRole("button", { name: "More" });
+      await expect(add).toBeVisible();
+      await expect.poll(async () => {
+        const name = await read(page, "main h1"), button = (await add.boundingBox())!;
+        return [name.whole, button.y >= name.bottom, button.x >= name.right - 1];
+      }).toEqual([true, under, !under]);
+      const last = (await more.boundingBox())!;
+      expect(last.x + last.width).toBeLessThanOrEqual(width);
+      // The facts wrap too, each of them whole and none behind a stroke or a dot.
+      for (const fact of await page.locator("[data-facts] > *").all()) expect(await fact.evaluate((el) => [el.firstElementChild!.hasAttribute("data-fact"), el.scrollWidth <= el.clientWidth + 1])).toEqual([true, true]);
+    }
     await context.close();
   });
 }

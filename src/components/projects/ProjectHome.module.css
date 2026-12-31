@@ -25,25 +25,28 @@
   font-size: var(--text-body);
 }
 
+/* It goes by its own room: a side menu that stands open takes as much of the
+   row as a smaller window. */
 .heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
 }
 
-/* Between the back arrow and the actions, the name's block takes the room. */
+/* Between the back arrow and the actions, the name's block takes the room. A
+   row that has less than this for it puts the actions under it. */
 .headLeft {
-  flex: 1;
+  flex: 1 1 min(320px, 100% - 60px);
   min-width: 0;
 }
 
+/* A long name takes another line. */
 .heading h1 {
   font-size: var(--text-title);
   font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .nameInput {
@@ -61,6 +64,11 @@
   margin-top: 4px;
   color: var(--fg-muted);
   font-size: var(--text-body);
+}
+
+.noteLine > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* "Edit" or "Add a note": a link-styled action, in the link's ink. */
@@ -84,7 +92,8 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  /* No dots between the facts: one would begin the next line. */
+  gap: 4px 16px;
   margin-top: 10px;
   font-size: var(--text-label);
   color: var(--fg-muted);
@@ -95,20 +104,12 @@
   font-weight: 600;
 }
 
-.stats i {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: var(--border-strong);
-}
-
 /* The facts line (head A without its picture):
    only what exists, each count led by its kind glyph. */
 .factWrap {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  white-space: nowrap;
+  min-width: 0;
 }
 
 .factWrap > span {
@@ -159,43 +160,10 @@
 
 .headActs {
   display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-  flex-shrink: 0;
-}
-
-/* Without room for the name beside them the actions have a row of their own
-   under it, and the name and what stands under it break into lines. */
-@media (max-width: 899px) {
-  .heading {
-    flex-wrap: wrap;
-  }
-
-  .heading h1 {
-    overflow: visible;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-
-  .noteLine > span {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
-  /* A dot between two facts would stand at the start of a line. */
-  .stats i {
-    display: none;
-  }
-
-  .factWrap {
-    min-width: 0;
-    white-space: normal;
-  }
-
-  .headActs {
-    flex: 1 1 100%;
-    flex-wrap: wrap;
-  }
 }
 
 @media (max-width: 700px) {

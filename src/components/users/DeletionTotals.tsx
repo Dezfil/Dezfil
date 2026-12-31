@@ -9,8 +9,8 @@ const kinds = [
 ] as const;
 export function DeletionTotals({ totals }: { totals: DeletionPreview["totals"] }) {
   return <div className={home.stats} data-deletion-totals>
-    {kinds.filter(([key]) => totals[key] > 0).map(([key, word, Icon], index) => <span className={home.factWrap} key={key}>
-      {index > 0 && <i aria-hidden />}<span><span className={home.factGlyph}><Icon /></span>
+    {kinds.filter(([key]) => totals[key] > 0).map(([key, word, Icon]) => <span className={home.factWrap} key={key}>
+      <span><span className={home.factGlyph}><Icon /></span>
         <b>{totals[key]}</b>{` ${word}${totals[key] === 1 ? "" : "s"}`}</span>
     </span>)}
   </div>;
