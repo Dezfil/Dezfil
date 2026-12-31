@@ -78,6 +78,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   after the panel was closed.
 - Undo and Redo on a workflow that waits for a reload say why in the same words
   as on a map, with who saved the newer version.
+- Buttons that are off while a map or a workflow waits for a reload look off:
+  Remove and Add a value in a step's settings, and Draw over the map, which
+  can be seen again.
 
 ## [0.13.1]
 
