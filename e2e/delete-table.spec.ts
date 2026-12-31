@@ -7,7 +7,7 @@
 // nothing. The dialog's words are checked from both doors and against the
 // documented read; Cancel and Escape delete nothing; a delete on the Data
 // page moves focus to the next card's delete, then to the list's heading;
-// and a fresh reader of the published map sees its layer fail.
+// and a fresh reader of the published map sees both its layers fail.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test, expect, type Page } from "@playwright/test";
@@ -170,14 +170,14 @@ test("one dialog from both ways in names what reads the table, and deletes only 
     expect(await tableExists(page, read)).toBe(404);
   });
 
-  await test.step("what read it stays, and a fresh reader of the published map sees its layer fail", async () => {
+  await test.step("what read it stays, and a fresh reader of the published map sees both its layers fail", async () => {
     expect((await page.request.get(`/api/maps/${alpha}`)).status()).toBe(200);
     expect((await page.request.get(`/api/maps/${beta}`)).status()).toBe(200);
     expect((await page.request.get(`/api/recipes/${flow}`)).status()).toBe(200);
     expect((await page.request.get(`/api/recipes/${pending}`)).status()).toBe(200);
     expect(consoleErrors.filter((e) => !isAllowedConsoleError(e.text, e.url))).toEqual([]);
     await page.goto(`/v/${token}`);
-    await expect(page.getByText("“One” unavailable")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText("One and Two aren’t shown. Its data may have been changed or removed.").first()).toBeVisible({ timeout: 30_000 });
   });
   await reader.context.close();
 });

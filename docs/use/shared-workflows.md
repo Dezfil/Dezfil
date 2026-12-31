@@ -48,6 +48,8 @@ Your last changes are then not saved. They stay on the canvas, marked **Unsaved*
 
 Until you reload, the canvas takes no change. A node's settings stay readable and are off, and the canvas can be moved and zoomed.
 
+A run is not a newer version. When one ends, yours or somebody else's, your next change is saved as usual.
+
 ## Troubleshooting
 
 **A panel says "You don’t see this result".** The dataset is not in a project you can open. Ask the workflow's owner to add it to the project.

@@ -57,7 +57,7 @@ export function MapPopup({
   if (!pinned) return null;
   const { layer, title, rows } = pinned.card;
   return (
-    <div ref={card} className={styles.popup} role="group" aria-label={title} style={{ left: pinned.x, top: pinned.y }}>
+    <div ref={card} className={styles.popup} role="group" aria-label={title} data-on-map="" style={{ left: pinned.x, top: pinned.y }}>
       <div ref={body} className={styles.popupBody}>
         <div className={styles.popupHead}>
           {layer !== null && <p className={styles.popupLayer}>{layer}</p>}

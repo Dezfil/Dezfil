@@ -21,7 +21,12 @@ export type AssistantContext =
       selection: string | null;
       lastExecution: null | { sql: string; result: SqlExecutionSummary } | { sql: string; error: { code: string; message: string } };
     }
-  | { page: "workflow"; recipeId: string; selectedStepId: string | null; lastRunId: string | null };
+  | {
+      page: "workflow"; recipeId: string; selectedStepId: string | null; lastRunId: string | null;
+      /** The steps for which the page holds a value that could not be saved:
+       * their stored settings are not what the person sees. */
+      heldBackStepIds?: string[];
+    };
 
 function invalid(): never {
   throw new ApiError("assistant_context_invalid", "The submitted page context is malformed or refers to an incompatible object.", 400);
@@ -52,8 +57,10 @@ export function parseAssistantContext(value: unknown): AssistantContext | undefi
     // The builder's theme for the automatic check.
     if ("appearance" in context && context.appearance !== "light" && context.appearance !== "dark") invalid();
   } else if (page === "workflow") {
-    const context = object(value, ["page", "recipeId", "selectedStepId", "lastRunId"]);
+    const held = "heldBackStepIds" in (value as Record<string, unknown>);
+    const context = object(value, ["page", "recipeId", "selectedStepId", "lastRunId", ...(held ? ["heldBackStepIds"] : [])]);
     if (!identity(context.recipeId) || !selection(context.selectedStepId) || !selection(context.lastRunId)) invalid();
+    if (held && !(Array.isArray(context.heldBackStepIds) && context.heldBackStepIds.every(identity))) invalid();
   } else if (page === "sql") {
     const context = object(value, ["page", "draft", "selection", "lastExecution"]);
     if (!isString(context.draft) || !(context.selection === null || isString(context.selection))) invalid();

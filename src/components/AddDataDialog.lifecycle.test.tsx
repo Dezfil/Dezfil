@@ -78,7 +78,7 @@ const inspection = (revision = "r1"): GeometryInspection => ({
     crs: { stance: "assumed", srid: null, label: "WGS 84 assumed" }, degreeCompatible: true, reasons: [], applied: false, sourceRetained: true, orientations: [{ lon: "x", lat: "y" }] }],
 });
 const answer: GeometryPreview = {
-  tableId: "t", revision: "r1", choice: pair, canApply: true, issues: [], rowCount: 3, unreadableCount: 0, geometryType: "POINT", extent: [8, 50, 9, 51], degreeCompatible: true, projectionSuggestion: null,
+  tableId: "t", revision: "r1", choice: pair, canApply: true, issues: [], rowCount: 3, unreadableCount: 0, geometryType: "POINT", extent: [8, 50, 9, 51], degreeCompatible: true, projectionSuggestion: null, unreadableReason: null,
   sample: { rows: [{ index: 0, values: { id: 1, x: 8.5, y: 50.1 }, status: "readable" }], features: { type: "FeatureCollection", features: [] } },
 };
 const setResult = (name: string): GeometrySetResult => ({
@@ -98,7 +98,7 @@ const files = (...names: string[]) => names.map((n) => new File(["content"], n))
  * use-upload-queue does with the XHR transport, here with a hand-settled one. */
 function Host({ engine, open, onClose, onTableCreated }: { engine: UploadQueueEngine; open: boolean; onClose: () => void; onTableCreated: (t: DataTable) => void }) {
   const snapshot = useSyncExternalStore(engine.subscribe, engine.getSnapshot, engine.getSnapshot);
-  const queue: UploadQueue = { ...snapshot, add: engine.add, dismiss: engine.dismiss, reset: engine.reset, current: engine.getSnapshot, registerMatchingGate: engine.registerMatchingGate, resolveMatching: engine.resolveMatching };
+  const queue: UploadQueue = { ...snapshot, add: engine.add, reserve: engine.reserve, dismiss: engine.dismiss, reset: engine.reset, current: engine.getSnapshot, registerMatchingGate: engine.registerMatchingGate, resolveMatching: engine.resolveMatching };
   return <AddDataDialog open={open} onClose={onClose} onTableCreated={onTableCreated} onPostgisTableCreated={() => {}} uploadQueue={queue} />;
 }
 

@@ -1207,8 +1207,10 @@ code, .mono { font-family: var(--font-mono); }
 }
 
 @layer kit {
+  /* A message may name a table or a file, and those names have no spaces. */
   .kit-errornote-message {
     margin: 0;
+    overflow-wrap: anywhere;
   }
 }
 

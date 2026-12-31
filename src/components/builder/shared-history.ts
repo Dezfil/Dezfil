@@ -17,6 +17,10 @@ export interface SharedHistory extends HistoryAvailability {
   waiting?: boolean;
 }
 
+/** What Undo takes before anything of the map's history: the last point of an
+ * unfinished shape, or a change of a shape that is still on its way. */
+export type Drawing = "point" | "shape" | null;
+
 /** What an edit leaves of the history until the new one is read. */
 export function awaitingHistory(known: SharedHistory): SharedHistory {
   return { ...known, canUndo: false, canRedo: false, waiting: true };
@@ -37,14 +41,19 @@ export function historyOff(sequence: Pick<DocumentSequence, "halted"> | undefine
 
 /** One of the two buttons: what its hint says, whether it works, and whether
  * the hint offers the shortcut, which a hint that says "off" does not. */
-export function historyControl(history: SharedHistory, direction: HistoryDirection, { me = null, off = null, saving = false }: {
+export function historyControl(history: SharedHistory, direction: HistoryDirection, { me = null, off = null, saving = false, drawing = null }: {
   /** The reader's SQL name: their own steps are "your". */
   me?: string | null;
   off?: HistoryOff | null;
   /** A save is on its way: the button waits for it and says what it said. */
   saving?: boolean;
+  drawing?: Drawing;
 } = {}): { action: string; disabled: boolean; offered: boolean } {
+  const drawn = (undo: string) => direction === "undo" ? { action: undo, disabled: false, offered: true }
+    : { action: "Nothing to redo", disabled: true, offered: false };
+  if (drawing === "point") return drawn("Undo the last point");
   if (off) return { action: offWords(direction, off), disabled: true, offered: false };
+  if (drawing === "shape" && !saving && !history.waiting) return drawn("Undo your last change to the drawing");
   const target = history[direction === "undo" ? "undoTarget" : "redoTarget"];
   if (target === null) return { action: `Nothing to ${direction}`, disabled: true, offered: false };
   if (target && !target.eligible) return { action: blockedWords(direction, target, me), disabled: true, offered: false };

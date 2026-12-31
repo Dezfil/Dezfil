@@ -9,6 +9,7 @@ import { valuesAt, type ResolvedConfirmation } from "./action-metadata";
 import { recordedArguments } from "./recorded-arguments";
 import { givesAddress, shownAddress } from "./given-address";
 import type { AssistantContext } from "./context";
+import { runQuestion, type PlannedStep } from "./run-question";
 import { subjectName, type BareName } from "./subject-name";
 
 /** Whether a member change takes anything out of its project: that ends the
@@ -23,16 +24,22 @@ export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: C
   let required = tool.confirm || (tool.confirmWhen === "when_address" && givesAddress(tool, call.args))
     || (tool.confirmWhen === "when_removing" && takesOut(call.args));
   let runPlanRevision: string | undefined;
+  let planned: PlannedStep[] | undefined;
   if (tool.confirmWhen === "when_wide" && call.args.plan !== true) {
     const probe = await executeTool(tool, { ...call.args, plan: true }, deps.baseUrl, deps.fetchImpl, undefined, deps.signal);
-    const body = probe.body as { editRevision?: string; plan?: { wide?: unknown; members?: unknown } } | null;
+    const body = probe.body as { editRevision?: string; plan?: { wide?: unknown; members?: unknown; steps?: unknown; refusal?: { message?: unknown } | null } } | null;
     const plan = body?.plan;
     if (!probe.ok || typeof body?.editRevision !== "string" || typeof plan?.wide !== "boolean" || !Array.isArray(plan.members) || !plan.members.every((id) => typeof id === "string" && id.length > 0)) {
       throw new ApiError("assistant_plan_unavailable", "The current workflow membership could not be established. No run was approved or started.", 409);
     }
+    // Nobody is asked to approve a run that cannot start: the reason is the answer.
+    if (typeof plan.refusal?.message === "string") throw new ApiError("no_step_can_run", plan.refusal.message, 409);
     runPlanRevision = body.editRevision;
     deps.revisions?.observe(callPath(tool, call.args), probe.body);
-    call.args = { ...call.args, members: [...plan.members] };
+    // The run is the one the question describes: these steps, and of them
+    // only those that can run now.
+    planned = Array.isArray(plan.steps) ? plan.steps as PlannedStep[] : undefined;
+    call.args = { ...call.args, members: [...plan.members], ...(planned ? { stopped: planned.filter((step) => !step.runs).map((step) => step.stepId) } : {}) };
     required = plan.wide;
   }
   if (!required) return undefined;
@@ -53,7 +60,8 @@ export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: C
       filled = { ...filled, address, host };
     }
     const render = (text: string) => text.replace(/\{([A-Za-z][A-Za-z0-9_]*)\}/g, (whole, key: string) => Object.hasOwn(filled, key) ? filled[key] : whole);
-    return { target: render(words.target), button: words.button, consequence: render(words.consequence) };
+    // A run's own plan says more than the words declared for every run.
+    return { target: render(words.target), button: words.button, consequence: planned ? runQuestion(planned, saved) : render(words.consequence) };
   };
   if (words.subject.path === null) return { runPlanRevision, words: wordsWith({ target: shown }) };
   const pathname = words.subject.path.replace(/\{([^}]+)\}/g, (_, key: string) => encodeURIComponent(String(call.args[key] ?? "")));

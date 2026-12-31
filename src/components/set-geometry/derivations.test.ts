@@ -8,7 +8,7 @@ type Status = GeometryPreview["sample"]["rows"][number]["status"];
 function answer(statuses: Status[], over: Partial<GeometryPreview> = {}): GeometryPreview {
   return {
     tableId: "t", revision: "r1", choice: { format: "wkt", columns: ["geom_wkt"] }, canApply: true, issues: [], rowCount: 212,
-    unreadableCount: 30, geometryType: "POINT", extent: [8, 50, 9, 51], degreeCompatible: true, projectionSuggestion: null,
+    unreadableCount: 30, geometryType: "POINT", extent: [8, 50, 9, 51], degreeCompatible: true, projectionSuggestion: null, unreadableReason: null,
     sample: { rows: statuses.map((status, index) => ({ index, values: {}, status })),
       features: { type: "FeatureCollection", features: statuses.map((s, id) => ({ type: "Feature", id, geometry: s === "readable" ? { type: "Point", coordinates: [8.5, 50.5] } : null, properties: {} })) } },
     ...over,

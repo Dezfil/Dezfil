@@ -7,7 +7,7 @@ import { erasureInventory } from "../src/lib/auth/account-erasure-inventory";
 import type { ErasureProbe } from "./account-erasure-proof";
 
 type Row = Record<string, unknown> & { _row: number };
-export const contentTables = ["maps", "layers", "map_pictures", "map_history", "layer_tiles", "data_tables", "pg_connections", "recipes", "recipe_steps", "recipe_layouts", "cascade_runs", "cascade_members", "operation_jobs", "step_runner_outputs", "lineage_edges", "project_datasets", "dataset_filing_changes"];
+export const contentTables = ["maps", "layers", "map_pictures", "map_history", "layer_tiles", "data_tables", "pg_connections", "recipes", "recipe_steps", "recipe_layouts", "cascade_runs", "cascade_members", "operation_jobs", "step_runner_outputs", "lineage_edges", "removed_steps", "removed_step_outputs", "project_datasets", "dataset_filing_changes"];
 /** The fixture assigns expectations when it creates a row. It never consumes
  * the erasure service's captured inventory, counts or reported deletions. */
 export function erasureLedger() {
@@ -44,7 +44,17 @@ export function erasureLedger() {
     add("operation_jobs", { id: `job-${id}`, owner_id: "target", subject_kind: "step", subject_id: `step-${id}`, operation: "sql", state: "succeeded", accepted_at: time.created_at, output_id: `dataset-${owner}` }, gone);
     add("cascade_members", { cascade_id: `run-${id}`, step_id: `step-${id}`, ordinal: 0, state: "succeeded", job_id: `job-${id}`, stopped_reason: "personal text remains in a surviving run" }, gone);
     add("lineage_edges", { id: `edge-${id}`, step_id: `step-${id}`, output_table_id: `dataset-${owner}`, input_table_id: 'dataset-target', input_table_name: 'target.same_dataset', bound_artifact: 'retained-input-generation', recorded_at: time.created_at, runner_id: "target" }, gone);
+    // The removed steps of a workflow that stays go when its project does.
+    const forgotten = gone ?? (filing === "target" ? "dissolution" : undefined);
+    add("removed_steps", { id: `gone-${id}`, recipe_id: id, operation: "sql", parameters: '{"sql":"SELECT * FROM target.same_dataset"}', ordinal: 1, removed_by: owner, removed_at: time.created_at }, forgotten);
+    add("removed_step_outputs", { step_id: `gone-${id}`, runner_id: owner, output_table_id: `dataset-${owner}`, output_table_name: "same_dataset", succeeded_at: time.created_at, reads: "[]" }, forgotten);
     add("step_runner_outputs", { step_id: `step-${id}`, runner_id: owner, output_table_id: `dataset-${owner}`, output_table_name: "same_dataset", succeeded_at: time.created_at }, gone);
+  }
+  // Both people drew on the surviving map. The steps of the erased person's
+  // shapes hold those shapes and go with their dataset; the other's stay.
+  for (const [seq, owner] of ["target", "target-near"].entries()) {
+    add("map_history", { id: `shape-of-${owner}`, map_id: "target-near-in-target", seq: seq + 2, scope: "shape", target_id: "layer-target-near-in-target", table_id: `dataset-${owner}`,
+      op: "add", after: `{"id":"shape","kind":"point","geometry":{"type":"Point","coordinates":[${seq},1]},"at":0}`, created_at: time.created_at, author_id: owner }, owner === "target" ? "content" : undefined);
   }
   // Other people's independent outputs survive even when their producing
   // workflow goes. Its contained associations, jobs and run members do not.
@@ -65,6 +75,13 @@ export function erasureLedger() {
     }
   }
   add("step_runner_outputs", { step_id: "step-target-near-in-target", runner_id: "target", output_table_id: "dataset-target", output_table_name: "same_dataset", succeeded_at: time.created_at }, "content");
+  // A person's result leaves the record of a step removed from somebody else's
+  // workflow; the record of the step and the other results in it stay until
+  // the project goes.
+  add("removed_step_outputs", { step_id: "gone-target-near-in-target", runner_id: "target", output_table_id: "dataset-target", output_table_name: "same_dataset", succeeded_at: time.created_at, reads: "[]" }, "content");
+  // What a person removed from it goes whole, with everybody's results.
+  add("removed_steps", { id: "removed-by-target", recipe_id: "target-near-in-target-near", operation: "sql", parameters: '{"sql":"SELECT 1"}', ordinal: 2, removed_by: "target", removed_at: time.created_at }, "content");
+  add("removed_step_outputs", { step_id: "removed-by-target", runner_id: "target-near", output_table_id: "dataset-target-near", output_table_name: "same_dataset", succeeded_at: time.created_at, reads: "[]" }, "content");
   add("lineage_edges", { id: "target-output-in-surviving-workflow", step_id: "step-target-near-in-target", output_table_id: "dataset-target", input_table_id: "dataset-target-near", input_table_name: "same_dataset", bound_artifact: "generation", recorded_at: time.created_at, runner_id: "target" }, "content");
   for (const [project, member] of [["target", "target-near"], ["target", "admin"], ["target-near", "target"], ["target-near", "admin"]]) {
     add("project_people", { project_id: `project-${project}`, account_id: member, role: "editor", added_at: time.created_at }, project === "target" || member === "target" ? "dissolution" : undefined);

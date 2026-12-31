@@ -133,6 +133,9 @@ describe("refusals: keep for the next press against drop with the reason", () =>
     expect(classifyRefusal({ kind: "refused", code: "invalid_request", status: 409, message: "This workflow changed while the edit was being checked. Try again." }).verdict).toBe("keep");
     expect(classifyRefusal({ kind: "refused", code: "run_in_flight", message: "Buffer is part of the run in flight. Link it once it settles." }).verdict).toBe("keep");
     expect(classifyRefusal({ kind: "refused", code: "invalid_draft", message: "Fix the distance first: A distance is more than 0 metres." }).verdict).toBe("keep");
+    // A check that ran out of time or memory: the server had too much to do, and nothing says that the change is wrong.
+    expect(classifyRefusal({ kind: "refused", code: "query_timeout", status: 422, message: "The query exceeded the 30s timeout." }).verdict).toBe("keep");
+    expect(classifyRefusal({ kind: "refused", code: "query_memory_exceeded", status: 400, message: "The query exceeded the memory budget." }).verdict).toBe("keep");
     // The lock met at a request (found at review): unlocking finds the step.
     expect(classifyRefusal({ kind: "refused", code: "locked", message: "Canvas locked. Unlock to edit." }).verdict).toBe("keep");
   });

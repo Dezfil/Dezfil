@@ -48,13 +48,14 @@ async function refusal(sql: string, account = "ada", home?: "map") {
   return error;
 }
 
-/** Text that is wrong: what is wrong with it, the text, the code it answers. */
-const WRONG: [string, string, string][] = [
+/** Text that is wrong: what is wrong with it, the text, the code it answers,
+ * and the one in the map, where that is another. */
+const WRONG: [string, string, string, string?][] = [
   ["a slip in the grammar", "SELECT name FROMM roads", "sql_error"],
   ["a text that ends too early", "SELECT * FROM roads WHERE", "sql_error"],
   ["a character SQL does not know", "SELECT * FROM roads\u0000", "sql_error"],
   ["brackets inside one another without end", `SELECT ${"(".repeat(1200)}1${")".repeat(1200)}`, "sql_error"],
-  ["a table that is not there", "SELECT * FROM absent", "sql_error"],
+  ["a table that is not there", "SELECT * FROM absent", "sql_error", "table_missing"],
   ["a schema that is not there", "SELECT * FROM nobody.absent", "sql_error"],
   ["a column that is not there", "SELECT nope FROM roads", "sql_error"],
   ["a function that is not there", "SELECT nofunction(name) FROM roads", "sql_error"],
@@ -70,10 +71,9 @@ const WRONG: [string, string, string][] = [
 ];
 
 describe("a query whose text is wrong", () => {
-  it.each(WRONG)("says so: %s", async (_what, sql, code) => {
-    for (const home of [undefined, "map"] as const) {
-      expect(await refusal(sql, "ada", home), home).toMatchObject({ code, queryAtFault: true });
-    }
+  it.each(WRONG)("says so: %s", async (_what, sql, code, inMap = code) => {
+    expect(await refusal(sql)).toMatchObject({ code, queryAtFault: true });
+    expect(await refusal(sql, "ada", "map"), "map").toMatchObject({ code: inMap, queryAtFault: true });
   });
 
   it("says so of a dataset the person may not read, with the same words as before", async () => {

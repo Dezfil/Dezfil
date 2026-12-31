@@ -86,12 +86,14 @@ export const ERROR_CATALOGUE: Record<ErrorCode, string> = {
   mcp_read_failed: "The read could not be completed because its response could not be received.",
   mcp_transport_failed: "The operation's response could not be received. Its outcome is unknown.",
   mcp_response_invalid: "The instance returned a response that does not match this operation's documented result.",
+  history_changed: "The map's history or the drawing changed since you read it. Nothing was undone or redone. Read the map's history again.",
   stale_revision: "This item has changed. Reload it before trying again.",
   undo_unavailable: "This can no longer be undone, because it was moved in the meantime. Nothing changed.",
   invalid_request: "The request was malformed or failed validation, including a missing or malformed required edit revision. Read the item before a covered write.",
   not_found: "The requested resource was not found.",
   sql_rejected: "The SQL was not an accepted read-only query.",
   sql_error: "The SQL failed to parse or execute.",
+  table_missing: "The SQL of a layer names a table that does not exist. It may have been deleted.",
   query_timeout: "The query exceeded the configured timeout.",
   engine_memory_exceeded: "Trusted data work exceeded its shared memory or scratch budget. Reduce the work, or raise DEZFIL_TRUSTED_MEMORY_MB and restart.",
   data_processing_timeout: "Data processing exceeded its admitted time limit. An admin can change Data processing time limit for new work; a picture's limits are fixed.",
@@ -105,6 +107,8 @@ export const ERROR_CATALOGUE: Record<ErrorCode, string> = {
     "The result is too large to return: more than 32 MB in total, or one non-geometry value over 2 MB. Select fewer rows or columns, or shorten the value.",
   tile_build_timeout:
     "A tile-build stage exceeded the configured tile-build timeout.",
+  tile_build_too_large:
+    "Preparing the layer's tiles took more disk space than this instance allows for one layer.",
   render_cap_exceeded:
     "The layer's result exceeds the inline render cap; tiled rendering is unavailable for this geometry or configuration.",
   tiler_unavailable:
@@ -131,7 +135,13 @@ export const ERROR_CATALOGUE: Record<ErrorCode, string> = {
   run_in_flight:
     "This workflow already has a run in flight; a workflow runs one at a time. Wait for it, or cancel it, then run again.",
   plan_changed:
-    "The workflow changed since the run was confirmed, so the nodes it would run are not the ones confirmed. Nothing started; look at the plan again.",
+    "The workflow or a dataset changed since the run was confirmed, so the nodes it would run are not the ones confirmed. Nothing started; look at the plan again.",
+  no_step_can_run:
+    "No step can run, so nothing started. The answer names the first step and what is wrong with it.",
+  no_pending_edit:
+    "No change is waiting for a run on this step, so nothing was discarded. If you saw one waiting, a run has finished since and the change counts now.",
+  removed_step_gone:
+    "There is no record of that step for you to bring back. A workflow keeps the last 50 steps removed from it, each for the person who removed it and for the workflow's owner, and none when it changes hands or its project changes. Add the step again instead.",
   operation_interrupted:
     "The server stopped while this run was in the lane, so it did not finish. Nothing partial was kept; run it again.",
   input_changed:

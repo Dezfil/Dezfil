@@ -466,8 +466,8 @@ async function main() {
       ok("a workflow was duplicated into a copy that ran on its own outputs and left the original alone");
     }
 
-    // Promotions advance the editor revision and the admitted run together.
-    // A layout captured before promotion must still be refused afterward.
+    // A run makes the changes it ran count and is no change of the workflow:
+    // what was read before it can still be saved after it. An edit is one.
     {
       const before = await api("GET", `/api/recipes/${recipeId}`);
       const proposedOne = await api("PATCH", `/api/recipes/${recipeId}/steps/${stepOne.id}`, {
@@ -479,16 +479,23 @@ async function main() {
       });
       if (proposedTwo.status !== 200) fail("downstream proposal was refused", JSON.stringify(proposedTwo.json));
       const captured = await api("GET", `/api/recipes/${recipeId}/layout`);
-      const staleBasis = captureBasis(captured.json);
-      const promotedRun = await api("POST", `/api/recipes/${recipeId}/runs`, { basis: staleBasis, body: {} });
+      const readBefore = captureBasis(captured.json);
+      const promotedRun = await api("POST", `/api/recipes/${recipeId}/runs`, { basis: readBefore, body: {} });
       if (promotedRun.status !== 202) fail("proposal run was refused", JSON.stringify(promotedRun.json));
       const promoted = await settleRecipeRun(recipeId, promotedRun.json.run.id, "own promotions");
       if (promoted.outcome !== "completed" || promoted.members.some(m => m.state !== "succeeded"))
         fail("own promotion stopped the remaining members", JSON.stringify(promoted));
       const accepted = await api("GET", `/api/recipes/${recipeId}`);
-      if (accepted.json.editRevision === captured.json.editRevision || accepted.json.recipe.steps.some(s => s.proposedParameters !== null))
-        fail("successful proposals did not advance the editing revision and become active", JSON.stringify(accepted.json));
+      if (accepted.json.editRevision !== captured.json.editRevision || accepted.json.recipe.steps.some(s => s.proposedParameters !== null))
+        fail("successful proposals did not become active under the revision they were read with", JSON.stringify(accepted.json));
+      const lateDiscard = await api("DELETE", `/api/recipes/${recipeId}/steps/${stepTwo.id}/proposal`, { basis: readBefore });
+      if (lateDiscard.status !== 409 || lateDiscard.json?.error?.code !== "no_pending_edit")
+        fail("discarding a change that counts already was not refused in its own words", JSON.stringify(lateDiscard.json));
       const staleDrag = { ...layoutDoc, steps: { ...layoutDoc.steps, [stepOne.id]: { x: 980, y: 260 } } };
+      const drag = await api("PUT", `/api/recipes/${recipeId}/layout`, { basis: readBefore, body: staleDrag });
+      if (drag.status !== 200) fail("a layout read before the run was refused after it", JSON.stringify(drag.json));
+      const back = await api("PUT", `/api/recipes/${recipeId}/layout`, { basis: captureBasis(drag.json), body: layoutDoc });
+      if (back.status !== 200) fail("the layout could not be put back", JSON.stringify(back.json));
       const assertStaleLayout = async (basis, expectedRevision, label) => {
         const refused = await api("PUT", `/api/recipes/${recipeId}/layout`, { basis, body: staleDrag });
         if (refused.status !== 409 || refused.json?.error?.code !== "stale_revision" || refused.json?.error?.message !== "This item has changed. Reload it before trying again.")
@@ -497,15 +504,15 @@ async function main() {
         if (!sameLayout(stored.json.layout, layoutDoc) || stored.json.editRevision !== expectedRevision)
           fail(`${label}: refusal changed the accepted layout or revision`, JSON.stringify(stored.json));
       };
-      await assertStaleLayout(staleBasis, accepted.json.editRevision, "after promotion");
+      await assertStaleLayout(readBefore, back.json.editRevision, "after another layout");
       const changed = await api("PATCH", `/api/recipes/${recipeId}/steps/${stepTwo.id}`, {
-        basis: captureBasis(accepted.json), body: { parameters: { sql: `SELECT count(*) AS n FROM ${one} WHERE 2 = 2`, name: two } },
+        basis: captureBasis(back.json), body: { parameters: { sql: `SELECT count(*) AS n FROM ${one} WHERE 2 = 2`, name: two } },
       });
       if (changed.status !== 200) fail("concurrent parameter edit was refused", JSON.stringify(changed.json));
-      await assertStaleLayout(captureBasis(accepted.json), changed.json.editRevision, "after parameter edit");
+      await assertStaleLayout(captureBasis(back.json), changed.json.editRevision, "after parameter edit");
       const discarded = await api("DELETE", `/api/recipes/${recipeId}/steps/${stepTwo.id}/proposal`, { basis: captureBasis(changed.json) });
       if (discarded.status !== 200) fail("proposal cleanup was refused", JSON.stringify(discarded.json));
-      ok("own promotions continued the run, and layouts captured before promotion or a parameter edit were refused atomically");
+      ok("own promotions continued the run, a layout read before the run was saved after it, and ones read before an edit were refused atomically");
     }
 
     // The editing contract: names, the order inside an edit,

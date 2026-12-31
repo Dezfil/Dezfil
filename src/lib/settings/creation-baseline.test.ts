@@ -11,7 +11,9 @@ import { creationBaseline } from "@/lib/test-support/creation-baseline";
  * layers added to it are stored exactly as the same calls stored them
  * before instance defaults existed: field for field, identities and times
  * aside. The fixture was captured from the product before any creating
- * path read a default, and is compared, never regenerated, here.
+ * path read a default, and is compared, never regenerated, here. The
+ * sketch's history step was written into it when shapes became steps, and
+ * the version of its drawing when the answer began to name it.
  */
 const FIXTURE = path.join(process.cwd(), "src/lib/settings/fixtures/creation-baseline.json");
 const root = process.env.DEZFIL_DATA_DIR!;

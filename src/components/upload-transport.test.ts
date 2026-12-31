@@ -6,14 +6,14 @@ class UploadRequest {
   static sent: UploadRequest[] = [];
   upload = {}; status = 0; responseText = "";
   onload?: () => void; onerror?: () => void;
-  open = vi.fn(); send() { UploadRequest.sent.push(this); }
+  open = vi.fn(); setRequestHeader = vi.fn(); send() { UploadRequest.sent.push(this); }
   answer(status: number, body: unknown) { this.status = status; this.responseText = typeof body === "string" ? body : JSON.stringify(body); this.onload?.(); }
 }
 afterEach(() => { vi.unstubAllGlobals(); UploadRequest.sent = []; });
-function upload() {
+function upload(accountId: string | null = null) {
   vi.stubGlobal("XMLHttpRequest", UploadRequest);
   const handlers = { progress: vi.fn(), refused: vi.fn(), lost: vi.fn(), imported: vi.fn() };
-  xhrTransport(new File(["lon,lat\n1,2\n"], "points.csv"), handlers, { projectId: null });
+  xhrTransport(new File(["lon,lat\n1,2\n"], "points.csv"), handlers, { projectId: null, accountId });
   return { handlers, request: UploadRequest.sent.at(-1)! };
 }
 it.each(["upload_stalled", "data_processing_timeout", "upload_too_large"])("shows the application's %s sentence", code => {
@@ -32,6 +32,10 @@ it.each([429, 503])("says that the server is busy when a proxy hands no file on:
 it("says that the project is no longer available where the server does not find it", () => {
   const { handlers, request } = upload(); request.answer(404, { error: { code: "not_found", message: "The requested resource was not found." } });
   expect(handlers.refused).toHaveBeenCalledExactlyOnceWith("This project is no longer available.");
+});
+it("says whose file it is, so that a session of somebody else refuses it", () => {
+  expect(upload("alice").request.setRequestHeader).toHaveBeenCalledExactlyOnceWith("x-dezfil-account", "alice");
+  expect(upload().request.setRequestHeader).not.toHaveBeenCalled();
 });
 it("keeps a disconnected response as a transport loss", () => {
   const { handlers, request } = upload(); request.onerror?.();

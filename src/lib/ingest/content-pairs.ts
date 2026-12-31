@@ -1,5 +1,5 @@
 import type { GeometryCandidate } from "@/lib/geometry-evidence";
-import { lonLatPairs } from "@/lib/od";
+import { namedPairs } from "@/lib/coordinate-names";
 import { isNumericCsvType, type CsvColumn } from "./csv-geometry";
 import { crsEvidence } from "./content-decoders";
 
@@ -10,9 +10,7 @@ function fits(x: unknown, y: unknown): boolean {
 /** Range-only evidence never auto-applies. Each unordered pair appears once. */
 export function sampledPairs(columns: readonly CsvColumn[], rows: Record<string, unknown>[]): GeometryCandidate[] {
   const numeric = columns.filter(c => isNumericCsvType(c.type));
-  const named = lonLatPairs(numeric.map(c => c.name)).map(p => ({ lon: p.lon, lat: p.lat }));
-  const byLower = new Map(numeric.map(c => [c.name.toLowerCase(), c.name]));
-  if (byLower.has("easting") && byLower.has("northing")) named.push({ lon: byLower.get("easting")!, lat: byLower.get("northing")! });
+  const named = namedPairs(numeric.map(c => c.name));
   const out: GeometryCandidate[] = [];
   for (let i = 0; i < numeric.length; i++) for (let j = i + 1; j < numeric.length; j++) {
     const a = numeric[i].name, b = numeric[j].name;
@@ -37,10 +35,9 @@ export function sampledPairs(columns: readonly CsvColumn[], rows: Record<string,
 
 export function orderCandidates(candidates: GeometryCandidate[], columns: readonly CsvColumn[]): GeometryCandidate[] {
   const index = new Map(columns.map((c, i) => [c.name, i]));
-  const named = lonLatPairs(columns.map(c => c.name));
+  const named = namedPairs(columns.map(c => c.name));
   const isNamed = (c: GeometryCandidate) => c.format === "pair" &&
-    (c.signal === "name" || named.some(p => c.columns.includes(p.lon) && c.columns.includes(p.lat)) ||
-      c.columns.map(n => n.toLowerCase()).sort().join("/") === "easting/northing");
+    (c.signal === "name" || named.some(p => c.columns.includes(p.lon) && c.columns.includes(p.lat)));
   const category = (c: GeometryCandidate) => c.applied ? -1 : c.sample.readable === null ? 4 : c.strength === "strong" ? 0 : c.format !== "pair" ? 1 : isNamed(c) ? 2 : 3;
   const share = (c: GeometryCandidate) => c.sample.nonNull ? (c.sample.readable ?? 0) / c.sample.nonNull : 0;
   const adjacent = (c: GeometryCandidate) => c.columns.length === 2 && Math.abs(index.get(c.columns[0])! - index.get(c.columns[1])!) === 1 ? 0 : 1;

@@ -55,6 +55,14 @@ export type ErrorCode =
   /** A confirmed wide run names its members in order; the plan at start
    * differed, so nothing started. */
   | "plan_changed"
+  /** Every step the run would carry is stopped, by itself or by one before
+   * it, so there is nothing to start. */
+  | "no_step_can_run"
+  /** Nothing waits on the step to discard: a run that finished has made the
+   * change count, or there never was one. Nothing changed. */
+  | "no_pending_edit"
+  /** The workflow keeps no record of the removed step to bring back. */
+  | "removed_step_gone"
   | "connection_failed"
   | "connection_password_required"
   | "malformed_file"
@@ -67,12 +75,17 @@ export type ErrorCode =
   /** The place of what was taken out of a project changed since, so its
    * receipt no longer files it back. */
   | "undo_unavailable"
+  /** The step an undo or redo means is not the one that comes next. */
+  | "history_changed"
   | "setting_locked"
   | "instance_limit_reached"
   | "invalid_request"
   | "not_found"
   | "sql_rejected"
   | "sql_error"
+  /** A map's SQL names a table that is not there, said to whoever would see
+   * it if it were. */
+  | "table_missing"
   | "query_timeout"
   | "engine_memory_exceeded"
   | "data_processing_timeout"
@@ -83,6 +96,7 @@ export type ErrorCode =
   | "query_engine_ended"
   | "query_result_too_large"
   | "tile_build_timeout"
+  | "tile_build_too_large"
   | "render_cap_exceeded"
   | "tiler_unavailable"
   | "tile_build_failed"
@@ -225,6 +239,10 @@ export const QUERY_AT_FAULT = { queryAtFault: true } as const;
 export function sqlRejected(message: string): ApiError {
   return new ApiError("sql_rejected", message, 400, QUERY_AT_FAULT);
 }
+
+/** SQL that failed for what it says or names, and not for a limit. */
+export const isSqlFailure = (error: unknown): boolean =>
+  error instanceof ApiError && (error.code === "sql_error" || error.code === "table_missing");
 
 export function errorResponse(error: unknown): NextResponse {
   if (isStorageExhausted(error) && !(error instanceof ApiError)) error = storageExhausted();

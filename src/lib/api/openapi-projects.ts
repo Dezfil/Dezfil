@@ -280,8 +280,9 @@ export const PROJECT_PATHS = {
                 file: {
                   type: "string",
                   description:
-                    "Archive base name; normalized to file form, " +
-                    "falling back to \"project\".",
+                    "Archive base name; normalized to file form (lower " +
+                    "case, the letters and digits of any script, a " +
+                    "hyphen between words), falling back to \"project\".",
                 },
                 prepare: {
                   type: "boolean",

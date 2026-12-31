@@ -21,6 +21,9 @@ export const xhrTransport: UploadTransport = (file, handlers, context) => {
       ? "/api/tables"
       : `/api/tables?project=${encodeURIComponent(context.projectId)}`,
   );
+  // The pages' own fetch says so with every request; this is none. The server
+  // refuses a file under a session of somebody else.
+  if (context.accountId !== null) xhr.setRequestHeader("x-dezfil-account", context.accountId);
   xhr.upload.onprogress = (e) => {
     if (e.lengthComputable) handlers.progress(e.loaded / e.total);
   };

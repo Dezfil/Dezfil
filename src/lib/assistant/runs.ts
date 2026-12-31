@@ -14,8 +14,9 @@ import type { Observation } from "./observation";
 export type RunState = "reserved" | "running" | "awaiting_confirmation" | "completed" | "interrupted" | "failed" | "unavailable";
 /** Where a change qualifies for a map's history, the map and
  * the change group the turn stamped. A group is the turn's marker, never
- * a claim that it is one currently undoable step. */
-export interface HistoryAssociation { mapId: string; group: string }
+ * a claim that it is one currently undoable step. A drawn shape has no
+ * group: it is one step, named by its id. */
+export interface HistoryAssociation { mapId: string; group?: string; step?: string }
 export type Decision = "approved" | "declined" | "superseded";
 export interface RecoveryAction {
   effects?: ActionEffects;

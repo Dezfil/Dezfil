@@ -355,7 +355,7 @@ describe("the words", () => {
       words.arrange, words.moved("Buffer"), words.sourcePlaced("points"), words.sourceRemoved("points"),
       ...Object.values(words.note), words.added("Buffer"), words.pasted("Buffer"), words.removed("Buffer"),
       words.linked("Buffer"), words.linkMoved("Buffer"), words.detached("Buffer"), words.edited("Buffer"), words.renamed("Buffer"), words.discarded("Buffer"),
-      ...Object.values(reasons).map((r) => (typeof r === "string" ? r : r("Buffer", "running"))),
+      ...Object.values(reasons).map((r) => (typeof r === "string" ? r : r("Buffer", "running", ["Filter rows"]))),
       NOTHING_TO_UNDO, NOTHING_TO_REDO,
     ];
     for (const w of every) expect(w).not.toContain("—");

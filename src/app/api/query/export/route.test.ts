@@ -51,6 +51,15 @@ describe("POST /api/query/export (direct)", () => {
     expect(res.headers.get("content-type")).toMatch(/text\/csv/);
     expect((await res.text()).trim().split("\n")).toEqual(["name", "alexanderplatz", "zoo"]);
   });
+  it("keeps the letters of the name it is given, on both roads", async () => {
+    const named = { sql: "SELECT name FROM stations", format: "csv", name: "Übersicht Straßen / 北京" };
+    const header = "attachment; filename=\"Ubersicht Strassen __.csv\"; filename*=UTF-8''%C3%9Cbersicht%20Stra%C3%9Fen%20%E5%8C%97%E4%BA%AC.csv";
+    expect((await POST(post(named))).headers.get("content-disposition")).toBe(header);
+    const { ticket, key, format } = (await (await POST(post({ ...named, prepare: true }))).json()) as { ticket: string; key: string; format: string };
+    const saved = await GET(testAccountRequest(new Request(`http://test/api/query/export?ticket=${ticket}&key=${key}&format=${format}`)));
+    expect(saved.headers.get("content-disposition")).toBe(header);
+    await saved.text();
+  });
   it("refuses an unknown format and GeoJSON without geometry, coded", async () => {
     const bad = await POST(post({ sql: "SELECT 1", format: "xlsx" }));
     expect(bad.status).toBe(400);

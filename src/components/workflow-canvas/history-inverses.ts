@@ -20,6 +20,8 @@ export interface ReadStep {
   proposedParameters: Record<string, unknown> | null;
   output: { id: string; name: string | null } | null;
   lastSuccessAt: string | null;
+  /** The tables its next run reads, as the workflow's answer names them. */
+  reads?: string[];
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -115,13 +117,15 @@ export interface Verdict {
   reason: string;
 }
 
-/** The refusal codes the page itself raises that will pass later; the
- * lock among them, since unlocking finds the step where it was. */
-const TRANSIENT_CODES = new Set(["run_in_flight", "invalid_draft", "unreachable", "locked"]);
+/** The refusal codes that will pass later. The first are the page's own, the
+ * lock among them, since unlocking finds the step where it was. The last two
+ * are the server's for a check it could not finish, out of time or of memory:
+ * nothing was found wrong with the change. */
+const TRANSIENT_CODES = new Set(["run_in_flight", "invalid_draft", "unreachable", "locked", "query_timeout", "query_memory_exceeded"]);
 
 /** Whether a refusal will pass later (the server unreachable, the routes'
  * changed-meanwhile conflict, a member of the run in flight, an invalid
- * draft) or cannot (the name rule, the order rule, a backward read, a
+ * draft, a check that ran out of time or memory) or cannot (the name rule, the order rule, a backward read, a
  * node no longer there). */
 export function classifyRefusal(outcome: RefusalOutcome): Verdict {
   if (outcome.kind === "failed") return { verdict: "keep", reason: outcome.message };

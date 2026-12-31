@@ -41,7 +41,7 @@ export async function GET(request: Request, { params }: Params) {
     if (kept && holdsDrawing(request, drawing)) return new NextResponse(null, { status: 304, headers: kept });
     let settled = false, json: Buffer<ArrayBuffer> | undefined;
     const render = await collectPictureEvaluation(scope, id, () => renderLayer(scope, layer, request.signal, {
-      tileAccess: privateTileAccess(scope, id), written: (text) => { json = text; },
+      tileAccess: privateTileAccess(scope, id), drawings: true, written: (text) => { json = text; },
       ...(drawing ? { context: drawing.context, drawn: async (conn, mode) => { settled = mode === "inline" && await settledLayers(conn, [layer]); } } : {}),
     }));
     const after = requireLayer(scope, id);

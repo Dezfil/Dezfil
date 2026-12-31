@@ -9,9 +9,13 @@ import { metadataDb } from "./db";
  * their writes; applying a step writes an image back verbatim. The map's
  * cursor is the seq of the newest applied step; steps above it are
  * redoable, and a new step discards them first (linear history).
+ *
+ * A step is of the map, of one of its layers, or of one drawn shape. A
+ * shape's step targets the layer the shape was drawn into and carries the
+ * drawn table's identity: it leaves with that table, whichever map holds it.
  */
 
-export type HistoryScope = "map" | "layer";
+export type HistoryScope = "map" | "layer" | "shape";
 export type HistoryOp = "update" | "add" | "delete";
 
 /** Field-name → recorded value. Whole-value per field, like the writes. */
@@ -23,7 +27,10 @@ export interface HistoryStep {
   mapId: string;
   seq: number;
   scope: HistoryScope;
+  /** The map, or the layer: for a shape, the layer it was drawn into. */
   targetId: string;
+  /** The drawn table of a shape's step; null on every other step. */
+  tableId: string | null;
   op: HistoryOp;
   /** The changed fields as stored before the step; null for an add. */
   before: HistoryImage | null;
@@ -42,24 +49,35 @@ export interface HistoryAvailability {
 /** Timeline depth per map; the oldest steps fall off. */
 export const HISTORY_CAP = 100;
 
+/** What the images of all of a map's shape steps may hold together. A shape
+ * has up to ten thousand positions, so a hundred steps of them would grow
+ * past any use: above this the oldest steps fall off, as they do at the cap. */
+export const SHAPE_IMAGE_BYTES = 8 * 1024 * 1024;
+
 /** Rapid same-shape writes within this window collapse into one step —
  * a slider drag is one PATCH per input event. Trailing: each merge
  * restarts the window, so a long drag stays a single step. */
 export const COALESCE_MS = 3000;
 
-interface StepRow {
+/** A step without its images, which can be large: what tells which steps one
+ * undo or redo takes. */
+interface StepHead {
   author_id: string | null;
   id: string;
   map_id: string;
   seq: number;
   scope: string;
   target_id: string;
+  table_id: string | null;
   op: string;
-  before: string | null;
-  after: string | null;
   group_id: string | null;
   created_at: string;
 }
+interface StepRow extends StepHead {
+  before: string | null;
+  after: string | null;
+}
+const HEAD = "id, map_id, seq, scope, target_id, table_id, op, group_id, created_at, author_id";
 
 function stepFromRow(r: StepRow): HistoryStep {
   return {
@@ -69,6 +87,7 @@ function stepFromRow(r: StepRow): HistoryStep {
     seq: r.seq,
     scope: r.scope as HistoryScope,
     targetId: r.target_id,
+    tableId: r.table_id,
     op: r.op as HistoryOp,
     before: r.before ? (JSON.parse(r.before) as HistoryImage) : null,
     after: r.after ? (JSON.parse(r.after) as HistoryImage) : null,
@@ -134,16 +153,62 @@ function sameKeys(a: HistoryImage | null, b: HistoryImage | null): boolean {
   return ka.length === kb.length && ka.every((k, i) => k === kb[i]);
 }
 
+/** Discard the redo branch. Returns the cursor, and whether there was a
+ * branch: that marks the step now at the cursor as one the person
+ * deliberately returned to. */
+function discardRedo(mapId: string, db: Database): { cursor: number; hadRedo: boolean } {
+  const cursor = cursorOf(mapId, db);
+  const discarded = db
+    .prepare(`DELETE FROM map_history WHERE map_id = ? AND seq > ?`)
+    .run(mapId, cursor).changes;
+  return { cursor, hadRedo: discarded > 0 };
+}
+
+/** Insert a step above the cursor and let the oldest fall off at the cap. */
+function appendStep(
+  step: Omit<HistoryStep, "id" | "seq">,
+  cursor: number,
+  db: Database,
+): { id: string; seq: number } {
+  const id = randomUUID();
+  const seq = cursor + 1;
+  db.prepare(
+    `INSERT INTO map_history
+       (id, map_id, seq, scope, target_id, table_id, op, before, after, group_id, created_at, author_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    id,
+    step.mapId,
+    seq,
+    step.scope,
+    step.targetId,
+    step.tableId,
+    step.op,
+    step.before ? JSON.stringify(step.before) : null,
+    step.after ? JSON.stringify(step.after) : null,
+    step.groupId,
+    step.createdAt,
+    step.authorId,
+  );
+  setHistoryCursor(step.mapId, seq, db);
+  db.prepare(`DELETE FROM map_history WHERE map_id = ? AND seq <= ?`).run(
+    step.mapId,
+    seq - HISTORY_CAP,
+  );
+  return { id, seq };
+}
+
 /**
  * Append a step: discard the redo branch, then either coalesce into the
  * newest step (same shape, within the window) or insert above the cursor;
  * prune past the cap. The caller decides *whether* a change is recorded
- * (no-op writes and unrecorded fields never reach here).
+ * (no-op writes and unrecorded fields never reach here). A drawn shape's
+ * step has its own way in, `recordShapeStep`.
  */
 export function recordStep(
   input: {
     mapId: string;
-    scope: HistoryScope;
+    scope: Exclude<HistoryScope, "shape">;
     targetId: string;
     op: HistoryOp;
     before: HistoryImage | null;
@@ -159,23 +224,11 @@ export function recordStep(
   const now = input.at ?? Date.now();
   const groupId = input.groupId ?? null;
   db.transaction(() => {
-    const cursor = cursorOf(input.mapId, db);
-    // A discarded redo branch marks an undo boundary — the step now at the
-    // cursor is one the user deliberately returned to; never merge into it.
-    const hadRedo =
-      db
-        .prepare(
-          `SELECT 1 FROM map_history WHERE map_id = ? AND seq > ? LIMIT 1`,
-        )
-        .get(input.mapId, cursor) !== undefined;
-    db.prepare(`DELETE FROM map_history WHERE map_id = ? AND seq > ?`).run(
-      input.mapId,
-      cursor,
-    );
-
+    // Never merge across an undo boundary.
+    const { cursor, hadRedo } = discardRedo(input.mapId, db);
     const top = db
-      .prepare(`SELECT * FROM map_history WHERE map_id = ? AND seq = ?`)
-      .get(input.mapId, cursor) as StepRow | undefined;
+      .prepare(`SELECT ${HEAD} FROM map_history WHERE map_id = ? AND seq = ?`)
+      .get(input.mapId, cursor) as StepHead | undefined;
     const merge =
       !hadRedo &&
       top &&
@@ -185,10 +238,7 @@ export function recordStep(
       top.target_id === input.targetId &&
       top.group_id === groupId &&
       top.author_id === authorId &&
-      sameKeys(
-        top.before ? (JSON.parse(top.before) as HistoryImage) : null,
-        input.before,
-      ) &&
+      sameKeys(withImages([top], db)[0].before, input.before) &&
       now - Date.parse(top.created_at) <= COALESCE_MS;
     if (merge) {
       db.prepare(
@@ -200,52 +250,103 @@ export function recordStep(
       );
       return;
     }
-
-    const seq = cursor + 1;
-    db.prepare(
-      `INSERT INTO map_history
-         (id, map_id, seq, scope, target_id, op, before, after, group_id, created_at, author_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).run(
-      randomUUID(),
-      input.mapId,
-      seq,
-      input.scope,
-      input.targetId,
-      input.op,
-      input.before ? JSON.stringify(input.before) : null,
-      input.after ? JSON.stringify(input.after) : null,
-      groupId,
-      new Date(now).toISOString(),
-      authorId,
-    );
-    db.prepare(`UPDATE maps SET history_cursor = ? WHERE id = ?`).run(
-      seq,
-      input.mapId,
-    );
-    db.prepare(`DELETE FROM map_history WHERE map_id = ? AND seq <= ?`).run(
-      input.mapId,
-      seq - HISTORY_CAP,
+    appendStep(
+      {
+        mapId: input.mapId,
+        scope: input.scope,
+        targetId: input.targetId,
+        tableId: null,
+        op: input.op,
+        before: input.before,
+        after: input.after,
+        groupId,
+        createdAt: new Date(now).toISOString(),
+        authorId,
+      },
+      cursor,
+      db,
     );
   })();
 }
 
 /**
+ * Append the step of one drawn shape, inside the transaction that swaps the
+ * drawn table, and answer its identity. A shape's step is never merged into
+ * the one before it and belongs to no group: whoever takes it back names it,
+ * and that name must mean one change for good.
+ */
+export function recordShapeStep(
+  actor: AccountScope,
+  input: {
+    mapId: string;
+    layerId: string;
+    tableId: string;
+    op: HistoryOp;
+    before: HistoryImage | null;
+    after: HistoryImage | null;
+  },
+  db: Database = metadataDb(),
+): string {
+  const authorId = requireAccountScope(actor, db);
+  return db.transaction(() => {
+    const { cursor } = discardRedo(input.mapId, db);
+    const { id } = appendStep(
+      {
+        mapId: input.mapId,
+        scope: "shape",
+        targetId: input.layerId,
+        tableId: input.tableId,
+        op: input.op,
+        before: input.before,
+        after: input.after,
+        groupId: null,
+        createdAt: new Date(Date.now()).toISOString(),
+        authorId,
+      },
+      cursor,
+      db,
+    );
+    pruneShapeImages(input.mapId, db);
+    return id;
+  })();
+}
+
+/** Keep the newest shape steps whose images fit the budget together. The
+ * oldest one that does not takes every step below it along: a history with
+ * a hole would undo past a change it still shows. */
+function pruneShapeImages(mapId: string, db: Database): void {
+  const sizes = db
+    .prepare(
+      `SELECT seq, COALESCE(OCTET_LENGTH(before), 0) + COALESCE(OCTET_LENGTH(after), 0) AS bytes
+       FROM map_history WHERE map_id = ? AND scope = 'shape' ORDER BY seq DESC`,
+    )
+    .all(mapId) as { seq: number; bytes: number }[];
+  let held = 0;
+  for (const { seq, bytes } of sizes) {
+    held += bytes;
+    if (held < SHAPE_IMAGE_BYTES) continue;
+    db.prepare(`DELETE FROM map_history WHERE map_id = ? AND seq <= ?`).run(mapId, seq);
+    return;
+  }
+}
+
+/**
  * The steps one undo reverts, newest first: the step at the cursor plus,
- * when it carries a group, the contiguous steps below sharing it.
+ * when it carries a group, the contiguous steps below sharing it. Only the
+ * images of these steps are read.
  */
 export function undoSteps(
   mapId: string,
   db: Database = metadataDb(),
 ): HistoryStep[] {
   const cursor = cursorOf(mapId, db);
-  const rows = db
+  const heads = db
     .prepare(
-      `SELECT * FROM map_history WHERE map_id = ? AND seq <= ?
+      `SELECT ${HEAD} FROM map_history WHERE map_id = ? AND seq <= ?
        ORDER BY seq DESC LIMIT ?`,
     )
-    .all(mapId, cursor, HISTORY_CAP) as StepRow[];
-  return takeGroup(rows);
+    .all(mapId, cursor, HISTORY_CAP) as StepHead[];
+  return withImages(takeGroup(heads), db);
 }
 
 /**
@@ -257,26 +358,33 @@ export function redoSteps(
   db: Database = metadataDb(),
 ): HistoryStep[] {
   const cursor = cursorOf(mapId, db);
-  const rows = db
+  const heads = db
     .prepare(
-      `SELECT * FROM map_history WHERE map_id = ? AND seq > ?
+      `SELECT ${HEAD} FROM map_history WHERE map_id = ? AND seq > ?
        ORDER BY seq ASC LIMIT ?`,
     )
-    .all(mapId, cursor, HISTORY_CAP) as StepRow[];
-  return takeGroup(rows);
+    .all(mapId, cursor, HISTORY_CAP) as StepHead[];
+  return withImages(takeGroup(heads), db);
 }
 
-function takeGroup(rows: StepRow[]): HistoryStep[] {
-  if (rows.length === 0) return [];
-  const steps = [rows[0]];
-  if (rows[0].group_id) {
-    for (let i = 1; i < rows.length; i++) {
-      if (rows[i].group_id !== rows[0].group_id || rows[i].author_id !== rows[0].author_id ||
-        Math.abs(rows[i].seq - rows[i - 1].seq) !== 1) break;
-      steps.push(rows[i]);
+function takeGroup(heads: StepHead[]): StepHead[] {
+  if (heads.length === 0) return [];
+  const steps = [heads[0]];
+  if (heads[0].group_id) {
+    for (let i = 1; i < heads.length; i++) {
+      if (heads[i].group_id !== heads[0].group_id || heads[i].author_id !== heads[0].author_id ||
+        Math.abs(heads[i].seq - heads[i - 1].seq) !== 1) break;
+      steps.push(heads[i]);
     }
   }
-  return steps.map(stepFromRow);
+  return steps;
+}
+
+/** The named steps, whole. */
+function withImages(heads: StepHead[], db: Database): HistoryStep[] {
+  const images = db.prepare(`SELECT before, after FROM map_history WHERE id = ?`);
+  return heads.map((head) =>
+    stepFromRow({ ...head, ...(images.get(head.id) as Pick<StepRow, "before" | "after">) }));
 }
 
 /** Move the cursor after applying steps: below them (undo) or onto the
@@ -305,6 +413,39 @@ export function purgeTargetSteps(
     `DELETE FROM map_history
      WHERE map_id = ? AND scope = 'layer' AND target_id = ?`,
   ).run(mapId, targetId);
+}
+
+/**
+ * Remove the steps of the shapes drawn into one layer when that layer leaves
+ * its map: there is nothing left for them to change. The steps of a drawn
+ * table that is deleted need no call, they are children of its row.
+ */
+export function purgeShapeSteps(
+  mapId: string,
+  layerId: string,
+  db: Database = metadataDb(),
+): void {
+  db.prepare(
+    `DELETE FROM map_history
+     WHERE map_id = ? AND scope = 'shape' AND target_id = ?`,
+  ).run(mapId, layerId);
+}
+
+/**
+ * Remove the steps of one drawn shape, from whatever map's history holds
+ * them: the shape was changed without one, so the forms they hold are not the
+ * ones before and after it any more, and putting one back would overwrite
+ * that change for good. The steps of other shapes stay.
+ */
+export function purgeShape(
+  tableId: string,
+  featureId: string,
+  db: Database = metadataDb(),
+): void {
+  db.prepare(
+    `DELETE FROM map_history
+     WHERE table_id = ? AND json_extract(COALESCE(after, before), '$.id') = ?`,
+  ).run(tableId, featureId);
 }
 
 /**

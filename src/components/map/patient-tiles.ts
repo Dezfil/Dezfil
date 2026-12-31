@@ -60,6 +60,7 @@ async function readTile(url: string, signal?: AbortSignal): Promise<Response> {
 
 type Loads = MVTLayer["props"]["fetch"];
 type Tile = Parameters<MVTLayer["_onTileError"]>[1];
+interface Told { onWhole?: (() => void) | null; onFailed?: (() => void) | null; answer?: unknown }
 const loadByItself = (Layer.defaultProps as unknown as { fetch: { value: Loads } }).fetch.value;
 const load: Loads = (url, context) => loadByItself(url, {
   ...context,
@@ -68,25 +69,44 @@ const load: Loads = (url, context) => loadByItself(url, {
 
 /** A vector tile layer that loads its tiles so. It says through `onTiles`
  * when other tiles are on the map than before, and waits for no slow one
- * among them. */
+ * among them, and once all in view are done, through `onWhole` that every one
+ * is there, or through `onFailed` that one has failed for good. Those are
+ * asked for again when `answer`, which named the tiles, is another one. */
 export class PatientMVTLayer extends MVTLayer {
   static layerName = "PatientMVTLayer";
   static defaultProps = {
     fetch: { type: "function", value: load },
     onTiles: { type: "function", value: null, optional: true },
+    onWhole: { type: "function", value: null, optional: true },
+    onFailed: { type: "function", value: null, optional: true },
+    answer: { type: "object", value: null, optional: true },
   } as unknown as typeof MVTLayer.defaultProps;
-  declare state: MVTLayer["state"] & { givenUp?: Tile[] };
+  declare state: MVTLayer["state"] & { givenUp?: Tile[]; failed?: WeakSet<Tile> };
 
   getTileData(tile: Parameters<MVTLayer["getTileData"]>[0]) {
     return loadPatiently(() => super.getTileData(tile), tile.signal);
   }
   _onTileError(error: unknown, tile: Tile) {
     super._onTileError(error, tile);
+    (this.state.failed ??= new WeakSet()).add(tile);
     if (error instanceof GivenUp) (this.state.givenUp ??= []).push(tile);
   }
+  _onTileLoad(tile: Tile) {
+    super._onTileLoad(tile);
+    this.state.failed?.delete(tile);
+  }
+  /** Deck is done with a view also where a tile of it has failed. */
+  _onViewportLoad() {
+    super._onViewportLoad();
+    const { tileset, failed } = this.state, { onWhole, onFailed } = this.props as Told;
+    if (tileset!.selectedTiles!.some((tile) => failed?.has(tile))) onFailed?.(); else onWhole?.();
+  }
   updateState(params: UpdateParameters<this>) {
-    if (params.changeFlags.viewportChanged) {
-      for (const tile of this.state.givenUp?.splice(0) ?? []) tile.setNeedsReload();
+    const { tileset, givenUp, failed } = this.state;
+    const anew = tileset && (params.props as Told).answer !== (params.oldProps as Told).answer;
+    if (anew || params.changeFlags.viewportChanged) {
+      const moved = givenUp?.splice(0) ?? [];
+      for (const tile of anew ? tileset.tiles.filter((one) => failed?.has(one)) : moved) tile.setNeedsReload();
     }
     const before = this.state.frameNumber;
     super.updateState(params);

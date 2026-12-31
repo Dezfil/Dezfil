@@ -31,7 +31,8 @@ import type { AccountScope } from "./scope";
  * map's home under the drawer's SQL name. Only the drawer edits its features.
  * Removing someone else's sketch layer leaves their dataset; removing one's
  * own keeps the cascade. Deleting a dataset never changes another person's
- * map or workflow: what named it stays and fails by name.
+ * map or workflow: what named it stays and fails by name. Only the history
+ * steps of its shapes go with it, wherever they are.
  */
 const initialDir = process.env.DEZFIL_DATA_DIR!;
 let directory: string;
@@ -87,6 +88,9 @@ const adasRows = () => [
   db().prepare("SELECT * FROM recipes WHERE owner_id = 'ada' ORDER BY id").all(),
   db().prepare("SELECT s.* FROM recipe_steps s JOIN recipes r ON r.id = s.recipe_id WHERE r.owner_id = 'ada' ORDER BY s.id").all(),
 ];
+/** The same, without the history steps of shapes drawn into one dataset. */
+const without = (rows: ReturnType<typeof adasRows>, tableId: string) =>
+  rows.map((table) => (table as { table_id?: string }[]).filter((row) => row.table_id !== tableId));
 async function drawn(account: string, layerId: string) {
   return (await call(account, route.render, `/api/layers/${layerId}/render`, { id: layerId }, "GET")).body as
     { ok: boolean; error?: { message: string }; geojson?: { features: unknown[] } };
@@ -168,9 +172,10 @@ describe("a sketch drawn on someone else's map", () => {
     updateMap(scopes.ada, map.id, { widgets: [{ id: "count", type: "formula", layerId, title: "Count", field: null,
       agg: "count", aggField: null, unit: null, note: null, format: null, visible: true }] }, { expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision });
     const before = adasRows();
+    expect(without(before, tableId)).not.toEqual(before);
     expect((await call("bob", route.sketch, `/api/sketches/${table}`, { name: table }, "DELETE")).status).toBe(200);
     expect(tableRow(tableId)).toBeUndefined();
-    expect(adasRows()).toEqual(before);
+    expect(adasRows()).toEqual(without(before, tableId));
     expect(await drawn("ada", layerId)).toMatchObject({ ok: false, error: { message: `The dataset "bob.${table}" is not available to you.` } });
   });
 

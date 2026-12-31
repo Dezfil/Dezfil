@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from "react";
 import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
-import { awaitingHistory, historyControl, type SharedHistory as HistoryAvailability } from "./shared-history";
+import { awaitingHistory, type SharedHistory as HistoryAvailability } from "./shared-history";
+import { HistoryFacts } from "./history-facts";
+import { readHistory } from "./read-history";
+import { ShapeLane, type ReadStep } from "./draw/shape-lane";
 import type { Bounds } from "@/lib/geo-bounds";
 import { readApiError } from "../api";
 import type { CameraHandle } from "../map/camera-handle";
@@ -38,27 +41,27 @@ export function useBuilderMutations({
   const sequence = useMemo(() => new DocumentSequence(mapId), [mapId]);
   const [reloadKey, setReloadKey] = useState(0);
   const [history, setHistoryState] = useState<HistoryAvailability>({ canUndo: false, canRedo: false });
-  const historyRef = useRef(history);
+  const { known, shapes } = useMemo(() => ({ mapId, known: new HistoryFacts(), shapes: new ShapeLane() }), [mapId]);
   const setHistory = useCallback<Dispatch<SetStateAction<HistoryAvailability>>>((next) => {
-    const value = typeof next === "function" ? next(historyRef.current) : next;
-    historyRef.current = value; setHistoryState(value);
-  }, []);
+    const value = typeof next === "function" ? next(known.facts) : next;
+    known.learn(value); setHistoryState(value);
+  }, [known]);
   const [historyRead, requestHistory] = useState(0);
   const edited = useCallback(() => {
+    known.moved();
     setHistory(awaitingHistory);
     requestHistory(value => value + 1);
-  }, [setHistory]);
+  }, [known, setHistory]);
   useEffect(() => {
     if (!historyRead || sequence.stale) return;
     let cancelled = false;
-    const revision = sequence.revision;
-    void fetch(`/api/maps/${mapId}/history`).then(async response => {
-      if (!response.ok) return;
-      const facts = await response.json() as HistoryAvailability;
-      if (!cancelled && facts.editRevision === revision && sequence.revision === revision) setHistory(facts);
-    }).catch(() => {});
+    const revision = sequence.revision, { at } = known;
+    void readHistory(mapId).then(facts => {
+      if (!facts || cancelled || facts.editRevision !== revision || sequence.revision !== revision) return;
+      if (known.at === at) setHistory(facts);
+    });
     return () => { cancelled = true; };
-  }, [mapId, sequence, historyRead, setHistory]);
+  }, [mapId, sequence, known, historyRead, setHistory]);
   const authoritativeLayersRef = useRef<Record<string, Layer>>({});
   // Response application is newest-wins per object. A map response
   // embeds the whole layer set as it stood when the server read it, so
@@ -95,6 +98,13 @@ export function useBuilderMutations({
   const savedMap = useSyncExternalStore(sequence.subscribe, () => sequence.stale ? serverMapRef.current : null, () => null);
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
+  // The layers of drawings begun on this page. The shape that brings one is
+  // drawn where the person looks: the load that shows it leaves the map there.
+  const drawnHereRef = useRef(new Set<string>());
+  const reloadDrawn = useCallback((layerId: string) => {
+    drawnHereRef.current.add(layerId);
+    reload();
+  }, [reload]);
 
   // In-progress Legend-tab text, mirrored to the canvas legend on every
   // keystroke; a layer's entry clears when its save echoes back, at which
@@ -200,17 +210,30 @@ export function useBuilderMutations({
     return false;
   }, [drafts, reader, sequence]);
 
-  const request = useCallback<typeof fetch>((input, init) => sequence.enqueue(async () => {
+  const send = useCallback((kind: "edit" | "step", input: RequestInfo | URL, init?: RequestInit) => sequence.enqueue(async () => {
     const response = await sequence.writeFetch(input, init);
     if (response.ok) {
       const body: unknown = await response.clone().json().catch(() => null);
       sequence.accept(body);
       serverMapRef.current = acceptedMapWrite(serverMapRef.current, String(input), init?.method ?? "GET", body);
       if (serverMapRef.current) authoritativeLayersRef.current = Object.fromEntries(serverMapRef.current.layers.map((layer) => [layer.id, layer]));
-      if ((init?.method ?? "GET") !== "GET") edited();
+      if ((init?.method ?? "GET") !== "GET" && kind === "edit") edited();
     }
     return response;
-  }), [sequence, edited]);
+  }, kind), [sequence, edited]);
+  const request = useCallback<typeof fetch>((input, init) => send("edit", input, init), [send]);
+  /** The same for the shape that makes a new drawing: an undo pressed
+   * meanwhile means that shape, and waits for it. */
+  const drawRequest = useCallback<typeof fetch>((input, init) => send("step", input, init), [send]);
+
+  /** A shape drawn, moved or deleted here is stored, and this is its step:
+   * the newest there is, unless the map was edited since the shape was sent. */
+  const drew = useCallback((step: ReadStep | null, sentIn: number) => {
+    if (step) known.made(step.id);
+    if (!step || known.round !== sentIn) { edited(); return; }
+    setHistory({ canUndo: true, canRedo: false, editRevision: sequence.revision ?? undefined,
+      undoTarget: { eligible: true, reason: null, steps: [step] }, redoTarget: null });
+  }, [known, edited, setHistory, sequence]);
 
   const turn = useCallback((work: () => Promise<void>) => sequence.enqueue(async () => {
     if (sequence.stale) throw new Error(sequence.haltMessage);
@@ -233,22 +256,22 @@ export function useBuilderMutations({
   const { applyHistory } = useMapHistory({
     mapId,
     sequence,
+    shapes,
+    known,
+    me: reader,
+    rendersRef,
     track,
     applyMapResponse,
     reload,
     fail,
     clearFailure,
     setHistory,
-    target: direction => {
-      const facts = historyRef.current;
-      return historyControl(facts, direction, { saving: sequence.stale || sequence.pending }).disabled ? null : facts.editRevision ?? null;
-    },
     setSelectedId,
     replaceRenders,
   });
 
   return {
-    stale, drafts, kept, dismissKept, savedMap, goesOn, turn, request, sequence, settledLayer, keepsLayer, heldLayer, history, setHistory, edited, reloadKey, reload,
+    stale, drafts, kept, dismissKept, savedMap, goesOn, turn, request, drawRequest, drew, shapes, known, sequence, settledLayer, keepsLayer, heldLayer, history, setHistory, edited, reloadKey, reload, reloadDrawn, drawnHereRef,
     authoritativeLayersRef, truthSeqRef, layerConfirmedAtRef, layerRemovedAtRef,
     mapFieldEditedAtRef, mapAppliedAtRef, serverMapRef, reloadEpochRef,
     legendLive, onLegendLive, failures, failureTitles, fail, clearFailure, pendingSaves,
@@ -274,7 +297,7 @@ export function useBuilderReload({
   const {
     sequence, drafts, goesOn, reloadKey, truthSeqRef, authoritativeLayersRef, layerConfirmedAtRef,
     layerRemovedAtRef, mapFieldEditedAtRef, reloadEpochRef, mapAppliedAtRef,
-    serverMapRef, clearFailure, setHistory, fail,
+    serverMapRef, clearFailure, setHistory, known, fail, drawnHereRef,
   } = mutations;
   const initialSeed = useRef(recoverySeed);
   const opening = useOpensFramed();
@@ -322,6 +345,8 @@ export function useBuilderReload({
         truthSeqRef.current += 1;
         reloadEpochRef.current += 1;
         mapAppliedAtRef.current = truthSeqRef.current;
+        // A press that waits for this reading knew the map as it was.
+        if (sequence.revision !== (body as { editRevision?: string }).editRevision) known.moved();
         sequence.accept(body);
         serverMapRef.current = body;
         // What was refused, or still waits its turn, stands over it.
@@ -333,11 +358,9 @@ export function useBuilderReload({
         // its banner must not outlive the condition.
         clearFailure("load");
         // Seed the undo/redo buttons; also re-runs after assistant turns.
-        void fetch(`/api/maps/${mapId}/history`).then(async (r) => {
-          if (r.ok && !cancelled) {
-            const facts = await r.json() as HistoryAvailability;
-            if (facts.editRevision === sequence.revision) setHistory(facts);
-          }
+        const { at } = known;
+        void readHistory(mapId).then((facts) => {
+          if (facts && !cancelled && facts.editRevision === sequence.revision && known.at === at) setHistory(facts);
         });
         const answers = await replaceRenders(
           body.layers.map((l) => l.id),
@@ -351,7 +374,8 @@ export function useBuilderReload({
         // (load-framing.ts). Done here in the load handler, not a reactive
         // effect. During an import's focus window the camera belongs to the
         // newly added layers — no global reframe.
-        if (loadFrames(previous, loaded, framedOpening) && !importFocusRef.current.active) {
+        const elsewhere = loaded.filter((id) => !drawnHereRef.current.has(id));
+        if (loadFrames(previous, elsewhere, framedOpening) && !importFocusRef.current.active) {
           const b = renderBounds(Object.values(answers));
           if (b) setFitBounds([...b] as Bounds);
           // Tiles still being made do not say where they lie: framed once they
@@ -363,10 +387,10 @@ export function useBuilderReload({
         if (!cancelled)
           fail("load", e instanceof Error ? e.message : "Failed to load map");
       }
-    });
+    }, "step");
     return () => {
       cancelled = true;
     };
-  }, [sequence, drafts, goesOn, mapId, reloadKey, recoverySeed, clearFailure, fail, importFocusRef, truthSeqRef, authoritativeLayersRef, layerConfirmedAtRef, layerRemovedAtRef, mapFieldEditedAtRef, reloadEpochRef, mapAppliedAtRef, serverMapRef, setMap, setMapProjectId, setHistory, replaceRenders, setFitBounds, framedOpening, whenPlaced, cameraRef]);
+  }, [sequence, known, drafts, goesOn, mapId, reloadKey, recoverySeed, clearFailure, fail, importFocusRef, truthSeqRef, authoritativeLayersRef, layerConfirmedAtRef, layerRemovedAtRef, mapFieldEditedAtRef, reloadEpochRef, mapAppliedAtRef, serverMapRef, drawnHereRef, setMap, setMapProjectId, setHistory, replaceRenders, setFitBounds, framedOpening, whenPlaced, cameraRef]);
 
 }

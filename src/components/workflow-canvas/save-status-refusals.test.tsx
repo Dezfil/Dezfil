@@ -80,14 +80,15 @@ it("saves after a lost restoration response and keeps a new failure's Retry past
       answered() {}, forget() {}, enqueue: job => { inverse = job(); },
       screen: () => ({ lockReason: null, say() {}, runWord: () => null, stored: () => storedLayout.steps, dropNode() {},
         failed: (message, retry) => canvas.onEditState!({ kind: "failed", message, retry }), recovered: () => canvas.onEditState!({ kind: "saved" }),
-        placeNode: (id, position) => saves.save({ positions: { ...storedLayout.steps, [id]: position }, notes: [] }) }),
+        freeName: (name) => name, placeNode: (id, position) => saves.save({ positions: { ...storedLayout.steps, [id]: position }, notes: [] }) }),
     });
   });
   // The POST landed, but the browser did not get its revision. Retry must
-  // adopt this one node without leaving the next layout on an old basis.
+  // take this one node without leaving the next layout on an old basis.
   storedRecipe = { ...storedRecipe, editRevision: "restored", steps: [node, { ...node, id: "new", ordinal: 1, operation: "sql", parameters: { name: "after", sql: "SELECT 1" } }] };
   storedLayout = { ...storedLayout, editRevision: "restored" };
-  await flush(() => w.pending("POST", "/api/recipes/w/steps")[0].cut());
+  const RESTORE = "/api/recipes/w/steps/old/restore";
+  await flush(() => w.pending("POST", RESTORE)[0].cut());
   await inverse;
   const line = () => host.document.querySelector('[data-save-status="whisper"]');
   const card = () => host.document.querySelector("[data-failed-save]");
@@ -95,12 +96,15 @@ it("saves after a lost restoration response and keeps a new failure's Retry past
   expect(card()?.textContent).toBe(FAILED);
   expect(line()?.textContent).toBe("");
   await flush(() => card()!.querySelector("button")!.click());
+  // Asked again, the server answers the step that is back already.
+  await flush(() => w.pending("POST", RESTORE)[0].ok({ editRevision: "restored", step: storedRecipe.steps[1],
+    restored: { removed: "old", name: "after", renamedFrom: null, output: "none", readers: [], message: "The step is back." } }));
   await act(async () => { await inverse; await canvas.edits.idle(); });
   const start = { ...storedLayout.steps };
   await flush(() => saves.save({ positions: { ...start, buf: { x: 328, y: 64 } }, notes: [] }));
   expect(line()?.textContent).toBe("Saved");
   expect(card()).toBeNull();
-  expect(w.calls.filter(call => call.method === "POST")).toHaveLength(1);
+  expect(w.calls.filter(call => call.method === "POST").map(call => call.path)).toEqual([RESTORE, RESTORE]);
   expect(storedRecipe.steps.map(step => step.id)).toEqual(["buf", "new"]);
   expect(canvas.edits.document!.stale).toBe(false);
 

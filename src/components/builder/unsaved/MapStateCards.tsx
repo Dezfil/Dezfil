@@ -8,6 +8,7 @@ import { BuilderGone, readBuilderRecovery, type BuilderRecoveryProps } from "../
 import { useUnsavedNavigation } from "../../use-unsaved-navigation";
 import type { useBuilderMutations } from "../use-builder-mutations";
 import type { FailureKey } from "../use-mutation-lane";
+import { nothing } from "../history-words";
 import { refusedWords, stillHere } from "./map-changes";
 import { whyRefused } from "./refused-save";
 import { saysOverMap } from "./says-over-map";
@@ -54,7 +55,7 @@ export function MapStateCards({ mapId, mutations, states, onRecovered }: {
     <>
       {stale && halt && (
         <StaleDocumentCard noun="map" halt={halt} saver={unsaved.saver} changes={unsaved.changes}
-          told={refusedWords(unsaved.changes)} onAsk={askLater} onReload={reload} />
+          told={sequence.haltedStep && unsaved.changes.length === 0 ? `${nothing(sequence.haltedStep)}.` : refusedWords(unsaved.changes)} onAsk={askLater} onReload={reload} />
       )}
       <StateNews of={refused.length ? `${refused[0].nth}` : null} urgent words={refused.length ? `${refused[0].title}. ${refused[0].text}` : ""} />
       <StateNews of={failed.length ? `${failed[0].nth}` : null} urgent words={failed.length ? `${failed[0].title}. ${failed[0].text}` : ""} />

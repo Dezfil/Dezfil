@@ -8,7 +8,7 @@ const table = { columns, preview: [{ id: 1, column01: "LINESTRING(1 2, 3 4)" }] 
 const inspection: GeometryInspection = { tableId: "t", revision: "r1", columns, geometryColumn: null, geometryRecord: null, currentChoice: null, mode: "unmodified", candidates: [] };
 const answer: GeometryPreview = {
   tableId: "t", revision: "r1", choice: { format: "wkt", columns: ["column01"] }, canApply: true, issues: [], rowCount: 1000, unreadableCount: 0, geometryType: "LINESTRING",
-  extent: [1, 2, 3, 4], degreeCompatible: true, projectionSuggestion: null,
+  extent: [1, 2, 3, 4], degreeCompatible: true, projectionSuggestion: null, unreadableReason: null,
   sample: { rows: [{ index: 0, values: { id: 1, column01: "LINESTRING(1 2, 3 4)" }, status: "readable" }, { index: 1, values: { id: 2, column01: "bad" }, status: "unreadable" }], features: { type: "FeatureCollection", features: [] } },
 };
 const open: PanelState = {

@@ -31,9 +31,10 @@ export const ASSISTANT_EVENT_SCHEMAS = {
     },
   },
   AssistantHistory: {
-    type: "object", required: ["mapId", "group"],
-    description: "Where a change qualifies for a map's history: the map and the change group the turn stamped. A turn may touch several maps and a manual edit during a pause splits its steps, so a group is the turn's marker, never a claim that it is one currently undoable step.",
-    properties: { mapId: { type: "string" }, group: { type: "string" } },
+    type: "object", required: ["mapId"],
+    description: "Where a change qualifies for a map's history: the map and the change group the turn stamped. A turn may touch several maps and a manual edit during a pause splits its steps, so a group is the turn's marker, never a claim that it is one currently undoable step. A drawn, moved or deleted shape has step instead of group: it is a step of its own, and step is its id.",
+    properties: { mapId: { type: "string" }, group: { type: "string", description: "The turn's change group. Absent for a drawn shape." },
+      step: { type: "string", description: "The id of a drawn shape's step. Absent for every other change." } },
   },
   AssistantObservation: {
     type: "object", required: ["state"],
@@ -47,7 +48,7 @@ export const ASSISTANT_EVENT_SCHEMAS = {
   },
   AssistantAction: {
     type: "object", required: ["id", "tool", "status"],
-    description: "A known attempted action, never a raw tool-result body. Effects describe possible resources. Status distinguishes success, accepted asynchronous work (jobId), refusal and uncertainty. Additive facts recorded when the action happened: elapsedMs measures the dispatch alone, never a gate's wait; history names the map and change group of a qualifying change and is absent for excluded ones; decision says how a resolution settled a gated call; omitted marks an action whose arguments the terminal compaction dropped, so unavailable detail is never shown as empty. Missing text is covered by the receipt's incomplete flag. A map check carries render, its facts without bytes, observation, the separate later fact with its lifecycle, and automatic when the loop scheduled it itself. A terminal compaction may have dropped the render's detail lists, which is why this render's state has them optional while the check's own response does not.",
+    description: "A known attempted action, never a raw tool-result body. Effects describe possible resources. Status distinguishes success, accepted asynchronous work (jobId), refusal and uncertainty. Additive facts recorded when the action happened: elapsedMs measures the dispatch alone, never a gate's wait; history names the map and change group of a qualifying change, or the map and the step of a drawn shape, and is absent for excluded ones; decision says how a resolution settled a gated call; omitted marks an action whose arguments the terminal compaction dropped, so unavailable detail is never shown as empty. Missing text is covered by the receipt's incomplete flag. A map check carries render, its facts without bytes, observation, the separate later fact with its lifecycle, and automatic when the loop scheduled it itself. A terminal compaction may have dropped the render's detail lists, which is why this render's state has them optional while the check's own response does not.",
     properties: {
       id: { type: "string" }, tool: { type: "string" }, args: { type: "object" },
       status: { type: "string", enum: ["attempted", "succeeded", "refused", "uncertain", "accepted"] },

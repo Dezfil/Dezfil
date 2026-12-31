@@ -36,7 +36,7 @@ import {
   type ReorderHandle,
 } from "../reorder-a11y";
 import { CardMouseSensor, CardTouchSensor } from "../reorder-sensors";
-import { layerUnavailable } from "./layer-failure";
+import { layerUnavailable, missingTable } from "./layer-failure";
 import { HeldSettings } from "../document-states/waiting";
 import { UnsavedLayer, WithMark } from "./unsaved/marks";
 import { useWaits } from "./unsaved/use-waits";
@@ -147,7 +147,7 @@ function LayerMeta({
       {layerUnavailable(render) ? (
         <span className={styles.locked}><LockIcon /> Not available to you</span>
       ) : render && !render.ok ? (
-        <span className={styles.errBadge}>error</span>
+        <LayerTrouble failure={render.error ?? null} />
       ) : render?.ok && render.tiles?.state === "building" ? (
         <span className={styles.tileBadge}>preparing tiles…</span>
       ) : render?.ok ? (
@@ -160,6 +160,12 @@ function LayerMeta({
       )}
     </span>
   );
+}
+
+/** Why a layer is not drawn, in a few words where the reason is plain. */
+function LayerTrouble({ failure }: { failure: LayerRenderData["error"] | null }) {
+  const gone = missingTable(failure ?? null);
+  return gone ? <span className={styles.gone}>Table {gone} is gone</span> : <span className={styles.errBadge}>error</span>;
 }
 
 /** The compact card that floats with the pointer during a drag. */

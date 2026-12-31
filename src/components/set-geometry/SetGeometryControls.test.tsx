@@ -52,7 +52,7 @@ const preview = (answer: Partial<GeometryPreview>): PanelState["preview"] => ({
   status: "ready", key: "k", answerKey: "k", answerRecord: null, message: null,
   answer: {
     tableId: "t", revision: "r1", choice: { format: "pair", columns: ["a", "b"] }, canApply: false, issues: [], rowCount: 2, unreadableCount: 0, geometryType: null,
-    extent: null, degreeCompatible: false, projectionSuggestion: null,
+    extent: null, degreeCompatible: false, projectionSuggestion: null, unreadableReason: null,
     sample: { rows: [{ index: 0, values: {}, status: "projection-required" }, { index: 1, values: {}, status: "projection-required" }], features: { type: "FeatureCollection", features: [] } },
     ...answer,
   },
@@ -99,6 +99,21 @@ describe("the projection of numbers that are not degrees", () => {
   it("has no line where nothing is missing", () => {
     expect(line(draw({}))).toBeNull();
     expect(draw({})).not.toContain("aria-describedby");
+  });
+});
+
+describe("rows that cannot be read", () => {
+  const reason = "“N 13° 24′” in a is not a number.";
+  const unread = (over: Partial<GeometryPreview>) => preview({
+    canApply: true, degreeCompatible: null, unreadableCount: 2, unreadableReason: reason,
+    sample: { rows: [0, 1].map((index) => ({ index, values: {}, status: "unreadable" })), features: { type: "FeatureCollection", features: [] } }, ...over,
+  });
+  it("are counted, with the reason under the count, on a surface with a map and without", () => {
+    for (const hasMap of [true, false]) expect(text(draw({ preview: unread({}) }, hasMap))).toMatch(new RegExp(`0 of 2 sampled rows can be read\\.${reason}$`));
+  });
+  it("have no line of their own without one, or while a projection is missing", () => {
+    expect(draw({ preview: unread({ unreadableReason: null }) })).not.toContain("data-unreadable-reason");
+    expect(text(draw({ preview: unread({ projectionSuggestion: { epsg: null, reason: NOT } }) }))).not.toContain(reason);
   });
 });
 

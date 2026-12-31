@@ -15,7 +15,9 @@ export async function journeyClient(client, readSubject, observe = () => {}) {
     assert.equal(wire.isError === true, expectedCode !== undefined, `${name}: ${text}`);
     if (expectedCode) assert.equal(body.error.code, expectedCode);
     const adapted = body?.attachment ? { attachment: { filename: body.attachment.filename, content_type: body.attachment.content_type, size_bytes: body.attachment.size_bytes, content: { index: 0, type: 'text', jsonPointer: '/attachment/content_base64' } } } : body;
-    assert.deepEqual(wire.structuredContent, { result: adapted, history: expectedHistory });
+    // A drawn shape is associated with the one step its answer names.
+    const made = body?.historyStep ? { mapId: body.historyStep.mapId, step: body.historyStep.id } : null;
+    assert.deepEqual(wire.structuredContent, { result: adapted, history: expectedHistory ?? made });
     exercised.add(name); observe({ name, args, wire });
     return body;
   }
@@ -165,7 +167,7 @@ export async function newerJourney(journey, sourceUrl) {
   const output = await call('run_sql', { sql: 'SELECT name, ST_GeometryType(geometry)::VARCHAR kind FROM mcp_buffer' });
   assert.equal(output.rowCount, 1); assert.equal(output.preview[0].name, 'remote_fixture'); assert.equal(output.preview[0].kind, 'POLYGON');
   const recipe = (await call('create_recipe', { name: 'MCP diagnosis' })).recipe;
-  const firstResult = await call('add_recipe_step', { id: recipe.id, operation: 'sql_step', parameters: { name: 'mcp_broken', sql: 'SELECT missing_column FROM mcp_imported' } }, undefined, null, captureBasis(recipe));
+  const firstResult = await call('add_recipe_step', { id: recipe.id, operation: 'sql_step', parameters: { name: 'mcp_broken', sql: 'SELECT CAST(name AS INTEGER) AS n FROM mcp_imported' } }, undefined, null, captureBasis(recipe));
   const first = firstResult.step;
   const nextResult = await call('add_recipe_step', { id: recipe.id, operation: 'sql_step', parameters: { name: 'mcp_downstream', sql: 'SELECT * FROM mcp_broken' } }, undefined, null, captureBasis(firstResult));
   const next = nextResult.step;

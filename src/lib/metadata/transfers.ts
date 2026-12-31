@@ -8,6 +8,7 @@ import type { AccountScope } from "@/lib/auth/scope";
 import { accountPeople, type PersonLabel } from "./accounts";
 import { metadataDb } from "./db";
 import { throughTransferGate } from "./ownership-transfer";
+import { forgetRemovedSteps } from "./removed-steps";
 
 /**
  * Transfer: the one change of ownership any surface permits, for a project,
@@ -93,6 +94,8 @@ function transferFiled(kind: keyof typeof FILED, scope: AccountScope, id: string
     admitted?.();
     throughTransferGate({ kind, id: resource.parentId, from: resource.ownerId, to: recipient.id }, db, () => {
       db.prepare(`UPDATE ${table} SET owner_id = ? WHERE id = ?`).run(recipient.id, resource.parentId);
+      // What the previous owner took out of a workflow is not handed over.
+      if (kind === "workflow") forgetRemovedSteps(resource.parentId, db);
     });
     recordDocumentChanges(scope, [{ kind, id: resource.parentId }], db);
     return { ...result(resource.parentId, recipient.id, db),

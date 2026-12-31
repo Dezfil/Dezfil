@@ -18,8 +18,9 @@ const deleted = vi.fn();
 
 const roads: DeletableTable = { id: "t-roads", name: "roads", rowCount: 1200 };
 const answer = (table: DeletableTable, readers: TableReaders["readers"], unlisted = 0): TableReaders => ({
-  table: { id: table.id, name: table.name, rowCount: table.rowCount }, readers, unlisted,
+  table: { id: table.id, name: table.name, rowCount: table.rowCount }, readers, unlisted, complete: true, unread: [],
 });
+const partly = (whole: TableReaders, unread: TableReaders["unread"] = []): TableReaders => ({ ...whole, complete: false, unread });
 const fixture = answer(roads, [
   { kind: "layer", map: { id: "m-a", name: "Alpha", published: true }, layer: { id: "l-1", name: "One" } },
   { kind: "layer", map: { id: "m-a", name: "Alpha", published: true }, layer: { id: "l-2", name: "Two" } },
@@ -65,7 +66,7 @@ const escape = () => act(async () => {
 
 it("checks by the table's identifier, says so while checking, and holds Delete table until it knows", async () => {
   await open();
-  expect(reads().map((r) => r.url)).toEqual(["/api/tables/t-roads/readers"]);
+  expect(reads().map((r) => r.url)).toEqual(["/api/tables/t-roads/readers?allowIncomplete=true"]);
   expect(text()).toContain("Delete roads?");
   expect(text()).toContain("This deletes the table and its 1,200 rows.");
   expect(host.document.querySelector('[role="status"]')?.textContent).toBe("Checking what reads it…");
@@ -111,6 +112,35 @@ it("shows the count alone when every reader is out of sight, and one sentence wh
   expect(reads()).toHaveLength(2);
 });
 
+const notes = () => host.document.querySelectorAll('[role="alert"]').map((n) => n.querySelector("p")?.textContent);
+
+it("lists what could be read and says in one line that the list may be incomplete", async () => {
+  await open();
+  await settle(reads()[0], Response.json(partly(fixture)));
+  expect(host.document.querySelector("[data-table-readers]")!.querySelectorAll("li")).toHaveLength(5);
+  expect(text()).toContain("Published maps in this list can break for their readers.");
+  expect(notes()).toEqual(["This list may be incomplete. Not every query in the maps and workflows could be read."]);
+  expect(button("Delete table").disabled).toBe(false);
+});
+
+it("names the queries it could not read where the person can open them", async () => {
+  await open();
+  await settle(reads()[0], Response.json(partly(fixture, [{ kind: "workflow", id: "w-f", name: "Flow" }])));
+  expect(notes()).toEqual(["This list may be incomplete. A query in the workflow “Flow” could not be read."]);
+  await click("Cancel");
+  await click("Opener");
+  await settle(reads()[1], Response.json(partly(fixture, [{ kind: "map", id: "m-a", name: "Alpha" }, { kind: "workflow", id: "w-f", name: "Flow" }])));
+  expect(notes()).toEqual(["This list may be incomplete. Queries in the map “Alpha” and the workflow “Flow” could not be read."]);
+});
+
+it("never says that nothing reads the table when a query could not be read", async () => {
+  await open();
+  await settle(reads()[0], Response.json(partly(answer(roads, []))));
+  expect(text()).not.toContain("No map layer or workflow step reads from it.");
+  expect(text()).toContain("No map layer or workflow step that reads from it was found.");
+  expect(notes()).toEqual(["This check may be incomplete. Not every query in the maps and workflows could be read."]);
+});
+
 it("lets the owner decide when the check fails, refused or unreachable, and never shows a short list", async () => {
   await open();
   await settle(reads()[0], Response.json({ error: { code: "dependencies_unresolved", message: "A statement could not be analyzed." } }, { status: 422 }));
@@ -136,7 +166,7 @@ it("never fills a dialog with an answer for another table, and aborts the check 
   await act(async () => root.render(<Harness table={towns} />));
   expect(first.signal?.aborted).toBe(true);
   const second = reads()[1];
-  expect(second.url).toBe("/api/tables/t-towns/readers");
+  expect(second.url).toBe("/api/tables/t-towns/readers?allowIncomplete=true");
   await settle(first, Response.json(fixture));
   expect(text()).toContain("Delete towns?");
   expect(text()).toContain("Checking what reads it…");

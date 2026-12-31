@@ -14,6 +14,10 @@ describe("the workflow assistant context", () => {
     expect(workflowAssistantContext("w", source, run({})).selectedStepId).toBeNull();
     expect(workflowAssistantContext("w", null, run({ id: "r9" })).lastRunId).toBe("r9");
   });
+  it("names the steps that hold a value the page could not save, while there are any", () => {
+    expect(workflowAssistantContext("w", null, null, ["s1", "s2"])).toEqual({ page: "workflow", recipeId: "w", selectedStepId: null, lastRunId: null, heldBackStepIds: ["s1", "s2"] });
+    expect(workflowAssistantContext("w", null, null, [])).not.toHaveProperty("heldBackStepIds");
+  });
   it("the last observed run is the one in flight or shown, else the last to end, else none", () => {
     expect(lastObservedRun({ active: run({ id: "a" }), ended: run({ id: "e" }) })?.id).toBe("a");
     expect(lastObservedRun({ active: null, ended: run({ id: "e" }) })?.id).toBe("e");

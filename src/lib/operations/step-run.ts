@@ -1,4 +1,4 @@
-import { recordStepEdit } from "@/lib/metadata/workflow-recording";
+import { recordStepPromotion } from "@/lib/metadata/workflow-recording";
 import { readDocumentRevision } from "@/lib/metadata/revisions";
 import { advanceCascadeExecutable } from "@/lib/metadata/cascades";
 import { matchesRunBasis } from "./run-basis";
@@ -13,7 +13,6 @@ import { requireWorkflowInputs } from "@/lib/query/namespace";
 import { replaceEdges } from "@/lib/metadata/lineage";
 import {
   getStep as getStepRow,
-  promoteProposal,
   recordOutput,
   type RecipeStep,
 } from "@/lib/metadata/recipes";
@@ -203,10 +202,11 @@ export function stepAuthorizer(
         })),
         db,
       );
-      // A proposal becomes the step's meaning only now that a run of it worked.
+      // A proposal becomes the step's meaning only now that a run of it
+      // worked. Other runs see the definition move; nobody has edited it.
       if (plan.isProposal) {
         const previous = readDocumentRevision({ kind: "workflow", id: current.recipeId }, db)!.executableRevision!;
-        recordStepEdit(scope, plan.step.id, () => promoteProposal(plan.step.id, db), db);
+        recordStepPromotion(current.recipeId, plan.step.id, db);
         if (cascadeId) advanceCascadeExecutable(cascadeId, current.recipeId, previous, db);
       }
     }

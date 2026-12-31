@@ -31,7 +31,7 @@ interface LayerStatement extends Partial<PublishedFieldsStatement> {
  * busy server could not look at may well be. */
 const unseenFor = (error: unknown): Pick<LayerStatement, "unseen"> =>
   error instanceof DatasetUnavailable ? { unseen: "unavailable" }
-    : error instanceof ApiError && error.code === "sql_error" ? { unseen: "failed" } : {};
+    : error instanceof ApiError && (error.code === "sql_error" || error.code === "table_missing") ? { unseen: "failed" } : {};
 
 /**
  * What each layer will share when this map is published: the effective

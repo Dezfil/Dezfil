@@ -34,6 +34,9 @@ export interface GeometryPreview {
   degreeCompatible: boolean | null;
   /** Null when a projection was sent, or none is missing. */
   projectionSuggestion: ProjectionSuggestion | null;
+  /** For a coordinate pair with unreadable rows among these: why, in a
+   * sentence with one of the values. Null where no value is to blame. */
+  unreadableReason: string | null;
   sample: {
     rows: { index: number; values: Record<string, unknown>; status: "readable" | "missing" | "unreadable" | "projection-required" }[];
     features: { type: "FeatureCollection"; features: { type: "Feature"; id: number; geometry: unknown; properties: Record<string, never> }[] };

@@ -75,6 +75,7 @@ export const OWNER_QUERY_MODULES: Record<string, readonly Boundary[]> = {
   "src/lib/metadata/owned-recipes.ts": ["projectReachable"],
   "src/lib/metadata/owned-tables.ts": ["projectReachable", "ownerOnly"],
   "src/lib/metadata/recipe-outputs.ts": ["projectReachable"],
+  "src/lib/metadata/removed-steps.ts": ["projectReachable"],
   "src/lib/metadata/recipes.ts": ["projectReachable"],
   "src/lib/metadata/table-catalogue.ts": ["projectReachable"],
   "src/lib/metadata/tables.ts": ["projectReachable", "ownerOnly"],
