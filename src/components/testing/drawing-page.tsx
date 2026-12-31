@@ -1,4 +1,4 @@
-import { act, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { act, useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { vi } from "vitest";
 import { dispatchAssistantTestRoute } from "@/lib/assistant/testing/route-dispatch";
@@ -24,7 +24,8 @@ import { HostElement, HostEvent, installDomHost } from "./dom-host";
  * hooks, its draw surface and its two history buttons, over the shipped
  * routes and the real store. Only the canvas is a stand-in, with a camera
  * that takes a pixel for a degree. A test can hold an answer back, or give
- * one of its own, and so decides what is still on its way.
+ * one of its own, and so decides what is still on its way, and it can put
+ * another part of the builder beside the drawing.
  */
 
 const camera = {
@@ -44,7 +45,11 @@ interface Rule {
   met: () => void;
 }
 
-export async function drawingPage(account: string, mapId: string) {
+type Mutations = ReturnType<typeof useBuilderMutations>;
+/** What a part of the builder beside the drawing is given. */
+export interface Beside { map: MapWithLayers; setMap: Dispatch<SetStateAction<MapWithLayers | null>>; mutations: Mutations; draw: ReturnType<typeof useDrawIntegration> }
+
+export async function drawingPage(account: string, mapId: string, Beside?: (page: Beside) => ReactNode) {
   let under = 0;
   const slow = new Map<string, number>();
   const rules: Rule[] = [], sent: string[] = [], said: string[] = [], fits: Bounds[] = [];
@@ -76,7 +81,6 @@ export async function drawingPage(account: string, mapId: string) {
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   Object.defineProperty(HostElement.prototype, "getBoundingClientRect", { configurable: true, value: () => ({ left: 0, top: 0 }) });
 
-  type Mutations = ReturnType<typeof useBuilderMutations>;
   let shown!: { map: MapWithLayers | null; mutations: Mutations; draw: ReturnType<typeof useDrawIntegration>; renders: ReturnType<typeof useLayerRenders>["renders"]; selectedId: string | null };
   const setMapProjectId = () => {}, announce = (words: string) => { said.push(words); };
   const setFitBounds: Dispatch<SetStateAction<Bounds | null>> = (next) => { if (next && typeof next !== "function") fits.push(next); };
@@ -104,6 +108,7 @@ export async function drawingPage(account: string, mapId: string) {
         onDeleteSelected={(selection) => void draw.session.deleteFeature(selection)} />
       <ShapesNotSaved session={draw.session} />
       <p data-said="">{mutations.failures.history}</p>
+      {Beside && map && <Beside map={map} setMap={setMap} mutations={mutations} draw={draw} />}
     </>;
   }
 
@@ -145,6 +150,7 @@ export async function drawingPage(account: string, mapId: string) {
     warned: () => page.querySelector("[data-said]")!.textContent,
     /** What it says of shapes that the server refused, with its buttons. */
     notSaved: () => page.querySelector("[data-shapes-kept]"),
+    all: (selector: string) => page.querySelectorAll(selector),
     words: (way: "undo" | "redo") => historyButton(way).getAttribute("aria-label"),
     /** Without waiting for what it sets going. */
     act: (work: () => void) => act(async () => { work(); }),

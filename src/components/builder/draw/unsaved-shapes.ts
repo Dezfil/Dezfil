@@ -10,6 +10,9 @@ export interface Drawing {
 }
 export interface DrawnSession {
   table: string;
+  /** What the next shape is sent to: once the drawing is deleted, its name is
+   * free for another one, also on another map. */
+  tableId: string;
   layerId: string;
   layerName: string;
   committed: { id: string; kind: string }[];

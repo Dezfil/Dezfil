@@ -1,5 +1,8 @@
 import type { FeaturePickResult, PickedFeature } from "../../map/canvas-pointer";
-import { drawState, setDrawSelection } from "./draw-mode";
+import { drawState, setDrawSelection, type DrawSelection } from "./draw-mode";
+
+/** A drawing: its table by name and by id. */
+export type DrawnTable = Pick<DrawSelection, "table" | "tableId">;
 
 export const DRAWN_ELSEWHERE = "This shape was drawn in another map or layer. Change it there.";
 
@@ -16,17 +19,17 @@ export function builderCanvasPick(
   layerId: string,
   feature: PickedFeature,
   offerPickedLayer: (layerId: string) => boolean,
-  sketchTableFor: (layerId: string) => string | undefined,
+  sketchTableFor: (layerId: string) => DrawnTable | undefined,
   explain: (words: string) => void = () => {},
 ): FeaturePickResult {
   if (offerPickedLayer(layerId)) return true;
-  const table = sketchTableFor(layerId);
+  const drawn = sketchTableFor(layerId);
   const tool = drawState().tool;
   if (!feature.featureId || !feature.kind || (tool !== null && tool !== "select")) return false;
-  if (!table) {
+  if (!drawn) {
     if (tool === "select") explain(DRAWN_ELSEWHERE);
     return false;
   }
-  setDrawSelection({ layerId, table, featureId: feature.featureId, kind: feature.kind });
+  setDrawSelection({ layerId, ...drawn, featureId: feature.featureId, kind: feature.kind });
   return "selected";
 }

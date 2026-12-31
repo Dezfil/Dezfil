@@ -21,7 +21,7 @@ import {
   type DrawModeState,
   type DrawSelection,
 } from "./draw-mode";
-import { builderCanvasPick } from "./canvas-pick";
+import { builderCanvasPick, type DrawnTable } from "./canvas-pick";
 import type { ReadStep, ShapeLane } from "./shape-lane";
 import { useDrawSession, type DrawSessionApi, type StoredChange } from "./use-draw-session";
 import { underPreview } from "../../map-preview/under-preview";
@@ -54,7 +54,7 @@ export interface DrawIntegration {
   /** LayerId → the card's honest content line + the dataset it names. */
   cardLines: Map<string, { sentence: string; table: string }>;
   /** The sketch table an owner layer cascades to; undefined otherwise. */
-  sketchTableFor: (layerId: string) => string | undefined;
+  sketchTableFor: (layerId: string) => DrawnTable | undefined;
   /** Resync the summaries — the cascade path calls it after a delete. */
   reloadSketches: () => Promise<void>;
   /** Named for the builder's wiring line, which passes it through
@@ -125,8 +125,8 @@ export function useDrawIntegration(opts: {
   }, [reloadSketches, reloadKey]);
 
   const byLayer = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const s of sketches) if (s.layerId) map.set(s.layerId, s.table);
+    const map = new Map<string, DrawnTable>();
+    for (const { layerId, table, tableId } of sketches) if (layerId) map.set(layerId, { table, tableId });
     return map;
   }, [sketches]);
   const byLayerRef = useRef(byLayer);
@@ -161,7 +161,7 @@ export function useDrawIntegration(opts: {
     const { round } = known;
     return ({ op, featureId, table, layer, historyStep, drawing }: StoredChange) => {
       if (drawing) known.drawings.changed(drawing);
-      const id = layer?.id ?? [...byLayerRef.current].find(([, of]) => of === table)?.[0];
+      const id = layer?.id ?? [...byLayerRef.current].find(([, of]) => of.table === table)?.[0];
       const name = layersRef.current.find((l) => l.id === id)?.name ?? layer?.name;
       drew(historyStep?.mapId === mapId && id && name
         ? { id: historyStep.id, scope: "shape", targetId: id, name, op, featureId, ...(drawing ? { drawing: { tableId: drawing.tableId, version: drawing.version } } : {}),
@@ -207,7 +207,7 @@ export function useDrawIntegration(opts: {
     let alive = true;
     void (async () => {
       try {
-        const r = await fetch(`/api/sketches/${sel.table}/features`);
+        const r = await fetch(`/api/sketches/${sel.tableId}/features`);
         if (!r.ok) return;
         const body = (await r.json()) as {
           features: { id: string; geometry: SketchGeometry }[];
@@ -231,7 +231,7 @@ export function useDrawIntegration(opts: {
   // with its layers, which say nothing of the rows under them.
   const { replayed } = session;
   useEffect(() => shapes.onReplay((step, direction) => {
-    const table = step && byLayerRef.current.get(step.targetId);
+    const table = step && byLayerRef.current.get(step.targetId)?.table;
     layersRef.current
       .filter(table ? readerOf(table) : () => true)
       .forEach((l) => rowsChanged(l.id));

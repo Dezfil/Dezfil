@@ -122,7 +122,7 @@ describe("Escape with the draw dock open", () => {
     const c = canvas([layer("L", [feature("a")])]);
     closeDraw();
     c.click("L", 0);
-    setDrawSelection({ layerId: "S", table: "sketch", featureId: "s1", kind: "polygon" });
+    setDrawSelection({ layerId: "S", table: "sketch", tableId: "t", featureId: "s1", kind: "polygon" });
     press("Escape");
     expect(drawState().selected).toBeNull();
     expect(c.pinned()).not.toBeNull();
@@ -226,16 +226,16 @@ describe("a click the builder takes before the pop-up", () => {
   /** The builder's answer to a feature click: the armed Tools picker's
    * pick first, then a drawn shape's selection; these layers' sketch
    * tables by layer. */
-  const builder = (sketches: Record<string, string>): FeaturePickHandler => (layerId, feature) =>
+  const builder = (sketches: Record<string, { table: string; tableId: string }>): FeaturePickHandler => (layerId, feature) =>
     builderCanvasPick(layerId, feature, (id) => offerLayer({ id, name: id, sql: `SELECT * FROM ${id}` }), (id) => sketches[id]);
   const layers = () => [layer("L", [feature("a")]), layer("S", [feature("s1", "polygon")])];
 
   it("closes a pinned pop-up when a drawn shape is selected", () => {
-    const c = canvas(layers(), builder({ S: "sketch_1" }));
+    const c = canvas(layers(), builder({ S: { table: "sketch_1", tableId: "t1" } }));
     c.click("L", 0);
     expect(c.pinned()).not.toBeNull();
     c.click("S", 0);
-    expect(drawState().selected).toEqual({ layerId: "S", table: "sketch_1", featureId: "s1", kind: "polygon" });
+    expect(drawState().selected).toEqual({ layerId: "S", table: "sketch_1", tableId: "t1", featureId: "s1", kind: "polygon" });
     expect(c.pinned(), "the pop-up stayed pinned over the shape selected after it").toBeNull();
   });
 
@@ -251,7 +251,7 @@ describe("a click the builder takes before the pop-up", () => {
   });
 
   it("leaves a pinned pop-up standing when the Tools picker takes the click, a drawn shape's included", () => {
-    const c = canvas(layers(), builder({ S: "sketch_1" }));
+    const c = canvas(layers(), builder({ S: { table: "sketch_1", tableId: "t1" } }));
     c.click("L", 0);
     const tried: string[] = [];
     armPick({ label: "Input", tryLayer: (picked) => { tried.push(picked.id); return null; } });

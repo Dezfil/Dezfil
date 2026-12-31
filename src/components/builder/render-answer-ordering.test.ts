@@ -91,7 +91,7 @@ async function loaded(w: Wire, first: LayerRenderData) {
 /** A vertex of the layer's sketch moves: the write lands, then the
  * layer asks for its render again (the sketch session's own path). */
 async function moveVertex(w: Wire, builder: ReturnType<typeof mountBuilder>) {
-  void builder.h.value.draw.moveVertex({ layerId: "L", table: "sketch_t", featureId: "f1", kind: "point" }, 0, [1, 2]);
+  void builder.h.value.draw.moveVertex({ layerId: "L", table: "sketch_t", tableId: "sketch_t", featureId: "f1", kind: "point" }, 0, [1, 2]);
   await flush();
   w.pending("PATCH", "/api/sketches/sketch_t/features/f1")[0].ok({});
   await flush();

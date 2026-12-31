@@ -73,6 +73,7 @@ type Told = Pick<StoredChange, "historyStep" | "drawing">;
 interface Made extends Told {
   featureId: string;
   table: string;
+  tableId: string;
   layerId: string;
   layerName: string;
 }
@@ -188,7 +189,7 @@ export function useDrawSession(opts: {
       return change<Made>(
         async () => {
           if (drawing.stored) {
-            const answer = await fetch(`/api/sketches/${drawing.stored.table}/features`, init);
+            const answer = await fetch(`/api/sketches/${drawing.stored.tableId}/features`, init);
             if (!(await isDrawingGone(answer))) return answer;
             beginAnew(drawing);
           }
@@ -206,9 +207,9 @@ export function useDrawSession(opts: {
           const { featureId, historyStep, drawing: became } = answer.body;
           const committed = { id: featureId, kind };
           madeRef.current.set(featureId, { drawing, kind });
-          const { table, layerId, layerName } = stored ?? answer.body;
+          const { table, tableId, layerId, layerName } = stored ?? answer.body;
           tell({ op: "add", featureId, table, layer: { id: layerId, name: layerName }, historyStep, drawing: became });
-          keep(drawing, { table, layerId, layerName, committed: [...(stored?.committed ?? []), committed] });
+          keep(drawing, { table, tableId, layerId, layerName, committed: [...(stored?.committed ?? []), committed] });
           if (!stored) onLayerMinted(layerId);
           // The map shows it as stored before it stops showing it as drawn.
           await show(stored ? table : null);
@@ -277,10 +278,10 @@ export function useDrawSession(opts: {
   );
 
   const deleteFeature = useCallback(
-    ({ table, featureId }: DrawSelection): Promise<void> => {
+    ({ table, tableId, featureId }: DrawSelection): Promise<void> => {
       const drawing = drawingRef.current;
       return change<Told>(
-        () => fetch(`/api/sketches/${table}/features/${featureId}`, { method: "DELETE" }),
+        () => fetch(`/api/sketches/${tableId}/features/${featureId}`, { method: "DELETE" }),
         Date.now(),
         async (answer, tell) => {
           if (answer.kind === "refused" && !answer.again && await isShapeGone(answer.response)) {
@@ -305,14 +306,14 @@ export function useDrawSession(opts: {
 
   const moveVertex = useCallback(
     (
-      { table, featureId }: DrawSelection,
+      { table, tableId, featureId }: DrawSelection,
       vertexIndex: number,
       position: [number, number],
     ): Promise<void> => {
       const drawing = drawingRef.current;
       return change<Told>(
         () =>
-          fetch(`/api/sketches/${table}/features/${featureId}`, {
+          fetch(`/api/sketches/${tableId}/features/${featureId}`, {
             method: "PATCH",
             headers: JSON_BODY,
             body: JSON.stringify({ vertexIndex, position }),

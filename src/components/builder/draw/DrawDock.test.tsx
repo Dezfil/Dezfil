@@ -21,7 +21,7 @@ const camera = {
   unproject: ({ x, y }: { x: number; y: number }) => [x, y],
   onCameraMove: () => () => {},
 } as unknown as CameraHandle;
-const SHAPE = { layerId: "l", table: "sketch", featureId: "f9", kind: "polygon" };
+const SHAPE = { layerId: "l", table: "sketch", tableId: "t", featureId: "f9", kind: "polygon" };
 
 interface Sent {
   path: string;
@@ -81,7 +81,7 @@ const place = async (...at: [number, number][]) => {
     });
 };
 const stored = (n: number) => act(async () => {
-  sent[n].answer(Response.json({ featureId: `f${n}`, table: "sketch", layerId: "l", layerName: "Sketch" }));
+  sent[n].answer(Response.json({ featureId: `f${n}`, table: "sketch", tableId: "t", layerId: "l", layerName: "Sketch" }));
 });
 
 beforeEach(async () => {
@@ -230,7 +230,7 @@ describe("Done", () => {
     await stored(1);
     expect(sent.map(({ path, geometry }) => [path, geometry.type])).toEqual([
       ["/api/maps/m/sketches", "Point"],
-      ["/api/sketches/sketch/features", "LineString"],
+      ["/api/sketches/t/features", "LineString"],
     ]);
     expect(announce.mock.calls).toEqual([["Sketch saved · 2 shapes · sketch"]]);
   });

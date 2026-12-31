@@ -61,6 +61,9 @@ export const SHAPE_TOOLS: readonly DrawTool[] = [
 export interface DrawSelection {
   layerId: string;
   table: string;
+  /** What a change of the shape is sent to: once the drawing is deleted, its
+   * name is free for another one. */
+  tableId: string;
   featureId: string;
   kind: string;
 }

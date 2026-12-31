@@ -1,0 +1,56 @@
+import { useEffect } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createMap } from "@/lib/map-service";
+import { testAccountScope } from "@/lib/test-support/accounts";
+import { drawnMap, point, type DrawnMap } from "@/lib/test-support/drawn-map";
+import { drawingPage, type Beside, type DrawingPage } from "../../testing/drawing-page";
+import { useBuilderLayerActions } from "../use-builder-layer-actions";
+
+/**
+ * The drawing on the page was deleted in another window with its table. What
+ * is drawn or changed then never lands in another drawing.
+ */
+
+let deleteLayer: (layerId: string) => Promise<void>;
+function Layers({ map, setMap, mutations, draw }: Beside) {
+  const acts = useBuilderLayerActions({ mutations, draw, mapId: map.id, selectedId: null, setSelectedId: () => {}, setMap, removeRender: () => {}, refreshLayer: async () => {} });
+  useEffect(() => { deleteLayer = acts.deleteLayer; });
+  return null;
+}
+
+let on: DrawnMap, page: DrawingPage;
+beforeEach(async () => { on = await drawnMap(); page = await drawingPage("ada", on.mapId, Layers); });
+afterEach(async () => { page.close(); vi.restoreAllMocks(); vi.unstubAllGlobals(); await on.close(); });
+
+const session = () => page.shown.draw.session.session!;
+const layers = () => page.shown.map!.layers.map(({ id }) => id);
+const draw = async (...at: [number, number][]) => {
+  await page.do(() => page.tool("point"));
+  for (const place of at) await page.do(() => page.click(place));
+};
+const lngs = async (account: string, table: string) => (await on.shapes(account, table)).map(({ geometry }) => (geometry.coordinates as [number, number])[0]);
+/** Another map of the same name begins a drawing: it takes the first free name. */
+const elsewhere = async () => (await on.draw("ada", point(50), createMap(testAccountScope(undefined, "ada"), "Survey").id)).body;
+
+describe("its name went to a drawing on another map", () => {
+  it("the next shape begins a new layer here", async () => {
+    await draw([10, 10]);
+    const old = session();
+    expect((await on.removeLayer("ada", old.layerId)).status).toBe(200);
+    const other = await elsewhere();
+    expect(other.table).toBe(old.table);
+    await draw([20, 20], [30, 30]);
+    expect(await lngs("ada", other.table)).toEqual([50]);
+    expect([await lngs("ada", session().table), layers()]).toEqual([[20, 30], [session().layerId]]);
+    expect([page.said, page.notSaved(), page.shown.draw.session.waiting]).toEqual([[], null, []]);
+  });
+
+  it("deleting the layer here leaves the other drawing alone", async () => {
+    await draw([10, 10]);
+    const old = session();
+    await on.removeLayer("ada", old.layerId);
+    const other = await elsewhere();
+    await page.do(() => { void deleteLayer(old.layerId); });
+    expect(await lngs("ada", other.table)).toEqual([50]);
+  });
+});

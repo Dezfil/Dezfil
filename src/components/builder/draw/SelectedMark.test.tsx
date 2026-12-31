@@ -73,7 +73,7 @@ async function select(kind: string, geometry: SketchGeometry) {
     <DrawOverlay
       camera={camera}
       commit={async () => {}}
-      selectedGeometry={{ selection: { layerId: "L", table: "sketches", featureId: "f1", kind }, geometry }}
+      selectedGeometry={{ selection: { layerId: "L", table: "sketches", tableId: "t", featureId: "f1", kind }, geometry }}
       onMoveVertex={async () => {}}
     />,
   ));

@@ -157,8 +157,8 @@ describe("on a map that somebody else has changed meanwhile", () => {
 
 it("deletes a shape and moves a corner once the network is back, also where only the answer was lost", async () => {
   await draw([10, 10], [20, 20], [30, 30]);
-  const sketch = table(), { layerId } = page.shown.draw.session.session!, shapes = await on.shapes("ada", sketch);
-  const remove = (at: number) => page.do(() => { void page.shown.draw.session.deleteFeature({ layerId, table: sketch, featureId: shapes[at].id, kind: "point" }); });
+  const sketch = table(), { layerId, tableId } = page.shown.draw.session.session!, shapes = await on.shapes("ada", sketch);
+  const remove = (at: number) => page.do(() => { void page.shown.draw.session.deleteFeature({ layerId, table: sketch, tableId, featureId: shapes[at].id, kind: "point" }); });
   page.lose("DELETE /api/sketches/");
   await remove(0);
   expect(await stored()).toEqual([20, 30]);
