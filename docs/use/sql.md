@@ -17,7 +17,7 @@ order: 4
 ![The SQL workspace: Sources on the left, a query for the cities of more than ten million people in the editor, and its 15 rows as a table](../images/use/sql-workspace.webp)
 
 - **You need:** an account on a running Dezfil and at least one dataset. To add one, see [Import data](import-data.md).
-- **Example data:** the `world_cities` dataset from [Your first map](../start/first-map.md). Any dataset works the same way.
+- **Example data:** the `world_cities` dataset from [Your first map](../start/first-map.md).
 
 ## 1. Open the SQL workspace
 
@@ -36,7 +36,7 @@ You should see **Preview** with the dataset's first rows, its row and column cou
 Hover a row in **Sources** for its two buttons:
 
 - **Open as SQL** replaces the editor's text with a query for the dataset's first 100 rows, and runs it.
-- **Insert at the cursor** types the dataset's name, in quotes, where your cursor is.
+- **Insert at the cursor** types the dataset's name where your cursor is.
 
 To find a dataset, type in the search box above the list. It matches dataset names and column names. Press ⌘ + K (Ctrl + K on Windows and Linux) to jump there.
 
@@ -70,7 +70,7 @@ Your editor text stays in this browser. When you come back, the line under the e
 
 Click **Map** above the result.
 
-You should see the 15 cities as points on a basemap, with 15 features and the column name `geometry` in the corner. Hover a point to read its other columns.
+You should see the 15 cities as points on a basemap. Hover one for its columns.
 
 **Map** is greyed out when the result has no geometry column. Make one with a spatial function, such as `ST_Point(longitude, latitude) AS geometry`.
 
@@ -134,7 +134,7 @@ Click **History** at the top of the pane. Every query you run lands there, newes
 
 - Click a card to put its query in the editor.
 - Hover a card for **Run again** and **Remove from history**.
-- Click **Clear history** at the foot to drop them all. **Undo** in the same place brings them back, until you leave the page.
+- **Clear history** at the foot drops them all. **Undo** brings them back until you leave the page.
 
 ![The History tab: today's three queries as cards with their SQL, the two that ran with their rows and time, and the one that failed with the reason](../images/use/sql-history.webp)
 
@@ -142,11 +142,7 @@ History lives in this browser and keeps your 40 latest different queries. Runnin
 
 ## Write queries faster
 
-**Snippets**, under the editor, inserts a starting point for a spatial query. It fills in the dataset selected in **Sources** and its geometry column. Anything else stays a placeholder in angle brackets, such as `<areas_table>`.
-
-A snippet takes the place of an empty editor, or of a snippet you have not changed. Otherwise it lands below your query and is selected, so **Run selection** runs the snippet alone. One undo takes it out again.
-
-Write your own names over the placeholders before you run the query. If one is still there, the query is not sent, and the result says which names are missing.
+**Snippets**, under the editor, inserts a starting point for a spatial query. It fills in the dataset selected in **Sources** and its geometry column. Anything else stays a placeholder in angle brackets, such as `<areas_table>`: write your own name over it. Until then the query is not sent.
 
 | Snippet | What it writes |
 |---|---|
@@ -156,7 +152,7 @@ Write your own names over the placeholders before you run the query. If one is s
 | **Buffer** | A ring around every row of the dataset |
 | **Centroids** | One point per shape of the dataset |
 
-A snippet never runs by itself. It replaces the editor only while the editor is empty or holds an unchanged snippet or **Open as SQL** query. Otherwise it lands below your text.
+A snippet never runs by itself. It replaces the editor only while the editor is empty or holds an unchanged snippet or **Open as SQL** query. Otherwise it lands below your text, selected, so **Run selection** runs it alone. One undo takes it out.
 
 > [!NOTE]
 > `ST_DWithin` and `ST_Buffer` measure in the units of the coordinates: degrees for longitude and latitude, as the comments in the **Within a distance** and **Buffer** snippets say.
@@ -203,7 +199,7 @@ To let an agent call these tools, see [Connect an AI agent](../api/mcp.md). [Err
 
 **`sql_rejected` on `read_csv` or another file reader.** A query reads datasets by name, never files by path. Add the file as a dataset with **Add data** at the foot of the pane, then query it by its name.
 
-**The result shows `sql_error` and the editor marks a line.** The message names the problem, such as a column the engine cannot find. Fix the marked place and run again.
+**The result shows `sql_error` and the editor marks a line.** The message names the problem. Fix the marked place and run again.
 
 **There is no table called … in your Sources.** Check the name. If the message suggests one, click **Use that name** and run the query again. A dataset that left **Sources** was deleted or is not shared with you.
 

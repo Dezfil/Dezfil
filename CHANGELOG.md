@@ -7,8 +7,45 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- What you choose for a map's readers in the Publish panel is saved with the map: it is there
+  when you open the panel again, after a reload and after **Unpublish**. Only the map's owner
+  sees it before the map is public. **Publish map** on the **Maps** page uses it too. It was
+  gone once you left the map, and **Unpublish** cleared it.
+- In the API, `GET` and `PATCH /api/maps/{id}/publish/settings` read and save those choices
+  without publishing, for the owner. The tools are `get_publication_settings` and
+  `update_publication_settings`. A change names the `revision` it was made from, as
+  `expectedRevision`.
+- An unfinished query for a layer, and a tool's form you began to fill in, are there again
+  when you open the window or the tool on that map, however you closed it. **Start fresh**
+  empties them. A preview, a run or an update on its way goes on while its window is closed.
+- **Undo** after **Clear history** on the **SQL** page.
+
+### Changed
+
+- Compatibility: In the API, publishing a map uses the saved choices for what the call leaves
+  out (`theme`, `viewerControls`), and unpublishing keeps them. A map that was unpublished
+  and is published again without them was dark with every control on. State both for a
+  result that does not depend on what was chosen before.
+- Escape in a field takes back what you typed and closes nothing else. The next Escape closes
+  the panel or the window around it. In a search it empties the field first.
+- Deleting asks the same way on **Data**, **Maps**, **Workflows** and **Projects**: in a window
+  that says what goes and what stays. Escape takes it back. On the last three the button on
+  the card turned into the one that deletes.
+- A snippet on the **SQL** page that lands below your query is selected, so **Run** runs it
+  alone. One undo takes it out.
+
 ### Fixed
 
+- Back in the browser keeps what you just typed in a field that saves when you leave it, such
+  as a legend title or a map's name. The page before opens once it is saved. If it cannot be
+  saved, the page stays, with your text and the reason. The change was lost.
+- Enter in the **Name** field of the Publish panel keeps the name. It published the map.
+- A name that is too long stays in its field, with the limit under it. Some fields cut it, and
+  renaming a project threw it away.
+- A query on the **SQL** page that still holds a snippet's placeholder, such as `<areas_table>`,
+  is not sent, and the result names what is missing. It came back as a syntax error.
 - On an instance opened over plain `http`, at any address but `localhost`, a change made with
   a slider in a layer's settings is saved, and so are a new widget and a new order of the
   legend. None of them was stored before, and nothing said so.

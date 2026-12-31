@@ -94,7 +94,7 @@ To delete a project you own, click **⋯**, pick **Delete project** and confirm.
 
 1. In the map builder, click **Publish** at the top right.
 2. Click **Fields readers will see** to see what each layer sends to readers, and **Edit** to choose its fields. Below are the datasets read.
-3. Under **Opens in**, **Tooltips** and **Readers can**, choose what readers get. Your choices are saved with the map, and only you see them until it is published.
+3. Under **Opens in**, **Tooltips** and **Readers can**, choose what readers get. They are saved with the map, for you alone until published.
 4. Click **Publish map**.
 
 You should see **Published**, the link, **Copy link** and **Open**.
@@ -111,11 +111,11 @@ A layer drawn as cells, such as hex bins, shares only the cells' computed values
 
 To change what readers get later, click **Published**. The link stays:
 
-- **Opens in**: **Light** or **Dark**. Until you choose, it is the mode the app is in. A published map follows when you switch the app's theme in its builder.
+- **Opens in**: **Light** or **Dark**. It starts as the mode the app is in. A published map follows when you switch the app's theme in its builder.
 - **Tooltips**: **On** or **Off** when the page opens. Readers switch them with the **Tooltip button**.
 - **Readers can**: untick **3D tilt**, **Fit to data**, **Tooltip button**, **Basemap picker** or **Cursor coordinates**. All start on. **Zoom** and **North** always stay. The page turns light or dark with a picked basemap.
 
-To stop sharing, click **Published**, **Unpublish**, then **Unpublish map**. The link and every embed stop working at once. Publishing again gives a new link, with the choices you made for readers.
+To stop sharing, click **Published**, **Unpublish**, then **Unpublish map**. The link and every embed stop working at once. Publishing again gives a new link, with the same choices.
 
 What readers see instead of the map:
 
