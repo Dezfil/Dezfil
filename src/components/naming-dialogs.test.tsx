@@ -1,6 +1,8 @@
+import { useLayoutEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TemplateDetail } from "@/lib/templates/card";
 import type { ProjectsWorld } from "./projects/read";
+import { HostElement } from "./testing/dom-host";
 import { mountForm } from "./testing/field-host";
 import { SignedIn } from "./sharing/signed-in";
 import { NewWorkflowDialog } from "./NewWorkflowDialog";
@@ -19,7 +21,12 @@ import { TextInput } from "./ui/Field";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("./builder/drawer/use-operations", () => ({ useOperations: () => ({ operations: [] }) }));
-vi.mock("./sql/use-anchored", () => ({ useAnchored: () => ({ top: 0, left: 0 }) }));
+// Without a place as it opens, as in a browser, which measures it first.
+vi.mock("./sql/use-anchored", () => ({ useAnchored: (open: boolean) => {
+  const [place, put] = useState<{ top: number; left: number } | null>(null);
+  useLayoutEffect(() => { if (open) put({ top: 0, left: 0 }); }, [open]);
+  return place;
+} }));
 vi.mock("./use-view-prefs", async (original) => ({
   ...(await original<typeof import("./use-view-prefs")>()),
   useViewPrefs: () => ({ view: "grid", sort: "updated", settled: true, setView: vi.fn(), setSort: vi.fn() }),
@@ -150,6 +157,17 @@ describe("Save as dataset", () => {
     await form.press(form.button("Cancel"));
     await press();
     expect(field().value).toBe("Stops I like");
+  });
+
+  it("opens with the cursor in the name and its text selected, the first time and again", async () => {
+    const selected = vi.spyOn(HostElement.prototype as unknown as { select: () => void }, "select");
+    await show(() => "Bus stops");
+    for (const time of ["first", "again"]) {
+      selected.mockClear();
+      await press();
+      expect([document.activeElement === (field() as unknown), selected.mock.calls.length > 0], time).toEqual([true, true]);
+      await form.press(form.button("Cancel"));
+    }
   });
 
   it("starts with a new proposal after a save, whatever was typed for the last one", async () => {
