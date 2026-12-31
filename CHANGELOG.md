@@ -395,6 +395,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   save.
 - A tool's search, a tool's result and the tables in **Add layer** say "1 feature" and "1 row".
   They said "1 features" and "1 rows".
+- The result of a tool can have the name of a table that somebody else shares with you. The
+  form called it taken, or added a number.
 
 ## [0.13.1]
 

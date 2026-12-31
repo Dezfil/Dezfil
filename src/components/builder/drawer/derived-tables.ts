@@ -20,6 +20,10 @@ import type { RecipeSummary } from "./recipe-model";
 export const typedName = (table: TableListing): string => table.qualifiedName ?? table.name;
 /** The table's own name, without its owner's. */
 export const bareName = (tables: readonly TableListing[], typed: string): string => tables.find((table) => typedName(table) === typed)?.name ?? typed;
+/** Whether a result cannot have this name, as admission judges it: by the
+ * tables of the person who runs it. Two people may each have one of a name. */
+export const nameTaken = (tables: readonly TableListing[], name: string): boolean =>
+  tables.some((table) => typedName(table) === table.name && table.name.toLowerCase() === name.toLowerCase());
 
 /** The step that wrote a derived table, as a row says it. */
 export interface StepReference {

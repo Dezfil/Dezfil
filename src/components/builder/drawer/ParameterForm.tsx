@@ -5,7 +5,7 @@ import type { OperationDef } from "@/lib/operations/catalog";
 import type { TableListing } from "../../api";
 import { FieldLabel } from "../../ui/Field";
 import { layerNameFor } from "../../layer-name";
-import { acceptsTable, bareName, geometryClass, typedName } from "./derived-tables";
+import { acceptsTable, bareName, geometryClass, nameTaken, typedName } from "./derived-tables";
 import {
   helpLine,
   activeParameters,
@@ -151,11 +151,7 @@ export function ParameterForm({
   const chosen = firstInput ? params[firstInput.name] : undefined;
   // The result is named after the table alone, whoever owns it.
   const inputName = typeof chosen === "string" ? bareName(tables, chosen) : (prefilled[0]?.name ?? null);
-  const taken = useMemo(
-    () => (name: string) =>
-      tables.some((t) => t.name.toLowerCase() === name.toLowerCase()),
-    [tables],
-  );
+  const taken = useMemo(() => (name: string) => nameTaken(tables, name), [tables]);
   const naming = useOutputName(operation, inputName, taken, kept?.name);
   const name = naming.name.text;
   /** The layer a Select pick arrived through (D1): a
