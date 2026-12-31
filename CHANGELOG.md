@@ -274,6 +274,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   goes away as you push the list up. The cards had a strip lower than a card to themselves.
 - The notice about an invitation says **Give them the sign-in link.** and goes with the link
   when you click **Done**. On a phone it pointed below, with the link over it.
+- A long SQL name on a person's card in **Users** breaks in a narrow window. Its end was cut
+  off.
 
 ## [0.13.1]
 

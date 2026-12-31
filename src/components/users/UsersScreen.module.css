@@ -46,7 +46,7 @@ button.rowLine:hover { background: var(--bg-hover); }
    end or remove an account stand apart on the right in the danger look. */
 .facts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: var(--text-label); color: var(--fg-muted); line-height: 1.5; }
 .facts b { font-weight: 500; color: var(--fg); font-variant-numeric: tabular-nums; }
-.facts .sql { font-family: var(--font-mono); font-size: var(--text-meta); color: var(--fg); }
+.facts .sql { overflow-wrap: anywhere; font-family: var(--font-mono); font-size: var(--text-meta); color: var(--fg); }
 .facts .sep { color: var(--fg-faint); }
 .row[data-off] .facts b, .row[data-off] .facts .sql { color: var(--fg-muted); }
 .dangerZone { display: flex; align-items: center; gap: 8px; margin-left: 24px; }
