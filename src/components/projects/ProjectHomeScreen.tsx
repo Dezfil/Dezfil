@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { readApiError } from "../api";
-import { useOpenPage } from "../auth/open-page";
+import { useMadePage } from "../auth/made-page";
 import { IconGrid, IconList } from "../gallery-icons";
 import { invalidateProjects } from "../shell/use-project-name";
 import { contributePath, releasePath } from "../shell/path-model";
@@ -107,7 +107,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
   rendererNotice?: boolean;
 }) {
   const router = useRouter();
-  const openPage = useOpenPage();
+  const madeMap = useMadePage();
   const me = useSignedInSqlName();
   const departure = useDepartureNotice();
   const [leaving, setLeaving] = useState(false);
@@ -335,7 +335,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
     [id, world, confirmMembership, beginAction, ownsAction],
   );
 
-  const newMap = useCallback(async () => {
+  const newMap = async () => {
     if (creatingMap) return;
     const action = beginAction();
     setCreatingMap(true);
@@ -348,7 +348,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
       if (!response.ok) throw new Error(await readApiError(response));
       const map = (await response.json()) as { id: string };
       if (!ownsAction(action)) return;
-      openPage(`/maps/${map.id}`);
+      madeMap.open(`/maps/${map.id}`, () => { setCreatingMap(false); void confirmMembership(); });
     } catch (e) {
       if (!ownsAction(action)) return;
       setActionError(
@@ -356,7 +356,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
       );
       setCreatingMap(false);
     }
-  }, [id, openPage, creatingMap, beginAction, ownsAction]);
+  };
 
   if (left) return null;
 
@@ -598,7 +598,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
             busyId={addingId}
             creatingMap={creatingMap}
             onAdd={(item) => void addRecent(item)}
-            onNewMap={() => void newMap()}
+            onNewMap={() => madeMap.make(() => void newMap())}
             onNewWorkflow={() => setNaming(true)}
             onAddData={() => setAddingData(true)}
             onRetryCatalogue={catalogue.retry}
@@ -631,8 +631,9 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
         />
       )}
       {naming && (
-        <NewWorkflowDialog projectId={id} onClose={() => setNaming(false)} />
+        <NewWorkflowDialog projectId={id} onClose={(made) => { setNaming(false); if (made) void confirmMembership(); }} />
       )}
+      {madeMap.question}
       <AddDataDialog
         open={addingData}
         projectId={id}

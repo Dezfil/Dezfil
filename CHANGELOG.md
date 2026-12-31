@@ -53,7 +53,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   as a legend title or a map's name. The page before opens once it is saved. If it cannot be
   saved, the page stays, with your text and the reason. The change was lost.
 - A link to another page asks before a name, a note or a choice for readers goes that could not
-  be saved.
+  be saved. **New workflow**, **New map** and **Add to a map** ask before they make anything.
 - Enter in the **Name** field of the Publish panel keeps the name. It published the map.
 - Ticking a field for readers changes that field alone, also while the assistant works on the
   map. It could bring back a field the assistant had just taken out.
