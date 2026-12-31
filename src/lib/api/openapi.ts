@@ -272,8 +272,13 @@ export function buildOpenApiDocument() {
           description:
             "Every authenticated account may save a named gradient of ordered color stops. " +
             "Instance-global: it appears in every map's picker and works " +
-            "in continuous and classified fills alike. Returns the saved " +
-            "palette with its assigned name.",
+            "in continuous and classified fills alike. A label another " +
+            "saved palette has gets a number: a second \"Brand\" becomes " +
+            "\"Brand 2\". Returns the saved palette with its assigned name " +
+            "and the label that was stored. A deleted palette is put back " +
+            "by sending its `name` with its label and stops, so that the " +
+            "layers it colored know it again; 409 while a palette has " +
+            "that name.",
           tag: "System",
           tool: "create_palette", mcp: LOCAL_ADD,
           display: {"verb": "Saved the palette {subject}", "subject": {"resource": "palettes", "result": "name", "name": ["name"]}},
@@ -287,6 +292,11 @@ export function buildOpenApiDocument() {
                   type: "object",
                   properties: {
                     label: { type: "string", maxLength: 60 },
+                    name: {
+                      type: "string",
+                      pattern: "^custom-[0-9a-f]{8}$",
+                      description: "Only to put a deleted palette back: the name it had. Omitted, a new name is assigned.",
+                    },
                     stops: {
                       type: "array",
                       minItems: 2,

@@ -262,6 +262,14 @@
   margin: 0;
 }
 
+.undoNote {
+  font-size: 11px;
+  color: var(--fg-muted);
+  padding: 4px 7px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .customRow {
   display: flex;
   align-items: center;

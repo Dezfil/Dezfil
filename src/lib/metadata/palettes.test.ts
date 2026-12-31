@@ -76,4 +76,26 @@ describe("custom palettes", () => {
     createCustomPalette({ label: "B", stops: STOPS }, db);
     expect(listCustomPalettes(db).map((p) => p.label)).toEqual(["A", "B"]);
   });
+
+  it("numbers a label another saved palette has, within the length a label may have", () => {
+    const label = (text: string) => createCustomPalette({ label: text, stops: STOPS }, db).label;
+    expect([label("My palette"), label("My palette"), label("my palette"), label("Heat 2020"), label("Heat 2020")])
+      .toEqual(["My palette", "My palette 2", "my palette 3", "Heat 2020", "Heat 2020 (2)"]);
+    label("x".repeat(60));
+    expect(label("x".repeat(60))).toBe(`${"x".repeat(58)} 2`);
+  });
+
+  it("puts a deleted palette back under the name the layers carry, and never over one that is there", () => {
+    const saved = createCustomPalette({ label: "Brand", stops: STOPS }, db);
+    deleteCustomPalette(saved.name, db);
+    expect(createCustomPalette(saved, db)).toEqual(saved);
+    expect(getCustomPalette(saved.name, db)).toEqual(saved);
+    expect(() => createCustomPalette({ ...saved, label: "Other" }, db)).toThrow(expect.objectContaining({ status: 409 }));
+    expect(listCustomPalettes(db)).toEqual([saved]);
+  });
+
+  it("takes no name but one a saved palette can have", () => {
+    for (const name of ["viridis", "custom-1", "", 7, null]) expect(customPaletteProblem({ label: "x", stops: STOPS, name }), String(name)).toMatch(/name/);
+    expect(customPaletteProblem({ label: "x", stops: STOPS, name: "custom-0a1b2c3d" })).toBeNull();
+  });
 });
