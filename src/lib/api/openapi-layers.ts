@@ -94,7 +94,7 @@ export const LAYER_RESOURCE_PATHS = {
         "with, such as larger icons and wider arcs, where they still " +
         "have the one the old type started with. A " +
         "paint sent is stored as sent, its `wholeNumbers` included; a " +
-        "change of `sql` or of the aggregation that sends no paint " +
+        "change of `sql` that sends no paint " +
         "removes `wholeNumbers` from the stored ramps it keeps, and a " +
         "viz fill the server recomputes carries a fresh one. When " +
         "`sql` is changed, it must return at least one geometry column. " +

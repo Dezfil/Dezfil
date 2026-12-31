@@ -1,6 +1,6 @@
 {
   "count": 169,
-  "overall": "7e8ac4dd8a4f3c4eeb1b9f331374ecb4d50b0bd7d882c747202bea372f58dc55",
+  "overall": "4e2d4ebb492e64fe45a58c9c2aafcc7bc93f4497fc8b70b1e774c286db43f52f",
   "tools": {
     "sign_everyone_out": "09ab01aec6b8434cd60cce88f22408cade7f8ad6283718bdf31fd599f0837b8c",
     "get_account": "f9449c42bd1f10ea7744e222cc62614d4a204d733c1126e6dcc7d958fb005cb1",
@@ -144,9 +144,9 @@
     "delete_sketch_feature": "242f30840789a46c76598812a8c5453703269bc5a69b36618fb6f161b099ab47",
     "delete_sketch": "38f0c7a780688b6a2b09c242b278ee609b9195dd8f5d17e7cb041abf9250bb83",
     "list_layers": "6fc579adcaed488a411a8da22fa2a0889f5d0fc16b3a459e3fb2cdae03043f80",
-    "create_layer": "2c38d783ab482f0778f63f50d6757c1b160c6d98867d6036919e5ad2f3b8a67c",
+    "create_layer": "a730ca3d025541ff0bfd49265a47b6db9eb44b93113a90708f3357c64843122c",
     "get_layer": "c7e1e2421771c0536c74b4a2febf82347ac6d46e10452e8d1d86ce04b8edd8a4",
-    "update_layer": "a9dad3e5bc389403bf49092033987b43c148e73b5d6fc78fcdddab5e35b941d5",
+    "update_layer": "ef0cbf392449fb581ac1a530693b799ff4281289a7833208a881b943fc5dc9f9",
     "delete_layer": "1160b514c90d650f14eb8caff35862c08591280a5a0360ff455575e470da0cb1",
     "duplicate_layer": "4b4bece50a55908ee4b3e9bc7e1765a4097e0e607a58a098e0c19f6b26a0bd24",
     "layer_extent": "8254b366e75feea4512e6b31c99dbf27bcd900118c0b681aa8c9807d6bd88e40",
@@ -158,7 +158,7 @@
     "list_layer_fields": "6d709dc2701462be222125991bbce980fe5a7c6a2a987af64e281868eba4b006",
     "get_field_stats": "1ba835384cc4988900093f44b6adf2d90f43eca70df55642b49d8f35ee746ec7",
     "compute_fill": "16f0e943ecdcf9f3259e52297b57f6004a0134a63d8ec306f621bcf3eca60d32",
-    "recolor_fill": "5ad9979bc6e6d7fffa8e1f0287114462c03298faf153a032b3de6dea8eb5c661",
+    "recolor_fill": "85e01f0deac538acc6dd83643c0010687e0b91635a17b1c8c8fbd5c1839405d5",
     "compute_scale": "8c085292ef615ea8cb7170e63a76a6c59551a742946e816b03b8993dc942707a",
     "get_publication_state": "b86660731c4daa4736e769b7d10d1a00b559fe4e38db3bb435457e58a06bd4b2",
     "publish_map": "14bdc37e6fedd4af349cfab3ffd4c22d034e15dda91519a0f7d62ab08fcd2de9",
