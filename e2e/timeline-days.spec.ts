@@ -15,16 +15,18 @@ const csv = ["day,number,lon,lat", ...Object.keys(COLORS).flatMap((day) => [0, 1
   `2025-05-0${day},${day},${13.3 + Number(day) * 0.03},${52.47 + n * 0.03}`))].join("\n");
 
 const readout = (page: Page) => page.getByTestId("timeline-window").innerText();
+/** The days whose points are on the map: far more of a color than the legend's
+ * swatch has. */
 async function days(page: Page): Promise<number[]> {
   const shot = await page.screenshot(), there: number[] = [];
-  for (const [day, color] of Object.entries(COLORS)) if (await targetColorCount(page, shot, color) > 60) there.push(Number(day));
+  for (const [day, color] of Object.entries(COLORS)) if (await targetColorCount(page, shot, color) > 1000) there.push(Number(day));
   return there;
 }
 /** What the map shows at the moments one can be sure of: the strip said the
  * same before the picture and after it. */
-async function watch(page: Page, moments: number): Promise<string[]> {
+async function watch(page: Page, ms: number): Promise<string[]> {
   const seen: string[] = [];
-  for (let i = 0; i < moments; i++) {
+  for (const until = Date.now() + ms; Date.now() < until;) {
     const before = await readout(page), there = await days(page);
     if (await readout(page) === before) seen.push(`${before}: ${there.join(" ")}`);
   }
@@ -36,20 +38,21 @@ test("a window of one day plays from day to day, with the points of each", async
   await page.goto("/maps");
   await seedCsv(page, table, csv);
   const map = await createMap(page, `${table} map`);
-  const layer = await addLayer(page, map, "Counts", `SELECT day::DATE AS day, number, ST_Point(lon, lat) AS geometry FROM "${table}"`);
+  const layer = await addLayer(page, map, "Counts", `SELECT day::DATE AS day, 'no ' || number AS number, ST_Point(lon, lat) AS geometry FROM "${table}"`);
   const { style } = await readLayer<{ style: object }>(page, layer);
   const filter = (min: string | null, max: string | null) => ({ kind: "timerange", field: "day", min, max });
   await patchLayer(page, layer, { filters: [filter("2025-05-02", "2025-05-02")], style: { ...style, fillOpacity: 1, pointRadius: 14, strokeWidth: 0, fill: {
     type: "categorical", attribute: "number", palette: "custom", other: { r: 120, g: 120, b: 120, a: 1 },
-    map: Object.entries(COLORS).map(([value, [r, g, b]]) => ({ value: Number(value), color: { r, g, b, a: 1 } })) } } });
-  await patchMap(page, map, { viewport: { lng: 13.4, lat: 52.53, zoom: 10.3 }, timeline: { layerId: layer, field: "day", speed: 4 } });
+    map: Object.entries(COLORS).map(([value, [r, g, b]]) => ({ value: `no ${value}`, color: { r, g, b, a: 1 } })) } } });
+  // All days within the middle of the page, which is where a color is read.
+  await patchMap(page, map, { viewport: { lng: 13.44, lat: 52.53, zoom: 10.3 }, timeline: { layerId: layer, field: "day", speed: 4 } });
   const token = await publishMap(page, map);
 
   await page.goto(`/maps/${map}`);
   await expect.poll(() => days(page)).toEqual([2]);
   expect(await readout(page)).toBe("2 May 2025");
   await page.getByRole("button", { name: "Play", exact: true }).click();
-  const seen = await watch(page, 24);
+  const seen = await watch(page, 6_000);
   expect(seen.length).toBeGreaterThan(2);
   expect(seen.filter((moment) => !/^(\d) May 2025: \1$/.test(moment)), "a moment with other points than its day's").toEqual([]);
   await page.getByRole("button", { name: "Pause", exact: true }).click();
@@ -63,6 +66,6 @@ test("a window of one day plays from day to day, with the points of each", async
   await expect(page.locator(".maplibregl-canvas")).toBeVisible();
   await expect.poll(async () => (await days(page)).length).toBe(1);
   await page.getByRole("button", { name: "Play", exact: true }).click();
-  const read = await watch(page, 16);
+  const read = await watch(page, 4_000);
   expect(read.filter((moment) => !/^(\d) May 2025: \1$/.test(moment))).toEqual([]);
 });
