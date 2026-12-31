@@ -129,7 +129,7 @@ describe("the side menu for a screen reader", () => {
   it.each([
     ["/", "/"], ["/projects", "/projects"], ["/maps", "/maps"], ["/workflows", "/workflows"], ["/data", "/data"],
     ["/connections", "/connections"], ["/sql", "/sql"], ["/templates", "/templates"], ["/users", "/users"],
-    ["/settings/limits", "/settings"], ["/settings/account", "/settings/account"],
+    ["/settings/limits", "/settings"], ["/settings/account", "/settings"],
   ])("on %s names %s as the open page, and no other", (path, row) => {
     expect(marks(path)).toEqual([[row, "page"]]);
   });

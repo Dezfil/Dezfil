@@ -44,17 +44,17 @@ describe("the account rail", () => {
   it("names the person without their email, which Account shows", () => {
     expect(renderToStaticMarkup(<UserBadge account={account} />)).not.toContain("frida@example.test");
   });
-  it("marks the person's row on the Account tab and Settings on every other tab, never both", () => {
-    const marked = (html: string) => html.includes("data-active");
-    for (const [pathname, own, settings] of [
-      ["/settings/account", true, false],
-      ["/settings/limits", false, true],
-      ["/settings/appearance", false, true],
-      ["/settings", false, true],
-      ["/maps", false, false],
+  it("marks Settings on every tab, Account included, and never the person's row", () => {
+    const marked = (html: string) => html.includes("data-active") || html.includes("aria-current");
+    for (const [pathname, settings] of [
+      ["/settings/account", true],
+      ["/settings/limits", true],
+      ["/settings/appearance", true],
+      ["/settings", true],
+      ["/maps", false],
     ] as const) {
       navigation.pathname = pathname;
-      expect(marked(renderToStaticMarkup(<UserBadge account={account} />)), pathname).toBe(own);
+      expect(marked(renderToStaticMarkup(<UserBadge account={account} />)), pathname).toBe(false);
       expect(marked(renderToStaticMarkup(<RailSettingsLink />)), pathname).toBe(settings);
     }
   });
