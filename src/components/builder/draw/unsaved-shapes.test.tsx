@@ -139,3 +139,18 @@ it("deletes a shape and moves a corner once the network is back, also where only
   await page.do(() => page.press.button("undo"));
   expect(await stored()).toEqual([20, 30]);
 });
+
+it("goes on in a new layer after the drawing's own was deleted with the bar open", async () => {
+  await draw([10, 10], [20, 20]);
+  const old = page.shown.draw.session.session!;
+  await page.do(() => { void page.shown.mutations.request(`/api/sketches/${old.table}`, { method: "DELETE" }); });
+  await page.do(() => page.shown.mutations.reload());
+  expect(page.shown.map!.layers).toEqual([]);
+  await draw([30, 30], [40, 40]);
+  const now = page.shown.draw.session.session!;
+  expect(now.layerId).not.toBe(old.layerId);
+  expect(now.committed).toHaveLength(2);
+  expect(page.shown.map!.layers.map(({ id }) => id)).toEqual([now.layerId]);
+  expect(await stored()).toEqual([30, 40]);
+  expect([page.said, page.notSaved(), page.shown.mutations.stale]).toEqual([[], null, false]);
+});

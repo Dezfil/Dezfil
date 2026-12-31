@@ -1,3 +1,4 @@
+import { readApiFailure } from "../../api";
 import type { SaveWatch } from "../../save-again";
 import { isLater, pause, retryAfterMs, waitAfter } from "../../server-wait";
 
@@ -6,6 +7,16 @@ export type ShapeAnswer<T> =
   | { kind: "refused"; response: Response; again: boolean }
   /** The page ended first. */
   | { kind: "over" };
+
+/** The answers of a server that has no such drawing any more. */
+const DRAWING_GONE = new Set(["not_found", "not_a_sketch", "sketch_gone"]);
+
+/** Whether a shape was refused because its drawing was deleted. */
+export async function isDrawingGone(answer: Response): Promise<boolean> {
+  if (answer.status !== 404 && answer.status !== 409) return false;
+  const { code } = await readApiFailure(answer.clone());
+  return code !== null && DRAWING_GONE.has(code);
+}
 
 /**
  * Sends one change of a drawn shape until the server has answered it. A

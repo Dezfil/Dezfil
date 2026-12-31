@@ -8,7 +8,7 @@ import { useOpenSaves } from "../../auth/open-saves";
 import type { SaveWatch } from "../../save-again";
 import { refusalReason, whyRefused } from "../unsaved/refused-save";
 import { registerDrawClose, type DrawSelection } from "./draw-mode";
-import { sendShape, type ShapeAnswer } from "./send-shape";
+import { isDrawingGone, sendShape, type ShapeAnswer } from "./send-shape";
 import type { ShapeLane } from "./shape-lane";
 import { shapeId, UnsavedShapes, UnsavedShapesContext, type DrawnSession, type Drawing, type UnsavedShape } from "./unsaved-shapes";
 
@@ -139,6 +139,14 @@ export function useDrawSession(opts: {
     if (drawing === drawingRef.current) setSession(stored);
   }, []);
 
+  /** The drawing's dataset was deleted while its dock is open: the next shape
+   * begins a new one. Undo brings shapes back to the old one alone. */
+  const beginAnew = useCallback((drawing: Drawing) => {
+    drawing.stored = null;
+    for (const [id, made] of madeRef.current) if (made.drawing === drawing) madeRef.current.delete(id);
+    if (drawing === drawingRef.current) setSession(null);
+  }, []);
+
   /** One change after the other, each with who is told once it is stored. */
   const change = useCallback(
     <T>(
@@ -175,10 +183,14 @@ export function useDrawSession(opts: {
       const { id, kind, geometry, drawing } = shape;
       const init = { method: "POST", headers: JSON_BODY, body: JSON.stringify({ feature: { kind, geometry }, featureId: id }) };
       return change<Made>(
-        () =>
-          drawing.stored
-            ? fetch(`/api/sketches/${drawing.stored.table}/features`, init)
-            : request(`/api/maps/${mapId}/sketches`, init),
+        async () => {
+          if (drawing.stored) {
+            const answer = await fetch(`/api/sketches/${drawing.stored.table}/features`, init);
+            if (!(await isDrawingGone(answer))) return answer;
+            beginAnew(drawing);
+          }
+          return request(`/api/maps/${mapId}/sketches`, init);
+        },
         shape.made,
         async (answer, tell) => {
           if (answer.kind === "refused") {
@@ -202,7 +214,7 @@ export function useDrawSession(opts: {
         () => unsaved.has(shape),
       );
     },
-    [change, keep, request, mapId, onLayerMinted, show, shapes, unsaved],
+    [beginAnew, change, keep, request, mapId, onLayerMinted, show, shapes, unsaved],
   );
 
   const commit = useCallback(
