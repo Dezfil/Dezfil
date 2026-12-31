@@ -199,7 +199,7 @@ export function unreachedProjects(count: number): string {
 export const stillSeen = (noun: string, count: number) => `${count === 1 ? "Its" : "Their"} people still see this ${noun}.`;
 
 /** The same with the way out, where a card or a row says that it is so. */
-const stillSeenHint = (noun: string, count: number) => `${stillSeen(noun, count)} The folder button takes it out.`;
+const stillSeenHint = (noun: string, count: number) => `${stillSeen(noun, count)} You can take it out.`;
 
 /** What a map's or a workflow's card and row say of the project it is in: the
  * words drawn, the phrase read aloud for them, and a hint where the words
@@ -253,7 +253,7 @@ export function datasetProjectFact(
   // Beside a project with a name, "its people" would be that one's.
   const hint = said.length === 1
     ? stillSeenHint("dataset", unreached)
-    : `The people of ${unreachedProjects(unreached)} still see this dataset. The folder button takes it out of there.`;
+    : `The people of ${unreachedProjects(unreached)} still see this dataset. You can take it out of there.`;
   const before = scope.kind === "project" ? "also in " : unreached && said.length === 1 ? "in " : "";
   return { text: before + said.join(", "), none: false, ...(unreached ? { hint } : {}) };
 }

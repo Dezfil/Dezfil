@@ -9,6 +9,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- **Take out of the project** ends what people open through a project, and deletes nothing. It
+  is on the cards and rows in **Maps**, **Workflows** and **Data**, on the project's page and in
+  **Add to a project**. You can take your own work out of any project, and anything out of a
+  project you own. The question says what ends and what stays, and for a dataset which maps and
+  workflows you can open use it. **Undo** puts your own work back while nobody has moved it
+  since.
 - In the API, a change that takes something out of a project answers with a receipt in
   `undo` for each thing you may put back, and `POST /api/projects/{id}/members/undo` puts it
   back while nobody has moved it since. After that it answers `409 undo_unavailable`.
@@ -20,6 +26,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- **Add to a project** names the projects a dataset, map or workflow of yours is in. Taking it
+  out of a project you are not in asks first. It happened on the first click.
 - **Add items** on a project's page names the workflows that move with a map, the project
   each one leaves, and who will no longer see what moves. It named the datasets alone.
 - **Add to a project** says who loses a workflow that moves along out of another project.

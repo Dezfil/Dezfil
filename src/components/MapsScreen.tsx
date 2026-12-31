@@ -27,11 +27,13 @@ import { PicturePoll } from "./PicturePoll";
 import { PictureRendererNotice } from "./PictureRendererNotice";
 import { AddToProjectDialog } from "./projects/AddToProjectDialog";
 import { actionLabel } from "./projects/add-model";
+import { afterChange, projectsOf, takeOutPlaces } from "./projects/take-out-model";
+import { TakeOutButton, useTakeOut } from "./projects/use-take-out";
 import { useTheme } from "@/components/theme";
 import { untilViewSettled, useViewPrefs } from "./use-view-prefs";
 import { ListCount, ListHeading } from "./ListHeading";
 import { ScopeFilter } from "./scope/ScopeFilter";
-import { headingLine, inScope, pickedProject, scopeKey, scopeOfRow, scopeParam, scopeRows, tileSubLine, unreachedProjects, type ScopeProject } from "./scope/model";
+import { headingLine, inScope, pickedProject, scopeKey, scopeOfRow, scopeParam, scopeRows, tileSubLine, type ScopeProject } from "./scope/model";
 import { useProjectScope } from "./scope/use-scope";
 import { useScopeWorld } from "./scope/use-scope-world";
 import { ListArea } from "./ui/ListArea";
@@ -136,6 +138,26 @@ export function MapsScreen({
   const [filedNote, setFiledNote] = useState<string | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const takeOut = useTakeOut({
+    landing: titleRef,
+    whereNow: ({ id }) => {
+      const at = world?.all.find((m) => m.id === id);
+      return at && projectsOf(at);
+    },
+    onMoved: ({ id }, change) => {
+      setFiledNote(null);
+      mutate((w) => ({
+        ...w,
+        all: afterChange(w.all, id, change, me),
+        scoped: afterChange(w.scoped, id, change, me).filter((x) => inScope(scope, projectsOf(x), w.projects)),
+      }));
+      return refresh().then(() => true, () => false);
+    },
+  });
+  const placesOf = (m: MapOverview) =>
+    takeOutPlaces({ owner: m.owner, projectIds: projectsOf(m) }, me, world?.projects ?? NO_PROJECTS);
+  const subjectOf = (m: MapOverview) =>
+    ({ kind: "map", id: m.id, name: m.name, owner: othersOwner(m), published: m.published }) as const;
 
   // "/" focuses search — unless the user is already typing somewhere.
   useEffect(() => {
@@ -317,6 +339,7 @@ export function MapsScreen({
           <IconFolderPlus />
         </button>
       )}
+      <TakeOutButton name={m.name} places={placesOf(m)} onAsk={() => takeOut.ask(subjectOf(m), placesOf(m))} />
       <button
         data-hint="Duplicate map"
         aria-label={`Duplicate ${m.name}`}
@@ -407,6 +430,7 @@ export function MapsScreen({
           {filedNote}
         </p>
       )}
+      {takeOut.note}
 
       <div className={gallery.toolbar}>
         <ScopeFilter
@@ -669,6 +693,7 @@ export function MapsScreen({
         />
       )}
       {deletion.dialog}
+      {takeOut.question}
       {filing && (
         <AddToProjectDialog
           subject={{
@@ -679,23 +704,9 @@ export function MapsScreen({
             editRevision: filing.editRevision,
           }}
           onClose={() => setFiling(null)}
-          onWithdrawn={({ projectIds, refusal }) => {
-            const mapId = filing.id;
+          onTakeOut={(places) => {
             setFiling(null);
-            // Out of a project one is not in: in no project now,
-            // before the reconciling read answers and whether or not it does.
-            const out = (x: MapOverview) =>
-              x.id === mapId && x.projectId !== null && projectIds.includes(x.projectId)
-                ? { ...x, projectId: null }
-                : x;
-            mutate((w) => ({
-              ...w,
-              all: w.all.map(out),
-              scoped: w.scoped.map(out).filter((x) => inScope(scope, x.projectId ? [x.projectId] : [], w.projects)),
-            }));
-            if (refusal) setActionError(refusal);
-            else setFiledNote(`${filing.name} taken out of ${unreachedProjects(projectIds.length)}.`);
-            void refresh().catch(() => {});
+            takeOut.ask(subjectOf(filing), places);
           }}
           onDone={({ projectId, projectName }) => {
             const mapId = filing.id;

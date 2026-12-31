@@ -43,7 +43,7 @@ Until you reload, the map takes no change. Its settings stay readable and are of
 
 A layer reads a dataset, and that dataset may not be shared with you. The layer is then not drawn, and the map says that it is not available to you. Everybody the dataset is shared with sees the layer.
 
-Ask the map's owner to add the dataset to the project. An Editor can change the colors and sizes of such a layer all the same.
+Ask the map's owner to add the dataset to the project. Somebody may have [taken it out](take-out-of-a-project.md). An Editor can change the colors and sizes of such a layer all the same.
 
 ## Preview the page readers would get
 

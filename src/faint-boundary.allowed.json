@@ -407,7 +407,7 @@
   },
   {
     "layer": "ink",
-    "id": "src/components/projects/HomeSections.module.css :: .rowAct a",
+    "id": "src/components/projects/HomeSections.module.css :: .rowAct a, .rowAct button",
     "kind": "non-text",
     "elements": [
       "src/components/projects/ItemCards.tsx :: PublishedLink <a.pubAct>"

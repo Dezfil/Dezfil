@@ -54,7 +54,7 @@ const said = () => alert().querySelector("p")!.textContent;
 
 async function addTo() {
   await act(async () => root.render(<SignedIn account={me}>
-    <AddToProjectDialog subject={{ kind: "map", id: "m", name: "Stations", editRevision: "seen", projectId: null }} onClose={() => {}} onDone={() => {}} onWithdrawn={() => {}} />
+    <AddToProjectDialog subject={{ kind: "map", id: "m", name: "Stations", editRevision: "seen", projectId: null }} onClose={() => {}} onDone={() => {}} onTakeOut={() => {}} />
   </SignedIn>));
   await settle();
   await pick("Harbour", "radio");

@@ -1,11 +1,12 @@
 "use client";
 
-import { filingIntent, membershipBody, subjectBasis } from "./filing-intent";
+import { filingIntent, membershipBody } from "./filing-intent";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { readApiError, readRecipes } from "../api";
 import { serverUnreachable } from "../failure-copy";
 import { GeometryIcon, geometryKind } from "../gallery-icons";
 import type { PersonLabel } from "../sharing/people";
+import { listNames } from "../sharing/share-model";
 import { useProjectPeopleNow } from "../sharing/use-project-people";
 import { invalidateProjects } from "../shell/use-project-name";
 import { TextInput } from "../ui/Field";
@@ -44,6 +45,7 @@ import {
   type FilingSubject,
 } from "./add-model";
 import { onlyTheyAdd } from "./not-yours";
+import { placeName, takeOutPlaces, type TakeOutPlace } from "./take-out-model";
 import { KindIcon } from "./ProjectPicture";
 import styles from "./AddToProjectDialog.module.css";
 
@@ -56,9 +58,9 @@ import styles from "./AddToProjectDialog.module.css";
    datasets and, apart from them, the workflows of one's own that make them,
    each a box of its own; another person's dependency is listed as not one's
    to add. Submission is single-flight over the two shipped membership roads.
-   One's own subject still filed in a project one is not in (one left it or
-   was removed from it) says so, and takes it out of there in one press: a
-   withdrawal is always its owner's. */
+   The projects one's own subject is in stand over them, those one is not in
+   (one left it or was removed from it) apart and without a name; each leads
+   to the question whether it goes out of there. */
 
 const NAME_MAX = 120;
 
@@ -107,15 +109,14 @@ export function AddToProjectDialog({
   subject,
   onClose,
   onDone,
-  onWithdrawn,
+  onTakeOut,
 }: {
   /** A map or, a workflow or a dataset. */
   subject: FilingSubject;
   onClose: () => void;
-  /** The subject was taken out of projects the reader is not in:
-   * their identities, for the caller's own truth-keeping, and the refusal
-   * that stopped the rest, if one did after some were taken out. */
-  onWithdrawn: (outcome: { projectIds: string[]; refusal?: string }) => void;
+  /** Asks whether the subject goes out of one of these projects: the caller
+   * puts that question in the place of this one. */
+  onTakeOut: (places: TakeOutPlace[]) => void;
   /** The confirmed outcome: the destination's id and name, and what
    * moved, for the caller's own truth-keeping and statement. */
   onDone: (outcome: {
@@ -288,44 +289,8 @@ export function AddToProjectDialog({
   );
 
   const notIn = notInNote(subject.kind, unreached.length);
-
-  const withdraw = useCallback(async () => {
-    if (inFlight.current || unreached.length === 0) return;
-    inFlight.current = true;
-    setSubmitting(true);
-    setRefusal(null);
-    const change =
-      subject.kind === "map"
-        ? { removeMaps: [subject.id] }
-        : subject.kind === "workflow"
-          ? { removeRecipes: [subject.id] }
-          : { removeTables: [subject.id] };
-    const done: string[] = [];
-    try {
-      for (const projectId of unreached) {
-        const response = await fetch(`/api/projects/${projectId}/members`, {
-          method: "PATCH",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(membershipBody({ members: change, bases: subjectBasis(subject) })),
-        });
-        if (!response.ok) throw new Error(await readApiError(response));
-        done.push(projectId);
-      }
-      onWithdrawn({ projectIds: done });
-    } catch (e) {
-      const refusal =
-        e instanceof Error ? e.message : "The change couldn't be applied.";
-      // What was taken out stays out: the caller keeps that truth and says
-      // the refusal. Nothing taken out keeps the dialog, as a filing does.
-      if (done.length > 0) {
-        onWithdrawn({ projectIds: done, refusal });
-        return;
-      }
-      setRefusal(refusal);
-      inFlight.current = false;
-      setSubmitting(false);
-    }
-  }, [unreached, subject, onWithdrawn]);
+  const places = ready ? takeOutPlaces({ projectIds: [...currentIds] }, null, [...ready.reached.values()]) : [];
+  const [named, unnamed] = [places.filter((place) => place.name !== null), places.filter((place) => place.name === null)];
 
   const confirm = useCallback(async () => {
     if (!ready || !destination || inFlight.current) return;
@@ -433,11 +398,15 @@ export function AddToProjectDialog({
               <span>
                 <b>{notIn.where}</b> {notIn.rest}
               </span>
-              <Button
-                variant="quiet"
-                onClick={() => void withdraw()}
-                disabled={submitting}
-              >
+              <Button variant="quiet" onClick={() => onTakeOut(unnamed)} disabled={submitting}>
+                Take it out
+              </Button>
+            </div>
+          )}
+          {named.length > 0 && (
+            <div className={styles.unreached} data-in-project>
+              <span>In <b>{listNames(named.map(placeName))}</b>.</span>
+              <Button variant="quiet" onClick={() => onTakeOut(named)} disabled={submitting}>
                 Take it out
               </Button>
             </div>

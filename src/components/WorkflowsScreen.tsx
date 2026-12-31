@@ -21,7 +21,7 @@ import { untilViewSettled, useViewPrefs } from "./use-view-prefs";
 import { describedByTag, ProjectTag } from "./ProjectTag";
 import { ScopeFilter } from "./scope/ScopeFilter";
 import { ListCount, ListHeading } from "./ListHeading";
-import { headingLine, inScope, pickedProject, scopeKey, scopeOfRow, scopeRows, tileSubLine, unreachedProjects } from "./scope/model";
+import { headingLine, inScope, pickedProject, scopeKey, scopeOfRow, scopeRows, tileSubLine } from "./scope/model";
 import { useProjectScope } from "./scope/use-scope";
 import { useScopeWorld } from "./scope/use-scope-world";
 import { WorkflowStatusChip } from "./WorkflowStatusChip";
@@ -31,6 +31,8 @@ import { NewWorkflowDialog } from "./NewWorkflowDialog";
 import { ErrorNote } from "./ui/ErrorNote";
 import { FieldBox, Select } from "./ui/Field";
 import { AddToProjectDialog } from "./projects/AddToProjectDialog";
+import { afterChange, projectsOf, takeOutPlaces } from "./projects/take-out-model";
+import { TakeOutButton, useTakeOut } from "./projects/use-take-out";
 import { actionLabel } from "./projects/add-model";
 import { PlusIcon } from "./ui/icons";
 import { WorkflowThumb } from "./WorkflowThumb";
@@ -139,7 +141,24 @@ export function WorkflowsScreen() {
     // The scope-aware quiet re-read keeps results and counts coherent.
     await refresh();
   }, [refresh]);
-
+  const takeOut = useTakeOut({
+    landing: titleRef,
+    whereNow: ({ id }) => {
+      const at = world?.all.find((w) => w.id === id);
+      return at && projectsOf(at);
+    },
+    onMoved: ({ id }, change) => {
+      setFiledNote(null);
+      mutate((w) => ({
+        ...w,
+        all: afterChange(w.all, id, change, me),
+        scoped: afterChange(w.scoped, id, change, me).filter((x) => inScope(scope, projectsOf(x), w.projects)),
+      }));
+      return reload().then(() => true, () => false);
+    },
+  });
+  const placesOf = (w: WorkflowListing) => takeOutPlaces({ owner: w.owner, projectIds: projectsOf(w) }, me, known.projects ?? []);
+  const subjectOf = (w: WorkflowListing) => ({ kind: "workflow", id: w.id, name: w.name, owner: othersOwner(w) }) as const;
 
   const duplicateWorkflow = useCallback(
     async (id: string) => {
@@ -228,6 +247,7 @@ export function WorkflowsScreen() {
             <IconFolderPlus />
           </button>
         )}
+        <TakeOutButton name={w.name} places={placesOf(w)} onAsk={() => takeOut.ask(subjectOf(w), placesOf(w))} />
         <button
           data-hint="Duplicate"
           aria-label={`Duplicate ${w.name}`}
@@ -307,6 +327,8 @@ export function WorkflowsScreen() {
           {filedNote}
         </div>
       )}
+      {takeOut.note}
+      {takeOut.question}
       {filing && (
         <AddToProjectDialog
           subject={{
@@ -317,23 +339,9 @@ export function WorkflowsScreen() {
             editRevision: filing.editRevision,
           }}
           onClose={() => setFiling(null)}
-          onWithdrawn={({ projectIds, refusal }) => {
-            const workflowId = filing.id;
+          onTakeOut={(places) => {
             setFiling(null);
-            // Out of a project one is not in: in no project now,
-            // before the reconciling read answers and whether or not it does.
-            const out = (x: WorkflowListing) =>
-              x.id === workflowId && x.projectId !== null && projectIds.includes(x.projectId)
-                ? { ...x, projectId: null }
-                : x;
-            mutate((w) => ({
-              ...w,
-              all: w.all.map(out),
-              scoped: w.scoped.map(out).filter((x) => inScope(scope, x.projectId ? [x.projectId] : [], w.projects)),
-            }));
-            if (refusal) setActionError(refusal);
-            else setFiledNote(`${filing.name} taken out of ${unreachedProjects(projectIds.length)}.`);
-            void reload().catch(() => {});
+            takeOut.ask(subjectOf(filing), places);
           }}
           onDone={({ projectId, projectName }) => {
             const workflowId = filing.id;

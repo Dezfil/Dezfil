@@ -123,7 +123,7 @@ async function openMap(projectId: string | null = null) {
     root.render(
       <SignedIn account={bo}>
         <AddToProjectDialog subject={{ kind: "map", id: "m1", name: "Stations map", editRevision: "map-shown", projectId }}
-          onClose={() => {}} onDone={(o) => { done = o; }} onWithdrawn={() => {}} />
+          onClose={() => {}} onDone={(o) => { done = o; }} onTakeOut={() => {}} />
       </SignedIn>,
     );
   });
@@ -444,61 +444,57 @@ describe("what moves along, and who loses it, in the project-first picker", () =
   });
 });
 
-describe("one's own work still filed in a project one is not in", () => {
-  let withdrawn: unknown;
+describe("the projects one's own work is in", () => {
+  let asked: unknown;
   async function open(subject: FilingSubject) {
-    withdrawn = null;
+    asked = null;
     // Each opening is a fresh dialog, as the lists mount it.
     act(() => root.render(null));
     await act(async () => {
       root.render(
         <SignedIn account={bo}>
           <AddToProjectDialog subject={subject} onClose={() => {}} onDone={(o) => { done = o; }}
-            onWithdrawn={(o) => { withdrawn = o; }} />
+            onTakeOut={(o) => { asked = o; }} />
         </SignedIn>,
       );
     });
     await settle();
     await settle();
   }
-  const takeOut = () => all("button").find((b) => b.textContent === "Take it out");
-  const patch = () => calls.filter((c) => c.method === "PATCH");
+  const says = (row: string) => q(`[${row}]`)?.querySelector("span")!.textContent ?? null;
+  const takeOut = (row: string) => q(`[${row}]`)!.querySelector("button");
+  const NOT_IN = "data-unreached-project", IN = "data-in-project";
 
-  it("offers to take a dataset out of it, by the identity its reads report", async () => {
-    await open({ kind: "dataset", id: "customers", name: "customers", projectIds: ["gone", "mine"] });
-    expect(q("[data-unreached-project]")!.querySelector("span")!.textContent)
-      .toBe("In a project you’re not in. Its people still see this dataset.");
-    await click(takeOut());
-    expect(patch()).toEqual([{ url: "/api/projects/gone/members", method: "PATCH", body: { removeTables: ["customers"], expectedRevisions: {} } }]);
-    expect(withdrawn).toEqual({ projectIds: ["gone"] });
+  it("offers to take it out of one that one is not in, and asks before it does", async () => {
+    await open({ kind: "dataset", id: "customers", name: "customers", projectIds: ["gone"] });
+    expect([says(NOT_IN), says(IN)]).toEqual(["In a project you’re not in. Its people still see this dataset.", null]);
+    await click(takeOut(NOT_IN));
+    expect(asked).toEqual([{ ids: ["gone"], name: null }]);
+    expect(calls.filter((c) => c.method !== "GET")).toEqual([]);
     expect(done).toBeNull();
   });
 
-  it("takes a map or a workflow out by its own kind", async () => {
-    await open({ kind: "map", id: "m1", name: "Stations map", editRevision: "map-shown", projectId: "gone" });
-    expect(q("[data-unreached-project]")!.querySelector("span")!.textContent)
-      .toBe("In a project you’re not in. Its people still see this map. Moving it also takes it out of there.");
-    await click(takeOut());
-    await open({ kind: "workflow", id: "w1", name: "Station catchments", editRevision: "workflow-shown", projectId: "gone" });
-    await click(takeOut());
-    expect(patch().map((c) => [c.url, c.body])).toEqual([
-      ["/api/projects/gone/members", { removeMaps: ["m1"], expectedRevisions: { "map:m1": "map-shown" } }],
-      ["/api/projects/gone/members", { removeRecipes: ["w1"], expectedRevisions: { "workflow:w1": "workflow-shown" } }],
-    ]);
+  it.each([
+    [{ kind: "map", id: "m1", name: "Stations map", editRevision: "map-shown", projectId: "gone" }, "In a project you’re not in. Its people still see this map. Moving it also takes it out of there."],
+    [{ kind: "workflow", id: "w1", name: "Station catchments", editRevision: "workflow-shown", projectId: "gone" }, "In a project you’re not in. Its people still see this workflow. Moving it also takes it out of there."],
+  ] as const)("says it of a $kind too", async (subject, words) => {
+    await open(subject);
+    expect([says(NOT_IN), says(IN)]).toEqual([words, null]);
+    await click(takeOut(NOT_IN));
+    expect(asked).toEqual([{ ids: ["gone"], name: null }]);
   });
 
-  it("says nothing of the kind for work filed only where one reaches, a Viewer's project included", async () => {
-    await open({ kind: "dataset", id: "stations", name: "stations", projectIds: ["mine", "port"] });
-    expect(q("[data-unreached-project]")).toBeNull();
-    expect(takeOut()).toBeUndefined();
+  it("names those that one is in, a Viewer's project included, apart from the others", async () => {
+    await open({ kind: "dataset", id: "stations", name: "stations", projectIds: ["port", "gone", "mine", "other"] });
+    expect([says(NOT_IN), says(IN)]).toEqual(["In 2 projects you’re not in. Their people still see this dataset.", "In Port traffic and Quay survey."]);
+    await click(takeOut(IN));
+    expect(asked).toEqual([{ ids: ["port"], name: "Port traffic" }, { ids: ["mine"], name: "Quay survey" }]);
+    await click(takeOut(NOT_IN));
+    expect(asked).toEqual([{ ids: ["gone", "other"], name: null }]);
   });
 
-  it("keeps the dialog and says a refused withdrawal in the shipped note", async () => {
-    await open({ kind: "dataset", id: "customers", name: "customers", projectIds: ["gone"] });
-    refuse = "The resource was not found.";
-    await click(takeOut());
-    expect(host.document.body.textContent).toContain("The resource was not found.");
-    expect(withdrawn).toBeNull();
-    expect(takeOut()).toBeTruthy();
+  it("says nothing for work that is in no project", async () => {
+    await open({ kind: "dataset", id: "stations", name: "stations", projectIds: [] });
+    expect([says(NOT_IN), says(IN)]).toEqual([null, null]);
   });
 });

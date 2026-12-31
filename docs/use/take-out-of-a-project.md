@@ -12,6 +12,53 @@ checked: none
 order: 7
 ---
 
+Taking something out of a project deletes nothing. It ends what people can open through that project.
+
+## Who can take something out
+
+| You are | You can take out |
+|---|---|
+| The owner of the map, workflow or dataset | It, from any project it is in, also from one you left |
+| The owner of the project | Anything in it, whoever owns it |
+
+Nobody else sees the button, an admin included.
+
+## Take something out
+
+1. Point at the card on the project's page, or in **Maps**, **Workflows** or **Data**.
+2. Click **Take out of the project**, the folder with a minus sign. If a dataset of yours is in several projects, choose which one.
+3. Read the question. For a dataset, it lists the maps and workflows you can open that use it.
+4. Click **Take it out**. You should see a note that says it is out.
+
+**Add to a project** has the same way out beside the names of the projects the thing is in.
+
+The question always says that people may lose access, and never who. It cannot name what you may not open yourself. If it says that the list may be incomplete, a query could not be read, or the check took too long.
+
+## What ends and what stays
+
+| | After it |
+|---|---|
+| The map or workflow | Is in no project. Its owner keeps it, private to them |
+| The dataset | Is out of this project and stays in its others. Its owner and its SQL name stay the same |
+| People of the project | Can't open it any more, unless they own it or reach it through another project |
+| Maps and workflows that use the dataset | Stay. Whoever lost the dataset sees its layers and steps as not available |
+| Copies, downloads and finished results | Stay with whoever has them |
+| A published map | Stays published, at the same link |
+
+## Put it back
+
+Click **Undo** in the note. The thing is in the project again, as before.
+
+**Undo** is there for what you may add to the project yourself: your own work, in a project where you are the owner or an **Editor**. If you take out somebody else's work, only they can add it again.
+
+## Troubleshooting
+
+**Undo says "This can no longer be undone".** The thing was moved in the meantime, by you or somebody else, even if it was moved back since. Nothing changed. Open **Add to a project** to file it where you want it.
+
+**The question says that the map was changed a moment ago.** Somebody saved it while the question was open. It is still in the project. Click **Take it out** again.
+
+**A step or layer says that a dataset is not available to you.** Its owner, or the owner of the project, may have taken it out. Ask them to add it again.
+
 ## With the API
 
 `GET /api/projects/{id}/members/removal` with `kind` and `item` answers what a removal would do, before you do it. For a dataset it lists the maps and workflows that use it and that you can open. Nothing tells of others, so say to people that somebody who relies on the project may lose access.

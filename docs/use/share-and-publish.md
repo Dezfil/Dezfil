@@ -35,7 +35,7 @@ A map or workflow sits in one project at most: adding it moves it from its old o
 
 A map brings the datasets it draws and the workflows that make them; a workflow brings the datasets it reads and writes. Only your own work is listed.
 
-From a card in **Maps**, **Workflows** or **Data**, **Add to a project** files that one item with what you tick; a filed map or workflow offers **Move to another project** instead. The dialog says who will see it there and who loses it.
+From a card in **Maps**, **Workflows** or **Data**, **Add to a project** files that one item with what you tick; a filed map or workflow offers **Move to another project** instead. The dialog says who will see it there and who loses it. To end that, [take it out](take-out-of-a-project.md).
 
 ## Share a project with people
 

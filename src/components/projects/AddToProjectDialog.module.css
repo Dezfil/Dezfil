@@ -313,7 +313,7 @@
   color: var(--warn);
 }
 
-/* One's own subject still filed in a project one is not in: the
+/* Where one's own subject is filed, and where it still is without one: the
    checklist's even-bordered raised row, the line and its one action. */
 .unreached {
   display: flex;
