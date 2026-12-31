@@ -13,8 +13,8 @@ export interface CsvRecord {
   unsettled: string[];
   /** Those that were text when they came first. */
   texts: string[];
-  /** What stands first in a column of dates, between slashes or dashes: a
-   * file with short years need not say it again. */
+  /** What stands first in a column of dates, between slashes, dashes or
+   * spaces: a file with short years need not say it again. */
   dates: Record<string, DateReading>;
   /** Those that held numbers before and are text in the last file. */
   asText: AsText[];

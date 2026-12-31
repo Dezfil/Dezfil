@@ -23,6 +23,10 @@ export interface HeldColumns {
   dates: string[];
   /** What stands first in them, where that is remembered. */
   readings: Record<string, DateReading>;
+  /** Whether there is a record of the reading at all. */
+  recorded: boolean;
+  /** What each column is now, where the dataset's own file is there. */
+  types: Record<string, string>;
 }
 
 const LONGEST = 40;
@@ -33,8 +37,9 @@ export function heldBy(columns: readonly Column[] | null, record: CsvRecord | nu
   if (!columns && !record) return undefined;
   const all = columns ?? [], numbers = all.filter(({ type }) => isNumericCsvType(type)).map(({ name }) => name);
   const names = (chosen: (column: Column) => boolean) => all.filter(chosen).map(({ name }) => name);
-  const dates = names(({ type }) => type === "DATE" || type === "TIMESTAMP");
-  if (!record) return { names: names(() => true), texts: names(isText), commas: [], unsettled: [], decimals: names(({ type }) => type === "DOUBLE"), numbers, dates, readings: {} };
+  const dates = names(({ type }) => type === "DATE" || type.startsWith("TIMESTAMP"));
+  const types = Object.fromEntries(all.map(({ name, type }) => [name, type]));
+  if (!record) return { names: names(() => true), texts: names(isText), commas: [], unsettled: [], decimals: names(({ type }) => type === "DOUBLE"), numbers, dates, readings: {}, recorded: false, types };
   const decimals = [...record.commaNumbers, ...record.unsettled];
   return {
     names: [...new Set([...names(() => true), ...record.texts, ...decimals])],
@@ -45,6 +50,8 @@ export function heldBy(columns: readonly Column[] | null, record: CsvRecord | nu
     numbers: [...new Set([...numbers, ...decimals, ...record.asText.map(({ column }) => column)])],
     dates,
     readings: record.dates,
+    recorded: true,
+    types,
   };
 }
 

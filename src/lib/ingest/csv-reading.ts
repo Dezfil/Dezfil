@@ -6,6 +6,7 @@ import { namedDegrees } from "@/lib/coordinate-names";
 import { commaNumberSql, commaNumbers, isCommaNumberSql, isText, type Column } from "./comma-numbers";
 import { csvRecord, type AsText, type DateReading } from "@/lib/csv-columns";
 import { columnsAsText, heldBy, type HeldColumns } from "./csv-record";
+import { ownDates } from "./own-dates";
 import { shortDates } from "./short-dates";
 import { asTexts, ident, lit } from "./sql";
 
@@ -16,7 +17,8 @@ import { asTexts, ident, lit } from "./sql";
  * decimal point alone. Files from places that write a decimal comma separate
  * their columns by something else, a semicolon or a tab, and there the
  * columns the engine leaves as text are looked at for such numbers. Dates
- * with a short year are read once more too.
+ * with a short year are read once more too, and so are dates written in
+ * another way than those of another column.
  *
  * All of this is a guess about a file the engine reads already. Where the
  * guess fails, the file is what the engine made of it.
@@ -80,9 +82,12 @@ async function numbersIn(conn: DuckDBConnection, file: string, columns: readonly
  * they are. */
 async function withKinds(conn: DuckDBConnection, reading: FileReading, hasNumbers: boolean, held?: HeldColumns): Promise<CsvReading> {
   const { file, columns } = reading;
-  const { sql: dates, readings } = await unlessWrong(() => shortDates(conn, file, columns, reading.dateFormats, held)) ?? { sql: new Map<string, string | null>(), readings: {} };
+  const own = await unlessWrong(() => ownDates(conn, file, columns, held));
+  const others = await unlessWrong(() => shortDates(conn, file, columns.filter(({ name }) => !own?.sql.has(name)), reading.dateFormats, held));
+  const dates = new Map([...(own?.sql ?? []), ...(others?.sql ?? [])]), readings = { ...own?.readings, ...others?.readings };
   const { commas: numbers, unsettled } = (hasNumbers ? await unlessWrong(() => numbersIn(conn, file, columns, held)) : null) ?? { commas: [], unsettled: [] };
-  const kinds = columns.map((column) => numbers.includes(column.name) ? { ...column, type: "DOUBLE" } : dates.get(column.name) === null ? { ...column, type: "VARCHAR" } : column);
+  const kinds = columns.map((column) => numbers.includes(column.name) ? { ...column, type: "DOUBLE" } : dates.get(column.name) === null ? { ...column, type: "VARCHAR" }
+    : { ...column, type: own?.kinds.get(column.name) ?? column.type });
   const made = [
     ...numbers.map((name) => `${commaNumberSql(name)} AS ${ident(name)}`),
     ...[...dates].flatMap(([name, date]) => date === null ? [] : [`${date} AS ${ident(name)}`]),

@@ -556,7 +556,7 @@ export const TABLE_SCHEMAS = {
           "decimal comma, `unsettled` those read so once though no value " +
           "settled it, `texts` those that stay text, `dates` says whether the " +
           "`day`, the `month` or the `year` stands first in a column of " +
-          "dates between slashes or dashes, and `asText` lists " +
+          "dates between slashes, dashes or spaces, and `asText` lists " +
           "each column of numbers that is text in the last file, with the " +
           "first `value` that is not a number like the others, or null " +
           "where its commas can stand before decimals or before thousands. " +

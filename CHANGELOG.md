@@ -76,14 +76,18 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A snippet on the **SQL** page that lands below your query is selected, so **Run** runs it
   alone. One undo takes it out.
 - Compatibility: A date with points and a short year, such as `31.12.25`, is read as day,
-  month, year. It was read with the year in front, as 25 December 2031. Between slashes or
-  dashes, the numbers in the column have to say how it is read. A second number above 12 means
+  month, year. It was read with the year in front, as 25 December 2031. Between slashes, dashes
+  or spaces, the numbers in the column have to say how it is read. A second number above 12 means
   month, day, year (`12/31/25`), and a first number above 31 means that the year comes first.
-  With slashes, a first number above 12 means day, month, year (`31/12/25`). With dashes, only a
-  last number above 31 means that, because `31-12-25` can begin with the day or with the year. A
-  column whose numbers say nothing, or contradict each other, is text.
+  With slashes, a first number above 12 means day, month, year (`31/12/25`). With dashes or
+  spaces, only a last number above 31 means that, because `31-12-25` can begin with the day or
+  with the year. A column whose numbers say nothing, or contradict each other, is text.
+- Compatibility: Each column of dates in a CSV is read by its own values, also beside dates
+  written in another way: `2025-12-31`, `31.12.2025`, `31.12.25` and `12/31/2025` in one file are
+  four columns of dates. Before, a file had one way of writing them, and the other columns were
+  text, or times at midnight.
 - Compatibility: Datasets you have keep their dates until they are refreshed from their link.
-  A column of dates between slashes or dashes whose new file says nothing stays one: it is
+  A column of dates between slashes, dashes or spaces whose new file says nothing stays one: it is
   read as it was read last, and in a dataset imported before 0.14.0 with the year in front.
   Other columns then have the dates of the rule above, or become text where a value is no such
   date. Import an uploaded file again to correct it.
