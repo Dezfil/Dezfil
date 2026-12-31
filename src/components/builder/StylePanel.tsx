@@ -679,7 +679,7 @@ export function StylePanel({
         <CollapsibleSection layerId={layer.id} name="fill" label="Fill" owns={sections.fill} set={fillWords(fill, viz)}>
           <PaintControls
             paint={fill} field={aggregated ? "viz.fill" : "style.fill"}
-            fields={stylingFields}
+            fields={stylingFields} viz={viz}
             disabled={busy}
             channel="Fill"
             constantFallback={DEFAULT_FILL}
@@ -736,7 +736,7 @@ export function StylePanel({
           ) : (
             <PaintControls
               paint={style.strokeBy ?? { type: "constant", color: style.stroke }} field={["style.stroke", "style.strokeBy"]}
-              fields={stylingFields}
+              fields={stylingFields} viz={viz}
               disabled={busy}
               channel="Outline"
               constantFallback={style.stroke}

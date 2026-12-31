@@ -56,6 +56,11 @@ describe("labelableFeatures — membership", () => {
     expect(kept.map((f) => f.properties?.name)).toEqual(["Mitte"]);
   });
 
+  it("drops one whose list or row holds nothing", () => {
+    const features = [point({ name: [] }), point({ name: { primary: null } }), point({ name: { primary: "Mitte" } })];
+    expect(labelableFeatures(fc(features), style())).toEqual([features[2]]);
+  });
+
   it("keeps a numeric zero — falsy, but a real value to label", () => {
     const kept = labelableFeatures(fc([point({ name: 0 })]), style());
     expect(kept).toHaveLength(1);

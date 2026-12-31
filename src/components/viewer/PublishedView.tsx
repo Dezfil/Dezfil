@@ -336,6 +336,7 @@ export const PublishedView = drawnTogether(function PublishedView({
         tooltip: l.tooltip,
         popup: l.popup,
         intervals: l.render.intervalFields,
+        nested: l.render.nestedFields,
         viz: l.viz,
         geojson: l.render.ok ? l.render.geojson : null,
         tiles:

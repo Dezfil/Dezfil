@@ -7,6 +7,7 @@ import type {
   LabelStyle,
 } from "./style";
 import { NO_DATA_COLOR } from "./style";
+import { plainValue } from "../nested-text";
 import type { LayerViz, OdViz } from "../viz";
 import { endColors, raisedBy } from "./drawn";
 import { formatCompact } from "./legend";
@@ -308,20 +309,25 @@ export function extrusionProps(scale: SizeScale) {
   };
 }
 
+/** A label with what its text has to know of the layer: the type of its
+ * column, where a value is not simply its own text (see nested-text.ts). */
+export type ReadLabel = LabelStyle & { holds?: string };
+
 export interface LabeledFeature extends GeoJsonFeature {
   geometry?: { type?: string; coordinates?: unknown } | null;
 }
 
 /**
  * Per-feature label text. With an attribute, the text is that property's
- * value — numbers compactly formatted, same as the legend. With no
+ * value — numbers compactly formatted, same as the legend, a time
+ * difference or a list in the words of the pop-up. With no
  * attribute (aggregated layers), the cell labels itself with `value`. Null
  * means "no label for this feature" and the feature is filtered out: so
  * does a value that is only blank space, which would draw nothing yet
  * still take up a label's room on the map.
  */
 export function labelText(
-  label: LabelStyle,
+  label: ReadLabel,
 ): (f: LabeledFeature) => string | null {
   const source = label.attribute;
   // Case before truncation; truncation counts Unicode code points and
@@ -339,7 +345,7 @@ export function labelText(
     return points.length <= max ? t : `${points.slice(0, max).join("")}…`;
   };
   return (f) => {
-    const raw = source ? f.properties?.[source] : f.properties?.value;
+    const raw = plainValue(source ? f.properties?.[source] : f.properties?.value, label.holds);
     if (raw === null || raw === undefined || raw === "") return null;
     const base = typeof raw === "number" ? formatCompact(raw) : String(raw);
     // Checked before truncation, which would leave a long blank its ellipsis.
@@ -398,7 +404,7 @@ export function labelPosition(f: LabeledFeature): [number, number] | null {
  * properties — all fixed values (L4), so every accessor here is a
  * constant per layer.
  */
-export function deckLabelProps(label: LabelStyle) {
+export function deckLabelProps(label: ReadLabel) {
   const text = labelText(label);
   return {
     // Data is pre-filtered to labeled features; "" covers the impossible.
@@ -432,9 +438,9 @@ export function deckLabelProps(label: LabelStyle) {
  * getText; appearance-only inputs key their own accessors — cached
  * label DATA identity is deliberately untouched by either (the fix:
  * appearance edits never rebuild label data). */
-export function deckLabelTriggers(label: LabelStyle) {
+export function deckLabelTriggers(label: ReadLabel) {
   return {
-    getText: [label.attribute ?? null, label.textCase ?? null, label.maxChars ?? null],
+    getText: [label.attribute ?? null, label.textCase ?? null, label.maxChars ?? null, label.holds ?? null],
     getSize: [label.size],
     getColor: [label.color],
     getPixelOffset: [label.offsetX ?? 0, label.offsetY ?? 0],

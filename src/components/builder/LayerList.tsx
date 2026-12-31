@@ -39,6 +39,7 @@ import { CardMouseSensor, CardTouchSensor } from "../reorder-sensors";
 import { layerUnavailable, missingTable } from "./layer-failure";
 import { UnsavedLayer, WithMark } from "./unsaved/marks";
 import type { Layer } from "@/lib/metadata/maps";
+import type { MapWidget } from "@/lib/widgets";
 import { useBuilderPhone } from "./phone/builder-phone";
 import { layerSwatch } from "@/lib/layer-summary";
 import { isAggregated } from "@/lib/viz";
@@ -71,6 +72,8 @@ interface Props {
   /** Sketch layers by id — the card's honest mixed-content line and
    * the owner's cascade wording read from the map-scoped sketch summary. */
   sketchByLayer?: Map<string, { sentence: string; table: string }>;
+  /** The map's widgets, to name those that go with a layer. */
+  widgets?: readonly MapWidget[];
   onDuplicate: (id: string) => void;
   /** Open the analysis drawer with this layer pre-filled. */
   onRename: (id: string, name: string) => void;
@@ -259,6 +262,7 @@ export function LayerList({
   onToggle,
   onDelete,
   sketchByLayer,
+  widgets,
   onDuplicate,
   onRename,
   onFit,
@@ -485,6 +489,7 @@ export function LayerList({
                         onDelete={() => onDelete(layer.id)}
                         cascade={sketchByLayer?.has(layer.id) ?? false}
                         cascadeDataset={sketchByLayer?.get(layer.id)?.table}
+                        widgets={widgets?.filter((w) => w.layerId === layer.id).map((w) => w.title)}
                         layerDataDownloads={layerDataDownloads}
                       />
                     </span>

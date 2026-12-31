@@ -1,6 +1,7 @@
 import type { Layer as DeckLayer } from "@deck.gl/core";
 import type { LabeledFeature } from "@/lib/style/deck-style";
-import { layerOpacity, sizeAccessor } from "@/lib/style/deck-style";
+import { layerOpacity, sizeAccessor, type ReadLabel } from "@/lib/style/deck-style";
+import { heldType, type HeldTypes } from "@/lib/nested-text";
 import { raisedBy } from "@/lib/style/drawn";
 import { paintedLabel } from "@/lib/style/label-paint";
 import type { LabelTone } from "@/lib/style/label-recipe";
@@ -17,10 +18,17 @@ import { textSublayer, type LiveWindowing } from "./text-sublayer";
  * from the same paint.
  */
 
-interface Labelled {
+interface Labelled extends HeldTypes {
   id: string;
   style: LayerStyle;
   viz?: LayerViz;
+}
+
+/** A layer's label with the type its text is read by, where it needs one. */
+export function readLabel(layer: Pick<Labelled, "style"> & HeldTypes): ReadLabel | undefined {
+  const { label } = layer.style;
+  const holds = label?.attribute ? heldType(layer, label.attribute) : undefined;
+  return label && holds !== undefined ? { ...label, holds } : label;
 }
 
 /** Where the names of a raised layer stand: on the roof of their own shape.
@@ -55,7 +63,7 @@ export function withLabelLayer(
     stack: LabelStack | undefined;
   },
 ): DeckLayer | DeckLayer[] {
-  const label = layer.style.label;
+  const label = readLabel(layer);
   if (!label || labeled.length === 0 || !at.labelFont) return marks;
   // The layer's opacity rides the text layer's own, once; the paint keeps
   // the label's alpha.

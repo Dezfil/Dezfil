@@ -794,7 +794,7 @@ function BuilderEditor({
                   onSelect={setSelectedId}
                   onToggle={(id, visible) => void patchLayer(id, { visible })}
                   onDelete={(id) => void deleteLayer(id)}
-                  sketchByLayer={draw.cardLines}
+                  sketchByLayer={draw.cardLines} widgets={map.widgets}
                   onDuplicate={(id) => void duplicateLayer(id)}
                   onRename={(id, name) => void patchLayer(id, { name })}
                   onFit={fitLayer}

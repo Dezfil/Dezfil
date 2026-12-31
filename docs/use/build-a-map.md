@@ -75,7 +75,7 @@ The list shows the layers in drawing order: the top card draws over the ones bel
 | Change its query | **More actions** › **Edit source** shows the query and its rows. Edit the SQL and click **Update layer**. |
 | Copy a layer | **More actions** › **Duplicate** › **Create a copy**. |
 | Download its data | **More actions** › **Export data** › **GeoParquet**, **GeoJSON** or **CSV**. |
-| Delete a layer | **More actions** › **Delete layer** › **Confirm delete**. Its dataset stays under **Data**. |
+| Delete a layer | **More actions** › **Delete layer** › **Confirm delete**. The menu names the widgets on the layer, which go with it. Its dataset stays under **Data**. |
 
 ## 3. Style a layer
 
@@ -90,7 +90,7 @@ A new layer starts in one color, the next in your instance's color cycle. The pa
 | **Outline** (**Stroke** on lines) | The color and **Width** of edges and lines, and **Stroke opacity**. |
 | **Label** | Text from a column on each feature: **Text**, **Size**, **Color** and a halo. **Automatic (follows the map)** starts on: dark text on light maps, light text on dark maps and imagery. Pick a color or a halo width to set your own, and turn **Automatic** back on to return. **More** holds the rest. |
 | **Filters** | **+ Add filter** keeps the features whose values fall in a range or a list. A list says **Keeps 11 of 12 values**. Dates can be typed as 15 Jun 2025, 08:30 or 2025-06-15T08:30. A filter on a time column opens a timeline on the map. Closed, it still filters: a line on the map names the dates that show, with **Open timeline** and **Show all dates**. The layer's query stays as it is. |
-| **Tooltip** | The fields shown when you point at a feature. **Automatic (first fields)** shows the first eight. **Show tooltip** turns it off for everybody. Areas drawn as outlines alone answer on their lines, for tooltips and pop-ups. Inside them, the layer below answers. |
+| **Tooltip** | The fields shown when you point at a feature. **Automatic (first fields)** shows the first eight. **Show tooltip** turns it off for everybody. Areas drawn as outlines alone answer on their lines, for tooltips and pop-ups. Inside them, the layer below answers. A drawn shape shows its kind. |
 | **Pop-up** | The fields shown when you click a feature. The pop-up's title is the text the layer's labels show, or else the first text among these fields that is no id or code. |
 
 [Your first map](../start/first-map.md) walks through **Color by**, with its classes and palettes.

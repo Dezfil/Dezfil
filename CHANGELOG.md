@@ -27,6 +27,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - **Copy coordinates**: a right-click on the map, or a long press on a touch screen, shows the
   coordinates of that spot and copies them, in the builder and on published maps that show
   coordinates.
+- In the API: the answer that draws a layer names in `nestedFields` its fields of lists, rows,
+  maps and documents with their types. In `POST /api/maps/{id}/widget-values`, a category
+  carries its `label` where it reads otherwise than its value, and a histogram says in `whole`
+  whether all its values are whole numbers.
 
 ### Changed
 
@@ -53,6 +57,17 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Areas drawn as outlines alone show their tooltip and pop-up on their lines. Inside them the
   layer below answers, where the empty area lay over it. Drawn shapes are still chosen by a
   click inside, and so is an area picked for a tool.
+- Tooltips and pop-ups write a list, a row or a document as text, such as
+  "primary: Mitte, common: (de: Mitte, en: Centre)", with the time differences in it in words.
+  They showed `[object Object]`, or the raw text of it on a layer drawn from tiles.
+- A drawn shape shows its kind in its tooltip and as the title of its pop-up, and no
+  internal number.
+- Labels on the map and the values of a **Categories** widget say a time difference in the
+  words of the pop-up. A column of lists or rows is not offered for categories, in a
+  widget and under **Color by**. A widget or a layer that has one keeps it.
+- On hex bins and a grid, **Color by** and the fields of tooltips and pop-ups say what they are:
+  **Count of points**, or **Average of riders**. They said `value` and `count`.
+- Deleting a layer names the widgets that go with it.
 - In the API and for the assistant: `legendAttrs` takes `color`, the name of what clusters are
   colored by.
 
@@ -66,6 +81,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   minimum above its maximum, is refused in its box with the reason. The map and the legend
   stay as they were. The boundary was drawn and then failed to save, the size moved the other
   end along, and the filter emptied the map.
+- The range of a **Histogram** over whole numbers, such as hours of the day, has whole ends.
+  It read 10.4 to 23.
+- A widget's editor says when a layer has no column that fits, where its list was empty.
 - While the drawing tools are open, Escape closes an open menu first. It took back the
   unfinished shape, and the menu stayed.
 

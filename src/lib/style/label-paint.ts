@@ -39,7 +39,7 @@ export function labelPaint(label: Paintable, tone: LabelTone): LabelPaint {
 /** The label as the renderer draws it over this tone: its paint resolved,
  * every other setting as it is. The label given when nothing follows the
  * map, so a label of its own reaches the renderer unchanged. */
-export function paintedLabel(label: LabelStyle, tone: LabelTone): LabelStyle {
+export function paintedLabel<L extends LabelStyle>(label: L, tone: LabelTone): L {
   if (label.textPaint !== "automatic" && label.haloPaint !== "automatic") return label;
   return { ...label, ...labelPaint(label, tone) };
 }

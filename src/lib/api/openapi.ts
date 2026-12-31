@@ -2130,9 +2130,9 @@ export function buildOpenApiDocument() {
           description:
             "Batched widget values. Each entry answers for one visible " +
             "widget: formula {value, baseline} (baseline = the " +
-            "selection-free value), category {categories: [{value, n}], " +
+            "selection-free value), category {categories: [{value, n, label}], " +
             "other} (top 5; other is the rollup or null), histogram " +
-            "{domain, bins} (domain from the selection-free query so bars " +
+            "{domain, whole, bins} (domain from the selection-free query so bars " +
             "shrink in place). A widget whose layer is gone or whose query " +
             "failed answers {id, error, errorCode} — the rest keep " +
             "working, and truth surfaces key their prose on errorCode " +
@@ -2157,8 +2157,17 @@ export function buildOpenApiDocument() {
                     items: {
                       type: "object",
                       properties: {
-                        value: { type: "string" },
+                        value: {
+                          type: "string",
+                          description: "The value as the engine spells it, which a selection names.",
+                        },
                         n: { type: "number" },
+                        label: {
+                          type: "string",
+                          description:
+                            "How the value reads, where that is not the value itself: a time " +
+                            "difference in words, a list or a row as text.",
+                        },
                       },
                     },
                   },
@@ -2169,6 +2178,11 @@ export function buildOpenApiDocument() {
                       min: { type: "number" },
                       max: { type: "number" },
                     },
+                  },
+                  whole: {
+                    type: "boolean",
+                    description:
+                      "With a domain: every value of the column is a whole number, so a range over them has whole ends.",
                   },
                   bins: { type: "array", items: { type: "integer" } },
                   error: { type: "string" },
@@ -2710,6 +2724,15 @@ export function buildOpenApiDocument() {
                 "(INTERVAL): their names. Their values are text such as " +
                 "`1 day 02:00:00`, inline and in tiles; a short one, " +
                 "`02:00:00`, reads like a time of day.",
+            },
+            nestedFields: {
+              type: "object",
+              additionalProperties: { type: "string" },
+              description:
+                "Present when any feature property holds lists, rows, maps " +
+                "or JSON documents: the type of each one's column, such as " +
+                "`VARCHAR[]`. Inline their values are nested; in tiles they " +
+                "are the text of their JSON.",
             },
             tooLargeFor: {
               type: "array",

@@ -117,6 +117,17 @@ it("names the fields that are time differences, and leaves their values as they 
   expect(await render(await edit(layer, { tooltip: ["name"], popup: [] }))).not.toHaveProperty("intervalFields");
 });
 
+it("names the fields that hold lists, rows, maps and documents, with their types", async () => {
+  const layer = await wide(`SELECT name, [to_hours(riders)] AS waits, {'primary': name} AS names, MAP {'de': name} AS common, '{"a":1}'::JSON AS document,
+    '[draft]' AS remark, ST_Point(lon, lat) AS geom FROM w`);
+  const all = await render(layer);
+  expect(all.nestedFields).toEqual({ waits: "INTERVAL[]", names: 'STRUCT("primary" VARCHAR)', common: "MAP(VARCHAR, VARCHAR)", document: "JSON" });
+  expect(all).not.toHaveProperty("intervalFields");
+  // Only a field the answer carries is named.
+  expect((await render(await edit(layer, { tooltip: ["names"], popup: [] }))).nestedFields).toEqual({ names: 'STRUCT("primary" VARCHAR)' });
+  expect(await render(await edit(layer, { tooltip: ["name"], popup: [] }))).not.toHaveProperty("nestedFields");
+});
+
 it("names on a published map only what the map shows", async () => {
   const layer = await edit(await wide("SELECT name, to_hours(riders) AS waited, INTERVAL 1 DAY AS open_for, ST_Point(lon, lat) AS geom FROM w"), { tooltip: ["name", "waited"], popup: [], publishedFields: ["name", "waited"] });
   const answer = await renderLayer(testAccountScope(), layer, undefined, { published: { widgetsPublished: false, timeline: null, widgets: [] }, tileAccess: privateTileAccess(testAccountScope(), layer.id) });

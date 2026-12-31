@@ -2,7 +2,7 @@ import type { DuckDBConnection } from "@duckdb/node-api";
 import { namedSql } from "@/lib/query/named-sql";
 import { isGeometryColumn } from "@/lib/geometry-column";
 import { recordedInputs } from "@/lib/query/evaluation-inputs";
-import { tiledRender, errored, intervalFieldsAmong } from "./tiles/render";
+import { tiledRender, errored, intervalFieldsAmong, nestedFieldsAmong } from "./tiles/render";
 import type { TileAccess } from "./tiles/access";
 import type { DatasetScope } from "./query/access";
 import { limits } from "./limits";
@@ -24,6 +24,7 @@ import { buildInlineAnswer } from "./query/render-features";
 import { buildInlineText } from "./query/render-text";
 import { renderBytesExceeded } from "./query/render-budget";
 import { knownOverLimit, rememberOverLimit, type OverLimitAnswer } from "./render-over-limit";
+import { isNestedType } from "./nested-text";
 import { drawingsRead, type DrawingVersion } from "./sketch/version";
 
 function ident(s: string): string { return `"${s.replace(/"/g, '""')}"`; }
@@ -80,6 +81,10 @@ export interface LayerRenderData {
    * The values are the engine's text, `1 day 02:00:00`, which for a short one
    * looks like a time of day, so whoever shows them has to be told. */
   intervalFields?: string[];
+  /** Present when any of the properties holds lists, rows, maps or JSON
+   * documents: the type of each one's column. Inline their values are nested,
+   * in tiles they are the text of their JSON. */
+  nestedFields?: Record<string, string>;
   /** Present where the layer, with every filter it has, is past the limits
    * of one drawing: the types that draw every feature and so cannot draw this
    * one. It speaks for the layer, whatever type it is drawn as now. */
@@ -257,7 +262,9 @@ export async function layerAnswer(
       ? { publishedFields: propsCols.map((c) => c.name) }
       : null;
     const intervals = aggregated ? [] : nonGeometry.filter((c) => c.type === "INTERVAL").map((c) => c.name);
-    const intervalFields = intervalFieldsAmong(intervals, propsCols.map((c) => c.name));
+    const nested = aggregated ? {} : Object.fromEntries(nonGeometry.filter((c) => isNestedType(c.type)).map((c) => [c.name, c.type]));
+    const carriedNames = propsCols.map((c) => c.name);
+    const readBy = { ...intervalFieldsAmong(intervals, carriedNames), ...nestedFieldsAmong(nested, carriedNames) };
     const subFor = (fs: LayerFilter[]) =>
       `(${effectiveSql(
         { sql: compiledSql, filters: fs, viz: layer.viz },
@@ -318,6 +325,7 @@ export async function layerAnswer(
           liveFiltered,
           published: opts.published !== undefined,
           intervals,
+          nested,
           tileAccess: opts.tileAccess,
           inputs: recordedInputs(conn),
           ...(overBytes === undefined ? null : { overBytes }),
@@ -372,7 +380,7 @@ export async function layerAnswer(
         layerId: layer.id,
         from: sub,
         properties: propsCols.map((c) => c.name),
-        envelope: [geometryType, liveFiltered, publishedFields, intervalFields, tooLarge],
+        envelope: [geometryType, liveFiltered, publishedFields, readBy, tooLarge],
         inputs: recordedInputs(conn),
         limit: caps.bytes,
       };
@@ -388,7 +396,7 @@ export async function layerAnswer(
         ...(liveFiltered ? { liveFiltered } : null),
         ...publishedFields,
         ...drawings(),
-        ...intervalFields,
+        ...readBy,
         ...tooLarge,
       });
       try {

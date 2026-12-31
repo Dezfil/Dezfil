@@ -1,13 +1,14 @@
 import { TextLayer } from "@deck.gl/layers";
 import { inkOn } from "@/lib/style/ink";
 import type { LabelTone } from "@/lib/style/label-recipe";
-import type { LabelStyle, RgbaColor } from "@/lib/style/style";
+import type { RgbaColor } from "@/lib/style/style";
 import {
   deckLabelProps,
   deckLabelTriggers,
   labelPosition,
   labelText,
   type LabeledFeature,
+  type ReadLabel,
 } from "@/lib/style/deck-style";
 
 import { collisionSizeScale } from "./label-thinning";
@@ -108,7 +109,7 @@ export interface LiveWindowing {
 export function textSublayer(
   id: string,
   data: LabeledFeature[],
-  label: LabelStyle,
+  label: ReadLabel,
   cellMeters?: number | null,
   windowing?: LiveWindowing | null,
   opacity = 1,
@@ -194,7 +195,7 @@ export function textSublayer(
  * ranking would be per-tile fictions — the panel says so instead.
  */
 export function mvtRenderSubLayers<M>(
-  label: LabelStyle,
+  label: ReadLabel,
   makeMarks: (props: Record<string, unknown>) => M,
   fontFamily?: string,
 ): (props: {

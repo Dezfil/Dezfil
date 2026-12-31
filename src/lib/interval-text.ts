@@ -72,7 +72,9 @@ const fieldTypes = (within: string) => new Map(parts(within).flatMap((part): [st
  * of somebody's own can have the same three parts. Only a value whose type
  * nobody names is read by its parts.
  */
-function inWords(value: unknown, type?: string): unknown {
+export function intervalsInWords(value: unknown, type?: string): unknown {
+  // Within a layer's answer it is the engine's text.
+  if (typeof value === "string" && type === "INTERVAL") return readsIntervals(value);
   if (typeof value !== "object" || value === null || (type !== undefined && !holdsIntervals(type))) return value;
   const list = type === undefined ? null : /^(.*)\[\d*\]$/s.exec(type);
   if (type === undefined || type === "INTERVAL") {
@@ -83,16 +85,18 @@ function inWords(value: unknown, type?: string): unknown {
   if (Array.isArray(value)) {
     const [key, held] = kind === "MAP" ? parts(within) : [];
     const each = held === undefined ? list?.[1] : `STRUCT(key ${key}, value ${held})`;
-    return value.map((item) => inWords(item, each));
+    return value.map((item) => intervalsInWords(item, each));
   }
-  const fields = kind === undefined ? new Map<string, string>() : fieldTypes(within);
-  const typeOf = (name: string) => fields.get(kind === "UNION" && name === "value" ? String((value as { tag?: unknown }).tag) : name);
-  return Object.fromEntries(Object.entries(value).map(([name, item]) => [name, inWords(item, typeOf(name))]));
+  // A map is a list of its entries in a query's row, and an object in a layer's answer.
+  const heldByAll = kind === "MAP" ? parts(within)[1] : undefined;
+  const fields = kind === undefined || kind === "MAP" ? new Map<string, string>() : fieldTypes(within);
+  const typeOf = (name: string) => heldByAll ?? fields.get(kind === "UNION" && name === "value" ? String((value as { tag?: unknown }).tag) : name);
+  return Object.fromEntries(Object.entries(value).map(([name, item]) => [name, intervalsInWords(item, typeOf(name))]));
 }
 
 /** A cell's text by its column's type: a time difference in words, a list, a
  * row or a map as JSON, anything else as it spells itself. */
 export function cellText(value: unknown, type?: string, indent?: number): string {
-  const said = inWords(value, type?.trim());
+  const said = intervalsInWords(value, type?.trim());
   return typeof said === "object" && said !== null ? JSON.stringify(said, null, indent) : String(said);
 }

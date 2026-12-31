@@ -29,7 +29,18 @@ interface Actions {
   cascade?: boolean;
   /** The dataset the cascade destroys, named in the confirm. */
   cascadeDataset?: string;
+  /** The titles of the widgets on this layer, which go with it. */
+  widgets?: readonly string[];
   layerDataDownloads: LayerDataDownloadPort;
+}
+
+/** How many widgets the confirm names before it counts the rest. */
+const NAMED = 3;
+
+function widgetsGo(titles: readonly string[]): string {
+  if (titles.length === 1) return `This also deletes the widget ${titles[0]}.`;
+  const named = titles.length > NAMED + 1 ? [...titles.slice(0, NAMED), `${titles.length - NAMED} more`] : titles;
+  return `This also deletes ${titles.length} widgets: ${named.slice(0, -1).join(", ")} and ${named.at(-1)}.`;
 }
 
 /**
@@ -46,6 +57,7 @@ function Body({
   onDelete,
   cascade,
   cascadeDataset,
+  widgets = [],
   layerDataDownloads,
 }: Actions) {
   const { asked, ask, cancel, body } = useAskAgain<"duplicate" | "delete">();
@@ -62,6 +74,7 @@ function Body({
   if (asked === "delete") {
     return (
       <span ref={body} role="none" className={styles.menuBody}>
+        {widgets.length > 0 && <span className={styles.menuWords} role="none">{widgetsGo(widgets)}</span>}
         <MenuItem danger onSelect={onDelete}>
           {cascade
             ? `Delete “${layerName}” and ${cascadeDataset ?? "its drawn dataset"}`

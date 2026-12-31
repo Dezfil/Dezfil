@@ -44,7 +44,7 @@ function mount(first: FillPaint) {
   function Panel() {
     const [paint, setPaint] = useState(first);
     const { busy, classify, recolor } = useStyleChannels("layer");
-    return <PaintControls paint={paint} fields={fields} disabled={busy} channel="Fill" constantFallback={color(9)}
+    return <PaintControls paint={paint} fields={fields} viz={{ type: "points" }} disabled={busy} channel="Fill" constantFallback={color(9)}
       classify={(req) => classify({ ...req, method: "quantile" })} recolor={recolor} fetchStats={async () => null}
       onPaint={(next) => { shown = next; setPaint(next); }} />;
   }

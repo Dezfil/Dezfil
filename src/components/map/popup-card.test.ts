@@ -37,6 +37,43 @@ describe("a time difference on a place", () => {
   });
 });
 
+describe("a list, a row or a document on a place", () => {
+  const nested = { waits: "INTERVAL[]", names: "STRUCT(\"primary\" VARCHAR, common MAP(VARCHAR, VARCHAR))" };
+  const place = { waits: ["1 day 02:00:00", "00:30:00"], names: { primary: "Mitte", common: null }, use: "park" };
+  const inTiles = { ...place, waits: JSON.stringify(place.waits), names: JSON.stringify(place.names) };
+  const rows = [["waits", "Waits", "1 day 2 hours, 30 minutes"], ["names", "Names", "primary: Mitte"], ["use", "Use", "park"]];
+
+  it.each([["drawn from the answer", place, false], ["drawn from tiles", inTiles, true]])("reads as text, %s, and gives no title", (_how, held, tiled) => {
+    expect(hintRows(layer({ nested }), held, tiled)).toEqual(rows);
+    expect(popupCard(layer({ nested }), held, tiled)).toEqual({ layer: "Districts", title: "park", rows: rows.slice(0, 2) });
+  });
+
+  it("is empty where it holds nothing, and reads as text also without its type", () => {
+    expect(hintRows(layer({ nested }), { waits: [], names: { primary: "Mitte" } }, false).map(([, , text]) => text)).toEqual(["—", "primary: Mitte"]);
+    expect(hintRows(layer(), { names: { primary: "Mitte" } }, false)).toEqual([["names", "Names", "primary: Mitte"]]);
+  });
+});
+
+describe("a drawn shape", () => {
+  const shape = { feature_id: "af53300b-6a5c-4a9a-9d5e-2f1f6c1f3c11", kind: "rectangle", __anchor: [13.4, 52.5] };
+
+  it("says its kind and no internal number", () => {
+    expect(hintRows(layer({ name: "Sketch" }), shape, false)).toEqual([["kind", "Kind", "Rectangle"]]);
+    expect(popupCard(layer({ name: "Sketch" }), shape, false)).toEqual({ layer: "Sketch", title: "Rectangle", rows: [] });
+    expect(popupCard(layer({ name: "Sketch" }), { ...shape, kind: "freehand", note: "By the lake" }, false)).toEqual({ layer: "Sketch", title: "Freehand shape", rows: [["note", "Note", "By the lake"]] });
+  });
+
+  it("is told by both of its columns: other data keeps its own", () => {
+    const own = { feature_id: "17", kind: "rectangle" };
+    expect(hintRows(layer(), own, false)).toEqual([["feature_id", "Feature ID", "17"], ["kind", "Kind", "rectangle"]]);
+    expect(hintRows(layer(), { ...shape, kind: "kiosk" }, false)).toEqual([["feature_id", "Feature ID", shape.feature_id], ["kind", "Kind", "kiosk"]]);
+  });
+
+  it("shows its number where the author chose that field", () => {
+    expect(hintRows(layer({ tooltip: ["feature_id"] }), shape, false)).toEqual([["feature_id", "Feature ID", shape.feature_id]]);
+  });
+});
+
 describe("the title of a pop-up", () => {
   it("is what the layer's labels show, which is not repeated below", () => {
     expect(popupCard(layer({ label: "also" }), mitte, false)).toEqual({

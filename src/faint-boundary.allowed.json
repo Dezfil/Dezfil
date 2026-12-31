@@ -1147,6 +1147,7 @@
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> {cascade ? \"Delete layer + dataset…\" : \"",
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> {cascade ? `Delete “${layerName}” and ${",
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> {f.label}",
+      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <span.menuWords> {widgetsGo(widgets)}",
       "src/components/ui/Menu.tsx :: Menu <Own> {trigger}",
       "src/components/ui/Menu.tsx :: Menu <button.trigger> {trigger}",
       "src/components/ui/Menu.tsx :: MenuRow <span.description> {description}",

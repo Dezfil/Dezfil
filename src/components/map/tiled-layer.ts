@@ -8,6 +8,7 @@ import {
   extrusionScale,
 } from "@/lib/style/deck-style";
 import type { LiveDim } from "@/lib/live-filters";
+import type { HeldTypes } from "@/lib/nested-text";
 import { featurePasses } from "@/lib/map-extent";
 import { MAP_MAX_LATITUDE, MAP_MIN_LATITUDE } from "@/lib/map-runtime-limits";
 import { drawnAsOutlines } from "@/lib/style/drawn";
@@ -16,6 +17,7 @@ import type { LabelTone } from "@/lib/style/label-recipe";
 import type { LayerStyle } from "@/lib/style/style";
 import type { LayerViz } from "@/lib/viz";
 import { HOVER_WASH } from "./hover-wash";
+import { readLabel } from "./label-marks";
 import { PatientMVTLayer } from "./patient-tiles";
 import { shapeLayer } from "./shape-layer";
 import { mvtRenderSubLayers, type LiveWindowing } from "./text-sublayer";
@@ -37,7 +39,7 @@ export const MVT_WORKER_URL =
  */
 const WHOLE_MAP = [-180, MAP_MIN_LATITUDE, 180, MAP_MAX_LATITUDE];
 
-export interface TiledLayerDefinition {
+export interface TiledLayerDefinition extends HeldTypes {
   id: string;
   style: LayerStyle;
   viz?: LayerViz;
@@ -97,7 +99,8 @@ export function createTiledLayer(
   const suffix = windowing ? ":windowed" : "";
   // A tile's labels take the tiled layer's opacity as it is; the paint
   // keeps the label's own alpha.
-  const label = layer.style.label && paintedLabel(layer.style.label, labelTone);
+  const own = readLabel(layer);
+  const label = own && paintedLabel(own, labelTone);
   const tiledExtrusion = extrusionScale(layer.style, layer.viz);
   const dims = tiles.dims ?? [];
   const onLines = drawnAsOutlines(layer.style, layer.viz);

@@ -118,7 +118,7 @@ describe("the names in the builder", () => {
     expect(lists).toContain("depth_class");
     const draft = nextDraft(emptyDraft(), { type: "category" }, "q");
     const editor = words(renderToStaticMarkup(
-      <WidgetDraftEditor draft={draft} valid={false} layers={[quakes()]} categoryFields={[column]} numericFields={[]} patchDraft={noop} onCancel={noop} save={noop} />));
+      <WidgetDraftEditor draft={draft} valid={false} layers={[quakes()]} categoryFields={[column]} numericFields={[]} fieldsKnown patchDraft={noop} onCancel={noop} save={noop} />));
     expect(editor).toContain("depth_class");
     expect([...lists, ...editor]).not.toContain("Depth class");
   });

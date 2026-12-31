@@ -101,6 +101,16 @@
       "row: Confirm delete",
       "row: Cancel"
     ],
+    "asked again, with widgets on it": [
+      "words: This also deletes 2 widgets: Racks and Hour of day.",
+      "row: Confirm delete",
+      "row: Cancel"
+    ],
+    "a drawn layer, asked again, with a widget on it": [
+      "words: This also deletes the widget Racks.",
+      "row: Delete “Tram stops” and sketch_1",
+      "row: Cancel"
+    ],
     "a drawn layer": [
       "row: Edit source",
       "row: Rename",

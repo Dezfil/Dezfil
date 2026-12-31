@@ -10,6 +10,8 @@ import {
   mvtRenderSubLayers,
   textSublayer,
 } from "./text-sublayer";
+import { defaultStyle } from "@/lib/style/defaults";
+import { readLabel, withLabelLayer } from "./label-marks";
 import { LABEL_COLLISION_GROUP, labelCollisionUniforms, labelStacks } from "./label-collision";
 
 /**
@@ -216,6 +218,28 @@ describe("the face every text layer names", () => {
     expect(layer.props.fontFamily).toBe(COUNTS);
     // The text layer's own default, normal: 400.
     expect(layer.props.fontWeight).toBe("normal");
+  });
+});
+
+describe("what a label says of a time difference or a row", () => {
+  const held = { intervals: ["waited"], nested: { names: 'STRUCT("primary" VARCHAR)' } };
+  const at = { cellMeters: null, windowing: null, suffix: "", stack: undefined, markScale: 1, labelFont: FACE, tone: "light" as const };
+  const said = (attribute: string, value: unknown) => {
+    const label = { ...LABEL, attribute };
+    const place = { ...feature(""), properties: { [attribute]: value } } as LabeledFeature;
+    const shown = { id: "stops", style: { ...defaultStyle("POINT"), label }, ...held };
+    const text = (layer: unknown) => (layer as { props: { getText: (f: LabeledFeature) => string } }).props.getText(place);
+    const [, inline] = withLabelLayer(shown, {} as never, [place], at) as unknown[];
+    const [, tiled] = mvtRenderSubLayers(readLabel(shown)!, () => "marks", FACE)({ id: "tile-0", data: [place] }) as unknown[];
+    return [text(inline), text(tiled)];
+  };
+
+  it("is the pop-up's words, from the answer and from tiles", () => {
+    expect(said("waited", "1 day 02:00:00")).toEqual(["1 day 2 hours", "1 day 2 hours"]);
+    // The same signs in a column of times of day.
+    expect(said("opens", "02:00:00")).toEqual(["02:00:00", "02:00:00"]);
+    expect(said("names", { primary: "Mitte" })).toEqual(["primary: Mitte", "primary: Mitte"]);
+    expect(said("names", '{"primary":"Mitte"}')).toEqual(["primary: Mitte", "primary: Mitte"]);
   });
 });
 

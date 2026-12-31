@@ -5,11 +5,13 @@ import type { LayerField } from "@/lib/layer-service";
 import type { ClassifyMethod } from "@/lib/style/classify";
 import { toHex } from "@/lib/style/color";
 import { paintLegend } from "@/lib/style/legend";
+import type { LayerViz } from "@/lib/viz";
 import { PaletteControl } from "../PaletteControl";
 import { BreakBrush } from "./BreakBrush";
 import { ContinuousBrush } from "./ContinuousBrush";
 import { ClassRows } from "./ClassRows";
 import { isClassificationDistribution, useRampStats, type FetchStats } from "./use-ramp-stats";
+import { colorFields } from "./offered-fields";
 import type { Recolor } from "./use-style-channels";
 import { ColorRow, SelectRow, type Field } from "./rows";
 import styles from "../StylePanel.module.css";
@@ -97,6 +99,7 @@ export function PaintControls({
   paint,
   field,
   fields,
+  viz,
   disabled,
   channel,
   constantFallback,
@@ -110,6 +113,7 @@ export function PaintControls({
   paint: FillPaint;
   field?: Field;
   fields: LayerField[];
+  viz: LayerViz;
   disabled: boolean;
   /** "Fill" or "Outline" — the controls repeat per channel, so their
    *  accessible names carry it. */
@@ -298,9 +302,9 @@ export function PaintControls({
         onChange={changeAttribute}
       >
         <option value="constant">Single color</option>
-        {fields.map((f) => (
+        {colorFields(fields, viz, attribute).map((f) => (
           <option key={f.name} value={f.name}>
-            {f.name}
+            {f.words}
           </option>
         ))}
       </SelectRow>
