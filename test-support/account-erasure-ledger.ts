@@ -7,7 +7,7 @@ import { erasureInventory } from "../src/lib/auth/account-erasure-inventory";
 import type { ErasureProbe } from "./account-erasure-proof";
 
 type Row = Record<string, unknown> & { _row: number };
-export const contentTables = ["maps", "layers", "map_pictures", "map_history", "layer_tiles", "data_tables", "pg_connections", "recipes", "recipe_steps", "recipe_layouts", "cascade_runs", "cascade_members", "operation_jobs", "step_runner_outputs", "lineage_edges", "project_datasets"];
+export const contentTables = ["maps", "layers", "map_pictures", "map_history", "layer_tiles", "data_tables", "pg_connections", "recipes", "recipe_steps", "recipe_layouts", "cascade_runs", "cascade_members", "operation_jobs", "step_runner_outputs", "lineage_edges", "project_datasets", "dataset_filing_changes"];
 /** The fixture assigns expectations when it creates a row. It never consumes
  * the erasure service's captured inventory, counts or reported deletions. */
 export function erasureLedger() {
@@ -56,7 +56,13 @@ export function erasureLedger() {
     const gone = owner === "target" ? "content" : undefined;
     add("operation_jobs", { id: `removed-step-${owner}`, owner_id: "target", subject_kind: "step", subject_id: `absent-${owner}`, operation: "sql", state: "succeeded", accepted_at: time.created_at }, gone);
     add("cascade_members", { cascade_id: `run-${owner}-in-target`, step_id: `absent-${owner}`, ordinal: 1, state: "succeeded", job_id: `removed-step-${owner}` }, gone);
-    for (const filing of ["target", "target-near"]) add("project_datasets", { project_id: `project-${filing}`, table_id: `dataset-${owner}`, added_at: time.created_at }, owner === "target" ? "content" : filing === "target" ? "dissolution" : undefined);
+    for (const filing of ["target", "target-near"]) {
+      const project = `project-${filing}`, table = `dataset-${owner}`, group = owner === "target" ? "content" : filing === "target" ? "dissolution" : undefined;
+      add("project_datasets", { project_id: project, table_id: table, added_at: time.created_at }, group);
+      // The store counts the filing by itself, in a row that goes with it.
+      const { row } = db.prepare("SELECT rowid AS row FROM dataset_filing_changes WHERE project_id = ? AND table_id = ?").get(project, table) as { row: number };
+      if (group) ((group === "content" ? content : dissolution).dataset_filing_changes ??= []).push(row);
+    }
   }
   add("step_runner_outputs", { step_id: "step-target-near-in-target", runner_id: "target", output_table_id: "dataset-target", output_table_name: "same_dataset", succeeded_at: time.created_at }, "content");
   add("lineage_edges", { id: "target-output-in-surviving-workflow", step_id: "step-target-near-in-target", output_table_id: "dataset-target", input_table_id: "dataset-target-near", input_table_name: "same_dataset", bound_artifact: "generation", recorded_at: time.created_at, runner_id: "target" }, "content");

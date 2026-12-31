@@ -35,7 +35,7 @@ it("dissolves populated projects and grants and records each surviving unfiling 
   f.db.exec(`CREATE TEMP TABLE revision_writes (kind TEXT, id TEXT);
     CREATE TEMP TRIGGER map_revisions AFTER UPDATE OF edit_revision ON maps BEGIN INSERT INTO revision_writes VALUES ('map', NEW.id); END;
     CREATE TEMP TRIGGER workflow_revisions AFTER UPDATE OF edit_revision ON recipes BEGIN INSERT INTO revision_writes VALUES ('workflow', NEW.id); END;`);
-  const tables = ["projects", "project_people", "project_datasets"];
+  const tables = ["projects", "project_people", "project_datasets", "dataset_filing_changes"];
   await proveErasure(f.inventoryFor(tables), f.probesFor(tables, f.dissolution), () => { dissolveAccountProjects("target", f.scopes.admin, f.db); });
   const expected = f.expected(original, [f.credentials, f.content, f.dissolution]);
   for (const table of ["maps", "recipes"]) {
@@ -43,7 +43,8 @@ it("dissolves populated projects and grants and records each surviving unfiling 
     const prior = expected[table].find(r => r.id === row.id)!;
     expect(row.edit_revision).toMatch(/^[0-9a-f]{32}$/); expect(row.edit_revision).not.toBe(prior.edit_revision);
     expect(row.last_changed_by).toBe("admin"); expect(Date.parse(String(row.last_changed_at))).toBeGreaterThan(Date.parse("2026-01-01"));
-    Object.assign(prior, { project_id: null, edit_revision: row.edit_revision, last_changed_at: row.last_changed_at, last_changed_by: "admin" });
+    Object.assign(prior, { project_id: null, edit_revision: row.edit_revision, last_changed_at: row.last_changed_at, last_changed_by: "admin",
+      filing_changes: Number(prior.filing_changes) + 1 });
   }
   expect(f.snapshot()).toEqual(expected); expect(f.files()).toEqual(files);
   expect(f.db.prepare("SELECT * FROM revision_writes ORDER BY kind").all()).toEqual([

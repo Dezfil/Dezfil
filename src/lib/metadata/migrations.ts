@@ -1,5 +1,6 @@
 import { DOOR_GENERATION_RESET_MIGRATION } from "./migrations-door-generation-reset";
 import { ASSISTANT_KEYS_MIGRATION } from "./migrations-assistant-keys";
+import { FILING_CHANGES_MIGRATION } from "./migrations-filing-changes";
 import { EXTERNAL_SIGN_IN_MIGRATION } from "./migrations-external-sign-in";
 import { DATASET_CONNECTION_MIGRATIONS } from "./migrations-datasets-connections";
 import { OWNERSHIP_MIGRATION, CONNECTION_NAMES_MIGRATION, DATASET_NAMES_MIGRATION } from "./migrations-ownership";
@@ -569,4 +570,5 @@ export const MIGRATIONS: string[] = [
   // Whether a connection checks the server's certificate and name. One saved
   // before keeps connecting as it did, without the check.
   `ALTER TABLE pg_connections ADD COLUMN ssl_verify INTEGER NOT NULL DEFAULT 0;`,
+  FILING_CHANGES_MIGRATION,
 ];

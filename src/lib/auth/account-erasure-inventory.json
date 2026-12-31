@@ -102,6 +102,11 @@
       "rule": "Remove filings of erased datasets and dissolved projects. Preserve every other filing.",
       "fixture": "table:project_datasets"
     },
+    "table:dataset_filing_changes": {
+      "action": "erase",
+      "rule": "Remove the counts of erased datasets and dissolved projects with them. Keep the count of every other filing, which records no account.",
+      "fixture": "table:dataset_filing_changes"
+    },
     "table:project_people": {
       "action": "erase",
       "rule": "Remove memberships of the target and all grants on dissolved owned projects.",
@@ -980,6 +985,7 @@
     "ownership_transfer_gate": "table:ownership_transfer_gate",
     "pg_connections": "table:pg_connections",
     "project_datasets": "table:project_datasets",
+    "dataset_filing_changes": "table:dataset_filing_changes",
     "project_people": "table:project_people",
     "projects": "table:projects",
     "recipe_layouts": "table:recipe_layouts",
