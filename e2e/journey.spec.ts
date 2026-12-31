@@ -1248,23 +1248,34 @@ return fetch(`/api/layers/${layerId}`, { headers: { "X-Edit-Revision": shown.edi
         height: canvasBox!.height - 182 - MAP_SHOT_INSET,
       });
     const allVisible = await mapShot();
-    const minBound = page.getByPlaceholder("2021-03-01T08:30:00");
-    await minBound.fill("2021-03-03T00:00:00");
-    await minBound.blur();
-    await saveSettled(page);
-    await expect
-      .poll(async () => !(await mapShot()).equals(allVisible))
-      .toBe(true);
-    await minBound.fill("");
-    await minBound.blur();
-    await expect
-      .poll(async () =>
-        (await readBuilderLayer(page, layerName)).filters?.find(
-          (filter) => filter.kind === "timerange" && filter.field === "seen",
-        )?.min ?? null,
-      )
-      .toBeNull();
-    await saveSettled(page);
+    // The box writes a date like the rest of the app and takes it in both
+    // forms.
+    const minBound = page.getByRole("textbox", { name: "seen start" });
+    await expect(minBound).toHaveAttribute("placeholder", "1 Mar 2021, 08:30");
+    const storedMin = async () =>
+      (await readBuilderLayer(page, layerName)).filters?.find(
+        (filter) => filter.kind === "timerange" && filter.field === "seen",
+      )?.min ?? null;
+    for (const [typed, stored, shown] of [
+      ["2021-03-03T08:00:00", "2021-03-03T08:00:00", "3 Mar 2021, 08:00"],
+      ["3 Mar 2021", "2021-03-03", "3 Mar 2021"],
+    ]) {
+      await minBound.fill(typed);
+      await minBound.blur();
+      await expect.poll(storedMin).toBe(stored);
+      await saveSettled(page);
+      await expect(minBound).toHaveValue(shown);
+      await expect
+        .poll(async () => !(await mapShot()).equals(allVisible))
+        .toBe(true);
+      await minBound.fill("");
+      await minBound.blur();
+      await expect.poll(storedMin).toBeNull();
+      await saveSettled(page);
+      await expect
+        .poll(async () => (await mapShot()).equals(allVisible))
+        .toBe(true);
+    }
 
     // A timeline release follows the same contract as the filter row. Refuse
     // the PATCH: the window stays where it was let go. Taken back, the live
