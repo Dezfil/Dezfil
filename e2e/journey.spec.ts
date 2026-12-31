@@ -1264,7 +1264,6 @@ return fetch(`/api/layers/${layerId}`, { headers: { "X-Edit-Revision": shown.edi
     // forms.
     const minBound = page.getByRole("textbox", { name: "seen start" });
     await expect(minBound).toHaveAttribute("placeholder", "1 Mar 2021");
-    await expect(minBound).toHaveAttribute("title", "1 Mar 2021, 08:30");
     const storedMin = async () =>
       (await readBuilderLayer(page, layerName)).filters?.find(
         (filter) => filter.kind === "timerange" && filter.field === "seen",
@@ -1289,6 +1288,8 @@ return fetch(`/api/layers/${layerId}`, { headers: { "X-Edit-Revision": shown.edi
         .poll(async () => (await mapShot()).equals(allVisible))
         .toBe(true);
     }
+    // An empty box hints at the day, and says the time on hover.
+    await expect(minBound).toHaveAttribute("title", "1 Mar 2021, 08:30");
 
     // A timeline release follows the same contract as the filter row. Refuse
     // the PATCH: the window stays where it was let go. Taken back, the live
