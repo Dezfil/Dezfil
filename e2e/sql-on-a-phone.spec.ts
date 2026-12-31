@@ -1,56 +1,27 @@
-// The pages that have a form of their own on a phone. SQL shows one of its
-// three parts at a time, and what is typed, runs or is shown stays under every
-// tab. Measured at the two widths phones have: nothing sticks out sideways,
-// every control has a finger's height, and Run stays over the phone's keyboard.
+// SQL on a phone shows one of its three parts at a time, and what is typed,
+// runs or is shown stays under every tab. Measured at the two widths phones
+// have: nothing sticks out sideways, every control has a finger's height, and
+// Run stays over the phone's keyboard.
 //
 // Run against a fresh scratch instance.
-import { test, expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
-import { phone, type Frame } from "./small-screen-support";
+import { test, expect, type Browser, type Page } from "@playwright/test";
+import { closePages, DESK, faults, FRAMES, person, WIDE } from "./phone-page-support";
+import type { Frame } from "./small-screen-support";
 import { seedCsv, trackConsole } from "./support";
 import { isAllowedConsoleError } from "./console-allowlist";
 
-const FRAMES: Frame[] = [{ width: 390, height: 844 }, { width: 360, height: 640 }];
 const tag = Date.now().toString(36);
 const TABLE = `wells_${tag}`;
 const LONG = `wells_along_the_lower_river_and_its_two_canals_in_every_season_${tag}`;
 
-const open: BrowserContext[] = [];
-const signedIn = (baseURL: string) => ({ storageState: ".claude/browser-auth.json", extraHTTPHeaders: { origin: new URL(baseURL).origin } });
-async function person(browser: Browser, baseURL: string, frame: Frame, extra = {}): Promise<Page> {
-  const { context, page } = await phone(browser, baseURL, frame, { ...signedIn(baseURL), ...extra });
-  open.push(context);
-  return page;
-}
-const DESK = { isMobile: false, hasTouch: false };
-
 test.beforeAll(async ({ browser, baseURL }) => {
-  const page = await person(browser, baseURL!, { width: 1280, height: 800 }, DESK);
+  const page = await person(browser, baseURL!, WIDE, DESK);
   await page.goto("/tables");
   const rows = Array.from({ length: 60 }, (_, i) => `Well ${i},${10 + i},${(79.8 + i * 0.03).toFixed(3)},${(6 + i * 0.06).toFixed(3)}`);
   await seedCsv(page, TABLE, `name,depth,lon,lat\n${rows.join("\n")}\n`);
   await seedCsv(page, LONG, `name,depth\n${rows.slice(0, 5).map((r) => r.split(",").slice(0, 2).join()).join("\n")}\n`);
 });
-test.afterEach(async () => { for (const context of open.splice(0)) await context.close(); });
-
-/** What a finger misses, and what stands over the page's sides. The credit of
- * a map is a sentence with links in it, and is left to its own rule. */
-async function faults(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
-    const out: string[] = [];
-    const wide = document.documentElement.clientWidth;
-    if (document.documentElement.scrollWidth > wide) out.push(`the page scrolls sideways to ${document.documentElement.scrollWidth}`);
-    const name = (el: Element) => `${el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40)}"`;
-    for (const el of document.querySelectorAll<HTMLElement>("button, a[href], input, select, textarea, summary, [role=button], [role=tab], [role=menuitem]")) {
-      const { visibility, opacity } = getComputedStyle(el);
-      const box = (el.closest("label") ?? el).getBoundingClientRect();
-      if (visibility === "hidden" || opacity === "0" || box.width < 1 || el.closest(".maplibregl-ctrl-attrib, nextjs-portal")) continue;
-      if (box.height < 43.5) out.push(`${name(el)} is ${Math.round(box.height)} high`);
-      const cut = (up: Element | null): boolean => !!up && (getComputedStyle(up).overflowX !== "visible" || cut(up.parentElement));
-      if ((box.left < -0.5 || box.right > wide + 0.5) && !cut(el.parentElement)) out.push(`${name(el)} ends at ${Math.round(box.right)}`);
-    }
-    return out;
-  });
-}
+test.afterEach(closePages);
 
 const part = (page: Page, name: string) => page.getByRole("tab", { name: new RegExp(`^${name}(,|$)`) }).first();
 const panel = (page: Page, name: string) => page.locator(`[data-part="${name}"]`);
@@ -164,7 +135,7 @@ test.describe("SQL on a phone", () => {
   });
 
   test("is the page it was in a wide window", async ({ browser, baseURL }) => {
-    const page = await person(browser, baseURL!, { width: 1280, height: 720 }, DESK);
+    const page = await person(browser, baseURL!, WIDE, DESK);
     await page.goto("/sql");
     await expect(page.locator(".cm-content")).toBeVisible({ timeout: 60_000 });
     await expect(page.locator("header")).toBeVisible();

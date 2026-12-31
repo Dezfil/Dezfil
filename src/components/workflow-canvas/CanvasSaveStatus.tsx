@@ -17,6 +17,21 @@ import styles from "./CanvasSaveStatus.module.css";
 /** Where a canvas has no document of its own, nothing waits. */
 const NOTHING = new SaveWatch();
 
+/** What there is to read or to do about the workflow, a card each: work that
+ * is not saved first, then the run, then what the page always is for this
+ * reader. */
+export function WorkflowStateCards({ changes = [] }: { changes?: readonly UnsavedChange[] }) {
+  const { stale } = useCanvasRecovery();
+  const viewOnly = useViewOnly();
+  return (
+    <>
+      {stale ? <StaleCard changes={changes} /> : <SaveCards changes={changes} />}
+      <RunCards />
+      {viewOnly ? <StandingState /> : null}
+    </>
+  );
+}
+
 /**
  * What state the workflow is in, at the canvas's top-left overlay corner:
  * work that is not saved first, then the run, then what the page always is
@@ -34,7 +49,6 @@ export function CanvasSaveStatus({ changes = [], covered = 0 }: {
 }) {
   const { stale, document } = useCanvasRecovery();
   const { whisper, failedSave, failedRename } = useWorkflowStates();
-  const viewOnly = useViewOnly();
   // An edit that had to wait for the server has its own line, in place of
   // the whisper's "Saving…" and "Saved". A card that tries again says so.
   const { line } = useSaveLine(document?.saves ?? NOTHING);
@@ -42,9 +56,7 @@ export function CanvasSaveStatus({ changes = [], covered = 0 }: {
     && (stale || line.on || (whisper.saving && (whisper.owner === "rename" ? failedRename : failedSave)?.trying));
   return (
     <SaveStatusCorner className={styles.canvasCorner} style={{ "--covered": `${covered}px` } as CSSProperties} data-save-status-corner>
-      {stale ? <StaleCard changes={changes} /> : <SaveCards changes={changes} />}
-      <RunCards />
-      {viewOnly ? <StandingState /> : null}
+      <WorkflowStateCards changes={changes} />
       <SaveStatusChip channels={[
         { key: "whisper", announce: true, message: whisper && !quiet ? { text: whisper.text } : null },
         ...(stale ? [] : [line]),

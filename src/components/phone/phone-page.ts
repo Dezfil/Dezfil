@@ -13,15 +13,16 @@ export type PhonePage = "whole" | "beside";
 
 /**
  * The phone's shape the page is in, by the map builder's own rule, and null
- * in a wider window. While there is one, the page is marked, and the shared
+ * in a wider window or for a part that is no page of its own. While there is one, the page is marked, and the shared
  * controls take a finger's size from the mark. A page with the whole screen
  * keeps its room over the phone's keyboard.
  */
-export function usePhonePage(page: PhonePage): BuilderPhoneShape | null {
-  const shape = useBuilderPhone();
+export function usePhonePage(page: PhonePage | null): BuilderPhoneShape | null {
+  const window = useBuilderPhone();
+  const shape = page === null ? null : window;
   const small = shape !== null;
   useLayoutEffect(() => {
-    if (!small) return;
+    if (!small || page === null) return;
     const { body } = document;
     body.setAttribute("data-phone-page", page);
     return () => body.removeAttribute("data-phone-page");

@@ -114,3 +114,15 @@
   width: 16px;
   height: 16px;
 }
+
+/* On a phone the page is a list under its own row at the top, and scrolls
+   behind it. */
+:global(body[data-phone-page="whole"]) .screen {
+  position: fixed;
+  inset: 0;
+  height: auto;
+  min-height: 0;
+  padding: 66px 8px 8px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
