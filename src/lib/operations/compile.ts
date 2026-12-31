@@ -348,13 +348,8 @@ async function compileCatalogVerb(
           400,
         );
       }
-      const raw = params.value;
-      const value =
-        typeof raw === "string" || typeof raw === "number" || typeof raw === "boolean"
-          ? raw
-          : null;
       return {
-        sql: filterRowsSql(table, field, comparison, value),
+        sql: filterRowsSql(table, field, comparison, params.value),
         name,
         bindings: bindings(table),
       };

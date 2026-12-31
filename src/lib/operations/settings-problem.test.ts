@@ -5,6 +5,7 @@ import { resetQueryInstance } from "@/lib/duckdb";
 import { ingestFile } from "@/lib/ingest/ingest";
 import { closeMetadataDb } from "@/lib/metadata/db";
 import { testAccountScope } from "@/lib/test-support/accounts";
+import { findOperation } from "./catalog";
 import { compileOperation } from "./compile";
 import { settingsProblem } from "./settings-problem";
 
@@ -67,7 +68,8 @@ it.each(Object.entries(ACCEPTED))("accepts what %s runs with, and misses what it
     const problem = settingsProblem(operation, without);
     // Never stricter than the run itself.
     if (problem) expect(await refusal(operation, without)).toMatchObject({ code: "invalid_request" });
-    if (key !== "resolution") expect(problem?.message, key).toContain(`"${key}"`);
+    // What is missing is named, by its word where the comparison says it.
+    expect(problem?.message, key).toMatch(key === "value" ? /needs a value to compare against/ : `"${key}"`);
   }
 }, 60_000);
 
@@ -80,6 +82,9 @@ it.each([
   ["isochrone", { bands: [5, 5] }, "Each band is asked once. 5 appears twice."],
   ["isochrone", { travel_mode: "rowing" }, /^"rowing" is not a way of travelling /],
   ["filter_by_location", { relation: "within_distance" }, `The Filter by location needs a "distance" parameter.`],
+  ["filter_by_location", { relation: "intersects", distance: -4 }, `"distance" must be a positive number of metres on the ground.`],
+  ["filter_rows", { value: undefined }, `The "equals" comparison needs a value to compare against.`],
+  ["filter_rows", { comparison: "less_than", value: null }, `The "less than" comparison needs a value to compare against.`],
   ["join_by_key", { left_key: "" }, `The Join by key needs a column of the first dataset ("left_key").`],
 ] as const)("%s with %j is refused as its run refuses it", async (operation, change, message) => {
   const params = { ...ACCEPTED[operation], name: "out", ...change };
@@ -88,7 +93,31 @@ it.each([
   expect(await refusal(operation, params)).toMatchObject({ code: problem!.code, message: problem!.message });
 }, 60_000);
 
+/** Choices that bring in parameters of their own. */
+const CHOSEN: [string, Record<string, unknown>][] = [
+  ["filter_by_location", { relation: "within_distance", distance: 50 }],
+  ["hotspot", { value: "sum", field: "n" }],
+  ...["not_equals", "greater_than", "less_than", "contains", "is_null", "is_not_null"].map((comparison): [string, Record<string, unknown>] => ["filter_rows", { comparison }]),
+];
+const EMPTY = ["", 0, false, [], null, undefined];
+/** Refusals that the settings alone cannot give. */
+const NEEDS_THE_TABLE = /has no column called|must be the name of a column/;
+
+it.each([...Object.keys(ACCEPTED).map((operation): [string, Record<string, unknown>] => [operation, {}]), ...CHOSEN])(
+  "takes every empty value in %s %j as its run takes it", async (operation, choice) => {
+    const accepted: Record<string, unknown> = { ...ACCEPTED[operation], ...choice, name: "out" };
+    expect(await refusal(operation, accepted)).toBeNull();
+    const { inputs, parameters } = findOperation(operation), stricter: unknown[] = [], missed: unknown[] = [];
+    for (const { name } of [...inputs, ...parameters]) for (const value of EMPTY) {
+      const params = { ...accepted, [name]: value };
+      const run = await refusal(operation, params), alone = settingsProblem(operation, params);
+      if (alone && !run) stricter.push([name, value, alone.message]);
+      if (run && !alone && !NEEDS_THE_TABLE.test(run.message)) missed.push([name, value, run.message]);
+    }
+    expect({ stricter, missed }).toEqual({ stricter: [], missed: [] });
+  }, 60_000);
+
 it("leaves a setting alone that is no part of the question", () => {
-  expect(settingsProblem("filter_by_location", { ...ACCEPTED.filter_by_location, name: "out", relation: "intersects", distance: -4 })).toBeNull();
+  expect(settingsProblem("hotspot", { ...ACCEPTED.hotspot, name: "out", value: "count", field: "" })).toBeNull();
   expect(settingsProblem("filter_rows", { input: POINTS, field: "town", comparison: "is_null", name: "out" })).toBeNull();
 });

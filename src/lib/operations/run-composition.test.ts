@@ -93,6 +93,15 @@ describe("a step that cannot run", () => {
     expect((await run()).members.map((m) => m.state)).toEqual(["succeeded", "not_run", "succeeded"]);
   }, 120_000);
 
+  it("is not a filter that looks for an empty text, in a run that makes its input and alone", async () => {
+    const first = sql("SELECT name, '' AS note FROM stations", "first");
+    const empty = add("filter_rows", { input: "first", field: "note", comparison: "equals", value: "", name: "empty" });
+    expect((await plan()).steps.map((s) => [s.stepId, s.runs])).toEqual([[first, true], [empty, true]]);
+    expect((await run()).members.map((m) => m.state)).toEqual(["succeeded", "succeeded"]);
+    expect(getTableByName("empty")?.rowCount).toBe(2);
+    expect((await run({ fromStepId: empty })).outcome).toBe("completed");
+  }, 120_000);
+
   it("is one whose table was deleted, for a tool and for a query", async () => {
     const tool = buffer("stops", "by_tool"), query = sql("SELECT * FROM stops", "by_query"), free = buffer("stations", "free");
     deleteTable("stops");
