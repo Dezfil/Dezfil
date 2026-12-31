@@ -1,6 +1,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { watchSaves } from "../auth/open-saves";
 import { SignedIn } from "../sharing/signed-in";
 import { installDomHost, type HostElement } from "../testing/dom-host";
 import { ProjectHomeScreen } from "./ProjectHomeScreen";
@@ -29,7 +30,8 @@ const hosted = vi.hoisted(() => ({
   upload: { settled: true, stopped: 0 },
   confirms: 0,
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), usePathname: () => "/projects/p1" }));
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/projects/p1" }));
 vi.mock("@/components/theme", () => ({ useTheme: () => ({ theme: "light", toggle: vi.fn() }) }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
@@ -219,5 +221,29 @@ describe("an empty project's Add data", () => {
     await settle();
     expect(notices()).toEqual(["wells is ready."]);
     expect(hosted.resets).toBe(2);
+  });
+});
+
+describe("an empty project's New map", () => {
+  const button = (text: string) => host.document.querySelectorAll("button").find((b) => b.textContent.trim() === text);
+
+  it("asks about a name or a note that was refused before the map is made, and staying leaves the button", async () => {
+    const letGo = watchSaves({ open: () => false, refused: () => true });
+    try {
+      const made: string[] = [];
+      vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === "POST") made.push(url);
+        return Response.json({ id: "m1" });
+      }));
+      router.push.mockReset();
+      await open();
+      await press(button("New map")!);
+      expect([made, router.push.mock.calls.length]).toEqual([[], 0]);
+      await press(button("Keep editing")!);
+      expect([button("Keep editing"), button("New map")!.disabled, made]).toEqual([undefined, false, []]);
+      await press(button("New map")!);
+      await press(button("Discard changes")!);
+      expect([made, router.push.mock.calls]).toEqual([["/api/maps"], [["/maps/m1"]]]);
+    } finally { letGo(); }
   });
 });

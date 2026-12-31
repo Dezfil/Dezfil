@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { savesOpen, savesRefused } from "./auth/open-saves";
 import { PlaceName } from "./PlaceName";
 import { ProjectCrumbTail } from "./shell/ProjectCrumbTail";
-import { HostElement } from "./testing/dom-host";
+import { HostElement, HostEvent } from "./testing/dom-host";
 import { mountForm } from "./testing/field-host";
 import { usePlaceEdit } from "./use-place-edit";
 
@@ -53,6 +53,30 @@ it("brings a refused name back into the field, without taking the focus", async 
   expect(await form.pressKey("Escape")).toBe(true);
   expect(field()).toBeUndefined();
   expect(savesRefused()).toBe(false);
+});
+
+it("brings a name that is refused after Enter back with the cursor in it, unless that is elsewhere by then", async () => {
+  const blur = HostElement.prototype.blur;
+  vi.spyOn(HostElement.prototype, "blur").mockImplementation(function (this: HostElement) {
+    blur.call(this);
+    this.dispatchEvent(new HostEvent("focusout", { bubbles: true }));
+  });
+  let answer!: (problem: string | null) => void;
+  const save = vi.fn(() => new Promise<string | null>((resolve) => { answer = resolve; }));
+  await form.render(<><ProjectCrumbTail projectId="p" name="Ferries" onRename={save} /><button>Search</button></>);
+  await form.press(form.button("Ferries"));
+  await form.typeIn(field(), "Ferries of Crete");
+  // Enter once more tries again, and again it is refused.
+  for (const times of [1, 2]) {
+    await form.pressKey("Enter");
+    expect([save.mock.calls.length, field()]).toEqual([times, undefined]);
+    answer("This name is taken."); await form.settle();
+    expect([field().value, form.document.activeElement === field()]).toEqual(["Ferries of Crete", true]);
+  }
+  await form.pressKey("Enter");
+  form.button("Search").focus();
+  answer("This name is taken."); await form.settle();
+  expect([field().value, form.document.activeElement === form.button("Search")]).toEqual(["Ferries of Crete", true]);
 });
 
 /** Several texts under one hook, as the cards of a page have them. */

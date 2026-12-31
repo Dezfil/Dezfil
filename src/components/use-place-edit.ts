@@ -13,6 +13,8 @@ interface Edit {
   readonly from: string;
   readonly text: string;
   readonly problem: string | null;
+  /** Its field was left by Enter: the person is still at it. */
+  readonly byKey?: boolean;
 }
 
 /**
@@ -73,8 +75,8 @@ export function usePlaceEdit(save: (text: string, of: string) => Promise<string 
       kept.current.delete(of);
       if (now.current?.of === of) end();
     },
-    /** The field is left. */
-    leave: () => {
+    /** The field is left, by Enter or by going elsewhere. */
+    leave: (byKey = false) => {
       const left = now.current;
       if (!left || left.nth !== edit?.nth) return;
       const long = tooLong(left.text, limit);
@@ -85,7 +87,7 @@ export function usePlaceEdit(save: (text: string, of: string) => Promise<string 
       const attempt = (tries.current.get(left.of) ?? 0) + 1;
       tries.current.set(left.of, attempt);
       void save(left.text, left.of).then((problem) => {
-        if (problem !== null && tries.current.get(left.of) === attempt) refuse({ ...left, problem });
+        if (problem !== null && tries.current.get(left.of) === attempt) refuse({ ...left, problem, byKey });
       }).finally(() => { out.current -= 1; });
     },
   };

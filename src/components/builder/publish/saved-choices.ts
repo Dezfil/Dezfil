@@ -45,7 +45,8 @@ export class DraftChoiceStore {
   private lane: Promise<void> | null = null;
   /** What is held is not what the server was last asked for, or nothing is. */
   private unread = true;
-  /** A pick gave way to choices from elsewhere, which are not shown yet. */
+  /** A pick gave way to choices from elsewhere. Said however often they are
+   * read again, until the person picks anew or closes the panel. */
   private overtaken = false;
 
   private save: typeof fetch = (input, init) => fetch(input, init);
@@ -67,6 +68,7 @@ export class DraftChoiceStore {
   };
 
   readonly pick = (change: Picked): void => {
+    this.overtaken = false;
     this.put({ picked: alsoPicked(this.held.picked, change), trouble: null });
     void this.next(this.store);
   };
@@ -77,7 +79,11 @@ export class DraftChoiceStore {
     void this.next(this.catchUp);
   };
 
-  readonly dismiss = (): void => this.put({ trouble: null });
+  readonly dismiss = (): void => { this.overtaken = false; this.put({ trouble: null }); };
+
+  /** The panel closes: what was read in it is said no more, and a pick that
+   * is not stored stays with its reason. */
+  readonly closes = (): void => { if (this.held.trouble?.about === "others") this.dismiss(); };
 
   /** Whether a pick waits for the server's answer. */
   readonly open = (): boolean => this.lane !== null && this.picks();
@@ -98,7 +104,7 @@ export class DraftChoiceStore {
     await this.next(this.catchUp);
     const { saved, trouble } = this.held;
     if (!saved || this.unread || this.picks()) return { why: trouble?.words ?? NOT_READ.refused, published: saved?.published };
-    if (saved.published) { this.put({ trouble: null }); return "published"; }
+    if (saved.published) { this.dismiss(); return "published"; }
     // Said once more where the button is: the note may be out of sight.
     if (trouble?.about === "others" || (shown?.published && shown.revision !== saved.revision)) return this.others();
     return saved;
@@ -116,7 +122,7 @@ export class DraftChoiceStore {
 
   /** Said where the publishing is, and not a second time at the choices. */
   private others(): { why: string } {
-    this.put({ trouble: null });
+    this.dismiss();
     return { why: OTHERS.words };
   }
 
@@ -156,7 +162,6 @@ export class DraftChoiceStore {
     // What is shown is what there is; only a pick can still be missing.
     const still = this.held.trouble?.about === "save" ? this.held.trouble : null;
     this.put({ saved: answer.saved, trouble: this.overtaken ? { ...OTHERS } : still });
-    this.overtaken = false;
   }
 
   private readonly store = async () => {

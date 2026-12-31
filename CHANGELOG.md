@@ -122,18 +122,24 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   as a legend title or a map's name. The page before opens once it is saved. If it cannot be
   saved, the page stays, with your text and the reason. The change was lost.
 - A link to another page asks before a name, a note or a choice for readers goes that could not
-  be saved.
+  be saved. **New workflow**, **New map** and **Add to a map** ask before they make anything.
+- When you stay on a page after Back, the address bar shows that page again. It showed the page
+  before, and a reload went there.
 - Enter in the **Name** field of the Publish panel keeps the name. It published the map.
 - Ticking a field for readers changes that field alone, also while the assistant works on the
   map. It could bring back a field the assistant had just taken out.
 - A name that is too long stays in its field, with the limit under it. Some fields cut it, and
   renaming a project threw it away.
 - Why a project's name or note was not saved stands under its field until you change it. It
-  stood at the top of the page and went when you renamed another project.
+  stood at the top of the page and went when you renamed another project. After Enter the
+  cursor is back in the field.
 - When somebody saved a newer version of a map, the browser asks before you leave only if
   something of yours is not saved.
 - After a refused **Publish map** the keyboard stays on the button.
 - A window that asks for a name, such as **New project**, opens with the cursor in the field.
+  **Save as dataset** on the **SQL** page does too, with the name selected.
+- In a workflow a step's form is locked from the press on **Run**. It was locked once the run
+  had started, and cut off what you were typing.
 - A query on the **SQL** page that still holds a snippet's placeholder, such as `<areas_table>`,
   is not sent, and the result names what is missing. It came back as a syntax error.
 - A drawn shape that could not be saved stays on the map, marked, with the reason and **Try

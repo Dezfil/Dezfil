@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { keepTraversals, takeTraversals } from "./kept-traversals";
+import { keepTraversals, letTraversalGo, takeTraversals } from "./kept-traversals";
 import { departure, leaveWithout } from "./departure";
 import { watchSaves } from "./open-saves";
 import { openPrivateState } from "./private-state";
@@ -35,7 +35,7 @@ function browserHistory(win: EventTarget & { location: { href: string } }) {
         at += 1; show();
       }),
     },
-    navigation: { get currentEntry() { return entries[at]; }, entries: () => entries },
+    navigation: Object.defineProperties(new EventTarget(), { currentEntry: { get: () => entries[at] }, entries: { value: () => entries } }),
   };
 }
 
@@ -68,6 +68,26 @@ function saves() {
 }
 const touch = () => doc.dispatchEvent(new Event("keydown"));
 const after = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+
+const unload = () => { const event = new Event("beforeunload", { cancelable: true }); win.dispatchEvent(event); return event.defaultPrevented; };
+/** A link on the page, pressed as a browser hears it. */
+const link = (href = "/data", more: Record<string, string> = {}) => {
+  const attributes: Record<string, string> = { href, ...more };
+  const it = {
+    isConnected: true,
+    closest: () => it,
+    getAttribute: (name: string) => attributes[name] ?? null,
+    hasAttribute: (name: string) => name in attributes,
+    click: (keys: Record<string, unknown> = {}) => {
+      const event = Object.assign(new Event("click", { cancelable: true }), keys);
+      Object.defineProperty(event, "target", { value: it });
+      doc.dispatchEvent(event);
+      return event.defaultPrevented;
+    },
+  };
+  return it;
+};
+const asked = () => win.location.assign.mock.calls.map(([to]) => to);
 
 beforeEach(async () => {
   vi.useFakeTimers();
@@ -218,7 +238,6 @@ describe("Back with nothing to wait for", () => {
 });
 
 describe("a reload or a Back into another document", () => {
-  const unload = () => { const event = new Event("beforeunload", { cancelable: true }); win.dispatchEvent(event); return event.defaultPrevented; };
   it("sends what was typed and has the browser ask while that is on its way", () => {
     const save = saves();
     doc.activeElement = savingField(save.sent); touch();
@@ -240,6 +259,24 @@ describe("a reload or a Back into another document", () => {
     doc.activeElement = field; touch();
     expect(unload()).toBe(true);
   });
+  it("leaves the cursor in the field of whoever stays, also once the text has come back into another, and never takes it from elsewhere", async () => {
+    const field = savingField(() => undefined);
+    field.setAttribute("aria-invalid", "true");
+    doc.activeElement = field;
+    expect([unload(), doc.activeElement]).toEqual([true, null]);
+    await after(100);
+    expect(doc.activeElement).toBe(field);
+    const save = saves(), gone = savingField(save.sent), back = savingField(() => undefined);
+    doc.activeElement = gone;
+    expect(unload()).toBe(true);
+    gone.isConnected = false; doc.querySelector = () => back; save.refuse(); await after(100);
+    expect(doc.activeElement).toBe(back);
+    const search = {};
+    expect(unload()).toBe(true);
+    doc.activeElement = search; await after(100);
+    expect(doc.activeElement).toBe(search);
+  });
+
   it("sends what waits for a pause in the typing", () => {
     let out = false;
     letGo.push(watchSaves({ send: () => { out = true; }, open: () => out, refused: () => false }));
@@ -272,27 +309,9 @@ describe("a reload or a Back into another document", () => {
 });
 
 describe("a link to another page", () => {
-  const unload = () => { const event = new Event("beforeunload", { cancelable: true }); win.dispatchEvent(event); return event.defaultPrevented; };
   /** The router's own handler on the link: the page changes, the document stays. */
   let opened: ReturnType<typeof vi.fn<() => void>>;
   beforeEach(() => { opened = vi.fn<() => void>(); doc.addEventListener("click", opened); });
-  const link = (href = "/data", more: Record<string, string> = {}) => {
-    const attributes: Record<string, string> = { href, ...more };
-    const it = {
-      isConnected: true,
-      closest: () => it,
-      getAttribute: (name: string) => attributes[name] ?? null,
-      hasAttribute: (name: string) => name in attributes,
-      click: (keys: Record<string, unknown> = {}) => {
-        const event = Object.assign(new Event("click", { cancelable: true }), keys);
-        Object.defineProperty(event, "target", { value: it });
-        doc.dispatchEvent(event);
-        return event.defaultPrevented;
-      },
-    };
-    return it;
-  };
-  const asked = () => win.location.assign.mock.calls.map(([to]) => to);
 
   it("is followed at once with nothing to save", () => {
     saves();
@@ -341,6 +360,40 @@ describe("a link to another page", () => {
     expect([press(), opened.mock.calls.length, asked()]).toEqual([false, 1, []]);
   });
 
+  it("pressed while Back waits for a save is a link without Back before it", async () => {
+    const save = saves();
+    doc.activeElement = savingField(save.sent); touch();
+    browser.step(-1); await after(STEP_SAID_MS + 10);
+    expect([browser.at(), said]).toEqual(["maps", ["saving"]]);
+    // Also one to the page the browser shows already.
+    expect([link("/maps").click(), opened.mock.calls.length]).toEqual([true, 0]);
+    await after(10);
+    expect([browser.at(), opened.mock.calls.length, asked(), said]).toEqual(["map", 1, [], ["saving", null]]);
+    // The step is over: the save ends no page and brings none back.
+    browser.history.pushState({ tree: "data" }, "", "http://instance.test/data");
+    save.refuse(); await after(500);
+    expect([win.location.href, win.location.replace.mock.calls.length, router.mock.calls.length]).toEqual(["http://instance.test/data", 0, 0]);
+  });
+
+  it("has the browser ask where the text was refused before and Back sends it again", async () => {
+    const save = saves(), field = savingField(save.sent);
+    save.refuse(); doc.activeElement = field; touch();
+    browser.step(-1); await after(100);
+    doc.dispatchEvent(new Event("pointerdown"));
+    expect(link().click()).toBe(true);
+    await after(10);
+    expect([browser.at(), opened.mock.calls.length, asked()]).toEqual(["map", 0, ["http://instance.test/data"]]);
+  });
+
+  it("is where the person stays that opened another page from a card while Back waited", async () => {
+    const save = saves();
+    doc.activeElement = savingField(save.sent); touch();
+    browser.step(-1); await after(100);
+    browser.history.pushState({ tree: "data" }, "", "http://instance.test/data");
+    save.refuse(); await after(500);
+    expect([win.location.href, win.location.replace.mock.calls.length]).toEqual(["http://instance.test/data", 0]);
+  });
+
   it("is left to a page that has a question of its own", () => {
     saves().refuse();
     letGo.push(takeTraversals(() => true, vi.fn()));
@@ -352,7 +405,6 @@ describe("a link to another page", () => {
 });
 
 describe("a person who has decided to go", () => {
-  const unload = () => { const event = new Event("beforeunload", { cancelable: true }); win.dispatchEvent(event); return event.defaultPrevented; };
   /** Typed, refused and brought back into its field by a first Back. */
   const broughtBack = async () => {
     const save = saves(), field = savingField(save.sent);
@@ -388,6 +440,71 @@ describe("a person who has decided to go", () => {
     win.location.replace.mockClear();
     browser.step(-1); await after(100);
     expect([save.sent.mock.calls.length, win.location.replace.mock.calls.length]).toEqual([2, 0]);
+  });
+
+  /** The browser asks before the document goes; one kind tells the page that the person stayed. */
+  const answer = (how: "stay, told" | "stay" | "leave") => win.location.replace.mockImplementation(() => {
+    expect(unload()).toBe(true);
+    if (how === "stay, told") browser.navigation.dispatchEvent(new Event("navigateerror"));
+  });
+
+  it("and then stays has the page at its own address at once, so that a link and one more Back ask as before", async () => {
+    await broughtBack();
+    answer("stay, told");
+    browser.step(-1); await after(10);
+    expect([browser.at(), win.location.href]).toEqual(["map", "http://instance.test/maps/a"]);
+    doc.dispatchEvent(new Event("pointerdown"));
+    expect([link("/maps").click(), asked()]).toEqual([true, ["http://instance.test/maps"]]);
+    browser.step(-1);
+    expect(win.location.replace.mock.calls).toEqual([["http://instance.test/maps"], ["http://instance.test/maps"]]);
+    await after(10);
+    expect([browser.at(), router.mock.calls.length]).toEqual(["map", 0]);
+  });
+
+  it("and then stays is asked by a link to the page before also where the browser does not tell", async () => {
+    await broughtBack();
+    answer("stay");
+    browser.step(-1); await after(10);
+    doc.dispatchEvent(new Event("pointerdown"));
+    expect(link("/maps").click()).toBe(true);
+    await after(10);
+    expect([browser.at(), asked()]).toEqual(["map", ["http://instance.test/maps"]]);
+  });
+
+  it("and then types on has the page at its own address as well", async () => {
+    await broughtBack();
+    answer("stay");
+    browser.step(-1);
+    doc.dispatchEvent(new Event("input")); await after(10);
+    expect(browser.at()).toBe("map");
+  });
+
+  it("is not brought back by a press while the page goes", async () => {
+    await broughtBack();
+    answer("leave");
+    browser.step(-1); await after(10);
+    doc.dispatchEvent(new Event("pointerdown")); touch(); await after(10);
+    expect(browser.at()).toBe("maps");
+  });
+
+  it("and stays has the page at its own address also where the page took the step to have the browser ask", async () => {
+    saves().refuse(); touch();
+    letGo.push(takeTraversals(() => true, () => { letTraversalGo(); }));
+    answer("stay, told");
+    browser.step(-1); await after(10);
+    expect([win.location.replace.mock.calls.length, browser.at(), router.mock.calls.length]).toEqual([1, "map", 0]);
+  });
+
+  it("is brought back to where a step within the page has led", async () => {
+    browser.entries.unshift({ key: "home", index: 0, state: { tree: "home" }, href: "http://instance.test/" });
+    browser.entries.forEach((entry, index) => { entry.index = index; });
+    browser.history.pushState({ tree: "map" }, "", "http://instance.test/maps/a");
+    saves().refuse(); touch();
+    const within = keepTraversals(() => true);
+    browser.step(-1); await after(10);
+    within();
+    browser.step(-1); await after(500);
+    expect([browser.at(), win.location.replace.mock.calls.length]).toEqual(["maps", 0]);
   });
 
   it("by the page's own question is not asked again, and nothing is sent", () => {
