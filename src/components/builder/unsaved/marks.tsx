@@ -1,10 +1,11 @@
 "use client";
 
 import { createContext, useContext, useId, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
-import type { Layer } from "@/lib/metadata/maps";
+import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
 import type { Saver } from "../../document-states/saver";
 import type { TabSpec } from "../../ui/Tabs";
 import { NotSavedMark } from "../../ui/StateCard";
+import { layerPart } from "../../ui/typed-parts";
 import type { RailTab } from "../builder-shell-state";
 import type { MapWidget } from "@/lib/widgets";
 import { same, type FieldChange } from "./layer-fields";
@@ -17,6 +18,8 @@ export interface UnsavedOnMap {
   /** Each changed layer as the server has it and as this page shows it,
    * with every setting that differs. */
   layers: ReadonlyMap<string, { before: Layer; after: Layer; fields: readonly FieldChange[] }>;
+  /** Drawn shapes that a reload saves: they are kept, not lost by it. */
+  shapes: number;
   /** Who saved the newer version; undefined while the server is asked. */
   saver: Saver | undefined;
   /** Whom to ask for what only the map's owner can open; null for nobody. */
@@ -29,7 +32,7 @@ export interface UnsavedOnMap {
   typedName: string | null;
   onTypeName: (name: string) => void;
 }
-export const NOTHING_UNSAVED: UnsavedOnMap = { changes: [], layers: new Map(), saver: undefined, ask: null, onOpenWidget: () => {}, typedName: null, onTypeName: () => {} };
+export const NOTHING_UNSAVED: UnsavedOnMap = { changes: [], layers: new Map(), shapes: 0, saver: undefined, ask: null, onOpenWidget: () => {}, typedName: null, onTypeName: () => {} };
 
 const Unsaved = createContext<UnsavedOnMap>(NOTHING_UNSAVED);
 export const UnsavedMapProvider = Unsaved.Provider;
@@ -39,6 +42,28 @@ const LayerId = createContext<string | null>(null);
 /** Whose settings the fields inside are. */
 export function LayerFields({ layer, children }: { layer: Layer; children: ReactNode }) {
   return <LayerId.Provider value={layer.id}>{children}</LayerId.Provider>;
+}
+
+const AcceptedMap = createContext<MapWithLayers | null | undefined>(null);
+/** The map as the server last answered with it. */
+export const AcceptedMapProvider = AcceptedMap.Provider;
+/** One of its layers as it is there; undefined where it has it no more. */
+export const useAcceptedLayer = (id: string | null): Layer | undefined => useContext(AcceptedMap)?.layers.find((layer) => layer.id === id);
+/**
+ * A setting of the layer around it as the server last accepted it, which is
+ * where Escape in its field goes back to: what the panel shows may still be on
+ * its way, or refused. Undefined where nobody knows, or it has none.
+ */
+export function useAcceptedSetting<V>(path: string): V | undefined {
+  const layer = useAcceptedLayer(useContext(LayerId));
+  const value = layer && at(layer, path);
+  return value === NOWHERE ? undefined : (value as V | undefined);
+}
+
+/** Which part of the map a field changes that sets this of the layer around it. */
+export function useLayerPart(path: string): string | undefined {
+  const layerId = useContext(LayerId);
+  return layerId === null ? undefined : layerPart(layerId, path);
 }
 
 /** A name that may be cut short, and its mark, which may not. */

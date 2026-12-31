@@ -146,7 +146,7 @@ describe("what stands over the map on a phone", () => {
   });
 
   it("has no drawing and no fullscreen, and says what wants a wider window", async () => {
-    const draw = { mode: { open: false, tool: null, selected: null }, session: { session: null }, selectedRing: null };
+    const draw = { mode: { open: false, tool: null, selected: null }, session: { session: null, waiting: [] }, selectedRing: null };
     const parts = (
       <>
         <BuilderStageControls cameraRef={{ current: null }} bearing={0} pitch={0} onFitAll={() => {}} mapFull={false}
@@ -167,7 +167,7 @@ describe("what stands over the map on a phone", () => {
 
   it.each([true, false])("has the tooltip button for a pointer that can rest on something, however narrow the window (a mouse: %s)", async (there) => {
     mouse = there;
-    const draw = { mode: { open: false, tool: null, selected: null }, session: { session: null }, selectedRing: null };
+    const draw = { mode: { open: false, tool: null, selected: null }, session: { session: null, waiting: [] }, selectedRing: null };
     await show(<BuilderStageControls cameraRef={{ current: null }} bearing={0} pitch={0} onFitAll={() => {}} mapFull={false}
       onMapFull={() => {}} drawCamera={null} draw={draw as never} saving={false} saves={new SaveWatch()} notice={null} />);
     expect([named("Fit to data") !== null, named("Hide tooltips") !== null]).toEqual([true, there]);

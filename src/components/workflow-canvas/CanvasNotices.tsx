@@ -1,4 +1,5 @@
 import { useViewOnly } from "./view-only";
+import { useCanvasRecovery } from "./WorkflowRecovery";
 import styles from "./WorkflowCanvas.module.css";
 
 export interface CanvasNotice {
@@ -27,7 +28,10 @@ export function CanvasNotices({
   // A Viewer's lock is not theirs to lift: the corner chip says View only,
   // and the pill with its unlock is not drawn.
   const viewOnly = useViewOnly();
-  const transient = notice ? (
+  // Once the page's card says that nothing is saved, a word of what was done
+  // goes: beside the card it would say the opposite.
+  const { stale } = useCanvasRecovery();
+  const transient = notice && !(stale && notice.tone !== "bad") ? (
     <p className={styles.notice} role="status" data-tone={notice.tone} data-canvas-notice>
       {notice.text}
     </p>

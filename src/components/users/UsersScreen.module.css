@@ -70,6 +70,8 @@ button.rowLine:hover { background: var(--bg-hover); }
 }
 /* The notes under the invitation keep the rows' and cells' left inset. */
 .notes { display: flex; flex-direction: column; gap: 4px; padding: 0 16px 12px 12px; }
+/* What is wrong with the name stands under it, the first of the row. */
+.nameLong { margin: -4px 0 4px; }
 .invitationError { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 0 16px 12px; }
 .group { padding: 8px 16px 8px 12px; background: var(--bg-raised); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); font-size: var(--text-meta); color: var(--fg-muted); min-width: 820px; }
 .passwordLink { display: inline-flex; align-items: center; min-height: var(--control-compact); padding: 0 12px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--bg-panel); color: var(--fg); font-size: var(--text-label); font-weight: 600; }

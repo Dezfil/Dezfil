@@ -200,6 +200,12 @@
   font-size: var(--text-body);
 }
 
+/* On the rows' own inset. */
+.newNameLong {
+  margin: 0;
+  padding: 0 10px 8px;
+}
+
 /* Who will see it, under the projects: the empty line gives its gap back. */
 .access:empty {
   margin-top: -8px;

@@ -728,8 +728,8 @@ function BuilderEditor({
   // use-draw-integration; the builder carries wiring only. ----
   const draw = useDrawIntegration({
     mapId,
-    request: mutations.drawRequest, sequence: mutations.sequence, shapes: mutations.shapes, drew: mutations.drew, known: mutations.known,
-    reloadKey,
+    turn: mutations.drawTurn, sequence: mutations.sequence, shapes: mutations.shapes, drew: mutations.drew, known: mutations.known,
+    reloadKey, reload,
     reloadDrawn: mutations.reloadDrawn,
     selectLayer: setSelectedId,
     refreshLayer: rereadRows,
@@ -816,9 +816,9 @@ function BuilderEditor({
                       render={renders[layer.id]}
                       labelCount={labelCounts[layer.id] ?? null}
                       pitch={presentation.pitch}
-                      onPitch={(deg) =>
-                        zoomHandleRef.current?.setPitch(deg, false)
-                      }
+                      /* Where the server lacked room for the layer. */
+                      onRetry={() => refreshLayer(layer.id)}
+                      onPitch={(deg) => zoomHandleRef.current?.setPitch(deg, false)}
                       onStyle={(style) => void patchLayer(layer.id, { style })}
                       onStylePreview={(partial) =>
                         previewStyleAppearance(layer.id, partial)

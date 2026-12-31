@@ -39,6 +39,10 @@
   font-size: 13px;
 }
 
+.fresh {
+  align-self: center;
+}
+
 /* At work it stays easy to read, though it cannot be pressed. */
 .run[data-form-run][aria-busy="true"]:disabled {
   opacity: 0.8;

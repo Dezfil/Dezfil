@@ -263,6 +263,12 @@ it("asks for neither tools nor connections where the lines need none, and cuts a
   expect(vi.mocked(fetch)).not.toHaveBeenCalled();
 });
 
+it("says which columns the last refresh brought as text, and why", async () => {
+  const table = { ...result, source: "url", inputs: null, sourceParams: { url: "https://example.test/a.csv", csvColumns: { commaNumbers: ["wert"], texts: [], asText: [{ column: "wert", value: "k. A." }] } } } as TableInspection;
+  await show({ table, recipes: [] });
+  expect(lines()[1]).toBe("The column “wert” came as text this time, because “k. A.” is not a number like the others. Correct the file at its link, then refresh again.");
+});
+
 describe("Overture's releases", () => {
   const RELEASES = "GET /api/imports/overture/releases";
   const HOUR = 3_600_000;

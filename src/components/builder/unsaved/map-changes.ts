@@ -238,9 +238,12 @@ export function stillHere(changes: readonly MapChange[]): string {
   return `${words} still here, but only on this page.`;
 }
 
+const shapesWait = (shapes: number) => (shapes === 1 ? "The shape you drew is" : `The ${shapes} shapes you drew are`);
 /** What a map that somebody else saved first leaves behind, in the card's
- * sentence. */
-export function refusedWords(changes: readonly MapChange[]): string {
+ * sentence: the changes, and the drawn shapes that a reload saves. */
+export function refusedWords(changes: readonly MapChange[], shapes = 0): string {
+  if (shapes && changes.length === 0) return `${shapesWait(shapes)} not saved yet, and will be when you reload.`;
+  if (shapes) return `${refusedWords(changes)} ${shapesWait(shapes)} saved when you reload.`;
   if (changes.length === 0) return "Your last change is not saved.";
   if (changes.every((c) => c.id === "name" || c.id === TYPED_NAME)) return "Your new name for it is not saved.";
   if (changes.every((c) => c.id === DRAWING)) return "Your drawing is not saved. It is still here.";

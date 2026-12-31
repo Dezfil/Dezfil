@@ -147,6 +147,8 @@ export class BuilderDrafts {
     if (map) this.retire(edit, map, this.before(ticket));
     this.tell();
   }
+  /** Whether a gesture is not stored and not refused either. */
+  get waitsAny() { return this.edits.size > this.kept.size || this.trying.size > 0; }
   get keepsAny() { return this.kept.size > 0; }
   /** Whether something of a lane was refused and stands on the page. */
   keeps(lane: DraftLane) { return [...this.kept.keys()].some(ticket => laneOf(this.edits.get(ticket)!) === lane); }

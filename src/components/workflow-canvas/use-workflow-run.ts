@@ -88,6 +88,9 @@ export interface WorkflowRunState {
   readFailure: RunReadFailure | null;
   /** Whether the overlay is still worn: until the post-run reads land. */
   overlaid: boolean;
+  /** The steps a press on Run has asked for, until the server has answered
+   * it; "all" while nobody knows yet which they are. */
+  asked?: readonly string[] | "all" | null;
 }
 
 export interface WorkflowRunner {
@@ -347,7 +350,16 @@ class Runner implements WorkflowRunner {
     this.set({ runs: (result.body as { runs: WorkflowRun[] }).runs });
   }
 
-  plan = async (fromStepId?: string, preview = false): Promise<RunPlan | PlanRefusal> => {
+  /** What a press on Run does, with its steps held still from the press on:
+   * a form that is locked only by the answer cuts off what is typed until then. */
+  private async held<T>(asked: WorkflowRunState["asked"], work: () => Promise<T>): Promise<T> {
+    this.set({ asked });
+    try { return await work(); } finally { this.set({ asked: null }); }
+  }
+
+  plan = (fromStepId?: string, preview = false) => this.held(fromStepId ? [fromStepId] : "all", () => this.planned(fromStepId, preview));
+
+  private planned = async (fromStepId: string | undefined, preview: boolean): Promise<RunPlan | PlanRefusal> => {
     if (!preview) {
       const blocked = await this.barrier();
       if (blocked) return { refused: `Couldn't save the change, so nothing started. ${blocked.message}`, code: "save_failed", retryable: false };
@@ -370,7 +382,7 @@ class Runner implements WorkflowRunner {
     };
     // The confirmation can be opened while a save waits or has failed.
     // Only starting consumes the barrier and the displayed revision.
-    return preview ? readPlan() : this.document.enqueue(readPlan);
+    return preview ? readPlan() : this.document.enqueue(readPlan, "step");
   };
 
   private heldBack = (): ReadonlyMap<string, string> => this.ports.heldBack?.() ?? new Map<string, string>();
@@ -426,7 +438,12 @@ class Runner implements WorkflowRunner {
     return { kind: "started", run };
   }
 
-  start = async (request: RunAsk): Promise<StartOutcome> => {
+  start = (request: RunAsk) => this.held(
+    request.members?.filter((id) => !request.stopped?.includes(id)) ?? (request.fromStepId ? [request.fromStepId] : "all"),
+    () => this.startRun(request),
+  );
+
+  private startRun = async (request: RunAsk): Promise<StartOutcome> => {
     const lifetime = this.lifetime;
     const beforeSaving = this.document.revision;
     const blocked = await this.barrier();
@@ -447,11 +464,13 @@ class Runner implements WorkflowRunner {
     }
     this.set({ phase: "starting" });
     const body = JSON.stringify({ ...input, ...(held.size ? { heldBack: [...held.keys()] } : {}) });
-    const result = await this.document.enqueue(() => call(`/api/recipes/${this.id}/runs`, { method: "POST", headers: editRevision ? editHeaders({ editRevision }) : this.document.headers(), body }, "start the run", (path, init) => this.document.stale ? Promise.resolve(this.document.refusal()) : fetch(path, init).then(response => this.document.observe(response))));
+    const result = await this.document.enqueue(() => call(`/api/recipes/${this.id}/runs`, { method: "POST", headers: editRevision ? editHeaders({ editRevision }) : this.document.headers(), body }, "start the run", (path, init) => this.document.stale ? Promise.resolve(this.document.refusal()) : fetch(path, init).then(response => this.document.observe(response))), "step");
     return this.finishStart(result, lifetime);
   };
 
-  runNode = async (stepId: string): Promise<StartOutcome> => {
+  runNode = (stepId: string) => this.held([stepId], () => this.startNode(stepId));
+
+  private startNode = async (stepId: string): Promise<StartOutcome> => {
     const lifetime = this.lifetime;
     const blocked = await this.barrier();
     const closed = this.closedStart(lifetime);
@@ -460,7 +479,7 @@ class Runner implements WorkflowRunner {
     const wrong = this.heldBack().get(stepId);
     if (wrong) return { kind: "save_failed", message: wrong };
     this.set({ phase: "starting" });
-    const result = await this.document.enqueue(() => call(`/api/recipes/${this.id}/steps/${stepId}/run`, { method: "POST", headers: this.document.headers() }, "run the node", (path, init) => this.document.stale ? Promise.resolve(this.document.refusal()) : fetch(path, init).then(response => this.document.observe(response))));
+    const result = await this.document.enqueue(() => call(`/api/recipes/${this.id}/steps/${stepId}/run`, { method: "POST", headers: this.document.headers() }, "run the node", (path, init) => this.document.stale ? Promise.resolve(this.document.refusal()) : fetch(path, init).then(response => this.document.observe(response))), "step");
     return this.finishStart(result, lifetime);
   };
 

@@ -14,12 +14,14 @@ import { TooltipButton, useTooltipChoice } from "../map/tooltips";
 import { DrawDock } from "./draw/DrawDock";
 import { DrawPill } from "./draw/DrawPill";
 import { DrawOverlay } from "./draw/DrawOverlay";
+import { ShapesNotSaved } from "./draw/ShapesNotSaved";
 import { closeDraw, openDraw } from "./draw/draw-mode";
 import type { useDrawIntegration } from "./draw/use-draw-integration";
 import type { CameraHandle } from "../map/camera-handle";
 import type { NoticeTone } from "../use-transient-notice";
 import { CompressIcon, ExpandIcon, FitIcon, PencilIcon } from "../ui/icons";
 import type { SaveWatch } from "../save-again";
+import { useStepLine } from "../auth/step-line";
 import { useSaveLine } from "../use-save-line";
 import { useBuilderPhone } from "./phone/builder-phone";
 import { useWaits } from "./unsaved/use-waits";
@@ -88,7 +90,8 @@ export function BuilderStageControls({
   const { waiting, line } = useSaveLine(saves);
   const phone = useBuilderPhone() !== null, waits = useWaits();
   const [tooltips, showTooltips] = useTooltipChoice();
-  const saving = writing && !waiting;
+  const { saving: stepping, line: stepLine } = useStepLine();
+  const saving = writing && !waiting && !stepping;
   // The exit the header span had for free, because it kept its literal
   // mounted: the line is marked off the moment the counter settles, and
   // the words stay until the chip has closed on them, so a short write
@@ -165,7 +168,7 @@ export function BuilderStageControls({
         data-save-status-corner
         data-under-draw-bar={draw.mode.open || undefined}
       >
-        <div className={styles.stateCards}>{cards}</div>
+        <div className={styles.stateCards}>{cards}<ShapesNotSaved session={draw.session} /></div>
         <SaveStatusChip
           channels={[
             {
@@ -174,6 +177,7 @@ export function BuilderStageControls({
               message: savingWords ? { text: "Saving…" } : null,
             },
             line,
+            stepLine,
             {
               key: "notice",
               message:

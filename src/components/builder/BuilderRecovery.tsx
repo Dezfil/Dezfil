@@ -2,6 +2,7 @@
 import { useState, type ComponentType } from "react";
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import { readApiError } from "../api";
+import { UnsavedShapes, UnsavedShapesContext } from "./draw/unsaved-shapes";
 import { fetchLayerRender, type LayerRenderData } from "./render-data";
 
 export interface BuilderSeed { map: MapWithLayers; renders: Record<string, LayerRenderData> }
@@ -21,12 +22,15 @@ export async function readBuilderRecovery(mapId: string): Promise<BuilderSeed> {
 export function withBuilderRecovery<P extends object>(Editor: ComponentType<P & BuilderRecoveryProps>) {
   return function BuilderRecovery(props: P) {
     const [recovery, setRecovery] = useState<{ seed: BuilderSeed; version: number } | null>(null);
-    return <>
+    // A new drawing needs only a map that is up to date: the next editor
+    // sends the shapes that this one could not.
+    const [shapes] = useState(() => new UnsavedShapes());
+    return <UnsavedShapesContext.Provider value={shapes}>
       {/* While published maps are paused the builder's Publish button says so:
           the header's own mark stands back from the first paint on. */}
       <span hidden data-publish-says-pause />
       <Editor {...props} key={recovery?.version ?? 0} recoverySeed={recovery?.seed}
         onRecovered={seed => setRecovery(current => ({ seed, version: (current?.version ?? 0) + 1 }))} />
-    </>;
+    </UnsavedShapesContext.Provider>;
   };
 }

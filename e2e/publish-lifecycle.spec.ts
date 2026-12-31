@@ -211,9 +211,15 @@ test("publish, unpublish, republish — the link lifecycle a reader sees", async
     await page.getByRole("button", { name: "Unpublish", exact: true }).click();
     await page.getByRole("dialog", { name: "Unpublish publish lifecycle" }).getByRole("button", { name: "Unpublish map" }).click();
     await expect(page.getByRole("button", { name: "Publish map" })).toBeVisible();
-    // What readers get starts anew, by the app's own mode.
-    await expect(panel.getByRole("button", { name: "Light", exact: true })).toHaveAttribute("aria-pressed", "true");
-    await expect(panel.getByRole("checkbox", { name: "Fit to data" })).toBeChecked();
+    // What was chosen for readers stays with the map, also after a reload.
+    const chosen = async () => {
+      await expect(panel.getByRole("button", { name: "Dark", exact: true })).toHaveAttribute("aria-pressed", "true");
+      await expect(panel.getByRole("checkbox", { name: "Fit to data" })).not.toBeChecked();
+    };
+    await chosen();
+    await page.reload();
+    await page.getByRole("button", { name: "Publish", exact: true }).click();
+    await chosen();
     // The embed is the same publication: it stops with the link.
     await page.goto(`${firstUrl}?embed=1`);
     await expect(page.getByText("Map not found")).toBeVisible();

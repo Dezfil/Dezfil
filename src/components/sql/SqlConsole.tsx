@@ -16,7 +16,7 @@ import { AddDataDialog } from "../AddDataDialog";
 import { AddToMapDialog } from "../AddToMapDialog";
 import { Spinner } from "../Spinner";
 import { useOpeningDefaults } from "../screen-defaults";
-import type { SqlEditorHandle } from "../sql-editor-handle";
+import type { SqlEditorHandle, TextRange } from "../sql-editor-handle";
 import type { SqlPosition } from "../sql-editor-extensions";
 import { ErrorNote } from "../ui/ErrorNote";
 import { Tabs } from "../ui/Tabs";
@@ -29,6 +29,7 @@ import { ResultsPane, type QueryRun, type ResultsTab, type Shown } from "./Resul
 import { documentPosition, locateNamed } from "./error-locate";
 import { failureReason } from "./failure-reason";
 import { missingTable, nameToUse, placeOf, ranIn, withTableName } from "./missing-table";
+import { openNames } from "./placeholders";
 import { resultName } from "./result-name";
 import { downloadResult } from "./sql-download";
 import {
@@ -40,6 +41,7 @@ import {
 import {
   addRun,
   removeRun,
+  restoreRuns,
   validateHistory,
   type HistoryEntry,
 } from "./sql-history";
@@ -135,14 +137,15 @@ export function SqlConsole() {
      waits for the editor rather than overwriting the state the editor
      will initialise from, so the remembered draft is in the editor's
      history and undo can bring it back. */
-  const pendingReplace = useRef<{ text: string; seed: string | null } | null>(null);
+  const pendingReplace = useRef<{ text: string; seed: string | null; select?: TextRange } | null>(null);
   const settleInserts = useCallback(() => {
     const handle = editorRef.current;
     if (!handle) return;
     const replace = pendingReplace.current;
     if (replace) {
       pendingReplace.current = null;
-      handle.replaceAll(replace.text);
+      if (replace.select) handle.replaceAllSelecting(replace.text, replace.select.from, replace.select.to);
+      else handle.replaceAll(replace.text);
       draftRef.current = replace.text;
       anotherText();
       setLastSeed(replace.seed);
@@ -169,6 +172,8 @@ export function SqlConsole() {
 
   /* ---- history ---- */
   const [history, setHistory] = useState<HistoryEntry[]>([]);
+  /** What Clear history took, until it is put back or the page is left. */
+  const [cleared, setCleared] = useState<HistoryEntry[]>([]);
   const [paneTab, setPaneTab] = useState<PaneTab>("tables");
 
   /** The names saved from here, for the list may not have them yet. */
@@ -274,6 +279,16 @@ export function SqlConsole() {
       setRunning(id);
       setErrorAt(null);
       setStatus("");
+      const open = openNames(trimmed);
+      if (open) {
+        // Nothing to ask the server: it would call the name a syntax error.
+        controller.current = null;
+        setRunning(null);
+        setView({ kind: "error", failure: { code: "invalid_request", message: "", ran, selection: meta?.selection ?? false, runId: id, missing: null, open: open.names } });
+        const place = placeOf(draftRef.current, ran);
+        setErrorAt(place === null ? null : documentPosition(draftRef.current, place, open.at));
+        return;
+      }
       const at = new Date().toISOString();
       const failed = (err: ApiErrorBody["error"]) => {
         const missing = missingTable(trimmed, err, sources.current.tables, sources.current.me);
@@ -330,23 +345,28 @@ export function SqlConsole() {
   );
 
   /* ---- the snippets' writes, under the ownership rule (Open as SQL
-     left the rule behind) ---- */
-  const writeAutomatic = useCallback(
+     left the rule behind): in place of an empty or untouched query, and
+     else below it and selected, so that Run runs the snippet alone ---- */
+  const writeSnippet = useCallback(
     (statement: string) => {
-      // A newer state-level write supersedes a replacement still queued
-      // for the editor's mount: the user's later action wins.
-      pendingReplace.current = null;
-      const w = applyAutomatic(draft, lastSeed, statement);
-      // Through the editor, so that it can be undone.
-      if (editorRef.current) editorRef.current.replaceAll(w.text);
-      else setDraft(w.text);
+      // A replacement that still waits for the editor is the text it will hold.
+      const waiting = pendingReplace.current;
+      const w = applyAutomatic(waiting?.text ?? draftRef.current, waiting ? waiting.seed : lastSeed, statement);
+      const seed = w.replaced ? statement : waiting ? waiting.seed : lastSeed;
+      const select = w.replaced ? undefined : { from: w.from, to: w.to };
+      if (!editorRef.current) {
+        pendingReplace.current = { text: w.text, seed, select };
+        return;
+      }
+      // Through the editor, so that one undo takes it out.
+      if (select) editorRef.current.replaceAllSelecting(w.text, select.from, select.to);
+      else editorRef.current.replaceAll(w.text);
       draftRef.current = w.text;
       if (w.replaced) anotherText();
-      setLastSeed(w.replaced ? statement : lastSeed);
+      setLastSeed(seed);
       setRestored(false);
-      return w;
     },
-    [draft, lastSeed, anotherText],
+    [lastSeed, anotherText],
   );
 
   /* An explicit replacement of the draft — Open as SQL, the door, a
@@ -603,7 +623,15 @@ export function SqlConsole() {
                 void execute(sql);
               }}
               onRemove={(id) => setHistory((h) => removeRun(h, id))}
-              onClear={() => setHistory([])}
+              onClear={() => {
+                setCleared(history);
+                setHistory([]);
+              }}
+              cleared={cleared.length}
+              onUndoClear={() => {
+                setHistory((since) => restoreRuns(since, cleared));
+                setCleared([]);
+              }}
             />
           )}
         </div>
@@ -664,8 +692,7 @@ export function SqlConsole() {
           <EditorBar
             snippets={{ table: selected, geometryColumn: selectedGeometry }}
             onSnippet={(sql) => {
-              writeAutomatic(sql);
-              setLastSeed(sql);
+              writeSnippet(sql);
               setStatus("");
             }}
             onClear={clearDraft}

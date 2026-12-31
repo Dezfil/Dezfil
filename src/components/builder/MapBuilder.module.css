@@ -143,8 +143,8 @@
   transform: translateY(0) scale(0.98);
 }
 
-.chromeBtn:disabled,
-.chromeBtn:disabled:hover {
+.chromeBtn:is(:disabled, [aria-disabled="true"]),
+.chromeBtn:is(:disabled, [aria-disabled="true"]):hover {
   color: var(--fg-faint);
   transform: none;
   cursor: default;

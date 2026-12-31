@@ -94,7 +94,7 @@ To delete a project you own, click **⋯**, pick **Delete project** and confirm.
 
 1. In the map builder, click **Publish** at the top right.
 2. Click **Fields readers will see** to see what each layer sends to readers, and **Edit** to choose its fields. Below are the datasets read and, with the reason, the layers readers may not see.
-3. Under **Opens in**, **Tooltips** and **Readers can**, choose what readers get. Your choices are kept while you stay on the map.
+3. Under **Opens in**, **Tooltips** and **Readers can**, choose what readers get. They are saved with the map, for you alone until published.
 4. Click **Publish map**.
 
 You should see **Published**, the link, **Copy link** and **Open**.
@@ -115,7 +115,7 @@ To change what readers get later, click **Published**. The link stays:
 - **Tooltips**: **On** or **Off** when the page opens. Readers switch them with the **Tooltip button**.
 - **Readers can**: untick **3D tilt**, **Fit to data**, **Tooltip button**, **Basemap picker** or **Cursor coordinates**. All start on. **Zoom** and **North** always stay. The page turns light or dark with a picked basemap.
 
-To stop sharing, click **Published**, **Unpublish**, then **Unpublish map**. The link and every embed stop working at once. Publishing again gives a new link, and the choices start anew.
+To stop sharing, click **Published**, **Unpublish**, then **Unpublish map**. The link and every embed stop working at once. Publishing again gives a new link, with the same choices.
 
 What readers see instead of the map:
 
@@ -175,12 +175,12 @@ For a layer's data, pick **Data** in the same menu.
 
 ## Export a project
 
-1. On the project's page, click **Export project** (on a phone, under **⋯**). On **Projects**, a card's **Export bundle** button does the same.
+1. On the project's page, click **Export project** (on a phone, under **⋯**). On **Projects**, a card's **Export bundle** does the same.
 2. Under **Contents**, tick what to export and click **Next**.
 3. Under **Review**, choose the **Dataset format**: **GeoParquet**, **GeoJSON** or **CSV**.
-4. Click **Download**. You should see your browser save a zip file named after the project.
+4. Click **Download**. You should see a zip file saved, named after the project.
 
-The zip holds the maps and workflows as JSON, without published links. Its datasets upload to any Dezfil as files; the maps and workflows have no import.
+The zip holds the maps and workflows as JSON, without published links. Its datasets upload to any Dezfil; maps and workflows have no import. **Review** names data the maps lack.
 
 ## Troubleshooting
 

@@ -33,13 +33,13 @@ const removed = (nodeId: string, ran: string | null): RecipeStep => ({
   op: { kind: "remove", operation: "buffer", parameters: { input: "points", name: nodeId }, position: { x: 48, y: 120 }, ordinal: 1, dataset: "exists" },
 });
 
-let w: Wire, history: History, said: string[], whispers: SaveState[], placed: unknown[], editor: RecipeEditor, removal: RecipeStep;
+let w: Wire, history: History, said: string[], whispers: SaveState[], placed: unknown[], tablesRead: number, editor: RecipeEditor, removal: RecipeStep;
 beforeEach(() => {
   w = wire(); vi.stubGlobal("fetch", w.fetch);
-  said = []; whispers = []; placed = [];
+  said = []; whispers = []; placed = []; tablesRead = 0;
   const document = new WorkflowDocument(W);
   document.install(recipe("removed", [OTHER, READER]), layout);
-  editor = new RecipeEditor(W, { onState: (s) => whispers.push(s), onAccepted: () => undefined }, { lockReason: () => null, say: () => undefined }, document);
+  editor = new RecipeEditor(W, { onState: (s) => whispers.push(s), onAccepted: () => undefined, onBroughtBack: () => { tablesRead += 1; } }, { lockReason: () => null, say: () => undefined }, document);
   removal = removed("old", T);
   history = { ...EMPTY_HISTORY, past: [removal] };
 });
@@ -71,6 +71,8 @@ it("brings the step back by the record of its removal, at its place, and Redo re
   await w.settle();
   expect(said).toEqual(["Undone: Buffer removed"]);
   expect(placed).toEqual([{ id: "fresh", position: { x: 48, y: 120 } }]);
+  // Its table can have been deleted meanwhile, which only a new list tells.
+  expect(tablesRead).toBe(1);
   expect(w.calls.filter((call) => !call.answered)).toEqual([]);
   // The step it is now is the one Redo takes away; the run it had is no newer.
   const redo = history.future[0] as RecipeStep;

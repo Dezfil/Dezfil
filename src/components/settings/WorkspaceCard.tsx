@@ -3,6 +3,7 @@ import { useId, useRef } from "react";
 import { INSTANCE_NAME_EVENT } from "@/components/shell/path-model";
 import { fieldError, TextInput } from "@/components/ui/Field";
 import { ErrorNote } from "@/components/ui/ErrorNote";
+import { PERSON_NAME_LIMIT, tooLong } from "@/components/name-limit";
 import { keptValues, writeInstanceSettings } from "./instance-read";
 import { SaveUnit, type Value } from "./save-unit";
 import { unitControlFor, type ReadSetting } from "./server-set";
@@ -38,12 +39,12 @@ function AdminInstance({ setting }: { setting: ReadSetting }) {
   const [unit, card] = useSaveUnit(INSTANCE_CARD.id, () => instanceUnit(setting));
   useUnitFocus(root, card.focus);
   useLiveValue(NAME.id, String(card.values.instanceName ?? ""));
-  const error = card.errors.instanceName;
+  const error = tooLong(String(card.values.instanceName ?? ""), PERSON_NAME_LIMIT) ?? card.errors.instanceName;
   return <SettingsCard ref={root} id={INSTANCE_CARD.id} title={INSTANCE_CARD.title} headingId="instance-heading">
     <form className={cardFormClass} noValidate onSubmit={event => { event.preventDefault(); unit.save(); }}>
       <LabelledField id={NAME.id} label={NAME.label} inputId={`${ids}-name`} saved={card.saved.includes("instanceName")}
         error={error} errorId={`${ids}-name-error`}>
-        <TextInput id={`${ids}-name`} data-unit-key="instanceName" value={String(card.values.instanceName ?? "")} maxLength={80}
+        <TextInput id={`${ids}-name`} data-unit-key="instanceName" value={String(card.values.instanceName ?? "")} accepted={String(card.kept.instanceName ?? "")}
           disabled={card.busy} {...fieldError(error, `${ids}-name-error`)}
           onChange={event => unit.edit("instanceName", event.target.value)} />
       </LabelledField>

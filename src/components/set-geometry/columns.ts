@@ -1,7 +1,5 @@
 import type { GeometryFormat } from "@/lib/geometry-evidence";
-
-/** The engine's numeric families, as the CSV road names them. */
-const NUMERIC = /^(DOUBLE|FLOAT|REAL|DECIMAL|(U?(TINY|SMALL|BIG|HUGE)?INT))/;
+import { isScalarNumeric } from "@/lib/operations/column-types";
 
 export interface ColumnEntry {
   name: string;
@@ -22,6 +20,6 @@ export function acceptedColumns(
   return columns.filter((c) => {
     if (c.name === geometryColumn) return native && c.type.startsWith("GEOMETRY");
     if (c.type.startsWith("VARCHAR")) return true;
-    return format === "pair" && NUMERIC.test(c.type);
+    return format === "pair" && isScalarNumeric(c.type);
   });
 }

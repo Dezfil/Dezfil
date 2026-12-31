@@ -102,8 +102,11 @@ export function useRunConfirm(opts: {
     if (!confirm) return;
     setRefusal(null);
     setConfirming(true);
+    try { await startConfirmed(confirm); } finally { setConfirming(false); }
+  };
+
+  const startConfirmed = async (confirm: RunConfirmState) => {
     const outcome = await runner.start({ fromStepId: confirm.from?.id, ...confirmed(confirm.plan), heldBack: confirm.plan.heldBack });
-    setConfirming(false);
     if (outcome.kind === "started") {
       setConfirm(null);
       return;

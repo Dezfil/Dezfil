@@ -25,6 +25,7 @@
  */
 
 import { lonLatPairs, stemKind } from "@/lib/od";
+import { isScalarNumeric } from "@/lib/operations/column-types";
 
 export const WKT_COLUMN_NAMES = ["wkt", "geometry", "geom"] as const;
 
@@ -52,10 +53,8 @@ export type CsvGeometryRecognition =
   | { kind: "point"; lon: string; lat: string }
   | null;
 
-const NUMERIC = /^(DOUBLE|FLOAT|REAL|DECIMAL|(U?(TINY|SMALL|BIG|HUGE)?INT))/;
-
 export function isNumericCsvType(type: string): boolean {
-  return NUMERIC.test(type);
+  return isScalarNumeric(type);
 }
 
 export interface NameMatch {

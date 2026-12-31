@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { DataTable, TableListing } from "../../api";
 import type { SkippedMember } from "../../skipped-members";
@@ -26,7 +26,8 @@ import { FieldLabel, TextInput } from "../../ui/Field";
 import { ErrorNote } from "../../ui/ErrorNote";
 import { CatalogTablesView } from "./CatalogTablesView";
 import { CatalogWorkbench } from "./CatalogWorkbench";
-import { followName, followSeed, homeLine, impliedQuery, NO_NAME, typedInHome, typeName } from "./catalog-state";
+import { followName, followSeed, homeLine, impliedQuery, nameBefore, typedInHome, typeName } from "./catalog-state";
+import { useQueryDraft } from "./query-draft";
 import { layerNameFor } from "../../layer-name";
 import { useSignedInSqlName } from "../../sharing/signed-in";
 import type { PersonLabel } from "../../sharing/people";
@@ -152,8 +153,9 @@ interface Props {
  * a layer — an existing table, a SQL query, or an import — and, scoped,
  * for editing a layer's source. Modal contract: focus contained via an
  * inert background, Esc and scrim dismiss, focus returns to the opener.
- * Closing discards unsubmitted drafts only — submitted work is
- * coordinator-owned and completes regardless (spec decision 11).
+ * Closing keeps the query that is being written, with its name and its
+ * preview (query-draft.ts); submitted work is coordinator-owned and
+ * completes regardless.
  */
 export function AddLayerCatalog({
   request,
@@ -174,9 +176,8 @@ export function AddLayerCatalog({
   mapOwner = null,
 }: Props) {
   const editing = request.kind === "edit";
-  // The non-spatial note's door (04): the catalog closes, its
-  // unsubmitted draft discarded as rules, and the builder is left for
-  // the dataset page at its open-with-panel address.
+  // The non-spatial note's door (04): the catalog closes, and the builder
+  // is left for the dataset page at its open-with-panel address.
   const router = useRouter();
   const setGeometry = useCallback(
     (table: TableListing) => {
@@ -185,21 +186,17 @@ export function AddLayerCatalog({
     },
     [onClose, router],
   );
-  // Dismissal mid-flight is allowed (decision 11); an outcome settling
-  // after unmount reroutes to the builder's notice channel. The body
-  // must re-arm the ref: StrictMode's simulated remount runs the
-  // cleanup on the SAME instance, and a false ref here means a
-  // successful create can never close the dialog (sweep catch).
-  const mountedRef = useRef(true);
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-    };
-  }, []);
+  // The query being written, kept while this window is closed.
+  const { draft, text } = useQueryDraft({
+    mapId, layer: request.kind === "edit" ? { id: request.layerId, sql: request.sql } : null, onClose,
+  });
+  const { sql, name, busy, error: createError } = text;
+  const setSql = useCallback((typed: string) => draft.change({ sql: typed }), [draft]);
+  const clearError = useCallback(() => draft.change({ error: null }), [draft]);
   // Files first: the door's default is the upload zone; editing an
-  // existing layer still opens straight on SQL.
-  const [source, setSource] = useState<Source>(editing ? "sql" : "files");
+  // existing layer still opens straight on SQL, and so does a query that
+  // was begun and not added.
+  const [source, setSource] = useState<Source>(() => (editing ? "sql" : draft.goesOn ? text.view : "files"));
   const [filesTab, setFilesTab] = useState<"upload" | "url">("upload");
   // A finished import closes the catalog; the coordinator settles the
   // batch behind it (selection, framing, one notice).
@@ -210,12 +207,6 @@ export function AddLayerCatalog({
     },
     [onClose, onTableImported],
   );
-  // Edit mode is pinned to the layer captured at open (spec decision 9):
-  // the draft starts from its saved SQL and nothing follows selection.
-  const [editDraft, setEditDraft] = useState(
-    request.kind === "edit" ? request.sql : "",
-  );
-
   // The browsing scope: one per opening, defaulted to the map's project
   // when filed and All projects when not — a derived default, recorded
   // in the spec. Presentation state stays transient.
@@ -288,41 +279,30 @@ export function AddLayerCatalog({
       : scope.kind === "project" && scope.id === projectId
         ? `Imported datasets join ${projectName}.`
         : `Imported datasets join ${projectName}, this map's project.`;
-  const [name, setName] = useState(NO_NAME);
-  const nameTyped = useCallback((text: string) => setName(typeName(text)), []);
+  const nameTyped = useCallback((written: string) => draft.change({ name: typeName(written) }), [draft]);
+  const nameTakenBack = useCallback((old: string) => draft.change({ name: nameBefore(old, picked && layerNameFor(picked.name)) }), [draft, picked]);
   const pick = useCallback((t: TableListing) => {
-    setName((n) => followName(n, layerNameFor(t.name)));
+    draft.change((now) => ({ name: followName(now.name, layerNameFor(t.name)) }));
     setPickedName(t.qualifiedName);
-  }, []);
+  }, [draft]);
 
-  // Inline commit outcome: rejection and
-  // uncertainty stay beside the draft; success closes — selection,
-  // framing, and history are the coordinator's.
-  const [busy, setBusy] = useState(false);
-  const [createError, setCreateError] = useState<string | null>(null);
-
-  // The SQL draft and the table-to-SQL carry (spec decision 4): seeding
-  // follows the same ownership rule as the name — never over the user's
-  // own SQL.
-  const [sqlDraft, setSqlDraft] = useState("");
-  const prevSeedRef = useRef<string | null>(null);
+  // The table-to-SQL carry: seeding follows the same ownership rule as the
+  // name — never over the user's own SQL.
   const switchToSql = useCallback(() => {
-    setSqlDraft((d) => {
-      const next = followSeed(d, prevSeedRef.current, picked ? typed(picked) : null);
-      if (next !== d) prevSeedRef.current = next;
-      return next;
+    draft.change((now) => {
+      const next = followSeed(now.sql, now.seed, picked ? typed(picked) : null);
+      return { sql: next, seed: next === now.sql ? now.seed : next, view: "sql", error: null };
     });
-    setCreateError(null);
     setSource("sql");
-  }, [picked, typed]);
+  }, [draft, picked, typed]);
   const switchToTables = useCallback(() => {
-    setCreateError(null);
+    draft.change({ view: "tables", error: null });
     setSource("tables");
-  }, []);
+  }, [draft]);
   const switchSource = useCallback((next: Source) => {
-    setCreateError(null);
+    clearError();
     setSource(next);
-  }, []);
+  }, [clearError]);
   const filesEntry = useRef<HTMLButtonElement>(null);
   const goToUpload = useCallback(() => {
     // The button that was pressed goes with its view; the entry in the rail
@@ -332,26 +312,20 @@ export function AddLayerCatalog({
     switchSource("files");
   }, [switchSource]);
 
-  const settleCreate = useCallback(
-    (outcome: CreateLayerOutcome) => {
-      if (outcome.kind === "created") {
-        if (mountedRef.current) onClose();
-        return;
-      }
-      if (mountedRef.current) {
-        setCreateError(outcome.message);
-      } else {
-        // The dialog was dismissed while the create was in flight — the
-        // failure must not vanish with it.
-        onDismissedOutcome?.(outcome.message);
-      }
+  // Inline commit outcome: rejection and uncertainty stay beside the draft;
+  // success closes — selection, framing, and history are the coordinator's.
+  // Dismissal mid-flight is allowed: a failure that arrives
+  // while no window shows the draft is said in the builder's notices too.
+  const settleFailure = useCallback(
+    (outcome: Exclude<CreateLayerOutcome, { kind: "created" }>) => {
+      draft.change({ busy: false, error: outcome.message });
+      if (!draft.shown) onDismissedOutcome?.(outcome.message);
     },
-    [onClose, onDismissedOutcome],
+    [draft, onDismissedOutcome],
   );
   const submitPick = useCallback(async () => {
     if (busy || picked === null || picked.geometryColumn === null) return;
-    setBusy(true);
-    setCreateError(null);
+    draft.change({ busy: true, error: null });
     // The pick names the dataset as the console does, and that is where
     // the server carries it from: another person's map gets its identity.
     const outcome = await createLayer(
@@ -359,27 +333,23 @@ export function AddLayerCatalog({
       impliedQuery(picked.qualifiedName),
       { kind: "console" },
     );
-    setBusy(false);
-    settleCreate(outcome);
-  }, [busy, picked, name, createLayer, settleCreate]);
+    if (outcome.kind === "created") draft.added(); else settleFailure(outcome);
+  }, [busy, picked, name, draft, createLayer, settleFailure]);
   const submitSql = useCallback(async () => {
-    if (busy || sqlDraft.trim() === "") return;
-    setBusy(true);
-    setCreateError(null);
-    const outcome = await createLayer(name.text, sqlDraft);
-    setBusy(false);
-    settleCreate(outcome);
-  }, [busy, sqlDraft, name, createLayer, settleCreate]);
+    if (busy || sql.trim() === "") return;
+    draft.change({ busy: true, error: null });
+    const outcome = await createLayer(name.text, sql);
+    if (outcome.kind === "created") draft.done(); else settleFailure(outcome);
+  }, [busy, sql, name, draft, createLayer, settleFailure]);
   const submitUpdate = useCallback(async () => {
-    if (busy || updateLayer === undefined || editDraft.trim() === "") return;
-    setBusy(true);
-    const accepted = await updateLayer(editDraft);
-    setBusy(false);
+    if (busy || updateLayer === undefined || sql.trim() === "") return;
+    draft.change({ busy: true });
+    const accepted = await updateLayer(sql);
     // Success closes — the canvas re-render and the confirmation notice
     // are visible behind the dialog. Failure keeps the draft beside the
     // lane's own message (the updateFailure mirror).
-    if (accepted) onClose();
-  }, [busy, updateLayer, editDraft, onClose]);
+    if (accepted) draft.done(); else draft.change({ busy: false });
+  }, [busy, updateLayer, sql, draft]);
 
   const title =
     request.kind === "add"
@@ -412,14 +382,17 @@ export function AddLayerCatalog({
             <CatalogWorkbench
               listing={listing}
               mapId={mapId}
-              draft={editDraft}
-              onDraft={setEditDraft}
+              run={draft.preview}
+              draft={sql}
+              onDraft={setSql}
               mode="edit"
               savedSql={request.sql}
               busy={busy}
               error={updateFailure}
               errorMirrored
               onCommit={() => void submitUpdate()}
+              onStartFresh={() => draft.startFresh(mapId)}
+              outdated={draft.outdated}
             />
           </div>
         </div>
@@ -492,9 +465,10 @@ export function AddLayerCatalog({
             onPick={pick}
             name={name.text}
             onName={nameTyped}
+            onNameBack={nameTakenBack}
             busy={busy}
             error={createError}
-            onDismissError={() => setCreateError(null)}
+            onDismissError={clearError}
             onCreate={() => void submitPick()}
             onSetGeometry={setGeometry}
             onUpload={goToUpload}
@@ -504,13 +478,15 @@ export function AddLayerCatalog({
             <CatalogWorkbench
               listing={listing}
               mapId={mapId}
-              draft={sqlDraft}
-              onDraft={setSqlDraft}
+              run={draft.preview}
+              draft={sql}
+              onDraft={setSql}
               mode="add"
               busy={busy}
               error={createError}
-              onDismissError={() => setCreateError(null)}
+              onDismissError={clearError}
               onCommit={() => void submitSql()}
+              onStartFresh={() => draft.startFresh()}
             />
             <footer className={styles.foot}>
               <label className={styles.nameField}>
@@ -521,6 +497,7 @@ export function AddLayerCatalog({
                   value={name.text}
                   placeholder="Untitled layer"
                   onChange={(e) => nameTyped(e.target.value)}
+                  onTakeBack={nameTakenBack}
                 />
               </label>
             </footer>
@@ -539,6 +516,7 @@ export function AddLayerCatalog({
         ) : source === "osm" ? (
           <div className={styles.paneFill}>
             <OsmPane
+              place={`map ${mapId ?? ""}`}
               initialViewport={initialViewport}
               onTableCreated={imported}
               projectId={projectId}

@@ -6,16 +6,18 @@ import type { FieldStats, LayerField } from "@/lib/layer-service";
 import { isAggregated, type LayerFilter } from "@/lib/viz";
 import type { MapTimeline } from "@/lib/timeline";
 import { windowToRange } from "@/lib/time";
-import { FieldBox, TextInput } from "../ui/Field";
+import { BoxInput, FieldBox, TextInput } from "../ui/Field";
 import { SearchIcon, TimelineIcon, TrashIcon } from "../ui/icons";
 import { IconButton } from "../ui/IconButton";
 import { popoverTriggerProps, usePopoverDismiss } from "../ui/Popover";
 import { CollapsibleSection } from "./CollapsibleSection";
 import { NumericControl } from "./filters/NumericControl";
 import { RangeBrush } from "./filters/RangeBrush";
+import { useAcceptedFilter } from "./filters/use-accepted-filter";
 import { useFieldStats } from "./filters/use-field-stats";
 import { keptValues } from "./filters/value-count";
 import { filterTally, filterWords } from "./style-panel/section-words";
+import { useLayerPart } from "./unsaved/marks";
 import styles from "./FilterSection.module.css";
 
 interface Props {
@@ -260,7 +262,8 @@ function AddFilterPicker({
         <div className={styles.picker} id={panelId} ref={panelRef}>
           <FieldBox inner className={styles.searchRow}>
             <SearchIcon />
-            <input
+            <BoxInput
+              accepted={null}
               className={styles.search}
               placeholder="Search fields…"
               aria-label="Search fields"
@@ -337,6 +340,7 @@ function TimeControl({
   onFilterPreviewStart?: () => void;
   onFilterPreviewEnd?: (accepted: boolean) => void;
 }) {
+  const stored = useAcceptedFilter(filter), part = useLayerPart("filters");
   const extent = stats?.kind === "time" ? stats : null;
   const from = extent?.min != null ? isoToMs(extent.min) : null;
   const to = extent?.max != null ? isoToMs(extent.max) : null;
@@ -356,22 +360,25 @@ function TimeControl({
   const pendingRef = useRef(0);
   const generationRef = useRef(0);
 
+  useEffect(() => { authoritativeRef.current = filter; }, [filter]);
+  // By the bounds, as the numeric control does: what is being typed stays
+  // where the page goes on with a newer version of the map.
+  const { min: storedMin, max: storedMax } = filter;
   useEffect(() => {
-    authoritativeRef.current = filter;
     if (localRef.current || pendingRef.current > 0) return;
     const next: [number, number] = [
-      filter.min !== null ? isoToMs(filter.min) : (from ?? 0),
-      filter.max !== null ? isoToMs(filter.max) : (to ?? 0),
+      storedMin !== null ? isoToMs(storedMin) : (from ?? 0),
+      storedMax !== null ? isoToMs(storedMax) : (to ?? 0),
     ];
     selRef.current = next;
     setSel(next);
-    const nextMinText = filter.min ?? "";
-    const nextMaxText = filter.max ?? "";
+    const nextMinText = storedMin ?? "";
+    const nextMaxText = storedMax ?? "";
     minTextRef.current = nextMinText;
     maxTextRef.current = nextMaxText;
     setMinText(nextMinText);
     setMaxText(nextMaxText);
-  }, [filter, from, to]);
+  }, [storedMin, storedMax, from, to]);
 
   if (!stats) return <span className={styles.loading}>Loading…</span>;
 
@@ -502,8 +509,10 @@ function TimeControl({
           className={styles.bound}
           type="text"
           value={minText}
+          accepted={stored.min ?? ""}
           placeholder={extent?.min ?? "from"}
           aria-label={`${filter.field} start`}
+          part={part}
           onChange={(e) => {
             minTextRef.current = e.target.value;
             setMinText(e.target.value);
@@ -517,8 +526,10 @@ function TimeControl({
           className={styles.bound}
           type="text"
           value={maxText}
+          accepted={stored.max ?? ""}
           placeholder={extent?.max ?? "to"}
           aria-label={`${filter.field} end`}
+          part={part}
           onChange={(e) => {
             maxTextRef.current = e.target.value;
             setMaxText(e.target.value);
@@ -586,6 +597,7 @@ function ValuesControl({
           <TextInput
             tier="place"
             className={styles.valuesSearch}
+            accepted=""
             placeholder="Search values…"
             aria-label={`Search ${filter.field} values`}
             value={query}

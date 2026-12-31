@@ -16,9 +16,10 @@ import {
   type DrawSelection,
 } from "./draw-mode";
 import type { SketchFeatureBody } from "./use-draw-session";
+import type { UnsavedShape } from "./unsaved-shapes";
 import type { SelectedSketchGeometry } from "./use-draw-integration";
 import { useWaits } from "../unsaved/use-waits";
-import { dragDraftOf, setDraft, takeBackPoint, theDraft, useDraft, useKeptShapes, vertexDraftOf, type VertexDraft } from "./draft";
+import { dragDraftOf, setDraft, takeBackPoint, theDraft, useDraft, vertexDraftOf, type VertexDraft } from "./draft";
 import { circleRing, closeRing, rectangleRing, type Ground } from "./draft-geometry";
 import { POINT_MARK_PX, selectionMarkFor } from "./selection-mark";
 import { SelectedMark } from "./SelectedMark";
@@ -45,7 +46,8 @@ const SNAP_PX = 10;
 /** Freehand sampling distance, in screen pixels. */
 const SAMPLE_PX = 3;
 
-const NONE: SketchFeatureBody[] = [];
+type WaitingShape = Pick<UnsavedShape, "id" | "kind" | "geometry" | "refused">;
+const NONE: readonly WaitingShape[] = [];
 
 /** What hangs on the map itself, a pop-up or the marker of a search, is part
  * of the map and so lies under this overlay. It is still what the person sees
@@ -64,7 +66,7 @@ export function DrawOverlay({
   camera: CameraHandle | null;
   commit: (feature: SketchFeatureBody) => Promise<void>;
   /** Finished shapes that are not stored yet; they stay on the map. */
-  waiting?: SketchFeatureBody[];
+  waiting?: readonly WaitingShape[];
   /** The selected feature's geometry, ground truth from the sketch
    * read, whatever its kind; null while nothing is selected. */
   selectedGeometry: SelectedSketchGeometry | null;
@@ -75,7 +77,7 @@ export function DrawOverlay({
   ) => Promise<void>;
 }) {
   const mode = useDrawMode();
-  const waits = useWaits() !== null, kept = useKeptShapes();
+  const waits = useWaits() !== null;
   const svgRef = useRef<SVGSVGElement | null>(null);
   // The overlay's own client offset, held as state so projection during
   // render never touches a ref: measured on mount, on resize (the stage
@@ -365,20 +367,20 @@ export function DrawOverlay({
     );
   };
 
-  const draftShapes: React.ReactNode[] = [...waiting, ...kept].map(({ kind, geometry }, i) => {
+  const draftShapes: React.ReactNode[] = waiting.map(({ id, kind, geometry, refused }) => {
     const shape = selectionMarkFor(kind, geometry as SketchGeometry);
     if (shape?.shape === "outline")
       return (
         <path
-          key={`waiting-${i}`}
-          data-waiting=""
+          key={`waiting-${id}`}
+          data-waiting={refused === undefined ? "" : "refused"}
           className={shape.closed ? styles.draftEdge : styles.draftLine}
           d={path(shape.trace, shape.closed)}
         />
       );
     const p = shape && toScreen(shape.position);
     return p && (
-      <circle key={`waiting-${i}`} data-waiting="" className={styles.draftGhost} cx={p.x} cy={p.y} r={6} />
+      <circle key={`waiting-${id}`} data-waiting={refused === undefined ? "" : "refused"} className={styles.draftGhost} cx={p.x} cy={p.y} r={6} />
     );
   });
   if ((armedShape || draft) && camera) {

@@ -11,6 +11,7 @@ import {
 } from "react";
 import { CheckIcon, ChevronIcon, WarnIcon } from "./icons";
 import type { ControlSize } from "./Button";
+import { takesBack, type TakesBack } from "./take-back";
 import styles from "./Field.module.css";
 
 /** The shared field look and the one focus treatment, for a surface
@@ -35,16 +36,18 @@ type Held = { "data-held"?: boolean };
 
 /** `tier`, not `size`: the native size attribute means something else on
  * an input and a select. */
-type InputProps = InputHTMLAttributes<HTMLInputElement> & Held & {
+type InputProps = InputHTMLAttributes<HTMLInputElement> & Held & TakesBack & {
   ref?: Ref<HTMLInputElement>;
   tier?: FieldSize;
 };
 
-export function TextInput({ tier = "compact", className, ...rest }: InputProps) {
+export function TextInput({ tier = "compact", className, accepted, whole, onTakeBack, onCancel, part, ...rest }: InputProps) {
   return (
     <input
       {...rest}
+      {...takesBack(rest, { accepted, whole, onTakeBack, onCancel, part })}
       type={rest.type ?? "text"}
+      data-asks-focus={rest.autoFocus || undefined}
       data-size={tier}
       className={withField(className)}
     />
@@ -54,17 +57,32 @@ export function TextInput({ tier = "compact", className, ...rest }: InputProps) 
 export function NumberInput({
   tier = "compact",
   className,
+  accepted,
+  whole,
+  onTakeBack,
+  onCancel,
+  part,
   ...rest
 }: InputProps) {
   return (
     <input
       {...rest}
+      {...takesBack(rest, { accepted, whole, onTakeBack, onCancel, part })}
       type="number"
       inputMode="decimal"
       data-size={tier}
       className={withField(className)}
     />
   );
+}
+
+/** The field in a box of its own look: a `FieldBox`, a list that opens, the
+ * search on the map. It draws nothing, and takes a typed change back on
+ * Escape like every field of the kit. */
+export function BoxInput({ accepted, whole, onTakeBack, onCancel, part, ...rest }: InputHTMLAttributes<HTMLInputElement> & TakesBack & {
+  ref?: Ref<HTMLInputElement>;
+}) {
+  return <input {...rest} {...takesBack(rest, { accepted, whole, onTakeBack, onCancel, part })} />;
 }
 
 /** The one dropdown: a real `<select>` in a frame with a drawn caret. The
@@ -98,15 +116,20 @@ export function Select({
 
 export function Textarea({
   className,
+  accepted,
+  whole,
+  onTakeBack,
+  onCancel,
+  part,
   ...rest
-}: TextareaHTMLAttributes<HTMLTextAreaElement> & {
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & TakesBack & {
   ref?: Ref<HTMLTextAreaElement>;
 }) {
-  return <textarea {...rest} className={withField(className)} />;
+  return <textarea {...rest} {...takesBack(rest, { accepted, whole, onTakeBack, onCancel, part })} className={withField(className)} />;
 }
 
 /** The frame around a sign, a field and perhaps a key hint: a search, a
- * picker's people. The plain `<input>` inside it is a direct child and
+ * picker's people. The `BoxInput` inside it is a direct child and
  * draws nothing of its own; the frame shows its focus, its error and that
  * it is held. `inner` is a row that touches the edge of a sheet: it has no
  * edge, and its ring is drawn inside it. */

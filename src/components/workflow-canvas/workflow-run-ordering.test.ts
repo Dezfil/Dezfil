@@ -123,8 +123,11 @@ it("asks again when the page's own change was saved between the question and the
   const confirming = flow.value.confirmRun(); await w.settle();
   const again = w.pending("POST", "/api/recipes/w/runs");
   expect(again.map((call) => call.body)).toEqual([{ plan: true }]);
+  // The window works on it until the new plan is there, and says so.
+  flow.render(); expect(flow.value.confirming).toBe(true);
   again[0].ok({ plan: { kind: "run_all", wide: true, members: ["a", "b"] }, editRevision: "after" });
   await confirming; flow.render();
   expect(flow.value.confirm).toMatchObject({ plan: { editRevision: "after" }, notice: "The workflow changed while saving. Check the run again." });
+  expect(flow.value.confirming).toBe(false);
   expect(document.stale).toBe(false);
 });

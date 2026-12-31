@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { RecipeSummary } from "@/lib/operations/recipe-summary";
-import type { Place } from "./projects/access-model";
-import { chipFor, deleteWords, matchesQuery, nodeState, passesFilter, sortWorkflows, type WorkflowListing, type WorkflowStep } from "./workflow-model";
+import { chipFor, whatStays, matchesQuery, nodeState, passesFilter, sortWorkflows, type WorkflowListing, type WorkflowStep } from "./workflow-model";
 
 const sum = (status: RecipeSummary["status"], count = 0): RecipeSummary => ({
   nodes: 3, sources: 1, liveOutputs: 0, status, count,
@@ -51,38 +50,13 @@ describe("the sorts", () => {
 });
 
 describe("the question before a workflow is deleted", () => {
-  it("says how many datasets stay, one of them in the singular, and nothing where there are none", () => {
-    expect([0, 1, 2, 12].map((n) => deleteWords(n).question)).toEqual([
-      "Delete?", "Delete? 1 dataset stays", "Delete? 2 datasets stay", "Delete? 12 datasets stay",
+  it("says how many datasets stay, one of them in the singular, and that there are none", () => {
+    expect([0, 1, 2, 12].map(whatStays)).toEqual([
+      "This can’t be undone. It has no datasets that would stay.",
+      "This can’t be undone. Its dataset stays in Data.",
+      "This can’t be undone. Its 2 datasets stay in Data.",
+      "This can’t be undone. Its 12 datasets stay in Data.",
     ]);
-  });
-  it("says the same in its hint", () => {
-    expect([0, 1, 2].map((n) => deleteWords(n).hint)).toEqual([
-      "Click again to delete. It has no datasets that would stay.",
-      "Click again to delete. Its 1 dataset stays in Data.",
-      "Click again to delete. Its 2 datasets stay in Data.",
-    ]);
-  });
-});
-
-describe("what deleting a shared workflow asks", () => {
-  const person = (name: string, over: object = {}) => ({ name, sqlName: name.toLowerCase(), role: "viewer", deactivated: false, ...over }) as never;
-  const own = (...people: never[]): Place => ({ kind: "own", id: "s", name: "Survey", people: { status: "ready", people: [person("Lena Vogt", { role: "owner" }), ...people] } });
-  const JONAS = person("Jonas Weber"), MARA = person("Mara Lindt"), KIM = person("Kim Falk", { deactivated: true });
-
-  it.each<[string, Place, string, string]>([
-    ["one other person", own(JONAS, KIM), "Delete? 1 person loses it too", "Jonas loses it too."],
-    ["two", own(JONAS, MARA), "Delete? 2 people lose it too", "Jonas and Mara lose it too."],
-    ["people who cannot be read", { kind: "own", id: "s", name: "Survey", people: { status: "failed" } }, "Delete? Others may lose it too", "Everyone in Survey loses it too."],
-    ["somebody else's project", { kind: "theirs", id: "h", name: "Harbor", owner: null }, "Delete? Others lose it too", "Everyone in Harbor loses it too."],
-    ["a project one is not in", { kind: "not-in", id: "x" }, "Delete? Others lose it too", "The people of a project you’re not in lose it too."],
-  ])("says who loses it: %s", (_who, place, question, line) => {
-    expect(deleteWords(2, place)).toEqual({ question, loses: line, hint: `Click again to delete. ${line} Its 2 datasets stay in Data.` });
-    expect(deleteWords(0, place).hint).toBe(`Click again to delete. ${line} It has no datasets that would stay.`);
-  });
-
-  it("asks as for one in no project where nobody else can open it", () => {
-    for (const place of [null, own(), own(KIM)]) expect(deleteWords(1, place)).toEqual({ question: "Delete? 1 dataset stays", loses: null, hint: "Click again to delete. Its 1 dataset stays in Data." });
   });
 });
 

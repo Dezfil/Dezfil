@@ -25,12 +25,12 @@ export function linkAddresses(token: string): ViewAddresses {
   return { view: base, numbers: `${base}/widget-values`, drawing: `${base}/render/{layer}`, extent: `${base}/extent/{layer}` };
 }
 
-/** `theme` and `controls` are what a draft would be published with now. Only
- * a control that is off is named: one that is not is on. */
+/** `theme` and `controls` are what a draft would be published with now. Each
+ * control is named, on or off: a set that is left out is the saved one. */
 export function previewAddresses(mapId: string, theme: ViewTheme, controls: ViewerControls): ViewAddresses {
   const base = `/api/maps/${encodeURIComponent(mapId)}`;
   const asked = new URLSearchParams({ theme });
-  for (const [control, on] of Object.entries(controls)) if (!on) asked.set(`viewerControls[${control}]`, "false");
+  for (const [control, on] of Object.entries(controls)) asked.set(`viewerControls[${control}]`, String(on));
   return {
     view: `${base}/preview?${asked}`,
     numbers: `${base}/widget-values`,

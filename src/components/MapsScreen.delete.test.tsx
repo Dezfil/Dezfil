@@ -9,9 +9,9 @@ import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
  * Deleting from the Maps page, over a server that can change between the
- * read of the list and the press: two quick clicks delete a draft nobody else
- * sees, and nothing that somebody else sees or that is published, whichever
- * of the two the page knew.
+ * read of the list and the press: the bin asks about every map, and nothing
+ * goes that somebody else sees or that is published without the question
+ * having said so, whether or not the page knew.
  */
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), usePathname: () => "/maps" }));
@@ -45,7 +45,7 @@ let sent: { revision: string | null }[];
 let refusal: (() => Response) | null;
 
 const answer = (url: string, init?: RequestInit): Response => {
-  if (broken.has(url)) return Response.json({ error: { code: "internal", message: "Not now." } }, { status: 500 });
+  if (broken.has(url) && init?.method !== "DELETE") return Response.json({ error: { code: "internal", message: "Not now." } }, { status: 500 });
   const id = /^\/api\/maps\/([\w-]+)$/.exec(url)?.[1];
   if (init?.method === "DELETE") {
     const revision = new Headers(init.headers).get("X-Edit-Revision");
@@ -125,35 +125,34 @@ const ROWS: [string, Partial<Held>, () => void, string][] = [
   ["published in somebody else's project", { projectId: "theirs", published: true }, () => {}, `Everyone in Kiezblocks loses it too. ${LINK}`],
 ];
 
-describe("two quick clicks", () => {
-  it("delete a draft in no project, and one in a project nobody else is in", async () => {
+describe("the bin", () => {
+  it("asks about a draft too, in no project or in one nobody else is in, and the answer deletes it", async () => {
     change("m2", { projectId: "own" });
     await open();
     for (const name of ["Bike lane gaps", "Modal filters"]) {
       await press(bin(name));
-      expect(bin(name).textContent).toBe("Delete?");
-      await press(bin(name));
-      await form.settle();
+      expect([question()!.getAttribute("aria-label"), said()]).toEqual([`Delete ${name}`, ["", STAY]]);
+      await pressDelete();
       expect(question()).toBeNull();
       expect(listed()).not.toContain(`Open ${name}`);
     }
     expect(store.maps).toEqual([]);
   });
 
-  it.each(ROWS)("ask about a map %s that the list knew of", async (_where, over, prepare, line) => {
+  it.each(ROWS)("asks about a map %s that the list knew of", async (_where, over, prepare, line) => {
     change("m1", over);
     prepare();
     await open();
     await press(bin());
     expect(question()!.getAttribute("aria-label")).toBe("Delete Bike lane gaps");
     expect(said()).toEqual([line, STAY]);
-    // The second click finds the page behind the question; whatever it hits, nothing goes.
+    // A second click finds the page behind the question; whatever it hits, nothing goes.
     await act(async () => bin().click());
     await form.settle();
     expect([sent, store.maps.length]).toEqual([[], 2]);
   });
 
-  it.each(ROWS)("ask about a map that came to be %s after the list was read", async (_where, over, prepare, line) => {
+  it.each(ROWS)("asks again about a map that came to be %s after the list was read", async (_where, over, prepare, line) => {
     // The list holds a draft in a project nobody else is in.
     change("m1", { projectId: "own" });
     await open();
@@ -161,24 +160,14 @@ describe("two quick clicks", () => {
     prepare();
     held.set("/api/maps/m1", []);
     await press(bin());
-    expect(bin().textContent, "what the page knew arms the bin").toBe("Delete?");
-    await press(bin());
+    expect(said(), "what the page knew").toEqual(["", STAY]);
+    await pressDelete();
     await letGo("/api/maps/m1");
     expect([sent, listed().length]).toEqual([[], 2]);
     expect(said()).toEqual([line, STAY]);
   });
 
-  it("ask by themselves after the first, once the read says so", async () => {
-    change("m1", { projectId: "own" });
-    await open();
-    store.people.own.push(person("Jonas Weber"));
-    await press(bin());
-    await form.settle();
-    expect(said()).toEqual(["Jonas loses it too.", STAY]);
-    expect(bin().textContent, "the bin is put away").not.toContain("Delete?");
-  });
-
-  it("ask while the people are still loading, and name them once they are read", async () => {
+  it("names the people once they are read", async () => {
     change("m1", { projectId: "own" });
     store.people.own.push(person("Jonas Weber"));
     held.set("/api/projects/own/people", []);
@@ -189,67 +178,7 @@ describe("two quick clicks", () => {
     expect(said()).toEqual(["Jonas loses it too.", STAY]);
   });
 
-  it("wait for the read of the first, and do not delete on one that fails", async () => {
-    await open();
-    held.set("/api/maps/m1", []);
-    broken.add("/api/maps/m1");
-    await press(bin());
-    await press(bin());
-    await form.settle();
-    expect([sent, question()]).toEqual([[], null]);
-    expect(bin().disabled, "the press is taken").toBe(true);
-    await letGo("/api/maps/m1");
-    expect([sent, said()]).toEqual([[], ["", STAY]]);
-  });
-
-  it("ask the server for the people anew, whatever another map's bin is still waiting for", async () => {
-    change("m1", { projectId: "own" });
-    change("m2", { projectId: "own" });
-    await open();
-    held.set("/api/projects/own/people", []);
-    await press(bin("Modal filters"));
-    await form.settle();
-    // That answer, still on its way, was made before Jonas was added.
-    const before = held.get("/api/projects/own/people")!;
-    held.delete("/api/projects/own/people");
-    store.people.own.push(person("Jonas Weber"));
-    await press(bin());
-    await press(bin());
-    await form.settle();
-    expect([sent, said()[0]]).toEqual([[], "Jonas loses it too."]);
-    await act(async () => { for (const go of before) go(); });
-    await form.settle();
-    expect([sent, said()[0], store.maps.length]).toEqual([[], "Jonas loses it too.", 2]);
-  });
-
-  it("never turn the open question into one about another map: that one comes after it", async () => {
-    change("m2", { published: true });
-    await open();
-    held.set("/api/maps/m1", []);
-    change("m1", { published: true, editRevision: "r2" });
-    await press(bin());
-    await press(bin());
-    await press(bin("Modal filters"));
-    await letGo("/api/maps/m1");
-    expect([question()!.getAttribute("aria-label"), form.all("[data-delete-map]").length]).toEqual(["Delete Modal filters", 1]);
-    await press(form.button("Cancel"));
-    expect([question()!.getAttribute("aria-label"), sent]).toEqual(["Delete Bike lane gaps", []]);
-    await press(form.button("Cancel"));
-    expect([question(), sent, listed().length]).toEqual([null, [], 2]);
-  });
-
-  it("delete once a slow read says that nobody else sees it", async () => {
-    await open();
-    held.set("/api/maps/m1", []);
-    await press(bin());
-    await press(bin());
-    await form.settle();
-    expect(sent).toEqual([]);
-    await letGo("/api/maps/m1");
-    expect([sent.length, question(), listed()]).toEqual([1, null, ["Open Modal filters"]]);
-  });
-
-  it("find a project that is newer than the list", async () => {
+  it("finds a project that is newer than the list", async () => {
     await open();
     store.projects.push(project("new", "Night routes"));
     store.people.new = [person("Lena Vogt", "owner"), person("Mara Lindt")];
@@ -259,16 +188,15 @@ describe("two quick clicks", () => {
     expect(said()[0]).toBe("Mara loses it too.");
   });
 
-  it("send the draft as the list held it, so one that was edited since is refused as before", async () => {
+  it("sends a map that could not be read again as the list held it, so one that was edited since is refused", async () => {
     await open();
     change("m1", { editRevision: "r2" });
+    broken.add("/api/maps/m1");
     await press(bin());
-    await form.settle();
-    await press(bin());
-    await form.settle();
+    await pressDelete();
     expect(sent).toEqual([{ revision: "r1" }]);
-    expect(form.main.textContent).toContain("This item has changed. Reload it before trying again.");
-    expect([listed().length, question()]).toEqual([2, null]);
+    expect(question()!.textContent).toContain("This item has changed. Reload it before trying again.");
+    expect(listed()).toHaveLength(2);
   });
 });
 
@@ -285,8 +213,6 @@ describe("the question", () => {
     expect(form.one(`[id="${question()!.getAttribute("aria-describedby")}"]`).textContent).toBe(`${LINK}${STAY}`);
     await press(form.button("Cancel"));
     expect([question(), sent, form.document.activeElement === bin()]).toEqual([null, [], true]);
-    // A bin that was asked about arms nothing.
-    expect(bin().textContent).not.toContain("Delete?");
   });
 
   it("deletes, and the focus lands on the next map's bin", async () => {

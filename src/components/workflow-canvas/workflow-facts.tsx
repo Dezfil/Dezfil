@@ -2,7 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 import type { OperationDef } from "@/lib/operations/catalog";
-import { firstName, ownedByOther, type PersonLabel } from "../sharing/people";
+import type { PersonLabel } from "../sharing/people";
 import type { LastChange } from "../sharing/LastChanged";
 import type { EditDrafts } from "./edit-drafts";
 
@@ -43,11 +43,4 @@ export function WorkflowFactsProvider({ value, children }: { value: WorkflowFact
 
 export function useWorkflowFacts(): WorkflowFacts {
   return useContext(WorkflowFactsContext);
-}
-
-/** The first name of the workflow's owner where that is someone else, whose
- * results a run by the reader leaves alone; null on the reader's own. */
-export function useOtherOwner(): string | null {
-  const { owner, reader } = useWorkflowFacts();
-  return ownedByOther(owner, reader) ? firstName(owner.name) : null;
 }

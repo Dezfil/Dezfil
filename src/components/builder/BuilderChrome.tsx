@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { contributePath, releasePath } from "@/components/shell/path-model";
 import { useHeaderReach } from "@/components/shell/use-header-reach";
@@ -90,9 +90,8 @@ export function HeaderChrome({
   const phone = useBuilderPhone(), waits = useWaits();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(map.name);
-  // Escape abandons a rename in progress; the blur that follows must not
-  // commit the draft (found during verification).
-  const renameCancelled = useRef(false);
+  // Left as it was opened it renames nothing: the map may have another name by now.
+  const [opened, setOpened] = useState(map.name);
 
   const mounted = useSyncExternalStore(
     subscribeNever,
@@ -137,20 +136,15 @@ export function HeaderChrome({
           autoFocus
           aria-label="Map name"
           onChange={(e) => setValue(e.target.value)}
+          part="name"
           onBlur={() => {
             setEditing(false);
-            if (!renameCancelled.current && value.trim()) {
-              onRename(value.trim());
-            }
-            renameCancelled.current = false;
+            if (value.trim() && value !== opened) onRename(value.trim());
           }}
           onKeyDown={(e) => {
             if (e.key === "Enter") e.currentTarget.blur();
-            if (e.key === "Escape") {
-              renameCancelled.current = true;
-              e.currentTarget.blur();
-            }
           }}
+          onCancel={() => setEditing(false)}
         />
       ) : (
         <button
@@ -161,6 +155,7 @@ export function HeaderChrome({
           disabled={waits !== null}
           onClick={() => {
             setValue(map.name);
+            setOpened(map.name);
             setEditing(true);
           }}
         >

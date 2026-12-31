@@ -228,6 +228,7 @@ function ListingPane({
             type="search"
             className={styles.paneSearchInput}
             value={query}
+            accepted=""
             onChange={(e) => setQuery(e.target.value)}
             placeholder={tab === "tools" ? "Search tools…" : "Search sources…"}
             aria-label={tab === "tools" ? "Search tools" : "Search sources"}

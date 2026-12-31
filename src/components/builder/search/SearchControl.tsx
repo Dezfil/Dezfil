@@ -8,6 +8,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import type { MapWithLayers } from "@/lib/metadata/maps";
+import { BoxInput } from "../../ui/Field";
 import { MenuHeading, MenuRow } from "../../ui/Menu";
 import kit from "../../ui/Menu.module.css";
 import { useSearch } from "./use-search";
@@ -170,9 +171,10 @@ export function SearchControl({
 
   return createPortal(
     <div ref={rootRef} className={styles.host} data-header-yields="">
-      <input
+      <BoxInput
         ref={inputRef}
         className={styles.field}
+        accepted=""
         type="text"
         role="combobox"
         aria-label="Search this map and places"

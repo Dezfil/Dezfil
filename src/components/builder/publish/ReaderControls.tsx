@@ -1,43 +1,55 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { readApiError } from "../../api";
-import { useEditorRequest, useRefusalWords } from "../../document-editor-context";
-import type { Picked, ReaderChoices } from "./reader-options";
+import { useEffect, useState } from "react";
+import { useAcceptedRevision } from "../../document-editor-context";
+import type { Draft } from "./draft-choices";
+import type { ReaderChoices } from "./reader-options";
+import { ErrorNote } from "@/components/ui/ErrorNote";
 import { ReaderOptions } from "./ReaderOptions";
 
 /**
- * What readers can do with a published map, and which mode it opens in.
- * Both are publication state, so a change updates the live link in place: no
- * republish, no new token.
+ * What readers can do with the owner's map and which mode it opens in, before
+ * it is public and after, the one way for both: each pick is stored by
+ * itself, a refused one says so and can be sent again, and where the map or
+ * its choices moved on the panel reads them anew. On a published map a change
+ * updates the live link in place: no republish, no new token.
  */
-export function ReaderControls({
-  mapId,
-  publishedAt,
-  locked,
-  why,
-  onError,
-}: {
-  mapId: string;
-  /** Changes when the map is published anew — refetches then. */
-  publishedAt: string | null;
-  /** Not this person's to change, by the instance's rule on who may publish
-   * or because the map is somebody else's: shown, not changed. */
+export function OwnersChoices({ draft, live, locked, why }: {
+  draft: Draft;
+  /** The map is published, so a change reaches people who have it open. */
+  live: boolean;
+  /** Shown, not changed: held by the instance's rule on who may publish, or
+   * on their way out with the map. */
   locked: boolean;
   why?: string | null;
-  onError?: (message: string) => void;
 }) {
-  const request = useEditorRequest(), words = useRefusalWords();
-  const [state, setState] = useState<ReaderChoices | null>(null);
-  const [busy, setBusy] = useState(false);
-  // Publication writes are ordered, one at a time (the discipline). Each
-  // one sends the whole setting, so two in flight can land in either
-  // order and an older payload can undo a newer choice — and a write that
-  // overtakes an Unpublish would republish the map under a fresh token.
-  // The queue makes the last click the last write; the controls disable
-  // while it drains, so the author never gets ahead of the record.
-  const queue = useRef<Promise<void>>(Promise.resolve());
+  // Each time the panel opens, another window may have saved others since;
+  // and whatever changed the map meanwhile, here or by the assistant, may
+  // have changed them too.
+  const { look, closes, readAt, trouble } = draft;
+  const accepted = useAcceptedRevision();
+  useEffect(() => { look(); return closes; }, [look, closes]);
+  useEffect(() => { if (readAt && accepted && readAt !== accepted) look(); }, [readAt, accepted, look]);
+  return (
+    <>
+      {trouble && (
+        <ErrorNote message={trouble.words} onRetry={trouble.about === "others" || (why && trouble.about === "save") ? undefined : () => { draft.tell({ note: null }); draft.again(); }} onDismiss={draft.dismiss} />
+      )}
+      {draft.read && <ReaderOptions live={live} value={draft.choices} locked={locked} why={why} onChange={draft.pick} />}
+    </>
+  );
+}
 
+/** The same of somebody else's published map: shown, and its owner's alone to
+ * change. */
+export function OthersChoices({ mapId, publishedAt, why }: {
+  mapId: string;
+  /** Changes when the map is published anew: it is read again then. */
+  publishedAt: string | null;
+  why: string;
+}) {
+  const [state, setState] = useState<ReaderChoices | null>(null);
+  const accepted = useAcceptedRevision();
   useEffect(() => {
     let cancelled = false;
     void (async () => {
@@ -51,38 +63,7 @@ export function ReaderControls({
         // than showing controls whose state we cannot vouch for.
       }
     })();
-    return () => {
-      cancelled = true;
-    };
-  }, [mapId, publishedAt]);
-
-  if (!state) return null;
-
-  const change = (stated: Picked) => {
-    setState({ ...state, ...stated });
-    setBusy(true);
-    queue.current = queue.current.then(async () => {
-      try {
-        const response = await request(`/api/maps/${mapId}/publish`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(stated),
-        });
-        if (!response.ok) {
-          // Reconcile to what the author had before this write, not to a
-          // captured older image: the queue means nothing else moved.
-          setState(state);
-          const said = words(await readApiError(response));
-          if (said) onError?.(said);
-        }
-      } catch {
-        setState(state);
-        onError?.("The published map could not be updated.");
-      } finally {
-        setBusy(false);
-      }
-    });
-  };
-
-  return <ReaderOptions live value={state} locked={busy || locked} why={why} onChange={change} />;
+    return () => { cancelled = true; };
+  }, [mapId, publishedAt, accepted]);
+  return state && <ReaderOptions live value={state} locked why={why} onChange={() => {}} />;
 }

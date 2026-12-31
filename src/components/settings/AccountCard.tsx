@@ -4,6 +4,7 @@ import type { Account } from "@/lib/metadata/accounts";
 import { DISPLAY_NAME_EVENT } from "@/components/UserBadge";
 import { fieldError, TextInput } from "@/components/ui/Field";
 import { ErrorNote } from "@/components/ui/ErrorNote";
+import { PERSON_NAME_LIMIT, tooLong } from "@/components/name-limit";
 import { PasswordCard } from "./PasswordCard";
 import { PasswordField } from "./PasswordField";
 import { AccountPicture } from "./AccountPicture";
@@ -30,7 +31,9 @@ function accountUnit(account: Account, external: boolean): SaveUnit {
     refusals: { email_taken: "email", current_password_required: "currentPassword" },
     validate: values => {
       const problems: Record<string, string> = {};
-      if (!String(values.name ?? "").trim()) problems.name = "Enter a display name.";
+      const name = String(values.name ?? ""), long = tooLong(name, PERSON_NAME_LIMIT);
+      if (!name.trim()) problems.name = "Enter a display name.";
+      else if (long) problems.name = long;
       if (external) return problems;
       const email = String(values.email ?? "").trim();
       if (!email) problems.email = "Enter your email address.";
@@ -71,13 +74,14 @@ export function AccountCard({ account, external = false, service = null }: { acc
   // The search finds these rows by what the fields hold now; the passwords never report.
   useLiveValue("set-display-name", text("name"));
   useLiveValue("set-email", external ? account.email : text("email"));
-  const invalid = (key: string) => fieldError(card.errors[key], `${ids}-${key}-error`);
+  const nameError = tooLong(text("name"), PERSON_NAME_LIMIT) ?? card.errors.name;
+  const invalid = (key: string) => fieldError(key === "name" ? nameError : card.errors[key], `${ids}-${key}-error`);
   return <SettingsCard id="account" title="Account" headingId="account-heading">
     <AccountPicture account={account} />
     <form ref={form} className={cardFormClass} noValidate onSubmit={event => { event.preventDefault(); unit.save(); }}>
       <LabelledField id="set-display-name" label="Display name" inputId={`${ids}-name`} saved={card.saved.includes("name")}
-        error={card.errors.name} errorId={`${ids}-name-error`}>
-        <TextInput id={`${ids}-name`} data-unit-key="name" value={text("name")} maxLength={80} required autoComplete="name"
+        error={nameError} errorId={`${ids}-name-error`}>
+        <TextInput id={`${ids}-name`} data-unit-key="name" value={text("name")} accepted={String(card.kept.name ?? "")} required autoComplete="name"
           disabled={card.busy} {...invalid("name")} onChange={event => unit.edit("name", event.target.value)} />
       </LabelledField>
       <p id="set-sql-name" className={styles.sqlName}><span>SQL name</span><code>{account.sqlName}</code></p>
@@ -86,7 +90,7 @@ export function AccountCard({ account, external = false, service = null }: { acc
         <TextInput id={`${ids}-email`} type="email" value={account.email} readOnly data-held autoComplete="email" />
       </LabelledField> : <LabelledField id="set-email" label="Email" inputId={`${ids}-email`} saved={card.saved.includes("email")}
         error={card.errors.email} errorId={`${ids}-email-error`}>
-        <TextInput id={`${ids}-email`} data-unit-key="email" type="email" value={text("email")} required autoComplete="email"
+        <TextInput id={`${ids}-email`} data-unit-key="email" type="email" value={text("email")} accepted={String(card.kept.email ?? "")} required autoComplete="email"
           disabled={card.busy} {...invalid("email")} onChange={event => {
             // The current password goes with the change it was asked for.
             if (normal(event.target.value) === normal(card.kept.email) && text("currentPassword")) unit.edit("currentPassword", "");

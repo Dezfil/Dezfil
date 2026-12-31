@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PersonLabel, ProjectPersonWire } from "../sharing/people";
-import { deleteQuestion, filledBy, losesAccess, readOnlyWords } from "./project-words";
+import { filledBy, losesAccess, readOnlyWords } from "./project-words";
 
 const ilse: PersonLabel = { name: "Ilse Brandt", sqlName: "ilse_brandt" };
 
@@ -30,25 +30,21 @@ describe("deleting a project", () => {
   const mara = person("Mara Klein");
   const gone = person("Ilse Brandt", { deactivated: true });
 
-  it.each<[string, ProjectPersonWire[] | undefined, string | null, string, string]>([
-    ["nobody else", [owner], null, "Delete? Its maps and data stay", ""],
-    ["a deactivated person, who opens nothing already", [owner, gone], null, "Delete? Its maps and data stay", ""],
-    ["one", [owner, jonas, gone], "[Jonas Weber] loses access to it.", "Delete? 1 person loses access", " 1 person loses access to it."],
-    ["two", [owner, jonas, mara], "[Jonas Weber and Mara Klein] lose access to it.", "Delete? 2 people lose access", " 2 people lose access to it."],
+  it.each<[string, ProjectPersonWire[] | undefined, string | null]>([
+    ["nobody else", [owner], null],
+    ["a deactivated person, who opens nothing already", [owner, gone], null],
+    ["one", [owner, jonas, gone], "[Jonas Weber] loses access to it."],
+    ["two", [owner, jonas, mara], "[Jonas Weber and Mara Klein] lose access to it."],
     [
       "four", [owner, jonas, mara, person("Ana Diaz"), person("Sam Ito")],
-      "[Ana Diaz, Jonas Weber and 2 more people] lose access to it.", "Delete? 4 people lose access", " 4 people lose access to it.",
+      "[Ana Diaz, Jonas Weber and 2 more people] lose access to it.",
     ],
     [
       "people not read", undefined,
-      "People it is shared with lose access to it.", "Delete? Others may lose access", " People it is shared with lose access to it.",
+      "People it is shared with lose access to it.",
     ],
-  ])("says who loses access: %s", (_, people, sentence, question, inLabel) => {
+  ])("says who loses access: %s", (_, people, sentence) => {
     const loses = losesAccess(people);
     expect(loses && `${loses.who ? `[${loses.who}] ` : ""}${loses.rest}`).toBe(sentence);
-    expect(deleteQuestion("Tram corridors", people)).toEqual({
-      question,
-      label: `Really delete Tram corridors?${inLabel} Every map, workflow and dataset in it stays with its owner.`,
-    });
   });
 });

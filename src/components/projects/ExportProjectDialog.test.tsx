@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SignedIn } from "../sharing/signed-in";
 import { installDomHost, type HostElement } from "../testing/dom-host";
+import { leftOutLines } from "./DataLeftOut";
 import { ExportProjectDialog } from "./ExportProjectDialog";
 
 /**
@@ -30,27 +31,34 @@ const ANSWERS: Record<string, unknown> = {
     { id: "r1", name: "Buffer", origin: "builder", projectId: null, steps: [step("t2")] },
   ] },
   "/api/projects": [{ id: "p1", name: "Kiezblocks" }],
+  "/api/maps/m1/dependencies": { datasets: [
+    { id: "t4", qualifiedName: "lanes" }, { id: "t3", qualifiedName: "jonas.counts" }, { id: "t9", qualifiedName: "gaps_sketch" },
+  ], unavailable: 1 },
 };
 
+/** Held back until the test lets an answer go, by its address. */
+const held = new Map<string, Promise<void>>();
 let host: ReturnType<typeof installDomHost>;
 let root: ReturnType<typeof createRoot>;
 beforeEach(async () => {
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
     if (!(url in ANSWERS)) throw new Error(`unexpected ${url}`);
+    await held.get(url);
     return { ok: true, status: 200, json: async () => ANSWERS[url] };
   }));
   host = installDomHost();
   const container = host.document.createElement("div");
   host.document.body.appendChild(container);
   root = createRoot(container as unknown as Element);
-  await act(async () => {
-    root.render(
-      <SignedIn account={lena}>
-        <ExportProjectDialog projectId="p1" projectName="Kiezblocks" onClose={() => {}} onDone={() => {}} />
-      </SignedIn>,
-    );
-    await new Promise((r) => setTimeout(r, 0));
-  });
+  await open();
+});
+const open = () => act(async () => {
+  root.render(
+    <SignedIn account={lena}>
+      <ExportProjectDialog projectId="p1" projectName="Kiezblocks" onClose={() => {}} onDone={() => {}} />
+    </SignedIn>,
+  );
+  await new Promise((r) => setTimeout(r, 0));
 });
 afterEach(() => {
   act(() => root.unmount());
@@ -84,5 +92,48 @@ describe("the export of a shared project", () => {
     await choose(all("select")[0], "geojson");
     expect(files().slice(2)).toEqual(["jonas.gaps.geojson", "gaps.geojson", "jonas.counts.csv", "lanes.geojson"]);
     expect(first()).toContain("The datasets, as GeoJSON or CSV, can be uploaded");
+  });
+
+  it("says which map reads a dataset that is not in the file", async () => {
+    const lines = () => all("[data-left-out]").map((line) => line.textContent);
+    await press("Next");
+    // One is Lena's own and in no project, and one is out of her reach.
+    const unseen = "Bike lane gaps reads a dataset that is deleted or not shared with you. It is not included.";
+    expect(lines()).toEqual(["Bike lane gaps reads gaps_sketch, which is not included.", unseen]);
+    await press("Back");
+    // No dataset, but the map stays.
+    await act(async () => { all("button").filter((b) => b.textContent === "None")[2].click(); });
+    await press("Next");
+    expect(lines()).toEqual(["Bike lane gaps reads lanes, jonas.counts and gaps_sketch, which are not included.", unseen]);
+  });
+
+  it("says that it is still checking until every map has its answer", async () => {
+    const maps = ANSWERS["/api/maps?project=p1"] as object[], more = [{ id: "m2", name: "Trees", layerCount: 1, publishedAt: null }, { id: "m3", name: "Empty", layerCount: 0, publishedAt: null }];
+    maps.push(...more);
+    ANSWERS["/api/maps/m2/dependencies"] = { datasets: [{ id: "t8", qualifiedName: "trees" }], unavailable: 0 };
+    const go: Record<string, () => void> = {};
+    for (const id of ["m1", "m2"]) held.set(`/api/maps/${id}/dependencies`, new Promise((resolve) => { go[id] = resolve; }));
+    const shown = () => [all("[data-left-out]").length, all("[data-checking]").map((line) => line.textContent.trim())];
+    const answer = (id: string) => act(async () => { go[id](); await new Promise((r) => setTimeout(r, 0)); });
+    try {
+      act(() => root.unmount());
+      root = createRoot(host.document.body.querySelector("div") as unknown as Element);
+      await open();
+      await press("Next");
+      const checking = ["Checking which datasets the maps read…"];
+      expect(shown()).toEqual([0, checking]);
+      await answer("m1");
+      expect(shown()).toEqual([2, checking]);
+      await answer("m2");
+      expect(shown()).toEqual([3, []]);
+    } finally { maps.splice(-more.length); held.clear(); }
+  });
+
+  it("names three datasets and counts the rest, and says where it cannot tell", () => {
+    const named = new Map(["a", "b", "c", "d", "e"].map((name) => [name, name])), all = new Set(named.keys());
+    expect(leftOutLines("Trees", { named, unavailable: 0 }, new Set())).toEqual(["Trees reads a, b, c and 2 more, which are not included."]);
+    expect(leftOutLines("Trees", { named, unavailable: 0 }, all)).toEqual([]);
+    expect(leftOutLines("Trees", { named, unavailable: 2 }, all)).toEqual(["Trees reads 2 datasets that are deleted or not shared with you. They are not included."]);
+    expect(leftOutLines("Trees", null, new Set())).toEqual(["Couldn’t check which datasets Trees reads."]);
   });
 });

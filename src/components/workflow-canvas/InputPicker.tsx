@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { FieldBox } from "../ui/Field";
+import { BoxInput, FieldBox } from "../ui/Field";
 import { isHeldPress, MenuHeading, MenuLine, MenuRow } from "../ui/Menu";
 import kit from "../ui/Menu.module.css";
 import { usePopoverDismiss } from "../ui/Popover";
@@ -203,8 +203,9 @@ export function InputPicker({
         <div ref={pop} className={`${kit.sheet} ${styles.pop}`} data-picker-pop>
           <FieldBox inner className={styles.search}>
             <SearchIcon />
-            <input
+            <BoxInput
               ref={search}
+              accepted={null}
               className={styles.searchInput}
               type="text"
               value={query}

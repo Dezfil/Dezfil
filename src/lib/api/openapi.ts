@@ -2874,6 +2874,24 @@ export function buildOpenApiDocument() {
             viewerControls: { $ref: "#/components/schemas/ViewerControls" },
           },
         },
+        PublicationSettings: {
+          type: "object",
+          description:
+            "What the map's owner chose for its readers. It belongs to the map: publishing uses it, and it stays " +
+            "when the link ends.",
+          properties: {
+            ...DOCUMENT_FACT_PROPERTIES,
+            published: { type: "boolean", description: "Whether readers have these settings now." },
+            theme: {
+              type: ["string", "null"],
+              enum: ["light", "dark", null],
+              description: "The mode the page opens in; null while nobody chose one, and publishing without one opens it dark.",
+            },
+            viewerControls: { $ref: "#/components/schemas/ViewerControls" },
+            revision: { type: "string", description: "Send it as `settingsRevision` with a change made from these settings, or to publish exactly these." },
+          },
+          required: ["published", "theme", "viewerControls", "revision"],
+        },
         PublishedView: {
           type: "object",
           properties: {
@@ -2884,7 +2902,7 @@ export function buildOpenApiDocument() {
               enum: ["light", "dark"],
               description:
                 "The authored default theme: the mode the " +
-                "publisher stated or was composing in when the map was " +
+                "publisher stated or had saved when the map was " +
                 "published. Publications made before this field existed " +
                 "read dark until published anew. The page opens in it. A " +
                 "basemap that a reader picks takes the page's cards to its " +

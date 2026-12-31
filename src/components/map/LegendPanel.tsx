@@ -2,6 +2,7 @@
 
 import { TextInput } from "../ui/Field";
 import { LockIcon } from "../ui/icons";
+import { layerPart } from "../ui/typed-parts";
 import {
   useEffect,
   useLayoutEffect,
@@ -135,6 +136,7 @@ function InlineLabel({
   override,
   onCommit,
   context,
+  part,
 }: {
   auto: string;
   override: string | null;
@@ -143,9 +145,12 @@ function InlineLabel({
    *  name, so labels in different layers tell apart even when legend
    *  titles collide. */
   context?: string;
+  /** Which part of the map it is, for a page that others change as well. */
+  part?: string;
 }) {
   const display = override?.trim() || auto;
   const [draft, setDraft] = useState<string | null>(null);
+  const opened = useRef("");
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   // A keyboard exit (Enter/Escape) puts focus back on the button the
   // editor replaced; a pointer blur means focus went somewhere on
@@ -169,7 +174,7 @@ function InlineLabel({
         data-hint="Click to edit"
         data-hint-always=""
         aria-label={`Edit label "${display}"${context ? `, ${context}` : ""}`}
-        onClick={() => setDraft(display)}
+        onClick={() => { opened.current = display; setDraft(display); }}
       >
         {display}
       </button>
@@ -191,21 +196,22 @@ function InlineLabel({
         )
       }
       onChange={(e) => setDraft(e.target.value)}
+      part={part}
       onBlur={() => {
         const value = draft.trim();
         setDraft(null);
-        onCommit(value === "" || value === auto ? null : value);
+        // Left as it was opened it changes nothing: the stored text may be another by now.
+        if (draft !== opened.current) onCommit(value === "" || value === auto ? null : value);
       }}
       onKeyDown={(e) => {
         if (e.key === "Enter") {
           e.preventDefault();
           enterArmed.current = true;
         }
-        if (e.key === "Escape") {
-          e.stopPropagation();
-          restoreFocus.current = true;
-          setDraft(null); // cancel — nothing commits
-        }
+      }}
+      onCancel={() => {
+        restoreFocus.current = true;
+        setDraft(null); // cancel — nothing commits
       }}
       onKeyUp={(e) => {
         // Commit on a release whose press STARTED here: a keydown-blur
@@ -315,6 +321,7 @@ export function LegendPanel({
                 ? (slot, value) => onLabelEdit(id, slot, value)
                 : undefined
             }
+            partOf={(slot) => (id ? layerPart(id, `legendLabels.${slot}`) : undefined)}
           />
         </div>
         ),
@@ -334,6 +341,7 @@ function LegendBlock({
   attrs,
   onText,
   onLabel,
+  partOf,
 }: {
   title: string;
   /** The layer's own name — naming context that survives legend-title
@@ -348,6 +356,8 @@ function LegendBlock({
   attrs: LegendAttrs | null;
   onText?: (target: Omit<LegendTextTarget, "layerId">) => void;
   onLabel?: (slot: number, value: string | null) => void;
+  /** Which part of the map a label is. */
+  partOf: (slot: number) => string | undefined;
 }) {
   const clickable = onText !== undefined;
   /** Builder-only: the text is a real edit control — focusable,
@@ -423,6 +433,7 @@ function LegendBlock({
               override={labels?.[0] ?? null}
               onCommit={onLabel ? (v) => onLabel(0, v) : null}
               context={layerName}
+              part={partOf(0)}
             />
           </span>
         </div>
@@ -513,6 +524,7 @@ function LegendBlock({
                         override={labels?.[base + i] ?? null}
                         onCommit={onLabel ? (v) => onLabel(base + i, v) : null}
                         context={layerName}
+                        part={partOf(base + i)}
                       />
                     </span>
                   </li>
@@ -552,6 +564,7 @@ function LegendBlock({
                   override={labels?.[mySlot] ?? null}
                   onCommit={onLabel ? (v) => onLabel(mySlot, v) : null}
                   context={layerName}
+                  part={partOf(mySlot)}
                 />
               </span>
             </div>

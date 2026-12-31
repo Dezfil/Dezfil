@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Button } from "../ui/Button";
 import { CopyIcon } from "../ui/icons";
 import { StateCard, StateList, StateNews, StateRow } from "../ui/StateCard";
+import { leaveWithout } from "../auth/departure";
 import { useUnsavedNavigation } from "../use-unsaved-navigation";
 import type { Halt } from "./halt";
 import { haltWords, wayWords } from "./halt-words";
@@ -54,13 +55,16 @@ export function StaleDocumentCard({ noun, halt, saver, changes, told: refused, o
   const [leaving, setLeaving] = useState(false);
   const { title, version, way } = haltWords(halt, saver, noun);
   const { go, question, drop } = wayWords(way, noun);
-  useUnsavedNavigation(!leaving);
+  // What was refused changed nothing where the list is empty: nothing to lose.
+  const nothing = changes.length === 0;
+  useUnsavedNavigation(!leaving && !nothing);
   // Ended access is not recovered in place: the page reloads, and the server
   // decides what the person may now see. A document that is gone is left for
   // the list it stood in. The guard above lets go first (an effect's cleanup
   // runs before any effect starts), so the browser does not ask a second time.
   useEffect(() => {
     if (!leaving) return;
+    leaveWithout("asked");
     if (way === "back") window.location.assign(WAYS_BACK[noun].href);
     else window.location.reload();
   }, [leaving, noun, way]);
@@ -74,7 +78,6 @@ export function StaleDocumentCard({ noun, halt, saver, changes, told: refused, o
     (step === "told" ? door.current : card.current)?.focus();
   }, [step]);
 
-  const nothing = changes.length === 0;
   const reload = async () => {
     if (busy) return;
     setBusy(true);

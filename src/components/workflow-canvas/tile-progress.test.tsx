@@ -9,10 +9,13 @@ import { RACKS, layoutOf, stepOf } from "./canvas-fixtures";
 import { canvasGraph } from "./graph";
 import { initialPositions } from "./placement";
 import { flowNodes, type BadgeFlowNode, type FlowNode } from "./to-flow";
+import { WorkflowFactsProvider, type WorkflowFacts } from "./workflow-facts";
 
 /** What a step's tile says of a run and of a result, under its name. */
 
 const RESULT = { id: "t_joined", name: "joined" } as NonNullable<WorkflowStep["output"]>;
+
+const UNKNOWN_FACTS: WorkflowFacts = { id: "w", name: "Schools", owner: null, reader: null, ownerDeactivated: false, operations: [], drafts: null, newName: null, later: null, askLater: () => {} };
 
 const nodesOf = (over: Partial<WorkflowStep> = {}) => {
   const layout = layoutOf({});
@@ -57,6 +60,13 @@ describe("a step's line under its name", () => {
     expect(under(html)).toBe("joined");
     expect(html).toMatch(/data-output-hidden="true"[^>]*><svg[\s\S]*?<\/svg>Not available to you</);
     expect(draw(badge(stepIn(nodesOf())))).not.toContain("Not available to you");
+  });
+
+  it("says of the reader's own result on somebody else's workflow that it is not in the project", () => {
+    const own = { ...RESULT, runner: { name: "Omar Haddad", sqlName: "omar" } };
+    const facts = { ...UNKNOWN_FACTS, owner: { name: "Lena Berg", sqlName: "lena" }, reader: "omar" };
+    const html = draw(<WorkflowFactsProvider value={facts}>{badge(stepIn(nodesOf({ output: own, condition: "output_unavailable", conditions: ["output_unavailable"] })))}</WorkflowFactsProvider>);
+    expect(html).toMatch(/data-output-hidden="true"[^>]*><svg[\s\S]*?<\/svg>Not in the project</);
   });
 
   it("says it where another condition is the first one, and not while a run makes a new result", () => {

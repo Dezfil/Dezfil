@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { deriveTableName } from "@/lib/ingest/naming";
 import styles from "./SaveResultAsDataset.module.css";
@@ -85,6 +85,11 @@ export function SaveResultAsDataset({
   usePopoverDismiss({ open, onClose: close, contentRef: panelRef, triggerRef });
   // Placed in viewport coordinates, so a short results card cannot clip it.
   const pos = useAnchored(open, triggerRef, panelRef);
+  // Hidden until it has its place, where no field can take the focus.
+  const placed = open && pos !== null;
+  useLayoutEffect(() => {
+    if (placed) panelRef.current?.querySelector<HTMLElement>("[data-asks-focus]")?.focus();
+  }, [placed]);
 
   /**
    * The single-flight guard, deliberately a ref rather than the `busy` state.
@@ -173,6 +178,7 @@ export function SaveResultAsDataset({
             label="Name for the new dataset"
             className={styles.field}
             autoFocus
+            selects
             spellCheck={false}
             value={name}
             problem={error}

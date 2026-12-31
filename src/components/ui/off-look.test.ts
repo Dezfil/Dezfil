@@ -16,9 +16,9 @@ it.each([".addRow", ".dropRow"])("fades %s of a list of values, and lets no poin
 });
 
 it("keeps a button over the map whole, with its sign alone set back", () => {
-  const off = "button.stageBtn:disabled", stack = "map/StageStack";
+  const off = 'button.stageBtn:is(:disabled, [aria-disabled="true"])', stack = "map/StageStack", kit = '.iconBtn:is(:disabled, [aria-disabled="true"])';
   expect(["color", "opacity", "transform"].map((name) => value(stack, off, name))).toEqual(["var(--fg-faint)", "1", "none"]);
   // The kit fades every icon button that is off, and a pointer lights the round ones.
-  expect(value("ui/IconButton", ".iconBtn:disabled", "opacity")).toBe("0.3");
-  for (const other of [".iconBtn:disabled", ".stageBtn:hover", ".stageBtn[data-active]"]) expect(outranks(specificity(off), specificity(other)), other).toBe(true);
+  expect(value("ui/IconButton", kit, "opacity")).toBe("0.3");
+  for (const other of [kit, ".stageBtn:hover", ".stageBtn[data-active]"]) expect(outranks(specificity(off), specificity(other)), other).toBe(true);
 });

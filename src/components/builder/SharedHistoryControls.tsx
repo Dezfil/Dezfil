@@ -1,6 +1,6 @@
 "use client";
 import { useSignedInSqlName } from "../sharing/signed-in";
-import { historyControl, type Drawing, type HistoryOff, type SharedHistory } from "./shared-history";
+import { historyControl, pressable, type Drawing, type HistoryOff, type SharedHistory } from "./shared-history";
 import { IconButton } from "../ui/IconButton";
 import { UndoIcon, RedoIcon } from "../ui/icons";
 import styles from "./MapBuilder.module.css";
@@ -19,10 +19,10 @@ export function SharedHistoryControls({ history, onUndo, onRedo, saving = false,
 }) {
   const me = useSignedInSqlName();
   return <span className={styles.historyPair}>{(["undo", "redo"] as const).map(direction => {
-    const { action, disabled, offered } = historyControl(history, direction, { me, off, saving, drawing });
+    const control = historyControl(history, direction, { me, off, saving, drawing });
     return <IconButton key={direction}
-      className={`${styles.chromeBtn} ${styles.iconBtn}`} tone="chrome" hint action={action} disabled={disabled}
-      shortcut={offered ? SHORTCUT[direction] : undefined}
+      className={`${styles.chromeBtn} ${styles.iconBtn}`} tone="chrome" hint action={control.action} {...pressable(control)}
+      shortcut={control.offered ? SHORTCUT[direction] : undefined}
       icon={direction === "undo" ? <UndoIcon /> : <RedoIcon />}
       onClick={direction === "undo" ? onUndo : onRedo} />;
   })}</span>;

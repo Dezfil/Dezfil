@@ -224,6 +224,17 @@
   fill: none;
 }
 
+/* A finished shape that the server refused, as the card beside it says. */
+.draftEdge[data-waiting="refused"],
+.draftGhost[data-waiting="refused"] {
+  stroke: var(--danger);
+  fill: var(--danger);
+}
+
+.draftLine[data-waiting="refused"] {
+  stroke: var(--danger);
+}
+
 .draftRubber {
   stroke: var(--accent);
   stroke-width: 1.5;

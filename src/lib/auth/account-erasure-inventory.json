@@ -2332,6 +2332,14 @@
         "*"
       ]
     },
+    "location:src/lib/sketch/store.ts#appendFeature.result:absOf": {
+      "stores": [
+        "file:tables"
+      ],
+      "roots": [
+        "*"
+      ]
+    },
     "location:src/lib/sketch/store.ts#cascadeDeleteSketch:absOf": {
       "stores": [
         "file:tables"
@@ -2947,6 +2955,11 @@
       ]
     },
     "memory:src/lib/api/openapi-document-facts.ts#editRevisionResponses": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
+    "memory:src/lib/api/openapi-document-facts.ts#settingsMapRevisionParam": {
       "stores": [
         "memory:immutable-configuration"
       ]
@@ -3917,6 +3930,11 @@
       ]
     },
     "memory:src/lib/ingest/json-texts.ts#SHAPES": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
+    "memory:src/lib/ingest/short-dates.ts#WRITTEN": {
       "stores": [
         "memory:immutable-configuration"
       ]
@@ -7473,6 +7491,14 @@
       ]
     },
     "writer:src/lib/sketch/store.ts#rewriteSketch.features:readFeatures": {
+      "stores": [
+        "file:trusted-spill"
+      ],
+      "roots": [
+        "*"
+      ]
+    },
+    "writer:src/lib/sketch/store.ts#appendFeature.result:addedBefore": {
       "stores": [
         "file:trusted-spill"
       ],

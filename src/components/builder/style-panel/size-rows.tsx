@@ -1,9 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useSliderInteraction } from "./use-slider-interaction";
 import { sliderFill } from "./rows";
-import { UnsavedField } from "../unsaved/marks";
+import { UnsavedField, useAcceptedSetting, useLayerPart } from "../unsaved/marks";
 import { TextInput } from "../../ui/Field";
 import { sliderClass } from "../../ui/Slider";
 import styles from "../StylePanel.module.css";
@@ -66,9 +66,9 @@ export function CellSizeRow({
     onCommit,
     onPreviewStart,
   });
+  const stored = useAcceptedSetting<number>("viz.cellKm"), part = useLayerPart("viz.cellKm");
   const [text, setText] = useState<string | null>(null);
   const [lastShown, setLastShown] = useState(shown);
-  const escapedRef = useRef(false);
 
   // A slider drag (or an outside update) refreshes an idle input —
   // state adjusted during render, the pattern the hooks rules endorse.
@@ -78,11 +78,6 @@ export function CellSizeRow({
   }
 
   const commitText = () => {
-    // Escape reverts: the blur it triggers must not commit the stale text.
-    if (escapedRef.current) {
-      escapedRef.current = false;
-      return;
-    }
     if (text === null) return;
     const parsed = parseCellKm(text);
     setText(null);
@@ -122,7 +117,10 @@ export function CellSizeRow({
         tier="place"
         className={styles.num}
         aria-label="Cell size value"
+        part={part}
         value={text ?? formatCellKm(shown)}
+        accepted={formatCellKm(stored ?? shown)}
+        onTakeBack={(old) => setText(old === formatCellKm(shown) ? null : old)}
         onFocus={(e) => {
           setText(formatCellKm(shown));
           e.target.select();
@@ -131,11 +129,6 @@ export function CellSizeRow({
         onBlur={commitText}
         onKeyDown={(e) => {
           if (e.key === "Enter") e.currentTarget.blur();
-          if (e.key === "Escape") {
-            escapedRef.current = true;
-            setText(null);
-            e.currentTarget.blur();
-          }
         }}
       />
     </div>

@@ -5,7 +5,7 @@ import type { TableListing } from "../api";
 import { formatCount } from "../api";
 import { GeometryIcon, geometryKind } from "../gallery-icons";
 import { BreakableName } from "../HeadName";
-import { FieldBox } from "../ui/Field";
+import { BoxInput, FieldBox } from "../ui/Field";
 import { IconButton } from "../ui/IconButton";
 import { PlayIcon, SearchIcon } from "../ui/icons";
 import { useRecipes } from "../builder/drawer/use-recipes";
@@ -103,18 +103,13 @@ export function ConsoleTableBrowser({
       <div className={styles.browserTop}>
         <FieldBox as="label" className={styles.search}>
           <SearchIcon />
-          <input
+          <BoxInput
             ref={searchRef}
+            accepted=""
             className={styles.searchInput}
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape" && query) {
-                e.preventDefault();
-                setQuery("");
-              }
-            }}
             placeholder={`Search ${tables.length} table${tables.length === 1 ? "" : "s"} and their columns…`}
             aria-label="Search tables"
           />

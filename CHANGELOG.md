@@ -9,6 +9,39 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- What you choose for a map's readers in the Publish panel is saved with the map: it is there
+  when you open the panel again, after a reload and after **Unpublish**. Only the map's owner
+  sees it before the map is public. **Publish map** on the **Maps** page uses it too. It was
+  gone once you left the map, and **Unpublish** cleared it.
+  When something else was chosen meanwhile somewhere else, or a choice is not saved, the
+  panel says so and the map is not published. On a published map too a change saves only what
+  you changed.
+- In the API, `GET` and `PATCH /api/maps/{id}/publish/settings` read and save those choices
+  without publishing, for the owner. The tools are `get_publication_settings` and
+  `update_publication_settings`. A change names the `revision` it was made from, as
+  `settingsRevision`, and leaves every control it does not name. `POST /api/maps/{id}/publish`
+  takes the same field: it then publishes only if the choices are still the ones you read, and
+  answers `409 settings_changed` otherwise.
+- An unfinished query for a layer, and a tool's form you began to fill in, are there again
+  when you open the window or the tool on that map, however you closed it. **Start fresh**
+  empties them. A preview, a run or an update on its way goes on while its window is closed.
+  What you change in a tool after **Run** stays for the next one. If a layer's query was
+  changed since you began yours, the window says so.
+- A query you wrote yourself for an **OpenStreetMap** import is there again too when you open the
+  window again. **Cancel** or **Regenerate from form** drops it.
+- **Undo** after **Clear history** on the **SQL** page.
+- In the API, whoever draws can name a shape with `featureId`, a UUID, in the body of
+  `POST /api/maps/{id}/sketches` and `POST /api/sketches/{name}/features`. A shape sent again
+  under the same id is stored once, and answered as it was the first time.
+- In the API, a change of a drawn shape can name the drawing's layer as `layerId`: in the body
+  of `POST /api/sketches/{name}/features` and `PATCH …/features/{featureId}`, and in the
+  query of `DELETE …/features/{featureId}`. If that layer is gone from its map, the change is
+  refused with `409 sketch_gone` and nothing is stored.
+- In the API, `GET /api/maps/{id}/dependencies` answers with `unavailable`: how many names in
+  the map's queries stand for no dataset you reach.
+- In the API, a dataset from a CSV behind a link records how its columns were read, in
+  `sourceParams.csvColumns`. A stale workflow step can have the cause `settings_changed`: it
+  ran with other settings since.
 - **Take out of the project** ends what people open through a project, and deletes nothing. It
   is on the cards and rows in **Maps**, **Workflows** and **Data**, on the project's page and in
   **Add to a project**. You can take your own work out of any project, and anything out of a
@@ -24,9 +57,49 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   reads a dataset that is not available to you, or its query fails. In the API, each layer of
   `GET /api/maps/{id}/published-fields` says so in `unseen`. The panel also names a layer that
   the open map could not draw, which readers may not see either.
+- In the API, `PATCH /api/projects/{id}` takes `was`, the name or the note as you read it. If
+  it is another one by now, the answer is `409 stale_revision` and nothing is changed.
 
 ### Changed
 
+- Compatibility: In the API, publishing a map uses the saved choices for what the call leaves
+  out (`theme`, `viewerControls`), and unpublishing keeps them. A map that was unpublished
+  and is published again without them was dark with every control on. State both for a
+  result that does not depend on what was chosen before.
+- Escape in a field takes back what you typed since the last save and closes nothing else. The
+  next Escape closes the panel or the window around it. In a search it empties the field first.
+- The smallest and the largest size by a column are saved when you leave the field, as the
+  numbers around them are. The map shows them while you type. Every digit was saved.
+- Deleting asks the same way on **Data**, **Maps**, **Workflows** and **Projects**: in a window
+  that says what goes and what stays. Escape takes it back. On the last three the button on
+  the card turned into the one that deletes.
+- A snippet on the **SQL** page that lands below your query is selected, so **Run** runs it
+  alone. One undo takes it out.
+- Compatibility: A date with points and a short year, such as `31.12.25`, is read as day,
+  month, year. It was read with the year in front, as 25 December 2031. Between slashes, dashes
+  or spaces, the numbers in the column have to say how it is read. A second number above 12 means
+  month, day, year (`12/31/25`), and a first number above 31 means that the year comes first.
+  With slashes, a first number above 12 means day, month, year (`31/12/25`). With dashes or
+  spaces, only a last number above 31 means that, because `31-12-25` can begin with the day or
+  with the year. A column whose numbers say nothing, or contradict each other, is text.
+- Compatibility: Each column of dates in a CSV is read by its own values, also beside dates
+  written in another way: `2025-12-31`, `31.12.2025`, `31.12.25` and `12/31/2025` in one file are
+  four columns of dates. Before, a file had one way of writing them, and the other columns were
+  text, or times at midnight.
+- Compatibility: Datasets you have keep their dates until they are refreshed from their link.
+  A column of dates between slashes, dashes or spaces whose new file says nothing stays one: it is
+  read as it was read last, and in a dataset imported before 0.14.0 with the year in front.
+  Other columns then have the dates of the rule above, or become text where a value is no such
+  date. Import an uploaded file again to correct it.
+- Compatibility: When a CSV is refreshed from its link, a column of numbers with a decimal
+  comma is tried as one again every time. If a value does not fit, the column is text this
+  time only, and the dataset's page names the column and the value, as it does for a column of
+  dates. In a column with a decimal comma a point stands before thousands: `12.345` is 12345
+  there. A text column of a dataset imported before 0.14.0 stays text.
+- The first shape you draw is stored also when somebody else changed the map since you opened
+  it. The page shows the map as it is now, and goes on. While an editor is open, such as a
+  widget's, or a change of yours is not saved, it asks you to load the map again first, and
+  keeps the shape.
 - **Add to a project** names the projects a dataset, map or workflow of yours is in. Taking it
   out of a project you are not in asks first. It happened on the first click.
 - **Add items** on a project's page names the workflows that move with a map, the project
@@ -51,10 +124,72 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- Back in the browser keeps what you just typed in a field that saves when you leave it, such
+  as a legend title or a map's name. The page before opens once it is saved. If it cannot be
+  saved, the page stays, with your text and the reason. The change was lost.
+- A link to another page asks before a name, a note or a choice for readers goes that could not
+  be saved. **New workflow**, **New map** and **Add to a map** ask before they make anything.
+- When you stay on a page after Back, the address bar shows that page again. It showed the page
+  before, and a reload went there.
+- Enter in the **Name** field of the Publish panel keeps the name. It published the map.
+- Ticking a field for readers changes that field alone, also while the assistant works on the
+  map. It could bring back a field the assistant had just taken out.
+- What you type in a field no longer goes over somebody else's newer words in it. A map or a
+  workflow goes on by itself with what others saved, as after a shape you drew or after the
+  assistant. Now it stops there if they changed the name, label, filter or note you are typing,
+  and lists your text. A project's name or note says what is stored by now, and you choose.
+- A name that is too long stays in its field, with the limit under it. Some fields cut it, and
+  renaming a project threw it away.
+- Why a project's name or note was not saved stands under its field until you change it. It
+  stood at the top of the page and went when you renamed another project. After Enter the
+  cursor is back in the field.
+- When somebody saved a newer version of a map, the browser asks before you leave only if
+  something of yours is not saved.
+- After a refused **Publish map** the keyboard stays on the button.
+- A window that asks for a name, such as **New project**, opens with the cursor in the field.
+  **Save as dataset** on the **SQL** page does too, with the name selected.
+- In a workflow a step's form is locked from the press on **Run**. It was locked once the run
+  had started, and cut off what you were typing.
+- A query on the **SQL** page that still holds a snippet's placeholder, such as `<areas_table>`,
+  is not sent, and the result names what is missing. It came back as a syntax error.
+- A drawn shape that could not be saved stays on the map, marked, with the reason and **Try
+  again**. It was gone. Over a short loss of the connection it is sent again by itself, and
+  never stored twice, and what you change meanwhile is saved after it. After its layer was
+  deleted while you draw, by you or by somebody else, the next shape begins a new layer, and a
+  line says who removed the old one.
+- **Sign out** first saves what is on its way, and asks before it drops text you typed, a
+  change that is not saved, or an upload, also in another tab. It ended the session at once.
+  Settings keeps its page when you choose to stay.
+- A workflow result made with other settings than the step last ran with says that it is out
+  of date. It said that it was up to date.
+- A result made while the account of the project's owner was deactivated is added to the
+  project by the next run, so that later steps can read it. For one made with an earlier
+  version, the step says that the result is not in the project. Add it there.
+- When the assistant is refused a change of something else, the open map goes on saving.
+- **Undo** in a workflow is stopped by a wrong value only in the step that it would change, and
+  names that step. In a workflow that was deleted meanwhile it says so, and nothing else.
+- When **Undo** brings a workflow's step back, its panel shows the rows of its result at once.
+- The question before a run stays busy while the run is planned again.
+- A new drawing takes no table name that a layer still reads. After a drawn table was deleted,
+  its layer came back with the next drawing's shapes.
+- The words about a refused **Undo** go with the next change. The button that was off because of
+  somebody else's change looks again when you press it, as the keys do.
+- A click on a drawn shape in a copy of a map or layer says where the shape can be changed.
+- A shape that another window deleted, alone or with its layer, goes from the map when you
+  delete it or move its corner.
+- A column that holds a time difference, or a list of numbers, is no longer offered for colors
+  by value, size and height. Every choice was refused.
+- The small bars of a column's values are there when the layer has a column named `b`.
+- A layer that needs more disk space than allowed shows what helps, and **Try again** prepares
+  it once the limit is higher.
+- **Export project** says under **Review** which map reads a dataset that is not in the file,
+  and how many it reads that are deleted or not shared with you. Until it knows, it says that
+  it is checking.
 - Drawn shapes could still be deleted, moved and added on a map that was waiting for a reload,
   and by somebody whom the map had just told that they can no longer edit it. What you have
-  drawn by then stays on the map, and the list of what you lose names it. A legend label you
-  were typing on the map is kept the same way. It was gone.
+  drawn by then stays on the map. A finished shape is saved when you reload, and the list of
+  what you lose names an unfinished one, and a legend label you were typing on the map. They
+  were gone.
 - A map or workflow you have open goes on saving after somebody adds it to a project or takes it
   out. It stopped, and said that whoever moved it had saved a newer version. In the API, a change
   to its content goes through with the `editRevision` from before the move.

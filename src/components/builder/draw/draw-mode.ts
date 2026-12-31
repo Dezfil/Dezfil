@@ -4,12 +4,13 @@ import { useSyncExternalStore } from "react";
 import { onPrivateReset } from "../../auth/private-state";
 import { pinnedPopupOpen } from "../../map/use-pinned-popup";
 import { underPreview } from "../../map-preview/under-preview";
+import { escapeBelongsToField } from "../../ui/take-back";
 import {
   armedPickLabel,
   disarmPick,
   onPickArmed,
 } from "../drawer/pick-mode";
-import { drawingHeld, forgetDrawing, setDraft, theDraft } from "./draft";
+import { drawingHeld, setDraft, theDraft } from "./draft";
 
 /**
  * The draw-mode store — the pick-mode pattern: a module store, because
@@ -62,6 +63,9 @@ export const SHAPE_TOOLS: readonly DrawTool[] = [
 export interface DrawSelection {
   layerId: string;
   table: string;
+  /** What a change of the shape is sent to: once the drawing is deleted, its
+   * name is free for another one. */
+  tableId: string;
   featureId: string;
   kind: string;
 }
@@ -109,6 +113,8 @@ function onKeydown(e: KeyboardEvent) {
     // An armed pick-mode owns this press — its own capture handler
     // disarms; the next press reaches this ladder.
     if (armedPickLabel() !== null) return;
+    // A name being typed beside the dock gives its old value back first.
+    if (escapeBelongsToField(e.target)) return;
     // With no tool armed (so no draft) and nothing selected, a pinned map
     // pop-up closes before the dock does: the press goes on to the canvas.
     if (state.tool === null && state.selected === null && pinnedPopupOpen()) return;
@@ -155,7 +161,7 @@ export function finishDraw(): void {
  * the session hook being torn down is the same instance that would have
  * announced, and the next map must start clean. */
 export function resetDraw(): void {
-  forgetDrawing();
+  setDraft(null);
   if (!state.open && state.tool === null && state.selected === null) return;
   publish({ open: false, tool: null, selected: null });
 }

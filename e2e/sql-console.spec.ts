@@ -544,6 +544,11 @@ test("the SQL console end to end", async ({ page, context }) => {
       return el?.closest("button")?.textContent ?? null;
     }, [box.x + box.width / 2, box.y + box.height / 2] as const);
     expect(hit).toBe("Save");
+    // The focus is in the name: the first Escape takes back what was typed,
+    // the next one closes the panel.
+    await page.getByLabel("Name for the new dataset").press("Escape");
+    await expect(page.getByLabel("Name for the new dataset")).not.toHaveValue("Whole Panel");
+    await expect(panel).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(panel).toHaveCount(0);
   });

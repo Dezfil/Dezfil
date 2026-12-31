@@ -123,15 +123,14 @@ test("a project's owner shares it in one sheet and hands it over", async ({ brow
       await dialog(page).getByRole("button", { name: "Done", exact: true }).click();
       await page.getByRole("button", { name: "More", exact: true }).click();
       await page.getByRole("menuitem", { name: "Delete project" }).click();
-      const question = page.getByRole("dialog", { name: "Delete project", exact: true });
+      const question = page.getByRole("dialog", { name: `Delete ${project}`, exact: true });
       await expect(question).toContainText(`${eli.name} and ${vic.name} lose access to it. Only the project goes. Every map, workflow and dataset in it stays with its owner.`);
       await question.getByRole("button", { name: "Cancel", exact: true }).click();
       await expect(question).toHaveCount(0);
       await page.goto("/projects");
       await page.getByRole("button", { name: "List view", exact: true }).click();
       await page.getByRole("button", { name: `Delete ${project}`, exact: true }).click();
-      await expect(page.getByRole("button", { name: `Really delete ${project}? 2 people lose access to it. Every map, workflow and dataset in it stays with its owner.`, exact: true }))
-        .toHaveText("Delete? 2 people lose access");
+      await expect(question).toContainText(`${eli.name} and ${vic.name} lose access to it. Only the project goes.`);
       await page.goto(`/projects/${projectId}`);
       await page.getByRole("button", { name: "Share", exact: true }).click();
     });

@@ -18,7 +18,8 @@ import { GradientRamp } from "../GradientRamp";
 import { ErrorNote } from "../ui/ErrorNote";
 import { IconButton } from "../ui/IconButton";
 import { popoverTriggerProps, usePopoverDismiss } from "../ui/Popover";
-import { NumberInput, Select, TextInput } from "../ui/Field";
+import { PALETTE_NAME_LIMIT, tooLong } from "../name-limit";
+import { fieldError, FieldMessage, NumberInput, Select, TextInput } from "../ui/Field";
 import { ChevronIcon, PlusIcon, XIcon } from "../ui/icons";
 import { SwitchRow } from "../ui/Switch";
 import styles from "./PaletteControl.module.css";
@@ -157,7 +158,7 @@ export function PaletteControl({
   const [editorError, setEditorError] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLButtonElement>(null);
-  const panelId = useId();
+  const panelId = useId(), longId = useId();
 
   const numeric = kind === "sequential";
   const steps = classes ?? 5;
@@ -268,7 +269,9 @@ export function PaletteControl({
     setDraft((d) => (d.length > 2 ? d.filter((_, i) => i !== index) : d));
   };
 
+  const long = tooLong(draftName, PALETTE_NAME_LIMIT);
   const saveDraft = async () => {
+    if (long) return;
     const label = draftName.trim() || "My palette";
     const stops = [...draft].sort((a, b) => a.position - b.position);
     try {
@@ -522,22 +525,25 @@ export function PaletteControl({
               >
                 <PlusIcon /> add stop
               </button>
-              <div className={styles.saveRow}>
-                <TextInput
-                  className={styles.saveName}
-                  aria-label="Name this palette"
-                  placeholder="Save as…"
-                  maxLength={60}
-                  value={draftName}
-                  onChange={(e) => setDraftName(e.target.value)}
-                />
-                <button
-                  type="button"
-                  className={styles.saveBtn}
-                  onClick={() => void saveDraft()}
-                >
-                  Save
-                </button>
+              <div>
+                <div className={styles.saveRow}>
+                  <TextInput
+                    className={styles.saveName}
+                    aria-label="Name this palette"
+                    placeholder="Save as…"
+                    {...fieldError(long, longId)}
+                    value={draftName}
+                    onChange={(e) => setDraftName(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className={styles.saveBtn}
+                    onClick={() => void saveDraft()}
+                  >
+                    Save
+                  </button>
+                </div>
+                <FieldMessage id={longId} polite>{long}</FieldMessage>
               </div>
               {editorError && (
                 <ErrorNote

@@ -13,7 +13,7 @@ import { toolsDoor, type ToolsDoorState } from "../drawer/ToolsControl";
 import { useWaits } from "../unsaved/use-waits";
 import { PublishDoor } from "../PublishDoor";
 import { useSignedInSqlName } from "../../sharing/signed-in";
-import { historyControl, type Drawing, type HistoryDirection, type HistoryOff, type SharedHistory } from "../shared-history";
+import { historyControl, pressable, type Drawing, type HistoryDirection, type HistoryOff, type SharedHistory } from "../shared-history";
 import styles from "./PhoneChrome.module.css";
 
 /**
@@ -48,10 +48,8 @@ export function PhoneChrome({
 }) {
   const door = toolsDoor(tools), waits = useWaits();
   const me = useSignedInSqlName();
-  const step = (direction: HistoryDirection) => {
-    const { action, disabled } = historyControl(history, direction, { me, off, saving, drawing });
-    return { action, disabled };
-  };
+  const control = (direction: HistoryDirection) => historyControl(history, direction, { me, off, saving, drawing });
+  const undo = control("undo"), redo = control("redo");
   const { open, waiting = false, triggerRef, triggerProps, onToggle } = assistant;
   return (
     <>
@@ -86,8 +84,8 @@ export function PhoneChrome({
             aria-pressed={door.shown}
             onClick={door.press}
           />
-          <StageButton {...step("undo")} icon={<UndoIcon />} onClick={onUndo} />
-          <StageButton {...step("redo")} icon={<RedoIcon />} onClick={onRedo} />
+          <StageButton action={undo.action} {...pressable(undo)} icon={<UndoIcon />} onClick={onUndo} />
+          <StageButton action={redo.action} {...pressable(redo)} icon={<RedoIcon />} onClick={onRedo} />
         </div>
       </div>
     </>

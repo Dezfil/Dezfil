@@ -1,7 +1,7 @@
 "use client";
 
 import { LastChanged } from "../sharing/LastChanged";
-import { useRouter } from "next/navigation";
+import { useOpenPage } from "../auth/open-page";
 import type { MapOverview } from "../api";
 import { IconOpen, MapPlaceholder } from "../gallery-icons";
 import { LayerCount } from "../LayerCount";
@@ -51,16 +51,16 @@ export function CardLink({
   href: string;
   children: React.ReactNode;
 }) {
-  const router = useRouter();
+  const openPage = useOpenPage();
   return (
     <div
       role="link"
       tabIndex={0}
       aria-label={label}
       className={gallery.cardLink}
-      onClick={() => router.push(href)}
+      onClick={() => openPage(href)}
       onKeyDown={(e) => {
-        if (e.key === "Enter") router.push(href);
+        if (e.key === "Enter") openPage(href);
       }}
     >
       {children}

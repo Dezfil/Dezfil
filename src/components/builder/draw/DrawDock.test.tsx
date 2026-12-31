@@ -21,7 +21,7 @@ const camera = {
   unproject: ({ x, y }: { x: number; y: number }) => [x, y],
   onCameraMove: () => () => {},
 } as unknown as CameraHandle;
-const SHAPE = { layerId: "l", table: "sketch", featureId: "f9", kind: "polygon" };
+const SHAPE = { layerId: "l", table: "sketch", tableId: "t", featureId: "f9", kind: "polygon" };
 
 interface Sent {
   path: string;
@@ -44,7 +44,7 @@ const ask = vi.fn((input: RequestInfo | URL, init?: RequestInit) => new Promise<
 let shapes: ShapeLane;
 function Stage() {
   const drawing = useDrawSession({
-    request: ask, shapes, mapId: "m", announce, onLayerMinted: quiet, refreshTable: quiet, reloadSketches: quiet, onSelectionGone: quiet,
+    shapes, mapId: "m", announce, onLayerMinted: quiet, refreshTable: quiet, reload: quiet, reloadSketches: quiet, onSelectionGone: quiet,
   });
   const pencil = useRef<HTMLButtonElement>(null);
   useEffect(() => { openDraw(); }, []);
@@ -81,7 +81,7 @@ const place = async (...at: [number, number][]) => {
     });
 };
 const stored = (n: number) => act(async () => {
-  sent[n].answer(Response.json({ featureId: `f${n}`, table: "sketch", layerId: "l", layerName: "Sketch" }));
+  sent[n].answer(Response.json({ featureId: `f${n}`, table: "sketch", tableId: "t", layerId: "l", layerName: "Sketch" }));
 });
 
 beforeEach(async () => {
@@ -230,12 +230,12 @@ describe("Done", () => {
     await stored(1);
     expect(sent.map(({ path, geometry }) => [path, geometry.type])).toEqual([
       ["/api/maps/m/sketches", "Point"],
-      ["/api/sketches/sketch/features", "LineString"],
+      ["/api/sketches/t/features", "LineString"],
     ]);
     expect(announce.mock.calls).toEqual([["Sketch saved · 2 shapes · sketch"]]);
   });
 
-  it("says why when the server refuses the last shape, and nothing over it", async () => {
+  it("keeps the last shape on the map when the server refuses it, and does not call the drawing saved", async () => {
     await press(button("Draw points"));
     await place([5, 5]);
     await stored(0);
@@ -243,7 +243,8 @@ describe("Done", () => {
     await place([1, 1], [9, 9]);
     await press(button("Done"));
     await act(async () => { sent[1].answer(Response.json({ error: { code: "invalid", message: "This sketch is full." } }, { status: 422 })); });
-    expect(announce.mock.calls).toEqual([["This sketch is full."]]);
+    expect(announce).not.toHaveBeenCalled();
+    expect(page.querySelectorAll('[data-waiting="refused"]')).toHaveLength(1);
     expect(sent).toHaveLength(2);
   });
 });

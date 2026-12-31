@@ -16,6 +16,7 @@ let host: ReturnType<typeof installDomHost>;
 let root: ReturnType<typeof createRoot>;
 let page: HostElement;
 beforeEach(() => {
+  guard.asks = [];
   host = installDomHost();
   page = host.document.createElement("div");
   host.document.body.appendChild(page);
@@ -90,9 +91,12 @@ it.each([["undo", "Nothing was undone."], ["redo", "Nothing was redone."]] as co
   expect(cards()).toEqual(["Jonas saved a newer version of this map"]);
   expect(page.textContent).toContain(words);
   expect(page.textContent).not.toContain("not saved");
+  // So there is nothing to ask about before the page is left.
+  expect(guard.asks).not.toContain(true);
   // What was changed besides is still not saved.
   await show(<MapStateCards mapId="map" states={states} mutations={mutations({ stale: true, sequence })} />);
   expect(page.textContent).toContain("Your changes to Collisions are not saved.");
+  expect(guard.asks).toContain(true);
   // An edit that was refused is what the page says it is.
   const edit = halted();
   await show(<MapStateCards mapId="map" states={none} mutations={mutations({ stale: true, sequence: edit })} />);

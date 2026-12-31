@@ -1,7 +1,7 @@
 "use client";
 
 import { membershipBody, type FilingBases } from "./filing-intent";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { WAYS_BACK } from "../document-states/no-longer-available";
 import { GeometryIcon, geometryKind } from "../gallery-icons";
@@ -259,15 +259,6 @@ export function AddItemsDialog({
     }
   }, [canConfirm, composed, projectId, projectName, onDone]);
 
-  // Escape closes unless a change is in flight.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !submitting) onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose, submitting]);
-
   const isPicked = (item: PickItem) =>
     item.kind === "map"
       ? selection.maps.has(item.id)
@@ -346,6 +337,7 @@ export function AddItemsDialog({
           placeholder="Search…"
           aria-label={`Search ${TABS.find((t) => t.value === tab)!.label as string}`}
           value={query}
+          accepted=""
           onChange={(e) => setQuery(e.target.value)}
         />
         <div className={styles.rows} data-picker-rows>

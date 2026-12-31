@@ -49,6 +49,7 @@ import { offerLayer, usePickMode } from "./drawer/pick-mode";
 import type { LayerRenderData } from "./render-data";
 import { Spinner } from "../Spinner";
 import { TextInput } from "../ui/Field";
+import { layerPart } from "../ui/typed-parts";
 import {
   TargetIcon,
   EyeIcon,
@@ -278,6 +279,9 @@ export function LayerList({
   const waits = useWaits();
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
+  // Left as it was opened it renames nothing: the layer may have another name by now.
+  const [renamedFrom, setRenamedFrom] = useState("");
+  const openRename = (layer: Layer) => { setRenameValue(layer.name); setRenamedFrom(layer.name); setRenamingId(layer.id); };
   // Confirm-before-acting (nothing happens silently) moved into the row's
   // overflow menu with the actions it guards.
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -417,17 +421,17 @@ export function LayerList({
                         value={renameValue}
                         autoFocus
                         aria-label="Layer name"
-
+                        part={layerPart(layer.id, "name")}
                         onChange={(e) => setRenameValue(e.target.value)}
                         onBlur={() => {
                           setRenamingId(null);
-                          if (renameValue.trim())
+                          if (renameValue.trim() && renameValue !== renamedFrom)
                             onRename(layer.id, renameValue.trim());
                         }}
                         onKeyDown={(e) => {
                           if (e.key === "Enter") e.currentTarget.blur();
-                          if (e.key === "Escape") setRenamingId(null);
                         }}
+                        onCancel={() => setRenamingId(null)}
                       />
                     ) : (
                       <button
@@ -447,8 +451,7 @@ export function LayerList({
                         }}
                         onDoubleClick={() => {
                           if (waits) return;
-                          setRenameValue(layer.name);
-                          setRenamingId(layer.id);
+                          openRename(layer);
                         }}
                       >
                         <WithMark mark={<UnsavedLayer id={layer.id} />}>
@@ -489,8 +492,7 @@ export function LayerList({
                         waits={waits}
                         onEditSource={() => onEditSource(layer.id)}
                         onRename={() => {
-                          setRenameValue(layer.name);
-                          setRenamingId(layer.id);
+                          openRename(layer);
                         }}
                         onDuplicate={() => onDuplicate(layer.id)}
                         onDelete={() => onDelete(layer.id)}

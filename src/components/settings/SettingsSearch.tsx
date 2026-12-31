@@ -1,6 +1,6 @@
 "use client";
 import type { KeyboardEvent, ReactNode, Ref, RefObject } from "react";
-import { FieldBox } from "@/components/ui/Field";
+import { BoxInput, FieldBox } from "@/components/ui/Field";
 import { IconButton } from "@/components/ui/IconButton";
 import { ArrowRightIcon, SearchIcon, XIcon } from "@/components/ui/icons";
 import { markRange, type SearchHit } from "./settings-search";
@@ -16,7 +16,7 @@ export function SearchField({ value, inputRef, onQuery, onKeyDown }: {
 }) {
   return <FieldBox as="label" className={styles.search}>
     <SearchIcon />
-    <input ref={inputRef} type="search" value={value} placeholder="Search settings" aria-label="Search settings"
+    <BoxInput ref={inputRef} accepted="" type="search" value={value} placeholder="Search settings" aria-label="Search settings"
       autoComplete="off" spellCheck={false} onChange={event => onQuery(event.target.value)} onKeyDown={onKeyDown} />
     {value && <IconButton action="Clear the search" icon={<XIcon />} className={styles.clear}
       onClick={() => { onQuery(""); inputRef.current?.focus(); }} />}

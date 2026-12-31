@@ -55,6 +55,7 @@
   color: var(--fg-muted);
 }
 
+.state[data-run-state="as-text"],
 .state[data-run-state="stale"] {
   color: var(--warn);
 }

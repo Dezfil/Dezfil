@@ -1,4 +1,4 @@
-import { act, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { act, useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { vi } from "vitest";
 import { dispatchAssistantTestRoute } from "@/lib/assistant/testing/route-dispatch";
@@ -9,6 +9,8 @@ import { DrawDock } from "../builder/draw/DrawDock";
 import { armDrawTool, drawState, openDraw, resetDraw, type DrawTool } from "../builder/draw/draw-mode";
 import { DrawOverlay } from "../builder/draw/DrawOverlay";
 import { DrawPill } from "../builder/draw/DrawPill";
+import { ShapesNotSaved } from "../builder/draw/ShapesNotSaved";
+import { UnsavedShapes, UnsavedShapesContext } from "../builder/draw/unsaved-shapes";
 import { useDrawIntegration } from "../builder/draw/use-draw-integration";
 import { useDrawing } from "../builder/draw/use-drawing";
 import { SharedHistoryControls } from "../builder/SharedHistoryControls";
@@ -26,7 +28,8 @@ import { HostElement, HostEvent, installDomHost } from "./dom-host";
  * hooks, its draw surface and its two history buttons, over the shipped
  * routes and the real store. Only the canvas is a stand-in, with a camera
  * that takes a pixel for a degree. A test can hold an answer back, or give
- * one of its own, and so decides what is still on its way.
+ * one of its own, and so decides what is still on its way, and it can put
+ * another part of the builder beside the drawing.
  */
 
 const camera = {
@@ -46,7 +49,11 @@ interface Rule {
   met: () => void;
 }
 
-export async function drawingPage(account: string, mapId: string) {
+type Mutations = ReturnType<typeof useBuilderMutations>;
+/** What a part of the builder beside the drawing is given. */
+export interface Beside { map: MapWithLayers; setMap: Dispatch<SetStateAction<MapWithLayers | null>>; mutations: Mutations; draw: ReturnType<typeof useDrawIntegration> }
+
+export async function drawingPage(account: string, mapId: string, Beside?: (page: Beside) => ReactNode, slots: readonly string[] = []) {
   let under = 0;
   const slow = new Map<string, number>();
   const rules: Rule[] = [], sent: string[] = [], said: string[] = [], fits: Bounds[] = [];
@@ -70,8 +77,11 @@ export async function drawingPage(account: string, mapId: string) {
   };
 
   const host = installDomHost();
-  Object.assign(host.window, { setTimeout, clearTimeout, setInterval, clearInterval, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) });
+  Object.assign(host.window, { setTimeout, clearTimeout, setInterval, clearInterval, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+    getComputedStyle: () => ({ transform: "", transformOrigin: "" }), Document: class {}, HTMLElement: class {}, SVGElement: class {} });
   host.document.addEventListener("keydown", (e) => { host.window.dispatchEvent(e); });
+  // The places in the header that the page fills.
+  for (const id of slots) host.document.body.appendChild(host.document.createElement("div")).setAttribute("id", id);
   vi.stubGlobal("fetch", ask);
   vi.stubGlobal("HTMLElement", HostElement);
   for (const field of ["HTMLInputElement", "HTMLTextAreaElement"]) vi.stubGlobal(field, class {});
@@ -79,7 +89,6 @@ export async function drawingPage(account: string, mapId: string) {
   for (const [name, value] of Object.entries({ getBoundingClientRect: () => ({ left: 0, top: 0 }), setPointerCapture() {}, releasePointerCapture() {} }))
     Object.defineProperty(HostElement.prototype, name, { configurable: true, value });
 
-  type Mutations = ReturnType<typeof useBuilderMutations>;
   let shown!: { map: MapWithLayers | null; mutations: Mutations; draw: ReturnType<typeof useDrawIntegration>; unsaved: ReturnType<typeof useMapStates>["unsaved"]; renders: ReturnType<typeof useLayerRenders>["renders"]; selectedId: string | null };
   const setMapProjectId = () => {}, announce = (words: string) => { said.push(words); };
   const setFitBounds: Dispatch<SetStateAction<Bounds | null>> = (next) => { if (next && typeof next !== "function") fits.push(next); };
@@ -93,8 +102,8 @@ export async function drawingPage(account: string, mapId: string) {
       setFitBounds, whenPlaced, cameraRef });
     const draw = useDrawIntegration({
       mapId,
-      request: mutations.drawRequest, sequence: mutations.sequence, shapes: mutations.shapes, drew: mutations.drew, known: mutations.known,
-      reloadKey: mutations.reloadKey, reloadDrawn: mutations.reloadDrawn, selectLayer: setSelectedId, refreshLayer: rereadRows,
+      turn: mutations.drawTurn, sequence: mutations.sequence, shapes: mutations.shapes, drew: mutations.drew, known: mutations.known,
+      reloadKey: mutations.reloadKey, reload: mutations.reload, reloadDrawn: mutations.reloadDrawn, selectLayer: setSelectedId, refreshLayer: rereadRows,
       layers: map?.layers ?? NO_LAYERS, announce, offerPickedLayer: () => false,
     });
     const drawing = useDrawing(mutations.shapes);
@@ -107,11 +116,13 @@ export async function drawingPage(account: string, mapId: string) {
       <DrawOverlay camera={camera} commit={draw.session.commit} waiting={draw.session.waiting} selectedGeometry={draw.selectedRing} onMoveVertex={draw.moveVertex} />
       <DrawDock committedCount={draw.session.session?.committed.length ?? 0} layerName={draw.session.session?.layerName ?? null} onDeleteSelected={erase} />
       <DrawPill onDeleteSelected={erase} />
+      <ShapesNotSaved session={draw.session} />
       <p data-said="">{mutations.failures.history}</p>
+      {Beside && map && <Beside map={map} setMap={setMap} mutations={mutations} draw={draw} />}
     </UnsavedMapProvider></DocumentEditorContext.Provider>;
   }
 
-  let root: Root, page: HostElement;
+  let root: Root, page: HostElement, unsaved = new UnsavedShapes();
   /** Everything the page set going has come to rest, but for what is held. */
   const settle = async (held = 0) => {
     for (let still = 0, turns = 0; still < 6; still += 1, turns += 1) {
@@ -126,7 +137,9 @@ export async function drawingPage(account: string, mapId: string) {
     page = host.document.createElement("div");
     host.document.body.appendChild(page);
     root = createRoot(page as unknown as Element);
-    await act(async () => root.render(<SignedIn account={{ name: account, sqlName: account, pictureVersion: null } as never}><Page /></SignedIn>));
+    await act(async () => root.render(<SignedIn account={{ name: account, sqlName: account, pictureVersion: null } as never}>
+      <UnsavedShapesContext.Provider value={unsaved}><Page /></UnsavedShapesContext.Provider>
+    </SignedIn>));
     await settle(held);
   };
   const leave = () => act(() => { resetDraw(); root.unmount(); host.document.body.removeChild(page); });
@@ -144,8 +157,12 @@ export async function drawingPage(account: string, mapId: string) {
   return {
     get shown() { return shown; },
     sent, said, fits, press, settle, historyButton,
+    /** With what the page draws outside of itself. */
+    document: host.document,
     /** What the page says of a press that took nothing. */
     warned: () => page.querySelector("[data-said]")!.textContent,
+    /** What it says of shapes that the server refused, with its buttons. */
+    notSaved: () => page.querySelector("[data-shapes-kept]"),
     words: (way: "undo" | "redo") => historyButton(way).getAttribute("aria-label"),
     all: (selector: string) => page.querySelectorAll(selector),
     /** What is drawn over the map; undefined where nothing is. */
@@ -173,6 +190,15 @@ export async function drawingPage(account: string, mapId: string) {
     },
     /** The next request like this never reaches the server. */
     answer(matches: string, instead: () => Response, before?: Promise<void>) { rules.push({ matches, instead, before, met: () => {} }); },
+    /** The answers that no request has asked for go. */
+    forget() { rules.length = 0; },
+    /** The connection breaks over the next request like this: on its way there,
+     * or on the way back, when the work is done. */
+    lose(matches: string, way: "there" | "back" = "there") {
+      const cut = Promise.reject(new TypeError("Failed to fetch"));
+      cut.catch(() => {});
+      rules.push({ matches, [way === "there" ? "before" : "after"]: cut, met: () => {} });
+    },
     /** From now on every request like this takes so long. */
     slow(matches: string, ms: number) { slow.set(matches, ms); },
     /** The canvas has drawn the tiles it was given, which only it can tell. */
@@ -184,7 +210,9 @@ export async function drawingPage(account: string, mapId: string) {
       for (const render of Object.values(shown.renders)) if (render.tiles?.url) shown.mutations.known.drawings.tilesFailed(render);
     }),
     /** The page opened anew, but for `held` answers that the test holds back. */
-    async reload(held = 0) { leave(); await open(held); },
+    async reload(held = 0) { unsaved = new UnsavedShapes(); leave(); await open(held); },
+    /** The editor put in place of a halted one, on the same page. */
+    async recover() { leave(); await open(); },
     close() {
       leave();
       for (const name of ["getBoundingClientRect", "setPointerCapture", "releasePointerCapture"]) delete (HostElement.prototype as unknown as Record<string, unknown>)[name];

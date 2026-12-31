@@ -5,7 +5,7 @@ import type { MapOverview, TableListing } from "./api";
 import type { ProjectOverview } from "./projects/model";
 import type { WorkflowListing } from "./workflow-model";
 import { SignedIn } from "./sharing/signed-in";
-import { installDomHost, type HostElement } from "./testing/dom-host";
+import { HostEvent, installDomHost, type HostElement } from "./testing/dom-host";
 import { MapsScreen } from "./MapsScreen";
 import { ProjectsScreen } from "./ProjectsScreen";
 import { TablesScreen } from "./TablesScreen";
@@ -13,16 +13,16 @@ import { WorkflowsScreen } from "./WorkflowsScreen";
 import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
- * A card's Delete on the four list pages, pressed from the keyboard: the
- * deleted card takes its focused button with it, and focus lands on the
- * next card's Delete rather than on the document. Maps, Workflows and
- * Projects ask in place, on a second press; the Data page asks in its
- * delete dialog, which says what reads the table first. Each page's list
- * is a stand-in that holds its state, so the page's own deletion removes
- * the card; the server answers every deletion.
+ * A card's Delete on the four list pages asks the same way: the bin opens a
+ * question that names the item, and Escape, Cancel and a press beside it take
+ * it back with nothing deleted. Once it is answered, the deleted card has
+ * taken the bin with it, and focus lands on the next card's Delete rather
+ * than on the document. Each page's list is a stand-in that holds its state,
+ * so the page's own deletion removes the card; the server answers every
+ * deletion.
  */
 
-const server = vi.hoisted(() => ({ world: null as unknown, deleted: [] as string[] }));
+const server = vi.hoisted(() => ({ world: null as unknown, deleted: [] as string[], refuses: false }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), usePathname: () => "/" }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => <a href={href} {...rest}>{children}</a>,
@@ -136,7 +136,6 @@ const pages = {
     // The dialog deletes by the table's identifier.
     path: /^\/api\/tables\/([\w-]+)$/,
     drop: (w: { all: { id: string }[]; scoped: { id: string }[] }, key: string) => ({ ...w, all: w.all.filter((x) => x.id !== key), scoped: w.scoped.filter((x) => x.id !== key) }),
-    asks: "dialog",
   },
 } as const;
 
@@ -147,6 +146,7 @@ let page: (typeof pages)[keyof typeof pages];
 
 beforeEach(() => {
   server.deleted = [];
+  server.refuses = false;
   vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
     const url = String(input);
     const key = page.path.exec(url)?.[1];
@@ -155,6 +155,7 @@ beforeEach(() => {
     // A map is read again at the first press: it is still a draft in no project.
     const drawn = (server.world as { scoped?: { id: string }[] }).scoped?.find((item) => item.id === key);
     if (!init?.method && url.startsWith("/api/maps/") && drawn) return Response.json(drawn);
+    if (init?.method === "DELETE" && server.refuses) return Response.json({ error: { code: "internal", message: "Not now." } }, { status: 500 });
     if (init?.method === "DELETE" && key) {
       server.deleted.push(key);
       server.world = (page.drop as (w: unknown, key: string) => unknown)(server.world, key);
@@ -177,34 +178,77 @@ afterEach(() => {
 async function settle() {
   for (let i = 0; i < 4; i += 1) await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
 }
+const question = () => host.document.querySelector('[role="dialog"]');
+const answer = async (words: RegExp) => {
+  const button = question()!.querySelectorAll("button").find((b) => words.test(b.textContent))!;
+  expect(button.disabled, "the question is ready").toBe(false);
+  await act(async () => button.click());
+  await settle();
+};
 const deletes = () => container.querySelectorAll("button").filter((b) => /^Delete /.test(b.getAttribute("aria-label") ?? ""));
 
-describe.each(Object.keys(pages) as (keyof typeof pages)[])("the %s page's in-place Delete", (name) => {
-  it("leaves focus on the next card's Delete once the focused card is gone", async () => {
+describe.each(Object.keys(pages) as (keyof typeof pages)[])("the %s page's Delete", (name) => {
+  /** Draws the page and opens the question about a card. */
+  async function ask(at: number) {
     page = pages[name];
-    server.world = page.world();
+    server.world ??= page.world();
     await act(async () => root.render(<SignedIn account={ada}>{page.screen()}</SignedIn>));
     await settle();
-    const [first, next] = deletes();
-    expect(next, "two cards to delete from").toBeDefined();
-    const gone = first.getAttribute("aria-label");
-    first.focus();
-    await act(async () => first.click());
-    if ("asks" in page) {
-      await settle();
-      const confirm = host.document.querySelector('[role="dialog"]')!.querySelectorAll("button").find((b) => b.textContent === "Delete table")!;
-      expect(confirm.disabled, "the dialog has checked what reads the table").toBe(false);
-      await act(async () => confirm.click());
-    } else {
-      expect(first.textContent, "the first press arms").toMatch(/^Delete\?/);
-      await act(async () => first.click());
-    }
+    const bin = deletes()[at];
+    // A pointer press: a browser need not focus the button.
+    await act(async () => bin.click());
     await settle();
-    expect(server.deleted, "the confirming press deletes").toHaveLength(1);
+    return bin;
+  }
+  beforeEach(() => { server.world = null; });
+
+  it.each([
+    ["Escape", () => {
+      const event = Object.assign(new HostEvent("keydown", { bubbles: true, cancelable: true }), { key: "Escape" });
+      (host.document.activeElement ?? host.document.body).dispatchEvent(event);
+    }],
+    ["Cancel", () => { question()!.querySelectorAll("button").find((b) => b.textContent === "Cancel")!.click(); }],
+  ])("is taken back by %s, with nothing deleted and the focus on the bin", async (_how, back) => {
+    const bin = await ask(0);
+    const item = bin.getAttribute("aria-label")!;
+    expect([question()?.getAttribute("aria-label"), question()?.querySelector("strong")?.textContent]).toEqual([item, `${item}?`]);
+    // The bin itself never turns into the button that deletes.
+    expect([bin.textContent, bin.getAttribute("aria-label")]).toEqual(["", item]);
+    await act(async () => back());
+    await settle();
+    expect([question(), server.deleted, deletes().length]).toEqual([null, [], 2]);
+    expect(host.document.activeElement).toBe(bin);
+  });
+
+  it("deletes on the red button, and leaves focus on the next card's Delete", async () => {
+    const bin = await ask(0);
+    const next = deletes()[1];
+    const gone = bin.getAttribute("aria-label");
+    await answer(/^Delete /);
+    expect([server.deleted.length, question()]).toEqual([1, null]);
     expect(deletes().map((b) => b.getAttribute("aria-label"))).not.toContain(gone);
-    const active = host.document.activeElement;
-    expect(active).not.toBe(host.document.body);
-    expect(active?.isConnected, "focus is on something still on the page").toBe(true);
-    expect(active).toBe(next);
+    expect(next.isConnected, "focus is on something still on the page").toBe(true);
+    expect(host.document.activeElement).toBe(next);
+  });
+
+  it("lands on the previous card's Delete when the last card goes, and on the heading after the only one", async () => {
+    const [first] = [await ask(1), deletes()[0]].slice(1);
+    await answer(/^Delete /);
+    expect(host.document.activeElement).toBe(first);
+    await act(async () => first.click());
+    await settle();
+    await answer(/^Delete /);
+    expect(host.document.activeElement?.tagName).toBe("H1");
+  });
+
+  it("keeps the question and says why when it is refused", async () => {
+    server.refuses = true;
+    await ask(0);
+    await answer(/^Delete /);
+    expect(question()?.textContent).toContain("Not now.");
+    expect(deletes()).toHaveLength(2);
+    server.refuses = false;
+    await answer(/^Delete /);
+    expect([server.deleted.length, question()]).toEqual([1, null]);
   });
 });

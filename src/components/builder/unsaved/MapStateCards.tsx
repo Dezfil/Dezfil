@@ -55,7 +55,7 @@ export function MapStateCards({ mapId, mutations, states, onRecovered }: {
     <>
       {stale && halt && (
         <StaleDocumentCard noun="map" halt={halt} saver={unsaved.saver} changes={unsaved.changes}
-          told={sequence.haltedStep && unsaved.changes.length === 0 ? `${nothing(sequence.haltedStep)}.` : refusedWords(unsaved.changes)} onAsk={askLater} onReload={reload} />
+          told={sequence.haltedStep && unsaved.changes.length + unsaved.shapes === 0 ? `${nothing(sequence.haltedStep)}.` : refusedWords(unsaved.changes, unsaved.shapes)} onAsk={askLater} onReload={reload} />
       )}
       <StateNews of={refused.length ? `${refused[0].nth}` : null} urgent words={refused.length ? `${refused[0].title}. ${refused[0].text}` : ""} />
       <StateNews of={failed.length ? `${failed[0].nth}` : null} urgent words={failed.length ? `${failed[0].title}. ${failed[0].text}` : ""} />

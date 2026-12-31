@@ -56,7 +56,7 @@
 
 /* One that is off, such as Draw while the map waits for a reload, stays whole
    with its sign set back: through a faded one the map's own words show. */
-button.stageBtn:disabled {
+button.stageBtn:is(:disabled, [aria-disabled="true"]) {
   color: var(--fg-faint);
   opacity: 1;
   transform: none;

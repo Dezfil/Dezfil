@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installDomHost } from "../../testing/dom-host";
 import { CatalogWorkbench } from "./CatalogWorkbench";
+import { PreviewRun } from "./preview-run";
 
 /**
  * A refusal the workbench hears twice, once from the preview and once from
@@ -17,7 +18,9 @@ const REFUSED = 'The dataset "secret" is not available to you.';
 
 let host: ReturnType<typeof installDomHost>;
 let root: ReturnType<typeof createRoot>;
+let run: PreviewRun;
 beforeEach(() => {
+  run = new PreviewRun();
   vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: { code: "sql_error", message: REFUSED } }, { status: 400 })));
   host = installDomHost();
   const container = host.document.createElement("div");
@@ -31,15 +34,15 @@ afterEach(() => {
 });
 
 const bench = (error: string | null) => (
-  <CatalogWorkbench listing={{} as never} mapId="m1" draft="SELECT * FROM secret" onDraft={vi.fn()} mode="add"
+  <CatalogWorkbench listing={{} as never} mapId="m1" run={run} draft="SELECT * FROM secret" onDraft={vi.fn()} mode="add"
     busy={false} error={error} onDismissError={vi.fn()} onCommit={vi.fn()} />
 );
 const said = (message: string) => host.document.body.textContent.split(message).length - 1;
 
 async function previewRefused() {
   await act(async () => root.render(bench(null)));
-  const run = host.document.querySelectorAll("button").find((b) => b.textContent.startsWith("Run preview"))!;
-  await act(async () => run.click());
+  const button = host.document.querySelectorAll("button").find((b) => b.textContent.startsWith("Run preview"))!;
+  await act(async () => button.click());
   expect(said(REFUSED)).toBe(1);
 }
 

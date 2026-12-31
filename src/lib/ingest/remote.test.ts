@@ -124,7 +124,7 @@ describe("importFromUrl over http", () => {
     expect(table.rowCount).toBe(2);
     expect(table.geometryColumn).not.toBeNull();
     expect(table.source).toBe("url");
-    expect(table.sourceParams).toEqual({ url: `${base}/points.csv` });
+    expect(table.sourceParams).toEqual({ url: `${base}/points.csv`, csvColumns: { commaNumbers: [], unsettled: [], texts: ["name"], dates: {}, asText: [] } });
     expect(table.importedAt).not.toBeNull();
     expect(listTables().map((t) => t.name)).toEqual(["points"]);
   });

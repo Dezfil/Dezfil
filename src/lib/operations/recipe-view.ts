@@ -28,6 +28,7 @@ import { stepReads } from "./step-reads";
 import { dependenciesWithin } from "./recipe-order";
 import { summarizeRecipe, type RecipeSummary } from "./recipe-summary";
 import { linkFilter, type OutputLink } from "./output-links";
+import { madeWithOtherSettings } from "./result-settings";
 
 /**
  * Reading a recipe.
@@ -303,6 +304,7 @@ export async function readRecipe(scope: AccountScope, recipeId: string): Promise
     edges: [...edgesByStep.values()].flat(),
     currentArtifact: artifacts,
     unavailable: outputsOutOfReach(steps, artifacts),
+    otherSettings: madeWithOtherSettings(steps),
   });
   if (!home) {
     for (const condition of conditions.values()) {

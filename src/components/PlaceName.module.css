@@ -1,0 +1,18 @@
+/* What is wrong with a name edited in its place, floated under its field:
+   the look of a small menu, the words the kit's message. */
+
+.beneath {
+  position: fixed;
+  z-index: 100;
+  max-width: 220px;
+}
+
+.words {
+  margin: 0;
+  padding: 6px 9px;
+  border: var(--surface-menu-edge-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-menu-fill);
+  backdrop-filter: var(--surface-menu-blur);
+  box-shadow: var(--surface-menu-shadow);
+}

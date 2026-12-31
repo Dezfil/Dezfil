@@ -70,7 +70,7 @@ const picture = (name: string) => named(name)!.querySelectorAll("path").map((pat
 const press = (name: string) => step(() => named(name)!.click());
 
 describe("in the builder", () => {
-  const draw = { mode: { open: false, tool: null, selected: null }, session: { session: null }, selectedRing: null };
+  const draw = { mode: { open: false, tool: null, selected: null }, session: { session: null, waiting: [] }, selectedRing: null };
   function Builder() {
     const [shown] = useTooltipChoice();
     return (

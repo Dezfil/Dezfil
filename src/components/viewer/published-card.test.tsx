@@ -117,7 +117,8 @@ describe("a published page", () => {
 
 it("asks a preview's own addresses and no published one, and opens it by the rule for the view that came", async () => {
   const { calls, answer } = await open({ card, addresses: previewAddresses("m1", "light", view().viewerControls), framed: (at) => at.zoom === VIEWPORT.zoom });
-  expect(calls.map((c) => [c.method, c.path])).toEqual([["GET", "/api/maps/m1/preview?theme=light"]]);
+  expect(calls.map((c) => [c.method, c.path])).toEqual([["GET", previewAddresses("m1", "light", view().viewerControls).view]]);
+  expect(calls[0].path).toMatch(/^\/api\/maps\/m1\/preview\?theme=light&/);
   await answer(view());
   expect(canvas.fitBounds).toEqual([[1, 2], [3, 4]]);
   // Once the map is there the page asks for nothing else: it has no cards.

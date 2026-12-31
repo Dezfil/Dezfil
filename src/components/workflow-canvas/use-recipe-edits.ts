@@ -119,6 +119,9 @@ export interface RecipeCoordinator extends RecipeEdits {
 interface Ports {
   onState: (state: SaveState) => void;
   onAccepted: () => void;
+  /** A step came back, and its table may have been deleted meanwhile: the
+   * page's list of tables is older than the answer. */
+  onBroughtBack?: () => void;
 }
 
 export interface RetryPorts {
@@ -406,24 +409,26 @@ export class RecipeEditor implements RecipeCoordinator {
     if (result.ok) {
       this.publish({ kind: "saved" });
       this.ports().onAccepted();
+      this.ports().onBroughtBack?.();
       return { kind: "accepted", ...(result.body as { step: WorkflowStep; restored: RestorationAnswer }) };
     }
     if ("refused" in result && result.refused.code === NO_RECORD) {
       // Whoever asked adds the step from what the page knows: no refused save.
       this.publish({ kind: "saved" });
+      this.ports().onBroughtBack?.();
       return { kind: "refused", ...result.refused };
     }
     return this.settle(result, owner ?? this.retry(() => void this.restore(stepId))) as RestorationOutcome;
   };
 }
 
-export function useRecipeEdits({ id, onState, onAccepted, document }: { id: string; document?: WorkflowDocument } & Ports): RecipeCoordinator {
+export function useRecipeEdits({ id, onState, onAccepted, onBroughtBack, document }: { id: string; document?: WorkflowDocument } & Ports): RecipeCoordinator {
   // Made once per workflow; the screen's callbacks follow through an effect.
   // The canvas binds the live seat in its first effect. Until then the
   // editor fails closed instead of giving a Retry an open road.
-  const editor = useMemo(() => new RecipeEditor(id, { onState, onAccepted }, UNBOUND_RETRY_PORTS, document), [id, document]); // eslint-disable-line react-hooks/exhaustive-deps
+  const editor = useMemo(() => new RecipeEditor(id, { onState, onAccepted, onBroughtBack }, UNBOUND_RETRY_PORTS, document), [id, document]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    editor.setPorts({ onState, onAccepted });
-  }, [editor, onAccepted, onState]);
+    editor.setPorts({ onState, onAccepted, onBroughtBack });
+  }, [editor, onAccepted, onBroughtBack, onState]);
   return editor;
 }

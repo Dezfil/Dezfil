@@ -5,23 +5,12 @@
  * drops focus on the document, so the next Tab would start from the top of
  * the page. Focus moves instead to the next card's delete, else the
  * previous card's, else the list's heading. Every card's delete carries
- * `data-card-delete`, whether it asks in place or through a dialog.
+ * `data-card-delete`.
  */
 
 /** Every card's delete on the page, in page order. */
 export function cardDeletes(): HTMLElement[] {
   return Array.from(document.querySelectorAll<HTMLElement>("[data-card-delete]"));
-}
-
-/** Focus is still on the button, or the page dropped it. */
-export function focusLost(button: HTMLElement): boolean {
-  const active = document.activeElement;
-  return (
-    active === null ||
-    active === button ||
-    active === document.body ||
-    !active.isConnected
-  );
 }
 
 /** The next card's delete, else the previous card's, else the heading. */

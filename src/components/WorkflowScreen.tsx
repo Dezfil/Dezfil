@@ -20,8 +20,11 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { readTables } from "./api";
+import { useOpenSaves } from "./auth/open-saves";
 import { AddDataDialog } from "./AddDataDialog";
-import { TextInput } from "./ui/Field";
+import { NAME_LIMIT } from "./name-limit";
+import { PlaceName } from "./PlaceName";
+import { usePlaceEdit } from "./use-place-edit";
 import { AsyncState, useAsync } from "./ui/AsyncState";
 import type { HistoryChrome } from "./workflow-canvas/WorkflowCanvas";
 import { useUploadQueue } from "./use-upload-queue";
@@ -72,7 +75,6 @@ const WorkflowCanvas = dynamic(
 
 const subscribeNever = () => () => {};
 const NO_OPERATIONS: readonly OperationDef[] = [];
-const NAME_MAX = 120;
 
 /** The crumb tail carries the path and nothing else: what the saves say is
  * drawn on the canvas's own stage. */
@@ -88,15 +90,18 @@ export function CrumbName({
   /** The workflow's owner: named beside it when it is someone else's. */
   owner?: PersonLabel | null;
   facts?: LastChange;
-  onRename: (next: string) => void;
+  /** Ends once the server has answered, or could not. */
+  onRename: (next: string) => Promise<void> | void;
   /** A Viewer's page: the name, no rename. */
   readOnly?: boolean;
 }) {
-  const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState(name), waits = useWorkflowWaits();
-  // Escape abandons a rename in progress; the blur that follows must not
-  // commit the draft (the builder's rule, found during verification).
-  const cancelled = useRef(false);
+  const waits = useWorkflowWaits();
+  const renaming = usePlaceEdit(async (value) => {
+    const next = value.trim();
+    // One that is not taken is told, and kept, by the page's own card.
+    if (next && next !== name) await onRename(next);
+    return null;
+  }, NAME_LIMIT);
   if (readOnly) {
     return (
       <span className={styles.crumbTail}>
@@ -110,38 +115,14 @@ export function CrumbName({
   return (
     <span className={styles.crumbTail}>
       <span className={styles.crumbSep}>/</span>
-      {editing ? (
-        <TextInput
-          tier="place"
-          className={styles.nameInput}
-          value={value}
-          autoFocus
-          maxLength={NAME_MAX}
-          aria-label="Workflow name"
-          onChange={(e) => setValue(e.target.value)}
-          onBlur={() => {
-            setEditing(false);
-            const next = value.trim();
-            if (!cancelled.current && next && next !== name) onRename(next);
-            cancelled.current = false;
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") e.currentTarget.blur();
-            if (e.key === "Escape") {
-              cancelled.current = true;
-              e.currentTarget.blur();
-            }
-          }}
-        />
+      {renaming.edit ? (
+        <PlaceName label="Workflow name" part="name" edit={renaming} className={styles.nameInput} />
       ) : (
         <button
           className={styles.name}
           title={waits ? `${name}. ${waits}` : `Rename ${name}`}
           disabled={waits !== null}
-          onClick={() => {
-            setValue(name);
-            setEditing(true);
-          }}
+          onClick={() => renaming.open(name)}
         >
           {name}
         </button>
@@ -299,6 +280,7 @@ function WorkflowEditor({
     id,
     onState: onEditState,
     onAccepted: refreshRecipe,
+    onBroughtBack: refreshTables,
   });
   useEffect(() => holdDrafts(edits.drafts ?? null), [edits, holdDrafts]);
   // The workflow's runs: one owner for the list, the run in flight and
@@ -314,6 +296,14 @@ function WorkflowEditor({
   );
   // A template's workflow has no runs to read.
   const runner = useWorkflowRun(id, runPorts, editorDocument, template !== undefined);
+  useOpenSaves({
+    // What waits in the open panel, as closing it sends it.
+    send: () => void runner.flushPanel(),
+    // The assistant's answer and a run that starts stand in the same queue,
+    // and leaving does not wait for them; an edit behind them it does.
+    open: () => editorDocument.editing,
+    refused: () => editorDocument.stale || tried !== null || words.failed !== null || !!edits.drafts?.rejected(),
+  });
   const editorPort = useWorkflowEditorPort(id, editorDocument, runner, refreshTables, setLive);
   // The assistant's door and open state: the door follows Undo and Redo in the header's left
   // group; the pane is the canvas's to mount, closed on every page open. A run resolved from
@@ -434,7 +424,7 @@ function WorkflowEditor({
       {!template && crumbSlot &&
         page &&
         createPortal(
-          <CrumbName name={name} owner={page.recipe.owner} facts={known ?? page.recipe} onRename={(n) => void rename(n)} readOnly={viewOnly} />,
+          <CrumbName name={name} owner={page.recipe.owner} facts={known ?? page.recipe} onRename={rename} readOnly={viewOnly} />,
           crumbSlot,
         )}
       {!template && historySlot &&

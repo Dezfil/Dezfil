@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useContext, useEffect, useMemo, type ReactNode } from "react";
 import type { OperationDef, OperationParameter } from "@/lib/operations/catalog";
 import type { TableListing } from "../api";
 import { Button } from "../ui/Button";
@@ -29,6 +29,7 @@ import { CopyWords } from "./CopyWords";
 import { NodeCallouts } from "./NodeCallouts";
 import { OutputFacts } from "./OutputFacts";
 import { PanelPart, ReadsChips } from "./PanelPart";
+import { RunContext } from "./run-context";
 import { useCanvasRecovery } from "./WorkflowRecovery";
 import { NotSavedMark } from "../ui/StateCard";
 import styles from "./WorkflowCanvas.module.css";
@@ -94,11 +95,13 @@ export function NodeForm({
   // An unsettled member of the run in flight is read-only until it settles: the run callout says
   // why; the controls are inert.
   const unsettled = member.run !== null && (member.run.word === "waiting" || member.run.word === "queued" || member.run.word === "running");
-  // Inert for the run in flight or the lock: the
-  // fieldsets are disabled, each with its reason.
+  // Inert for the run in flight, from the press that asks for it on, or the
+  // lock: the fieldsets are disabled, each with its reason.
+  const asked = useContext(RunContext)?.state.asked;
+  const starting = asked === "all" || !!asked?.includes(step.id);
   const locked = lockReason !== null;
-  const inert = unsettled || locked;
-  const inertReason = unsettled ? "It is part of the run in flight." : lockReason;
+  const inert = unsettled || starting || locked;
+  const inertReason = unsettled ? "It is part of the run in flight." : starting ? "Its run is starting." : lockReason;
   // ---- the name rule ----
   const produced = step.output !== null;
   const typedName = typeof values.name === "string" ? values.name : "";
@@ -256,6 +259,7 @@ export function NodeForm({
                   <ParameterRow
                     parameter={parameter}
                     value={values[parameter.name]}
+                    accepted={effective}
                     ofInputTable={tableFor(parameter)}
                     refusal={refusals[parameter.name]}
                     mark={unsaved(parameter.name)}
@@ -285,6 +289,7 @@ export function NodeForm({
               className={styles.nameInput}
               data-param="name"
               value={typedName}
+              accepted={typeof effective.name === "string" ? effective.name : ""}
               disabled={produced}
               onChange={(e) => {
                 const typed = e.target.value;

@@ -15,7 +15,7 @@ export async function PATCH(request: Request, { params }: Params) {
   try {
     const scope = requireRequestScope(request);
     const { name, featureId } = await params;
-    let body: { vertexIndex?: unknown; position?: unknown };
+    let body: { vertexIndex?: unknown; position?: unknown; layerId?: unknown };
     try {
       body = (await largeJsonValue(request)) as typeof body;
     } catch (error) {
@@ -34,7 +34,7 @@ export async function PATCH(request: Request, { params }: Params) {
       featureId,
       body.vertexIndex,
       body.position,
-      request.signal,
+      { signal: request.signal, layerId: body.layerId },
     );
     return NextResponse.json({ rowCount: result.rowCount, historyStep: result.historyStep, drawing: result.drawing });
   } catch (error) {
@@ -47,7 +47,7 @@ export async function DELETE(_request: Request, { params }: Params) {
   try {
     const scope = requireRequestScope(_request);
     const { name, featureId } = await params;
-    const result = await deleteFeature(scope, name, featureId, _request.signal);
+    const result = await deleteFeature(scope, name, featureId, { signal: _request.signal, layerId: new URL(_request.url).searchParams.get("layerId") });
     return NextResponse.json({ rowCount: result.rowCount, historyStep: result.historyStep, drawing: result.drawing });
   } catch (error) {
     return errorResponse(error);

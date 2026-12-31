@@ -1,12 +1,16 @@
+import { useLayoutEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TemplateDetail } from "@/lib/templates/card";
 import type { ProjectsWorld } from "./projects/read";
+import { HostElement } from "./testing/dom-host";
 import { mountForm } from "./testing/field-host";
 import { SignedIn } from "./sharing/signed-in";
 import { NewWorkflowDialog } from "./NewWorkflowDialog";
 import { ProjectsScreen } from "./ProjectsScreen";
 import { SaveResultAsDataset } from "./SaveResultAsDataset";
 import { TemplateCopyDialog } from "./templates/TemplateCopyDialog";
+import { Dialog } from "./ui/Dialog";
+import { TextInput } from "./ui/Field";
 
 /**
  * The four dialogs that ask for a name and check it when a button is
@@ -17,7 +21,12 @@ import { TemplateCopyDialog } from "./templates/TemplateCopyDialog";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("./builder/drawer/use-operations", () => ({ useOperations: () => ({ operations: [] }) }));
-vi.mock("./sql/use-anchored", () => ({ useAnchored: () => ({ top: 0, left: 0 }) }));
+// Without a place as it opens, as in a browser, which measures it first.
+vi.mock("./sql/use-anchored", () => ({ useAnchored: (open: boolean) => {
+  const [place, put] = useState<{ top: number; left: number } | null>(null);
+  useLayoutEffect(() => { if (open) put({ top: 0, left: 0 }); }, [open]);
+  return place;
+} }));
 vi.mock("./use-view-prefs", async (original) => ({
   ...(await original<typeof import("./use-view-prefs")>()),
   useViewPrefs: () => ({ view: "grid", sort: "updated", settled: true, setView: vi.fn(), setSort: vi.fn() }),
@@ -65,6 +74,11 @@ const DIALOGS = [
 const field = () => form.all("input").find((input) => input.getAttribute("aria-label") === null)!;
 
 describe.each(DIALOGS)("$what", ({ action, path, open }) => {
+  it("opens with the cursor in the field for the name", async () => {
+    await open();
+    expect(document.activeElement).toBe(field());
+  });
+
   it("says an empty name under the field, takes the focus there, and one letter clears it", async () => {
     await open();
     await form.type(field(), "  ");
@@ -145,6 +159,17 @@ describe("Save as dataset", () => {
     expect(field().value).toBe("Stops I like");
   });
 
+  it("opens with the cursor in the name and its text selected, the first time and again", async () => {
+    const selected = vi.spyOn(HostElement.prototype as unknown as { select: () => void }, "select");
+    await show(() => "Bus stops");
+    for (const time of ["first", "again"]) {
+      selected.mockClear();
+      await press();
+      expect([document.activeElement === (field() as unknown), selected.mock.calls.length > 0], time).toEqual([true, true]);
+      await form.press(form.button("Cancel"));
+    }
+  });
+
   it("starts with a new proposal after a save, whatever was typed for the last one", async () => {
     answers["/api/operations/run"] = () => Response.json({ run: { id: "r1", state: "succeeded", output: { id: "d1", name: "stops_i_like" } } }, { status: 202 });
     const saved: string[] = [];
@@ -198,4 +223,9 @@ describe("Save as dataset", () => {
     expect(form.wrong(field())).toBeNull();
     expect(form.focused()).toBe("button");
   });
+});
+
+it("a window whose field cannot be typed in yet keeps the focus itself", async () => {
+  await form.render(<Dialog label="New project" onClose={() => {}}><TextInput aria-label="Name" autoFocus disabled /></Dialog>);
+  expect(document.activeElement?.getAttribute("role")).toBe("dialog");
 });

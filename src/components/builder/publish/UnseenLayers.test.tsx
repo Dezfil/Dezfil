@@ -35,8 +35,9 @@ beforeEach(() => {
     if (url === "/api/account") return Response.json({ account: { id: "a1", isAdmin: false } });
     if (url === "/api/maps/m/dependencies") return Response.json({ datasets: [] });
     if (url === "/api/maps/m/published-fields") return Response.json({ layers });
-    if (url === "/api/maps/m/publish") return Response.json({ token: "t", publishedAt: "2026-10-01T00:00:00Z", theme: "light",
-      viewerControls: { tilt: true, fit: true, tooltips: true, tooltipButton: true, basemap: true, coords: false } });
+    const kept = { theme: "light", viewerControls: { tilt: true, fit: true, tooltips: true, tooltipButton: true, basemap: true, coords: false } };
+    if (url === "/api/maps/m/publish/settings") return Response.json({ ...kept, published: false, revision: "1" });
+    if (url === "/api/maps/m/publish") return Response.json({ ...kept, token: "t", publishedAt: "2026-10-01T00:00:00Z" });
     return Response.json({ error: { code: "not_found", message: "Not found." } }, { status: 404 });
   }));
   host = installDomHost();

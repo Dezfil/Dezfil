@@ -11,7 +11,7 @@ const table = (source: TableListing["source"]): TableListing => ({
 const TABLES = [table("upload")];
 const listing = { world: { projects: [], all: TABLES }, worldError: null, offered: TABLES, offeredError: null, scope: { kind: "all" as const }, onScope() {}, onRetry() {} };
 const view = (picked: TableListing | null, onSetGeometry?: (t: TableListing) => void) =>
-  renderToStaticMarkup(<CatalogTablesView listing={listing} picked={picked} onPick={() => {}} name="" onName={() => {}} busy={false} error={null} onCreate={() => {}} onSetGeometry={onSetGeometry} onUpload={() => {}} />);
+  renderToStaticMarkup(<CatalogTablesView listing={listing} picked={picked} onPick={() => {}} name="" onName={() => {}} onNameBack={() => {}} busy={false} error={null} onCreate={() => {}} onSetGeometry={onSetGeometry} onUpload={() => {}} />);
 
 describe("the catalog's non-spatial note and its door", () => {
   it("carries the door only for a picked file-upload or URL-import table, when the dialog hands one in", () => {

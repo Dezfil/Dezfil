@@ -1,5 +1,4 @@
 import { documentFacts, type DocumentFacts } from "@/lib/metadata/document-facts";
-import { stableJson } from "@/lib/metadata/history";
 import { recordDocumentChanges, requireDocumentRevision } from "@/lib/metadata/revisions";
 import type { AccountScope } from "@/lib/auth/scope";
 import { requireRule } from "@/lib/auth/instance-rules";
@@ -9,6 +8,7 @@ import { metadataDb } from "@/lib/metadata/db";
 import { getMap, getMapByToken, getPublishedTheme, getViewerControls,
   normalizeViewerControls, setPublishedTheme, setViewerControls,
   updateMapFields, type PublishedTheme, type ViewerControls } from "@/lib/metadata/maps";
+import { changeLiveChoices, requireSettingsRevision } from "./reader-choices";
 import { generateToken } from "./token";
 import { isTemplateDocumentId } from "@/lib/templates/ids";
 import { invalidatePublishedToken } from "./publication-resolution";
@@ -36,6 +36,9 @@ export interface PublicationState extends Omit<PublishState, "token"> {
 export interface PublishSettings {
   theme?: PublishedTheme;
   viewerControls?: Partial<ViewerControls>;
+  /** The revision of the choices the caller was shown. Another one by now
+   * publishes nothing. A call without it takes them as they are. */
+  settingsRevision?: string;
 }
 
 /** Read an active publication's settings, or null when the map is not
@@ -68,8 +71,9 @@ function requirePublishedMapOwner(scope: AccountScope, id: string, act: "publish
 
 /** Publish a map, or return the existing link unchanged if already published
  * (spec: one active link per map; republish returns the same URL). The
- * authored theme is captured here: stated wins; omitted reads dark on a
- * first publication and changes nothing on an active one. A stated mode
+ * authored theme is captured here: stated wins; omitted, the one the owner
+ * saved is used, or dark where there is none, and on an active publication
+ * nothing changes. A stated mode
  * on an active publication updates the stored default in place — the link
  * is the contract and the token never moves for a theme. The viewer
  * controls follow the same in-place rule, and the two settings are tested
@@ -84,32 +88,21 @@ export function publishMap(
   return metadataDb().transaction(() => {
     const map = requirePublishedMapOwner(scope, id);
     requireDocumentRevision(scope, { kind: "map", id, action: "publish", expectedRevision: options.expectedRevision });
-    const { theme, viewerControls } = settings;
+    if (settings.settingsRevision !== undefined) requireSettingsRevision(map, settings.settingsRevision);
     if (map.publishToken && map.publishedAt) {
-      const changed = (theme !== undefined && theme !== (getPublishedTheme(id) ?? "dark")) ||
-        (viewerControls !== undefined && stableJson(normalizeViewerControls(viewerControls)) !== stableJson(normalizeViewerControls(getViewerControls(id))));
-      // Who may publish governs a change to a live publication; a call that
-      // changes nothing answers with the link it already has.
-      if (changed) requireRule(scope.accountId, "publishing.publish");
-      if (changed && theme) setPublishedTheme(id, theme);
-      if (changed && viewerControls) {
-        setViewerControls(id, normalizeViewerControls(viewerControls));
-      }
-      if (changed) recordDocumentChanges(scope, [{ kind: "map", id }]);
+      // A call that changes nothing answers with the link it already has.
+      changeLiveChoices(scope, id, settings);
       return { token: map.publishToken, publishedAt: map.publishedAt, ...documentFacts({ kind: "map", id }) };
     }
     requireRule(scope.accountId, "publishing.publish");
     const token = generateToken();
     const publishedAt = new Date().toISOString();
     updateMapFields(id, { publishToken: token, publishedAt });
-    setPublishedTheme(id, theme ?? "dark");
-    // An unstated set is stored as null, which reads as every control on;
-    // storing the normalized default instead would be indistinguishable
-    // but says something the author never stated.
-    setViewerControls(
-      id,
-      viewerControls ? normalizeViewerControls(viewerControls) : null,
-    );
+    // What the call leaves out is what the owner chose before, in an earlier
+    // publication or without one. A checklist that nobody ever stated stays
+    // unstated, which reads as every control on.
+    setPublishedTheme(id, settings.theme ?? getPublishedTheme(id) ?? "dark");
+    if (settings.viewerControls) setViewerControls(id, normalizeViewerControls(settings.viewerControls));
     recordDocumentChanges(scope, [{ kind: "map", id }]);
     return { token, publishedAt, ...documentFacts({ kind: "map", id }) };
   }).immediate();
@@ -123,11 +116,8 @@ export function unpublishMap(scope: AccountScope, id: string, options: { expecte
     requireDocumentRevision(scope, { kind: "map", id, action: "publish", expectedRevision: options.expectedRevision });
     if (!map.publishToken) return { token: null, facts: documentFacts({ kind: "map", id }) };
     updateMapFields(id, { publishToken: null, publishedAt: null });
-    // The authored theme is publication state: it leaves with the token,
-    // so the next publication captures fresh. The viewer controls are
-    // publication state too and leave with it.
-    setPublishedTheme(id, null);
-    setViewerControls(id, null);
+    // The link alone ends. What the owner chose for readers stays with the
+    // map, for the next publication.
     if (map.publishToken) recordDocumentChanges(scope, [{ kind: "map", id }]);
     return { token: map.publishToken, facts: documentFacts({ kind: "map", id }) };
   }).immediate();

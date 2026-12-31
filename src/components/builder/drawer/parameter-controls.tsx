@@ -5,6 +5,8 @@ import type { OperationParameter } from "@/lib/operations/catalog";
 import type { Aggregate } from "@/lib/operations/spatial-join";
 import { fieldError, FieldLabel, FieldMessage, NumberInput, Select, Textarea, TextInput } from "../../ui/Field";
 import { Switch } from "../../ui/Switch";
+import { useRowKeys } from "../../ui/row-keys";
+import { wholeOf } from "../../ui/take-back";
 import {
   ceilingSentence,
   emptyListSentence,
@@ -34,9 +36,16 @@ type MissingAggregate = Exclude<Aggregate, (typeof AGGREGATES)[number]>;
 const _everyAggregateOffered: MissingAggregate extends never ? true : false = true;
 void _everyAggregateOffered;
 
+/** A setting as it was accepted last, where the caller saves what is typed. */
+type Last = { readonly value: unknown } | undefined;
+const asText = (last: Last): string | undefined =>
+  last && (typeof last.value === "string" ? last.value : typeof last.value === "number" ? String(last.value) : "");
+const asRows = (value: unknown): Calculation[] => Array.isArray(value) ? value : [];
+
 export function ParameterRow({
   parameter,
   value,
+  accepted,
   ofInputTable,
   refusal,
   mark,
@@ -44,6 +53,9 @@ export function ParameterRow({
 }: {
   parameter: OperationParameter;
   value: unknown;
+  /** Every setting as it was saved last, where what is typed is saved while the
+   * form stands. A form with a button of its own has none. */
+  accepted?: Readonly<Record<string, unknown>>;
   /** Stands beside the setting's name: that its value is not saved. */
   mark?: ReactNode;
   /** The table whose columns a field parameter names. */
@@ -52,6 +64,7 @@ export function ParameterRow({
   refusal?: string | null;
   onChange: (value: unknown) => void;
 }) {
+  const last: Last = accepted && { value: accepted[parameter.name] };
   const { columns: held } = useTableColumns(
     parameter.type === "field" ||
       parameter.type === "field_list" ||
@@ -98,6 +111,7 @@ export function ParameterRow({
               className={styles.textarea}
               data-param={parameter.name}
               rows={5}
+              accepted={null}
               value={typeof value === "string" ? value : ""}
               onChange={(e) => onChange(e.target.value)}
             />
@@ -109,14 +123,16 @@ export function ParameterRow({
               className={styles.text}
               data-param={parameter.name}
               value={typeof value === "string" ? value : ""}
+              accepted={asText(last)}
               onChange={(e) => onChange(e.target.value)}
             />
           ) : parameter.type === "number" ? (
-            <NumberControl parameter={parameter} value={value} refusal={refusal} onChange={onChange} />
+            <NumberControl parameter={parameter} value={value} last={last} refusal={refusal} onChange={onChange} />
           ) : parameter.type === "number_list" ? (
             <NumberListControl
               parameter={parameter}
               value={value}
+              last={last}
               refusal={refusal}
               onChange={onChange}
             />
@@ -220,7 +236,8 @@ export function ParameterRow({
             </Select>
           ) : (
             <CarriedValues
-              value={Array.isArray(value) ? value : []}
+              value={asRows(value)}
+              last={last}
               columns={columns}
               // The aggregates **this** parameter accepts, and whether it takes
               // a name of its own: a summary's aggregates are not the spatial
@@ -259,6 +276,7 @@ function Checked({ message, children }: { message: ReactNode; children: ReactNod
  */
 function CarriedValues({
   value,
+  last,
   columns,
   aggregates,
   aliasable,
@@ -268,6 +286,7 @@ function CarriedValues({
   onChange,
 }: {
   value: unknown[];
+  last: Last;
   columns: { name: string; type: string }[] | null;
   aggregates: Aggregate[];
   aliasable: boolean;
@@ -279,17 +298,21 @@ function CarriedValues({
   onChange: (value: unknown) => void;
 }) {
   const rows = value as Calculation[];
+  const { keys, acceptedRow, move } = useRowKeys(rows, last ? asRows(last.value) : null);
+  const change = (next: Calculation[], from: (number | null)[]) => { move(next, from); onChange(next); };
+  const places = rows.map((_, i) => i);
+  const savedName = (index: number) => { const row = acceptedRow(index); return row === undefined ? undefined : (row?.as ?? ""); };
   // The control the refusal is about; one with no name to type says it at its first.
   const wrong = refusal ? refusedCalculation(rows, refusal) : null;
   const wrongPart = wrong?.part === "as" && !aliasable ? "aggregate" : wrong?.part;
   const problem = (row: number, part: CalculationPart) => fieldError(wrong?.row === row && wrongPart === part && refusal, messageId);
   const update = (index: number, patch: Record<string, unknown>) =>
-    onChange(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+    change(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)), places);
 
   return (
     <div className={styles.carry} role="group" aria-labelledby={nameId} aria-describedby={refusal ? messageId : undefined}>
       {rows.map((row, index) => (
-        <div key={index} className={styles.carryRow}>
+        <div key={keys[index]} className={styles.carryRow}>
           <Select
             {...problem(index, "aggregate")}
             tier="place"
@@ -346,6 +369,7 @@ function CarriedValues({
             data-carry-as={index}
             placeholder="call it…"
             value={row.as ?? ""}
+            accepted={savedName(index)}
             onChange={(e) =>
               update(index, { as: e.target.value === "" ? undefined : e.target.value })
             }
@@ -354,7 +378,7 @@ function CarriedValues({
           <button
             className={styles.dropRow}
             aria-label={`Remove value ${index + 1}`}
-            onClick={() => onChange(rows.filter((_, i) => i !== index))}
+            onClick={() => change(rows.filter((_, i) => i !== index), places.filter((i) => i !== index))}
           >
             Remove
           </button>
@@ -363,7 +387,7 @@ function CarriedValues({
       <button
         className={styles.addRow}
         data-carry-add
-        onClick={() => onChange([...rows, { aggregate: "count" }])}
+        onClick={() => change([...rows, { aggregate: "count" }], [...places, null])}
       >
         Add a value
       </button>
@@ -386,11 +410,13 @@ const METRES_MAX = 25_000;
 function NumberControl({
   parameter,
   value,
+  last,
   refusal,
   onChange,
 }: {
   parameter: OperationParameter;
   value: unknown;
+  last: Last;
   refusal?: string | null;
   onChange: (value: unknown) => void;
 }) {
@@ -445,6 +471,7 @@ function NumberControl({
       }
       max={parameter.max}
       value={held ?? ""}
+      accepted={asText(last)}
       onChange={(e) =>
         // A number parameter that arrived as a string becomes a malformed
         // request the run refuses; the empty field is absent, not zero.
@@ -528,11 +555,13 @@ function NumberProblem({ id, name, own, refusal }: { id: string; name: string; o
 function NumberListControl({
   parameter,
   value,
+  last,
   refusal,
   onChange,
 }: {
   parameter: OperationParameter;
   value: unknown;
+  last: Last;
   refusal?: string | null;
   onChange: (value: unknown) => void;
 }) {
@@ -578,6 +607,8 @@ function NumberListControl({
     onChange(next.filter((item) => item !== undefined));
   };
   const none = !held.some((_, index) => offending(index));
+  // An emptied box leaves the list, and the others move up.
+  const list = wholeOf<number[]>(held, onChange, last && (Array.isArray(last.value) ? last.value as number[] : []));
   return (
     <>
       <div className={styles.numberList} data-param={parameter.name}>
@@ -595,6 +626,7 @@ function NumberListControl({
             step={parameter.itemInteger ? 1 : "any"}
             placeholder="—"
             value={held[index] ?? ""}
+            whole={list}
             onChange={(e) => set(index, e.target.value)}
           />
         ))}

@@ -170,6 +170,13 @@ describe("a result the reader cannot see", () => {
     expect(html).not.toContain("Ask ");
   });
 
+  it("is said of the reader's own that never got into the project, with what to do", () => {
+    const html = panel({ ...hidden, output: { id: "t", name: "safe_schools", runner: { name: "Omar Haddad", sqlName: "omar" } } });
+    expect(html).toContain("This result is not in the project");
+    expect(html).toContain("“safe_schools” is yours. Add it to the project of this workflow, so that the next steps can read it.");
+    expect(html).not.toContain("Ask Lena");
+  });
+
   it("is not said of a step whose result the reader sees, or that never ran", () => {
     expect(panel(step("filter_by_location", NEARBY))).not.toContain("data-hidden-result");
     expect(panel(step("filter_by_location", NEARBY, { output: { id: "t", name: "safe_schools" }, conditions: ["current"], condition: "current" }))).not.toContain("data-hidden-result");

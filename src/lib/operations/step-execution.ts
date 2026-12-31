@@ -6,6 +6,8 @@ import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
 import { deriveTableName } from "@/lib/ingest/naming";
 import type { Database } from "better-sqlite3";
 import type { OperationJob } from "@/lib/metadata/jobs";
+import type { DataTable } from "@/lib/metadata/tables";
+import { noteWaiting, waitsForProject } from "@/lib/metadata/waiting-results";
 import { admitOwned, submitRun } from "./run";
 import { planPublication, stepAuthorizer } from "./step-run";
 import { recipeStanding } from "@/lib/metadata/owned-recipes";
@@ -130,14 +132,17 @@ export async function startStepRun(
  * COMMIT — read inside the publication transaction, never captured at
  * run start — and is filed there only when the runner may still run the
  * workflow and may file into that project then (its owner, or an editor,
- * while its owner is active). Otherwise the output completes unfiled: a
- * private completion files nothing. Exported so the race test exercises
- * the exact function production runs. */
+ * while its owner is active). Otherwise the output completes unfiled, a
+ * private completion files nothing, and it waits for the next run that may.
+ * A re-run leaves every other output where people have put it. Exported so
+ * the race test exercises the exact function production runs. */
 export function stepOutputFiler(scope: AccountScope, stepId: string) {
-  return (table: { id: string }, db: Database): void => {
+  return (table: { id: string }, db: Database, replaced: DataTable | null): void => {
+    if (replaced && !waitsForProject(replaced)) return;
     const current = getStepRow(stepId, db);
-    if (!current || !isPermitted(scope, "step", stepId, "run", db)) return;
-    const projectId = recipeStanding(current.recipeId, db)?.projectId;
-    if (projectId && mayFileInto(scope, projectId, db)) fileTable(scope, table.id, projectId, db);
+    const projectId = current && recipeStanding(current.recipeId, db)?.projectId;
+    if (!projectId) return;
+    if (isPermitted(scope, "step", stepId, "run", db) && mayFileInto(scope, projectId, db)) fileTable(scope, table.id, projectId, db);
+    else noteWaiting(table.id, db);
   };
 }

@@ -12,24 +12,34 @@ vi.mock("../sharing/use-project-people", async (original) => ({
 }));
 
 let host: ReturnType<typeof installDomHost>, root: ReturnType<typeof createRoot>;
-const close = vi.fn(), remove = vi.fn();
+const close = vi.fn(), gone = vi.fn();
+const invalidated = vi.hoisted(() => vi.fn());
+vi.mock("../shell/use-project-name", () => ({ invalidateProjects: invalidated }));
+let sent: string[], reply: (response: Response) => void;
 beforeEach(() => {
   host = installDomHost();
   const container = host.document.createElement("div");
   host.document.body.appendChild(container);
   root = createRoot(container as unknown as Element);
-  close.mockClear();
-  remove.mockClear();
+  for (const each of [close, gone, invalidated]) each.mockClear();
+  sent = [];
+  vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
+    sent.push(`${init?.method} ${url}`);
+    return new Promise<Response>((resolve) => { reply = resolve; });
+  }));
 });
-afterEach(() => { act(() => root.unmount()); host.uninstall(); });
+afterEach(() => { act(() => root.unmount()); host.uninstall(); vi.unstubAllGlobals(); });
 
 const person = (name: string, role: ProjectPersonWire["role"]): ProjectPersonWire => ({ name, sqlName: name, role, deactivated: false });
-const show = (people: ProjectPersonWire[] | undefined, deleting = false) => act(async () => {
+const show = (people: ProjectPersonWire[] | undefined) => act(async () => {
   read.people = people;
-  root.render(<DeleteProjectDialog projectId="P" projectName="Survey" deleting={deleting} onClose={close} onDelete={remove} />);
+  root.render(<DeleteProjectDialog projectId="P" projectName="Survey" onClose={close} onDeleted={gone} />);
 });
 const text = () => host.document.querySelector("small")!.textContent;
 const button = (words: string) => host.document.querySelectorAll("button").find((b) => b.textContent === words)!;
+
+const press = (words: string) => act(async () => { button(words).click(); });
+const answer = (response: Response) => act(async () => { reply(response); await new Promise((r) => setTimeout(r, 0)); });
 
 const STAYS = "Only the project goes. Every map, workflow and dataset in it stays with its owner. Datasets that are also in another project stay there.";
 
@@ -43,12 +53,16 @@ it("begins with who loses access, and with nothing of the kind on a project nobo
   expect(text()).toBe(STAYS);
 });
 
-it("deletes on the red button, and holds both while that runs", async () => {
+it("deletes on the red button, holds both while that runs, and keeps the question with the reason when it is refused", async () => {
   await show([person("Lena", "owner")]);
-  await act(async () => { button("Delete project").click(); });
-  expect(remove).toHaveBeenCalledTimes(1);
-  await act(async () => { button("Cancel").click(); });
+  await press("Cancel");
   expect(close).toHaveBeenCalledTimes(1);
-  await show([person("Lena", "owner")], true);
-  expect(button("Cancel").disabled).toBe(true);
+  await press("Delete project");
+  await press("Delete project");
+  expect([sent, button("Cancel").disabled]).toEqual([["DELETE /api/projects/P"], true]);
+  await answer(Response.json({ error: { code: "internal", message: "Not now." } }, { status: 500 }));
+  expect([host.document.querySelector('[role="alert"]')?.textContent, gone.mock.calls.length, invalidated.mock.calls.length]).toEqual(["Not now.", 0, 0]);
+  await press("Delete project");
+  await answer(new Response(null, { status: 204 }));
+  expect([sent.length, gone.mock.calls.length, invalidated.mock.calls.length]).toEqual([2, 1, 1]);
 });

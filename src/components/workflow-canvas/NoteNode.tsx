@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { NodeResizer, type NodeProps } from "@xyflow/react";
 import { renderNoteBody } from "@/lib/note-markdown";
 import { useNoteActions } from "./note-actions";
 import { NOTE_MIN } from "./note-geometry";
 import { NOTE_TEXT_MAX, noteOpeningText, notePlaceholder, readNoteText } from "./note-text";
-import type { NoteFlowNode } from "./to-flow";
+import { noteNodeId, type NoteFlowNode } from "./to-flow";
 import { NotSavedMark } from "../ui/StateCard";
+import { takesBack } from "../ui/take-back";
 import styles from "./NoteNode.module.css";
 
 /**
@@ -70,11 +71,17 @@ export function NoteNode({ id, data, selected, dragging }: NodeProps<NoteFlowNod
   );
 }
 
+/** The note's own field, which the page asks for text that is not saved yet. */
+function TypedNote({ part, value, onChange, onBlur, onKeyDown, ...rest }: ComponentProps<"textarea"> & { part: string }) {
+  return <textarea {...rest} value={value} {...takesBack<HTMLTextAreaElement>({ value, onChange, onBlur, onKeyDown }, { accepted: null, part })} />;
+}
+
 /** The raw text in a field in the note's own box: focus and the caret at
  * the end on open; Escape and Ctrl/Cmd+Enter close it; the canvas's keys
  * and the node's drag never see the field's. */
 function NoteEditor({ id, text, onCommit }: { id: string; text: string; onCommit: (text: string, closedBy: "key" | "blur") => void }) {
-  const [draft, setDraft] = useState(() => noteOpeningText(text));
+  const [opened] = useState(() => noteOpeningText(text));
+  const [draft, setDraft] = useState(opened);
   const ref = useRef<HTMLTextAreaElement>(null);
   const committed = useRef(false);
   useEffect(() => {
@@ -86,7 +93,8 @@ function NoteEditor({ id, text, onCommit }: { id: string; text: string; onCommit
   const commit = (closedBy: "key" | "blur") => {
     if (committed.current) return;
     committed.current = true;
-    onCommit(draft, closedBy);
+    // Left as it was opened it changes nothing: the note may have another text by now.
+    onCommit(draft === opened ? text : draft, closedBy);
   };
   const atLimit = draft.length >= NOTE_TEXT_MAX;
   // Shown only while the raw body is empty (found at review: a leading
@@ -94,8 +102,9 @@ function NoteEditor({ id, text, onCommit }: { id: string; text: string; onCommit
   const placeholder = notePlaceholder(draft);
   return (
     <div className={styles.editWrap}>
-      <textarea
+      <TypedNote
         ref={ref}
+        part={noteNodeId(id)}
         className={`${styles.edit} nodrag nopan nowheel`}
         aria-label="Note text"
         data-note-field={id}

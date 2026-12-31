@@ -1,15 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { metadataDb } from "@/lib/metadata/db";
 import { drawnMap, type DrawnMap } from "@/lib/test-support/drawn-map";
-import { drawingPage, type DrawingPage } from "../../testing/drawing-page";
+import { drawingPage, type Beside, type DrawingPage } from "../../testing/drawing-page";
 import type { HostElement } from "../../testing/dom-host";
+import { useUnsavedMap } from "../unsaved/marks";
+import { MapStateCards } from "../unsaved/MapStateCards";
 import { closeDraw, drawState, finishDraw, setDrawSelection } from "./draw-mode";
 
 /**
  * Drawing on a map that waits for a reload, over the shipped routes and the
  * real store. Shapes are stored past the map's own order of changes, and the
  * server asks no version of them: that nothing of them goes out is the page's
- * to keep. What was drawn stays on it, and is named with what is not saved.
+ * to keep. What was drawn stays on it. The finished shapes go on to the map
+ * that a reload brings, and are named as lost only where none brings it back.
  */
 
 let on: DrawnMap, page: DrawingPage;
@@ -17,7 +20,7 @@ beforeEach(async () => { on = await drawnMap(); page = await drawingPage("ada", 
 afterEach(async () => { page.close(); vi.restoreAllMocks(); vi.unstubAllGlobals(); await on.close(); });
 
 const WAITS = "Reload the map to change it. bob saved a newer version of this map.";
-const table = () => page.shown.draw.session.session!.table;
+const drawn = () => page.shown.draw.session.session!;
 const draw = async (tool: Parameters<DrawingPage["tool"]>[0], ...at: [number, number][]) => {
   await page.do(() => page.tool(tool));
   for (const place of at) await page.do(() => page.click(place));
@@ -30,17 +33,25 @@ const overtaken = async () => {
   page.sent.length = 0;
 };
 const written = () => page.sent.filter((line) => !line.startsWith("GET "));
+/** How many finished shapes a reload saves. */
+const kept = () => page.shown.unsaved.shapes;
+/** What the question before a reload says is lost of the drawing. */
 const drawing = () => page.shown.unsaved.changes.filter(({ id }) => id === "drawing").map(({ name, facts }) => [name, ...facts]);
 const named = (words: string) => page.all("button").find((button) => button.textContent === words)!;
 const handles = () => page.all('[role="button"]').filter((one) => one.getAttribute("aria-label")?.startsWith("Move vertex"));
+/** The map's own cards, as the builder puts them over its stage. */
+function Cards({ mutations }: Beside) {
+  return <MapStateCards mapId={on.mapId} mutations={mutations} states={{ unsaved: useUnsavedMap(), askLater: () => {} }} />;
+}
+const card = () => page.all("[data-stale-recovery]")[0];
 const off = (button: HostElement) => [button.hasAttribute("disabled"), button.getAttribute("data-hint")];
 
 describe("a shape that is stored", () => {
   const picked = async () => {
     await draw("polygon", [10, 10], [20, 10], [20, 20]);
     await page.do(() => page.key("Enter"));
-    const sketch = table(), [shape] = await on.shapes("ada", sketch);
-    await page.do(() => { closeDraw(); setDrawSelection({ layerId: page.shown.map!.layers[0].id, table: sketch, featureId: shape.id, kind: "polygon" }); });
+    const { table: sketch, tableId } = drawn(), [shape] = await on.shapes("ada", sketch);
+    await page.do(() => { closeDraw(); setDrawSelection({ layerId: page.shown.map!.layers[0].id, table: sketch, tableId, featureId: shape.id, kind: "polygon" }); });
     expect(handles().length).toBe(3);
     return { sketch, stored: [shape] };
   };
@@ -72,13 +83,23 @@ describe("a shape that is stored", () => {
 });
 
 describe("a shape that is not stored", () => {
-  it("stays on the map where the save of the first one was refused, and the tools are off", async () => {
+  /** Ada draws a first shape, and renames the map while Bob does. */
+  const refused = async () => {
     await page.do(() => page.tool("point"));
+    const first = page.hold(`POST /api/maps/${on.mapId}/sketches`, "before");
+    await page.act(() => page.click([10, 10]));
+    await first.met;
     expect((await on.rename("bob", "Theirs")).status).toBe(200);
-    await page.do(() => page.click([10, 10]));
+    await page.act(() => { void page.shown.mutations.patchMap({ name: "Mine" }); });
+    first.go();
+    await page.settle();
     expect(page.shown.mutations.sequence.stale).toBe(true);
+  };
+
+  it("stays on the map where the save of the first one was refused, and the tools are off", async () => {
+    await refused();
     expect(page.all("[data-waiting]").length).toBe(1);
-    expect(drawing()).toEqual([["Drawing", "1 shape."]]);
+    expect([kept(), drawing()]).toEqual([1, []]);
     expect(page.all("svg[data-armed]").length).toBe(0);
     const tools = page.all('[role="toolbar"]')[0].querySelectorAll("button").filter((one) => one.getAttribute("aria-label"));
     expect(tools.length).toBe(8);
@@ -89,8 +110,8 @@ describe("a shape that is not stored", () => {
 
   it("stays on the map where the map stopped taking changes before its turn came", async () => {
     await draw("point", [10, 10]);
-    const sketch = table();
-    const first = page.hold(`POST /api/sketches/${sketch}/features`, "before");
+    const { table: sketch, tableId } = drawn();
+    const first = page.hold(`POST /api/sketches/${tableId}/features`, "before");
     await page.act(() => { page.click([20, 20]); page.click([30, 30]); });
     await first.met;
     expect((await on.rename("bob", "Theirs")).status).toBe(200);
@@ -104,7 +125,34 @@ describe("a shape that is not stored", () => {
     expect(await on.shapes("ada", sketch)).toHaveLength(2);
     expect(written()).toEqual([]);
     expect(page.all("[data-waiting]").length).toBe(1);
-    expect(drawing()).toEqual([["Drawing", "1 shape."]]);
+    expect([kept(), drawing()]).toEqual([1, []]);
+  });
+
+  it("is saved by the reload that the map's own card offers, which asks nothing about it", async () => {
+    page.close();
+    page = await drawingPage("ada", on.mapId, Cards);
+    await refused();
+    expect(card().textContent).toContain("Your new name for it is not saved. The shape you drew is saved when you reload.");
+    // Nothing goes out before that, so no other card offers to try.
+    expect([page.notSaved(), named("Try again")]).toEqual([null, undefined]);
+    await page.do(() => named("Reload…").click());
+    expect(card().querySelectorAll("li").map((line) => line.textContent)).toEqual(["Map nameRenamed to “Mine”. Copy name"]);
+    await page.do(() => named("Drop my changes and reload").click());
+    await page.recover();
+    expect([page.shown.map!.name, page.shown.map!.layers.length, kept(), page.all("[data-waiting]").length]).toEqual(["Theirs", 1, 0, 0]);
+    expect(await on.shapes("ada", page.shown.map!.layers[0].sql.split(" ").at(-1)!)).toHaveLength(1);
+  });
+
+  it("stops the page after a few tries where somebody else is faster every time, and is saved by the reload", async () => {
+    const first = `POST /api/maps/${on.mapId}/sketches`;
+    const stale = () => Response.json({ error: { code: "stale_revision", message: "This item has changed. Reload it before trying again." } }, { status: 409 });
+    for (let turn = 0; turn < 20; turn += 1) page.answer(first, stale);
+    await draw("point", [10, 10]);
+    expect(written()).toEqual(Array(5).fill(first));
+    expect([page.shown.mutations.sequence.stale, page.all("[data-waiting]").length, kept(), drawing()]).toEqual([true, 1, 1, []]);
+    page.forget();
+    await page.recover();
+    expect([page.shown.map!.layers.length, kept()]).toEqual([1, 0]);
   });
 });
 
@@ -152,9 +200,9 @@ describe("a shape that is not finished", () => {
     expect(drawing()).toEqual([["Drawing", "An unfinished rectangle."]]);
     await page.do(() => { at("pointermove", 40, 40); at("pointerup", 40, 40); });
     expect(page.all("[data-waiting]").length).toBe(1);
-    expect(drawing()).toEqual([["Drawing", "1 shape."]]);
+    expect([kept(), drawing()]).toEqual([1, []]);
     await page.do(() => { at("pointerdown", 50, 50); at("pointermove", 60, 60); at("pointerup", 60, 60); });
-    expect(drawing()).toEqual([["Drawing", "1 shape."]]);
+    expect([kept(), drawing()]).toEqual([1, []]);
     expect(written()).toEqual([]);
   });
 });
@@ -167,10 +215,10 @@ describe("somebody who may only look by now", () => {
     page.close();
     page = await drawingPage("bob", on.mapId);
     await draw("point", [10, 10]);
-    const sketch = table(), stored = await on.shapes("bob", sketch);
+    const { table: sketch, tableId } = drawn(), stored = await on.shapes("bob", sketch);
     expect(stored).toHaveLength(1);
     metadataDb().prepare("UPDATE project_people SET role = 'viewer' WHERE account_id = 'bob'").run();
-    return { sketch, stored, tell: async () => {
+    return { sketch, tableId, stored, tell: async () => {
       await page.do(() => { void page.shown.mutations.patchMap({ name: "Bob's" }); });
       expect(page.shown.mutations.sequence.halted?.kind).toBe("ended");
       page.sent.length = 0;
@@ -191,8 +239,8 @@ describe("somebody who may only look by now", () => {
   });
 
   it("neither deletes nor moves a shape picked before, by the keys or the handles", async () => {
-    const { sketch, stored, tell } = await demoted();
-    await page.do(() => { closeDraw(); setDrawSelection({ layerId: page.shown.map!.layers[0].id, table: sketch, featureId: stored[0].id, kind: "point" }); });
+    const { sketch, tableId, stored, tell } = await demoted();
+    await page.do(() => { closeDraw(); setDrawSelection({ layerId: page.shown.map!.layers[0].id, table: sketch, tableId, featureId: stored[0].id, kind: "point" }); });
     await tell();
     expect(off(named("Delete"))).toEqual([true, ENDED]);
     for (const press of ["Delete", "Backspace"]) await page.do(() => page.key(press));
@@ -209,5 +257,17 @@ describe("somebody who may only look by now", () => {
     expect(page.overlay()!.querySelectorAll("circle").length).toBe(2);
     expect(drawing()).toEqual([["Drawing", "An unfinished line."]]);
     expect(await on.shapes("bob", sketch)).toEqual(stored);
+  });
+
+  it("is told that the finished shape is lost, as no reload brings the map back to be changed", async () => {
+    await demoted();
+    page.close();
+    page = await drawingPage("bob", on.mapId, Cards);
+    await draw("point", [20, 20]);
+    expect(page.shown.mutations.sequence.halted?.kind).toBe("ended");
+    expect([page.all("[data-waiting]").length, kept(), drawing(), page.notSaved()]).toEqual([1, 0, [["Drawing", "1 shape."]], null]);
+    expect(card().textContent).toContain(`${ENDED.slice(0, -1)}Your drawing is not saved. It is still here.`);
+    await page.do(() => named("Reload…").click());
+    expect(card().querySelectorAll("li").map((line) => line.textContent)).toEqual(["Drawing1 shape."]);
   });
 });

@@ -35,7 +35,7 @@ import { POLICY_REFUSAL_CODE } from "./policy";
  * and where an area to import starts one. Bringing back a removed workflow
  * step adds one write, and undoing a removal from a project another. What
  * such a removal would do adds one read. */
-const GENERATED_TOOLS = 171;
+const GENERATED_TOOLS = 173;
 
 describe("the page action policy is documented", () => {
   const document = buildOpenApiDocument();

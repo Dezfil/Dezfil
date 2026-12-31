@@ -41,23 +41,24 @@ async function press(projectId: string | null) {
   world.value = { projects: [{ id: "p", name: "Survey", role: "owner" }, { id: "h", name: "Harbor", role: "editor", owner: { name: "Bo", sqlName: "bo" } }], all: listed, scoped: listed };
   await act(async () => { root.render(<SignedIn account={ada}><WorkflowsScreen /></SignedIn>); });
   await settle();
-  const bin = host.document.querySelector("[data-card-delete]")!;
   expect(asked.filter((url) => url.endsWith("/people"))).toEqual([]);
-  await act(async () => { bin.click(); });
+  await act(async () => { host.document.querySelector("[data-card-delete]")!.click(); });
   await settle();
-  return [bin.textContent, bin.getAttribute("aria-label"), bin.getAttribute("data-hint")];
+  const question = host.document.querySelector('[role="dialog"]')!;
+  return [question.querySelector("strong")!.textContent, ...question.querySelector("small")!.querySelectorAll("span").map((line) => line.textContent)];
 }
+const STAYS = "This can’t be undone. Its 2 datasets stay in Data.";
 
 it("names them in one's own project", async () => {
-  expect(await press("p")).toEqual(["Delete? 1 person loses it too", "Confirm deleting Permit geocoding. Jonas loses it too.", "Click again to delete. Jonas loses it too. Its 2 datasets stay in Data."]);
+  expect(await press("p")).toEqual(["Delete Permit geocoding?", "Jonas loses it too.", STAYS]);
   expect(asked.filter((url) => url.endsWith("/people"))).toEqual(["/api/projects/p/people"]);
 });
 
 it("names nobody of somebody else's project, and asks for nobody", async () => {
-  expect(await press("h")).toEqual(["Delete? Others lose it too", "Confirm deleting Permit geocoding. Everyone in Harbor loses it too.", "Click again to delete. Everyone in Harbor loses it too. Its 2 datasets stay in Data."]);
+  expect(await press("h")).toEqual(["Delete Permit geocoding?", "Everyone in Harbor loses it too.", STAYS]);
   expect(asked.filter((url) => url.endsWith("/people"))).toEqual([]);
 });
 
-it("asks as before for a workflow in no project", async () => {
-  expect(await press(null)).toEqual(["Delete? 2 datasets stay", "Confirm deleting Permit geocoding", "Click again to delete. Its 2 datasets stay in Data."]);
+it("says what stays of a workflow in no project", async () => {
+  expect(await press(null)).toEqual(["Delete Permit geocoding?", "", STAYS]);
 });

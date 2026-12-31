@@ -13,6 +13,7 @@ import { accountRequest, failureMessage } from "./settings/api";
 import { ACCOUNT_ADDRESS } from "./settings/settings-address";
 import styles from "@/app/(workspace)/layout.module.css";
 import { goSignedOut } from "./auth/after-sign-out";
+import { useMaySignOut } from "./auth/may-sign-out";
 import { accountChanged } from "./auth/private-state";
 import { railHint, useRailItemMode } from "./rail-mode";
 
@@ -33,9 +34,11 @@ export function UserBadge({ account }: { account: Account | null }) {
   const mode = useRailItemMode();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { may, question } = useMaySignOut();
   async function signOut() {
     setBusy(true); setError(null);
     try {
+      if (!(await may())) { setBusy(false); return; }
       const { signOutUrl } = await accountRequest<{ signOutUrl?: string }>("/api/auth/sign-out", "POST");
       accountChanged();
       goSignedOut(signOutUrl);
@@ -56,6 +59,7 @@ export function UserBadge({ account }: { account: Account | null }) {
     </Link>
     <IconButton action="Sign out" tone="chrome" hint icon={<SignOutIcon />} className={styles.accountOut}
       disabled={busy} aria-busy={busy || undefined} onClick={signOut} />
+    {question}
     {error && createPortal(<div className={styles.accountError}>
       <ErrorNote message={error} onRetry={() => void signOut()} onDismiss={() => setError(null)} />
     </div>, document.body)}

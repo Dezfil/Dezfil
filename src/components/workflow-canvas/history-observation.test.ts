@@ -25,7 +25,7 @@ it.each([true, false])("undo observes a headless run without rebasing its invers
   const said: string[] = [];
   const ports: HistoryPorts = {
     positionOf: () => null, lockReason: null, say: text => said.push(text), failed() {}, recovered() {}, commitNoteEditor() {}, settleLayoutSave() {}, flushPanel: async () => null,
-    snapshot: () => ({ positions: {}, notes: [] }), applyPositions() {}, applyNotes() {}, writeBack() {}, glideAndFit() {}, runWord: () => null, stored: () => ({}), dropNode() {}, placeNode() {}, freeName: (name) => name,
+    snapshot: () => ({ positions: {}, notes: [] }), applyPositions() {}, applyNotes() {}, writeBack: async () => {}, glideAndFit() {}, runWord: () => null, stored: () => ({}), dropNode() {}, placeNode() {}, freeName: (name) => name,
   };
   const h = new HookHarness(() => useCanvasHistory({ id: "w", edits: editor, graph: { members: [], edges: [], presentSourceCount: 0 }, operations: [], ports: { current: ports } }));
   cleanups.push(() => h.unmount());

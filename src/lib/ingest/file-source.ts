@@ -2,7 +2,8 @@ import type { TableFormat } from "@/lib/metadata/tables";
 import type { GeometryCandidate, GeometryRecord } from "@/lib/geometry-evidence";
 import { GRIDS } from "@/lib/query/crs-grids.mjs";
 import { currentTrustedOperation } from "@/lib/trusted-operation";
-import type { HeldColumns } from "./csv-reading";
+import type { CsvRecord } from "@/lib/csv-columns";
+import type { HeldColumns } from "./csv-record";
 import { planCsvSource } from "./csv-source";
 import { shown } from "./engine-words";
 import { crsFromType, fileRelation, jsonSystem, ownMember, type FileColumn } from "./file-reader";
@@ -29,6 +30,8 @@ export interface SourcePlan {
   /** The suspect-header signals — only the CSV road can
    * raise it; advisory, independent of recognition. */
   headerSuspect: boolean;
+  /** How the columns of a CSV were read, for the next time. */
+  csvColumns?: CsvRecord;
 }
 
 export async function geometryColumnOfSelect(

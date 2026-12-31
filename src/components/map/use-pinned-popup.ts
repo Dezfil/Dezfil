@@ -47,7 +47,7 @@ export function usePinnedPopup(layers: readonly RenderedLayer[]) {
     // one pinned on the preview's takes the press for itself.
     const onPreview = underPreview();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || underPreview() !== onPreview) return;
+      if (e.key !== "Escape" || e.defaultPrevented || underPreview() !== onPreview) return;
       if (onPreview) e.preventDefault();
       setPinned(null);
     };

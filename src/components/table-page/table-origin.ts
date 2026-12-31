@@ -1,3 +1,4 @@
+import { csvRecord } from "@/lib/csv-columns";
 import type { ResolvedInput } from "@/lib/operations/provenance";
 import type { DataTable } from "../api";
 import { stepsByOutput } from "../builder/drawer/derived-tables";
@@ -71,6 +72,22 @@ export function copiedFrom(table: Pick<DataTable, "source" | "sourceParams">): {
   return { relation: `${schema}.${relation}`, connectionId: String(connectionId ?? ""), connectionName: String(connectionName ?? "?") };
 }
 
+/** The columns that a refresh brought as text though they held numbers or
+ * dates, a sentence each: the next right file makes them that again. */
+export function asTextLines(table: Pick<DataTable, "sourceParams">, own: boolean): string[] {
+  const columns = csvRecord(table.sourceParams)?.asText ?? [];
+  const lines = columns.slice(0, MOST_COLUMNS).map(({ column, value, dates }) => `The column “${column}” came as text this time, because ${
+    value !== null ? `“${value}” is not a ${dates ? "date" : "number"} like the others`
+      : dates ? "nothing in it says which number of its dates is the day" : "its commas can stand before decimals or before thousands"}.`);
+  if (columns.length > MOST_COLUMNS) {
+    const more = columns.length - MOST_COLUMNS;
+    lines.push(`${more} more ${more === 1 ? "column" : "columns"} came as text too.`);
+  }
+  if (own && lines.length) lines[lines.length - 1] += " Correct the file at its link, then refresh again.";
+  return lines;
+}
+const MOST_COLUMNS = 3;
+
 /** How a table stands to its origin. */
 export interface OriginState {
   kind: "current" | "stale" | "failed" | "running" | "broken" | "unkept" | "together";
@@ -131,7 +148,7 @@ export function originState(table: Pick<DataTable, "id" | "source" | "sourcePara
   if (last?.state === "failed" && last.error) return { kind: "failed", text: `The last run failed: ${last.error.message}`, rerun };
   if (step.condition === "stale") {
     const causes = (step.causes as { reason: string; tableName: string }[])
-      .map((cause) => `${cause.tableName} ${cause.reason === "upstream_stale" ? "is out of date" : "changed"}`);
+      .map((cause) => cause.reason === "settings_changed" ? "made with other settings" : `${cause.tableName} ${cause.reason === "upstream_stale" ? "is out of date" : "changed"}`);
     return { kind: "stale", text: causes.length > 0 ? `Out of date: ${causes.join(", ")}` : "Out of date", rerun };
   }
   return { kind: "current", text: "Up to date", rerun };

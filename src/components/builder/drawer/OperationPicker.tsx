@@ -58,6 +58,7 @@ export function OperationPicker({
           type="search"
           autoFocus
           value={query}
+          accepted=""
           aria-label="Search operations"
           placeholder="Search operations…"
           onChange={(e) => setQuery(e.target.value)}

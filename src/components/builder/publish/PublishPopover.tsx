@@ -23,8 +23,7 @@ import { PreviewButton } from "../../map-preview/preview-door";
 import { useDraft } from "./draft-choices";
 import { fieldsHeading } from "./fields-words";
 import { sendsFilteredRows } from "./filtered-rows";
-import { ReaderControls } from "./ReaderControls";
-import { ReaderOptions } from "./ReaderOptions";
+import { OwnersChoices } from "./ReaderControls";
 import { readSharedFields, useFieldsSave, type LayerFieldsStatement } from "./shared-fields";
 import { UnpublishQuestion } from "./UnpublishQuestion";
 import { keptBack, UnseenLayers, unseenNote } from "./UnseenLayers";
@@ -113,17 +112,6 @@ export function SharedFields({
   // a stale statement could resurrect the previous edit.
   const settling = state.status !== "ready";
 
-  const toggleField = (layer: LayerFieldsStatement, field: string) => {
-    // Edit the raw list, seeded from the effective set on the first
-    // toggle out of derived mode. Membership is the author's — a listed
-    // field the style currently requires stays listed.
-    const current = layer.list ?? (layer.fields ?? []).map((f) => f.name);
-    const next = current.includes(field)
-      ? current.filter((f) => f !== field)
-      : [...current, field];
-    void save(layer.layerId, field, next);
-  };
-
   const detail = (layers: LayerFieldsStatement[]) => (
     <div className={styles.fieldsBody}>
       {layers.map((layer) => {
@@ -176,7 +164,7 @@ export function SharedFields({
                           className={styles.fieldOption}
                           checked={entry !== undefined}
                           disabled={busy || settling || locked || readOnly || entry?.required}
-                          onChange={() => toggleField(layer, name)}
+                          onChange={() => void save(layer, { field: name, on: entry === undefined })}
                           label={
                             <>
                               <span className={styles.fieldName}>{name}</span>
@@ -198,7 +186,7 @@ export function SharedFields({
                     variant="quiet"
                     className={styles.resetBtn}
                     disabled={busy || settling || locked}
-                    onClick={() => void save(layer.layerId, null, null)}
+                    onClick={() => void save(layer, null)}
                   >
                     Reset to automatic
                   </Button>
@@ -385,7 +373,8 @@ export function sharedFieldsRevision(map: MapWithLayers): string {
  * direction: the link is the hero, the audience lives inside it,
  * shared fields keep one quiet row, and the footer holds the
  * destructive exit. Under a draft's button stands what its readers will be
- * able to do, and the one request that publishes the map takes it along. */
+ * able to do: each choice is stored as it is made, and publishing takes them
+ * along. */
 export function PublishPopover({
   map,
   onChange,
@@ -398,12 +387,15 @@ export function PublishPopover({
   onHold?: (held: boolean) => void;
 }) {
   // A map nobody has named asks for its name here, with the present one to
-  // type over. An emptied field keeps it. What is typed outlives the panel.
+  // type over. An emptied field keeps it. The field stays with the panel, so
+  // a name that Enter kept can still be read, and changed again. What is typed
+  // outlives the panel.
   const { typedName, onTypeName } = useUnsavedMap();
-  const [name, setName] = useState(typedName ?? map.name);
-  const typeName = (typed: string) => { setName(typed); onTypeName(typed); };
+  const [typed, setTyped] = useState(typedName);
+  const name = typed ?? map.name;
+  const typeName = (next: string) => { setTyped(next); onTypeName(next); };
+  const [asksName] = useState(() => isUntitled(map.name));
   const [copied, flagCopied] = useTransientFlag();
-  const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<"main" | "embed">("main");
   const [asking, setAsking] = useState(false);
   const draft = useDraft(map);
@@ -434,9 +426,8 @@ export function PublishPopover({
     ? `${typeof window !== "undefined" ? window.location.origin : ""}/v/${map.publishToken}`
     : null;
 
-  const send = usePublish(map, draft, onChange);
+  const { publish: send, keepName } = usePublish(map, draft, onChange);
   const publish = async () => {
-    setError(null);
     const token = await send(name);
     if (token && await copyText(`${window.location.origin}/v/${token}`)) flagCopied();
   };
@@ -450,10 +441,6 @@ export function PublishPopover({
     return <EmbedView url={url} mapName={map.name} paused={pause !== null} listed={embedding === "listed"} onBack={() => setView("main")} />;
   }
 
-  const errorNote = error && (
-    <ErrorNote message={error} onDismiss={() => setError(null)} />
-  );
-
   // The head (the status, the link and its copy, or the Publish button)
   // stays put; everything under it scrolls inside the panel, which ends
   // above the window's bottom edge.
@@ -462,7 +449,6 @@ export function PublishPopover({
       {map.published ? (
         <>
           <div className={styles.head}>
-            {errorNote}
             <div className={styles.top}>
               <PublishedSince publishedAt={map.publishedAt} paused={pause !== null} />
               {pause ? <PreviewButton /> : url && (
@@ -512,13 +498,7 @@ export function PublishPopover({
               onLayerChange={onChange}
             />
             <div className={styles.rule} />
-            <ReaderControls
-              mapId={map.id}
-              publishedAt={map.publishedAt}
-              locked={!!refusal}
-              why={refusal}
-              onError={setError}
-            />
+            <OwnersChoices draft={draft} live locked={!!refusal} why={refusal} />
             <div className={styles.rule} />
             <div className={styles.foot}>
               {url && embedOffered && (
@@ -552,7 +532,7 @@ export function PublishPopover({
         <>
           <div className={styles.head}>
             {draft.note && <ErrorNote message={draft.note} onDismiss={() => draft.tell({ note: null })} />}
-            {isUntitled(map.name) && !rule && <MapNameField value={name} disabled={draft.publishing || waits !== null} mark={<UnsavedThing id="typed-name" />} onChange={typeName} onEnter={() => void publish()} />}
+            {asksName && !rule && <MapNameField value={name} accepted={map.name} disabled={draft.publishing || waits !== null} mark={<UnsavedThing id="typed-name" />} onChange={typeName} onEnter={() => void keepName(name)} />}
             <div className={styles.unpub}>
               <Button
                 variant="primary"
@@ -560,6 +540,7 @@ export function PublishPopover({
                 className={styles.publishBtn}
                 onClick={() => void publish()}
                 busy={draft.publishing}
+                keepsFocus
                 disabled={!!refusal}
               >
                 {copied ? "Link copied" : "Publish map"}
@@ -584,7 +565,7 @@ export function PublishPopover({
               onLayerChange={onChange}
             />
             <div className={styles.rule} />
-            <ReaderOptions value={draft.choices} locked={draft.publishing || !!refusal} why={refusal} onChange={draft.pick} />
+            <OwnersChoices draft={draft} live={false} locked={draft.publishing || !!refusal} why={refusal} />
           </div>
         </>
       )}

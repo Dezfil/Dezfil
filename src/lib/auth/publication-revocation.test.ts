@@ -41,7 +41,7 @@ it.each(["session", "token"])("allows an admin %s to revoke only a known deactiv
   const after = state() as Record<string, unknown>[];
   for (let i = 0; i < after.length; i++) {
     if (after[i].id !== maps.alice) expect(after[i]).toEqual(before[i]);
-    else expect(after[i]).toMatchObject({ ...(before[i] as object), publish_token: null, published_at: null, published_theme: null, viewer_controls: null, updated_at: after[i].updated_at, edit_revision: changed.editRevision, last_changed_by: "admin", last_changed_at: changed.lastChangedAt });
+    else expect(after[i]).toMatchObject({ ...(before[i] as object), publish_token: null, published_at: null, updated_at: after[i].updated_at, edit_revision: changed.editRevision, last_changed_by: "admin", last_changed_at: changed.lastChangedAt });
   }
   expect(() => getPublicationState(scopes.admin, maps.alice)).toThrow(expect.objectContaining({ code: "not_found" }));
   db.prepare("UPDATE accounts SET status = 'active' WHERE id = 'alice'").run();

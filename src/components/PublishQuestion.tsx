@@ -21,7 +21,6 @@ export function PublishQuestion({ map: { id, name, editRevision }, onClose, onPu
 }) {
   const [value, setValue] = useState(name);
   const paused = usePublishedPause() !== null;
-  const publish = () => onPublish(value.trim() || name);
   return (
     <Dialog label={`Publish ${name}`} className={home.dialog} onClose={onClose}>
       <div className={home.dialogHead}>
@@ -29,12 +28,12 @@ export function PublishQuestion({ map: { id, name, editRevision }, onClose, onPu
         <small>{paused ? `${PAUSE_LEAD} Its link opens once the pause is lifted.` : "Anyone with the link will be able to view it."}</small>
       </div>
       <div className={styles.body}>
-        {isUntitled(name) && <MapNameField value={value} disabled={false} onChange={setValue} onEnter={publish} />}
+        {isUntitled(name) && <MapNameField value={value} accepted={name} disabled={false} onChange={setValue} />}
         <SharedDatasets mapId={id} revision={editRevision} className={styles.datasets} />
       </div>
       <div className={home.dialogFoot}>
         <Button variant="quiet" onClick={onClose}>Cancel</Button>
-        <Button variant="primary" onClick={publish}>Publish map</Button>
+        <Button variant="primary" onClick={() => onPublish(value.trim() || name)}>Publish map</Button>
       </div>
     </Dialog>
   );

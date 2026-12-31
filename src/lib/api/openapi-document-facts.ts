@@ -32,4 +32,9 @@ export const editRevisionParam = {
 export const conditionalMapRevisionParam = { ...editRevisionParam, required: false,
   description: editRevisionParam.description + " Required for any content field, including a no-op or content combined with viewport. Viewport-only writes need no revision and change no edit revision, history or attribution." };
 
+/** The settings of a publication are read and compared by themselves, and on a
+ * published map their change moves the map's revision. */
+export const settingsMapRevisionParam = { ...editRevisionParam, required: false,
+  description: "The editRevision of the map you work on. Send it when you hold the map as well: on a published map the answer carries the map's next revision. Stale: 409 stale_revision, with no changes. Without it only settingsRevision is compared." };
+
 export const editRevisionResponses = { "400": ERROR_RESPONSE, "409": ERROR_RESPONSE };

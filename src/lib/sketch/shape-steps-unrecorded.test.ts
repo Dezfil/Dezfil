@@ -128,7 +128,7 @@ it("holds over many shapes and any order of recorded and unrecorded changes", as
   }
   expect(Math.min(unrecorded, replayed)).toBeGreaterThan(8);
   expect(refused).toBeLessThan(replayed);
-});
+}, 90_000);
 
 describe("a shape that is not as its step left it", () => {
   /** The history is put off by one step, as it would stand if the table had

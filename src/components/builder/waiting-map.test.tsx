@@ -241,15 +241,17 @@ describe("the publish panel, open while the map stops taking changes", () => {
 
   it.each([["Publish map", false], ["Dark", true]] as const)("says once why, where the press on %s is what a newer version refuses", async (words, published) => {
     const answers = vi.mocked(fetch).getMockImplementation()!;
-    vi.mocked(fetch).mockImplementation(async (input, init) => init?.method === "POST"
-      ? sequence.observe(Response.json({ error: { code: "stale_revision", message: STALE_MESSAGE } }, { status: 409 }), "POST", String(input), init.body)
-      : String(input).endsWith("/publish") ? Response.json({ theme: "light", viewerControls: {} }) : answers(input, init));
+    vi.mocked(fetch).mockImplementation(async (input, init) => init?.method && init.method !== "GET"
+      ? sequence.observe(Response.json({ error: { code: "stale_revision", message: STALE_MESSAGE } }, { status: 409 }), init.method, String(input), init.body)
+      : String(input).endsWith("/publish/settings") ? Response.json({ theme: "light", viewerControls: {}, published, revision: "1" }) : answers(input, init));
     await show(<PublishPopover map={{ ...map(published), name: "Harbour" }} onChange={nothing} />);
     await press(words);
     await settle();
     expect(sequence.stale).toBe(true);
     expect(page.textContent.split(WAITS)).toHaveLength(2);
     expect(page.textContent).not.toContain(STALE_MESSAGE);
+    // A choice that was not taken is not shown as if it were.
+    expect(all("button").filter((one) => one.getAttribute("aria-pressed") === "true" || one.getAttribute("aria-checked") === "true").map((one) => one.textContent.trim())).toEqual(["Light"]);
   });
 
   it("does not let an open question unpublish the map, and says why there", async () => {
@@ -270,9 +272,9 @@ describe("the publish panel, open while the map stops taking changes", () => {
 describe("drawing, begun before the map stopped taking changes", () => {
   const camera = { project: ([x, y]: [number, number]) => ({ x, y }), unproject: ({ x, y }: { x: number; y: number }) => [x, y], onCameraMove: () => nothing } as unknown as CameraHandle;
   const lane = new ShapeLane(), known = new HistoryFacts(), SAVES = new SaveWatch(), NONE: never[] = [];
-  const PICKED = { layerId: "l", table: "sketch_1", featureId: "f", kind: "point" };
+  const PICKED = { layerId: "l", table: "sketch_1", tableId: "t1", featureId: "f", kind: "point" };
   function Stage() {
-    const draw = useDrawIntegration({ sequence, request: fetch, shapes: lane, drew: nothing, known, mapId: "m", reloadKey: 0, reloadDrawn: nothing, selectLayer: nothing,
+    const draw = useDrawIntegration({ sequence, shapes: lane, drew: nothing, known, mapId: "m", reloadKey: 0, reload: nothing, reloadDrawn: nothing, selectLayer: nothing,
       refreshLayer: nothing, layers: NONE, announce: nothing, offerPickedLayer: () => false });
     return <BuilderStageControls cameraRef={{ current: camera }} bearing={0} pitch={0} onFitAll={nothing} mapFull={false} onMapFull={nothing} draw={draw} drawCamera={camera}
       saving={false} saves={SAVES} notice={null} />;
@@ -360,6 +362,14 @@ describe("the map's stage", () => {
     expect(speed().textContent).toBe("2×");
     expect([patchMap.mock.calls, patchLayer.mock.calls]).toEqual([[], []]);
     expect(shown.unsaved.changes).toEqual([]);
+  });
+
+  it("keeps the end of the window nobody moved to its last digit", async () => {
+    const whole = { kind: "timerange" as const, field: "at", min: null, max: "2026-01-05T23:59:59.999999" };
+    await show(<Stage of={{ ...TIMED, layers: [{ ...ROADS, filters: [whole] }] }} />); await halt();
+    await nudge();
+    expect(shown.asked).toEqual({ min: "2026-01-01T02:24:00.000", max: whole.max });
+    expect(shown.drawn!.layers[0].filters).toEqual([{ ...whole, min: "2026-01-01T02:24:00.000" }]);
   });
 
   it("takes in a legend label that is being typed on the map, and then only shows the legend", async () => {

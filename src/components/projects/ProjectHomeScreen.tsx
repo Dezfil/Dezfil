@@ -6,16 +6,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { readApiError } from "../api";
+import { useMadePage } from "../auth/made-page";
 import { IconGrid, IconList } from "../gallery-icons";
 import { invalidateProjects } from "../shell/use-project-name";
 import { contributePath, releasePath } from "../shell/path-model";
-import { TextInput } from "../ui/Field";
 import { AddDataDialog } from "../AddDataDialog";
 import { BackLink } from "../BackLink";
 import { HeadName } from "../HeadName";
 import { NewWorkflowDialog } from "../NewWorkflowDialog";
+import { NAME_LIMIT } from "../name-limit";
+import { PlaceName } from "../PlaceName";
 import { skippedNotice, skipTone } from "../skipped-members";
-import { useUnsavedNote } from "../unsaved-note";
+import { usePlaceEdit, type NotTaken } from "../use-place-edit";
 import { uploadSettleNotice } from "../upload-settle-notice";
 import type { NoticeTone } from "../use-transient-notice";
 import { useUploadQueue, type UploadQueue } from "../use-upload-queue";
@@ -48,10 +50,10 @@ import { projectsOf, takeOutPlaces } from "./take-out-model";
 import { TakeOutButton, useTakeOut } from "./use-take-out";
 import { useDepartureNotice } from "./departure-notice";
 import { attentionRows, factsLine, homeStats } from "./home-model";
+import { saveProjectText, type ProjectText } from "./save-text";
 import {
   useCatalogue,
   useProjectHome,
-  type ProjectRecordWire,
 } from "./home-read";
 import type { RecentItem } from "./recent-model";
 import gallery from "../gallery.module.css";
@@ -65,7 +67,6 @@ import styles from "./ProjectHome.module.css";
    in its own row under the head, as on the list screens, and a section head is its
    mark, title and count; the lists' own project filter is the path to a scoped list. */
 
-const NAME_MAX = 120;
 /** A change landed but the re-read did not: said, with the retry. */
 const STALE_AFTER_CHANGE =
   "The change was saved, but the project couldn't be re-read.";
@@ -109,6 +110,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
   rendererNotice?: boolean;
 }) {
   const router = useRouter();
+  const madeMap = useMadePage();
   const me = useSignedInSqlName();
   const departure = useDepartureNotice();
   const [leaving, setLeaving] = useState(false);
@@ -148,11 +150,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
   // A plain sentence is said quietly; a settled upload carries its tone,
   // and a warning or failure takes the failure note.
   const [exportNote, setExportNote] = useState<string | { text: string; tone: NoticeTone } | null>(null);
-  const [nameDraft, setNameDraft] = useState<string | null>(null);
-  const [noteDraft, setNoteDraft] = useState<string | null>(null);
-  useUnsavedNote(nameDraft !== null || noteDraft !== null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [deleting, setDeleting] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
   // After a successful delete the route is dead: nothing repaints while
   // the navigation lands.
@@ -252,60 +250,33 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
     [world],
   );
 
-  const rename = useCallback(
-    async (value: string) => {
-      const trimmed = value.trim();
-      setNameDraft(null);
-      if (!world || !trimmed || trimmed === world.record.name) return;
-      const save = beginSave("name");
+  const saveText = useCallback(
+    async (field: ProjectText, value: string, from: string): Promise<NotTaken | null> => {
+      if (!world) return null;
+      const save = beginSave(field);
       try {
-        const response = await fetch(`/api/projects/${id}`, {
-          method: "PATCH",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ name: trimmed }),
-        });
-        if (!response.ok) throw new Error(await readApiError(response));
-        const record = (await response.json()) as ProjectRecordWire;
-        invalidateProjects();
-        if (!acceptSave(save, record)) return;
-        setActionError(null);
+        const saved = await saveProjectText(id, field, value || null, from);
+        if (field === "name") invalidateProjects();
+        acceptSave(save, saved.record);
+        return "newer" in saved && ownsSave(save) ? { problem: saved.newer, from: saved.record[field] ?? "" } : null;
       } catch (e) {
-        if (!ownsSave(save)) return;
-        setActionError(
-          e instanceof Error ? e.message : "The project couldn't be renamed.",
-        );
+        if (!ownsSave(save)) return null;
+        // Said under the name's own field, as the note's under its own.
+        return e instanceof Error ? e.message : field === "name" ? "The project couldn't be renamed." : "The note couldn't be saved.";
       }
     },
     [id, world, beginSave, acceptSave, ownsSave],
   );
-
-  const saveNote = useCallback(
-    async (value: string) => {
-      const trimmed = value.trim();
-      setNoteDraft(null);
-      const current = world?.record.note ?? null;
-      const next = trimmed === "" ? null : trimmed;
-      if (!world || next === current) return;
-      const save = beginSave("note");
-      try {
-        const response = await fetch(`/api/projects/${id}`, {
-          method: "PATCH",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ note: next }),
-        });
-        if (!response.ok) throw new Error(await readApiError(response));
-        const record = (await response.json()) as ProjectRecordWire;
-        if (!acceptSave(save, record)) return;
-        setActionError(null);
-      } catch (e) {
-        if (!ownsSave(save)) return;
-        setActionError(
-          e instanceof Error ? e.message : "The note couldn't be saved.",
-        );
-      }
-    },
-    [id, world, beginSave, acceptSave, ownsSave],
-  );
+  const rename = useCallback(async (value: string, _of: string, from: string) => {
+    const name = value.trim();
+    return !name || name === world?.record.name ? null : saveText("name", name, from);
+  }, [world, saveText]);
+  const saveNote = useCallback(async (value: string, _of: string, from: string) => {
+    const note = value.trim();
+    return note === (world?.record.note ?? "") ? null : saveText("note", note, from);
+  }, [world, saveText]);
+  const renaming = usePlaceEdit(rename, NAME_LIMIT);
+  const noting = usePlaceEdit(saveNote);
 
   /* A recent row's Add: that one object, nothing
      else; a map or workflow leaves its former project, said. */
@@ -355,7 +326,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
     [id, world, confirmMembership, beginAction, ownsAction],
   );
 
-  const newMap = useCallback(async () => {
+  const newMap = async () => {
     if (creatingMap) return;
     const action = beginAction();
     setCreatingMap(true);
@@ -368,7 +339,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
       if (!response.ok) throw new Error(await readApiError(response));
       const map = (await response.json()) as { id: string };
       if (!ownsAction(action)) return;
-      router.push(`/maps/${map.id}`);
+      madeMap.open(`/maps/${map.id}`, () => { setCreatingMap(false); void confirmMembership(); });
     } catch (e) {
       if (!ownsAction(action)) return;
       setActionError(
@@ -376,28 +347,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
       );
       setCreatingMap(false);
     }
-  }, [id, router, creatingMap, beginAction, ownsAction]);
-
-  const dissolve = useCallback(async () => {
-    const action = beginAction();
-    setDeleting(true);
-    try {
-      const response = await fetch(`/api/projects/${id}`, { method: "DELETE" });
-      if (!response.ok) throw new Error(await readApiError(response));
-      invalidateProjects();
-      if (!ownsAction(action)) return;
-      setLeft(true);
-      router.push("/projects");
-    } catch (e) {
-      if (!ownsAction(action)) return;
-      setActionError(
-        e instanceof Error ? e.message : "The project couldn't be deleted.",
-      );
-      setConfirmingDelete(false);
-    } finally {
-      if (ownsAction(action)) setDeleting(false);
-    }
-  }, [id, router, beginAction, ownsAction]);
+  };
 
   if (left) return null;
 
@@ -443,7 +393,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
         <ProjectCrumbTail
           projectId={id}
           name={record.name}
-          onRename={(next) => void rename(next)}
+          onRename={rename}
         />
       ) : (
         <PlainCrumbTail name={record.name} />
@@ -451,21 +401,8 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
       <div className={styles.heading}>
         <BackLink href="/projects" label="Back to Projects" />
         <div className={styles.headLeft}>
-          {nameDraft !== null ? (
-            <TextInput
-              tier="place"
-              className={styles.nameInput}
-              value={nameDraft}
-              autoFocus
-              maxLength={NAME_MAX + 1}
-              aria-label="Project name"
-              onChange={(e) => setNameDraft(e.target.value)}
-              onBlur={() => void rename(nameDraft)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") e.currentTarget.blur();
-                if (e.key === "Escape") setNameDraft(null);
-              }}
-            />
+          {renaming.edit ? (
+            <PlaceName label="Project name" edit={renaming} className={styles.nameInput} />
           ) : (
             <h1 ref={titleRef} title={record.name}><HeadName name={record.name} /></h1>
           )}
@@ -475,26 +412,14 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
           {owns && <MembersLine projectId={id} onOpen={() => setSharing(true)} />}
           {owns ? (
           <div className={styles.noteLine}>
-            {noteDraft !== null ? (
-              <TextInput
-                tier="place"
-                className={styles.noteInput}
-                value={noteDraft}
-                autoFocus
-                aria-label="Project note"
-                onChange={(e) => setNoteDraft(e.target.value)}
-                onBlur={() => void saveNote(noteDraft)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") e.currentTarget.blur();
-                  if (e.key === "Escape") setNoteDraft(null);
-                }}
-              />
+            {noting.edit ? (
+              <PlaceName label="Project note" edit={noting} className={styles.noteInput} />
             ) : (
               <>
                 {record.note && <span>{record.note}</span>}
                 <button
                   className={styles.noteEdit}
-                  onClick={() => setNoteDraft(record.note ?? "")}
+                  onClick={() => noting.open(record.note ?? "")}
                 >
                   {record.note ? "Edit" : "Add a note"}
                 </button>
@@ -536,7 +461,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
           onAdd={() => setPicking(true)}
           onExport={() => setExporting(true)}
           onShare={() => setSharing(true)}
-          onRename={() => setNameDraft(record.name)}
+          onRename={() => renaming.open(record.name)}
           onDelete={() => setConfirmingDelete(true)}
           onLeave={() => setLeaving(true)}
         />
@@ -674,7 +599,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
             busyId={addingId}
             creatingMap={creatingMap}
             onAdd={(item) => void addRecent(item)}
-            onNewMap={() => void newMap()}
+            onNewMap={() => madeMap.make(() => void newMap())}
             onNewWorkflow={() => setNaming(true)}
             onAddData={() => setAddingData(true)}
             onRetryCatalogue={catalogue.retry}
@@ -707,8 +632,9 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
         />
       )}
       {naming && (
-        <NewWorkflowDialog projectId={id} onClose={() => setNaming(false)} />
+        <NewWorkflowDialog projectId={id} onClose={(made) => { setNaming(false); if (made) void confirmMembership(); }} />
       )}
+      {madeMap.question}
       <AddDataDialog
         open={addingData}
         projectId={id}
@@ -750,9 +676,11 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
         <DeleteProjectDialog
           projectId={id}
           projectName={record.name}
-          deleting={deleting}
           onClose={() => setConfirmingDelete(false)}
-          onDelete={() => void dissolve()}
+          onDeleted={() => {
+            setLeft(true);
+            router.push("/projects");
+          }}
         />
       )}
     </div>

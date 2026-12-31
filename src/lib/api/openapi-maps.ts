@@ -2,7 +2,7 @@ import { mapSubject } from "./confirmation-subjects";
 import { timelineWindow } from "./openapi-timeline-window";
 import { PREVIEW_FLAG } from "./openapi-map-preview";
 import { INSTANCE_CREATION_LIMIT } from "./openapi-instance-limits";
-import { DOCUMENT_FACT_PROPERTIES, DOCUMENT_FACT_SCHEMA, editRevisionParam, conditionalMapRevisionParam, editRevisionResponses } from "./openapi-document-facts";
+import { DOCUMENT_FACT_PROPERTIES, DOCUMENT_FACT_SCHEMA, editRevisionParam, conditionalMapRevisionParam, editRevisionResponses, settingsMapRevisionParam } from "./openapi-document-facts";
 import { FILING_DESTINATION } from "./openapi-project-access";
 import { resultAccess } from "./openapi-result-access";
 import { mapChildren } from "./openapi-map-children";
@@ -347,7 +347,7 @@ export const MAP_RESOURCE_PATHS = {
     get: op(mapAccess({
       summary: "The datasets a map draws from",
       description:
-        "Each layer's references resolve to dataset identities in the map's SQL home within the caller's reach, and each one is listed with its owner and the name the caller would type: a dataset the caller cannot reach is left out rather than named, and a same-named dataset of the caller's own never stands in for the map's. Memberships name the projects the caller reaches, and on the caller's own datasets every project they are in, one the caller no longer reaches included; producers only workflows the caller reaches, each marked with whether the caller owns it. " +
+        "Each layer's references resolve to dataset identities in the map's SQL home within the caller's reach, and each one is listed with its owner and the name the caller would type: a dataset the caller cannot reach is left out rather than named, `unavailable` counting such references, and a same-named dataset of the caller's own never stands in for the map's. Memberships name the projects the caller reaches, and on the caller's own datasets every project they are in, one the caller no longer reaches included; producers only workflows the caller reaches, each marked with whether the caller owns it. " +
         "The 14-A filing checklist's subject: every " +
         "registered dataset used by at least one of the map's saved " +
         "layers, exactly once, with its source, row count, project " +
@@ -572,17 +572,22 @@ export const MAP_PUBLISH_PATHS = {
         "Returns a stable, unguessable token. Idempotent while " +
         "published. The optional `theme` (\"light\" | \"dark\") " +
         "sets the published view's authored default: omitted on " +
-        "a first publication it records dark (existing callers keep " +
-        "their behavior); stated while already published it updates " +
+        "a first publication it is the one saved with PATCH " +
+        "/api/maps/{id}/publish/settings or by an earlier publication, " +
+        "and dark where there is none; stated while already published it updates " +
         "the stored default in place — the token never changes for a " +
         "theme; omitted while published it changes nothing. The " +
         "optional `viewerControls` sets which optional " +
         "reader controls the publication exposes, on the same in-place " +
-        "rule: omitted it changes nothing, and on a publication that " +
-        "never stated one every control is on. Within a stated set an " +
+        "rule: omitted it changes nothing, the saved set is used, and on " +
+        "a map that never stated one every control is on. Within a stated set an " +
         "omitted member reads as enabled. The two settings are " +
         "independent — stating one never rewrites the other. " +
-        "Unpublishing clears both with the token.",
+        "The optional `settingsRevision` is the `revision` of the settings " +
+        "you read before: when they were saved, published or unpublished " +
+        "since, the call answers 409 settings_changed and publishes " +
+        "nothing. Without it the settings are used as they are. " +
+        "Unpublishing ends the link and keeps both.",
       tag: "Publish",
       tool: "publish_map", mcp: LOCAL_REPLACE,
       display: {"verb": "Published the map {subject}", "subject": {"resource": "maps", "argument": "id"}},
@@ -608,6 +613,7 @@ export const MAP_PUBLISH_PATHS = {
                 viewerControls: {
                   $ref: "#/components/schemas/ViewerControlsInput",
                 },
+                settingsRevision: { type: "string", minLength: 1, description: "The `revision` that came with the settings, to publish them only as you read them." },
               },
             },
           },
@@ -617,7 +623,7 @@ export const MAP_PUBLISH_PATHS = {
     })),
     delete: op(mapAccess({
       summary: "Unpublish a map",
-      description: "The link stops resolving immediately. Revoking a publication is the map owner's alone.",
+      description: "The link stops resolving immediately, and publishing again makes a new one. The settings for readers stay with the map: GET /api/maps/{id}/publish/settings reads them. Revoking a publication is the map owner's alone.",
       tag: "Publish",
       storage: "recovery", tool: "unpublish_map", mcp: LOCAL_REPLACE,
       display: {"verb": "Unpublished the map {subject}", "subject": {"resource": "maps", "argument": "id"}},
@@ -626,6 +632,58 @@ export const MAP_PUBLISH_PATHS = {
       confirm: true,
       parameters: [pathParam("id", "Map id."), editRevisionParam],
       responses: { ...editRevisionResponses, "200": jsonOk("#/components/schemas/EditRevisionResult", "Unpublished. The surviving map revision.") },
+    })),
+  },
+  "/api/maps/{id}/publish/settings": {
+    get: op(mapAccess({
+      summary: "What the map's owner chose for its readers",
+      description:
+        "The mode the published page opens in and the controls on it, whether or not the map is published. " +
+        "The map owner's alone: anyone else who reaches the map gets forbidden, and reads the settings of a live " +
+        "publication from GET /api/maps/{id}/publish. A copy of the map starts without them.",
+      tag: "Publish",
+      tool: "get_publication_settings", mcp: LOCAL_READ,
+      display: {"verb": "Read the publication settings of the map {subject}", "subject": {"resource": "maps", "argument": "id"}},
+      relevance: [],
+      effects: READ_ONLY,
+      parameters: [pathParam("id", "Map id.")],
+      responses: { "200": jsonOk("#/components/schemas/PublicationSettings"), "403": ERROR_RESPONSE },
+    })),
+    patch: op(mapAccess({
+      summary: "Save the settings for readers without publishing",
+      description:
+        "Saves what is stated and leaves the rest: `theme`, `viewerControls`, or both, each checked as POST " +
+        "/api/maps/{id}/publish checks it. A control left out of `viewerControls` stays as it is saved, where a " +
+        "publish call turns it on. The map does not become public. A map that is not published keeps the " +
+        "settings for its next publication, and its editRevision stays. On a published map they reach the page as " +
+        "a publish call's would, under the same rule on who may publish, and the editRevision moves. " +
+        "`settingsRevision` is the `revision` of the settings the change was made from: 409 settings_changed when " +
+        "they were saved, published or unpublished since. The map owner's alone.",
+      tag: "Publish",
+      tool: "update_publication_settings", mcp: LOCAL_REPLACE,
+      display: {"verb": "Saved the publication settings of the map {subject}", "subject": {"resource": "maps", "argument": "id"}},
+      relevance: [],
+      effects: writes(resource("publications", "id")),
+      parameters: [pathParam("id", "Map id."), settingsMapRevisionParam],
+      requestBody: {
+        "x-byte-limit": 16_777_216,
+        required: true,
+        content: {
+          "application/json": {
+            schema: {
+              type: "object",
+              properties: {
+                theme: { type: "string", enum: ["light", "dark"], description: "The mode the page opens in." },
+                viewerControls: { $ref: "#/components/schemas/ViewerControlsInput" },
+                settingsRevision: { type: "string", minLength: 1, description: "The `revision` that came with the settings." },
+              },
+              required: ["settingsRevision"],
+              additionalProperties: false,
+            },
+          },
+        },
+      },
+      responses: { "200": jsonOk("#/components/schemas/PublicationSettings", "The settings as saved."), "403": ERROR_RESPONSE, "409": ERROR_RESPONSE },
     })),
   },
   "/api/maps/{id}/published-fields": {
@@ -665,8 +723,14 @@ export const MAP_DEPENDENCY_SCHEMAS = {
           "alphabetical by the name the caller would type.",
         items: { $ref: "#/components/schemas/DependencyDataset" },
       },
+      unavailable: {
+        type: "integer",
+        description:
+          "How many names in the map's queries stand for no dataset the " +
+          "caller reaches: one that is not shared with them, or was deleted.",
+      },
     },
-    required: ["datasets"],
+    required: ["datasets", "unavailable"],
   },
 };
 

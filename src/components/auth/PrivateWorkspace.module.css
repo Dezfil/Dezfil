@@ -11,3 +11,37 @@
   /* It stands empty over the page the rest of the time. */
   pointer-events: none;
 }
+
+/* A step out of the page that waits for a save, or did not go, over the foot
+   of whatever page this is. */
+.step {
+  position: fixed;
+  z-index: 130;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(440px, calc(100vw - 32px));
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: var(--radius-card);
+  background: var(--surface-glass-chrome-fill);
+  backdrop-filter: var(--surface-glass-chrome-blur);
+  box-shadow: var(--surface-glass-chrome-shadow);
+  color: var(--fg);
+  font-size: var(--text-label);
+  visibility: hidden;
+}
+
+.step[data-on] {
+  visibility: visible;
+}
+
+/* A map and a workflow say it in the chip at the corner of their stage, where
+   it covers nothing of theirs. This one is still read out. A window over the
+   page covers that chip, so then this one is seen again. */
+:global(body:has([data-save-status="step"][data-on]):not(:has([aria-modal="true"]))) .step {
+  opacity: 0;
+  pointer-events: none;
+}
