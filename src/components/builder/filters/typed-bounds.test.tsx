@@ -6,6 +6,7 @@ import { closePrivateState } from "../../auth/private-state";
 import { aLayer } from "../../testing/a-map";
 import { mountForm } from "../../testing/field-host";
 import { FilterSection } from "../FilterSection";
+import { useBoundTexts } from "./use-bound-texts";
 
 /** Two bounds typed into a filter: what contradicts itself or cannot be read
  * is refused in the box it was typed in, and the filter stays as it was. */
@@ -143,6 +144,22 @@ describe("a time range that is typed", () => {
     await typeInto("occurred start", "2 Mar 2025");
     expect(saved).toEqual([[range("occurred", "2025-03-02", "2025-06-01T10:00:00.250")]]);
   });
+});
+
+it("leaves a box as it stands on the page when somebody comes into it, also with another text on its way", async () => {
+  // The key that leaves the first box saves it, and the page writes both
+  // anew. The second has the focus by then, its text marked to be typed over.
+  let boxes!: ReturnType<typeof useBoundTexts>;
+  function Boxes() {
+    const held = useBoundTexts(["0", "23"]);
+    useEffect(() => { boxes = held; });
+    return <output>{held.texts.join(" to ")}</output>;
+  }
+  await page.render(<Boxes />);
+  await act(async () => { boxes.show(["12.0", "23.0"]); boxes.enter(1, "23"); });
+  expect(page.one("output").textContent).toBe("12.0 to 23");
+  await act(async () => { boxes.leave(1); boxes.show(["12.0", "23.0"]); });
+  expect(page.one("output").textContent).toBe("12.0 to 23.0");
 });
 
 /** The section as the builder has it: a change shows at once and is saved

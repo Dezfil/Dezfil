@@ -40,11 +40,14 @@ export function useBoundTexts(first: Pair<string>) {
     setRefused(null);
   }, []);
 
-  const enter = useCallback((side: Side) => { if (held.current[side] === null) hold(side, "in"); }, [hold]);
-  const type = useCallback((side: Side, text: string) => {
-    hold(side, "typed");
-    put(both(now.current, (was, each) => (each === side ? text : was)));
-  }, [hold, put]);
+  const write = useCallback((side: Side, text: string) => put(both(now.current, (was, each) => (each === side ? text : was))), [put]);
+  /** Somebody came into a box that reads `text`. Another text can be on its
+   * way there; written now it would take the mark off the one they type over. */
+  const enter = useCallback((side: Side, text: string) => {
+    if (held.current[side] === null) hold(side, "in");
+    write(side, text);
+  }, [hold, write]);
+  const type = useCallback((side: Side, text: string) => { hold(side, "typed"); write(side, text); }, [hold, write]);
   /** Whether something was typed in the box that is left. */
   const leave = useCallback((side: Side) => {
     if (held.current[side] === "typed") return true;

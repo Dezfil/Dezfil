@@ -36,7 +36,7 @@ export function BoundBoxes({
   hints: readonly [string, string];
   names: readonly [string, string];
   refused: Refused;
-  onEnter: (side: Side) => void;
+  onEnter: (side: Side, text: string) => void;
   onText: (side: Side, text: string) => void;
   /** Left, or Enter pressed. */
   onCommit: (side: Side) => void;
@@ -51,7 +51,7 @@ export function BoundBoxes({
       placeholder={hints[side]}
       aria-label={names[side]}
       {...fieldError(refused?.side === side && refused.words, messageId)}
-      onFocus={() => onEnter(side)}
+      onFocus={(e) => onEnter(side, e.currentTarget.value)}
       onChange={(e) => onText(side, e.target.value)}
       onBlur={() => onCommit(side)}
       onKeyDown={(e) => {
