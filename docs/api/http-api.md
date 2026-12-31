@@ -226,7 +226,7 @@ A shape's undo names its step:
 | `historyStep` | The step a drawing made, in that change's answer. Send its `id`. |
 | `undoTarget`, `redoTarget` | What comes next, in `GET /api/maps/<MAP_ID>/history`. Send the `id` of its first step. For anyone but the person who drew the shape, `eligible` is `false` and `reason` says who can. |
 | `X-History-Step` | The header that carries the id, on `POST /api/maps/<MAP_ID>/undo` and `/redo`. A shape's undo without it answers `400 invalid_request`. Other steps work without it. |
-| `drawing` | The drawing's `tableId` and its `version`, new with every change. It is on a shape's step in the history, and in the answer to each change of a drawing and to a shape's undo and redo, with the `previous` version. `GET /api/layers/<LAYER_ID>/render` lists as `drawings` what its answer shows. |
+| `drawing` | The drawing's `tableId` and its `version`, new with every change. It is on a shape's step in the history, as the shape's `featureId` is, for whoever can read the drawing, and in the answer to each change of a drawing and to a shape's undo and redo, with the `previous` version. `GET /api/layers/<LAYER_ID>/render` lists as `drawings` what its answer shows. |
 | `X-Drawing-Version` | Optional: the `version` you saw. The shape is undone only while the drawing is still that one. Without it, only the step is compared. |
 | `409 history_changed` | Another step comes next by then, or the drawing has another version. Nothing changed: read the history again. |
 

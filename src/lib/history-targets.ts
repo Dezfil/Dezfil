@@ -1,5 +1,6 @@
 import type { AccountScope } from "@/lib/auth/scope";
 import { AuthError } from "@/lib/auth/errors";
+import { canReach } from "@/lib/auth/reach";
 import { ApiError } from "@/lib/api/errors";
 import type { AccountActor } from "./account-actor";
 import { accountActors } from "./metadata/account-actors";
@@ -18,7 +19,8 @@ export interface HistoryTarget {
   /** Each step with the thing it changed: `name` is the map's or the layer's
    * name now, and for a layer that is not on the map the one it had last. For
    * a drawn shape it is the layer it was drawn into, with `featureId` for the
-   * shape itself and `drawing` for the state its table is in.
+   * shape itself and `drawing` for the state its table is in, both only for
+   * who can read that table.
    * `follows`: the map's part in adding or removing a layer, and no change of
    * its own. */
   steps: { id: string; scope: HistoryStep["scope"]; targetId: string; name: string; op: HistoryStep["op"]; featureId?: string; drawing?: DrawingVersion; follows?: true; author: AccountActor | null; createdAt: string }[];
@@ -26,10 +28,18 @@ export interface HistoryTarget {
   reason: string | null;
 }
 
-/** The state the drawing of a shape's step is in now. */
-function drawingOf({ tableId }: HistoryStep): { drawing?: DrawingVersion } {
-  const table = metadataDb().prepare("SELECT id, file FROM data_tables WHERE id = ?").get(tableId) as { id: string; file: string } | undefined;
-  return table ? { drawing: drawingVersion(table) } : {};
+/** The target with what its shapes' steps say of the drawing: which shape it
+ * was, and the state the table is in now. Whoever reaches a map reads its
+ * history, but may have no access to a table that one of its layers draws, and
+ * must not see that table change either. So this is added last, when nothing
+ * is waited for any more: access can end while a target is checked. */
+export function withDrawings(scope: AccountScope, target: HistoryTarget | null, steps: HistoryStep[]): HistoryTarget | null {
+  const drawingOf = (step: HistoryStep) => {
+    if (step.scope !== "shape" || !step.tableId || !canReach(scope, "dataset", step.tableId)) return {};
+    const table = metadataDb().prepare("SELECT id, file FROM data_tables WHERE id = ?").get(step.tableId) as { id: string; file: string };
+    return { featureId: shapeIdOf(step), drawing: drawingVersion(table) };
+  };
+  return target && { ...target, steps: target.steps.map((told, i) => ({ ...told, ...drawingOf(steps[i]) })) };
 }
 
 /** What each step's target is called: the name it has now, or, for a layer
@@ -64,7 +74,6 @@ export async function historyTarget(scope: AccountScope, map: MapRecord, layers:
   const names = targetNames(map, layers, steps);
   const target: HistoryTarget = {
     steps: steps.map((step, i) => ({ id: step.id, scope: step.scope, targetId: step.targetId, name: names[i], op: step.op,
-      ...(step.scope === "shape" ? { featureId: shapeIdOf(step), ...drawingOf(step) } : {}),
       ...(followsLayer(step, steps) ? { follows: true as const } : {}),
       author: step.authorId ? labels.get(step.authorId) ?? null : null, createdAt: step.createdAt })),
     eligible: true, reason: null,

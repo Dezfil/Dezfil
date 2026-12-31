@@ -92766,11 +92766,11 @@
                 },
                 "featureId": {
                   "type": "string",
-                  "description": "On the step of a drawn shape: the shape's id in the sketch's features."
+                  "description": "On the step of a drawn shape, for a caller who can read the drawing: the shape's id in the sketch's features."
                 },
                 "drawing": {
                   "type": "object",
-                  "description": "On the step of a drawn shape: its drawing, and the version that is in now.",
+                  "description": "On the step of a drawn shape, for a caller who can read the drawing: the drawing, and the version it is in now.",
                   "properties": {
                     "tableId": {
                       "type": "string",

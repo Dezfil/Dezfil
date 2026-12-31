@@ -22,7 +22,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   other steps work without it. When another step comes next by then, the answer is 409
   `history_changed` and nothing changes.
 - In the API, a drawing has a version, new with every change (`drawing`, and `drawings` in a
-  layer's render). An undo or redo of a drawn shape that sends the one it saw in
+  layer's render). The history tells it, and which shape a step was, only to somebody who can
+  read the drawing. An undo or redo of a drawn shape that sends the version it saw in
   `X-Drawing-Version`, over MCP as `drawing_version`, changes nothing once the drawing has
   another.
 

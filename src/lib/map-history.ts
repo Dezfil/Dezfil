@@ -2,7 +2,7 @@ import { notifyPicture } from "@/lib/pictures/hooks";
 import { documentFacts, type DocumentFacts } from "./metadata/document-facts";
 import { recordDocumentChanges, requireDocumentRevision } from "./metadata/revisions";
 import { ERROR_CATALOGUE } from "./api/error-catalogue";
-import { historyTarget, type HistoryTarget } from "./history-targets";
+import { historyTarget, withDrawings, type HistoryTarget } from "./history-targets";
 import { assertHistoryRefs } from "./map-history-refs";
 import type { AccountScope } from "@/lib/auth/scope";
 import { ApiError } from "@/lib/api/errors";
@@ -50,7 +50,8 @@ async function presentHistory(scope: AccountScope, id: string, snapshot: ReturnT
     historyTarget(scope, snapshot.map, snapshot.layers, snapshot.redo, "redo", snapshot.facts.editRevision),
   ]);
   requireMap(scope, id);
-  return { ...snapshot.availability, ...snapshot.facts, undoTarget, redoTarget };
+  return { ...snapshot.availability, ...snapshot.facts,
+    undoTarget: withDrawings(scope, undoTarget, snapshot.undo), redoTarget: withDrawings(scope, redoTarget, snapshot.redo) };
 }
 export async function mapHistory(scope: AccountScope, id: string): Promise<MapHistoryAvailability> {
   return presentHistory(scope, id, captureHistory(scope, id));

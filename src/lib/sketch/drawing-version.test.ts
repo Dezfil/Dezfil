@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as admission from "@/lib/history-admission-cache";
 import * as ingest from "@/lib/ingest/ingest";
 import { createLayer, renderLayer, requireLayer } from "@/lib/layer-service";
 import { createMap } from "@/lib/map-service";
@@ -7,6 +8,7 @@ import { metadataDb } from "@/lib/metadata/db";
 import { readDocumentRevision } from "@/lib/metadata/revisions";
 import { testAccountScope } from "@/lib/test-support/accounts";
 import { drawnMap, point, square, type Drawn, type DrawnMap, type Way } from "@/lib/test-support/drawn-map";
+import { unfileDataset } from "@/lib/test-support/sharing";
 import { resetTileBuilds, tileBuildsSettled } from "@/lib/tiles/build";
 import { resetTileArchives } from "@/lib/tiles/serve";
 import { buildTools } from "@/lib/tools/tools";
@@ -85,6 +87,43 @@ describe("the version of a drawing", () => {
       expect([history.undoTarget!.steps[0].drawing, history.redoTarget!.steps[0].drawing]).toEqual([now, now]);
     await on.rename("ada", "Renamed");
     expect((await on.history("ada")).undoTarget!.steps[0]).not.toHaveProperty("drawing");
+  });
+
+  it("is told in the history only to who can read the drawing, and so is which shape it was", async () => {
+    await on.add("ada", drawn.table, point(14));
+    const step = async (account: string) => (await on.history(account)).undoTarget!.steps[0];
+    const whole = await step("ada");
+    expect(whole).toMatchObject({ featureId: expect.any(String), drawing: { tableId: drawn.tableId } });
+    // The map's project holds the drawing too, so everybody in it reads both.
+    for (const reader of ["bob", "vi"]) expect(await step(reader)).toEqual(whole);
+    // The drawing leaves the project and the map stays. What is left is what
+    // the map says by itself: its layer's name, and who changed it when.
+    unfileDataset("P", drawn.tableId);
+    const { featureId, drawing, ...left } = whole;
+    expect(await on.render("vi", drawn.layerId)).toMatchObject({ ok: false });
+    for (const reader of ["bob", "vi"]) {
+      expect(await step(reader)).toEqual(left);
+      const told = JSON.stringify(await on.history(reader));
+      for (const secret of [featureId!, drawing!.tableId, drawing!.version, drawn.table]) expect(told).not.toContain(secret);
+    }
+    expect(await step("ada")).toEqual(whole);
+  });
+
+  it("is not told either where that ends while the history is put together", async () => {
+    // What comes next to redo is a query, which takes a while to check.
+    await layerOver(on.mapId, "SELECT ST_Point(13, 52) AS geom");
+    await on.replay("ada", "undo");
+    const admit = admission.admitHistoryTarget;
+    const checked = vi.spyOn(admission, "admitHistoryTarget").mockImplementation(async (...args) => {
+      await admit(...args);
+      unfileDataset("P", drawn.tableId);
+    });
+    const { undoTarget, redoTarget } = await on.history("bob");
+    expect(checked).toHaveBeenCalledOnce();
+    expect(redoTarget!.steps[0].scope).toBe("layer");
+    expect(undoTarget!.steps[0]).toMatchObject({ scope: "shape", name: "Sketch" });
+    expect(undoTarget!.steps[0]).not.toHaveProperty("drawing");
+    expect(undoTarget!.steps[0]).not.toHaveProperty("featureId");
   });
 
   it("of a drawing in tiles is named once they are made, and is the one they were made from", async () => {
