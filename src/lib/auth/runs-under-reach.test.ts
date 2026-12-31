@@ -239,8 +239,8 @@ describe("runs under reach", () => {
   it("files at a later run what was made while the project took nothing", async () => {
     const pat = (status: string) => db().prepare("UPDATE accounts SET status = ? WHERE id = 'pat'").run(status);
     pat("deactivated");
-    for (const _ of ["the first", "and once more"]) {
-      expect((await runAll("bo")).outcome).toBe("completed");
+    for (const time of ["the first time", "and once more"]) {
+      expect((await runAll("bo")).outcome, time).toBe("completed");
       expect(filedIn(owned("bo", "staged")!.id)).toEqual([]);
     }
     pat("active");

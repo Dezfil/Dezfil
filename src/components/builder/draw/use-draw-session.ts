@@ -77,6 +77,19 @@ interface Made extends Told {
   layerName: string;
 }
 
+type ChangeDone<T> = (answer: Exclude<ShapeAnswer<T>, { kind: "over" }>, stored: (change: StoredChange) => void) => Promise<void>;
+
+/** Sends one change in its turn, while it is still wanted by then. */
+async function sendChange<T>(send: () => Promise<Response>, done: ChangeDone<T>, { wanted, sending, ...how }: Parameters<typeof sendShape>[1] & {
+  wanted?: () => boolean;
+  sending?: () => (change: StoredChange) => void;
+}): Promise<void> {
+  if (wanted && !wanted()) return;
+  const stored = sending?.() ?? (() => {});
+  const answer = await sendShape<T>(send, how);
+  if (answer.kind !== "over") await done(answer, stored);
+}
+
 export function useDrawSession(opts: {
   request?: typeof fetch;
   /** Says beside the map that a change waits for the server. */
@@ -149,18 +162,8 @@ export function useDrawSession(opts: {
 
   /** One change after the other, each with who is told once it is stored. */
   const change = useCallback(
-    <T>(
-      send: () => Promise<Response>,
-      made: number,
-      done: (answer: Exclude<ShapeAnswer<T>, { kind: "over" }>, stored: (change: StoredChange) => void) => Promise<void>,
-      wanted: () => boolean = () => true,
-    ): Promise<void> =>
-      shapes.change(async () => {
-        if (!wanted()) return;
-        const stored = sending?.() ?? (() => {});
-        const answer = await sendShape<T>(send, { saves, signal: lifeRef.current, made });
-        if (answer.kind !== "over") await done(answer, stored);
-      }),
+    <T>(send: () => Promise<Response>, made: number, done: ChangeDone<T>, wanted?: () => boolean): Promise<void> =>
+      shapes.change(() => sendChange(send, done, { saves, sending, signal: lifeRef.current, made, wanted })),
     [saves, shapes, sending],
   );
 
