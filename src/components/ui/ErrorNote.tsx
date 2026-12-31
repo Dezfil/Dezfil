@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { saidOf } from "@/lib/query/plain-engine";
 import { Button } from "./Button";
 import { IconButton } from "./IconButton";
 import { CaretIcon, XIcon } from "./icons";
@@ -13,10 +14,10 @@ import styles from "./ErrorNote.module.css";
  * behind a disclosure.
  *
  * `detail` is for text that came from the engine, and it is not a general
- * licence: closure keeps unexpected failures sanitized everywhere, and
- * only the builder's documented errored-render carve-out puts a raw
- * diagnostic in front of an author. Pass `detail` where that carve-out
- * supplies it; pass a written sentence everywhere else. */
+ * licence: unexpected failures are sanitized before they get here, and a
+ * raw diagnostic is only for whoever wrote the query. A `message` that
+ * still carries the engine's words is taken apart here, so that no screen
+ * puts them in sight: its sentence is said, and they go to the disclosure. */
 export function ErrorNote({
   message,
   detail,
@@ -44,6 +45,7 @@ export function ErrorNote({
   className?: string;
   children?: ReactNode;
 } & Record<`data-${string}`, string | boolean | undefined>) {
+  const said = typeof message === "string" && !detail ? saidOf(message) : { message, detail };
   return (
     <div
       {...rest}
@@ -52,8 +54,8 @@ export function ErrorNote({
       role={announce ? "alert" : undefined}
     >
       <div className={styles.body}>
-        <p className={styles.message}>{message}</p>
-        {detail ? <TechnicalDetail detail={detail} label={detailLabel} /> : null}
+        <p className={styles.message}>{said.message}</p>
+        {said.detail ? <TechnicalDetail detail={said.detail} label={detailLabel} /> : null}
         {(onRetry || children) && (
           <div className={styles.actions}>
             {onRetry && (

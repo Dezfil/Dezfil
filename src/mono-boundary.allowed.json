@@ -641,14 +641,6 @@
   },
   {
     "layer": "mono",
-    "id": "src/components/sql/SqlConsole.module.css :: .errorCode",
-    "kind": "identifier",
-    "elements": [
-      "src/components/sql/FailureNote.tsx :: FailureNote <span.errorCode> {failure.code}"
-    ]
-  },
-  {
-    "layer": "mono",
     "id": "src/components/sql/SqlConsole.module.css :: .eyebrowSql",
     "kind": "identifier",
     "elements": [
@@ -774,14 +766,6 @@
   },
   {
     "layer": "mono",
-    "id": "src/components/ui/EngineWords.module.css :: .engine",
-    "kind": "engine-error",
-    "elements": [
-      "src/components/ui/EngineWords.tsx :: EngineWords <span.engine> {engine}"
-    ]
-  },
-  {
-    "layer": "mono",
     "id": "src/components/ui/ErrorNote.module.css :: @layer kit { .detailText }",
     "kind": "engine-error",
     "elements": [
@@ -896,14 +880,6 @@
     "inherits": [
       "src/components/sql/SqlExcerpt.tsx :: SqlExcerpt <span> {p.text}",
       "src/components/sql/SqlExcerpt.tsx :: SqlExcerpt <span> {p.text} #2"
-    ]
-  },
-  {
-    "layer": "mono",
-    "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .callout .mono",
-    "kind": "engine-error",
-    "elements": [
-      "src/components/workflow-canvas/NodeCallouts.tsx :: NodeCallouts <span.mono> {c.mono}"
     ]
   },
   {
@@ -1165,6 +1141,16 @@
     "elements": [
       "src/components/builder/assistant/CheckNote.tsx :: CheckNote <span.elapsed> {entry.elapsed}",
       "src/components/builder/assistant/RecordEntryRow.tsx :: RecordEntryRow <span.elapsed> {entry.elapsed}"
+    ]
+  },
+  {
+    "layer": "digits",
+    "id": "src/components/builder/AssistantPanel.module.css :: .table table",
+    "elements": [
+      "src/components/builder/assistant/reply-markdown.tsx :: ReplyProse <table>"
+    ],
+    "inherits": [
+      "src/components/builder/assistant/reply-markdown.tsx :: renderInline <code> {node.text}"
     ]
   },
   {
@@ -1980,7 +1966,7 @@
     "layer": "digits",
     "id": "src/components/workflow-canvas/ResultsBand.module.css :: .ts",
     "elements": [
-      "src/components/workflow-canvas/ResultsBand.tsx :: ResultsBand <span.ts> \"·\" {formatClockSeconds(e.time)}"
+      "src/components/workflow-canvas/ResultsBand.tsx :: ResultsBand <span.ts> \"·\" {formatLogTime(e.time)}"
     ],
     "inherits": [
       "src/components/sharing/RunInitiator.tsx :: RunInitiator <span> {deleted ? \"Deleted account\" : actor ? f"

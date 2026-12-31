@@ -1,24 +1,23 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { EngineWords } from "./EngineWords";
-import styles from "./EngineWords.module.css";
 
 /**
- * A failure message sets the engine's own words apart from the app's
- * sentence around them, so they can be shown as written; a message with
- * none of the engine's words is the app's sentence, as it was.
+ * A failure in a line of a list, where no note stands: the sentence is in
+ * sight, and the engine's own words are for whoever opens them.
  */
 describe("a failure message with the engine's words", () => {
-  it("sets the engine's words apart, after the app's sentence", () => {
-    expect(renderToStaticMarkup(<EngineWords text=' failed. Binder Error: Referenced column "nope" not found in FROM clause!' />)).toBe(
-      ` failed. <span class="${styles.engine}">Binder Error: Referenced column &quot;nope&quot; not found in FROM clause!</span>`,
-    );
-  });
+  const seen = (text: string) => {
+    const html = renderToStaticMarkup(<EngineWords text={text} />);
+    const [sight, behind = ""] = html.split("<details");
+    return { sight: sight.replace(/<[^>]+>/g, ""), behind: behind.replace(/&quot;/g, '"') };
+  };
 
-  it("sets a message the engine wrote apart as a whole", () => {
-    expect(renderToStaticMarkup(<EngineWords text="Parser Error: syntax error at end of input" />)).toBe(
-      `<span class="${styles.engine}">Parser Error: syntax error at end of input</span>`,
-    );
+  it("keeps the app's sentence in sight and the engine's words behind Technical detail", () => {
+    const { sight, behind } = seen('It failed. Binder Error: Referenced column "nope" not found in FROM clause!');
+    expect(sight.trim()).toBe("It failed.");
+    expect(behind).toContain("Technical detail");
+    expect(behind).toContain('Binder Error: Referenced column "nope" not found in FROM clause!');
   });
 
   it("leaves the app's own sentence as it is", () => {

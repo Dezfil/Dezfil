@@ -3,6 +3,7 @@ import type { ResolvedInput } from "@/lib/operations/provenance";
 import type { DataTable } from "../api";
 import { stepsByOutput } from "../builder/drawer/derived-tables";
 import type { RecipeSummary } from "../builder/drawer/recipe-model";
+import { saidOf } from "@/lib/query/plain-engine";
 import { templateSentence } from "../template-sentence";
 
 /**
@@ -145,7 +146,7 @@ export function originState(table: Pick<DataTable, "id" | "source" | "sourcePara
   }
   const last = step.latestAttempt;
   if (failure) return { kind: "failed", text: failure, rerun };
-  if (last?.state === "failed" && last.error) return { kind: "failed", text: `The last run failed: ${last.error.message}`, rerun };
+  if (last?.state === "failed" && last.error) return { kind: "failed", text: `The last run failed: ${saidOf(last.error.message).message}`, rerun };
   if (step.condition === "stale") {
     const causes = (step.causes as { reason: string; tableName: string }[])
       .map((cause) => cause.reason === "settings_changed" ? "made with other settings" : `${cause.tableName} ${cause.reason === "upstream_stale" ? "is out of date" : "changed"}`);

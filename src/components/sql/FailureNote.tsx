@@ -1,8 +1,8 @@
 "use client";
 
 import { Fragment } from "react";
+import { saidOf } from "@/lib/query/plain-engine";
 import { Button } from "../ui/Button";
-import { EngineWords } from "../ui/EngineWords";
 import { ErrorNote } from "../ui/ErrorNote";
 import { nameToUse, type MissingTable, type Ran } from "./missing-table";
 import { tableReference } from "./sql-draft";
@@ -24,7 +24,7 @@ export interface RunFailure {
 }
 
 /** What the server said, for who opens it. */
-export const technicalDetail = ({ code, message }: Pick<RunFailure, "code" | "message">) => `${code}: ${message}`;
+export const technicalDetail = ({ code, message }: Pick<RunFailure, "code" | "message">) => `${code}: ${saidOf(message).detail ?? message}`;
 
 /** The missing table, in the words of the list on the left. */
 function MissingWords({ missing }: { missing: MissingTable }) {
@@ -65,8 +65,9 @@ function OpenWords({ names }: { names: string[] }) {
 }
 
 /** Why there is no result. A missing table is named, with the name that was
- * likely meant and a button that writes it; everything else has its code and
- * its words. `onUseName` is absent once the query was changed. */
+ * likely meant and a button that writes it; everything else has its sentence,
+ * and the code with the server's words behind it. `onUseName` is absent once
+ * the query was changed. */
 export function FailureNote({ failure, onUseName, onDismiss }: { failure: RunFailure; onUseName?: () => void; onDismiss: () => void }) {
   const { missing, open } = failure;
   if (open) return <ErrorNote message={<OpenWords names={open} />} onDismiss={onDismiss} />;
@@ -76,15 +77,5 @@ export function FailureNote({ failure, onUseName, onDismiss }: { failure: RunFai
         {onUseName && nameToUse(missing) !== null && <Button onClick={onUseName}>Use that name</Button>}
       </ErrorNote>
     );
-  return (
-    <ErrorNote
-      message={
-        <>
-          <span className={styles.errorCode}>{failure.code}</span>
-          <EngineWords text={failure.message} />
-        </>
-      }
-      onDismiss={onDismiss}
-    />
-  );
+  return <ErrorNote message={saidOf(failure.message).message} detail={technicalDetail(failure)} onDismiss={onDismiss} />;
 }

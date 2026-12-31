@@ -1,3 +1,5 @@
+import { inPlainWords } from "@/lib/query/plain-engine";
+
 /**
  * The one unreachable-server sentence: every fetch that fails without a
  * server-authored message reports the same way, varying only the action
@@ -22,7 +24,9 @@ const NOT_FOUND = "The requested resource was not found.";
 export const NO_LONGER_AVAILABLE = "This is no longer available.";
 
 /** The server's reason as a screen says it. A sentence of the server's own
- * about the case is kept. */
-export function screenWords(message: string): string {
-  return message === NOT_FOUND ? NO_LONGER_AVAILABLE : message;
+ * about the case is kept. The database's words get a sentence for a person
+ * before them, with the names that were likely meant (`closest`); a note
+ * shows that sentence and keeps the rest under Technical detail. */
+export function screenWords(message: string, closest?: readonly string[]): string {
+  return message === NOT_FOUND ? NO_LONGER_AVAILABLE : inPlainWords(message, closest);
 }

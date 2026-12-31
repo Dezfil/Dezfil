@@ -351,24 +351,22 @@ test("SQL, the engine's words and the code marks answer in the code face", async
   expect(keyword.weight).toBe("600");
   expect(keyword.colour).toBe(keyword.editorColour);
 
-  // ---- The engine's own words in the error note are in the code face;
-  // the note itself keeps the reading face. ----
+  // ---- The engine's own words, under Technical detail in the error note,
+  // are in the code face; the note itself keeps the reading face. ----
   await page.getByRole("tab", { name: "Sources" }).click();
   await typeSql(page, `SELECT nope_${runId} FROM ${queried}`);
   await page.getByRole("button", { name: "Run query" }).click();
   const note = page.getByRole("region", { name: "Results", exact: true }).getByRole("alert");
   await expect(note).toBeVisible({ timeout: 20_000 });
-  const engine = note.locator('[class*="engine"]');
-  await expect(engine).toHaveText(/^Binder Error: /);
+  await note.getByText("Technical detail").click();
+  const engine = note.locator('[class*="detailText"]');
+  await expect(engine).toHaveText(/^sql_error: Binder Error: /);
   const faces = await engine.evaluate((el) => ({
     engine: getComputedStyle(el).fontFamily,
-    sentence: getComputedStyle(el.parentElement!).fontFamily,
-    size: getComputedStyle(el).fontSize,
-    sentenceSize: getComputedStyle(el.parentElement!).fontSize,
+    sentence: getComputedStyle(el.closest("details")!.previousElementSibling!).fontFamily,
   }));
   expect(faces.engine).toMatch(/DM.?Mono/i);
   expect(MONO.test(faces.sentence)).toBe(false);
-  expect(faces.size).toBe(faces.sentenceSize);
   // The refused query's 400 is the console shadow this step asked for.
   await consumeExpected(consoleErrors, /\/api\/query/, /status of 400/);
 

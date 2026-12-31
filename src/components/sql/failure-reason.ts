@@ -1,4 +1,4 @@
-import { UNKNOWN_TABLE_MESSAGE } from "@/lib/query/engine-words";
+import { splitEngineWords, UNKNOWN_TABLE_MESSAGE } from "@/lib/query/engine-words";
 
 /**
  * Why a query failed, in the few words that fit on a History card. Some
@@ -33,7 +33,8 @@ const BY_SENTENCE: readonly [RegExp, FailureReason][] = [
 export function failureReason(code: string, message: string): FailureReason | null {
   if (code !== "sql_error") return null;
   if (message === UNKNOWN_TABLE_MESSAGE) return "table";
-  return BY_SENTENCE.find(([pattern]) => pattern.test(message))?.[1] ?? null;
+  const said = splitEngineWords(message).engine ?? message;
+  return BY_SENTENCE.find(([pattern]) => pattern.test(said))?.[1] ?? null;
 }
 
 /** What the card says. */

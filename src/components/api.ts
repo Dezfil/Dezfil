@@ -18,6 +18,8 @@ export interface ApiErrorBody {
     /** The query itself is wrong: it cannot be read, or it names what is not
      * there. Without it the same query may work another time. */
     queryAtFault?: true;
+    /** The columns whose names are nearest to one that is not there. */
+    closestNames?: string[];
     /** The answer was not the app's own, such as a proxy's page, so nothing
      * is known of what the server did. Set here, never by the server. */
     unread?: true;
@@ -28,7 +30,7 @@ export interface ApiErrorBody {
 export async function readApiError(response: Response): Promise<string> {
   try {
     const body = (await response.json()) as ApiErrorBody;
-    return screenWords(body.error.message);
+    return screenWords(body.error.message, body.error.closestNames);
   } catch {
     return unexplainedAnswer(response.status);
   }
@@ -42,7 +44,7 @@ export async function readApiFailure(
 ): Promise<ApiErrorBody["error"]> {
   try {
     const body = (await response.json()) as ApiErrorBody;
-    if (body?.error?.code && body?.error?.message) return { ...body.error, message: screenWords(body.error.message) };
+    if (body?.error?.code && body?.error?.message) return { ...body.error, message: screenWords(body.error.message, body.error.closestNames) };
   } catch {
     // fall through to the generic shape
   }

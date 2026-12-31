@@ -289,7 +289,7 @@ test("the SQL console end to end", async ({ page, context }) => {
     // A parser error marks the position too.
     await typeSql(page, `SELECT name FROMM ${spatial}`);
     await page.getByRole("button", { name: "Run query" }).click();
-    await expect(page.getByText("sql_error")).toBeVisible({ timeout: 20_000 });
+    await expect(alert).toContainText(`The query cannot be read at “${spatial}”.`, { timeout: 20_000 });
     await expect(page.locator(".cm-sqlError")).toHaveText(spatial);
     await consumeExpected(consoleErrors, /\/api\/query/);
     // A selected fragment's error marks the token where it sits in the

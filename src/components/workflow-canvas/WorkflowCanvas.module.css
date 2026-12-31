@@ -1410,14 +1410,6 @@ button.tableRow {
   color: var(--danger);
 }
 
-.callout .mono {
-  display: block;
-  margin-top: 3px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  overflow-wrap: anywhere;
-}
-
 /* The name, the old value and the new each take their own line when they
    do not fit beside each other; the panel never scrolls sideways. */
 .changeRow {

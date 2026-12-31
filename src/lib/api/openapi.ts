@@ -995,6 +995,22 @@ export function buildOpenApiDocument() {
                   },
                   required: ["line", "column"],
                 },
+                closestNames: {
+                  type: "array",
+                  items: { type: "string" },
+                  maxItems: 2,
+                  description:
+                    "With a sql_error for a column that is not there: the " +
+                    "columns of the tables the query reads whose names are " +
+                    "nearest to it. Absent where none is near.",
+                },
+                parameter: {
+                  type: "string",
+                  description:
+                    "The parameter of the operation that the refusal is " +
+                    "about, by its name in GET /api/operations. The message " +
+                    "speaks of it in words.",
+                },
                 queryAtFault: {
                   type: "boolean",
                   enum: [true],

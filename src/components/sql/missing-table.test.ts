@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { UNKNOWN_TABLE_MESSAGE } from "@/lib/query/engine-words";
 import type { TableListing } from "../api";
-import { missingTable, nameToUse, placeOf, ranIn, withTableName, wrongLetters } from "./missing-table";
+import { missingTable, nameToUse, placeOf, ranIn, withTableName } from "./missing-table";
 
 /** Lena's Sources: her own datasets, and what Jonas and Ilse share with her. */
 const people = { lena_vogel: "Lena Vogel", jonas_weber: "Jonas Weber", ilse_brandt: "Ilse Brandt" };
@@ -157,9 +157,4 @@ it("follows a selection with the statement around it", () => {
   expect([placeOf(note.doc, note), placeOf(`${note.doc}2`, note)]).toEqual([3, null]);
   // From History, say: it never stood in the editor.
   expect(ranIn("SELECT 1", "SELECT * FROM rods", 0)).toEqual({ sql: "SELECT * FROM rods", from: 0, doc: "SELECT * FROM rods" });
-});
-
-it("counts wrong letters", () => {
-  const pairs: [string, string, number][] = [["roads", "roads", 0], ["raods", "roads", 1], ["rods", "roads", 1], ["colisions", "collisions", 1], ["", "abc", 3], ["abc", "xyz", 3]];
-  for (const [a, b, n] of pairs) expect(wrongLetters(a, b), `${a} ${b}`).toBe(n);
 });

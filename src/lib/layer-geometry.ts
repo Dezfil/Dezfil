@@ -2,6 +2,7 @@ import type { DatasetScope } from "@/lib/query/access";
 import { ApiError } from "@/lib/api/errors";
 import { NOT_MAPPABLE_COPY } from "@/lib/layer-copy";
 import { isGeometryColumn } from "@/lib/geometry-column";
+import { columnHint } from "@/lib/query/column-hint";
 import { namedSql } from "@/lib/query/named-sql";
 import { sqlError } from "@/lib/query/engine-message";
 import {
@@ -50,7 +51,7 @@ export async function inspectLayerGeometry(
       // The memory budget is the boundary's outcome, not a SQL problem —
       // even a DESCRIBE can trip it while binding.
       if (isOutOfMemory(error)) throw error;
-      throw sqlError(error);
+      throw sqlError(error, await columnHint(scope, error, { conn, before: "DESCRIBE SELECT * FROM (", sql: wrappable(sql), after: ") AS q" }));
     }
 
     const geometryColumns = columns.filter((c) => isGeometryColumn(c.type));

@@ -629,17 +629,6 @@
 .errorWrap {
   padding: 12px;
 }
-.errorCode {
-  display: inline-block;
-  margin-right: 10px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  padding: 2px 7px;
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--danger) 22%, transparent);
-}
 
 /* A table's name in a sentence, as one types it. */
 .sqlName {
