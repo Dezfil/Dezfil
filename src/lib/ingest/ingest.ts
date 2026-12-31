@@ -27,7 +27,8 @@ import { RefusedFile } from "./json-system";
 import { asOneList, whereBroken } from "./json-texts";
 import { geometryColumnOfSelect, planSource, requireTurned } from "./file-source";
 import { requireCsvContent } from "./csv-content";
-import type { HeldColumns } from "./csv-reading";
+import { CSV_RECORD, type CsvRecord } from "@/lib/csv-columns";
+import type { HeldColumns } from "./csv-record";
 import { lackingOfTopology, unseenIn } from "./left-out";
 import { ingestScratchDir } from "./scratch";
 import { replayFileGeometry, type GeometryReplay } from "@/lib/geometry/replay";
@@ -70,6 +71,8 @@ export interface ArtifactMeta extends GeometryStorage {
   /** What the file held and the dataset lacks, or does not show on a map, in
    * words for a person. */
   missing?: string[];
+  /** How the columns of a CSV were read, for a refresh to read them so too. */
+  csvColumns?: CsvRecord;
 }
 
 /**
@@ -170,6 +173,7 @@ async function convertFile(format: TableFormat, sourcePath: string, artifact: st
       ...measured,
       crsAssumed: measured.geometryColumn !== null && (plan.crsAssumed || !!unseen?.misplaced),
       headerSuspect: plan.headerSuspect,
+      csvColumns: plan.csvColumns,
       missing: [...plan.missing ?? [], ...topology?.missing ?? [], ...unseen?.missing ?? []],
       ...(plan.geometryCandidates ? {
         geometryRecord: plan.geometryRecord ?? null,
@@ -338,7 +342,7 @@ export async function importFile(
             rowCount: meta.rowCount,
             createdAt: new Date().toISOString(),
             source: provenance.source,
-            sourceParams: provenance.sourceParams,
+            sourceParams: provenance.source === "url" && meta.csvColumns ? { ...provenance.sourceParams, [CSV_RECORD]: meta.csvColumns } : provenance.sourceParams,
             importedAt: new Date().toISOString(),
           },
           requestedName ?? originalFilename,

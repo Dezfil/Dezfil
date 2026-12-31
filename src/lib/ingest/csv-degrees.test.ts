@@ -5,6 +5,7 @@ import { dataDir } from "@/lib/config";
 import { withConnection } from "@/lib/duckdb";
 import type { DataTable } from "@/lib/metadata/tables";
 import { testAccountScope } from "@/lib/test-support/accounts";
+import { forgetCsvRecord } from "@/lib/test-support/csv-record";
 import { cleanupGeometryTest, setupGeometryTest } from "@/lib/test-support/geometry";
 import { ingestFile } from "./ingest";
 import { importFromUrl } from "./remote";
@@ -113,6 +114,7 @@ describe("refreshed from the file it came from", () => {
     await withConnection((conn) => conn.run(`COPY (SELECT Name, Längengrad, Breitengrad, CAST(replace(replace(Preis, '.', ''), ',', '.') AS DOUBLE) AS Preis
       FROM read_csv(${lit(csv)}, delim = ';', header = true)) TO ${lit(`${file}.earlier`)} (FORMAT PARQUET)`));
     await rm(file); await rename(`${file}.earlier`, file);
+    forgetCsvRecord(table);
     const before = await held(table);
     expect(before).toMatchObject({ Längengrad: ["VARCHAR", "13,401", "13,452", "13,380"], Preis: ["DOUBLE", 1.5, 2.75, 1234.5] });
     expect(await held(await refreshTable(scope(), table.name))).toEqual(before);

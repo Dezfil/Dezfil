@@ -64,19 +64,20 @@ function asDegrees(name: string, axis: Axis) {
 }
 
 /** Of these columns, the texts that hold nothing but numbers with a decimal
- * comma. `degrees` says which of them hold degrees. */
-export async function commaNumbers(conn: DuckDBConnection, from: string, columns: readonly Column[], degrees: ReadonlyMap<string, Axis>): Promise<string[]> {
+ * comma. `degrees` says which of them hold degrees. Of columns that are known
+ * to be such numbers no value has to settle it. */
+export async function commaNumbers(conn: DuckDBConnection, from: string, columns: readonly Column[], degrees: ReadonlyMap<string, Axis>, known = false): Promise<string[]> {
   const holding = async (names: string[], relation: string, whole: boolean) => {
     if (!names.length) return [];
     const facts = names.map((name) => {
       const axis = degrees.get(name), readings = [asNumbers(name), ...(axis ? [asDegrees(name, axis)] : [])];
-      const holds = readings.map(({ every, settled }) => whole ? `(${every} AND ${settled})` : every).join(" OR ");
+      const holds = readings.map(({ every, settled }) => whole && !known ? `(${every} AND ${settled})` : every).join(" OR ");
       return whole && axis ? `(${holds}) AND NOT ${hasPointDegrees(name, axis)}` : holds;
     });
     const [row] = (await conn.runAndReadAll(`SELECT ${facts.join(", ")} FROM ${relation}`)).getRows();
     // Null where every value is empty, which among the first rows says
     // nothing yet, and of the whole column that it holds no number.
-    return names.filter((_, i) => row[i] === true || (!whole && row[i] === null));
+    return names.filter((_, i) => row[i] === true || ((!whole || known) && row[i] === null));
   };
   const texts = columns.filter(isText).map((column) => column.name);
   return holding(await holding(texts, `(SELECT * FROM ${from} LIMIT ${FIRST_ROWS})`, false), from, true);

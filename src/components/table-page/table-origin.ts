@@ -1,3 +1,4 @@
+import { csvRecord } from "@/lib/csv-columns";
 import type { ResolvedInput } from "@/lib/operations/provenance";
 import type { DataTable } from "../api";
 import { stepsByOutput } from "../builder/drawer/derived-tables";
@@ -70,6 +71,21 @@ export function copiedFrom(table: Pick<DataTable, "source" | "sourceParams">): {
   if (table.source !== "postgis" || typeof schema !== "string" || typeof relation !== "string") return null;
   return { relation: `${schema}.${relation}`, connectionId: String(connectionId ?? ""), connectionName: String(connectionName ?? "?") };
 }
+
+/** The columns that a refresh brought as text though they held numbers, a
+ * sentence each: the next right file makes them numbers again. */
+export function asTextLines(table: Pick<DataTable, "sourceParams">, own: boolean): string[] {
+  const columns = csvRecord(table.sourceParams)?.asText ?? [];
+  const lines = columns.slice(0, MOST_COLUMNS).map(({ column, value }) => `The column “${column}” came as text this time, because ${
+    value === null ? "its commas can stand before decimals or before thousands" : `“${value}” is not a number like the others`}.`);
+  if (columns.length > MOST_COLUMNS) {
+    const more = columns.length - MOST_COLUMNS;
+    lines.push(`${more} more ${more === 1 ? "column" : "columns"} came as text too.`);
+  }
+  if (own && lines.length) lines[lines.length - 1] += " Correct the file at its link, then refresh again.";
+  return lines;
+}
+const MOST_COLUMNS = 3;
 
 /** How a table stands to its origin. */
 export interface OriginState {

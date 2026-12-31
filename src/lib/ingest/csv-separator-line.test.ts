@@ -5,6 +5,7 @@ import { dataDir } from "@/lib/config";
 import { withConnection } from "@/lib/duckdb";
 import type { DataTable } from "@/lib/metadata/tables";
 import { testAccountScope } from "@/lib/test-support/accounts";
+import { forgetCsvRecord } from "@/lib/test-support/csv-record";
 import { cleanupGeometryTest, setupGeometryTest } from "@/lib/test-support/geometry";
 import { ingestSource, toIngestResponse } from "./gdal-formats";
 import { importFromUrl } from "./remote";
@@ -105,6 +106,7 @@ describe("refreshed from the file it came from", () => {
     const table = await fromLink(TWO), source = await written(TWO);
     await rm(fileOf(table));
     await withConnection((conn) => conn.run(`COPY (SELECT * FROM read_csv(${lit(source)})) TO ${lit(fileOf(table))} (FORMAT PARQUET)`));
+    forgetCsvRecord(table);
     const before = await held(table);
     expect(before.columns).toEqual(["sep= VARCHAR", "column1 VARCHAR"]);
     expect(await held(await refreshTable(testAccountScope(), table.name))).toEqual(before);
