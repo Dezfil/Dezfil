@@ -69,6 +69,12 @@
 
 /* ---- list mode ---- */
 
+/* Its columns leave one after the other as the Maps list's do, down to the
+   picture, the name and the time on a phone. */
+.list {
+  composes: mapList from "../gallery.module.css";
+}
+
 .rowWrap {
   position: relative;
 }
@@ -196,4 +202,56 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* What the narrow card has no room for beside a name, in the order of what is
+   missed least: the item's own page says all of it. */
+@container (max-width: 1040px) {
+  .colShared,
+  .colSize {
+    display: none;
+  }
+}
+
+@container (max-width: 860px) {
+  .colGeom,
+  .colRows {
+    display: none;
+  }
+}
+
+@container (max-width: 730px) {
+  .colSrc,
+  .colRun {
+    display: none;
+  }
+}
+
+/* On a phone the button stands at the end of the row, over room of its own. */
+@container (max-width: 480px) {
+  .rowPic {
+    width: 64px;
+  }
+
+  .colAct {
+    display: none;
+  }
+
+  .rowWrap > button {
+    padding-right: 50px;
+  }
+
+  .rowWrap:has(.rowAct > a) > button {
+    padding-right: 90px;
+  }
+
+  .rowAct {
+    right: 6px;
+  }
+
+  .rowAct button,
+  .rowAct a {
+    width: 40px;
+    height: 44px;
+  }
 }

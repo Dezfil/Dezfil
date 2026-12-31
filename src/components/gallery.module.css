@@ -844,6 +844,23 @@
   height: 14px;
 }
 
+/* A finger has no hover to bring them out: they are there, and large enough
+   for it. */
+@media (hover: none) {
+  .acts {
+    opacity: 1;
+    transform: none;
+    max-width: calc(100% - 18px);
+  }
+
+  .acts button,
+  .acts a {
+    width: 36px;
+    min-width: 0;
+    height: 34px;
+  }
+}
+
 /* ---- ghost tile ---- */
 
 .ghost {
@@ -1039,12 +1056,13 @@
   width: 162px;
 }
 
-/* The Maps list: the shared columns with the map's project after its name, and
-   room for who changed it beside when. The width that counts is the card's
-   own, which the side bar changes and the window does not say. Where not every
-   column fits beside a name one can read, Project leaves first, then Layers,
-   then Status, then the room kept for the actions, which stand over the row:
-   not under a finger, for which they are always there. */
+/* The Maps list, and a project's own: the shared columns, in the first with the
+   map's project after its name, and room for who changed it beside when. The
+   width that counts is the card's own, which the side bar changes and the
+   window does not say. Where not every column fits beside a name one can read,
+   Project leaves first, then Layers, then Status, then the room kept for the
+   actions, which stand over the row: not under a finger, for which they are
+   always there. */
 .mapList {
   composes: listCard;
   container-type: inline-size;

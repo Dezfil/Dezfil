@@ -213,6 +213,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   to its content goes through with the `editRevision` from before the move.
 - After somebody else saved a map first, a layer's settings keep what they showed. The lists
   of columns were empty, and **Color by** read **Single color** on a layer with a palette.
+- On a phone and a tablet, the buttons on the cards of **Maps**, **Workflows**, **Data** and
+  **Projects** and of a project are there without a pointer to bring them out. On a phone, the
+  list on a project's page shows the names.
 
 ## [0.13.1]
 

@@ -25,7 +25,7 @@ Nobody else sees the button, an admin included.
 
 ## Take something out
 
-1. Point at the card on the project's page, or in **Maps**, **Workflows** or **Data**.
+1. Point at the card on the project's page, or in **Maps**, **Workflows** or **Data**. On a touch screen its buttons are always there.
 2. Click **Take out of the project**, the folder with a minus sign. If a dataset of yours is in several projects, choose which one. It leaves that one alone.
 3. Read the question. For a dataset, it lists the maps and workflows you can open that use it.
 4. Click **Take it out**. You should see a note that says it is out.
