@@ -139,7 +139,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   widgets scroll in the rest. The timeline is never wider than the map, the drawing bar keeps
   to the part the widgets leave free, and the widgets end above the credit. The line about a
   drawn shape breaks where it has no room, and an open **Tools** drawer no longer hides the
-  drawing bar.
+  drawing bar. In the builder, the cards about unsaved work end above the timeline and the
+  legend, and scroll where they are longer.
 - On a published map the credit keeps its place when the pointer enters the map. It moved up to
   make room for the coordinates, and back down.
 - In an exported image the credit lies on top of everything else, on a ground of its own where

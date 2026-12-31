@@ -1,6 +1,7 @@
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { cssRules } from "../testing/css-rules";
 import { HostElement, installDomHost } from "../testing/dom-host";
 import { createStageRoom, useStageGiven, type StageGiven, type StageRoom } from "./use-stage-room";
 
@@ -24,7 +25,7 @@ afterEach(() => { host.uninstall(); vi.unstubAllGlobals(); });
 const resized = () => { observers.at(-1)!(); nextFrame(); };
 const nextFrame = () => { for (const fn of frames.splice(0)) fn(); };
 const part = (width: number, height: number, mark = "", inside: HostElement[] = []) => {
-  const el = Object.assign(host.document.createElement("div"), { offsetWidth: width, offsetHeight: height, getBoundingClientRect: () => ({ left: 0, top: 0, right: width, bottom: height, width, height }) });
+  const el = Object.assign(host.document.createElement("div"), { offsetWidth: width, offsetHeight: height, scrollTop: 0, scrollHeight: height, clientHeight: height, getBoundingClientRect: () => ({ left: 0, top: 0, right: width, bottom: height, width, height }) });
   if (mark) el.setAttribute(mark, "");
   for (const child of inside) el.appendChild(child);
   return el;
@@ -179,6 +180,34 @@ it("moves a legend for what the builder says only where that stays", () => {
   line.removeAttribute("data-tone"); chip.removeAttribute("data-on"); line.removeAttribute("data-on");
   hold("states", part(600, 34, "", [part(300, 34, "data-state-card")]));
   expect(top()).toBe("58px");
+});
+
+it("lets the cards scroll that have too little room over the legend, and measures the whole of them", () => {
+  // A window 1024 × 768 with the bar for drawing open.
+  const parts = stand();
+  Object.assign(parts.stage, { offsetWidth: 608, offsetHeight: 692 });
+  hold("draw", part(432, 118));
+  const card = part(400, 420, "data-state-card"), stack = part(400, 428, "", [card]);
+  const corner = part(400, 428, "", [stack]);
+  hold("states", corner);
+  room.give(builder);
+  const most = parseFloat(String(corner.style.maxHeight)), top = parseFloat(String(corner.style.top));
+  // What scrolls is seen a little under its corner, in the room for a shadow.
+  const under = -parseFloat(/margin: -8px -16px (-\d+)px/.exec(cssRules("src/components/builder/MapBuilder.module.css").find(({ selector }) => selector === ".stateCards:has([data-state-card])")!.body)![1]);
+  expect(top).toBe(142);
+  const from = (el: HostElement, name: string, none = 0) => parseFloat(String(el.style[name] || none));
+  expect(top + most + under).toBe(692 - from(parts.legend, "bottom") - from(parts.panel, "maxHeight", 223) - 8);
+  // It is that high now, and its reader has scrolled a little.
+  const high = (el: HostElement, height: number, from = 0) => Object.assign(el, { getBoundingClientRect: () => ({ left: 0, top: from, right: 400, bottom: from + height, width: 400, height }) });
+  Object.assign(high(stack, most), { scrollTop: 40, scrollHeight: 446, clientHeight: most + 18 });
+  high(corner, most);
+  high(card, 420, -40);
+  watched.get(stack)!();
+  nextFrame();
+  expect(corner.style.maxHeight).toBe(`${most}px`);
+  // With the bar closed there is room for the whole card.
+  room.give(null);
+  expect(corner.style.maxHeight).toBe("");
 });
 
 it("hears when a line that passes turns into one that stays, though the corner is as large as before", () => {

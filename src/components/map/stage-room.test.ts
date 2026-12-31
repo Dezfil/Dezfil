@@ -219,24 +219,31 @@ describe("no two parts touch", () => {
     const wide = room ? width - room.start - room.end : Infinity;
     return wide >= whole.width ? whole : { width: whole.width, height: whole.height + 18 * (Math.ceil(whole.width / wide) - 1) };
   };
-  const line = { basemap: { width: 260, height: 28, top: 12 } };
+  const line = { basemap: { width: 300, height: 28, top: 12 } };
   const notes = { settle: { width: 120, height: 28, foot: 182 }, hint: { width: 220, height: 28, foot: 56 } };
   // The builder's longest line about a drawn shape that is picked.
   const shape = { shape: { width: 460, height: 38, foot: 52 } };
   const states = { width: 300, height: 34 }, failed = { width: 340, height: 300 };
+  // A card that waits for an answer, and one that lists what a reload drops.
+  const card = { width: 400, height: 116 }, listed = { width: 400, height: 260 };
   const wide: Partial<StageParts> = { covered: { right: 354 } }, tools: Partial<StageParts> = { covered: { left: 354 } };
   type More = [string, Partial<StageParts>, from?: number];
   /** What else may stand over the map, alone and together. All five lines at
-   * once are more than a low window under 1180 has room for. */
+   * once are more than a low window under 1180 has room for, and so are two
+   * cards on a reader's page under 900. */
   const more: Record<StageParts["page"], More[]> = {
     builder: [
       ["alone", {}], ["drawing", { draw: bar }], ["a basemap that failed", { heads: line }], ["notes", { notes }], ["a drawn shape", { notes: shape }], ["a message", { states }],
       ["the Assistant", wide], ["Tools", tools], ["drawing beside the Assistant", { ...wide, draw: bar }], ["drawing beside Tools", { ...tools, draw: bar }],
       ["a drawn shape beside the Assistant", { ...wide, notes: shape }],
       ["drawing, a message and a failed basemap", { draw: bar, states, heads: line }],
+      ["a card", { states: card }], ["a card with a list", { states: listed }], ["drawing and a card", { draw: bar, states: card }], ["drawing and a card with a list", { draw: bar, states: listed }],
+      ["a card and a failed basemap", { states: card, heads: line }], ["a drawn shape and a card", { notes: shape, states: card }],
+      ["a card beside the Assistant", { ...wide, states: card }], ["a card beside Tools", { ...tools, states: card }], ["drawing and a card beside the Assistant", { ...wide, draw: bar, states: card }],
       ["a drawn shape, a message, notes and a failed basemap", { notes: { ...shape, ...notes }, states, heads: line }, 1180],
     ],
-    reader: [["alone", {}], ["a basemap that failed", { heads: line }], ["notes", { notes }], ["a message", { states }], ["a message, notes and a failed basemap", { states, notes, heads: line }]],
+    reader: [["alone", {}], ["a basemap that failed", { heads: line }], ["notes", { notes }], ["a message", { states }], ["a message, notes and a failed basemap", { states, notes, heads: line }],
+      ["a card", { states: { width: 420, height: 116 } }], ["two cards", { states: { width: 420, height: 240 } }, 900], ["two cards and a failed basemap", { states: { width: 420, height: 240 }, heads: line }, 900]],
     published: [
       ["alone", {}], ["a basemap that failed", { heads: line }], ["notes", { notes }], ["layers that failed", { heading: failed }],
       ["a credit with room for the coordinates", { credit: { width: 431, height: 22 } }],
@@ -264,6 +271,16 @@ describe("no two parts touch", () => {
             parts.draw = { width: wide, height: wide >= 432 ? 74 : wide >= 255 ? 118 : 162 };
           }
           let places = placeParts(parts);
+          // So is a card. It comes to rest.
+          let rests = !parts.states || parts.states.height === states.height;
+          for (let again = 0, whole = parts.states!; again < 6 && !rests; again += 1) {
+            const { start, end } = places.states, wide = page === reader ? Math.min(whole.width, Math.max(width - 388, 300)) : Math.min(whole.width, parts.stage.width - start - end);
+            const now = { width: wide, height: Math.round((whole.height * whole.width) / wide) };
+            rests = now.width === parts.states!.width && now.height === parts.states!.height;
+            parts.states = now;
+            places = placeParts(parts);
+          }
+          if (!rests) faults.push(`${width} × ${height} ${corner} legend ${lh} cards ${cards} strip ${foot?.height} ${name}: does not rest`);
           for (let again = 0; again < 4 && parts.notes?.shape; again += 1) {
             const now = broken(shape.shape, places.notes.shape, parts.stage.width);
             if (now.height === parts.notes.shape.height) break;

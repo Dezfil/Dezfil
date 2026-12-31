@@ -84,7 +84,8 @@ export interface StagePlaces {
    * it may be. */
   heading: { end: number; most: number };
   draw: Stretch | null;
-  states: { start: number; end: number; top: number };
+  /** Where the page says things, and how high that may be before it scrolls. */
+  states: { start: number; end: number; top: number; most: number };
   heads: Partial<Record<Head, Stretch & { top: number }>>;
   notes: Partial<Record<Note, Stretch & { foot: number }>>;
   /** Each part as it will be drawn. */
@@ -122,6 +123,8 @@ const LEAST_HEADING = 110;
 const LINE = { least: 110, easy: 160 };
 /** What the builder says needs this much beside the buttons. */
 const LEAST_STATES = 120;
+/** A card of two lines and its button. */
+const LEAST_CARD = 116;
 /** The credit and the daylight over it, from the credit's foot. */
 const CREDIT_ROOM = 30;
 /** From a part to the stage's edge. */
@@ -328,9 +331,17 @@ function arrange(parts: StageParts, where: LegendTry, spare: Spare): Arranged | 
   }
   if (statesEnd - statesStart < LEAST_STATES) statesEnd = rightLine;
   const passing = parts.states?.passing === true;
+  // The builder's cards scroll, so they end above what stands at the foot.
+  let statesMost = page === "reader" ? Infinity : H - 2 * INSET - statesTop;
+  const endStates = (at: number) => {
+    if (page === "reader") return;
+    statesMost = Math.min(statesMost, Math.max(LEAST_CARD, at - DAYLIGHT - statesTop));
+    if (boxes.states) boxes.states.bottom = Math.min(boxes.states.bottom, statesTop + statesMost);
+  };
   if (parts.states && parts.states.width > 0 && parts.states.height > 0) {
     const wide = page === "reader" ? parts.states.width : Math.min(parts.states.width, statesEnd - statesStart);
-    boxes.states = { left: statesStart, right: statesStart + wide, top: statesTop, bottom: statesTop + parts.states.height };
+    boxes.states = { left: statesStart, right: statesStart + wide, top: statesTop, bottom: statesTop + Math.min(parts.states.height, statesMost) };
+    if (stripBox && across(boxes.states, stripBox, DAYLIGHT)) endStates(stripBox.top);
   }
 
   // ---- the widgets' column, before the legend takes its share of it
@@ -393,6 +404,7 @@ function arrange(parts: StageParts, where: LegendTry, spare: Spare): Arranged | 
     ];
     let ceiling = edges.top;
     for (const [box, gap] of above) if (box && across(x, box, DAYLIGHT)) ceiling = Math.max(ceiling, box.bottom + gap);
+    const least = LEAST_LEGEND.height;
     // What the builder says comes and goes with every edit: beside the legend
     // it takes nothing from it. Without room there it stands over it.
     const said = boxes.states;
@@ -401,9 +413,12 @@ function arrange(parts: StageParts, where: LegendTry, spare: Spare): Arranged | 
       if (page === "builder" && !atRight && statesEnd - beside >= 2 * LEAST_STATES) {
         statesStart = beside;
         boxes.states = { ...said, left: beside, right: Math.min(beside + parts.states!.width, statesEnd) };
-      } else if (!passing) ceiling = Math.max(ceiling, said.bottom + (page === "reader" ? CARD_GAP : DAYLIGHT));
+      } else if (!passing) {
+        // A legend scrolls too, and each leaves the other the least it needs.
+        endStates(H - floor - Math.min(least, legend.height));
+        ceiling = Math.max(ceiling, said.bottom + (page === "reader" ? CARD_GAP : DAYLIGHT));
+      }
     }
-    const least = LEAST_LEGEND.height;
     const high = H - floor - ceiling;
     const drawn = Math.min(legend.height, Math.max(high, least));
     cut = high < Math.min(least, legend.height) ? Infinity : Math.max(0, legend.height - high);
@@ -457,7 +472,7 @@ function arrange(parts: StageParts, where: LegendTry, spare: Spare): Arranged | 
       credit: { foot: creditAt },
       heading: { end: W - headingEnd, most: headingMost },
       draw,
-      states: { start: statesStart, end: W - statesEnd, top: statesTop },
+      states: { start: statesStart, end: W - statesEnd, top: statesTop, most: statesMost },
       heads,
       notes,
       boxes,

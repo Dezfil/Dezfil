@@ -90,7 +90,7 @@ const parts = (page: Page): Promise<Part[]> => page.evaluate(() => {
     ["buttons", "[data-builder-buttons] button, [data-published-view] [aria-label='Zoom in'], [data-published-view] [aria-label='Zoom in'] ~ button, [data-published-view] [aria-label='Basemap']"],
     ["name", "[data-published-view] header"], ["legend", "[data-map-legend]"], ["widget", "[data-widget-card]"], ["timeline", "[data-testid=timeline]"],
     ["closed timeline", "[data-testid=closed-timeline]"], ["credit", "[data-map-credit], [data-published-view] footer"], ["status line", "[data-status-bar]"],
-    ["draw bar", "[data-draw-bar]"], ["picked shape", "[data-picked-shape]"], ["saving", "[data-save-status-chip][data-on]"], ["notice", "[data-settle-status] > *"],
+    ["draw bar", "[data-draw-bar]"], ["picked shape", "[data-picked-shape]"], ["state card", "[data-state-card]"], ["saving", "[data-save-status-chip][data-on]"], ["notice", "[data-settle-status] > *"],
   ];
   return marks.flatMap(([group, selector]) => [...document.querySelectorAll(selector)].flatMap((el, i) => {
     if (getComputedStyle(el).visibility === "hidden") return [];
@@ -181,6 +181,34 @@ for (const [width, height] of [[1280, 720], [1024, 768]] as const) {
       await context.close();
     });
   }
+}
+
+for (const [width, height] of [[1280, 720], [1024, 768]] as const) {
+  test(`in the builder at ${width} × ${height}, the card of a map that waits for a reload touches nothing`, async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, { width, height }, true);
+    const { mapId } = maps["bottom-left"], there = ["buttons", "legend", "widget", "credit", "status line", "timeline"];
+    await page.goto(`/maps/${mapId}`);
+    await atRest(page, there);
+    await page.getByRole("button", { name: "Draw", exact: true }).click();
+    // Another tab saves, and the next change here is refused.
+    await patchMap(page, mapId, { name: `Cycling in the harbour, saved at ${Date.now()}` });
+    await page.getByRole("button", { name: "Layer menu", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Rename", exact: true }).click();
+    await page.getByRole("textbox", { name: "Layer name" }).fill("Counters by lane");
+    await page.keyboard.press("Enter");
+    const card = page.locator("[data-stale-recovery]");
+    await expect(card).toBeVisible({ timeout: 30_000 });
+    expect(covering(await atRest(page, [...there, "draw bar", "state card"]))).toEqual([]);
+    // With the list of what a reload drops, and its last button in reach.
+    await card.getByRole("button", { name: "Reload…", exact: true }).click();
+    await expect(card.locator("[data-state-list] li")).toHaveCount(1);
+    expect(covering(await atRest(page, [...there, "draw bar", "state card"]))).toEqual([]);
+    await card.getByRole("button", { name: "Drop my changes and reload" }).click({ trial: true });
+    await page.locator("[data-draw-bar]").getByRole("button", { name: "Done", exact: true }).click();
+    await expect(page.locator("[data-draw-bar]")).toHaveCount(0);
+    expect(covering(await atRest(page, [...there, "state card"]))).toEqual([]);
+    await context.close();
+  });
 }
 
 test("in the builder at 1440 × 900, the bar for drawing keeps its distance whatever its line says", async ({ browser, baseURL }) => {

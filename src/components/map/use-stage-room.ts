@@ -42,6 +42,9 @@ const OVER_STRIP = 70;
 
 /** Between the coordinates and the credit behind them. */
 const CREDIT_GAP = 6;
+/** From the end of the builder's cards to where they are cut off when they
+ * scroll: the lower margin of `.stateCards`, turned round. */
+const UNDER_CARDS = 10;
 
 type Held = "stage" | PartName;
 type Styles = Partial<Record<"left" | "right" | "top" | "bottom" | "maxWidth" | "maxHeight" | "minWidth" | "marginInline", string>>;
@@ -211,7 +214,9 @@ export function createStageRoom(): StageRoom {
     write(parts.get("heading"), { maxWidth: `calc(100vw - ${px(measured.edges.left + places.heading.end)})`, maxHeight: px(places.heading.most) });
     if (places.draw) write(parts.get("draw"), { ...stretched(places.draw), top: px(measured.edges.top) });
     const { states } = places;
-    if (measured.page === "builder") write(parts.get("states"), { left: px(states.start), right: px(states.end), top: px(states.top) });
+    // Its cards scroll where they have too little room.
+    const scrolls = (measured.states?.height ?? 0) > states.most;
+    if (measured.page === "builder") write(parts.get("states"), { left: px(states.start), right: px(states.end), top: px(states.top), ...(scrolls ? { maxHeight: px(states.most - UNDER_CARDS) } : {}) });
     for (const name of HEADS) {
       const at = places.heads[name], el = parts.get(name);
       if (!at || !el) continue;
@@ -280,13 +285,19 @@ const panelIn = (corner: HTMLElement | undefined) => corner?.querySelector<HTMLE
 /** What was not saved, or needs an answer, stays until it has one. */
 const STAYS = "[data-state-card], [data-save-status][data-on][data-tone]";
 
-/** The builder's corner is as wide as its room: what it says is the size. */
+/** The builder's corner is as wide as its room: what it says is the size, and
+ * the whole of it where the cards scroll. */
 function saidSize(corner: HTMLElement | undefined): StageParts["states"] {
   const said = [...(corner?.querySelectorAll("[data-save-status-chip][data-on], [data-state-card]") ?? [])];
   if (!corner || said.length === 0) return null;
   const from = corner.getBoundingClientRect();
-  const boxes = said.map((one) => one.getBoundingClientRect());
-  return { width: Math.max(...boxes.map((box) => box.width)), height: Math.min(from.bottom, Math.max(...boxes.map((box) => box.bottom))) - from.top, passing: corner.querySelector(STAYS) === null };
+  const stack = corner.querySelector("[data-state-card]")?.parentElement;
+  const boxes = said.map((one) => {
+    const { width, bottom } = one.getBoundingClientRect();
+    const hidden = !stack ? 0 : one.parentElement === stack ? stack.scrollTop : stack.scrollHeight - stack.clientHeight;
+    return { width, end: bottom + hidden };
+  });
+  return { width: Math.max(...boxes.map(({ width }) => width)), height: Math.max(...boxes.map(({ end }) => end)) - from.top, passing: corner.querySelector(STAYS) === null };
 }
 
 const noPlace = () => {};
