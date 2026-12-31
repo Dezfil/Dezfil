@@ -98,7 +98,7 @@ function canvas() {
         applied.push({ step, direction: d });
       },
     });
-  return { w, drafts: editor.drafts, recording, screen, said, applied, whispers, history: () => history, press, settledSaves: () => settledSaves, sealed: () => sealed };
+  return { w, document: editor.document, drafts: editor.drafts, recording, screen, said, applied, whispers, history: () => history, press, settledSaves: () => settledSaves, sealed: () => sealed };
 }
 
 describe("a press lands what is pending first, as a run does", () => {
@@ -202,6 +202,18 @@ describe("the lock is met again after every wait", () => {
     // the lock completes under its own outcome; the record is otherwise as it was.
     expect(c.history().past.map((s) => s.label)).toEqual(["n1 edited", "n1 edited"]);
     expect(c.sealed()).toBe(0);
+  });
+
+  it("pressed while a run starts takes its step once the server has answered the start, whatever it says", async () => {
+    const c = canvas();
+    let answer: () => void = () => undefined;
+    const start = c.document.enqueue(() => new Promise<void>((resolve) => { answer = resolve; }), "step");
+    const pressed = c.press("undo");
+    await c.w.settle();
+    expect(c.applied).toEqual([]);
+    answer();
+    await start; await pressed;
+    expect([c.applied.length, c.said]).toEqual([1, []]);
   });
 
   it("locked while the press waits for an edit on the wire: nothing is applied", async () => {

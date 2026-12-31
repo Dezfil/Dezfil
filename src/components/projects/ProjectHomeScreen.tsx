@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { readApiError } from "../api";
-import { useOpenPage } from "../auth/open-page";
+import { useMadePage } from "../auth/made-page";
 import { IconGrid, IconList } from "../gallery-icons";
 import { invalidateProjects } from "../shell/use-project-name";
 import { contributePath, releasePath } from "../shell/path-model";
@@ -17,7 +17,7 @@ import { NewWorkflowDialog } from "../NewWorkflowDialog";
 import { NAME_LIMIT } from "../name-limit";
 import { PlaceName } from "../PlaceName";
 import { skippedNotice, skipTone } from "../skipped-members";
-import { usePlaceEdit } from "../use-place-edit";
+import { usePlaceEdit, type NotTaken } from "../use-place-edit";
 import { uploadSettleNotice } from "../upload-settle-notice";
 import type { NoticeTone } from "../use-transient-notice";
 import { useUploadQueue, type UploadQueue } from "../use-upload-queue";
@@ -50,10 +50,10 @@ import { projectsOf, takeOutPlaces } from "./take-out-model";
 import { TakeOutButton, useTakeOut } from "./use-take-out";
 import { useDepartureNotice } from "./departure-notice";
 import { attentionRows, factsLine, homeStats } from "./home-model";
+import { saveProjectText, type ProjectText } from "./save-text";
 import {
   useCatalogue,
   useProjectHome,
-  type ProjectRecordWire,
 } from "./home-read";
 import type { RecentItem } from "./recent-model";
 import gallery from "../gallery.module.css";
@@ -110,7 +110,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
   rendererNotice?: boolean;
 }) {
   const router = useRouter();
-  const openPage = useOpenPage();
+  const madeMap = useMadePage();
   const me = useSignedInSqlName();
   const departure = useDepartureNotice();
   const [leaving, setLeaving] = useState(false);
@@ -250,55 +250,31 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
     [world],
   );
 
-  const rename = useCallback(
-    async (value: string): Promise<string | null> => {
-      const trimmed = value.trim();
-      if (!world || !trimmed || trimmed === world.record.name) return null;
-      const save = beginSave("name");
+  const saveText = useCallback(
+    async (field: ProjectText, value: string, from: string): Promise<NotTaken | null> => {
+      if (!world) return null;
+      const save = beginSave(field);
       try {
-        const response = await fetch(`/api/projects/${id}`, {
-          method: "PATCH",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ name: trimmed }),
-        });
-        if (!response.ok) throw new Error(await readApiError(response));
-        const record = (await response.json()) as ProjectRecordWire;
-        invalidateProjects();
-        acceptSave(save, record);
-        return null;
+        const saved = await saveProjectText(id, field, value || null, from);
+        if (field === "name") invalidateProjects();
+        acceptSave(save, saved.record);
+        return "newer" in saved && ownsSave(save) ? { problem: saved.newer, from: saved.record[field] ?? "" } : null;
       } catch (e) {
         if (!ownsSave(save)) return null;
         // Said under the name's own field, as the note's under its own.
-        return e instanceof Error ? e.message : "The project couldn't be renamed.";
+        return e instanceof Error ? e.message : field === "name" ? "The project couldn't be renamed." : "The note couldn't be saved.";
       }
     },
     [id, world, beginSave, acceptSave, ownsSave],
   );
-
-  const saveNote = useCallback(
-    async (value: string): Promise<string | null> => {
-      const trimmed = value.trim();
-      const current = world?.record.note ?? null;
-      const next = trimmed === "" ? null : trimmed;
-      if (!world || next === current) return null;
-      const save = beginSave("note");
-      try {
-        const response = await fetch(`/api/projects/${id}`, {
-          method: "PATCH",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ note: next }),
-        });
-        if (!response.ok) throw new Error(await readApiError(response));
-        const record = (await response.json()) as ProjectRecordWire;
-        acceptSave(save, record);
-        return null;
-      } catch (e) {
-        if (!ownsSave(save)) return null;
-        return e instanceof Error ? e.message : "The note couldn't be saved.";
-      }
-    },
-    [id, world, beginSave, acceptSave, ownsSave],
-  );
+  const rename = useCallback(async (value: string, _of: string, from: string) => {
+    const name = value.trim();
+    return !name || name === world?.record.name ? null : saveText("name", name, from);
+  }, [world, saveText]);
+  const saveNote = useCallback(async (value: string, _of: string, from: string) => {
+    const note = value.trim();
+    return note === (world?.record.note ?? "") ? null : saveText("note", note, from);
+  }, [world, saveText]);
   const renaming = usePlaceEdit(rename, NAME_LIMIT);
   const noting = usePlaceEdit(saveNote);
 
@@ -350,7 +326,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
     [id, world, confirmMembership, beginAction, ownsAction],
   );
 
-  const newMap = useCallback(async () => {
+  const newMap = async () => {
     if (creatingMap) return;
     const action = beginAction();
     setCreatingMap(true);
@@ -363,7 +339,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
       if (!response.ok) throw new Error(await readApiError(response));
       const map = (await response.json()) as { id: string };
       if (!ownsAction(action)) return;
-      openPage(`/maps/${map.id}`);
+      madeMap.open(`/maps/${map.id}`, () => { setCreatingMap(false); void confirmMembership(); });
     } catch (e) {
       if (!ownsAction(action)) return;
       setActionError(
@@ -371,7 +347,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
       );
       setCreatingMap(false);
     }
-  }, [id, openPage, creatingMap, beginAction, ownsAction]);
+  };
 
   if (left) return null;
 
@@ -622,7 +598,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
             busyId={addingId}
             creatingMap={creatingMap}
             onAdd={(item) => void addRecent(item)}
-            onNewMap={() => void newMap()}
+            onNewMap={() => madeMap.make(() => void newMap())}
             onNewWorkflow={() => setNaming(true)}
             onAddData={() => setAddingData(true)}
             onRetryCatalogue={catalogue.retry}
@@ -655,8 +631,9 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
         />
       )}
       {naming && (
-        <NewWorkflowDialog projectId={id} onClose={() => setNaming(false)} />
+        <NewWorkflowDialog projectId={id} onClose={(made) => { setNaming(false); if (made) void confirmMembership(); }} />
       )}
+      {madeMap.question}
       <AddDataDialog
         open={addingData}
         projectId={id}

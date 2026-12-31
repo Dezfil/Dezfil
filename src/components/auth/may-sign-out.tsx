@@ -5,6 +5,7 @@ import home from "../projects/ProjectHome.module.css";
 import { pause } from "../server-wait";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
+import { typedParts } from "../ui/typed-parts";
 import { unsavedKnown } from "../unsaved-note";
 import { askedPages, notTaken, savesOpen, sendSaves, workOn } from "./open-saves";
 import { answerOtherTabs, otherTabsBusy } from "./other-tabs";
@@ -33,7 +34,9 @@ async function lostBySigningOut(pageAsked: boolean): Promise<string[]> {
 export function useMaySignOut(): { may: () => Promise<boolean>; question: ReactNode } {
   const [asking, setAsking] = useState<{ lines: string[]; answer: (go: boolean) => void } | null>(null);
   const said = useId();
-  useEffect(() => answerOtherTabs(() => savesOpen() || notTaken() || workOn() || unsavedKnown()), []);
+  // Signing out in another tab leaves no field here, so what is typed in one
+  // is not on its way: it counts wherever the cursor is.
+  useEffect(() => answerOtherTabs(() => savesOpen() || notTaken() || workOn() || unsavedKnown() || typedParts().length > 0), []);
 
   const may = useCallback(async (): Promise<boolean> => {
     sendSaves();

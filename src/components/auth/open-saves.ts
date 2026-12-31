@@ -80,8 +80,9 @@ export const savesRefused = (): boolean => some((of) => of.refused());
 /** A field that saves when it is left and holds what cannot be saved. */
 export const WRONG_TYPED = '[data-on-leave][aria-invalid="true"]';
 /** Whether a change stands on the page that was not taken, or a text that
- * cannot be sent as it is. */
-export const notTaken = (): boolean => savesRefused() || document.querySelector(WRONG_TYPED) !== null;
+ * cannot be sent as it is. Without a document no field holds one. */
+export const notTaken = (): boolean => savesRefused()
+  || (typeof document !== "undefined" && document.querySelector(WRONG_TYPED) !== null);
 /** Something stood refused as the last press or key began. */
 let refusedBefore = false;
 export const pressBegins = (): void => { refusedBefore = savesRefused(); };

@@ -2,6 +2,7 @@
 
 import { TextInput } from "../ui/Field";
 import { LockIcon } from "../ui/icons";
+import { labelPart } from "../ui/typed-parts";
 import {
   useEffect,
   useLayoutEffect,
@@ -137,6 +138,7 @@ function InlineLabel({
   override,
   onCommit,
   context,
+  part,
 }: {
   auto: string;
   override: string | null;
@@ -145,9 +147,12 @@ function InlineLabel({
    *  name, so labels in different layers tell apart even when legend
    *  titles collide. */
   context?: string;
+  /** Which part of the map it is, for a page that others change as well. */
+  part?: string;
 }) {
   const display = override?.trim() || auto;
   const [draft, setDraft] = useState<string | null>(null);
+  const opened = useRef("");
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   // A keyboard exit (Enter/Escape) puts focus back on the button the
   // editor replaced; a pointer blur means focus went somewhere on
@@ -171,7 +176,7 @@ function InlineLabel({
         data-hint="Click to edit"
         data-hint-always=""
         aria-label={`Edit label "${display}"${context ? `, ${context}` : ""}`}
-        onClick={() => setDraft(display)}
+        onClick={() => { opened.current = display; setDraft(display); }}
       >
         {display}
       </button>
@@ -193,10 +198,12 @@ function InlineLabel({
         )
       }
       onChange={(e) => setDraft(e.target.value)}
+      part={part}
       onBlur={() => {
         const value = draft.trim();
         setDraft(null);
-        onCommit(value === "" || value === auto ? null : value);
+        // Left as it was opened it changes nothing: the stored text may be another by now.
+        if (draft !== opened.current) onCommit(value === "" || value === auto ? null : value);
       }}
       onKeyDown={(e) => {
         if (e.key === "Enter") {
@@ -325,6 +332,7 @@ export function LegendPanel({
                 ? (line, value) => onLabelEdit(id, line, value)
                 : undefined
             }
+            partOf={(line) => (id ? labelPart(id, line) : undefined)}
           />
         </div>
         ),
@@ -345,6 +353,7 @@ function LegendBlock({
   attrs,
   onText,
   onLabel,
+  partOf,
 }: {
   title: string;
   /** The layer's own name — naming context that survives legend-title
@@ -361,6 +370,8 @@ function LegendBlock({
   attrs: LegendAttrs | null;
   onText?: (target: Omit<LegendTextTarget, "layerId">) => void;
   onLabel?: (line: string, value: string | null) => void;
+  /** Which part of the map a line's label is. */
+  partOf: (line: string) => string | undefined;
 }) {
   const clickable = onText !== undefined;
   /** Builder-only: the text is a real edit control — focusable,
@@ -433,6 +444,7 @@ function LegendBlock({
               override={labels?.[HEATMAP_KEY] ?? null}
               onCommit={onLabel ? (v) => onLabel(HEATMAP_KEY, v) : null}
               context={layerName}
+              part={partOf(HEATMAP_KEY)}
             />
           </span>
         </div>
@@ -506,6 +518,7 @@ function LegendBlock({
                         override={labels?.[e.key] ?? null}
                         onCommit={onLabel ? (v) => onLabel(e.key, v) : null}
                         context={layerName}
+                        part={partOf(e.key)}
                       />
                     </span>
                   </li>
@@ -549,6 +562,7 @@ function LegendBlock({
                   override={labels?.[s.key] ?? null}
                   onCommit={onLabel ? (v) => onLabel(s.key, v) : null}
                   context={layerName}
+                  part={partOf(s.key)}
                 />
               </span>
             </div>

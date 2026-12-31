@@ -118,7 +118,7 @@ describe("the account rail", () => {
     const window = { location: { replace: (to: string) => { steps.push(`replace ${to}`); }, origin: "http://instance.test" }, dispatchEvent: (event: Event) => { steps.push(event.type); return true; } } as Record<string, unknown>;
     window.top = window; window.self = window;
     vi.stubGlobal("window", window);
-    vi.stubGlobal("document", { createElement: () => form, body: { append: (added: unknown) => { steps.push(added === form ? "append" : "?"); } } });
+    vi.stubGlobal("document", { querySelector: () => null, createElement: () => form, body: { append: (added: unknown) => { steps.push(added === form ? "append" : "?"); } } });
     vi.stubGlobal("fetch", vi.fn(async (url: string) => { steps.push(url); return Response.json({ signedOut: true, signOutUrl: "https://door.example/sign-out/maps" }); }));
     renderToStaticMarkup(<UserBadge account={account} />);
     await controls.signOut?.({} as MouseEvent<HTMLButtonElement>);

@@ -210,5 +210,5 @@ it("goes on in a new layer after the drawing's own was deleted with the bar open
   expect(now.committed).toHaveLength(2);
   expect(page.shown.map!.layers.map(({ id }) => id)).toEqual([now.layerId]);
   expect(await stored()).toEqual([30, 40]);
-  expect([page.said, page.notSaved(), page.shown.mutations.stale]).toEqual([[], null, false]);
+  expect([page.said, page.notSaved(), page.shown.mutations.stale]).toEqual([["Sketch was removed. Your next shapes are in a new layer."], null, false]);
 });

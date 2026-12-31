@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useOpenPage } from "./auth/open-page";
+import { useMadePage } from "./auth/made-page";
 import { badName, NameField, namingRefusal, type NamingProblem } from "./NameField";
 import { NAME_LIMIT, tooLong } from "./name-limit";
 import { Button } from "./ui/Button";
@@ -23,14 +23,15 @@ export function NewWorkflowDialog({
 }: {
   /** The project the workflow belongs to at birth; null for unfiled. */
   projectId: string | null;
-  onClose: () => void;
+  /** `made` when the workflow is there and the person stayed on this page. */
+  onClose: (made?: boolean) => void;
 }) {
-  const openPage = useOpenPage();
+  const { make, open, question } = useMadePage();
   const [draftName, setDraftName] = useState("Untitled workflow");
   const [nameProblem, setNameProblem] = useState<NamingProblem | null>(null);
   const [creating, setCreating] = useState(false);
 
-  const create = async () => {
+  const create = () => {
     const name = draftName.trim();
     if (!name) {
       setNameProblem(badName("Give it a name."));
@@ -41,6 +42,10 @@ export function NewWorkflowDialog({
       setNameProblem(badName(long));
       return;
     }
+    make(() => void send(name));
+  };
+
+  const send = async (name: string) => {
     setCreating(true);
     try {
       const response = await fetch("/api/recipes", {
@@ -58,7 +63,7 @@ export function NewWorkflowDialog({
         return;
       }
       const { recipe } = (await response.json()) as { recipe: { id: string } };
-      openPage(`/workflows/${recipe.id}`);
+      open(`/workflows/${recipe.id}`, () => onClose(true));
     } catch (e) {
       setNameProblem({
         words: e instanceof Error ? e.message : "The workflow couldn't be created.",
@@ -69,6 +74,7 @@ export function NewWorkflowDialog({
   };
 
   return (
+    <>
     <Dialog
       label="New workflow"
       onClose={() => {
@@ -92,16 +98,18 @@ export function NewWorkflowDialog({
           setDraftName(name);
           setNameProblem(null);
         }}
-        onEnter={() => void create()}
+        onEnter={create}
       />
       <div className={styles.foot}>
-        <Button variant="quiet" onClick={onClose} disabled={creating}>
+        <Button variant="quiet" onClick={() => onClose()} disabled={creating}>
           Cancel
         </Button>
-        <Button variant="primary" onClick={() => void create()} busy={creating}>
+        <Button variant="primary" onClick={create} busy={creating}>
           Create
         </Button>
       </div>
     </Dialog>
+    {question}
+    </>
   );
 }

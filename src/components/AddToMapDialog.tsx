@@ -2,8 +2,8 @@
 
 import { editHeaders } from "@/lib/edit-basis";
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { UNTITLED_MAP } from "@/lib/map-name";
+import { useMadePage } from "./auth/made-page";
 import type { MapOverview } from "./api";
 import { readApiError } from "./api";
 import { layerNameFor } from "./layer-name";
@@ -78,7 +78,7 @@ function readDialogMaps() {
  * and state.
  */
 export function AddToMapDialog({ subject, onClose }: Props) {
-  const router = useRouter();
+  const { make, open: openMap, question } = useMadePage();
   const [maps, setMaps] = useState<MapOverview[] | null>(null);
   // A load failure retries; a landing failure dismisses.
   const [error, setError] = useState<{
@@ -181,7 +181,7 @@ export function AddToMapDialog({ subject, onClose }: Props) {
           throw landingError;
         }
         // The builder opens with the landed layer selected (decision 2).
-        router.push(`/maps/${id}?layer=${landed.id}`);
+        openMap(`/maps/${id}?layer=${landed.id}`, onClose);
       } catch (e) {
         setError({
           message:
@@ -191,12 +191,13 @@ export function AddToMapDialog({ subject, onClose }: Props) {
         setBusy(false);
       }
     },
-    [subject, layerName, router],
+    [subject, layerName, openMap, onClose],
   );
 
   if (!open) return null;
 
   return (
+    <>
     <Dialog
       label={`Add ${subject?.label} to a map`}
       onClose={onClose}
@@ -239,7 +240,7 @@ export function AddToMapDialog({ subject, onClose }: Props) {
           <button
             className={styles.newCard}
             disabled={busy}
-            onClick={() => void addTo(null)}
+            onClick={() => make(() => void addTo(null))}
           >
             <span className={styles.newBadge}>
               <PlusIcon />
@@ -252,7 +253,7 @@ export function AddToMapDialog({ subject, onClose }: Props) {
               key={m.id}
               className={styles.card}
               disabled={busy}
-              onClick={() => void addTo(m)}
+              onClick={() => make(() => void addTo(m))}
             >
               <span className={`${gallery.strip} ${styles.strip}`}>
                 <MapStrip map={m} />
@@ -293,5 +294,7 @@ export function AddToMapDialog({ subject, onClose }: Props) {
         )}
       </div>
     </Dialog>
+    {question}
+    </>
   );
 }

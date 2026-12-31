@@ -15,10 +15,13 @@ const WIDEST = 220;
  * project's note too. Leaving it or Enter saves it, Escape ends the edit. One
  * that is too long or was not taken stays with the reason under it, which
  * comes and goes with the text it is about; too long, Enter keeps the field.
+ * Refused after Enter it has the cursor again, unless that is elsewhere by now.
  */
-export function PlaceName({ label, edit: { edit, long, type, leave, close }, className, onKeyDown }: {
+export function PlaceName({ label, edit: { edit, long, type, leave, close }, part, className, onKeyDown }: {
   label: string;
   edit: PlaceEdit;
+  /** Which part of the page's document it is, where it is one that others change as well. */
+  part?: string;
   /** The place and the size, the place's own. */
   className?: string;
   /** For a place that answers to keys itself, such as a card that is a link. */
@@ -27,6 +30,11 @@ export function PlaceName({ label, edit: { edit, long, type, leave, close }, cla
   const field = useRef<HTMLInputElement>(null);
   const messageId = useId();
   const problem = edit?.problem ?? null, words = long ?? problem;
+  const entered = useRef(false), refusedAfterEnter = useRef(problem !== null && !!edit?.byKey);
+  useLayoutEffect(() => {
+    const nowhere = document.activeElement === null || document.activeElement === document.body;
+    if (refusedAfterEnter.current && nowhere) field.current?.focus();
+  }, []);
   return (
     <>
       <TextInput
@@ -36,13 +44,16 @@ export function PlaceName({ label, edit: { edit, long, type, leave, close }, cla
         value={edit?.text ?? ""}
         autoFocus={problem === null}
         aria-label={label}
+        part={part}
         {...fieldError(words, messageId)}
         onClick={(event) => event.stopPropagation()}
         onChange={(event) => type(event.target.value)}
-        onBlur={leave}
+        onBlur={() => leave(entered.current)}
         onKeyDown={(event) => {
           onKeyDown?.(event);
-          if (event.key === "Enter" && !long) event.currentTarget.blur();
+          if (event.key !== "Enter" || long) return;
+          entered.current = true;
+          event.currentTarget.blur();
         }}
         onCancel={close}
       />

@@ -30,6 +30,7 @@ import type { CanvasGraph } from "./graph";
 import { controlOwnsKey } from "./key-ownership";
 import { readRecipe, runInverse } from "./history-operation";
 import { runPress } from "./history-press";
+import { pause } from "../server-wait";
 import { definitionOf, effectiveOf, makeRecording, type RecordingEdits } from "./history-recording";
 import type { LayoutNote } from "./placement";
 import type { EditOutcome, RecipeCoordinator } from "./use-recipe-edits";
@@ -90,8 +91,9 @@ export interface HistoryPorts {
   /** The notes the screen takes, without recording or writing. */
   applyNotes: (notes: LayoutNote[]) => void;
   /** One write of a step put back, through the roads it needs: the loose
-   * sources coming back by their names, the ones leaving by theirs. */
-  writeBack: (snapshot: LayoutSnapshot, roads: { place: { id: string; name: string }[]; drop: string[] }) => void;
+   * sources coming back by their names, the ones leaving by theirs. Ends
+   * once the write has its answer. */
+  writeBack: (snapshot: LayoutSnapshot, roads: { place: { id: string; name: string }[]; drop: string[] }) => Promise<void>;
   /** The tiles glide to their places and the view fits, as Arrange does. */
   glideAndFit: () => void;
   /** The word a member of the run in flight wears while it is unsettled, or null: its recipe steps wait for it. */
@@ -117,6 +119,9 @@ export interface LayoutOffer {
    * document holds it by. */
   source?: { id: string; name: string };
 }
+
+/** How long the word of a step waits for the answer to its write. */
+const ANSWER_MS = 1_000;
 
 const NOTE_WORDS: Partial<Record<LayoutName, string>> = {
   note_placed: words.note.placed,
@@ -368,6 +373,7 @@ export function useCanvasHistory({
 
   // ---- the press: the queue and the pending work (behaviours 5, 6, 7) ----
 
+  const presses = useRef(0);
   /** A layout step put back: the positions and notes it
    * changed go back for what is still on the canvas, what was done since
    * stays where it is, and one snapshot is written through the roads the
@@ -395,7 +401,7 @@ export function useCanvasHistory({
       const snapshot: LayoutSnapshot = { positions: inverse.positions, notes: inverse.notes };
       const isSource = (id: string) => id.startsWith("src:");
       const nameOf = (id: string) => sourceNames.current.get(id) ?? id.slice("src:".length);
-      p.writeBack(snapshot, {
+      const written = p.writeBack(snapshot, {
         place: inverse.restored.filter((r) => isSource(r.id)).map((r) => ({ id: r.id, name: nameOf(r.id) })),
         drop: inverse.dropped.filter(isSource).map(nameOf),
       });
@@ -404,9 +410,15 @@ export function useCanvasHistory({
       // frame's Retry resends the newest snapshot.
       baseline.current = snapshot;
       put(taken(state.current, direction, step));
-      p.say(done(direction, step));
+      // Of a workflow that is gone or was changed, the write is what tells:
+      // its card says that nothing is saved, and nothing here says otherwise.
+      const press = presses.current;
+      void Promise.race([written, pause(ANSWER_MS)]).then(() => {
+        // A later press has its own word by then.
+        if (!edits.document?.stale && press === presses.current) p.say(done(direction, step));
+      });
     },
-    [put],
+    [edits.document, put],
   );
 
   /** One press at a time: each lands before the next is taken. */
@@ -456,8 +468,9 @@ export function useCanvasHistory({
    * work landed as a run lands it, then one step through the applier its
    * kind needs. The screen is read there when the press runs. */
   const take = useCallback(
-    (direction: Direction) =>
-      runPress(direction, {
+    (direction: Direction) => {
+      presses.current += 1;
+      return runPress(direction, {
         screen: () => ports.current,
         edits,
         labelOf,
@@ -467,7 +480,8 @@ export function useCanvasHistory({
           const p = ports.current;
           if (p) await apply(step, d, p);
         },
-      }),
+      });
+    },
     [apply, edits, labelOf, ports, readRecord, seal],
   );
 

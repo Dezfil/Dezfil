@@ -70,6 +70,16 @@ describe("the node panel's parts", () => {
     expect(form.all("h4").map((h) => h.textContent)).toEqual(["Inputs", "Parameters", "Output", "Preview"]);
   });
 
+  it("are locked from the press on Run, those of a step it does not run not", async () => {
+    const locked = () => form.all("fieldset").map((part) => part.disabled);
+    await open("a", { state: { asked: ["a"], phase: "idle" } });
+    expect(locked()).toEqual([true, true, true]);
+    await open("a", { state: { asked: "all", phase: "idle" } });
+    expect(locked()).toEqual([true, true, true]);
+    await open("a", { state: { asked: ["b", "c"], phase: "idle" } });
+    expect(locked()).toEqual([false, false, false]);
+  });
+
   it("say what an input is for and nothing of the kinds it takes, which the picker says of what it refuses", async () => {
     await open("a");
     expect(form.all("[data-accepts]")).toHaveLength(0);

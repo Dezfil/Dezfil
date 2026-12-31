@@ -38,7 +38,7 @@ const SAID: Record<string, Escape> = {
   "closes its list": "keeps the text",
   nothing: "nothing",
 };
-const NOTE = "src/components/workflow-canvas/NoteNode.tsx :: NoteEditor";
+const NOTE = "src/components/workflow-canvas/NoteNode.tsx :: TypedNote";
 
 describe("the fields a person types in", () => {
   it("are read from the tree (the check is not vacuous)", () => {

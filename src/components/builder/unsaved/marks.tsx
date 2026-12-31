@@ -5,6 +5,7 @@ import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
 import type { Saver } from "../../document-states/saver";
 import type { TabSpec } from "../../ui/Tabs";
 import { NotSavedMark } from "../../ui/StateCard";
+import { layerPart } from "../../ui/typed-parts";
 import type { RailTab } from "../builder-shell-state";
 import type { MapWidget } from "@/lib/widgets";
 import { same, type FieldChange } from "./layer-fields";
@@ -57,6 +58,12 @@ export function useAcceptedSetting<V>(path: string): V | undefined {
   const layer = useAcceptedLayer(useContext(LayerId));
   const value = layer && at(layer, path);
   return value === NOWHERE ? undefined : (value as V | undefined);
+}
+
+/** Which part of the map a field changes that sets this of the layer around it. */
+export function useLayerPart(path: string): string | undefined {
+  const layerId = useContext(LayerId);
+  return layerId === null ? undefined : layerPart(layerId, path);
 }
 
 /** A name that may be cut short, and its mark, which may not. */
