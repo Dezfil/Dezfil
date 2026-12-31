@@ -93,7 +93,7 @@ export function UserRow({ account, own, open, busy, handOver, external = false, 
         </span>
       </div>}
     </div>}
-    {question && phone && <PersonQuestion {...question} act={action} danger={confirm === "deactivate"} busy={busy} problem={refused ? problem : null}
+    {open && question && phone && <PersonQuestion {...question} act={action} danger={confirm === "deactivate"} busy={busy} problem={refused ? problem : null}
       onAct={() => void act()} onClose={() => ask(null)} />}
   </div>;
 }

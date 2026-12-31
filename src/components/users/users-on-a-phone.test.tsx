@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { act, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Account } from "@/lib/metadata/accounts";
 import { HostElement } from "../testing/dom-host";
@@ -105,6 +105,22 @@ describe("Users on a phone", () => {
     await press("Cancel", question());
     await press("Deactivate");
     expect(question().querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it("asks nothing of a person whose card is closed, as the window gets narrow", async () => {
+    const sized = (clientWidth: number, clientHeight: number) => {
+      Object.assign(form.document.documentElement, { clientWidth, clientHeight });
+      return act(async () => { (form.document.defaultView as unknown as { dispatchEvent: (e: object) => void }).dispatchEvent({ type: "resize" }); });
+    };
+    await sized(1280, 720);
+    await show(); await open("Mara"); await press("Deactivate"); await open("Lena");
+    await sized(390, 844);
+    expect(question()).toBeUndefined();
+    // The one in an open row is asked on.
+    await sized(1280, 720);
+    await open("Mara"); await press("Deactivate");
+    await sized(390, 844);
+    expect(question().getAttribute("aria-label")).toBe("Deactivate Mara Klein-Ostermann?");
   });
 
   it("asks in the row, as it did, in a wide window", async () => {
