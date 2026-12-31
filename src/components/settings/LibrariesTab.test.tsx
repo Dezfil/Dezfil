@@ -198,6 +198,15 @@ describe("Libraries", () => {
     expect(changes().filter(change => change.url.startsWith("/api/instance/basemaps"))).toEqual([]);
   });
 
+  it("says beside each switch what it is, on or off", async () => {
+    await open();
+    const word = (name: string) => switchOf(name).parentElement!.textContent;
+    const words = () => ["Offer Streets", "Offer Harbor chart", "Style addresses on single maps"].map(word);
+    expect(words()).toEqual(["Offered", "Offered", "Allowed"]);
+    for (const name of ["Offer Streets", "Offer Harbor chart", "Style addresses on single maps"]) await flip(name, false);
+    expect(words()).toEqual(["Hidden", "Hidden", "Not allowed"]);
+  });
+
   it("keeps an added style's Offered through the library, Saved after the response, and puts it back on a refusal", async () => {
     await open();
     held = [];

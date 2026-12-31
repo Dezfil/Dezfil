@@ -44,7 +44,7 @@ Admins manage every account on the **Users** page, in the side menu. Only admins
 
 The link shows once, until you click **Done** or leave the page; Dezfil sends no email. **Status** stays **Invited** until the person uses it.
 
-They open the link, choose a password and click **Set password**. Dezfil signs them in as **Active**.
+They open the link, choose a password and click **Set password**. It names the account's email address. Dezfil signs them in as **Active**.
 
 The line under the field names the shortest password, and very common passwords are refused. A link lasts 7 days by default, and each keeps the lifetime it was made with. [Security and rules](configuration/rules.md) lists both settings.
 
@@ -76,7 +76,7 @@ These steps apply in password mode.
 2. Click **Reset password** again to confirm. You should see the **Sign-in link** and when it expires.
 3. Click **Copy link**, send the link to the person, then click **Done**.
 
-They open the link and choose a new password. Using it ends the account's API tokens and its assistant work begun before it; tokens made before that stop working. For someone who has not used their invitation, the button reads **New sign-in link**. A new link replaces every earlier one.
+They open the link and choose a new password, as a new person does. Using it ends the account's API tokens and its assistant work begun before it. For someone who has not used their invitation, the button reads **New sign-in link**. A new link replaces every earlier one.
 
 The sign-in page tells people who forgot their password: **Forgot your password? An admin can reset it.** To name someone else, type it in **Settings** > **General** > **Lost password contact** and click **Save**.
 

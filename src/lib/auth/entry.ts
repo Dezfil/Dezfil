@@ -9,7 +9,7 @@ import { setupComplete } from "@/lib/metadata/accounts";
 import { getSetting, instanceName } from "@/lib/metadata/settings";
 import { createFirstAccount } from "./accounts";
 import { signInFromRequest } from "./login-limits";
-import { signInLinkWorks } from "./link-check";
+import { askedLink } from "./link-check";
 import { redeemSignInLink } from "./links";
 import { signOut } from "./credentials";
 import { PASSWORD_FLOOR } from "./passwords";
@@ -47,14 +47,14 @@ export async function enter(request: Request, action: "setup" | "sign-in" | "red
     return response;
   } catch (error) { return authFailure(error); }
 }
-/** Whether a sign-in link works now, asked by the page it opens. Every kind of
- * no is the same answer, and a store that cannot be read is an error. */
+/** Whether a sign-in link works now and whose account it opens, asked by the
+ * page it opens. Every kind of no is the same answer, and a store that cannot be read is an error. */
 export async function askAboutLink(request: Request): Promise<Response> {
   try {
     requirePasswordSignIn();
     assertRequestOrigin(request);
     const { secret } = await authBody(request, ["secret"]);
-    return privateResponse(NextResponse.json({ usable: signInLinkWorks(secret) }));
+    return privateResponse(NextResponse.json(askedLink(secret)));
   } catch (error) { return authFailure(error); }
 }
 export async function currentSession(request: Request): Promise<Response> {

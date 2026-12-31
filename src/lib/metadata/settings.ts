@@ -79,6 +79,8 @@ export interface ViewPrefs {
   workflows?: ScreenPrefs;
   /** The Projects list, remembered like the others. */
   projects?: ScreenPrefs;
+  /** One project's page, the same for every project. */
+  project?: Pick<ScreenPrefs, "view">;
 }
 
 export function viewPrefs(db: Database = metadataDb()): ViewPrefs {

@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Account } from "@/lib/metadata/accounts";
 import type { PendingDeletion } from "@/lib/auth/account-deletion-status";
-import { HostElement, installDomHost } from "../testing/dom-host";
+import { HostElement, HostEvent, installDomHost } from "../testing/dom-host";
 import { UsersScreen } from "./UsersScreen";
 
 /**
@@ -117,10 +117,45 @@ it.each([
 ] as const)("keeps the line and its Undo only as long as the list agrees: another admin %s", async (_what, meanwhile, says) => {
   await mount(); await open("Mara Klein"); await press("Make admin");
   meanwhile();
-  // Any refused change has the page read the list again.
-  refuse["PATCH /api/users/aylin"] = refusal(409, "last_admin", "Keep at least one active admin.");
-  await open("Aylin Demir"); await press("Make admin");
+  // A refusal in the window that deletes has the page read the list again.
+  refuse["GET /api/users/aylin/deletion-preview"] = refusal(404, "not_found", "Account not found.");
+  await open("Aylin Demir"); await press("Delete invitation");
   expect(said()).toEqual(says); expect(button("Undo") !== undefined).toBe(says[0] === "Mara Klein is now an admin.");
+});
+
+describe("a refusal after something that went well", () => {
+  const BUSY = "The service is busy.", busy = refusal(503, "busy", BUSY);
+  beforeEach(async () => { await mount(); await open("Mara Klein"); await press("Make admin"); expect(said()).toEqual(["Mara Klein is now an admin."]); });
+
+  it.each([
+    ["a change of somebody else", "PATCH /api/users/aylin", "Aylin Demir", ["Make admin"]],
+    ["a change of the same person", "PATCH /api/users/mara", null, ["Remove admin"]],
+    ["a picture", "DELETE /api/users/mara/picture", null, ["Remove picture"]],
+    ["a sign-in link", "POST /api/users/aylin/sign-in-link", "Aylin Demir", ["New sign-in link", "New sign-in link"]],
+  ] as const)("stands alone: %s", async (_what, call, name, steps) => {
+    refuse[call] = busy;
+    if (name) await open(name);
+    await press(...steps);
+    expect([alerts(), said()]).toEqual([[BUSY], []]); expect(button("Undo")).toBeUndefined();
+  });
+
+  it("stands alone in the row that invites", async () => {
+    refuse["POST /api/users"] = busy;
+    await act(async () => { all("button").find(one => one.textContent.includes("Invite"))!.click(); });
+    for (const [label, value] of [["Name", "Ada Reed"], ["Email", "ada@example.test"]]) {
+      const field = all("input").find(one => one.getAttribute("aria-label") === label)!, props = Object.keys(field).find(key => key.startsWith("__reactProps$"))!;
+      await act(async () => (field as unknown as Record<string, { onChange: (event: unknown) => void }>)[props].onChange({ target: { value } }));
+    }
+    await act(async () => { all("form")[0].dispatchEvent(new HostEvent("submit", { bubbles: true, cancelable: true })); }); await wait(0);
+    expect([alerts(), said()]).toEqual([[BUSY], []]);
+  });
+
+  it("gives way to the next thing that goes well", async () => {
+    refuse["PATCH /api/users/aylin"] = busy;
+    await open("Aylin Demir"); await press("Make admin");
+    refuse = {}; await press("Make admin");
+    expect([alerts(), said()]).toEqual([[], ["Aylin Demir is now an admin."]]);
+  });
 });
 
 it("offers no Undo any more for a person who is being deleted", async () => {

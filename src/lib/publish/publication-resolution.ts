@@ -4,6 +4,7 @@ import { resolvePublication } from "./publication-scope";
 import { limits } from "@/lib/limits";
 import { forgetPublications } from "@/lib/query/publication-namespace";
 import type { ArtifactInputs } from "@/lib/query/evaluation-inputs";
+import { drawingsStand } from "@/lib/sketch/version";
 import { servableToPublication } from "@/lib/artifact-access";
 import { revisionOf, taggedPublication, tagOf, type Holds, type Tagged } from "./publication-tag";
 import { answersOthers, drawPublication, type Outcome, type Standing } from "./shared-drawing";
@@ -95,14 +96,17 @@ export function resetPublishCache(): void {
 }
 
 /** The view held for a token, where it may be served now: like any retained
- * artifact, only while the link may still be served everything it drew. */
+ * artifact, only while the link may still be served everything it drew. A
+ * drawing that changed ends it, as an edit of the map does; other data may be
+ * as old as the freshness bound. */
 function heldView(token: string, snapshot: PublicationSnapshot, now: number): CacheEntry | null {
   const cached = cache.get(token);
   return cached &&
     cached.mapId === snapshot.map.id &&
     cached.revision === revisionOf(snapshot) &&
     now < cached.expiresAt &&
-    servableToPublication(snapshot.scope, cached.inputs)
+    servableToPublication(snapshot.scope, cached.inputs) &&
+    drawingsStand(cached.inputs)
     ? cached : null;
 }
 

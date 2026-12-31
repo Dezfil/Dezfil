@@ -54,6 +54,13 @@
       "row: Leave project"
     ]
   },
+  "New in a project": {
+    "at rest": [
+      "row: New map",
+      "row: New workflow",
+      "row: Add data"
+    ]
+  },
   "Connection": {
     "in the list": [
       "row: Import tables -> /data?source=postgis&connection=city",

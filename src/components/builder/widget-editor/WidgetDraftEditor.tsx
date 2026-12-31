@@ -3,6 +3,7 @@
 import type { Layer } from "@/lib/metadata/maps";
 import type { LayerField } from "@/lib/layer-service";
 import {
+  MAX_WIDGETS,
   WIDGET_TITLE_MAX,
   WIDGET_UNIT_MAX,
   WIDGET_NOTE_MAX,
@@ -88,6 +89,7 @@ function ColumnPick({ value, fields, known, none, elsewhere, onPick }: {
 export function WidgetDraftEditor({
   draft,
   valid,
+  full = false,
   layers,
   categoryFields,
   numericFields,
@@ -98,6 +100,8 @@ export function WidgetDraftEditor({
 }: {
   draft: Draft;
   valid: boolean;
+  /** It is a new one, and the map has as many as it can have. */
+  full?: boolean;
   layers: Layer[];
   categoryFields: LayerField[];
   numericFields: LayerField[];
@@ -108,7 +112,7 @@ export function WidgetDraftEditor({
   save: () => void;
 }) {
   const long = tooLong(draft.title, WIDGET_TITLE_MAX);
-  const longId = useId();
+  const longId = useId(), fullId = useId();
   return (
     <div className={styles.form} data-widget-form data-no-dnd>
       {/* The one type control, present in every draft state — new, and
@@ -304,9 +308,12 @@ export function WidgetDraftEditor({
         </label>
       )}
 
+      <FieldMessage id={fullId} polite>
+        {full ? `This map has ${MAX_WIDGETS} widgets, and no more fit. Delete one to add this one.` : null}
+      </FieldMessage>
       <div className={styles.formActions}>
         <button onClick={onCancel}>Cancel</button>
-        <button className={styles.save} disabled={!valid} onClick={save}>
+        <button className={styles.save} disabled={!valid || full} aria-describedby={full ? fullId : undefined} onClick={save}>
           {draft.id === null
             ? draft.type === "note"
               ? "Add note"

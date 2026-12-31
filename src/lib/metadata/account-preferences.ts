@@ -1,5 +1,6 @@
 import type { Database } from "better-sqlite3";
 import { normalizeLook, type Look, type LookKey } from "@/lib/look";
+import { VIEW_SCREENS } from "@/lib/settings/view-screens";
 import { metadataDb } from "./db";
 import type { ViewPrefs } from "./settings";
 
@@ -43,7 +44,7 @@ export function mergeAccountViewPrefs(accountId: string, patch: ViewPrefs,
   db: Database = metadataDb()): ViewPrefs {
   return db.transaction(() => {
     const next = accountViewPrefs(accountId, db);
-    for (const screen of ["maps", "data", "workflows", "projects"] as const) {
+    for (const screen of VIEW_SCREENS) {
       if (patch[screen]) next[screen] = { ...next[screen], ...patch[screen] };
     }
     setAccountViewPrefs(accountId, next, db);

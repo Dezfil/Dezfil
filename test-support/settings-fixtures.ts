@@ -45,7 +45,7 @@ export const DEFAULTS = {
   "basemaps.dark": true, "basemaps.light": true, "basemaps.streets": true, "basemaps.satellite": true, "basemaps.singleMapStyles": true,
   "templates.catalogue": true,
   "maps.view": "grid", "maps.sort": "edited", "data.view": "grid", "data.sort": "updated",
-  "workflows.view": "grid", "workflows.sort": "edited", "projects.view": "grid", "projects.sort": "updated",
+  "workflows.view": "grid", "workflows.sort": "edited", "projects.view": "grid", "projects.sort": "updated", "project.view": "grid",
   sourceGrouping: "person", "look.color": "kelp", "look.contrast": "standard", "look.font": "inter",
   "look.background": "atlantic", "look.corners": "rounded", "look.rail": "hover", "look.panels": "glass",
   "look.transparency": "clear", "look.layerPanel": "full", "look.dataCards": "drawing",

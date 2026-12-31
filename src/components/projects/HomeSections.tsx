@@ -123,7 +123,7 @@ function DatasetCard({
           {others.length > 0 && (
             <span className={styles.sharedTag} data-also-in>
               <ShareGlyph />
-              also in {others.join(", ")}
+              <span className={styles.ellipsis} title={others.join(", ")}>also in {others.join(", ")}</span>
             </span>
           )}
         </div>

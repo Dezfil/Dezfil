@@ -14,6 +14,7 @@ import { useBuilderMutations } from "./use-builder-mutations";
 import { useBuilderCamera } from "./use-builder-camera";
 import { useBuilderWidgets } from "./use-builder-widgets";
 import { useWidgetListActions } from "./use-widget-list-actions";
+import { useWidgetDrafts } from "./widget-editor/use-widget-drafts";
 import { BASEMAPS } from "@/lib/test-support/basemaps";
 
 vi.mock("../server-wait", async original => ({ ...await original<typeof import("../server-wait")>(), pause: async () => {} }));
@@ -52,13 +53,13 @@ it("surfaces every map control's refusal, ignores held undo, and sends a lost ca
   let camera!: ReturnType<typeof useBuilderCamera>;
   function Builder() {
     const [map, setMap] = useState<MapWithLayers | null>(initial);
-    const [preview, setPreview] = useState<MapWidget | null>(null);
+    const drafts = useWidgetDrafts(map);
     const rendersRef = useRef({});
     const viewportRef = useRef(null);
     editor = useBuilderMutations({ mapId: "m", map, setMap, rendersRef, replaceRenders: async () => null, setSelectedId() {}, refreshLayer: async () => {} });
     camera = useBuilderCamera("m", viewportRef, editor.track);
-    const widgets = useBuilderWidgets(map, preview);
-    const actions = useWidgetListActions({ ...editor, ...widgets, map, setMap, setTab() {}, setWidgetFocus() {} });
+    const widgets = useBuilderWidgets(map, drafts.preview);
+    const actions = useWidgetListActions({ ...editor, ...widgets, map, setMap, setTab() {}, drafts });
     const { sequence, serverMapRef, setHistory } = editor;
     useEffect(() => { sequence.accept(initial); serverMapRef.current = initial; setHistory(history); }, [sequence, serverMapRef, setHistory]);
     return <>
@@ -66,7 +67,7 @@ it("surfaces every map control's refusal, ignores held undo, and sends a lost ca
         onRename={name => void editor.patchMap({ name })} assistant={{} as never} tools={{} as never} onPublishChange={() => {}} renders={{}} layerDataDownloads={{} as never} />
       <MapStateCards mapId="m" mutations={editor} states={{ unsaved: NOTHING_UNSAVED, askLater() {} }} />
       <BasemapTab basemaps={BASEMAPS} map={map!} loadedGroups={null} overridden={false} patchMap={editor.patchMap} statusPillVisible onToggleStatusPill={() => {}} />
-      <WidgetsTab map={map!} onChange={actions.apply} onPreview={setPreview} onPublishedToggle={on => void editor.patchMap({ widgetsPublished: on })} />
+      <WidgetsTab map={map!} drafts={drafts} onChange={actions.apply} onPublishedToggle={on => void editor.patchMap({ widgetsPublished: on })} />
       <output>{widgets.visibleWidgets.map(widget => widget.note).join(",")}</output>
     </>;
   }

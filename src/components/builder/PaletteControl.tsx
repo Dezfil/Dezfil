@@ -14,9 +14,11 @@ import type {
   CustomPaletteStop,
 } from "@/lib/metadata/palettes";
 import { readApiError } from "../api";
+import { serverUnreachable } from "../failure-copy";
 import { GradientRamp } from "../GradientRamp";
 import { ErrorNote } from "../ui/ErrorNote";
 import { IconButton } from "../ui/IconButton";
+import { deletePalette, usePaletteUndo } from "../palette-undo";
 import { popoverTriggerProps, usePopoverDismiss } from "../ui/Popover";
 import { PALETTE_NAME_LIMIT, tooLong } from "../name-limit";
 import { fieldError, FieldMessage, NumberInput, Select, TextInput } from "../ui/Field";
@@ -156,6 +158,7 @@ export function PaletteControl({
   const [draft, setDraft] = useState<CustomPaletteStop[]>(DRAFT_STOPS);
   const [draftName, setDraftName] = useState("");
   const [editorError, setEditorError] = useState<string | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLButtonElement>(null);
   const panelId = useId(), longId = useId();
@@ -223,11 +226,14 @@ export function PaletteControl({
     if (name !== palette) onChange({ palette: name });
   };
 
-  const removeCustom = async (name: string) => {
+  const undo = usePaletteUndo(() => void refreshCustom(), true);
+  const removeCustom = async (gone: CustomPalette) => {
+    setListError(null);
     try {
-      await fetch(`/api/palettes/${encodeURIComponent(name)}`, {
-        method: "DELETE",
-      });
+      await deletePalette(gone);
+      undo.deleted(gone);
+    } catch (failure) {
+      setListError(failure instanceof Error ? failure.message : serverUnreachable("delete the palette"));
     } finally {
       void refreshCustom();
     }
@@ -424,7 +430,7 @@ export function PaletteControl({
               );
             })}
 
-            {numeric && (filter === "all" || custom.length > 0) && (
+            {numeric && (filter === "all" || custom.length > 0 || undo.note || listError) && (
               <div className={styles.groupBlock}>
                 <div className={styles.groupHeading}>Your palettes</div>
                 {custom.length === 0 && (
@@ -458,10 +464,12 @@ export function PaletteControl({
                       action={`Delete palette ${p.label}`}
                       icon={<XIcon />}
                       disabled={disabled}
-                      onClick={() => void removeCustom(p.name)}
+                      onClick={() => void removeCustom(p)}
                     />
                   </div>
                 ))}
+                {undo.note}
+                {listError && <ErrorNote message={listError} onDismiss={() => setListError(null)} />}
               </div>
             )}
           </div>

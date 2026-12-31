@@ -23,8 +23,8 @@ const LEFT = "[data-on-leave]";
 type Field = HTMLInputElement | HTMLTextAreaElement;
 
 /** A text that cannot be saved as it is stands in its field after that was
- * left: it is still typed. */
-const stands = (field: Field) => typedSinceEntered(field) || field.getAttribute("aria-invalid") === "true";
+ * left, and so does one that is saved with another field: it is still typed. */
+const stands = (field: Field) => typedSinceEntered(field) || field.getAttribute("aria-invalid") === "true" || field.getAttribute("data-typed") !== null;
 
 export function typedParts(): TypedPart[] {
   if (typeof document === "undefined") return [];

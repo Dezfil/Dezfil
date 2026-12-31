@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { clampNoteText, NEW_NOTE_TEXT, NOTE_TEXT_MAX, noteLength, noteName, noteOpeningText, notePlaceholder, readNoteText } from "./note-text";
+import { clampNoteText, NEW_NOTE_TEXT, NOTE_TEXT_MAX, noteLength, noteName, readNoteText, writeNoteText } from "./note-text";
 
 describe("a note's text", () => {
   it("reads the label from a leading fenced block as the API documents it", () => {
@@ -14,7 +14,6 @@ describe("a note's text", () => {
     expect(readNoteText("---\nlabel: lost\nbody")).toEqual({ label: null, body: "---\nlabel: lost\nbody" });
     // Windows line ends read the same.
     expect(readNoteText("---\r\nlabel: crlf\r\n---\r\nbody")).toEqual({ label: "crlf", body: "body" });
-    expect(readNoteText(NEW_NOTE_TEXT)).toEqual({ label: "note", body: "" });
   });
 
   it("counts and clamps in the API's measure, where a character outside the basic plane is two", () => {
@@ -32,23 +31,35 @@ describe("a note's text", () => {
   });
 });
 
-describe("the editor's placeholder", () => {
-  it("shows on a new note, on the line after the label block", () => {
-    expect(notePlaceholder(NEW_NOTE_TEXT)).toEqual({ lead: "\n\n\n" });
-    expect(notePlaceholder("")).toEqual({ lead: "" });
+describe("a note's title and its text, written apart", () => {
+  it("starts with neither", () => {
+    expect(NEW_NOTE_TEXT).toBe("");
+    expect(readNoteText(NEW_NOTE_TEXT)).toEqual({ label: null, body: "" });
   });
-  it("starts on its own line when a label block ends the text without one; the editor opens on that line", () => {
-    expect(notePlaceholder("---\nlabel: note\n---")).toEqual({ lead: "\n\n\n" });
-    expect(noteOpeningText("---\nlabel: note\n---")).toBe(NEW_NOTE_TEXT);
-    expect(noteOpeningText(NEW_NOTE_TEXT)).toBe(NEW_NOTE_TEXT);
-    expect(noteOpeningText("")).toBe("");
-    expect(noteOpeningText("body")).toBe("body");
-    expect(noteOpeningText("---\nlabel: note\n---\nbody")).toBe("---\nlabel: note\n---\nbody");
+
+  it("puts the title in the block the API documents, and leaves no block without one", () => {
+    expect(writeNoteText("", "intake", "rows")).toBe("---\nlabel: intake\n---\nrows");
+    expect(writeNoteText("", "  two words ", "")).toBe("---\nlabel: two words\n---\n");
+    expect(writeNoteText("", " ", "rows")).toBe("rows");
+    expect(writeNoteText("---\nlabel: intake\n---\nrows", "", "rows")).toBe("rows");
+    expect(writeNoteText("---\nlabel: intake\n---\nrows", "exit", "rows")).toBe("---\nlabel: exit\n---\nrows");
   });
-  it("goes at the first character, a space or a line break included", () => {
-    expect(notePlaceholder(`${NEW_NOTE_TEXT}#`)).toBeNull();
-    expect(notePlaceholder(`${NEW_NOTE_TEXT} `)).toBeNull();
-    expect(notePlaceholder(`${NEW_NOTE_TEXT}\n`)).toBeNull();
-    expect(notePlaceholder("x")).toBeNull();
+
+  it("keeps the other lines a program wrote into the block", () => {
+    const was = "---\nowner: x\nlabel: intake\n---\nrows";
+    expect(writeNoteText(was, "exit", "more")).toBe("---\nowner: x\nlabel: exit\n---\nmore");
+    expect(writeNoteText(was, "", "rows")).toBe("---\nowner: x\n---\nrows");
+    expect(writeNoteText("---\nowner: x\n---\nrows", "intake", "rows")).toBe("---\nlabel: intake\nowner: x\n---\nrows");
+  });
+
+  it.each(["", "plain", "---\nlabel: intake\n---", "---\r\nlabel: intake\r\n---\r\nrows", "---\nlabel:\n---\nrows"])("leaves a text nobody changed as it was: %j", (was) => {
+    const { label, body } = readNoteText(was);
+    expect(writeNoteText(was, label ?? "", body)).toBe(was);
+  });
+
+  it("reads back what was typed, a text that starts like a block too", () => {
+    for (const [title, body] of [["", "---\nrows\n---\nmore"], ["intake", "---\nrows\n---\nmore"], ["", "---\nno end"], ["a: b", "\n\nrows"]]) {
+      expect(readNoteText(writeNoteText("", title, body))).toEqual({ label: title || null, body });
+    }
   });
 });

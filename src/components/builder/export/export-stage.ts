@@ -9,7 +9,8 @@ import type { Appearance } from "@/lib/export/image-definition";
 import type { LabelTone } from "@/lib/style/label-recipe";
 import type { RenderedLayer } from "../../map/MapCanvas";
 import type { NamedStyle } from "../../map/LegendPanel";
-import type { AnswerState } from "../../widgets/dashboard-state";
+import { failureProse, type AnswerState } from "../../widgets/dashboard-state";
+import { beingMade, type LayerRenderData } from "../render-data";
 import type { ExportSeed } from "./use-export-card";
 import type { ExportStage } from "./ExportImageCard";
 import type { MapPresentationState } from "../use-map-presentation";
@@ -40,6 +41,8 @@ export function buildExportStage(input: {
   valuesState: AnswerState;
   selections: WidgetSelection[];
   attribution: AttributionLine[];
+  coming: ExportStage["coming"];
+  failures: string[];
 }): ExportStage {
   return {
     map: input.map,
@@ -61,8 +64,12 @@ export function buildExportStage(input: {
     valuesState: input.valuesState,
     selections: input.selections,
     attribution: input.attribution,
+    coming: input.coming,
+    failures: input.failures,
   };
 }
+
+const onItsWay = ({ status }: AnswerState) => status === "loading" || status === "updating";
 
 /**
  * The builder's export stage from its own surfaces, out of the builder under
@@ -75,13 +82,17 @@ export function builderExportStage(input: {
   theme: Appearance;
   basemap: Pick<EffectiveBasemap, "url" | "kind" | "attribution" | "labelTone">;
   presentation: Pick<MapPresentationState, "stagedLayers" | "canvasDims" | "legendLayers" | "resolvableWidgets" | "dash">;
+  renders: Readonly<Record<string, LayerRenderData | undefined>>;
   seed: ExportSeed;
 }): ExportStage {
-  const { map, theme, basemap, presentation, seed } = input;
+  const { map, theme, basemap, presentation, renders, seed } = input;
+  const { stagedLayers, dash } = presentation, shown = map.layers.filter(({ visible }) => visible);
+  const applied = Object.values(dash.settleStates);
   return buildExportStage({
     map,
     appearance: theme,
-    layers: presentation.stagedLayers,
+    // What can be drawn: the canvas is ready once it holds as many.
+    layers: stagedLayers.filter((layer) => layer.visible && (layer.geojson || layer.tiles)),
     basemapUrl: basemap.url,
     basemapKind: basemap.kind,
     labelTone: basemap.labelTone,
@@ -94,5 +105,13 @@ export function builderExportStage(input: {
     valuesState: presentation.dash.valuesState,
     selections: presentation.dash.selections,
     attribution: basemap.attribution,
+    coming: {
+      layers: applied.some(onItsWay) || shown.some(({ id }) => { const render = renders[id]; return !render || beingMade(render); }),
+      values: onItsWay(dash.valuesState),
+    },
+    failures: [
+      ...shown.flatMap(({ id, name }) => { const render = renders[id]; return render && !render.ok ? [`${name}: ${render.error?.message ?? "could not render"}`] : []; }),
+      ...shown.flatMap(({ id, name }) => dash.settleStates[id]?.status === "failed" ? [`Selection not applied to “${name}”: ${failureProse(dash.settleStates[id].error, "author")}`] : []),
+    ],
   });
 }

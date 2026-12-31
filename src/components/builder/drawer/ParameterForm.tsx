@@ -5,7 +5,7 @@ import type { OperationDef } from "@/lib/operations/catalog";
 import type { TableListing } from "../../api";
 import { FieldLabel } from "../../ui/Field";
 import { layerNameFor } from "../../layer-name";
-import { acceptsTable, geometryClass } from "./derived-tables";
+import { acceptsTable, bareName, geometryClass, nameTaken, typedName } from "./derived-tables";
 import {
   helpLine,
   activeParameters,
@@ -122,7 +122,7 @@ export function ParameterForm({
       prefilled.length === 1 &&
       acceptsTable(firstInput.accepts, prefilled[0])
     ) {
-      start[firstInput.name] = prefilled[0].name;
+      start[firstInput.name] = typedName(prefilled[0]);
     }
     return start;
   });
@@ -136,7 +136,7 @@ export function ParameterForm({
     firstInput &&
     prefilled.length === 1 &&
     acceptsTable(firstInput.accepts, prefilled[0])
-      ? prefilled[0].name
+      ? typedName(prefilled[0])
       : null;
   const [applied, setApplied] = useState<string | null>(suggestion);
   if (
@@ -149,13 +149,9 @@ export function ParameterForm({
     setParams((was) => ({ ...was, [firstInput.name]: suggestion }));
   }
   const chosen = firstInput ? params[firstInput.name] : undefined;
-  const inputName =
-    typeof chosen === "string" ? chosen : (prefilled[0]?.name ?? null);
-  const taken = useMemo(
-    () => (name: string) =>
-      tables.some((t) => t.name.toLowerCase() === name.toLowerCase()),
-    [tables],
-  );
+  // The result is named after the table alone, whoever owns it.
+  const inputName = typeof chosen === "string" ? bareName(tables, chosen) : (prefilled[0]?.name ?? null);
+  const taken = useMemo(() => (name: string) => nameTaken(tables, name), [tables]);
   const naming = useOutputName(operation, inputName, taken, kept?.name);
   const name = naming.name.text;
   /** The layer a Select pick arrived through (D1): a

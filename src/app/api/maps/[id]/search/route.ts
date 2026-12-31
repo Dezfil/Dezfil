@@ -2,7 +2,7 @@ import { requireRequestScope } from "@/lib/auth/scope-http";
 import { NextResponse } from "next/server";
 import { ApiError, errorResponse } from "@/lib/api/errors";
 import { mapWithLayers } from "@/lib/map-service";
-import { isAggregated } from "@/lib/viz";
+import { isAggregated, lacksEnds } from "@/lib/viz";
 import { effectiveSql } from "@/lib/query/compile";
 import { matches } from "@/lib/search/match";
 import { parseCoordinates } from "@/lib/search/coordinates";
@@ -46,7 +46,8 @@ export async function GET(request: Request, { params }: Params) {
       searchValues(
         mapEvaluation(scope, id),
         visible
-          .filter((l) => !isAggregated(l.viz))
+          // Cells are no rows, and an arc without its two ends draws none.
+          .filter((l) => !isAggregated(l.viz) && !lacksEnds(l.viz))
           .map((l) => ({
             layerId: l.id,
             layerName: l.name,

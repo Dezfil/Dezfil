@@ -111,12 +111,46 @@ export function nextDraft(
   return next;
 }
 
+/** What a widget reads. */
+const SOURCE = ["type", "layerId", "field", "agg", "aggField"] as const;
+/** How it says it. Another kind has none of the last three. */
+const WORDS = ["title", "unit", "note", "format"] as const;
+
+/**
+ * An open editor on a widget that was saved anew under it, by an undo, the
+ * assistant or another page: what was changed here stays, and the rest is what
+ * the widget has now, so Save writes no old setting over a newer one.
+ *
+ * That goes setting by setting on one layer and in one kind. Another layer has
+ * other columns and another kind other uses for them, so once either side has
+ * changed those, what the widget reads is one side's as a whole.
+ */
+export function draftOn(d: Draft, was: MapWidget, now: MapWidget): Draft {
+  const mine = (key: (typeof SOURCE)[number] | (typeof WORDS)[number]) => (d[key] ?? null) !== (was[key] ?? null);
+  const anotherKind = now.type !== was.type;
+  const elsewhere = anotherKind || now.layerId !== was.layerId || mine("type") || mine("layerId");
+  const source = elsewhere && (SOURCE.some(mine) || (anotherKind && WORDS.some((key) => key !== "title" && mine(key))));
+  const taken = [
+    ...SOURCE.filter((key) => !(elsewhere ? source : mine(key))),
+    ...WORDS.filter((key) => !mine(key) && (key === "title" || !(source && anotherKind))),
+  ];
+  const next: Draft = { ...d, ...Object.fromEntries(taken.map((key) => [key, now[key] ?? null])) };
+  if (elsewhere) return next;
+  // A count of the rows reads no column: whoever chose a column, or a number
+  // of one, here still has both where the other side went over to counting.
+  const column = next.type === "category" ? "aggField" : "field";
+  if (next.agg === "count" && mine(column) && d[column] !== null) next.agg = d.agg;
+  if (next.agg !== "count") next[column] ??= d[column];
+  return next;
+}
+
 /** Whether the editor holds something its widget does not: an add from its
- * first choice on, an edit once a setting differs. */
+ * first choice on, an edit once a setting differs. An editor whose widget is
+ * gone is not on the page, and nothing in it is anybody's to lose. */
 export function draftTouched(d: Draft, widgets: readonly MapWidget[]): boolean {
   if (d.id === null) return d.type !== null || d.title.trim() !== "";
   const widget = widgets.find((w) => w.id === d.id);
-  return !widget || JSON.stringify(materialize(d, widget.id, widget.visible)) !== JSON.stringify(materialize(draftOf(widget), widget.id, widget.visible));
+  return widget !== undefined && JSON.stringify(materialize(d, widget.id, widget.visible)) !== JSON.stringify(materialize(draftOf(widget), widget.id, widget.visible));
 }
 
 /** Whether the draft can be saved. An untyped draft never can — which is

@@ -158,7 +158,8 @@ async function categoryValue(
   const from = sub(layer.sql, [...layer.filters, ...constrained]);
   // NULL categories are dropped, matching aggregate semantics. Each
   // category answered is held to the per-value ceiling; the one read past
-  // them only says that the rest rolls up.
+  // them only says that the rest rolls up. Equal counts stand in the order
+  // of the values themselves: 2 before 10, which their texts would turn round.
   const text = `CAST(${col} AS VARCHAR)`;
   // Only a value that holds others is read a second time, as JSON.
   const type = `any_value(typeof(${col}))`;
@@ -166,7 +167,7 @@ async function categoryValue(
   const reader = await conn.runAndReadAll(
     await namedSql(conn, `SELECT ${cappedText(text, "v")}, ${type} AS type, CASE WHEN ${stringByteLength(held)} <= ${LABEL_BYTES} THEN ${held} END AS held, ${rank} AS n FROM ${from}
      WHERE ${col} IS NOT NULL
-     GROUP BY ${text} ORDER BY n DESC NULLS LAST, ${text} LIMIT ${CATEGORY_TOP_N + 1}`),
+     GROUP BY ${text} ORDER BY n DESC NULLS LAST, min(${col}), ${text} LIMIT ${CATEGORY_TOP_N + 1}`),
   );
   const rows = reader
     .getRowObjects()

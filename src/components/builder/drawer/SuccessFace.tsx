@@ -1,6 +1,7 @@
 "use client";
 
 import { resultKindWord } from "../../geometry-class";
+import { counted } from "../../sql/counted";
 import type { RunEnd } from "./run-end";
 import { RunEndNote } from "./RunEndNote";
 import styles from "./SuccessFace.module.css";
@@ -59,7 +60,7 @@ export function SuccessFace({
         ) : (
           <code>{made.table}</code>
         )}
-        {made.rows !== null && <> · {made.rows.toLocaleString()} rows</>}
+        {made.rows !== null && <> · {counted(made.rows, "row")}</>}
         {made.spatial !== null && (
           <>
             {" · "}

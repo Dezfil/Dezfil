@@ -319,13 +319,20 @@ test("field regressions — layer name width, widget types, title card, filter",
   // trigger must keep its place, its size, and its in-flow positioning.
   const exportTrigger = page.getByRole("button", { name: "Export", exact: true });
   await expect(exportTrigger).toBeVisible();
-  const triggerRest = (await exportTrigger.boundingBox())!;
+  // It lifts by a pixel under the pointer, so both measures are taken under
+  // it, once its movement has ended.
+  const standing = async () => {
+    await exportTrigger.evaluate((el) => Promise.allSettled(el.getAnimations().map((each) => each.finished)));
+    return (await exportTrigger.boundingBox())!;
+  };
+  await exportTrigger.hover();
+  const triggerRest = await standing();
   await exportTrigger.click();
   await expect(page.getByRole("menuitem", { name: /Data/ })).toBeVisible();
   expect(
     await exportTrigger.evaluate((el) => getComputedStyle(el).position),
   ).not.toBe("fixed");
-  const triggerOpen = (await exportTrigger.boundingBox())!;
+  const triggerOpen = await standing();
   expect(Math.round(triggerOpen.x)).toBe(Math.round(triggerRest.x));
   expect(Math.round(triggerOpen.y)).toBe(Math.round(triggerRest.y));
   expect(Math.round(triggerOpen.width)).toBe(Math.round(triggerRest.width));

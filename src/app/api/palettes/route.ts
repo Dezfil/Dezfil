@@ -28,7 +28,8 @@ export async function GET(request: Request) {
 
 /**
  * Save a custom palette: a named gradient of ordered color stops,
- * instance-global, usable wherever palettes are offered.
+ * instance-global, usable wherever palettes are offered. A deleted one is
+ * put back by the name it had.
  */
 export async function POST(request: Request) {
   try {
@@ -36,6 +37,7 @@ export async function POST(request: Request) {
     const body = (await largeJsonValue(request, () => null)) as {
       label?: unknown;
       stops?: unknown;
+      name?: unknown;
     } | null;
     if (!body) {
       throw new ApiError("invalid_request", "Expected a JSON body.", 400);
@@ -48,6 +50,7 @@ export async function POST(request: Request) {
     const palette = createCustomPalette({
       label: body.label as string,
       stops: body.stops as CustomPaletteStop[],
+      name: body.name as string | undefined,
     });
     return privateResponse(NextResponse.json(palette, { status: 201 }));
   } catch (error) {

@@ -16,6 +16,15 @@ import type { RecipeSummary } from "./recipe-model";
  * an output *without opening the drawer*.
  */
 
+/** The name that reaches a table: another person's has its owner's before it. */
+export const typedName = (table: TableListing): string => table.qualifiedName ?? table.name;
+/** The table's own name, without its owner's. */
+export const bareName = (tables: readonly TableListing[], typed: string): string => tables.find((table) => typedName(table) === typed)?.name ?? typed;
+/** Whether a result cannot have this name, as admission judges it: by the
+ * tables of the person who runs it. Two people may each have one of a name. */
+export const nameTaken = (tables: readonly TableListing[], name: string): boolean =>
+  tables.some((table) => typedName(table) === table.name && table.name.toLowerCase() === name.toLowerCase());
+
 /** The step that wrote a derived table, as a row says it. */
 export interface StepReference {
   recipeId: string;
@@ -179,4 +188,12 @@ export function refusalFor(
     );
   }
   return `This step needs ${accepts.join(", ")} geometry; “${table.name}” holds ${geometryClass(table)}.`;
+}
+
+/** The same, short enough for the one line under the table's own name. */
+export function whyNotOffered(accepts: readonly string[], table: TableListing): string {
+  if (accepts.includes("none")) return "Has geometry already.";
+  const held = geometryClassOf(table), needed = accepts.map((one) => `${one}s`);
+  const either = needed.length > 1 ? `${needed.slice(0, -1).join(", ")} or ${needed.at(-1)}` : needed.join("");
+  return `${held ? `Has ${held}s` : "No geometry"}. Needs ${either}.`;
 }

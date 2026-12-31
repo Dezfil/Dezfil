@@ -3,6 +3,7 @@ import { HeaderCrumbs, NavLinks } from "@/components/NavLinks";
 import { InstanceChip } from "@/components/shell/InstanceChip";
 import { HeadCard } from "@/components/shell/HeadCard";
 import { ShellTitle } from "@/components/shell/ShellTitle";
+import { ForgetTemplateFilter } from "@/components/templates/ForgetTemplateFilter";
 import { CameFrom } from "@/components/phone/came-from";
 import { RailShell } from "@/components/RailShell";
 import { HintLayer } from "@/components/ui/HintLayer";
@@ -50,6 +51,7 @@ export default async function WorkspaceLayout({
     <PublishedPauseProvider initial={pauseNotice(getAccount(scope.accountId)?.isAdmin === true)}>
     <ThemeProvider>
       <ShellTitle />
+      <ForgetTemplateFilter />
       <CameFrom />
       <header className={styles.topbar}>
         <div className={styles.lead}>

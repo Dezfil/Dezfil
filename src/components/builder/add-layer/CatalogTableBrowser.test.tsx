@@ -24,23 +24,31 @@ const retainedUnknown: TableListing = {
   projectIds: [],
 } as unknown as TableListing;
 
+const draw = (table: TableListing) =>
+  renderToStaticMarkup(
+    <CatalogTableBrowser
+      listing={{
+        world: { projects: [], all: [table] },
+        worldError: null,
+        offered: [table],
+        offeredError: null,
+        scope: { kind: "all" },
+        onScope: () => {},
+        onRetry: () => {},
+      }}
+      selected={null}
+      onPick={() => {}}
+    />,
+  );
+
+it("counts one row as one", () => {
+  const said = [0, 1, 1204].map((rowCount) => draw({ ...retainedUnknown, rowCount }).match(/>([\d,]+ rows?)</)?.[1]);
+  expect(said).toEqual(["0 rows", "1 row", "1,204 rows"]);
+});
+
 describe("the add-layer catalog's retained unknown geometry row", () => {
   it("renders a spatial button whose accessible name is exactly the table name", () => {
-    const html = renderToStaticMarkup(
-      <CatalogTableBrowser
-        listing={{
-          world: { projects: [], all: [retainedUnknown] },
-          worldError: null,
-          offered: [retainedUnknown],
-          offeredError: null,
-          scope: { kind: "all" },
-          onScope: () => {},
-          onRetry: () => {},
-        }}
-        selected={null}
-        onPick={() => {}}
-      />,
-    );
+    const html = draw(retainedUnknown);
     const row = html.match(
       new RegExp(
         `<button[^>]*aria-label="${retainedUnknown.name}"[^>]*>`,

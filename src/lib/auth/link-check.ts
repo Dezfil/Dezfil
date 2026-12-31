@@ -18,11 +18,19 @@ export function workingLink(secret: string, db: Database, at: number): LinkRecor
   return account.status === "deactivated" ? null : link;
 }
 
-/** Whether somebody could redeem this link now. It reserves nothing. A text
+/** What the page a link opens may know of it: whether somebody could redeem
+ * it now, and only then whose account it opens, by the address they sign in
+ * with. Whoever holds a working link can take that account over, so the
+ * address tells them nothing they could not have. It reserves nothing. A text
  * that was never a secret is answered without opening the store; a store that
  * cannot be read throws, since nothing is known then. */
-export function signInLinkWorks(secret: string, db?: Database, now?: number): boolean {
-  if (!isLinkSecret(secret)) return false;
+export function askedLink(secret: string, db?: Database, now?: number): { usable: true; email: string | null } | { usable: false } {
+  if (!isLinkSecret(secret)) return { usable: false };
   const store = db ?? metadataDb();
-  return store.transaction(() => workingLink(secret, store, now ?? Date.now()) !== null)();
+  return store.transaction(() => {
+    const link = workingLink(secret, store, now ?? Date.now());
+    return link ? { usable: true as const, email: getAccount(link.account_id, store)?.email ?? null } : { usable: false as const };
+  })();
 }
+
+export const signInLinkWorks = (secret: string, db?: Database, now?: number): boolean => askedLink(secret, db, now).usable;

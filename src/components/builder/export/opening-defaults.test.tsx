@@ -84,11 +84,14 @@ function Host({ builder, onCard }: { builder: Builder; onCard: (card: Card) => v
   return <ExportImageCard onClose={() => {}} stage={buildExportStage({ map: mapAt(builder.camera), appearance: "light",
     layers: [], basemapUrl: "https://tiles.example.test/style.json", basemapKind: "vector", labelTone: "light", fallbackColor: "#f4f1ea",
     liveFilters: null, seed: card.seed, legendLayers, widgets: [], values: null,
-    valuesState: { status: "current", error: null }, selections: [], attribution: [] })} />;
+    valuesState: { status: "current", error: null }, selections: [], attribution: [], coming: { layers: false, values: false }, failures: [] })} />;
 }
 
 const cleanups: (() => void)[] = [];
-beforeEach(() => vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} }));
+beforeEach(() => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: () => "" }));
+});
 afterEach(() => {
   cleanups.splice(0).forEach((cleanup) => cleanup());
   vi.unstubAllGlobals();

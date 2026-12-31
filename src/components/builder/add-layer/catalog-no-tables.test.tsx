@@ -26,7 +26,7 @@ vi.mock("next/dynamic", () => ({ default: () => () => null }));
 vi.mock("../../ui/Dialog", () => ({ Dialog: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock("../../scope/ScopeFilter", () => ({ ScopeFilter: ({ onPick }: { onPick: (id: string) => void }) => <button onClick={() => onPick("none")}>Filter</button> }));
 vi.mock("../../UploadZone", () => ({ UploadZone: () => <p data-upload-zone /> }));
-vi.mock("../../UrlImportPane", () => ({ UrlImportPane: () => null }));
+vi.mock("../../UrlImportPane", async (original) => ({ ...(await original<object>()), UrlImportPane: () => null }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 let form: ReturnType<typeof mountForm>;

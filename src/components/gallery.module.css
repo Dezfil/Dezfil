@@ -884,6 +884,7 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
+  padding: 0 12px;
   border: 1.5px dashed var(--border-strong);
   border-radius: var(--radius-card);
   color: var(--fg-faint);
@@ -952,9 +953,12 @@
   color: var(--fg);
 }
 
+/* Its line may name a project, whose name may be one long word. */
 .ghost small {
+  max-width: 100%;
   font-size: var(--text-meta);
   color: var(--fg-muted);
+  overflow-wrap: anywhere;
 }
 
 /* ---- list views ---- */

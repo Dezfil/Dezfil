@@ -1070,16 +1070,16 @@ test("the project home: facts that drop zeros, only the sections with something,
         page.locator("[data-facts] [data-fact]").evaluateAll((els) => els.map((e) => e.getAttribute("data-fact"))),
       ).toEqual(["maps", "datasets", "published", "size", "updated"]);
       await expect(page.locator('[data-fact="published"]')).toHaveText("1 published");
-      // The actions, left to right: Add, Export, the owner's Share, the
+      // The actions, left to right: Add, New, Export, the owner's Share, the
       // menu, and nothing else (the switch left the head).
       const acts = page.locator("[data-head-acts]");
       const labels = await acts.locator("button, [role=group]").evaluateAll((els) =>
         els.map((e) => e.getAttribute("aria-label") ?? e.textContent?.trim() ?? ""),
       );
-      expect.soft(labels).toEqual(["Add items", "Export project", "Share", "More"]);
+      expect.soft(labels).toEqual(["Add items", "New", "Export project", "Share", "More"]);
     });
 
-    await test.step("the switch under the head where the list screens keep it; the head's four controls at one height", async () => {
+    await test.step("the switch under the head where the list screens keep it; the head's controls at one height", async () => {
       // A box read once the entrance animation has settled: two reads
       // 120ms apart agree.
       const settle = async (loc: Locator) => {
@@ -1200,12 +1200,8 @@ test("the project home: facts that drop zeros, only the sections with something,
       await expect(page.getByRole("heading", { name: "Maps", exact: true })).toBeVisible();
     });
 
-    await test.step("one switch: every section a list with its header; Also in only when shared; back to cards; reload starts in cards", async () => {
-      let wrote = false;
-      await context.route("**/api/settings", (route) => {
-        if (route.request().method() === "PATCH") wrote = true;
-        return route.fallback();
-      });
+    await test.step("one switch: every section a list with its header; Also in only when shared; the choice stays, on this project and the next", async () => {
+      const kept = (view: "list" | "grid") => page.waitForResponse((r) => new URL(r.url()).pathname === "/api/settings" && r.request().method() === "PATCH" && !!r.request().postData()?.includes(`"${view}"`) && r.ok());
       await page.getByRole("button", { name: "List view", exact: true }).click();
       await expect(page.locator('[data-section="map"] [class*="listHead"]')).toContainText("Last changed");
       // The row's picture has its own size (the 2px-sliver class, twice
@@ -1225,17 +1221,23 @@ test("the project home: facts that drop zeros, only the sections with something,
       await page.getByRole("button", { name: "Grid view", exact: true }).click();
       await expect(page.locator("[data-sec-card]").first()).toBeVisible();
       await expect(page.locator('[class*="listHead"]')).toHaveCount(0);
+      const list = kept("list");
+      await page.getByRole("button", { name: "List view", exact: true }).click();
+      await list;
       // Not shared: no Also in column on the maps-only project.
       await page.goto(`/projects/${mapsOnly}`);
       await expect(page.getByRole("heading", { name: "Maps", exact: true })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Data", exact: true })).toHaveCount(0);
       await expect(page.locator("[data-facts] [data-fact]")).toHaveCount(2);
-      await page.getByRole("button", { name: "List view", exact: true }).click();
       await expect(page.locator('[data-section="map"] [class*="listHead"]')).toContainText("Status");
       await page.reload();
+      await expect(page.locator('[data-section="map"] [class*="listHead"]')).toContainText("Status");
+      await expect(page.locator("[data-sec-card]")).toHaveCount(0);
+      // Back to cards for the suites after this one: the choice is the account's.
+      const cards = kept("grid");
+      await page.getByRole("button", { name: "Grid view", exact: true }).click();
+      await cards;
       await expect(page.locator("[data-sec-card]").first()).toBeVisible();
-      await context.unroute("**/api/settings");
-      expect(wrote).toBe(false);
     });
   } finally {
     for (const id of made) await api(page, "DELETE", `/api/projects/${id}`).catch(() => {});
@@ -1634,7 +1636,7 @@ test("the project-first picker: three tabs, one atomic change with what it bring
       await expect(dialog.locator("[data-picker-row]").filter({ hasText: P("Producer") })).toBeVisible();
     });
 
-    await test.step("pick a map, a workflow and a dataset across tabs; the footer counts each object once", async () => {
+    await test.step("pick a map and a workflow across tabs; what they bring is checked in its own tab, and the footer counts each object once", async () => {
       const dialog = page.getByRole("dialog", { name: `Add items to ${P("Picker home")}` });
       await dialog.locator("[data-picker-row]").filter({ hasText: P("Producer") }).getByRole("checkbox").check();
       await dialog.getByRole("tab", { name: /^Maps/ }).click();
@@ -1643,15 +1645,17 @@ test("the project-first picker: three tabs, one atomic change with what it bring
       await expect(mapRow.locator("[data-picker-sub]")).toContainText(`moves out of ${P("Elsewhere")}`);
       await expect(mapRow.locator("[data-picker-sub]")).toContainText("brings", { timeout: 15_000 });
       await dialog.getByRole("tab", { name: /^Data/ }).click();
-      await dialog.locator("[data-picker-row]").filter({ hasText: `pk_src_${run}` }).getByRole("checkbox").check();
+      const source = dialog.locator("[data-picker-row]").filter({ hasText: `pk_src_${run}` });
+      await expect(source.getByRole("checkbox")).toBeChecked({ timeout: 15_000 });
+      await expect(source.getByRole("checkbox")).toBeDisabled();
+      await expect(source).toContainText(`comes along with ${P("Producer")}`);
       // The selection survives a tab change and a search.
       await dialog.getByRole("tab", { name: /^Workflows/ }).click();
       await expect(dialog.locator("[data-picker-row]").filter({ hasText: P("Producer") }).getByRole("checkbox")).toBeChecked();
-      // Picked: 1 map, 1 workflow, 1 dataset. Brought: the map's output
-      // dataset only — pk_map is already in the home, pk_src is picked
-      // itself and the workflow reads it, the map's producer is the
-      // picked workflow. So 1 brought.
-      await expect(dialog.locator("[data-picker-status]")).toHaveText("1 map · 1 workflow · 1 dataset · 1 they bring", { timeout: 15_000 });
+      // Picked: 1 map, 1 workflow. Brought: the map's output dataset and
+      // what the workflow reads. pk_map is already in the home, and the
+      // map's producer is the picked workflow. So 2 brought.
+      await expect(dialog.locator("[data-picker-status]")).toHaveText("1 map · 1 workflow · 2 they bring", { timeout: 15_000 });
       await expect(dialog.getByRole("button", { name: "Add 4 items" })).toBeEnabled();
     });
 

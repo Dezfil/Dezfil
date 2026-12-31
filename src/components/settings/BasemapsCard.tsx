@@ -12,7 +12,7 @@ import { SwitchRow } from "@/components/ui/Switch";
 import { accountRequest, failureMessage, settingsWrite } from "./api";
 import { keptValues, writeInstanceSettings, type InstanceRead } from "./instance-read";
 import {
-  BASEMAP_SWITCHES, BASEMAPS_CARD, builtInMeta, builtInRows, hostOf, LIBRARIES_LABELS, libraryStyleRowId, SINGLE_MAP_ROW, STYLE_LIMITS,
+  BASEMAP_SWITCHES, BASEMAPS_CARD, builtInMeta, builtInRows, hostOf, LIBRARIES_LABELS, libraryStyleRowId, offeredWord, SINGLE_MAP_ROW, STYLE_LIMITS,
   STYLE_PUBLIC, STYLE_REMOVAL, type BuiltInStyleRow, type LibraryStyleRead,
 } from "./libraries-table";
 import { inLabels } from "./limits-table";
@@ -82,7 +82,7 @@ export function BasemapsCard({ read, now, onAnswer }: {
     </ul>
     <Rows>
       <SettingRow id={SINGLE_MAP_ROW.id} label={SINGLE_MAP_ROW.label}>
-        <SwitchRow label={SINGLE_MAP_ROW.on} aria-label={SINGLE_MAP_ROW.label} data-unit-key={SINGLE_MAP_ROW.key}
+        <SwitchRow label={snapshot.values[SINGLE_MAP_ROW.key] === true ? SINGLE_MAP_ROW.on : SINGLE_MAP_ROW.off} aria-label={SINGLE_MAP_ROW.label} data-unit-key={SINGLE_MAP_ROW.key}
           checked={snapshot.values[SINGLE_MAP_ROW.key] === true} onChange={event => unit.choose(SINGLE_MAP_ROW.key, event.target.checked)} />
         {snapshot.saved.includes(SINGLE_MAP_ROW.key) && <SavedMark />}
         {snapshot.errors[SINGLE_MAP_ROW.key] && <RowError id={`${SINGLE_MAP_ROW.id}-error`}>{inLabels(snapshot.errors[SINGLE_MAP_ROW.key], LIBRARIES_LABELS)}</RowError>}
@@ -125,13 +125,18 @@ function StyleLead({ style, name, meta }: { style: BuiltInStyleRow["key"] | null
   </div>;
 }
 
+/** The switch's word, as wide either way, so the switch stands still. */
+function Offer({ on }: { on: boolean }) {
+  return <span className={styles.offer}>{offeredWord(on)}</span>;
+}
+
 function BuiltInRow({ row, settings, unit, snapshot }: { row: BuiltInStyleRow; settings: Settings; unit: SaveUnit; snapshot: UnitSnapshot }) {
   const error = snapshot.errors[row.setting];
   return <li id={row.id} className={`${cardStyles.listRow} ${styles.styleRow}`}>
     <StyleLead style={row.key} name={row.label} meta={builtInMeta(row, settings)} />
     <span className={styles.acts}>
       {snapshot.saved.includes(row.setting) && <SavedMark />}
-      <SwitchRow label="Offered" aria-label={`Offer ${row.label}`} data-unit-key={row.setting} checked={snapshot.values[row.setting] === true}
+      <SwitchRow label={<Offer on={snapshot.values[row.setting] === true} />} aria-label={`Offer ${row.label}`} data-unit-key={row.setting} checked={snapshot.values[row.setting] === true}
         onChange={event => unit.choose(row.setting, event.target.checked)} />
     </span>
     {error && <RowError id={`${row.id}-error`}>{inLabels(error, LIBRARIES_LABELS)}</RowError>}
@@ -166,7 +171,7 @@ function LibraryRow({ style, added, onChanged, onRemove }: {
     <StyleLead style={null} name={style.name} meta={hostOf(style.url)} />
     <span className={styles.acts}>
       {(saved || added) && <SavedMark text={added ? "Added" : "Saved"} />}
-      <SwitchRow label="Offered" aria-label={`Offer ${style.name}`} checked={pending ?? style.offered} disabled={pending !== null}
+      <SwitchRow label={<Offer on={pending ?? style.offered} />} aria-label={`Offer ${style.name}`} checked={pending ?? style.offered} disabled={pending !== null}
         onChange={event => void offer(event.target.checked)} />
       <IconButton icon={<TrashIcon />} tone="danger" action={`Remove ${style.name}`} onClick={onRemove} />
     </span>

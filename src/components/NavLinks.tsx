@@ -12,7 +12,6 @@ import { PeopleChip } from "@/components/sharing/PeopleMarks";
 import { peopleMark } from "@/components/sharing/people";
 import { useProjectPeople } from "@/components/sharing/use-project-people";
 import { DOCS_SITE_URL } from "@/lib/docs-site";
-import { ACCOUNT_ADDRESS } from "@/components/settings/settings-address";
 import { railHint, useRailItemMode } from "./rail-mode";
 import { ExternalIcon } from "./ui/icons";
 
@@ -190,12 +189,10 @@ export function NavLinks() {
   );
 }
 
-/* On the Account tab the rail marks the person's own row instead. */
-const SETTINGS_IN_RAIL = { ...SETTINGS, match: (p: string) => SETTINGS.match(p) && p !== ACCOUNT_ADDRESS };
-
+/* Settings opens on the Account tab, which the person's own row leads to as
+   well: the mark is here on every tab, and never on that row. */
 export function RailSettingsLink() {
-  const pathname = usePathname();
-  return <RailLink link={SETTINGS_IN_RAIL} pathname={pathname} />;
+  return <RailLink link={SETTINGS} pathname={usePathname()} />;
 }
 
 /** A rail entry that leaves the app: a plain anchor, opened in a new tab. */

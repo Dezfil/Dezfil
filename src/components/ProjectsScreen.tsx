@@ -14,6 +14,7 @@ import {
 import { CardDelete } from "./CardDelete";
 import { invalidateProjects } from "./shell/use-project-name";
 import {
+  NumberedName,
   ProjectCard,
   ProjectRow,
   ProjectsListHead,
@@ -35,6 +36,7 @@ import { readPictureListing } from "./picture-poll";
 import { useLimitMark } from "./use-instance-rules";
 import { PicturePoll } from "./PicturePoll";
 import { PlusIcon, SignOutIcon } from "./ui/icons";
+import { isNumbered, nameWithMark, useToldApart } from "./projects/told-apart";
 import { LeaveProjectDialog } from "./projects/LeaveProjectDialog";
 import { ownPages, type ProjectNote } from "./projects/leaving";
 import { ProjectNotice } from "./projects/ProjectNotice";
@@ -72,6 +74,7 @@ import styles from "./ProjectsScreen.module.css";
    the sibling lists. */
 
 
+const NO_PROJECTS: ProjectOverview[] = [];
 const count = (n: number, word: string) =>
   `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -176,6 +179,13 @@ export function ProjectsScreen({
   const markOf = (p: ProjectOverview) => (
     <PeopleChip mark={peopleMark(p, people.get(p.id))} />
   );
+  // Two of one name that nothing on their cards tells apart have a number.
+  const apart = useToldApart(world?.projects ?? NO_PROJECTS);
+  const numberOf = (p: ProjectOverview) => {
+    const mark = apart.get(p.id);
+    return mark && isNumbered(mark) ? mark : undefined;
+  };
+  const called = (p: ProjectOverview) => nameWithMark(p.name, numberOf(p));
   const wfCounts = useMemo(
     () => (world ? workflowCounts(world.workflows) : new Map<string, number>()),
     [world],
@@ -208,7 +218,7 @@ export function ProjectsScreen({
       const response = await fetch("/api/projects", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name }),
+        body: JSON.stringify({ name, distinctName: true }),
       });
       if (!response.ok) {
         setNameProblem(await namingRefusal(response));
@@ -317,7 +327,7 @@ export function ProjectsScreen({
         onKeyDown={(e) => e.stopPropagation()}
       />
     ) : (
-      <span className={gallery.cardName}>{renaming.shown(p.name, p.id)}</span>
+      <NumberedName name={renaming.shown(p.name, p.id)} number={numberOf(p)} />
     );
 
   const acts = (p: ProjectOverview, rowStyle: string) => {
@@ -328,7 +338,7 @@ export function ProjectsScreen({
         {owned && (
           <button
             data-hint="Rename project"
-            aria-label={`Rename ${p.name}`}
+            aria-label={`Rename ${called(p)}`}
             onClick={(e) => {
               e.stopPropagation();
               renaming.open(p.name, p.id);
@@ -339,7 +349,7 @@ export function ProjectsScreen({
         )}
         <button
           data-hint="Export bundle"
-          aria-label={`Export ${p.name}`}
+          aria-label={`Export ${called(p)}`}
           onClick={(e) => {
             e.stopPropagation();
             setExporting({ id: p.id, name: p.name });
@@ -351,7 +361,7 @@ export function ProjectsScreen({
           <button
             className={gallery.deleteAct}
             data-hint="Leave project"
-            aria-label={`Leave ${p.name}`}
+            aria-label={`Leave ${called(p)}`}
             onClick={(e) => {
               e.stopPropagation();
               e.currentTarget.focus();
@@ -364,7 +374,7 @@ export function ProjectsScreen({
         {owned && (
           <button
             data-hint="Share project"
-            aria-label={`Share ${p.name}`}
+            aria-label={`Share ${called(p)}`}
             data-share-action
             onClick={(e) => {
               e.stopPropagation();
@@ -376,7 +386,7 @@ export function ProjectsScreen({
         )}
         {owned && (
           <CardDelete
-            label={`Delete ${p.name}`}
+            label={`Delete ${called(p)}`}
             hint="Delete project"
             onAsk={(bin) => deletion.ask(p, bin)}
           />
@@ -513,6 +523,7 @@ export function ProjectsScreen({
                       picture={pictures.get(p.id) ?? []}
                       workflowCount={wfCounts.get(p.id) ?? 0}
                       groupOf={groupOf}
+                      called={called(p)}
                       nameCell={nameCell(p)}
                       acts={acts(p, styles.actsRow)}
                       onOpen={() => open(p.id)}
@@ -533,6 +544,7 @@ export function ProjectsScreen({
                       picture={pictures.get(p.id) ?? []}
                       workflowCount={wfCounts.get(p.id) ?? 0}
                       groupOf={groupOf}
+                      called={called(p)}
                       nameCell={nameCell(p)}
                       acts={acts(p, gallery.rowActs)}
                       onOpen={() => open(p.id)}

@@ -6,16 +6,16 @@ import { readExternalMode } from "@/components/auth/external-mode";
 import { normalizeLook } from "@/lib/look";
 import { accountRequest } from "./api";
 import { INSTANCE_SETTINGS, type InstanceRead } from "./instance-read";
-import type { EntryValues, IndexSources } from "./settings-index";
+import { tokensInUse, type EntryValues, type IndexSources } from "./settings-index";
 
 export type SearchSources = Partial<Omit<IndexSources, "account">>;
 
 /** The reads a search draws on beyond the account: the person's tokens
- * and look, the sign-in mode, and the configuration, health and palette reads
+ * in use and look, the sign-in mode, and the configuration, health and palette reads
  * for an admin or the entry read for a member. Never a read this person may not
  * make. */
 function readsFor(admin: boolean): [keyof SearchSources, () => Promise<unknown>][] {
-  const tokens: [keyof SearchSources, () => Promise<unknown>] = ["tokens", () => accountRequest<{ tokens: ApiToken[] }>("/api/account/tokens").then(body => body.tokens)];
+  const tokens: [keyof SearchSources, () => Promise<unknown>] = ["tokens", () => accountRequest<{ tokens: ApiToken[] }>("/api/account/tokens").then(body => tokensInUse(body.tokens))];
   const look: [keyof SearchSources, () => Promise<unknown>] = ["look", () => accountRequest<{ look?: unknown }>("/api/settings").then(body => normalizeLook(body.look))];
   const external: [keyof SearchSources, () => Promise<unknown>] = ["external", readExternalMode];
   if (!admin) return [tokens, look, external, ["entry", () => accountRequest<EntryValues>("/api/auth/entry")]];

@@ -113,6 +113,22 @@ it.each([
   expect(strip.querySelectorAll("[data-graph]").length, "the graph").toBe(drawn === "graph" ? 1 : 0);
 });
 
+it.each([
+  ["nothing ran and the history is read", "never_run", null, "Never run"],
+  ["nothing ran and it is being read", "never_run", "pending", "Never run"],
+  // Its steps are up to date and its history was cleared: only the second word says so.
+  ["the status says something else", "up_to_date", null, "Up to dateNever run"],
+] as const)("says once that a workflow never ran, where %s", async (_, status, lastRun, words) => {
+  await act(async () => {
+    root.render(
+      <SignedIn account={ada}>
+        <WorkflowCard workflow={{ ...flow, summary: { ...flow.summary, status } } as WorkflowListing} lastRun={lastRun} groupOf={() => null} owner={null} />
+      </SignedIn>,
+    );
+  });
+  expect(container.querySelectorAll("div").find((d) => d.className.includes("cardChips"))!.textContent).toBe(words);
+});
+
 it("shows what can be done with a card where nothing can point at it", () => {
   const css = readFileSync("src/components/gallery.module.css", "utf8");
   const touch = cssBlocks([...css.matchAll(/@media \(hover: none\) \{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g)].map(([, inside]) => inside).join("\n"));

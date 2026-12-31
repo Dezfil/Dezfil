@@ -28,7 +28,7 @@ import { buildCompositionMapInputs } from "@/components/builder/export/compositi
 import { renderExportLegendLayers } from "@/components/builder/export/render-export-legend";
 import type { AnswerState } from "@/components/widgets/dashboard-state";
 import { boundToSnapshot } from "./state-binding";
-import { documentFontsSettled, useCountFont, useLabelFont } from "@/components/map/label-font";
+import { usePictureReady } from "@/components/builder/export/use-picture-ready";
 
 /**
  * The render route's view: assemble one map's stored state through the
@@ -422,54 +422,24 @@ export function RenderExportView({
   ]);
 
   // ---- readiness ----
-  const [mapReady, setMapReady] = useState(false);
   const [initialWebGLFailure, setInitialWebGLFailure] = useState<string | null>(
     null,
   );
-  const [fontsReady, setFontsReady] = useState(false);
   // The image's labels draw in the workspace face, its cluster counts in
   // their own; the composition mounts once both may draw.
-  const labelFont = useLabelFont("inter");
-  const countFont = useCountFont();
-  const [legendPlacementReady, setLegendPlacementReady] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    void documentFontsSettled().then(() => {
-      if (!cancelled) setFontsReady(true);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const valuesFinal =
-    (def?.widgets.length ?? 0) === 0 || values.state !== "loading";
+  const { whole, waitsFor, faces, onReadiness, onLegendPlacementReadiness } = usePictureReady({
+    stage: stage !== null,
+    values: (def?.widgets.length ?? 0) === 0 || values.state !== "loading",
+  });
   // What is still unsettled, stated on the root: the driver's timeout
   // prose names it, and a stuck render is diagnosable from outside.
-  const waiting = [
-    !stage && "stage",
-    !bound && "binding",
-    !mapReady && "map",
-    !fontsReady && "fonts",
-    !valuesFinal && "values",
-    !legendPlacementReady && "legend-placement",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const waiting = [...waitsFor, ...(bound ? [] : ["binding"])].join(" ");
   const failed =
     (definition && "invalid" in definition && definition.invalid) ||
     (map.state === "failed" && map.message) ||
     initialWebGLFailure ||
     null;
-  const ready =
-    !failed &&
-    !!stage &&
-    !!def &&
-    bound &&
-    mapReady &&
-    fontsReady &&
-    valuesFinal &&
-    legendPlacementReady;
+  const ready = !failed && !!def && bound && whole;
   // What this page drew, declared beside its readiness: the map and layers
   // it fetched itself, the filters it applied, the legend order it laid
   // out, the widgets it placed, the attribution it credited, and every
@@ -504,7 +474,7 @@ export function RenderExportView({
       </div>
     );
   }
-  if (!def || !stage || !labelFont || !countFont) {
+  if (!def || !stage || !faces) {
     return <div data-export-loading="" />;
   }
 
@@ -536,8 +506,8 @@ export function RenderExportView({
           liveFilters: null,
           camera: stage.camera,
         })}
-        onReadiness={setMapReady}
-        onLegendPlacementReadiness={setLegendPlacementReady}
+        onReadiness={onReadiness}
+        onLegendPlacementReadiness={onLegendPlacementReadiness}
         onInitialWebGLFailure={setInitialWebGLFailure}
         legend={def.legend}
         legendLayers={stage.legendLayers}

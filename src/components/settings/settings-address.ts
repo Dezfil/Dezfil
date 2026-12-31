@@ -25,8 +25,7 @@ export function tabAddress(tab: SettingsTabId, row?: string | null): string {
   return `${SETTINGS_PATH}/${tab}${row ? `#${row}` : ""}`;
 }
 
-/** The Account tab, which the rail marks on the person's own row rather
- * than on its Settings entry. */
+/** The Account tab, which the person's own row in the rail leads to. */
 export const ACCOUNT_ADDRESS = tabAddress("account");
 
 export interface SettingsLocation {

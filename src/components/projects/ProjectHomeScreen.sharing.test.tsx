@@ -23,6 +23,7 @@ vi.mock("../sharing/use-project-people", async (original) => ({
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/projects/berlin" }));
 vi.mock("../builder/drawer/use-operations", () => ({ useOperations: () => ({ operations: [] }) }));
+vi.mock("./use-home-view", () => ({ useHomeView: () => ({ view: "cards", settled: true, setView: vi.fn() }) }));
 vi.mock("../AddDataDialog", () => ({ AddDataDialog: () => null }));
 vi.mock("../use-upload-queue", () => ({ useUploadQueue: () => ({}) }));
 vi.mock("../shell/use-project-name", () => ({ invalidateProjects: vi.fn() }));

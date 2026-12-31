@@ -105,6 +105,7 @@ describe("settings catalogue", () => {
       "data.view": ["grid", "list"], "data.sort": ["updated", "name", "rows", "size"],
       "workflows.view": ["grid", "list"], "workflows.sort": ["edited", "created", "name"],
       "projects.view": ["grid", "list"], "projects.sort": ["updated", "name", "largest"],
+      "project.view": ["grid", "list"],
       sourceGrouping: ["person", "project"],
       ...LOOK,
     };

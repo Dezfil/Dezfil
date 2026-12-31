@@ -131,7 +131,7 @@ describe("the copy dialog", () => {
     await show("harbour-stations", detail({}));
     await type("  Our harbour  ");
     await confirm();
-    expect(writes()).toEqual([{ path: "/api/templates/harbour-stations/copy", body: { name: "Our harbour", version: 1 } }]);
+    expect(writes()).toEqual([{ path: "/api/templates/harbour-stations/copy", body: { name: "Our harbour", distinctName: true, version: 1 } }]);
     expect(nav.push).toHaveBeenCalledWith("/maps/map-9");
   });
 
@@ -140,7 +140,7 @@ describe("the copy dialog", () => {
     await confirm();
     expect(writes()).toEqual([
       { path: "/api/templates/busy-stations/fetch", body: { version: 2 } },
-      { path: "/api/templates/busy-stations/copy", body: { name: "Busy stations, renewed", version: 2 } },
+      { path: "/api/templates/busy-stations/copy", body: { name: "Busy stations, renewed", distinctName: true, version: 2 } },
     ]);
     expect(nav.push).toHaveBeenCalledWith("/workflows/recipe-9");
   });
@@ -153,7 +153,7 @@ describe("the copy dialog", () => {
     await confirm();
     expect(writes()).toEqual([
       { path: "/api/templates/busy-stations/fetch", body: { version: 1 } },
-      { path: "/api/templates/busy-stations/copy", body: { name: "Busy stations", version: 1 } },
+      { path: "/api/templates/busy-stations/copy", body: { name: "Busy stations", distinctName: true, version: 1 } },
     ]);
     expect(calls.filter((c) => c.method === "GET")).toHaveLength(1);
   });
@@ -162,7 +162,7 @@ describe("the copy dialog", () => {
     listed = busy(2, false); // the index moved after the page was served
     await show("busy-stations", busy(1, true));
     await confirm();
-    expect(calls).toEqual([{ method: "POST", path: "/api/templates/busy-stations/copy", body: { name: "Busy stations", version: 1 } }]);
+    expect(calls).toEqual([{ method: "POST", path: "/api/templates/busy-stations/copy", body: { name: "Busy stations", distinctName: true, version: 1 } }]);
   });
 
   it("says why a download was refused and copies nothing", async () => {

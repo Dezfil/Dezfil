@@ -19,6 +19,11 @@ describe("what a finished run shows", () => {
     expect(html).not.toContain("data-run-warning");
   });
 
+  it("counts one row as one", () => {
+    expect(words(draw({ rows: 1 }))).toContain("stations_buffer · 1 row · Polygons");
+    expect(words(draw({ rows: 1204 }))).toContain("stations_buffer · 1,204 rows · Polygons");
+  });
+
   it("says the warning the run was started under, word for word", () => {
     const warning = "Measurements may be off. “stations” came without a coordinate system, so WGS 84 was assumed.";
     expect(draw({ warnings: [warning] })).toMatch(new RegExp(`data-run-warning[^>]*>${warning}</p>`));

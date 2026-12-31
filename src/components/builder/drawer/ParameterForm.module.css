@@ -264,8 +264,21 @@
 }
 
 .tableRow:disabled {
-  opacity: 0.45;
   cursor: not-allowed;
+}
+
+/* What the table is stands back, and why it cannot be chosen does not. */
+.tableRow:disabled .tableGlyph,
+.tableRow:disabled .tableName {
+  opacity: 0.45;
+}
+
+/* It has the count's line; a long owner's name beside it may take another. */
+.tableWhy {
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--fg-muted);
+  white-space: normal;
 }
 
 .tableName {

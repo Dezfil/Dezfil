@@ -1,4 +1,4 @@
-import { act, useEffect, useRef, useState } from "react";
+import { act, StrictMode, useEffect, useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HostElement, type HostNode } from "../testing/dom-host";
 import { mountForm } from "../testing/field-host";
@@ -230,6 +230,16 @@ describe("the focus", () => {
     expect(await held({ ...EMPTY, button: undefined })).toBe("Maps");
     // It hides for an empty list only.
     expect(await held(none("hexbin"))).toBe("In the heading");
+  });
+
+  it("stays on the block's button, given a moment before, when the block's parts are set up twice", async () => {
+    // A development build runs every new effect twice, and its cleaning up in between.
+    const strictly = (shown: ListShown) => form.render(<StrictMode><Page shown={shown} /></StrictMode>);
+    await strictly(LIST);
+    await act(async () => form.button("In the heading").focus());
+    await strictly(EMPTY);
+    await strictly({ ...EMPTY });
+    expect(focus()).toBe("New map");
   });
 
   it("stays where it is when it was not in the block", async () => {

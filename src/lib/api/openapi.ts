@@ -272,8 +272,13 @@ export function buildOpenApiDocument() {
           description:
             "Every authenticated account may save a named gradient of ordered color stops. " +
             "Instance-global: it appears in every map's picker and works " +
-            "in continuous and classified fills alike. Returns the saved " +
-            "palette with its assigned name.",
+            "in continuous and classified fills alike. A label another " +
+            "saved palette has gets a number: a second \"Brand\" becomes " +
+            "\"Brand 2\". Returns the saved palette with its assigned name " +
+            "and the label that was stored. A deleted palette is put back " +
+            "by sending its `name` with its label and stops, so that the " +
+            "layers it colored know it again; 409 while a palette has " +
+            "that name.",
           tag: "System",
           tool: "create_palette", mcp: LOCAL_ADD,
           display: {"verb": "Saved the palette {subject}", "subject": {"resource": "palettes", "result": "name", "name": ["name"]}},
@@ -287,6 +292,11 @@ export function buildOpenApiDocument() {
                   type: "object",
                   properties: {
                     label: { type: "string", maxLength: 60 },
+                    name: {
+                      type: "string",
+                      pattern: "^custom-[0-9a-f]{8}$",
+                      description: "Only to put a deleted palette back: the name it had. Omitted, a new name is assigned.",
+                    },
                     stops: {
                       type: "array",
                       minItems: 2,
@@ -319,6 +329,7 @@ export function buildOpenApiDocument() {
           },
           responses: {
             "201": jsonOk("#/components/schemas/CustomPalette", "Saved."),
+            "409": { ...ERROR_RESPONSE, description: "invalid_request: The palette with the given `name` is not deleted. Nothing was saved." },
           },
         }),
       },
@@ -705,7 +716,8 @@ export function buildOpenApiDocument() {
               "Success. Private, no-cache with an entity tag of everything the published map is made from: the link, the map and its " +
               "layers, the data they draw, hidden ones among them, and this instance's limits, basemaps and settings for the page. An " +
               "If-None-Match that names the current tag is answered 304, after the same checks of the link and before anything is " +
-              "drawn. The map as it stands decides that; without If-None-Match, a view may be as old as DEZFIL_PUBLISH_FRESHNESS_S. " +
+              "drawn. The map as it stands decides that; without If-None-Match, the data of a view may be as old as " +
+              "DEZFIL_PUBLISH_FRESHNESS_S, but a shape drawn, changed or undone on the map shows at once. " +
               "While the tag stands, so do the page at /v/{token} as it was under this tag and the numbers its cards open with " +
               "(GET /api/published/{token}/widget-values) whose tag is this one with `.numbers` before its closing quote. Under " +
               "another tag neither does. Refusals are private, no-store, and so is a view that may " +

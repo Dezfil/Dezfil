@@ -63,7 +63,7 @@ function mountBuilder() {
     const widgets = useWidgetListActions({
       map, visibleWidgets: map?.widgets ?? [], setMap, patchMap: mutations.patchMap,
       truthSeqRef: mutations.truthSeqRef, mapFieldEditedAtRef: mutations.mapFieldEditedAtRef,
-      setTab: noop, setWidgetFocus: noop,
+      setTab: noop, drafts: { show: noop, discard: noop },
     });
     const timeline = useTimeline({ map, patchMap: mutations.patchMap, patchLayer: mutations.patchLayer, preview: noop });
     return { renders, mutations, widgets, timeline };

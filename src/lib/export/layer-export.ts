@@ -18,7 +18,7 @@ import {
   odExportSql,
   wrappable,
 } from "@/lib/query/compile";
-import { isAggregated, isOdViz } from "@/lib/viz";
+import { endsNeeded, isAggregated, isOdViz } from "@/lib/viz";
 import type { Layer } from "@/lib/metadata/maps";
 import { ensureTileDirs, tileScratchDir } from "@/lib/tiles/paths";
 import { layerEvaluation } from "@/lib/query/context";
@@ -96,6 +96,8 @@ async function exportLayerResultWork(
   signal?: AbortSignal,
 ): Promise<LayerExportFile> {
   requireAccountScope(scope);
+  const needed = endsNeeded(layer.viz);
+  if (needed) throw new ApiError("invalid_request", needed, 400);
   ensureTileDirs();
   const outFile = path.join(
     tileScratchDir(),

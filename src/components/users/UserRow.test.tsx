@@ -55,6 +55,18 @@ it("keeps the SQL name out of the person cell and states it with the added date 
   expect(facts?.textContent).toContain(`Added ${formatDay(person.createdAt)}`);
 });
 
+it("asks before a new link with what it ends for this person", () => {
+  const asked = (account: Account, press: string) => {
+    const { named } = draw(account);
+    act(() => { named(press)!.click(); });
+    const words = container.querySelectorAll("p").find(p => /note/.test(p.className))?.textContent;
+    act(() => { draw(account).named("Cancel")!.click(); });
+    return words;
+  };
+  expect(asked(person, "New sign-in link")).toBe("The link you gave them before stops working.");
+  expect(asked({ ...person, status: "active", lastSignInAt: "2026-10-21T09:00:00Z" }, "Reset password")).toContain("any AI key of theirs is removed");
+});
+
 it("sets Deactivate and Delete apart in the danger look, and only those", () => {
   const invited = draw(person);
   for (const name of ["Deactivate", "Delete invitation"]) {

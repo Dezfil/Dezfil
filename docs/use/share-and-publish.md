@@ -28,21 +28,23 @@ A project holds maps, workflows and datasets. The people you share it with can o
 
 1. Open **Projects** in the side menu and click **New project**.
 2. Type a **Name** and click **Create**. You should see the new project's card.
-3. Open the project and click **Add items**. The dialog has a tab each for **Maps**, **Workflows** and **Data**.
-4. Tick what you want and click the button that counts it, such as **Add 3 items**. You should see the items in the project's sections.
+3. Open the project and click **Add items**, with tabs for **Maps**, **Workflows** and **Data**.
+4. Tick what you want and click the button that counts it, such as **Add 3 items**. They appear in the project's sections.
+
+In a project that holds something, **New** makes a map or workflow, or adds data.
 
 A map or workflow sits in one project at most: adding it moves it from its old one. A dataset can be in several.
 
 A map brings the datasets it draws and the workflows that make them; a workflow brings the datasets it reads and writes. Only your own work is listed.
 
-From a card in **Maps**, **Workflows** or **Data**, **Add to a project** files that one item with what you tick; a filed map or workflow offers **Move to another project** instead. The dialog says who will see it there and who loses it. To end that, [take it out](take-out-of-a-project.md).
+From a card in **Maps**, **Workflows** or **Data**, **Add to a project** files that item; a filed map or workflow offers **Move to another project** instead. The dialog says who will see it there and who loses it. To end that, [take it out](take-out-of-a-project.md).
 
 ## Share a project with people
 
 Only the project's owner shares it.
 
 1. On the project's page, click **Share**, or **Share project** on its card in **Projects**.
-2. In **Add people by name or email**, type part of their name or their whole email address, then pick the person from the list.
+2. In **Add people by name or email**, type part of their name or their whole email address, then pick the person.
 3. Choose **Viewer** or **Editor** and click **Add**.
 
 You should see a line such as **Added Ana Diaz as Viewer.** and the person under **People with access**.
@@ -152,10 +154,10 @@ On **Maps**, a card's **Publish map** asks, then publishes; **Copy share link** 
 
 ## Export an image
 
-1. In the map builder, click **Export** and pick **Image**. A dialog opens with a preview of your current view.
+1. In the map builder, click **Export** and pick **Image**. A dialog shows your current view.
 2. Drag the preview to move the map, scroll to zoom.
 3. Pick a **Shape** and a **Size**. To add a title, type it in **Title**.
-4. Click **Download PNG**. You should see **Preparing image…**, then your browser saves a PNG named after the map.
+4. Click **Download PNG**. You should see **Preparing image…** until the map is drawn, then your browser saves a PNG named after the map.
 
 ![The Export image dialog of the World cities map: a preview of the map with the title World cities, the By country widget, the legend and the credit, and the options beside it: Shape with 4:3 chosen, Size with 1920 px wide, the Title, Include the legend on, the By country switch under Widgets, and the start of Basemap](../images/use/share-and-publish-export-image.webp)
 

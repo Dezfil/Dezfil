@@ -4,7 +4,7 @@ import { MAX_WIDGETS, WIDGET_KINDS, WIDGET_TYPES, type MapWidget, type WidgetTyp
 import { aMap } from "../testing/a-map";
 import { HostElement } from "../testing/dom-host";
 import { mountForm } from "../testing/field-host";
-import { WidgetsTab } from "./WidgetsTab";
+import { WidgetsTabHost as WidgetsTab } from "../testing/widgets-tab";
 
 /**
  * A widget's row: its kind by the name a person reads, the eye of a layer's

@@ -111,6 +111,18 @@ function ContentsCell({
   );
 }
 
+/** A project's name, and the number that tells it from another of that name:
+ * a long name is cut, its number is not. */
+export function NumberedName({ name, number }: { name: string; number?: string }) {
+  if (!number) return <span className={gallery.cardName}>{name}</span>;
+  return (
+    <span className={styles.numbered}>
+      <span className={gallery.cardName}>{name}</span>
+      <span className={styles.number} data-project-number>{number}</span>
+    </span>
+  );
+}
+
 interface Shared {
   project: ProjectOverview;
   /** The people chip beside the published chip, when the project is
@@ -119,6 +131,8 @@ interface Shared {
   picture: PictureItem[];
   workflowCount: number;
   groupOf: (operation: string) => string | null;
+  /** Its name, with its number where it has one. */
+  called?: string;
   /** The name, or the rename input while editing. */
   nameCell: ReactNode;
   /** The actions: rename, export, share, the two-press delete. */
@@ -132,6 +146,7 @@ export function ProjectCard({
   picture,
   workflowCount,
   groupOf,
+  called = p.name,
   nameCell,
   acts,
   onOpen,
@@ -145,7 +160,7 @@ export function ProjectCard({
       <div
         role="link"
         tabIndex={0}
-        aria-label={`Open ${p.name}`}
+        aria-label={`Open ${called}`}
         className={gallery.cardLink}
         onClick={onOpen}
         onKeyDown={(e) => {
@@ -204,6 +219,7 @@ export function ProjectRow({
   picture,
   workflowCount,
   groupOf,
+  called = p.name,
   nameCell,
   acts,
   onOpen,
@@ -213,7 +229,7 @@ export function ProjectRow({
       <button
         className={gallery.listRow}
         onClick={onOpen}
-        aria-label={`Open ${p.name}`}
+        aria-label={`Open ${called}`}
       >
         <span className={gallery.colThumb}>
           <span className={styles.rowMosaic}>

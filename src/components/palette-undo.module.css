@@ -1,0 +1,29 @@
+/* The line under a list of saved palettes after one of them was deleted. */
+.line {
+  margin: 0;
+  padding: 4px 0;
+  font-size: var(--text-label);
+  line-height: 1.5;
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+}
+
+/* The same line in the narrow list of a layer's palettes. */
+.panelLine {
+  margin: 0;
+  padding: 4px 7px;
+  font-size: 11px;
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+}
+
+.undo {
+  font-size: inherit;
+  color: var(--accent-bright);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.undo:hover {
+  color: var(--accent);
+}

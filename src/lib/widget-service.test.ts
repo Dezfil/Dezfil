@@ -183,6 +183,26 @@ describe("widget values", () => {
     ]);
   });
 
+  it("puts equal counts in the order of their numbers, days or letters", async () => {
+    const { map } = await dashboard();
+    const layer = await createLayer(testAccountScope(), map.id, {
+      name: "Each once",
+      sql: "SELECT (val / 10 - 1)::INTEGER AS id, (val / 10 - 3)::DOUBLE / 4 AS part, DATE '2026-01-28' + (val / 10)::INTEGER AS day, chr(70 - (val / 10)::INTEGER) AS letter, [(val / 10)::INTEGER] AS list, geometry FROM trips WHERE val <= 120",
+    }, { expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision });
+    const by = async (field: string) => {
+      const { widgets } = await computeWidgetValues(testAccountScope(), map, [...map.layers, layer], [], { ...map.widgets.find((w) => w.id === "wc")!, id: "by", layerId: layer.id, field });
+      const answer = widgets.find((w) => w.id === "by");
+      if (!answer || !("categories" in answer)) throw new Error(JSON.stringify(answer));
+      return [answer.categories.map(({ value }) => value), answer.other];
+    };
+    expect(await by("id")).toEqual([["0", "1", "2", "3", "4"], 7]);
+    expect(await by("part")).toEqual([["-0.5", "-0.25", "0.0", "0.25", "0.5"], 7]);
+    expect(await by("day")).toEqual([["2026-01-29", "2026-01-30", "2026-01-31", "2026-02-01", "2026-02-02"], 7]);
+    expect(await by("letter")).toEqual([[":", ";", "<", "=", ">"], 7]);
+    expect(await by("list")).toEqual([["[1]", "[2]", "[3]", "[4]", "[5]"], 7]);
+    expect((await by("geometry"))[0], "a type without numbers or letters").toHaveLength(5);
+  });
+
   it("says a time difference and a list in words beside the value a selection names", async () => {
     const { map } = await dashboard();
     const revision = () => ({ expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision });

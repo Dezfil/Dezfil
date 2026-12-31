@@ -26,7 +26,7 @@ type Layout = { steps: Record<string, { x: number; y: number }>; sources: Record
 type Run = { id: string; outcome: string | null; members: { stepId: string; state: string }[] };
 
 const ENDLESS = "SELECT count(*) AS n FROM range(200000) a, range(200000) b WHERE (a.range * b.range) % 7 = 3";
-const NEW_TEXT = "---\nlabel: note\n---\n";
+const NEW_TEXT = "";
 
 async function api(page: Page, method: string, path: string, body?: unknown, basis?: EditBasis): Promise<{ status: number; json: Json }> {
   return page.evaluate(
@@ -73,6 +73,7 @@ const tool = (page: Page) => page.locator("[data-note-tool]");
 const noteEl = (page: Page, id: string) => page.locator(`[data-note][data-note-id="${id}"]`);
 const noteNode = (page: Page, id: string) => page.locator(`.react-flow__node[data-id="note:${id}"]`);
 const field = (page: Page) => page.locator("[data-note-field]");
+const title = (page: Page) => page.locator("[data-note-title]");
 const menu = (page: Page) => page.locator("[data-note-menu]");
 const notesOf = async (page: Page, id: string) => (await readLayout(page, id)).notes;
 /** A point on the canvas's background near the fraction asked for: the
@@ -213,11 +214,9 @@ test("the tool and note mode, placing by click, drag and Enter, moving, resizing
     await page.keyboard.press("Escape");
     await expect(field(page)).toHaveCount(0);
     await expect(noteNode(page, first.id)).toBeFocused();
-    await expect(noteEl(page, first.id).locator("[data-note-label]")).toHaveText("note");
-    // An empty note shows its label strip and nothing else: the display-mode
-    // hint was cut at a field round.
-    await expect(noteEl(page, first.id).locator("[data-note-body]")).toHaveCount(0);
-    await expect(noteEl(page, first.id)).toHaveText("note");
+    // An empty note is an empty box: no title, no text and no hint.
+    await expect(noteEl(page, first.id).locator("[data-note-label], [data-note-body]")).toHaveCount(0);
+    await expect(noteEl(page, first.id)).toHaveText("");
   });
 
   await test.step("a drag draws a note of its size on the grid; a tiny drag makes the minimum; Enter places the default at the centre", async () => {
@@ -366,7 +365,7 @@ test("the tool and note mode, placing by click, drag and Enter, moving, resizing
     expect((await notesOf(page, id)).find((n) => n.id === target.id)).toEqual(last);
   });
 
-  await test.step("editing: the raw text, the label strip, the markdown, an unchanged edit writes nothing, the limit", async () => {
+  await test.step("editing: the title, the raw text, the label strip, the markdown, an unchanged edit writes nothing, the limit", async () => {
     const notes = await notesOf(page, id);
     const target = notes[0];
     await page.getByRole("button", { name: "Fit to view" }).click();
@@ -374,8 +373,14 @@ test("the tool and note mode, placing by click, drag and Enter, moving, resizing
     await noteEl(page, target.id).dblclick();
     await expect(field(page)).toBeFocused();
     await expect(field(page)).toHaveValue(target.text);
-    const text = "---\nlabel: intake\n---\n# One\n## Two\n### Three\n- a\n- b\n\n**bold** *it* `code` [OSM](https://osm.org) <b>x</b> ![alt](https://x.example/a.png) [x](javascript:alert(1))";
-    await field(page).fill(text);
+    await expect(title(page)).toHaveValue("");
+    const typed = "# One\n## Two\n### Three\n- a\n- b\n\n**bold** *it* `code` [OSM](https://osm.org) <b>x</b> ![alt](https://x.example/a.png) [x](javascript:alert(1))";
+    const text = `---\nlabel: intake\n---\n${typed}`;
+    await title(page).fill("intake");
+    // Enter goes on to the text, and neither closes the note.
+    await title(page).press("Enter");
+    await expect(field(page)).toBeFocused();
+    await field(page).fill(typed);
     await page.keyboard.press("Control+Enter");
     await expect(field(page)).toHaveCount(0);
     await expect(noteNode(page, target.id)).toBeFocused();
@@ -409,6 +414,8 @@ test("the tool and note mode, placing by click, drag and Enter, moving, resizing
     expect((await readLayout(page, id)).updatedAt).toBe(stamp);
     // The limit, in the API's measure: 3,998 letters accept one emoji and no more.
     await el.dblclick();
+    await expect(title(page)).toHaveValue("intake");
+    await title(page).fill("");
     await field(page).fill("x".repeat(3998) + "😀");
     await expect(page.locator("[data-note-limit]")).toBeVisible();
     await page.keyboard.type("y");

@@ -76,6 +76,7 @@ beforeEach(() => {
       return people === "failed" ? { ok: false, status: 500, json: async () => ({}) } : ok({ people });
     }
     if (input === "/api/recipes?origin=workflow") return ok({ recipes: WORKFLOWS });
+    if (input === "/api/projects" && method === "POST") return ok({ id: "made", name: "Quay survey 2" });
     if (input.endsWith("/members")) {
       return refuse
         ? { ok: false, status: 403, json: async () => ({ error: { code: "forbidden", message: refuse } }) }
@@ -252,6 +253,16 @@ describe("the Add-to-project dialog as an Editor", () => {
     expect(done).toMatchObject({ projectId: "berlin", datasetIds: ["stations", "blocks"], workflowIds: [] });
   });
 
+  it("asks for a number where a new project's name is taken, and goes on with the name it got", async () => {
+    await openMap();
+    await toggle(row("New project").querySelector('input[type="radio"]')!);
+    const field = q('input[aria-label="New project name"]')!, key = Object.keys(field).find((k) => k.startsWith("__reactProps$"))!;
+    await act(async () => (field as unknown as Record<string, { onChange: (e: unknown) => void }>)[key].onChange({ target: { value: "Quay survey" } }));
+    await click(all("button").find((b) => b.textContent.startsWith("Add 4 items")));
+    expect(calls.find((c) => c.method === "POST")).toMatchObject({ url: "/api/projects", body: { name: "Quay survey", distinctName: true } });
+    expect(done).toMatchObject({ projectId: "made", projectName: "Quay survey 2" });
+  });
+
   it("says a refused compound filing in the shipped note and keeps every choice", async () => {
     await openMap();
     refuse = "You can view this but cannot make this change.";
@@ -305,8 +316,8 @@ describe("who will see it, said before it is put in", () => {
       const [current, other] = all("label").filter((l) => l.textContent.includes("Berlin housing study"));
       expect(current.textContent).toContain("current project");
       await toggle(other.querySelector('input[type="radio"]')!);
-      expect(seen()).toBe("Everyone in Berlin housing study (2 of 2) will see the map and the data and workflows you tick. " +
-        "People who are only in Berlin housing study (1 of 2) will no longer see the map and the workflow that leaves it.");
+      expect(seen()).toBe("Everyone in Berlin housing study (No. 2) will see the map and the data and workflows you tick. " +
+        "People who are only in Berlin housing study (No. 1) will no longer see the map and the workflow that leaves it.");
     } finally { PROJECTS.pop(); }
   });
 
@@ -492,6 +503,19 @@ describe("what moves along, and who loses it, in the project-first picker", () =
   it("says the same of somebody else's project it leaves", async () => {
     await open(flow("port"), "mine");
     expect(seen()).toBe("People who are only in Port traffic will no longer see what moves out of it.");
+  });
+
+  it("shows what comes along as such in its own list, and lets it go with the pick that brings it", async () => {
+    await open(flow("mine"));
+    await act(async () => { all('[role="tab"]').find((tab) => tab.textContent.startsWith("Workflows"))!.click(); });
+    const box = () => row("Station catchments").querySelector('input[type="checkbox"]') as unknown as { checked: boolean; disabled: boolean };
+    expect(row("Station catchments").querySelector("[data-picker-sub]")!.textContent).toBe("comes along with Stations map · moves out of Quay survey");
+    expect([box().checked, box().disabled]).toEqual([true, true]);
+    await act(async () => { all('[role="tab"]').find((tab) => tab.textContent.startsWith("Maps"))!.click(); });
+    await toggle(row("Stations map").querySelector('input[type="checkbox"]')!);
+    await act(async () => { all('[role="tab"]').find((tab) => tab.textContent.startsWith("Workflows"))!.click(); });
+    expect([box().checked, box().disabled]).toEqual([false, false]);
+    expect(row("Station catchments").querySelector("[data-picker-sub]")).toBeNull();
   });
 
   it("names a workflow that is in no project without a loss, which nobody has", async () => {

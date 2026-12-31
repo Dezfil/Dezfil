@@ -38,6 +38,8 @@ interface DownloadJob extends DownloadDescriptor {
 
 interface DownloadFailure extends DownloadDescriptor {
   message: string;
+  /** Another try can end otherwise. */
+  again: boolean;
 }
 
 export interface MapScopedDownloadRecords<Active, Failure> {
@@ -60,7 +62,8 @@ export interface LayerDataDownloadPort {
 }
 
 export interface LayerDataDownloadFailureView extends DownloadFailure {
-  retry: () => void;
+  /** Absent where another try ends the same. */
+  retry?: () => void;
   dismiss: () => void;
 }
 
@@ -167,7 +170,7 @@ export function useLayerDataDownloads(
   }, []);
 
   const failJob = useCallback(
-    (job: DownloadJob, message: string) => {
+    (job: DownloadJob, message: string, again = true) => {
       if (jobsRef.current.get(job.key) !== job) return;
       releaseTicket(job);
       detach(job);
@@ -185,6 +188,7 @@ export function useLayerDataDownloads(
               format: job.format,
               formatLabel: job.formatLabel,
               message,
+              again,
             },
           },
         };
@@ -287,18 +291,23 @@ export function useLayerDataDownloads(
         };
       });
 
+      let lacking = false;
       const preparation = startLayerDownloadPreparation({
         url: layerDataDownloadUrls(layerId, format).prepare,
         timeoutMs: preparationTimeoutMs,
         fetchControl: fetch,
         readFailureMessage: async (response) => {
-          const failure = await readApiFailure(response);
-          return publishedMessage(failure.code);
+          const { code, message } = await readApiFailure(response);
+          // What the layer lacks is the app's own sentence, and stays so
+          // until the layer is changed. Any other reason may carry the
+          // engine's words, so the documented sentence stands for it.
+          lacking = code === "invalid_request";
+          return lacking ? message : publishedMessage(code);
         },
         networkMessage: NETWORK_MESSAGE,
         invalidMessage: publishedMessage("internal"),
         isCurrent: () => jobsRef.current.get(key) === job,
-        onFailure: (message) => failJob(job, message),
+        onFailure: (message) => failJob(job, message, !lacking),
         releaseTicket: (ticket) => releaseTicket(job, ticket),
         onTicket: (ticket) => {
           job.ticket = ticket;
@@ -379,7 +388,7 @@ export function useLayerDataDownloads(
       .sort((a, b) => a.key.localeCompare(b.key))
       .map((failure) => ({
         ...failure,
-        retry: () => void start(failure.layerId, failure.format),
+        retry: failure.again ? () => void start(failure.layerId, failure.format) : undefined,
         dismiss: () => dismiss(failure.key),
       })),
   };

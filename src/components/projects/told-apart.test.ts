@@ -21,11 +21,23 @@ it("says who is in each", () => {
     .toEqual({ a: "Shared with Jonas and Mara", b: "Only you", c: "Lena Vogt’s project" });
 });
 
+it("numbers those alone that nothing else tells apart", () => {
+  const all = [own("a"), own("b"), own("c"), theirs("d"), theirs("e"), theirs("f", "Port")];
+  const people = { a: ready(), b: ready("Jonas", "Mara"), c: ready() };
+  const told = { a: "No. 1", b: "Shared with Jonas and Mara", c: "No. 2", d: "No. 3", e: "No. 4" };
+  expect(said(all, people)).toEqual(told);
+  expect(said([...all].reverse(), people)).toEqual(told);
+});
+
+it("says nothing of the one whose people cannot be read, where the others say theirs", () => {
+  expect(said([own("a"), own("b")], { a: { status: "failed" }, b: ready("Jonas") })).toEqual({ b: "Shared with Jonas" });
+});
+
 it("counts where that says the same, the same way whatever order they come in", () => {
-  const numbered = { a: "1 of 2", b: "2 of 2" };
+  const numbered = { a: "No. 1", b: "No. 2" };
   expect(said([own("a"), own("b")], { a: ready(), b: ready() })).toEqual(numbered);
   expect(said([theirs("b"), theirs("a")], {})).toEqual(numbered);
-  expect(said([own("a"), own("b")], { a: { status: "failed" }, b: ready("Jonas") })).toEqual(numbered);
+  expect(said([own("a"), own("b")], { a: { status: "failed" }, b: { status: "failed" } })).toEqual(numbered);
 });
 
 it("waits with it while the people are being read", () => {

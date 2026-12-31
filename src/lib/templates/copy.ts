@@ -78,8 +78,11 @@ import { refuse } from "./refusals";
  */
 
 export interface CopyRequest {
-  /** The project's name; the template's title when absent. */
+  /** The project's name; the template's title when absent, with a number
+   * where the copier has a project of that name. */
   name?: string;
+  /** Whether a name the request gives is numbered like that too. */
+  distinctName?: boolean;
   /** The version to copy; the installed one when absent. */
   version?: number | null;
 }
@@ -199,6 +202,8 @@ interface Planned {
   members: CopiedMember[];
   copied: CopiedArtifact[];
   name: string;
+  /** Whether a name the copier's projects have already gets a number. */
+  distinctName: boolean;
   /** The names the rewrite was checked under. */
   landed: LandedNames;
 }
@@ -227,7 +232,7 @@ function writeCopy(scope: AccountScope, accountId: string, planned: Planned, db:
   if (!sameNames(now, landed)) throw new NamesMoved(now);
   const { facts } = admitted;
   const at = new Date().toISOString();
-  const project = createProject(scope, { name: planned.name, note: provenance(facts, admitted.manifest.project.note, at) }, db);
+  const project = createProject(scope, { name: planned.name, distinctName: planned.distinctName, note: provenance(facts, admitted.manifest.project.note, at) }, db);
   members.forEach((member, i) => {
     const name = landed.get(member.name.toLowerCase())!;
     const measured = record.measured[member.file];
@@ -262,7 +267,7 @@ function writeCopy(scope: AccountScope, accountId: string, planned: Planned, db:
   return { projectId: project.id, mapId };
 }
 
-async function makeCopy(scope: AccountScope, accountId: string, source: CopySource, name: string | null, lease: AccountWorkLease, db: Database): Promise<Made> {
+async function makeCopy(scope: AccountScope, accountId: string, source: CopySource, name: string | null, distinctName: boolean, lease: AccountWorkLease, db: Database): Promise<Made> {
   checkInstanceCreationLimit("projects", db);
   checkInstanceCreationLimit("maps", db);
   const installed = await readInstalledVersion(source.folder);
@@ -287,7 +292,7 @@ async function makeCopy(scope: AccountScope, accountId: string, source: CopySour
     }
     await holder.seam.beforeTransaction?.(`${source.id}@${source.version}`);
     for (let attempt = 1; ; attempt++) {
-      const planned: Planned = { installed, references, members, copied, name: name ?? projectName(admitted.facts.title), landed };
+      const planned: Planned = { installed, references, members, copied, name: name ?? projectName(admitted.facts.title), distinctName, landed };
       try {
         const made = db.transaction(() => recordDocumentBatch(scope, () => {
           currentStorageWriter()?.assertCanCommit();
@@ -350,7 +355,7 @@ async function copyTemplateWork(scope: AccountScope, id: string, request: CopyRe
   const lease = admitAccountWork([accountId], db);
   let made: Made;
   try {
-    made = await trackInflight(makeCopy(scope, accountId, source, name, lease, db));
+    made = await trackInflight(makeCopy(scope, accountId, source, name, name === null || request.distinctName === true, lease, db));
   } finally {
     lease.release();
   }

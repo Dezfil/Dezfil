@@ -91,7 +91,7 @@ To find the button from Settings, type `dark` in **Search settings** and choose 
 
 ![The Maps screen in List view, sorted Name A–Z: three maps as rows with their Map name, Layers, Status and Last changed, one of them Published, under the Sort dropdown and the Grid view and List view buttons](../images/use/settings-maps-list.webp)
 
-Each screen keeps its own layout and sort. The next time you open it, it opens the same way.
+Each screen keeps its own layout and sort. The next time you open it, it opens the same way. A project's page keeps its view too.
 
 | Screen | Sort choices | Starts with |
 |---|---|---|
@@ -149,6 +149,7 @@ If your Dezfil signs people in through a sign-in service, **Account** has no **C
 |---|---|---|
 | Your look | **Settings** › **Appearance** | With your account, in every browser you sign in on |
 | Layout and sort of a list | **Maps**, **Data**, **Workflows**, **Projects** | With your account, for each screen |
+| Layout of a project's page | **Grid view** or **List view** on the page | With your account, one for all projects |
 | SQL source grouping | **By person** or **By project** in **SQL**, as [Query with SQL](sql.md#other-peoples-datasets) shows | With your account |
 | Light or dark | The theme button in the top bar | In this browser only |
 | Name, picture, email and password | **Settings** › **Account** | With your account |

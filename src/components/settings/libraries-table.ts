@@ -61,7 +61,7 @@ function builtInOrigin(setting: ReadSetting | undefined): string {
 /** Whether a map may take a style address the library does not offer. */
 export const SINGLE_MAP_ROW = {
   key: SINGLE_MAP_STYLES_SETTING, id: "set-custom-styles", label: "Style addresses on single maps",
-  keys: "custom basemap style url builder paste any address", on: "Allowed",
+  keys: "custom basemap style url builder paste any address", on: "Allowed", off: "Not allowed",
 } as const;
 
 /** The switches the Basemaps card's Reset returns: the built-in styles', Satellite's and the single-map switch, never an added style. */
@@ -129,8 +129,11 @@ export function builtInMeta(row: BuiltInStyleRow, settings: Settings): string {
 /** Whether a switch is on as the read reports it: on unless stored off. */
 export const switchOn = (settings: Settings, key: string) => settings[key]?.value !== false;
 
-/** A style row's words for the search: what it says under its name, and Offered or Hidden. */
-export const offeredWords = (meta: string, offered: boolean) => `${meta}${meta ? " · " : ""}${offered ? "Offered" : "Hidden"}`;
+/** What the switch of a style says of it. */
+export const offeredWord = (offered: boolean) => (offered ? "Offered" : "Hidden");
+
+/** A style row's words for the search: what it says under its name, and what its switch says. */
+export const offeredWords = (meta: string, offered: boolean) => `${meta}${meta ? " · " : ""}${offeredWord(offered)}`;
 
 /** The tile address as the search and the card read it: scheme and host, Set while unreadable, or Not set up. Never more. */
 export function satelliteAddressWords(settings: Settings): string {

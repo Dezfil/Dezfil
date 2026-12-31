@@ -356,6 +356,9 @@ test("five rows stay whole in the mixed two-group table list (field round)", asy
       "application/geo+json",
     );
   }
+  // And one that the tool cannot use, with the reason in its row.
+  const plain = `five_plain_${runId}`;
+  await seedFile(page, `${plain}.csv`, "id,name\n1,a\n2,b\n", "text/csv");
 
   await page.goto(`/maps/${mapId}`);
   if ((await page.locator('li[data-selected="true"]').count()) === 0) {
@@ -379,7 +382,10 @@ test("five rows stay whole in the mixed two-group table list (field round)", asy
   await expect(page.locator("[data-table-group='outputs']")).toBeVisible();
   const box = await page.locator("[data-table-rows]").boundingBox();
   expect(box).not.toBeNull();
+  await expect(page.locator(`[data-table-row='${plain}']`)).toContainText("No geometry. Needs points, lines or polygons.");
   const rows = await page.locator("[data-table-rows] [data-table-row]").all();
+  const high = await Promise.all(rows.map(async (row) => (await row.boundingBox())!.height));
+  expect(Math.max(...high) - Math.min(...high), "every row is as high as the others").toBeLessThan(1);
   let whole = 0;
   for (const row of rows) {
     const r = await row.boundingBox();

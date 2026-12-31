@@ -166,7 +166,24 @@ describe("an input that takes no geometry", () => {
     expect(html).toContain('data-table-row="addresses"');
     expect(html).toContain('data-table-row="stations"');
     expect(html.match(/disabled=""/g) ?? []).toHaveLength(1);
-    expect(html).toContain("writes geometry onto every row");
+    expect(html).toContain("Has geometry already.");
+  });
+
+  it.each<[string[], string, string]>([
+    [["point", "line", "polygon"], "addresses", "No geometry. Needs points, lines or polygons."],
+    [["polygon"], "stations", "Has points. Needs polygons."],
+    [["line", "polygon"], "stations", "Has points. Needs lines or polygons."],
+    [["none"], "stations", "Has geometry already."],
+  ])("says under a table that a tool for %s cannot use why, for everybody to read", (accepts, name, why) => {
+    const html = renderToStaticMarkup(<TableRows groups={groupTables([withoutGeometry, withGeometry], [])} accepts={accepts} onPick={() => {}} />);
+    const row = html.split("<button").find((part) => part.includes(`data-table-row="${name}"`))!;
+    expect(row).toContain('disabled=""');
+    const said = new RegExp(`<span id="table-reason-${name}"([^>]*)>([^<]*)</span>`).exec(row)!;
+    expect(said[2]).toBe(why);
+    expect(said[1]).not.toContain("hidden");
+    expect(row).toContain(`aria-describedby="table-reason-${name}"`);
+    // In place of the count, so that this row is as high as every other.
+    expect(row.replace(/^[^>]*>/, "")).not.toMatch(/\d+ (feature|row)/);
   });
 
   it("renders no rows before the search field is focused", () => {

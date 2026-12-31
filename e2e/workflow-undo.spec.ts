@@ -25,7 +25,7 @@ const points = `ud_points_${runId}`;
 const polys = `ud_polys_${runId}`;
 const flat = `ud_flat_${runId}`;
 const LOCK = "Canvas locked. Unlock to edit.";
-const NEW_TEXT = "---\nlabel: note\n---\n";
+const NEW_TEXT = "";
 // The engine's own endless statement (the runs journey holds the lane with it).
 const ENDLESS = "SELECT count(*) AS n FROM range(200000) a, range(200000) b WHERE (a.range * b.range) % 7 = 3";
 

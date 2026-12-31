@@ -8,8 +8,8 @@
 /** The API's limit, in the measure it uses (a string's length). */
 export const NOTE_TEXT_MAX = 4_000;
 
-/** A new note's text: the label line alone. */
-export const NEW_NOTE_TEXT = "---\nlabel: note\n---\n";
+/** A new note holds nothing: its title and its text are the person's to write. */
+export const NEW_NOTE_TEXT = "";
 
 export interface NoteText {
   /** The label, trimmed; null when the text carries none. */
@@ -18,20 +18,25 @@ export interface NoteText {
   body: string;
 }
 
+const FENCE = "---";
+const LABEL_LINE = /^\s*label\s*:/i;
+
+/** The lines of the leading block, none where the text has no block, and what follows it. */
+function parts(text: string): { block: string[]; body: string } {
+  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  const close = lines[0].trim() === FENCE ? lines.findIndex((l, i) => i > 0 && l.trim() === FENCE) : -1;
+  return close < 0 ? { block: [], body: lines.join("\n") } : { block: lines.slice(1, close), body: lines.slice(close + 1).join("\n") };
+}
+
 /**
  * The leading block is fenced by `---` lines; its first `label:` line's
  * trimmed value is the label; a blank value or no such line is no label;
  * a leading `---` with no closing fence is body text.
  */
 export function readNoteText(text: string): NoteText {
-  const lines = text.replace(/\r\n/g, "\n").split("\n");
-  if (lines[0]?.trim() !== "---") return { label: null, body: text.replace(/\r\n/g, "\n") };
-  const close = lines.findIndex((l, i) => i > 0 && l.trim() === "---");
-  if (close === -1) return { label: null, body: lines.join("\n") };
-  const block = lines.slice(1, close);
-  const labelLine = block.find((l) => /^\s*label\s*:/i.test(l));
-  const value = labelLine ? labelLine.replace(/^\s*label\s*:/i, "").trim() : "";
-  return { label: value || null, body: lines.slice(close + 1).join("\n") };
+  const { block, body } = parts(text);
+  const value = block.find((l) => LABEL_LINE.test(l))?.replace(LABEL_LINE, "").trim();
+  return { label: value || null, body };
 }
 
 /** The text's length as the API counts it. */
@@ -45,28 +50,20 @@ export function clampNoteText(text: string): string {
 }
 
 /**
- * The placeholder an empty note's editor shows: only while the raw body
- * is empty, so any first character, a space or a line break included,
- * replaces it; its lead is one blank line per line break the text
- * already holds, so it starts on the caret's line after the label block.
- * Null when the editor shows none.
+ * A note's text with this title and this body: the title is the `label:` line
+ * of the leading block, whose other lines stay as they were written. A note
+ * without a title carries no block, except where its own first lines would
+ * read as one: an empty block in front keeps them on the page.
  */
-export function notePlaceholder(text: string): { lead: string } | null {
-  if (readNoteText(text).body !== "") return null;
-  const breaks = (text.match(/\n/g) ?? []).length;
-  // A text that ends without a line break (an API-written label block)
-  // has its caret's line still to come.
-  return { lead: "\n".repeat(text === "" || text.endsWith("\n") ? breaks : breaks + 1) };
-}
-
-/**
- * The text an editor opens on: a label block that ends the text with no
- * line break after it gets one, so the caret starts the body's line and
- * the first character cannot join the closing fence (found at review).
- * Any other text opens verbatim.
- */
-export function noteOpeningText(text: string): string {
-  return text !== "" && !text.endsWith("\n") && readNoteText(text).body === "" ? `${text}\n` : text;
+export function writeNoteText(was: string, title: string, body: string): string {
+  const before = readNoteText(was);
+  const now = title.trim();
+  if (now === (before.label ?? "") && body === before.body) return was;
+  const { block } = parts(was);
+  const at = block.findIndex((l) => LABEL_LINE.test(l));
+  block.splice(Math.max(at, 0), at < 0 ? 0 : 1, ...(now ? [`label: ${now}`] : []));
+  if (block.length === 0 && parts(body).body === body) return body;
+  return [FENCE, ...block, FENCE, body].join("\n");
 }
 
 /** The accessible name of a note: its label, or *Note*. */

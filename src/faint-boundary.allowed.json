@@ -856,6 +856,9 @@
       "src/components/builder/style-panel/LabelPaintRows.tsx :: LabelPaintRows <SwitchRow.checkRow.row> \"Automatic (follows the map)\"",
       "src/components/builder/style-panel/LabelSection.tsx :: LabelSection <SwitchRow.checkRow.row> \"Cell values as labels\"",
       "src/components/ui/Switch.tsx :: SwitchRow <label.row> {label}"
+    ],
+    "inherits": [
+      "src/components/settings/BasemapsCard.tsx :: Offer <span.offer> {offeredWord(on)}"
     ]
   },
   {
@@ -895,10 +898,11 @@
   },
   {
     "layer": "ink",
-    "id": "src/components/workflow-canvas/NoteNode.module.css :: .placeholder",
+    "id": "src/components/workflow-canvas/NoteNode.module.css :: .edit::placeholder, .editTitle::placeholder",
     "kind": "placeholder",
     "elements": [
-      "src/components/workflow-canvas/NoteNode.tsx :: NoteEditor <pre.placeholder> {placeholder.lead + PLACEHOLDER}"
+      "src/components/workflow-canvas/NoteNode.tsx :: NoteEditor <TypedNote.edit>",
+      "src/components/workflow-canvas/NoteNode.tsx :: NoteEditor <TypedTitle.editTitle> placeholder \"Title\""
     ]
   },
   {
@@ -1092,15 +1096,10 @@
   },
   {
     "layer": "opacity",
-    "id": "src/components/builder/drawer/ParameterForm.module.css :: .tableRow:disabled",
+    "id": "src/components/builder/drawer/ParameterForm.module.css :: .tableRow:disabled .tableGlyph, .tableRow:disabled .tableName",
     "kind": "disabled",
     "elements": [
-      "src/components/builder/drawer/TablePicker.tsx :: TableRows <button.tableRow>"
-    ],
-    "inside": [
-      "src/components/builder/drawer/TablePicker.tsx :: TableRows <span.tableMeta> \"features\" {formatCount(table.rowCount)}",
-      "src/components/builder/drawer/TablePicker.tsx :: TableRows <span.tableName> {table.name}",
-      "src/components/builder/drawer/TablePicker.tsx :: TableRows <span> {refusalFor(accepts, table)}"
+      "src/components/builder/drawer/TablePicker.tsx :: TableRows <span.tableName> {table.name}"
     ]
   },
   {

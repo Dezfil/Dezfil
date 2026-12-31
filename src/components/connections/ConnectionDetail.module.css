@@ -356,12 +356,15 @@
 
 .dangerCard .cardBody {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
 
+/* The sentence keeps a width to be read at; the button goes under it. */
 .dangerCard p {
+  flex: 1 1 200px;
   color: var(--fg-muted);
   font-size: var(--text-label);
 }
@@ -376,6 +379,13 @@
   font-size: var(--text-label);
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* It names the connection, whose name can be longer than the card. */
+.deleteButton {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .deleteButton:hover,

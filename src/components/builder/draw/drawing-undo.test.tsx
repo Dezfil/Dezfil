@@ -287,7 +287,7 @@ it.each(["key", "button"] as const)("goes on by the %s once the other person has
   const mine = table();
   await on.draw("bob", point(50));
   await page.reload();
-  expect(page.words("undo")).toBe("Can’t undo bob drawing a shape in Sketch: only bob can change these shapes.");
+  expect(page.words("undo")).toBe("Can’t undo bob drawing a shape in Sketch 2: only bob can change these shapes.");
   expect((await on.replay("bob", "undo")).status).toBe(200);
   await page.do(() => page.press[way]("undo"));
   await page.settle();

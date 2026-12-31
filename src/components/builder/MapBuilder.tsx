@@ -16,7 +16,6 @@ import type { FillPaint, LayerStyle } from "@/lib/style/style";
 import {
   isAggregated,
   vizAppearanceOnly,
-  type AggregatedViz,
   type CellElevation,
   type ClusterViz,
   type HeatmapViz,
@@ -78,8 +77,8 @@ import {
 import type { LegendTextTarget } from "../map/LegendPanel";
 import { legendLabelsOf, withShownLabels } from "@/lib/style/legend-keys";
 import { useTimeline } from "./use-timeline";
-import { WidgetsTab, type WidgetFocus } from "./WidgetsTab";
-import type { MapWidget } from "@/lib/widgets";
+import { WidgetsTab } from "./WidgetsTab";
+import { useWidgetDrafts } from "./widget-editor/use-widget-drafts";
 import { MapPresentation } from "./MapPresentation";
 import { PreviewBadge } from "./PreviewBadge";
 import {
@@ -98,6 +97,7 @@ import { sheetNews } from "./unsaved/says-over-map";
 import { tabsWithDots } from "./unsaved/marks";
 import { useMapStates } from "./unsaved/use-map-states";
 import { useStyleAppearanceCommit } from "./use-style-appearance-commit";
+import { useAggregationCommit } from "./use-aggregation-commit";
 import { nextStyleDraft } from "./style-draft";
 
 function BuilderEditor({
@@ -182,7 +182,8 @@ function BuilderEditor({
     helper: helpers.slot.toolsVisible || helpers.slot.assistantVisible,
     ...sheetNews(mutations),
   });
-  const states = useMapStates(mapId, mutations, map);
+  const widgetDrafts = useWidgetDrafts(map);
+  const states = useMapStates(mapId, mutations, map, widgetDrafts.typed);
   const persistViewport = useBuilderCamera(mapId, viewportRef, track, { cameraRef: zoomHandleRef, saved: map?.viewport, sheet, stageEdges, rendersRef, setFitBounds, sequence: mutations.sequence });
 
   const layerDownloads = useLayerDataDownloads(mapId, map?.layers ?? []);
@@ -222,7 +223,6 @@ function BuilderEditor({
     Record<string, Partial<Record<HeatmapControlField, number>>>
   >({});
   const heatmapDraftVizRef = useRef<Record<string, HeatmapViz>>({});
-  const aggregationPreviewVersionRef = useRef<Record<string, number>>({});
   const [appearanceDrafts, setAppearanceDrafts] = useState<
     Record<string, AppearanceDraft>
   >({});
@@ -291,8 +291,6 @@ function BuilderEditor({
   // surface retired into note widgets.
   const [dragPreview, setDragPreview] = useState<Corner | null>(null);
   const [legendFocus, setLegendFocus] = useState<LegendFocus | null>(null);
-  // One-shot request from a rail card's ⋮ to open its editor.
-  const [widgetFocus, setWidgetFocus] = useState<WidgetFocus | null>(null);
 
   const previewHeatmapViz = useCallback(
     (
@@ -375,58 +373,9 @@ function BuilderEditor({
     [heldLayer, patchLayer, mutations.sequence],
   );
 
-  const previewAggregationViz = useCallback(
-    (layer: Layer, viz: AggregatedViz) => {
-      aggregationPreviewVersionRef.current[layer.id] =
-        (aggregationPreviewVersionRef.current[layer.id] ?? 0) + 1;
-      runQuerySliderPreview(layer, viz, layer.filters);
-    },
-    [runQuerySliderPreview],
-  );
-
-  const commitAggregationViz = useCallback(
-    (layerId: string, draft: AggregatedViz): Promise<boolean> => {
-      const version = aggregationPreviewVersionRef.current[layerId] ?? 0;
-      const result = (async () => {
-        const current = heldLayer(layerId)?.viz;
-        if (!current || current.type !== draft.type || !isAggregated(current)) {
-          if (aggregationPreviewVersionRef.current[layerId] === version) {
-            endQuerySliderPreview(layerId);
-          }
-          return false;
-        }
-        if (draft.type !== current.type) return false;
-        // Both aggregations share one continuous cell size; the
-        // elevation rides the same commit lane. A height-only change
-        // keeps the fill — the color distribution didn't move — while a
-        // cell change still drops it for reclassification.
-        const cellChanged = current.cellKm !== draft.cellKm;
-        const elevationChanged =
-          JSON.stringify(current.elevation ?? null) !==
-          JSON.stringify(draft.elevation ?? null);
-        const unchanged = !cellChanged && !elevationChanged;
-        const next: AggregatedViz = { ...current, cellKm: draft.cellKm };
-        if (draft.elevation !== undefined) next.elevation = draft.elevation;
-        else delete next.elevation;
-        if (cellChanged) delete next.fill;
-        const updated = unchanged
-          ? heldLayer(layerId) ?? null
-          : await patchLayer(
-              layerId,
-              { viz: next },
-              { separateHistoryStep: true },
-            );
-        if (mutations.sequence.stale) return false;
-        if (aggregationPreviewVersionRef.current[layerId] === version) {
-          if (updated && !unchanged) settleQuerySliderPreview(layerId);
-          else endQuerySliderPreview(layerId);
-        }
-        return updated !== null;
-      })();
-      return result;
-    },
-    [heldLayer, endQuerySliderPreview, patchLayer, settleQuerySliderPreview, mutations.sequence],
-  );
+  const { previewAggregationViz, commitAggregationViz } = useAggregationCommit({
+    sequence: mutations.sequence, heldLayer, patchLayer, preview: runQuerySliderPreview, end: endQuerySliderPreview, settle: settleQuerySliderPreview,
+  });
 
   const setAppearanceDraft = useCallback(
     (layerId: string, draft: AppearanceDraft) => {
@@ -608,7 +557,7 @@ function BuilderEditor({
   // the stored list so the rail previews every edit live, titles at once
   // and numbers through the same batched read, which carries the draft
   // for server-side computation. Nothing writes.
-  const [widgetPreview, setWidgetPreview] = useState<MapWidget | null>(null);
+  const widgetPreview = tab === "widgets" ? widgetDrafts.preview : null;
   const widgetEndpoints = useMemo(
     () => mapWidgetEndpoints(mapId, widgetPreview, states.asked),
     [mapId, widgetPreview, states.asked],
@@ -668,7 +617,7 @@ function BuilderEditor({
     truthSeqRef,
     mapFieldEditedAtRef,
     setTab,
-    setWidgetFocus,
+    drafts: widgetDrafts,
   });
 
   // Adding a time filter docks the timeline by itself (the widget is the
@@ -745,7 +694,7 @@ function BuilderEditor({
   return (
     <DocumentEditorContext.Provider value={mutations}>
     <LabelToneContext.Provider value={builderLabelTone(reportedLabelTone, effBasemap.labelTone)}>
-    <BuilderPreview map={map} mutations={mutations} unsaved={states.unsaved} renders={renders} basemapUrl={basemapUrl} basemaps={basemaps}>
+    <BuilderPreview map={map} mutations={mutations} unsaved={states.unsaved} written={widgetDrafts.typed} renders={renders} basemapUrl={basemapUrl} basemaps={basemaps}>
     <div className={styles.builder}>
       <HeaderChrome
         map={states.headed(map)}
@@ -777,7 +726,7 @@ function BuilderEditor({
       <InspectorCard
         tab={tab}
         onTab={setTab}
-        tabs={tabsWithDots(RAIL_TABS, states.unsaved.changes)}
+        tabs={tabsWithDots(RAIL_TABS, widgetDrafts.typed ? [...states.unsaved.changes, { tab: "widgets" }] : states.unsaved.changes)}
         sheet={sheet}
       >
             <BuilderFailureNotes
@@ -905,9 +854,8 @@ function BuilderEditor({
             {tab === "widgets" && (
               <WidgetsTab
                 map={map}
-                focus={widgetFocus}
+                drafts={widgetDrafts}
                 onChange={widgetList.apply}
-                onPreview={setWidgetPreview}
                 onPublishedToggle={(on) =>
                   void patchMap({ widgetsPublished: on })
                 }
@@ -981,7 +929,7 @@ function BuilderEditor({
 
       {exportCard.seed && (
         <ExportImageCard
-          stage={builderExportStage({ map, theme, basemap: effBasemap, presentation, seed: exportCard.seed })}
+          stage={builderExportStage({ map, theme, basemap: effBasemap, presentation, renders, seed: exportCard.seed })}
           onClose={exportCard.close}
         />
       )}
