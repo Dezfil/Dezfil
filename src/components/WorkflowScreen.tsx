@@ -87,13 +87,15 @@ export function CrumbName({
   /** The workflow's owner: named beside it when it is someone else's. */
   owner?: PersonLabel | null;
   facts?: LastChange;
-  onRename: (next: string) => void;
+  /** Ends once the server has answered, or could not. */
+  onRename: (next: string) => Promise<void> | void;
   /** A Viewer's page: the name, no rename. */
   readOnly?: boolean;
 }) {
   const renaming = usePlaceEdit(async (value) => {
     const next = value.trim();
-    if (next && next !== name) onRename(next);
+    // One that is not taken is told, and kept, by the page's own card.
+    if (next && next !== name) await onRename(next);
     return null;
   }, NAME_LIMIT);
   if (readOnly) {
@@ -291,8 +293,9 @@ function WorkflowEditor({
   useOpenSaves({
     // What waits in the open panel, as closing it sends it.
     send: () => void runner.flushPanel(),
-    // The answer to a run that starts waits in the same queue.
-    open: () => editorDocument.pending && runner.state.phase !== "starting",
+    // The assistant's answer and a run that starts stand in the same queue,
+    // and leaving does not wait for them; an edit behind them it does.
+    open: () => editorDocument.editing,
     refused: () => editorDocument.stale || tried !== null || words.failed !== null || !!edits.drafts?.rejected(),
   });
   const editorPort = useWorkflowEditorPort(id, editorDocument, runner, refreshTables, setLive);
@@ -410,7 +413,7 @@ function WorkflowEditor({
       {!template && crumbSlot &&
         page &&
         createPortal(
-          <CrumbName name={name} owner={page.recipe.owner} facts={known ?? page.recipe} onRename={(n) => void rename(n)} readOnly={viewOnly} />,
+          <CrumbName name={name} owner={page.recipe.owner} facts={known ?? page.recipe} onRename={rename} readOnly={viewOnly} />,
           crumbSlot,
         )}
       {!template && historySlot &&

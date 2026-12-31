@@ -289,6 +289,7 @@ export function ProjectsScreen({
       onClose={close}
       onDeleted={() => {
         gone();
+        renaming.forget(id);
         // The project goes; its maps and workflows are in none; a dataset
         // stays in its other projects. The quiet refresh
         // below reads the server truth the client cannot derive.

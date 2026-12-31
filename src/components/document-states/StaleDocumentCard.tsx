@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Button } from "../ui/Button";
 import { CopyIcon } from "../ui/icons";
 import { StateCard, StateList, StateNews, StateRow } from "../ui/StateCard";
+import { giveUpUnsaved } from "../auth/open-saves";
 import { useUnsavedNavigation } from "../use-unsaved-navigation";
 import { saverWords, type DocumentNoun, type Saver } from "./saver";
 import { useCopied } from "./use-copied";
@@ -55,7 +56,11 @@ export function StaleDocumentCard({ noun, stale, ended, saver, changes, told: re
   // decides what the person may now see. The guard above lets go first (an
   // effect's cleanup runs before any effect starts), so the browser does not
   // ask a second time.
-  useEffect(() => { if (leaving) window.location.reload(); }, [leaving]);
+  useEffect(() => {
+    if (!leaving) return;
+    giveUpUnsaved();
+    window.location.reload();
+  }, [leaving]);
 
   // The question takes the focus, and gives it back to the button that asked.
   const card = useRef<HTMLDivElement>(null), door = useRef<HTMLButtonElement>(null);

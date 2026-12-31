@@ -1,6 +1,6 @@
 import { pause } from "../server-wait";
 import { leavesTyped } from "../ui/take-back";
-import { savesOpen, savesRefused, sendSaves } from "./open-saves";
+import { savesOpen, savesRefused, sendSaves, unsavedGivenUp } from "./open-saves";
 
 /**
  * A Back or Forward that leaves the page.
@@ -25,6 +25,9 @@ export const STEP_SAID_MS = 500;
 const ASK_MS = 25;
 /** The answer is on screen, and what asks before leaving has let go. */
 const DRAWN_MS = 60;
+
+/** A field that saves when it is left and holds what cannot be saved. */
+const WRONG_TYPED = '[data-on-leave][aria-invalid="true"]';
 
 /** What the page says about a step: that it waits, or why it did not go. */
 export type StepWords = "saving" | "unsaved" | null;
@@ -129,7 +132,7 @@ export function watchStepsAway({ go, over, say }: {
       if (how === "taken") { go(); return; }
       broughtBack = true;
       back();
-      const at = field?.isConnected ? field : document.querySelector<HTMLElement>("[data-on-leave][aria-invalid='true']");
+      const at = field?.isConnected ? field : document.querySelector<HTMLElement>(WRONG_TYPED);
       at?.focus({ preventScroll: true });
       if (how === "open") void sayUntilSaved();
     });
@@ -141,10 +144,15 @@ export function watchStepsAway({ go, over, say }: {
 
   const ask = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
   // A reload, or a Back into another document, cannot wait: what was typed is
-  // sent, and the browser asks while it is on its way.
+  // sent, and the browser asks while anything is on its way, wherever the
+  // focus is by now, and while a text stands on the page that was not taken
+  // or cannot be sent as it is.
   const unload = (event: BeforeUnloadEvent) => {
-    if (over() || waiting) return;
-    if (leaveField() && savesOpen()) ask(event);
+    if (over() || waiting || unsavedGivenUp()) return;
+    const typedWrong = wrong(document.activeElement) && leavesTyped(document.activeElement);
+    leaveField();
+    sendSaves();
+    if (typedWrong || savesOpen() || savesRefused() || document.querySelector(WRONG_TYPED)) ask(event);
   };
   const touches = ["pointerdown", "keydown", "focusin"] as const;
   for (const touch of touches) document.addEventListener(touch, stand, true);
