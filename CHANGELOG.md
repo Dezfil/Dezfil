@@ -320,6 +320,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   stays in the box: Escape takes the text back, and Enter tries again. Neither did anything.
 - **Preview** of a map without a name shows the name typed in the publish panel. It said
   **Untitled map**.
+- The publish panel says so when something typed is not saved and readers will not get it, as
+  **Preview** does.
 - When satellite images cannot be loaded, a line on the map says so, in the builder and on
   published maps. The map was black and said nothing.
 - While the drawing tools are open, Escape closes an open menu first. It took back the

@@ -189,7 +189,7 @@
   color: var(--fg-muted);
 }
 
-.unpub .refusal {
+.unpub :is(.refusal, .why) {
   margin-top: 8px;
 }
 

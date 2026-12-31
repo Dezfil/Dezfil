@@ -120,3 +120,24 @@ test("a widget that is deleted comes back with its typed text by Undo", async ({
   await expect(text(page)).toHaveValue("Counted by the city");
   await expect.poll(() => stored(page, id)).toEqual(["Counted by hand", "Nothing yet"]);
 });
+
+test("the Publish panel says that typed text is not in the map, and publishes all the same", async ({ page }) => {
+  await open(page, [note("w-about", "About", "Counted by hand")]);
+  const says = page.locator("#publish-popover").getByText("Your unsaved changes are not in it.");
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Publish map" })).toBeVisible();
+  await expect(says).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await head(page, "About").click();
+  await text(page).fill("Counted by the city");
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(says).toBeVisible();
+  await page.getByRole("button", { name: "Publish map" }).click();
+  await expect(page.locator("[data-publish-url]")).toBeVisible();
+  await expect(says).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Published" }).click();
+  await expect(page.locator("[data-publish-url]")).toBeVisible();
+  await expect(says).toHaveCount(0);
+});
