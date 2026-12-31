@@ -76,6 +76,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A name typed in the Publish panel and not saved yet is on the list of what a
   reload drops, with a button to copy it. It also stands in the panel again
   after the panel was closed.
+- Undo and Redo on a workflow that waits for a reload say why in the same words
+  as on a map, with who saved the newer version.
 
 ## [0.13.1]
 
