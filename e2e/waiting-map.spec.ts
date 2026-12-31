@@ -17,7 +17,7 @@ const CLASSED = {
   fillOpacity: 1, stroke: { r: 12, g: 16, b: 24, a: 1 }, strokeOpacity: 1, strokeWidth: 0, pointRadius: 5, opacity: 1,
 };
 
-interface Shared { page: Page; path: string; layer: string; people: Person[]; ada: Person; overtaken: () => Promise<void>; writes: string[]; stored: () => Promise<{ timeline: unknown; layers: { id: string }[] }> }
+interface Shared { page: Page; path: string; layer: string; project: string; ada: Person; bo: Person; overtaken: () => Promise<void>; writes: string[]; stored: () => Promise<{ timeline: unknown; layers: { id: string }[] }> }
 
 /** Ada's map with a layer, open in her browser, and Bo who may edit it. */
 async function shared(browser: Parameters<typeof invitePerson>[0], request: Parameters<typeof invitePerson>[1], baseURL: string, people: Person[], layer: object, map: object = {}): Promise<Shared> {
@@ -35,14 +35,15 @@ async function shared(browser: Parameters<typeof invitePerson>[0], request: Para
   await add("Quays");
   expect((await readThenWriteRequestSetup(ada.api, path, () => ({ method: "PATCH", path: `/api/layers/${layerId}`, options: { data: layer } }))).status()).toBe(200);
   if (Object.keys(map).length) expect((await readThenWriteRequestSetup(ada.api, path, () => ({ method: "PATCH", options: { data: { ...map, ...("timeline" in map ? { timeline: { ...(map.timeline as object), layerId } } : {}) } } }))).status()).toBe(200);
-  await share(ada, await createProject(ada, `Project ${tag}`, { addMaps: [id] }), bo, "editor");
+  const project = await createProject(ada, `Project ${tag}`, { addMaps: [id] });
+  await share(ada, project, bo, "editor");
   await routeHouse(ada.context, { basemapStyleStub: true });
   const page = await ada.context.newPage();
   await page.goto(`/maps/${id}`);
   await expect(page.locator("li", { hasText: "Berths" }).getByRole("button", { name: "Layer menu", exact: true })).toBeVisible({ timeout: 60_000 });
   const writes: string[] = [];
   page.on("request", (one) => { if (["POST", "PATCH", "PUT", "DELETE"].includes(one.method()) && !/widget-values|\/render|thumbnail|viewport/.test(one.url())) writes.push(`${one.method()} ${new URL(one.url()).pathname}`); });
-  return { page, path, layer: layerId, people, ada, writes, stored: async () => (await ada.api.get(path)).json(),
+  return { page, path, layer: layerId, project, ada, bo, writes, stored: async () => (await ada.api.get(path)).json(),
     // Bo saves first, and Ada's next change is refused: she hides the other
     // layer, which leaves the focus and an open drawing where they are.
     overtaken: async () => {
@@ -60,7 +61,7 @@ const losses = async (page: Page) => {
 test("a shape begun before the map waits stays, is named, and nothing of it is sent", async ({ browser, request, baseURL }) => {
   const people: Person[] = [];
   try {
-    const { page, overtaken, writes, ada, path } = await shared(browser, request, baseURL!, people, {});
+    const { page, overtaken, writes, ada, path } = await shared(browser, request, baseURL!, people, { visible: true });
     await page.getByRole("button", { name: "Draw", exact: true }).click();
     const bar = page.locator("[data-draw-bar]"), overlay = page.locator("svg[data-drawing]");
     await bar.getByRole("button", { name: "Draw a polygon" }).click();
@@ -122,5 +123,32 @@ test("a legend label being typed on the map is taken in, and the timeline moves 
     expect(writes).toEqual([]);
     const after = await stored();
     expect([after.timeline, after.layers.find(({ id }) => id === layer)]).toEqual([before.timeline, before.layers.find(({ id }) => id === layer)]);
+  } finally { await closeAll(people); }
+});
+
+test("somebody who is made a Viewer draws no more once the map has said so", async ({ browser, request, baseURL }) => {
+  const people: Person[] = [];
+  try {
+    const { path, project, ada, bo } = await shared(browser, request, baseURL!, people, { visible: true });
+    await routeHouse(bo.context, { basemapStyleStub: true });
+    const page = await bo.context.newPage();
+    await page.goto(new URL(path.replace("/api", ""), baseURL!).href);
+    await page.getByRole("button", { name: "Draw", exact: true }).click({ timeout: 60_000 });
+    const bar = page.locator("[data-draw-bar]");
+    await bar.getByRole("button", { name: "Draw points" }).click();
+    await page.mouse.click(760, 420);
+    const drawn = async () => ((await (await ada.api.get(`${path}/sketches`)).json()) as { rowCount: number }[]).map(({ rowCount }) => rowCount);
+    await expect.poll(drawn).toEqual([1]);
+    await expect(page.locator("svg[data-armed]")).toHaveCount(1);
+    await share(ada, project, bo, "viewer");
+    await page.locator("li", { hasText: "Quays" }).getByRole("button", { name: /^Hide layer/ }).evaluate((eye: HTMLElement) => eye.click());
+    await expect(page.locator("[data-stale-recovery]")).toContainText("You can no longer edit this map");
+    await expect(page.locator("svg[data-armed]")).toHaveCount(0);
+    await expect(bar).toContainText("You can no longer edit this map.");
+    await expect(bar.getByRole("button", { name: "Draw points: You can no longer edit this map." })).toBeDisabled();
+    for (const [x, y] of [[800, 440], [840, 460]]) await page.mouse.click(x, y);
+    await test.info().attach("viewer-draws-no-more", { body: await page.screenshot(), contentType: "image/png" });
+    await page.waitForTimeout(1000);
+    expect(await drawn()).toEqual([1]);
   } finally { await closeAll(people); }
 });

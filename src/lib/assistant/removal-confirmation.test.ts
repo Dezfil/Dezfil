@@ -131,7 +131,7 @@ describe("an addition that takes a map or workflow out of the project it is in",
     metadataDb().prepare("DELETE FROM project_people WHERE account_id = 'ada'").run();
     await ada.ask("Add it to my project", [callsTools(["update_project_members", { id: "Q", addMaps: [map.id] }]), says("As you wish.")]);
     const [asked] = await ada.waiting();
-    expect(asked.confirmation.target).toBe("Take Trams out of a project you’re not in?");
+    expect(asked.confirmation!.target).toBe("Take Trams out of a project you’re not in?");
     expect(JSON.stringify(asked)).not.toContain("Survey");
   });
 });
@@ -169,12 +169,12 @@ describe("the question before a dataset leaves", () => {
   it("says that the list may lack some where a query could not be read", async () => {
     const { ada, id, drawing } = await dataset();
     drawing(createMap(ada.scope, "Half typed").id, "half", "SELECT * FROM (");
-    expect((await question(ada, { removeTables: [id] })).consequence).toMatch(/use it: Trams and Cleaning\. This list may be incomplete\.$/);
+    expect((await question(ada, { removeTables: [id] }))!.consequence).toMatch(/use it: Trams and Cleaning\. This list may be incomplete\.$/);
   });
 
   it("asks without a name where the thing cannot be looked at", async () => {
     const { ada } = await dataset();
-    expect((await question(ada, { removeTables: ["not-there"] })).target).toBe("Take not-there out of Survey?");
+    expect((await question(ada, { removeTables: ["not-there"] }))!.target).toBe("Take not-there out of Survey?");
   });
 });
 
