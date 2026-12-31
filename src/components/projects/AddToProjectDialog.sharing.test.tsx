@@ -143,6 +143,25 @@ describe("the Add-to-project dialog as an Editor", () => {
     expect(destinations.some((t) => t.includes("Port traffic"))).toBe(false);
   });
 
+  it.each([["in none", []], ["a Viewer in one", ["port"]]] as const)("says there is none yet to somebody %s, and names what was searched only where something was", async (_who, left) => {
+    const before = PROJECTS.splice(0);
+    PROJECTS.push(...before.filter((project) => (left as readonly string[]).includes(project.id)));
+    try {
+      await openMap();
+      const list = () => q('input[aria-label="Find a project"]')!.parentElement!.textContent;
+      const search = (value: string) => act(async () => {
+        const field = q('input[aria-label="Find a project"]')!, key = Object.keys(field).find((k) => k.startsWith("__reactProps$"))!;
+        (field as unknown as Record<string, { onChange: (e: unknown) => void }>)[key].onChange({ target: { value } });
+      });
+      expect(list()).toContain("You have no project to add to yet.");
+      expect(list()).not.toContain("No project named");
+      await search("  ");
+      expect(list()).toContain("You have no project to add to yet.");
+      await search("Quay");
+      expect(list()).toContain("No project named Quay.");
+    } finally { PROJECTS.splice(0, PROJECTS.length, ...before); }
+  });
+
   it("says who is in each project, and not what is in it", async () => {
     await openMap();
     expect(who("Quay survey")).toBe("Shared with Cy and Dee");

@@ -467,7 +467,7 @@ export function AddToProjectDialog({
               })}
               {hits.length === 0 && (
                 <div className={styles.pickEmpty}>
-                  No project named <b>{query.trim()}</b>.
+                  {query.trim() ? <>No project named <b>{query.trim()}</b>.</> : "You have no project to add to yet."}
                 </div>
               )}
             </div>

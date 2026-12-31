@@ -85,6 +85,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   longer be answered stands in line with its text.
 - On a touch screen the buttons on a card can be seen, such as the one that
   takes something out of a project.
+- The Add window says that there is no project to add to yet, in place of "No
+  project named .".
 
 ## [0.13.1]
 
