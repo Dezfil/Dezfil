@@ -2,7 +2,7 @@
 
 import { LastChanged } from "../sharing/LastChanged";
 import { useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useOpenPage } from "../auth/open-page";
 import type { MapOverview, TableListing } from "../api";
 import { formatBytes, formatCompactCount } from "../api";
 import { DataMotif, geometryFamilies } from "../gallery-icons";
@@ -154,7 +154,7 @@ export function HomeSections({
    * credits. */
   pictureBasemaps: PictureBasemaps;
 }) {
-  const router = useRouter();
+  const openPage = useOpenPage();
   // Someone else's item in the project is marked with its owner.
   const me = useSignedInSqlName();
   const ownerOf = (item: { owner?: PersonLabel }) =>
@@ -193,7 +193,7 @@ export function HomeSections({
                 <div key={m.id} className={styles.rowWrap}>
                   <button
                     className={gallery.listRow}
-                    onClick={() => router.push(`/maps/${m.id}`)}
+                    onClick={() => openPage(`/maps/${m.id}`)}
                     aria-label={`Open ${m.name}`}
                   >
                     <span className={gallery.colThumb}>
@@ -262,7 +262,7 @@ export function HomeSections({
                   <button
                     key={w.id}
                     className={gallery.listRow}
-                    onClick={() => router.push(`/workflows/${w.id}`)}
+                    onClick={() => openPage(`/workflows/${w.id}`)}
                     aria-label={`Open ${w.name}`}
                   >
                     <span className={gallery.colThumb}>
@@ -326,7 +326,7 @@ export function HomeSections({
                   <button
                     key={t.id}
                     className={gallery.listRow}
-                    onClick={() => router.push(datasetPageHref(t))}
+                    onClick={() => openPage(datasetPageHref(t))}
                     aria-label={`Open ${t.name}`}
                   >
                     <span className={gallery.colThumb}>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useOpenPage } from "./auth/open-page";
 import { badName, NameField, namingRefusal, type NamingProblem } from "./NameField";
 import { NAME_LIMIT, tooLong } from "./name-limit";
 import { Button } from "./ui/Button";
@@ -25,7 +25,7 @@ export function NewWorkflowDialog({
   projectId: string | null;
   onClose: () => void;
 }) {
-  const router = useRouter();
+  const openPage = useOpenPage();
   const [draftName, setDraftName] = useState("Untitled workflow");
   const [nameProblem, setNameProblem] = useState<NamingProblem | null>(null);
   const [creating, setCreating] = useState(false);
@@ -58,7 +58,7 @@ export function NewWorkflowDialog({
         return;
       }
       const { recipe } = (await response.json()) as { recipe: { id: string } };
-      router.push(`/workflows/${recipe.id}`);
+      openPage(`/workflows/${recipe.id}`);
     } catch (e) {
       setNameProblem({
         words: e instanceof Error ? e.message : "The workflow couldn't be created.",

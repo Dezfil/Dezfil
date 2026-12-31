@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { takeTraversals } from "./kept-traversals";
+import { keepTraversals, takeTraversals } from "./kept-traversals";
 import { departure, leaveWithout } from "./departure";
 import { watchSaves } from "./open-saves";
 import { openPrivateState } from "./private-state";
@@ -52,8 +52,8 @@ function savingField(save: (typed: string) => void, more: Record<string, string>
   };
 }
 
-let win: EventTarget & { location: { origin: string; href: string; replace: ReturnType<typeof vi.fn> }; fetch: typeof fetch; history?: unknown; navigation?: unknown };
-let doc: EventTarget & { documentElement: { hidden: boolean; toggleAttribute: () => void }; visibilityState: string; title: string; activeElement: object | null; querySelector: () => null };
+let win: EventTarget & { location: { origin: string; href: string; replace: ReturnType<typeof vi.fn>; assign: ReturnType<typeof vi.fn> }; fetch: typeof fetch; history?: unknown; navigation?: unknown };
+let doc: EventTarget & { documentElement: { hidden: boolean; toggleAttribute: () => void }; visibilityState: string; title: string; activeElement: object | null; querySelector: () => object | null };
 let browser: ReturnType<typeof browserHistory>;
 let dispose: () => void;
 let said: StepWords[];
@@ -64,7 +64,7 @@ const letGo: (() => void)[] = [];
 function saves() {
   let out = false, refused = false;
   letGo.push(watchSaves({ open: () => out, refused: () => refused }));
-  return { sent: vi.fn(() => { out = true; }), take: () => { out = false; }, refuse: () => { out = false; refused = true; } };
+  return { sent: vi.fn(() => { out = true; }), take: () => { out = false; }, refuse: () => { out = false; refused = true; }, again: () => { refused = false; } };
 }
 const touch = () => doc.dispatchEvent(new Event("keydown"));
 const after = (ms: number) => vi.advanceTimersByTimeAsync(ms);
@@ -73,7 +73,7 @@ beforeEach(async () => {
   vi.useFakeTimers();
   vi.stubGlobal("BroadcastChannel", undefined);
   vi.stubGlobal("localStorage", undefined); vi.stubGlobal("sessionStorage", undefined);
-  win = Object.assign(new EventTarget(), { location: { origin: "http://instance.test", href: "http://instance.test/maps/a", replace: vi.fn() }, fetch: vi.fn<typeof fetch>(async () => Response.json({ account: { id: "alice" } })) });
+  win = Object.assign(new EventTarget(), { location: { origin: "http://instance.test", href: "http://instance.test/maps/a", replace: vi.fn(), assign: vi.fn() }, fetch: vi.fn<typeof fetch>(async () => Response.json({ account: { id: "alice" } })) });
   doc = Object.assign(new EventTarget(), { documentElement: { hidden: false, toggleAttribute: vi.fn() }, visibilityState: "visible", title: "A map", activeElement: null, querySelector: () => null });
   browser = browserHistory(win);
   Object.assign(win, { history: browser.history, navigation: browser.navigation });
@@ -268,6 +268,86 @@ describe("a reload or a Back into another document", () => {
     expect(save.sent).toHaveBeenCalledOnce();
     save.take(); await after(200);
     expect(unload()).toBe(false);
+  });
+});
+
+describe("a link to another page", () => {
+  const unload = () => { const event = new Event("beforeunload", { cancelable: true }); win.dispatchEvent(event); return event.defaultPrevented; };
+  /** The router's own handler on the link: the page changes, the document stays. */
+  let opened: ReturnType<typeof vi.fn<() => void>>;
+  beforeEach(() => { opened = vi.fn<() => void>(); doc.addEventListener("click", opened); });
+  const link = (href = "/data", more: Record<string, string> = {}) => {
+    const attributes: Record<string, string> = { href, ...more };
+    const it = {
+      isConnected: true,
+      closest: () => it,
+      getAttribute: (name: string) => attributes[name] ?? null,
+      hasAttribute: (name: string) => name in attributes,
+      click: (keys: Record<string, unknown> = {}) => {
+        const event = Object.assign(new Event("click", { cancelable: true }), keys);
+        Object.defineProperty(event, "target", { value: it });
+        doc.dispatchEvent(event);
+        return event.defaultPrevented;
+      },
+    };
+    return it;
+  };
+  const asked = () => win.location.assign.mock.calls.map(([to]) => to);
+
+  it("is followed at once with nothing to save", () => {
+    saves();
+    expect([link().click(), opened.mock.calls.length, asked()]).toEqual([false, 1, []]);
+  });
+
+  it("has the browser ask where a change was not taken", () => {
+    saves().refuse();
+    expect([link().click(), opened.mock.calls.length, asked()]).toEqual([true, 0, ["http://instance.test/data"]]);
+    expect(unload()).toBe(true);
+  });
+
+  it("has the browser ask where a text stands in its field that cannot be sent", () => {
+    doc.querySelector = () => savingField(() => undefined);
+    expect([link().click(), opened.mock.calls.length, asked()]).toEqual([true, 0, ["http://instance.test/data"]]);
+    expect(unload()).toBe(true);
+  });
+
+  it("is followed while a change is on its way, which arrives without the page", () => {
+    saves().sent(); touch();
+    expect([link().click(), opened.mock.calls.length, asked()]).toEqual([false, 1, []]);
+  });
+
+  it("has the browser ask where the press itself sends a refused change once more", () => {
+    const save = saves(); save.refuse();
+    // The press leaves the field with the text in it, and so saves it again.
+    touch(); save.sent(); save.again();
+    expect([link().click(), opened.mock.calls.length, asked()]).toEqual([true, 0, ["http://instance.test/data"]]);
+    expect(unload()).toBe(true);
+  });
+
+  it("is followed once a refused change is typed over and on its way", () => {
+    const save = saves(); save.refuse(); save.again();
+    touch(); save.sent();
+    expect([link().click(), opened.mock.calls.length, asked()]).toEqual([false, 1, []]);
+  });
+
+  it.each([
+    ["opens another tab", () => link("/data", { target: "_blank" }).click()],
+    ["brings a file", () => link("/data", { download: "" }).click()],
+    ["goes to another site, where the browser asks by itself", () => link("https://example.org/").click()],
+    ["stays on the page", () => link("/maps/a#layers").click()],
+    ["is pressed with a key for another tab", () => link().click({ metaKey: true })],
+  ])("is let through where it %s", (_, press) => {
+    saves().refuse();
+    expect([press(), opened.mock.calls.length, asked()]).toEqual([false, 1, []]);
+  });
+
+  it("is left to a page that has a question of its own", () => {
+    saves().refuse();
+    letGo.push(takeTraversals(() => true, vi.fn()));
+    expect([link().click(), opened.mock.calls.length, asked()]).toEqual([false, 1, []]);
+    letGo.pop()!();
+    letGo.push(keepTraversals(() => true));
+    expect([link().click(), opened.mock.calls.length, asked()]).toEqual([false, 2, []]);
   });
 });
 

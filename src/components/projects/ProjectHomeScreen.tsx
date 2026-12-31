@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { readApiError } from "../api";
+import { useOpenPage } from "../auth/open-page";
 import { IconGrid, IconList } from "../gallery-icons";
 import { invalidateProjects } from "../shell/use-project-name";
 import { contributePath, releasePath } from "../shell/path-model";
@@ -107,6 +108,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
   rendererNotice?: boolean;
 }) {
   const router = useRouter();
+  const openPage = useOpenPage();
   const me = useSignedInSqlName();
   const departure = useDepartureNotice();
   const [leaving, setLeaving] = useState(false);
@@ -350,7 +352,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
       if (!response.ok) throw new Error(await readApiError(response));
       const map = (await response.json()) as { id: string };
       if (!ownsAction(action)) return;
-      router.push(`/maps/${map.id}`);
+      openPage(`/maps/${map.id}`);
     } catch (e) {
       if (!ownsAction(action)) return;
       setActionError(
@@ -358,7 +360,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
       );
       setCreatingMap(false);
     }
-  }, [id, router, creatingMap, beginAction, ownsAction]);
+  }, [id, openPage, creatingMap, beginAction, ownsAction]);
 
   if (left) return null;
 

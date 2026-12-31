@@ -1,7 +1,8 @@
 import { pause } from "../server-wait";
 import { leavesTyped } from "../ui/take-back";
 import { departure, leaveWithout } from "./departure";
-import { savesOpen, savesRefused, sendSaves } from "./open-saves";
+import { asksItself } from "./kept-traversals";
+import { pressBegins, savesOpen, savesRefused, sendSaves, unsavedStands, WRONG_TYPED } from "./open-saves";
 
 /**
  * A Back or Forward that leaves the page.
@@ -17,6 +18,12 @@ import { savesOpen, savesRefused, sendSaves } from "./open-saves";
  * own question, and the step goes on.
  *
  * With nothing typed and nothing on its way the step goes on at once.
+ *
+ * A link to another page of the app ends no document, only the page with its
+ * fields. Where a text stands on it that was not taken, or that cannot be sent
+ * as it is, the link opens as a new document, so the browser asks before that
+ * text goes. A page with a question of its own is left to ask it, and a change
+ * on its way arrives without the page.
  */
 
 /** How long a step waits for the server. */
@@ -27,9 +34,6 @@ const ASK_MS = 25;
 /** The answer is on screen, and what asks before leaving has let go. */
 const DRAWN_MS = 60;
 
-/** A field that saves when it is left and holds what cannot be saved. */
-const WRONG_TYPED = '[data-on-leave][aria-invalid="true"]';
-
 /** What the page says about a step: that it waits, or why it did not go. */
 export type StepWords = "saving" | "unsaved" | null;
 
@@ -38,6 +42,20 @@ interface NavigationLike { readonly currentEntry: NavigationEntryLike | null; en
 /** The page's place in the history: the browser's name for it where it has
  * one, and what puts it back where it has none. */
 interface Place { readonly key: string | null; readonly state: unknown; readonly href: string }
+
+function addressOf(link: Element): URL | null {
+  try { return new URL(link.getAttribute("href") ?? "", window.location.href); } catch { return null; }
+}
+/** Where a press on a link leads that opens another page of the app in this
+ * window; null for any other press. */
+function wayOut(event: MouseEvent): URL | null {
+  if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null;
+  const target = event.target as { closest?: (selector: string) => Element | null } | null;
+  const link = typeof target?.closest === "function" ? target.closest("a[href]") : null;
+  if (!link || link.hasAttribute("download") || (link.getAttribute("target") ?? "_self") !== "_self") return null;
+  const to = addressOf(link), here = new URL(window.location.href);
+  return to && to.origin === here.origin && to.pathname + to.search !== here.pathname + here.search ? to : null;
+}
 
 export interface StepsAway {
   /** Leaves the page, once what was typed is saved. */
@@ -137,6 +155,14 @@ export function watchStepsAway({ go, over, say }: {
       if (how === "open") void sayUntilSaved();
     });
   };
+  const follow = (event: MouseEvent) => {
+    if (waiting || returning || over()) return;
+    const to = wayOut(event);
+    if (!to || asksItself() || !unsavedStands()) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    window.location.assign(to.href);
+  };
   const own = () => {
     if (returning) { returning = false; if (atPlace()) return true; }
     return waiting;
@@ -155,16 +181,20 @@ export function watchStepsAway({ go, over, say }: {
     if (!broughtBack) { leaveField(); sendSaves(); }
     if (typedWrong || unsaved()) ask(event);
   };
-  const touches = ["pointerdown", "keydown", "focusin"] as const;
+  const touches = ["pointerdown", "keydown", "focusin"] as const, presses = ["pointerdown", "keydown"] as const;
   for (const touch of touches) document.addEventListener(touch, stand, true);
+  for (const begun of presses) document.addEventListener(begun, pressBegins, true);
   document.addEventListener("input", typed, true);
+  document.addEventListener("click", follow, true);
   window.addEventListener("beforeunload", unload);
   return {
     away, own,
     stop() {
       stopped = true;
       for (const touch of touches) document.removeEventListener(touch, stand, true);
+      for (const begun of presses) document.removeEventListener(begun, pressBegins, true);
       document.removeEventListener("input", typed, true);
+      document.removeEventListener("click", follow, true);
       window.removeEventListener("beforeunload", unload);
     },
   };

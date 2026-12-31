@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useOpenPage } from "./auth/open-page";
 import { readApiError } from "./api";
 import {
   IconDownload,
@@ -82,7 +82,7 @@ export function ProjectsScreen({
    * renderer, as the page was served. */
   rendererNotice?: boolean;
 } = {}) {
-  const router = useRouter();
+  const openPage = useOpenPage();
   const me = useSignedInSqlName();
   const { notice: departureNotice, clear: clearDeparture } = useDepartureNotice();
   const { state, retry, mutate, refresh } = useProjectsWorld();
@@ -313,8 +313,8 @@ export function ProjectsScreen({
   ));
 
   const open = useCallback(
-    (id: string) => router.push(`/projects/${id}`),
-    [router],
+    (id: string) => openPage(`/projects/${id}`),
+    [openPage],
   );
 
   const nameCell = (p: ProjectOverview) =>

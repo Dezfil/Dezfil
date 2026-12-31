@@ -23,7 +23,8 @@ import { readWorkflowPage, type PageRead } from "./workflow-canvas/workflow-read
  * the time the page hears of it.
  */
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/workflows/w", useRouter: () => ({ push: vi.fn() }) }));
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/workflows/w", useRouter: () => router }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 const probe = vi.hoisted(() => ({ canvas: null as null | ComponentProps<typeof WorkflowCanvas>, port: null as null | DocumentEditorPort }));
 vi.mock("next/dynamic", () => ({ default: () => function Canvas(props: ComponentProps<typeof WorkflowCanvas>) {
@@ -54,6 +55,8 @@ let w: Wire;
 let steps: StepsAway;
 let at: { href: string };
 const gone = vi.fn();
+/** Another address loaded: the document ends, so the browser asks. */
+const opened = vi.fn();
 const hostBlur = HostElement.prototype.blur;
 
 beforeEach(() => {
@@ -79,11 +82,11 @@ beforeEach(() => {
   const current = () => entries.find((entry) => entry.href === at.href)!;
   Object.assign(window, {
     setTimeout, clearTimeout,
-    location: { origin: "http://instance.test", pathname: "/here", search: "", hash: "", get href() { return at.href; } },
+    location: { assign: opened, origin: "http://instance.test", pathname: "/here", search: "", hash: "", get href() { return at.href; } },
     history: { state: null, go: (by: number) => { at.href = entries[current().index + by].href; steps.own(); }, pushState: (_: unknown, __: string, href: string) => { at.href = href; } },
     navigation: { get currentEntry() { return current(); }, entries: () => entries },
   });
-  gone.mockReset();
+  gone.mockReset(); opened.mockReset(); router.push.mockReset();
   steps = watchStepsAway({ go: gone, over: () => false, say: () => {} });
 });
 afterEach(() => {
@@ -105,6 +108,19 @@ const reload = () => {
   const event = new Event("beforeunload", { cancelable: true });
   window.dispatchEvent(event);
   return event.defaultPrevented;
+};
+/** A link in the side menu: whether the page let its press through. */
+const follow = async (href = "/maps") => {
+  const link = page.document.createElement("a");
+  link.setAttribute("href", href);
+  page.document.body.appendChild(link);
+  const through = vi.fn();
+  link.addEventListener("click", through);
+  // The press takes the focus from the field first.
+  page.document.dispatchEvent(new HostEvent("pointerdown", { bubbles: true }));
+  await turn(() => (document.activeElement as HTMLElement | null)?.blur());
+  await turn(() => { link.click(); });
+  return () => through.mock.calls.length;
 };
 const named = (label: string) => page.all("input").find((each) => each.getAttribute("aria-label") === label);
 const answer = async (method: string, path: string, body: object) => {
@@ -267,6 +283,49 @@ describe("the name of a project", () => {
     await back();
     await wait(150);
     expect([gone.mock.calls.length, field()!.value]).toEqual([0, long]);
+  });
+
+  it("that is too long is not thrown away by a link: the browser asks", async () => {
+    const long = "x".repeat(200);
+    await rename("Ports", long);
+    const through = await follow();
+    expect([through(), opened.mock.calls, reload(), field()!.value]).toEqual([0, [["http://instance.test/maps"]], true, long]);
+  });
+
+  it("that was refused is not thrown away by a link: the browser asks", async () => {
+    await rename("Ports", "Ports of Crete");
+    await turn(() => field()!.blur());
+    await turn(() => w.pending("PATCH", "/api/projects/a")[0].refuse(400, "invalid_request", "This name is taken."));
+    const through = await follow();
+    expect([through(), opened.mock.calls, reload(), field()!.value]).toEqual([0, [["http://instance.test/maps"]], true, "Ports of Crete"]);
+  });
+
+  it("that was refused is asked about also where the press on the link sends it again", async () => {
+    await rename("Ports", "Ports of Crete");
+    await back();
+    await turn(() => w.pending("PATCH", "/api/projects/a")[0].refuse(400, "invalid_request", "This name is taken."));
+    await wait(150);
+    // Back brought it into its field, with the cursor in it.
+    expect(document.activeElement).toBe(field());
+    const through = await follow();
+    expect([through(), opened.mock.calls, w.pending("PATCH", "/api/projects/a").length, reload()]).toEqual([0, [["http://instance.test/maps"]], 1, true]);
+  });
+
+  it("that was refused is not thrown away by another project's card either, which is no link to the browser", async () => {
+    const card = () => page.all("[role=\"link\"]").find((each) => each.getAttribute("aria-label") === "Open Quays")!;
+    await page.press(card());
+    expect([router.push.mock.calls, opened.mock.calls]).toEqual([[["/projects/b"]], []]);
+    await rename("Ports", "Ports of Crete");
+    await turn(() => field()!.blur());
+    await turn(() => w.pending("PATCH", "/api/projects/a")[0].refuse(400, "invalid_request", "This name is taken."));
+    await page.press(card());
+    expect([router.push.mock.calls.length, opened.mock.calls, reload()]).toEqual([1, [["/projects/b"]], true]);
+  });
+
+  it("is on its way when a link is followed, and nobody asks", async () => {
+    await rename("Ports", "Ports of Crete");
+    const through = await follow();
+    expect([through(), opened.mock.calls.length, w.pending("PATCH", "/api/projects/a").length]).toEqual([1, 0, 1]);
   });
 
   it("with nothing typed is no reason to ask or to wait", async () => {

@@ -50,6 +50,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Back in the browser keeps what you just typed in a field that saves when you leave it, such
   as a legend title or a map's name. The page before opens once it is saved. If it cannot be
   saved, the page stays, with your text and the reason. The change was lost.
+- A link to another page asks before a name, a note or a choice for readers goes that could not
+  be saved.
 - Enter in the **Name** field of the Publish panel keeps the name. It published the map.
 - Ticking a field for readers changes that field alone, also while the assistant works on the
   map. It could bring back a field the assistant had just taken out.
