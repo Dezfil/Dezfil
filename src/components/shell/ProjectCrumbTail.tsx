@@ -1,7 +1,8 @@
 "use client";
 
 import { TextInput } from "../ui/Field";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
+import { usePlaceEdit } from "../use-place-edit";
 import { createPortal } from "react-dom";
 import styles from "@/components/builder/MapBuilder.module.css";
 
@@ -19,6 +20,7 @@ export function ProjectCrumbTailView({
   name,
   editing,
   value,
+  refused = false,
   onValue,
   onStart,
   onCommit,
@@ -27,6 +29,8 @@ export function ProjectCrumbTailView({
   name: string;
   editing: boolean;
   value: string;
+  /** The name was not taken, and stands in the field again. */
+  refused?: boolean;
   onValue: (next: string) => void;
   onStart: () => void;
   onCommit: () => void;
@@ -40,7 +44,8 @@ export function ProjectCrumbTailView({
           tier="place"
           className={styles.nameInput}
           value={value}
-          autoFocus
+          autoFocus={!refused}
+          aria-invalid={refused || undefined}
           aria-label="Project name"
           onChange={(e) => onValue(e.target.value)}
           onBlur={onCommit}
@@ -69,11 +74,10 @@ export function ProjectCrumbTail({
 }: {
   projectId: string;
   name: string;
-  onRename: (next: string) => void;
+  /** Answers with why the name was not taken, or null. */
+  onRename: (next: string) => Promise<string | null>;
 }) {
-  const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState(name);
-  const cancelled = useRef(false);
+  const { edit, open, type, close, leave } = usePlaceEdit((text) => onRename(text));
   void projectId;
   // The project page's path, and so its title, is the home's own: it
   // names the project for every reader, not only the one who renames it.
@@ -89,25 +93,13 @@ export function ProjectCrumbTail({
   return createPortal(
     <ProjectCrumbTailView
       name={name}
-      editing={editing}
-      value={value}
-      onValue={setValue}
-      onStart={() => {
-        setValue(name);
-        cancelled.current = false;
-        setEditing(true);
-      }}
-      onCommit={() => {
-        setEditing(false);
-        if (!cancelled.current && value.trim() && value.trim() !== name) {
-          onRename(value.trim());
-        }
-        cancelled.current = false;
-      }}
-      onCancel={() => {
-        cancelled.current = true;
-        setEditing(false);
-      }}
+      editing={edit !== null}
+      value={edit?.text ?? name}
+      refused={edit?.problem != null}
+      onValue={type}
+      onStart={() => open(name)}
+      onCommit={leave}
+      onCancel={close}
     />,
     slot,
   );

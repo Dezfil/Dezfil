@@ -15,7 +15,7 @@ import { BackLink } from "../BackLink";
 import { HeadName } from "../HeadName";
 import { NewWorkflowDialog } from "../NewWorkflowDialog";
 import { skippedNotice, skipTone } from "../skipped-members";
-import { useUnsavedNote } from "../unsaved-note";
+import { usePlaceEdit } from "../use-place-edit";
 import { uploadSettleNotice } from "../upload-settle-notice";
 import type { NoticeTone } from "../use-transient-notice";
 import { useUploadQueue, type UploadQueue } from "../use-upload-queue";
@@ -145,9 +145,6 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
   // A plain sentence is said quietly; a settled upload carries its tone,
   // and a warning or failure takes the failure note.
   const [exportNote, setExportNote] = useState<string | { text: string; tone: NoticeTone } | null>(null);
-  const [nameDraft, setNameDraft] = useState<string | null>(null);
-  const [noteDraft, setNoteDraft] = useState<string | null>(null);
-  useUnsavedNote(nameDraft !== null || noteDraft !== null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -238,10 +235,9 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
   );
 
   const rename = useCallback(
-    async (value: string) => {
+    async (value: string): Promise<string | null> => {
       const trimmed = value.trim();
-      setNameDraft(null);
-      if (!world || !trimmed || trimmed === world.record.name) return;
+      if (!world || !trimmed || trimmed === world.record.name) return null;
       const save = beginSave("name");
       try {
         const response = await fetch(`/api/projects/${id}`, {
@@ -252,25 +248,24 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
         if (!response.ok) throw new Error(await readApiError(response));
         const record = (await response.json()) as ProjectRecordWire;
         invalidateProjects();
-        if (!acceptSave(save, record)) return;
-        setActionError(null);
+        if (acceptSave(save, record)) setActionError(null);
+        return null;
       } catch (e) {
-        if (!ownsSave(save)) return;
-        setActionError(
-          e instanceof Error ? e.message : "The project couldn't be renamed.",
-        );
+        if (!ownsSave(save)) return null;
+        const why = e instanceof Error ? e.message : "The project couldn't be renamed.";
+        setActionError(why);
+        return why;
       }
     },
     [id, world, beginSave, acceptSave, ownsSave],
   );
 
   const saveNote = useCallback(
-    async (value: string) => {
+    async (value: string): Promise<string | null> => {
       const trimmed = value.trim();
-      setNoteDraft(null);
       const current = world?.record.note ?? null;
       const next = trimmed === "" ? null : trimmed;
-      if (!world || next === current) return;
+      if (!world || next === current) return null;
       const save = beginSave("note");
       try {
         const response = await fetch(`/api/projects/${id}`, {
@@ -280,17 +275,19 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
         });
         if (!response.ok) throw new Error(await readApiError(response));
         const record = (await response.json()) as ProjectRecordWire;
-        if (!acceptSave(save, record)) return;
-        setActionError(null);
+        if (acceptSave(save, record)) setActionError(null);
+        return null;
       } catch (e) {
-        if (!ownsSave(save)) return;
-        setActionError(
-          e instanceof Error ? e.message : "The note couldn't be saved.",
-        );
+        if (!ownsSave(save)) return null;
+        const why = e instanceof Error ? e.message : "The note couldn't be saved.";
+        setActionError(why);
+        return why;
       }
     },
     [id, world, beginSave, acceptSave, ownsSave],
   );
+  const renaming = usePlaceEdit(rename);
+  const noting = usePlaceEdit(saveNote);
 
   /* A recent row's Add: that one object, nothing
      else; a map or workflow leaves its former project, said. */
@@ -428,7 +425,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
         <ProjectCrumbTail
           projectId={id}
           name={record.name}
-          onRename={(next) => void rename(next)}
+          onRename={rename}
         />
       ) : (
         <PlainCrumbTail name={record.name} />
@@ -436,20 +433,21 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
       <div className={styles.heading}>
         <BackLink href="/projects" label="Back to Projects" />
         <div className={styles.headLeft}>
-          {nameDraft !== null ? (
+          {renaming.edit ? (
             <TextInput
               tier="place"
               className={styles.nameInput}
-              value={nameDraft}
-              autoFocus
+              value={renaming.edit.text}
+              autoFocus={renaming.edit.problem === null}
+              aria-invalid={renaming.edit.problem !== null || undefined}
               maxLength={NAME_MAX + 1}
               aria-label="Project name"
-              onChange={(e) => setNameDraft(e.target.value)}
-              onBlur={() => void rename(nameDraft)}
+              onChange={(e) => renaming.type(e.target.value)}
+              onBlur={renaming.leave}
               onKeyDown={(e) => {
                 if (e.key === "Enter") e.currentTarget.blur();
               }}
-              onCancel={() => setNameDraft(null)}
+              onCancel={renaming.close}
             />
           ) : (
             <h1 ref={titleRef} title={record.name}><HeadName name={record.name} /></h1>
@@ -460,26 +458,27 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
           {owns && <MembersLine projectId={id} onOpen={() => setSharing(true)} />}
           {owns ? (
           <div className={styles.noteLine}>
-            {noteDraft !== null ? (
+            {noting.edit ? (
               <TextInput
                 tier="place"
                 className={styles.noteInput}
-                value={noteDraft}
-                autoFocus
+                value={noting.edit.text}
+                autoFocus={noting.edit.problem === null}
+                aria-invalid={noting.edit.problem !== null || undefined}
                 aria-label="Project note"
-                onChange={(e) => setNoteDraft(e.target.value)}
-                onBlur={() => void saveNote(noteDraft)}
+                onChange={(e) => noting.type(e.target.value)}
+                onBlur={noting.leave}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") e.currentTarget.blur();
                 }}
-                onCancel={() => setNoteDraft(null)}
+                onCancel={noting.close}
               />
             ) : (
               <>
                 {record.note && <span>{record.note}</span>}
                 <button
                   className={styles.noteEdit}
-                  onClick={() => setNoteDraft(record.note ?? "")}
+                  onClick={() => noting.open(record.note ?? "")}
                 >
                   {record.note ? "Edit" : "Add a note"}
                 </button>
@@ -521,7 +520,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
           onAdd={() => setPicking(true)}
           onExport={() => setExporting(true)}
           onShare={() => setSharing(true)}
-          onRename={() => setNameDraft(record.name)}
+          onRename={() => renaming.open(record.name)}
           onDelete={() => setConfirmingDelete(true)}
           onLeave={() => setLeaving(true)}
         />

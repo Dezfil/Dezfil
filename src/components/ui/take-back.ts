@@ -64,6 +64,13 @@ export function escapeBelongsToField(target: EventTarget | null): boolean {
   return !!field && "value" in field && !!field.dataset && changed(field as Typed);
 }
 
+/** Whether something typed in a field is saved by leaving it, and it has not
+ * been left. */
+export function leavesTyped(target: EventTarget | null): boolean {
+  const field = target as Partial<Typed> | null;
+  return !!field && "value" in field && field.dataset?.onLeave !== undefined && changed(field as Typed);
+}
+
 /** The old value, told to the place as a browser tells an undone change. */
 function asTyped<T extends Typed>(event: KeyboardEvent<T>, field: T): ChangeEvent<T> {
   return {
@@ -77,6 +84,8 @@ function asTyped<T extends Typed>(event: KeyboardEvent<T>, field: T): ChangeEven
 export function takesBack<T extends Typed>(given: Given<T>, { accepted, onTakeBack, onCancel }: TakesBack) {
   return {
     "data-accepted": accepted ?? undefined,
+    // What stands in it is taken as it is left (steps-away.ts asks).
+    "data-on-leave": given.onBlur ? "" : undefined,
     "data-escape": onCancel ? "ends" : accepted === null ? "stays" : undefined,
     onBlur: (event: FocusEvent<T>) => {
       // The window going to the back leaves the field where it is.

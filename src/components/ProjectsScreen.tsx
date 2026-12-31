@@ -57,6 +57,7 @@ import { PeopleChip } from "./sharing/PeopleMarks";
 import { peopleMark } from "./sharing/people";
 import { ShareDialog } from "./sharing/ShareDialog";
 import { peopleRead, useProjectPeople, useProjectPeopleNow } from "./sharing/use-project-people";
+import { usePlaceEdit } from "./use-place-edit";
 import { untilViewSettled, useViewPrefs } from "./use-view-prefs";
 import gallery from "./gallery.module.css";
 import styles from "./ProjectsScreen.module.css";
@@ -113,9 +114,6 @@ export function ProjectsScreen({
   // The share dialog, the owner's, opened from a card's Share action.
   const [sharing, setSharing] = useState<ProjectOverview | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [editing, setEditing] = useState<{ id: string; value: string } | null>(
-    null,
-  );
   const titleRef = useRef<HTMLHeadingElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   // A departure removes the card whose action opened the confirmation, so
@@ -248,11 +246,10 @@ export function ProjectsScreen({
   }, [draftName, mutate]);
 
   const renameProject = useCallback(
-    async (id: string, name: string) => {
+    async (name: string, id: string): Promise<string | null> => {
       const trimmed = name.trim();
       const current = world?.projects.find((p) => p.id === id);
-      setEditing(null);
-      if (!current || !trimmed || trimmed === current.name) return;
+      if (!current || !trimmed || trimmed === current.name) return null;
       try {
         const response = await fetch(`/api/projects/${id}`, {
           method: "PATCH",
@@ -275,15 +272,16 @@ export function ProjectsScreen({
         }));
         invalidateProjects();
         setActionError(null);
+        return null;
       } catch (e) {
-        // The confirmed name stays on screen; the refusal is said.
-        setActionError(
-          e instanceof Error ? e.message : "The project couldn't be renamed.",
-        );
+        const why = e instanceof Error ? e.message : "The project couldn't be renamed.";
+        setActionError(why);
+        return why;
       }
     },
     [world, mutate],
   );
+  const renaming = usePlaceEdit(renameProject);
 
   const deleteProject = useCallback(
     async (id: string) => {
@@ -329,17 +327,18 @@ export function ProjectsScreen({
   );
 
   const nameCell = (p: ProjectOverview) =>
-    editing?.id === p.id ? (
+    renaming.edit?.of === p.id ? (
       <TextInput
         tier="place"
         className={styles.renameInput}
-        value={editing.value}
-        autoFocus
+        value={renaming.edit.text}
+        autoFocus={renaming.edit.problem === null}
+        aria-invalid={renaming.edit.problem !== null || undefined}
         maxLength={NAME_MAX + 1}
         aria-label="Project name"
         onClick={(e) => e.stopPropagation()}
-        onChange={(e) => setEditing({ id: p.id, value: e.target.value })}
-        onBlur={() => void renameProject(p.id, editing.value)}
+        onChange={(e) => renaming.type(e.target.value)}
+        onBlur={renaming.leave}
         onKeyDown={(e) => {
           // The card is a link with its own Enter: the edit's keys are
           // the edit's alone (the journey caught the bubble opening the
@@ -347,7 +346,7 @@ export function ProjectsScreen({
           e.stopPropagation();
           if (e.key === "Enter") e.currentTarget.blur();
         }}
-        onCancel={() => setEditing(null)}
+        onCancel={renaming.close}
       />
     ) : (
       <span className={gallery.cardName}>{p.name}</span>
@@ -365,7 +364,7 @@ export function ProjectsScreen({
             aria-label={`Rename ${p.name}`}
             onClick={(e) => {
               e.stopPropagation();
-              setEditing({ id: p.id, value: p.name });
+              renaming.open(p.name, p.id);
             }}
           >
             <IconRename />

@@ -11,3 +11,29 @@
   /* It stands empty over the page the rest of the time. */
   pointer-events: none;
 }
+
+/* A step out of the page that waits for a save, or did not go. It stands
+   over whatever page this is, where nothing of a page stands. */
+.step {
+  position: fixed;
+  z-index: 130;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(440px, calc(100vw - 32px));
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: var(--radius-card);
+  background: var(--surface-glass-chrome-fill);
+  backdrop-filter: var(--surface-glass-chrome-blur);
+  box-shadow: var(--surface-glass-chrome-shadow);
+  color: var(--fg);
+  font-size: var(--text-label);
+  visibility: hidden;
+}
+
+.step[data-on] {
+  visibility: visible;
+}

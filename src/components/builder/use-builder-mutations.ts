@@ -17,6 +17,7 @@ import { useMapHistory } from "./use-map-history";
 import { acceptedMapWrite } from "./builder-write-response";
 import { withoutRefusedLegendText } from "./refused-legend-text";
 import { DocumentSequence } from "../document-sequence";
+import { useOpenSaves } from "../auth/open-saves";
 import { useSignedInSqlName } from "../sharing/signed-in";
 import { goesOnWith } from "./newer-version";
 import { readAgain } from "../read-again";
@@ -177,6 +178,8 @@ export function useBuilderMutations({
     clearLegendLive,
     retireLegendLive,
   });
+
+  useOpenSaves({ open: () => sequence.pending && drafts.waitsAny, refused: () => sequence.stale || drafts.keepsAny });
 
   const settledLayer = useCallback((layerId: string): Layer | null =>
     drafts.waits(layerId) ? null : authoritativeLayersRef.current[layerId] ?? null,

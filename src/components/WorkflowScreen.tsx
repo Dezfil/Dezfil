@@ -17,6 +17,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { readTables } from "./api";
+import { useOpenSaves } from "./auth/open-saves";
 import { AddDataDialog } from "./AddDataDialog";
 import { TextInput } from "./ui/Field";
 import { AsyncState, useAsync } from "./ui/AsyncState";
@@ -303,6 +304,13 @@ function WorkflowEditor({
   );
   // A template's workflow has no runs to read.
   const runner = useWorkflowRun(id, runPorts, editorDocument, template !== undefined);
+  useOpenSaves({
+    // What waits in the open panel, as closing it sends it.
+    send: () => void runner.flushPanel(),
+    // The answer to a run that starts waits in the same queue.
+    open: () => editorDocument.pending && runner.state.phase !== "starting",
+    refused: () => editorDocument.stale || tried !== null || words.failed !== null || !!edits.drafts?.rejected(),
+  });
   const editorPort = useWorkflowEditorPort(id, editorDocument, runner, refreshTables, setLive);
   // The assistant's door and open state: the door follows Undo and Redo in the header's left
   // group; the pane is the canvas's to mount, closed on every page open. A run resolved from
