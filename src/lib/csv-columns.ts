@@ -7,6 +7,10 @@
 export interface CsvRecord {
   /** The columns read as numbers with a decimal comma. */
   commaNumbers: string[];
+  /** Those read so though no value of theirs settles it, as where each is
+   * like `1,234`: the dataset is from before there was a record, and has
+   * decimals there. One value that settles it makes it one of the others. */
+  unsettled: string[];
   /** Those that were text when they came first. */
   texts: string[];
   /** Those that held numbers before and are text in the last file. */
@@ -27,6 +31,7 @@ export function csvRecord(sourceParams: Record<string, unknown> | null | undefin
   if (typeof kept !== "object" || kept === null) return null;
   return {
     commaNumbers: strings(kept.commaNumbers),
+    unsettled: strings(kept.unsettled),
     texts: strings(kept.texts),
     asText: (Array.isArray(kept.asText) ? kept.asText : []).filter((one) => typeof one?.column === "string"),
   };

@@ -181,7 +181,16 @@ describe("a column of numbers with a decimal comma stays one", () => {
   it("with three decimals in every value, in a dataset that was imported before", async () => {
     const table = await fromLink("ort;wert\nZoo;1,5\nMitte;2,5\n");
     forgetCsvRecord(table);
-    expect((await held(await refreshed(table, "ort;wert\nZoo;1,234\nMitte;2,345\n"))).rows).toEqual([["Zoo", 1.234], ["Mitte", 2.345]]);
+    const unclear = "ort;wert\nZoo;1,234\nMitte;2,345\n", numbers = (of: DataTable) => (of.sourceParams!.csvColumns as { commaNumbers: string[] }).commaNumbers;
+    // The same file says the same again, and never that the comma is settled.
+    for (let turn = 0; turn < 2; turn += 1) {
+      const now = await refreshed(table, unclear);
+      expect([(await held(now)).rows, numbers(now)]).toEqual([[["Zoo", 1.234], ["Mitte", 2.345]], []]);
+    }
+    // So a file with decimal points is not read in thousands.
+    expect((await held(await refreshed(table, "ort;wert\nZoo;12.345\nMitte;23.456\n"))).rows).toEqual([["Zoo", 12.345], ["Mitte", 23.456]]);
+    const settled = await refreshed(table, "ort;wert\nZoo;1,5\nMitte;2,345\n");
+    expect([(await held(settled)).rows, numbers(settled)]).toEqual([[["Zoo", 1.5], ["Mitte", 2.345]], ["wert"]]);
   });
 
   it("and one of whole numbers is no text for good either", async () => {

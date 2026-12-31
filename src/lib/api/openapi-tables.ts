@@ -553,7 +553,8 @@ export const TABLE_SCHEMAS = {
           "for single-file uploads. A CSV from a link also records how " +
           "its columns were read, in `csvColumns`, and every refresh reads " +
           "them so again: `commaNumbers` are the columns of numbers with a " +
-          "decimal comma, `texts` those that stay text, and `asText` lists " +
+          "decimal comma, `unsettled` those read so once though no value " +
+          "settled it, `texts` those that stay text, and `asText` lists " +
           "each column of numbers that is text in the last file, with the " +
           "first `value` that is not a number like the others, or null " +
           "where its commas can stand before decimals or before thousands. " +

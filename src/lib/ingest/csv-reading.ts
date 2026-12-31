@@ -44,6 +44,8 @@ interface FileReading {
 export interface CsvReading extends FileReading {
   /** The columns read as numbers with a decimal comma. */
   commas: string[];
+  /** Those of them that no value settles. */
+  unsettled: string[];
   /** Columns of a dataset's numbers that are text in this file. */
   asText: AsText[];
 }
@@ -61,16 +63,16 @@ async function describe(conn: DuckDBConnection, from: string): Promise<Column[]>
  * their names, but for those that a dataset has as texts. In a column of a
  * dataset's own such numbers a point stands before thousands, also where the
  * engine takes it for the decimal point, and no value has to settle the
- * comma. */
-async function numbersIn(conn: DuckDBConnection, file: string, columns: readonly Column[], held?: HeldColumns): Promise<string[]> {
+ * comma. A column of which only the decimals are known is read so too, and
+ * told apart where no value settles it. */
+async function numbersIn(conn: DuckDBConnection, file: string, columns: readonly Column[], held?: HeldColumns): Promise<Pick<CsvReading, "commas" | "unsettled">> {
   const degrees = namedDegrees(columns.map(({ name }) => name));
   const texts = columns.filter((column) => isText(column) && !held?.texts.includes(column.name));
   const known = columns.filter(({ name, type }) => held?.commas.includes(name) && type === "DOUBLE").map(({ name }) => ({ name, type: "VARCHAR" }));
-  const isKnown = ({ name }: Column) => !!held?.decimals.includes(name);
-  return [
-    ...await commaNumbers(conn, `read_csv(${file})`, texts.filter((column) => !isKnown(column)), degrees),
-    ...await commaNumbers(conn, asTexts(file, known.map(({ name }) => name)), [...texts.filter(isKnown), ...known], degrees, true),
-  ];
+  const settled = await commaNumbers(conn, `read_csv(${file})`, texts.filter(({ name }) => !held?.commas.includes(name)), degrees);
+  const tried = texts.filter(({ name }) => held?.decimals.includes(name) && !settled.includes(name));
+  const more = await commaNumbers(conn, asTexts(file, known.map(({ name }) => name)), [...tried, ...known], degrees, true);
+  return { commas: [...settled, ...more], unsettled: more.filter((name) => !held?.commas.includes(name)) };
 }
 
 /** The file with its short dates and its numbers with a decimal comma as what
@@ -79,7 +81,7 @@ async function withKinds(conn: DuckDBConnection, reading: FileReading, hasNumber
   const { file, columns } = reading;
   const none: Awaited<ReturnType<typeof shortDates>> = new Map();
   const dates = reading.pointDates ? await unlessWrong(() => shortDates(conn, file, columns)) ?? none : none;
-  const numbers = hasNumbers ? await unlessWrong(() => numbersIn(conn, file, columns, held)) ?? [] : [];
+  const { commas: numbers, unsettled } = (hasNumbers ? await unlessWrong(() => numbersIn(conn, file, columns, held)) : null) ?? { commas: [], unsettled: [] };
   const kinds = columns.map((column) => numbers.includes(column.name) ? { ...column, type: "DOUBLE" } : dates.get(column.name) === null ? { ...column, type: "VARCHAR" } : column);
   const made = [
     ...numbers.map((name) => `${commaNumberSql(name)} AS ${ident(name)}`),
@@ -92,6 +94,7 @@ async function withKinds(conn: DuckDBConnection, reading: FileReading, hasNumber
     from: made.length ? `(SELECT * REPLACE (${made.join(", ")}) FROM ${texts})` : texts,
     columns: kinds,
     commas: numbers,
+    unsettled,
     asText: await unlessWrong(() => columnsAsText(conn, { ...reading, columns: kinds }, held)) ?? [],
   };
 }

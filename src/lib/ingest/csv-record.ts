@@ -12,6 +12,8 @@ export interface HeldColumns {
   texts: string[];
   /** Columns of numbers with a decimal comma. */
   commas: string[];
+  /** Columns read so once, without a value that settled it. */
+  unsettled: string[];
   /** Columns of numbers with decimals, where a comma stands before them even
    * if no value of the file settles it. */
   decimals: string[];
@@ -27,22 +29,26 @@ export function heldBy(columns: readonly Column[] | null, record: CsvRecord | nu
   if (!columns && !record) return undefined;
   const all = columns ?? [], numbers = all.filter(({ type }) => isNumericCsvType(type)).map(({ name }) => name);
   const names = (chosen: (column: Column) => boolean) => all.filter(chosen).map(({ name }) => name);
-  if (!record) return { names: names(() => true), texts: names(isText), commas: [], decimals: names(({ type }) => type === "DOUBLE"), numbers };
+  if (!record) return { names: names(() => true), texts: names(isText), commas: [], unsettled: [], decimals: names(({ type }) => type === "DOUBLE"), numbers };
+  const decimals = [...record.commaNumbers, ...record.unsettled];
   return {
-    names: [...new Set([...names(() => true), ...record.texts, ...record.commaNumbers])],
+    names: [...new Set([...names(() => true), ...record.texts, ...decimals])],
     texts: record.texts,
     commas: record.commaNumbers,
-    decimals: record.commaNumbers,
-    numbers: [...new Set([...numbers, ...record.commaNumbers, ...record.asText.map(({ column }) => column)])],
+    unsettled: record.unsettled,
+    decimals,
+    numbers: [...new Set([...numbers, ...decimals, ...record.asText.map(({ column }) => column)])],
   };
 }
 
 /** The record after a file was read: what is new in it is remembered as it
  * came, and everything else as it was. */
-export function recordAfter({ columns, commas, asText }: { columns: readonly Column[]; commas: readonly string[]; asText: AsText[] }, held: HeldColumns | undefined): CsvRecord {
+export function recordAfter({ columns, commas, unsettled, asText }: { columns: readonly Column[]; commas: readonly string[]; unsettled: readonly string[]; asText: AsText[] }, held: HeldColumns | undefined): CsvRecord {
+  const settled = [...new Set([...(held?.commas ?? []), ...commas.filter((name) => !unsettled.includes(name))])];
   const cameAsText = columns.filter((column) => isText(column) && !held?.names.includes(column.name)).map(({ name }) => name);
   return {
-    commaNumbers: [...new Set([...(held?.commas ?? []), ...commas])],
+    commaNumbers: settled,
+    unsettled: [...new Set([...(held?.unsettled ?? []), ...unsettled])].filter((name) => !settled.includes(name)),
     texts: [...new Set([...(held?.texts ?? []), ...cameAsText])],
     asText,
   };
