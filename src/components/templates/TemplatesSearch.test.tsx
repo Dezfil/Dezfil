@@ -91,6 +91,28 @@ const none = () => {
   return place && [place.querySelector("h2")!.textContent, place.querySelector("button")!.textContent];
 };
 
+describe("the way back from a template", () => {
+  const again = async () => {
+    act(() => root.unmount());
+    root = createRoot(container as unknown as Element);
+    await open();
+  };
+  it("finds the list as narrow as it was, and whole again after any other way", async () => {
+    await open();
+    await pick("3D");
+    await search("berlin");
+    expect(shown()).toEqual(["trees"]);
+    const face = container.querySelector('[data-template="trees"]')!.querySelector("[tabindex]") ?? container.querySelector('[data-template="trees"]')!.querySelector("button")!;
+    await act(async () => { face.click(); });
+    await again();
+    expect(shown()).toEqual(["trees"]);
+    expect(box().value).toBe("berlin");
+    expect(chips().find((chip) => chip.hasAttribute("data-on"))?.textContent).toContain("3D");
+    await again();
+    expect(shown()).toHaveLength(LIST.length);
+  });
+});
+
 describe("the tag chips", () => {
   it("count every tag a template carries, the ones its card has no room for included, and list only the tags carried", async () => {
     await open();

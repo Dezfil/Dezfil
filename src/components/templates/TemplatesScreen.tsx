@@ -17,7 +17,7 @@ import { InfoIcon, TemplateIcon } from "../ui/icons";
 import { ListArea } from "../ui/ListArea";
 import { listShown } from "../list-states";
 import { holdPicturesWhenIdle } from "../held-pictures";
-import { rememberedTemplates, rememberTemplates, standingTemplates } from "./list-memory";
+import { filterLeft, forgetFilter, rememberedTemplates, rememberFilter, rememberTemplates, standingTemplates } from "./list-memory";
 import { TemplateCard } from "./TemplateCard";
 import { TemplateCopyDialog } from "./TemplateCopyDialog";
 import styles from "./Templates.module.css";
@@ -67,8 +67,10 @@ export function TemplatesScreen() {
   const first = state.status === "ready" ? state.value : null;
   const [remembered, setRemembered] = useState(rememberedTemplates);
   const [refreshed, setRefreshed] = useState<Refreshed | null>(null);
-  const [query, setQuery] = useState("");
-  const [picked, setPicked] = useState<TagPick>("all");
+  // Back from a template, the list is as narrow as it was.
+  const [query, setQuery] = useState(() => filterLeft().query);
+  const [picked, setPicked] = useState<TagPick>(() => filterLeft().picked);
+  useEffect(forgetFilter, []);
   const [copying, setCopying] = useState<string | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -230,7 +232,10 @@ export function TemplatesScreen() {
                     theme={theme}
                     groupOf={groupOf}
                     labelOf={labelOf}
-                    onOpen={() => router.push(templateAddress(card.id))}
+                    onOpen={() => {
+                      rememberFilter({ query, picked });
+                      router.push(templateAddress(card.id));
+                    }}
                     onCopy={() => setCopying(card.id)}
                   />
                 ))}

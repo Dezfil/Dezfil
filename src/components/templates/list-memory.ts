@@ -1,4 +1,5 @@
 import type { TemplateList } from "@/lib/templates/card";
+import type { TagPick } from "./template-model";
 
 /**
  * The last template list this tab drew, so a page that shows templates
@@ -15,6 +16,7 @@ export function rememberTemplates(list: TemplateList): void {
 
 export function forgetTemplatesForTests(): void {
   last = null;
+  left = null;
 }
 
 export function rememberedTemplates(): TemplateList | null {
@@ -35,4 +37,26 @@ export function standingTemplates(
   if (refreshed) return refreshed;
   if (held && !(remembered && held.catalogue.state === "not_read")) return held;
   return remembered;
+}
+
+/** What the list was narrowed to. */
+export interface TemplateFilter {
+  query: string;
+  picked: TagPick;
+}
+
+/** The filter as a template was opened from the list, for the way back. */
+let left: TemplateFilter | null = null;
+
+export function rememberFilter(filter: TemplateFilter): void {
+  left = filter;
+}
+
+export function filterLeft(): TemplateFilter {
+  return left ?? { query: "", picked: "all" };
+}
+
+/** The page has it now, and going elsewhere from there starts it anew. */
+export function forgetFilter(): void {
+  left = null;
 }
