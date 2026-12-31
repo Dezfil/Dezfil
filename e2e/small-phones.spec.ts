@@ -6,7 +6,7 @@
 // Run against a fresh scratch instance.
 import { test, expect, type Page } from "@playwright/test";
 import { browserApi } from "./edit-basis";
-import { closePages, DESK, faults, person, WIDE } from "./phone-page-support";
+import { closePages, DESK, person, WIDE } from "./phone-page-support";
 import type { Frame } from "./small-screen-support";
 import { closeAll, invitePerson, runTag, type Person } from "./sharing-support";
 import { seedCsv } from "./support";
@@ -46,7 +46,7 @@ for (const frame of LOW) {
       await page.goto(list);
       await expect(cards(page).nth(3), list).toBeAttached({ timeout: 60_000 });
       await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
-      expect(await faults(page), list).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), list).toBeLessThanOrEqual(0);
       const tools = await page.context().newCDPSession(page);
       const from = { x: frame.width - 60, y: frame.height - 60 };
       await tools.send("Input.synthesizeScrollGesture", { ...from, yDistance: 160 - frame.height, gestureSourceType: "touch", speed: 3000 });

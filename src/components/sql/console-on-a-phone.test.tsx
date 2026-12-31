@@ -374,7 +374,7 @@ describe("a query that another one takes the place of", () => {
     await open();
     await type(TYPED);
     await card(0);
-    for (const _ of ["once", "twice"]) { close(); await open(); }
+    for (let times = 0; times < 2; times++) { close(); await open(); }
     expect([shown(), editor.now.value, told()]).toEqual([["Query"], "SELECT 7", "Your query was replaced. Undo"]);
     await undo();
     expect([editor.now.value, told()]).toEqual([TYPED, ""]);
