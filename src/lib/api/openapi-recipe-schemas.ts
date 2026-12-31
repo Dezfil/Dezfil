@@ -479,7 +479,7 @@ export const RECIPE_SCHEMAS = {
         description:
           "Markdown, at most 4,000 characters, stored verbatim. The " +
           "canvas reads a `label:` line in a leading `---` block as " +
-          "the note's label; the API interprets nothing.",
+          "the note's title; the API interprets nothing.",
       },
     },
     required: ["id", "x", "y", "w", "h", "color", "text"],

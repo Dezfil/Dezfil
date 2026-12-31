@@ -480,14 +480,14 @@ for (const theme of ["light", "dark"] as const) {
       const field = page.locator("[data-note-field]");
       await expect(field).toBeFocused();
       const note = page.locator("[data-note]").first();
-      // One frame: the field's focus ring (the census's ring, kept), with the note's own border
+      // One frame around the title and the text: the box's focus ring, with the note's own border
       // stepped aside.
-      expect.soft(await style(field, "outline-style"), "the editor's ring is drawn").toBe("solid");
+      expect.soft(await style(page.locator("[data-note-editor]"), "outline-style"), "the editor's ring is drawn").toBe("solid");
       expect.soft(await style(note, "border-top-color"), "the editing note's own border steps aside for the ring").toBe("rgba(0, 0, 0, 0)");
       expect.soft(await style(note, "box-shadow"), "the editing note keeps the selected halo").not.toBe("none");
-      await expect.soft(page.locator("[data-note-placeholder]"), "an empty note's editor shows the placeholder").toBeVisible({ timeout: 2000 });
+      await expect.soft(field, "a new note is empty").toHaveValue("");
+      await expect.soft(page.getByRole("textbox", { name: "Note title" }), "with its title in a field of its own").toHaveValue("");
       await page.keyboard.type("# One\n## Two\n### Three\nHere:\n- a\n- b");
-      await expect.soft(page.locator("[data-note-placeholder]"), "the first character replaces the placeholder").toHaveCount(0, { timeout: 2000 });
       await page.keyboard.press("Escape");
       await expect(field).toHaveCount(0);
       const body = note.locator("[data-note-body]");
@@ -635,9 +635,9 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
-// The second round's capture: an editing note with its label strip and its
-// placeholder, in both themes, so the single frame and the tag over it are
-// held by the pixel layer. Red-proven once by re-seeding the editor's own
+// The second round's capture: an editing note with its title and its text,
+// both empty, in both themes, so the single frame and the two fields in it
+// are held by the pixel layer. Red-proven once by re-seeding the editor's own
 // outline (the verification record names the run).
 for (const theme of ["light", "dark"] as const) {
   test(`an editing note matches the ${theme} baseline`, async ({ page }) => {

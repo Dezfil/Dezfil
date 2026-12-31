@@ -38,7 +38,8 @@ const SAID: Record<string, Escape> = {
   "closes its list": "keeps the text",
   nothing: "nothing",
 };
-const NOTE = "src/components/workflow-canvas/NoteNode.tsx :: NoteEditor";
+/** A note's title and its text. */
+const NOTE = ["", " #2"].map((which) => `src/components/workflow-canvas/NoteNode.tsx :: NoteEditor${which}`);
 
 describe("the fields a person types in", () => {
   it("are read from the tree (the check is not vacuous)", () => {
@@ -58,18 +59,18 @@ describe("the fields a person types in", () => {
   });
 
   it("are drawn by the kit, which knows Escape", () => {
-    expect(fields.filter((field) => !drawnByTheKit(field)).map(({ id }) => id)).toEqual([NOTE]);
+    expect(fields.filter((field) => !drawnByTheKit(field)).map(({ id }) => id)).toEqual(NOTE);
   });
 
   it("do with Escape what the list says", () => {
-    const wrong = fields.filter(({ id }) => id !== NOTE)
+    const wrong = fields.filter(({ id }) => !NOTE.includes(id))
       .map(({ id, escape }) => ({ id, says: SAID[row.get(id)?.escape ?? ""], does: escape }))
       .filter(({ says, does }) => says !== does);
     expect(wrong).toEqual([]);
   });
 
   it("say which value was accepted last, wherever one is saved while the field stands there", () => {
-    const silent = fields.filter(({ id }) => id !== NOTE).filter(({ id, escape, saysAccepted }) => {
+    const silent = fields.filter(({ id }) => !NOTE.includes(id)).filter(({ id, escape, saysAccepted }) => {
       const kept = row.get(id)?.kept ?? "";
       return escape === "old value" && (kept.includes("left") || kept.includes("typing")) && !saysAccepted;
     }).map(({ id }) => id);

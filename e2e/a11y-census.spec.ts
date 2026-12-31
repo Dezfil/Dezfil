@@ -496,7 +496,7 @@ test.describe("census checks", () => {
       await expect(note).toBeFocused();
       await expect(note).toHaveAttribute("role", "note");
       await expect(note).toHaveAttribute("aria-roledescription", "annotation");
-      await expect(note).toHaveAccessibleName("Note, note");
+      await expect(note).toHaveAccessibleName("Note");
       await expect(note).toHaveAccessibleDescription(/Press Enter to write/);
       const noteMenu = page.getByRole("group", { name: "Note", exact: true });
       await expect(noteMenu.getByRole("group", { name: "Note colour" }).getByRole("button", { name: "green", exact: true })).toBeVisible();
@@ -822,7 +822,8 @@ test.describe("census checks", () => {
         await expect(page.locator("[data-workflow-canvas]")).toHaveAttribute("data-mode", "note");
         await page.keyboard.press("Enter");
         const noteField = page.getByRole("textbox", { name: "Note text" });
-        await expectRing(page, noteField, "the note text");
+        await expectBoxRing(page, noteField, "the note text");
+        await expectBoxRing(page, page.getByRole("textbox", { name: "Note title" }), "the note title");
         await page.keyboard.press("Escape");
         const note = page.locator(".react-flow__node[data-id^='note:']").first();
         await expect(note).toBeFocused();
