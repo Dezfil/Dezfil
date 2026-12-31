@@ -483,6 +483,7 @@
   border-bottom: 1px solid var(--border);
   background: var(--bg-raised);
   flex: none;
+  overflow-wrap: anywhere;
 }
 .resNotes code {
   font-family: var(--font-mono);
