@@ -90,7 +90,7 @@ A new layer starts in one color, the next in your instance's color cycle. The pa
 | **Outline** (**Stroke** on lines) | The color and **Width** of edges and lines, and **Stroke opacity**. |
 | **Label** | Text from a column on each feature: **Text**, **Size**, **Color** and a halo. **Automatic (follows the map)** starts on: dark text on light maps, light text on dark maps and imagery. Pick a color or a halo width to set your own, and turn **Automatic** back on to return. **More** holds the rest. |
 | **Filters** | **+ Add filter** keeps the features whose values fall in a range or a list. A list says **Keeps 11 of 12 values**. Dates can be typed as 15 Jun 2025, 08:30 or 2025-06-15T08:30. A filter on a time column opens a timeline on the map. Closed, it still filters: a line on the map names the dates that show, with **Open timeline** and **Show all dates**. The layer's query stays as it is. |
-| **Tooltip** | The fields shown when you point at a feature. **Automatic (first fields)** shows the first eight. **Show tooltip** turns it off for everybody. |
+| **Tooltip** | The fields shown when you point at a feature. **Automatic (first fields)** shows the first eight. **Show tooltip** turns it off for everybody. Areas drawn as outlines alone answer on their lines, for tooltips and pop-ups. Inside them, the layer below answers. |
 | **Pop-up** | The fields shown when you click a feature. The pop-up's title is the text the layer's labels show, or else the first text among these fields that is no id or code. |
 
 [Your first map](../start/first-map.md) walks through **Color by**, with its classes and palettes.
@@ -150,7 +150,7 @@ To go back to the style chosen before, click **Remove** on that card.
 
 Under **Map layers**, an eye hides or shows the basemap's **Labels**, **Roads**, **Borders**, **Buildings**, **Water** or **Land**. The published map keeps the choice.
 
-**Status bar**, under **Overlays**, hides the coordinates and zoom bar at the bottom of the map. It changes only your own view, in this browser.
+**Status bar**, under **Overlays**, hides the coordinates and zoom bar at the bottom of the map, for you alone, in this browser. A right-click on the map, or a long press, offers **Copy coordinates**.
 
 ## 5. Edit the legend
 
@@ -168,7 +168,7 @@ To edit every text in one place:
 2. Type a title in the first field. Left empty, the legend shows the layer's name.
 3. Name the column in the **variable** field, or click its eye to hide the name. You should see the legend change as you type. Left empty, the legend writes `depth_class` as **Depth class**, and so do pop-ups and the timeline.
 4. Type over any class label in the fields below.
-5. Clear a layer's checkbox. You should see it leave the map's legend.
+5. Clear a layer's checkbox. You should see it leave the legend.
 
 **Reset to automatic** clears a layer's own texts, and **Corner** moves the legend.
 

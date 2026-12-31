@@ -17,6 +17,7 @@ import type { Corner } from "@/lib/corners";
 import type { EffectiveBasemap } from "@/lib/basemap-effective";
 import { BASEMAP_FALLBACKS } from "@/lib/basemap";
 import { timeFilterLines } from "@/lib/closed-timeline";
+import { formatCoords } from "@/lib/map-status";
 import type { Theme } from "@/components/theme";
 import type { MapCanvas as MapCanvasComponent } from "../map/MapCanvas";
 import { BasemapCredit } from "../map/BasemapCredit";
@@ -209,6 +210,8 @@ export const MapPresentation = drawnTogether(function MapPresentation({
             // the basemap's tone, the theme's where its tone is not known.
             labels={{ face: "inter", tone: basemap.labelTone, theme }}
             onLabelTone={canvas?.onLabelTone}
+            // As the status bar under the map writes them.
+            writePlace={formatCoords}
             fitMargin={phone ? PHONE_FIT_MARGIN : undefined}
             padding={stageCovers(phone, stageEdges)}
           />

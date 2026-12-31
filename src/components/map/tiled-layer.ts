@@ -1,6 +1,5 @@
 import type { Layer as DeckLayer } from "@deck.gl/core";
 import type { MVTLayer } from "@deck.gl/geo-layers";
-import { GeoJsonLayer } from "@deck.gl/layers";
 
 import {
   deckLayerProps,
@@ -11,12 +10,14 @@ import {
 import type { LiveDim } from "@/lib/live-filters";
 import { featurePasses } from "@/lib/map-extent";
 import { MAP_MAX_LATITUDE, MAP_MIN_LATITUDE } from "@/lib/map-runtime-limits";
+import { drawnAsOutlines } from "@/lib/style/drawn";
 import { paintedLabel } from "@/lib/style/label-paint";
 import type { LabelTone } from "@/lib/style/label-recipe";
 import type { LayerStyle } from "@/lib/style/style";
 import type { LayerViz } from "@/lib/viz";
 import { HOVER_WASH } from "./hover-wash";
 import { PatientMVTLayer } from "./patient-tiles";
+import { shapeLayer } from "./shape-layer";
 import { mvtRenderSubLayers, type LiveWindowing } from "./text-sublayer";
 
 /**
@@ -92,8 +93,8 @@ export function createTiledLayer(
   const label = layer.style.label && paintedLabel(layer.style.label, labelTone);
   const tiledExtrusion = extrusionScale(layer.style, layer.viz);
   const dims = tiles.dims ?? [];
-  const marks = (props: Record<string, unknown>) =>
-    new GeoJsonLayer(props as ConstructorParameters<typeof GeoJsonLayer>[0]);
+  const onLines = drawnAsOutlines(layer.style, layer.viz);
+  const marks = (props: Record<string, unknown>) => shapeLayer({ ...props, onLines });
   // Tiled labels remain exempt from global thinning because each sublayer
   // only sees one tile.
   const perTile = label && labelFont ? mvtRenderSubLayers(label, marks, labelFont) : marks;
@@ -126,12 +127,13 @@ export function createTiledLayer(
       ...deckUpdateTriggers(layer.style),
       ...(tiledExtrusion ? { getElevation: [tiledExtrusion] } : null),
       ...(windowing ? { getFilterValue: windowing.trigger } : null),
-      // Tiles already drawn take their labels once the face arrives, and
-      // repaint them when the tone under them changes.
-      ...(label ? { renderSubLayers: [labelFont, labelTone] } : null),
+      // Tiles already drawn take their labels once the face arrives,
+      // repaint them when the tone under them changes, and answer on their
+      // lines from the moment their areas go.
+      renderSubLayers: [onLines, ...(label ? [labelFont, labelTone] : [])],
     },
     ...(dims.length > 0
       ? { renderSubLayers: (props: TileProps) => perTile({ ...props, data: within(props.data, dims) }) }
-      : label && labelFont ? { renderSubLayers: perTile } : null),
+      : (label && labelFont) || onLines ? { renderSubLayers: perTile } : null),
   } as ConstructorParameters<typeof MVTLayer>[0]) as unknown as DeckLayer;
 }

@@ -54,7 +54,7 @@ import { TooltipButton, TooltipsShown, useCanPoint } from "../map/tooltips";
 import { FitIcon } from "../ui/icons";
 import type { CameraHandle } from "../map/camera-handle";
 import { timeToMs, windowToRange, type TimeWindowMs } from "@/lib/time";
-import { createStatusChannel } from "@/lib/map-status";
+import { createStatusChannel, formatReaderPlace } from "@/lib/map-status";
 import { CursorReadout } from "./CursorReadout";
 import { PublishedNotFound } from "./PublishedNotFound";
 import { FailedLayers } from "./FailedLayers";
@@ -713,6 +713,7 @@ export const PublishedView = drawnTogether(function PublishedView({
             onBearingChange={setBearing}
             onPitchChange={setPitch}
             onStatus={statusChannel.emit}
+            writePlace={showCoords ? formatReaderPlace : undefined}
             // Labels match the published chrome's face, embeds included.
             labels={{ face: "archivo", tone: labelTone, theme: effTheme }}
           />

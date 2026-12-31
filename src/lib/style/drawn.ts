@@ -34,8 +34,7 @@ export function drawnChannels(style: LayerStyle, viz: LayerViz = POINTS_VIZ, geo
   if (isOdViz(viz)) return new Set(style.strokeOpacity > 0 ? ["stroke", "width"] : []);
   const fill: DrawnChannel[] = style.fillOpacity > 0 ? ["fill"] : [];
   if (viz.type !== "points") return new Set(raisedBy(style, viz) ? [...fill, "height"] : fill);
-  const outlined = (style.strokeWidthBy ? style.strokeWidthBy.range[1] > 0 : style.strokeWidth > 0) && style.strokeOpacity > 0;
-  const outline: DrawnChannel[] = outlined ? ["stroke", "width"] : [];
+  const outline: DrawnChannel[] = outlined(style) ? ["stroke", "width"] : [];
   const raised = raisedBy(style, viz) !== null;
   switch (geometryType) {
     case "POINT": return new Set([...fill, ...outline, "radius"]);
@@ -45,6 +44,17 @@ export function drawnChannels(style: LayerStyle, viz: LayerViz = POINTS_VIZ, geo
     default: return new Set([...fill, ...outline, "radius", ...(raised ? ["height" as const] : [])]);
   }
 }
+
+/** Whether flat areas show as their outlines alone, with nothing of the layer
+ * inside of them. */
+export function drawnAsOutlines(style: LayerStyle, viz: LayerViz = POINTS_VIZ): boolean {
+  if (viz.type !== "points" && viz.type !== "hexbin" && viz.type !== "grid") return false;
+  const clear = style.fillOpacity === 0 || (style.fill.type === "constant" && style.fill.color.a === 0);
+  return clear && raisedBy(style, viz) === null && outlined(style);
+}
+
+const outlined = (style: LayerStyle) =>
+  (style.strokeWidthBy ? style.strokeWidthBy.range[1] > 0 : style.strokeWidth > 0) && style.strokeOpacity > 0;
 
 /** The color rules of an arc or a line: the one it begins with, and the color
  * it blends to, where it has one. */

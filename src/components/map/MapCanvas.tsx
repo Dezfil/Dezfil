@@ -9,12 +9,14 @@ import { usePinnedPopup } from "./use-pinned-popup";
 import * as maplibregl from "@/lib/maplibre";
 import type { MapLibreOverlay } from "@deck.gl/maplibre";
 import { attachCanvasOverlay } from "./canvas-overlay";
+import { useCoordinatesMenu, type WritePlace } from "./coordinates-menu";
 import { HOVER_WASH } from "./hover-wash";
+import { shapeLayer } from "./shape-layer";
+import { drawnAsOutlines } from "@/lib/style/drawn";
 import { usePlaceMark } from "./use-place-mark";
 import type { Layer as DeckLayer } from "@deck.gl/core";
 import {
   ArcLayer,
-  GeoJsonLayer,
   IconLayer,
 } from "@deck.gl/layers";
 import { HeatmapLayer } from "@deck.gl/aggregation-layers";
@@ -315,6 +317,9 @@ interface Props {
   /** The surface's labels: their face, the tone of the style asked for,
    * and the theme they take where it cannot load. */
   labels: LabelSurface;
+  /** How the surface writes a place's coordinates. With it a right-click or a
+   * long press on the map offers to copy those of that spot. */
+  writePlace?: WritePlace;
   /** Receives the tone the labels are painted for whenever it changes. */
   onLabelTone?: (tone: LabelSurface["tone"]) => void;
 }
@@ -350,7 +355,7 @@ export function MapCanvas({
   onReadiness,
   onInitialWebGLFailure,
   padding,
-  labels, onLabelTone,
+  labels, onLabelTone, writePlace,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
@@ -664,7 +669,7 @@ export function MapCanvas({
           // the style's height channel; null renders flat, exactly as
           // before.
           const extrusion = extrusionScale(l.style, l.viz);
-          const marks = new GeoJsonLayer({
+          const marks = shapeLayer({
             id: `${l.id}${suffix}`,
             data: l.geojson as never,
             pickable: interactive,
@@ -677,7 +682,8 @@ export function MapCanvas({
               ...(extrusion ? { getElevation: [extrusion] } : null),
               ...(windowing ? { getFilterValue: windowing.trigger } : null),
             },
-          } as ConstructorParameters<typeof GeoJsonLayer>[0]);
+            onLines: drawnAsOutlines(l.style, l.viz),
+          });
           return withLabels(l, marks, cellLabelMeters(l.viz), windowing, suffix);
         });
       labelStore.sweep();
@@ -999,6 +1005,7 @@ export function MapCanvas({
   // Camera and marker requests: own modules; fit contract unchanged.
   useCameraRequests({ mapRef: map, fitBounds, flyTo, timelineOpen, timelineDock, covered, fitMargin, padding });
   useSearchMarker(map, searchMarker, onSearchMarkerDismiss);
+  const coordinatesMenu = useCoordinatesMenu(map, writePlace);
 
   return (
     <div className={styles.wrap} data-label-tone={tone}>
@@ -1020,6 +1027,7 @@ export function MapCanvas({
       )}
       <MapTooltip hover={hover} />
       <MapPopup pinned={pinned} onClose={() => setPinned(null)} />
+      {coordinatesMenu}
     </div>
   );
 }

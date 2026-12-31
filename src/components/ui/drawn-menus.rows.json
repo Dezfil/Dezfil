@@ -267,5 +267,11 @@
       "words: zzz",
       "words: ”."
     ]
+  },
+  "A place on the map": {
+    "asked for": [
+      "words: 13.40495, 52.52001",
+      "row: Copy coordinates"
+    ]
   }
 }

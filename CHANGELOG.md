@@ -24,6 +24,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A closed timeline that still filters its layer says so. A line on the map in the builder
   names the dates that show, with **Open timeline** and **Show all dates**. Nothing said
   before why some of the data was missing.
+- **Copy coordinates**: a right-click on the map, or a long press on a touch screen, shows the
+  coordinates of that spot and copies them, in the builder and on published maps that show
+  coordinates.
 
 ### Changed
 
@@ -47,6 +50,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   is sent without a style.
 - Where a layer rises on a flat map, the panel says that heights are hard to see there and
   offers to tilt the map.
+- Areas drawn as outlines alone show their tooltip and pop-up on their lines. Inside them the
+  layer below answers, where the empty area lay over it. Drawn shapes are still chosen by a
+  click inside, and so is an area picked for a tool.
 - In the API and for the assistant: `legendAttrs` takes `color`, the name of what clusters are
   colored by.
 

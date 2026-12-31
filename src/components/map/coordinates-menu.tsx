@@ -1,0 +1,134 @@
+"use client";
+
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { createPortal } from "react-dom";
+import type * as maplibregl from "@/lib/maplibre";
+import { CopyIcon } from "../ui/icons";
+import kit from "../ui/Menu.module.css";
+import styles from "./coordinates-menu.module.css";
+
+/** How a surface writes a place: the builder longitude first, for SQL, and a
+ * published page latitude first, as people say it. */
+export type WritePlace = (place: { lng: number; lat: number }) => string;
+
+/** How long the answer stands before the menu leaves by itself. */
+const ANSWER_MS = 1400;
+const EDGE = 8;
+
+interface Asked { x: number; y: number; text: string; into: Element }
+
+/**
+ * The menu of one place on the map: a right-click, or on a touch screen a long
+ * press, offers its coordinates to copy. The status bar gives those under the
+ * pointer, which moves on the way to it and which a touch screen has none of.
+ * The map library tells of both gestures as one, and of neither after a drag.
+ */
+export function useCoordinatesMenu(mapRef: RefObject<maplibregl.Map | null>, write: WritePlace | undefined): ReactNode {
+  const [asked, setAsked] = useState<Asked | null>(null);
+  const writeRef = useRef(write);
+  useEffect(() => { writeRef.current = write; }, [write]);
+  const offered = write !== undefined;
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !offered) return;
+    const onAsk = (event: maplibregl.MapMouseEvent) => {
+      const canvas = map.getContainer();
+      const { clientX: x, clientY: y } = event.originalEvent;
+      setAsked({
+        x, y, text: writeRef.current!(event.lngLat),
+        // A published page has a tone of its own, which the document has not.
+        into: canvas.closest("[data-viewer-small]") ?? canvas.closest("[data-published-view]") ?? document.body,
+      });
+      swallowTheLift(canvas);
+    };
+    const close = () => setAsked(null);
+    map.on("contextmenu", onAsk);
+    map.on("movestart", close);
+    return () => {
+      map.off("contextmenu", onAsk);
+      map.off("movestart", close);
+      close();
+    };
+  }, [mapRef, offered]);
+
+  const close = useCallback(() => setAsked(null), []);
+  if (!asked) return null;
+  const { into, ...place } = asked;
+  return createPortal(<PlaceMenu key={`${place.x} ${place.y} ${place.text}`} {...place} onClose={close} />, into);
+}
+
+/** The finger that lifts after a long press is not a tap on what lies there. */
+function swallowTheLift(canvas: HTMLElement): void {
+  const swallow = (event: Event) => event.stopPropagation();
+  canvas.addEventListener("click", swallow, { capture: true, once: true });
+  canvas.ownerDocument.addEventListener("pointerdown", () => canvas.removeEventListener("click", swallow, true), { capture: true, once: true });
+}
+
+export function PlaceMenu({ x, y, text, onClose }: Omit<Asked, "into"> & { onClose: () => void }) {
+  const menu = useRef<HTMLDivElement>(null);
+  const numbers = useRef<HTMLSpanElement>(null);
+  const [answer, setAnswer] = useState<"copied" | "select" | null>(null);
+
+  // Beside the place, and wholly on the page.
+  useLayoutEffect(() => {
+    const el = menu.current;
+    if (!el) return;
+    const { width, height } = el.getBoundingClientRect();
+    el.style.left = `${Math.max(EDGE, Math.min(x, window.innerWidth - width - EDGE))}px`;
+    el.style.top = `${y + height + EDGE > window.innerHeight ? Math.max(EDGE, y - height) : y}px`;
+    const before = document.activeElement as HTMLElement | null;
+    el.querySelector("button")?.focus({ preventScroll: true });
+    return () => { if (el.contains(document.activeElement)) before?.focus?.({ preventScroll: true }); };
+  }, [x, y]);
+
+  useEffect(() => {
+    const elsewhere = (event: Event) => { if (!menu.current?.contains(event.target as Node)) onClose(); };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      // It closes this menu and nothing around it.
+      event.preventDefault();
+      event.stopPropagation();
+      onClose();
+    };
+    document.addEventListener("pointerdown", elsewhere);
+    document.addEventListener("keydown", onKey, true);
+    window.addEventListener("resize", onClose);
+    return () => {
+      document.removeEventListener("pointerdown", elsewhere);
+      document.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("resize", onClose);
+    };
+  }, [onClose]);
+
+  useEffect(() => {
+    if (answer !== "copied") return;
+    const timer = setTimeout(onClose, ANSWER_MS);
+    return () => clearTimeout(timer);
+  }, [answer, onClose]);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setAnswer("copied");
+    } catch {
+      // A page over plain http has no clipboard to write to: the numbers are
+      // selected, which the browser may still copy, or else the person.
+      window.getSelection()?.selectAllChildren(numbers.current!);
+      setAnswer(document.execCommand("copy") ? "copied" : "select");
+    }
+  };
+
+  return (
+    <div ref={menu} className={`${kit.sheet} ${styles.menu}`} role="menu" aria-label="This place" style={{ left: x, top: y }}>
+      <span ref={numbers} className={styles.numbers}>{text}</span>
+      <button type="button" role="menuitem" className={`${kit.item} ${styles.row}`} onClick={() => void copy()}>
+        <span className={kit.icon} aria-hidden="true"><CopyIcon /></span>
+        <span className={kit.text} aria-live="polite">
+          <span className={kit.label}>{answer === "copied" ? "Copied" : "Copy coordinates"}</span>
+          {answer === "select" && <span className={kit.description}>This browser does not let the page copy. The numbers are selected: copy them yourself.</span>}
+        </span>
+      </button>
+    </div>
+  );
+}
