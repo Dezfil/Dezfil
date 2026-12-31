@@ -28,8 +28,10 @@ A project holds maps, workflows and datasets. The people you share it with can o
 
 1. Open **Projects** in the side menu and click **New project**.
 2. Type a **Name** and click **Create**. You should see the new project's card.
-3. Open the project and click **Add items**. The dialog has tabs for **Maps**, **Workflows** and **Data**. **New** makes a map or workflow there.
-4. Tick what you want and click the button that counts it, such as **Add 3 items**. You should see the items in the project's sections.
+3. Open the project and click **Add items**, with tabs for **Maps**, **Workflows** and **Data**.
+4. Tick what you want and click the button that counts it, such as **Add 3 items**. They appear in the project's sections.
+
+In a project that holds something, **New** makes a map or workflow, or adds data.
 
 A map or workflow sits in one project at most: adding it moves it from its old one. A dataset can be in several.
 
@@ -42,7 +44,7 @@ From a card in **Maps**, **Workflows** or **Data**, **Add to a project** files t
 Only the project's owner shares it.
 
 1. On the project's page, click **Share**, or **Share project** on its card in **Projects**.
-2. In **Add people by name or email**, type part of their name or their whole email address, then pick the person from the list.
+2. In **Add people by name or email**, type part of their name or their whole email address, then pick the person.
 3. Choose **Viewer** or **Editor** and click **Add**.
 
 You should see a line such as **Added Ana Diaz as Viewer.** and the person under **People with access**.
