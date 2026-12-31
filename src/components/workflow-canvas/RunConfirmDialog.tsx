@@ -99,7 +99,7 @@ export function RunConfirmDialog({
         <small>{headline(rows)}</small>
       </div>
       {notice ? (
-        <p className={`${styles.problem} ${styles.confirmNotice}`} role="alert" data-plan-notice>
+        <p className={styles.problem} role="alert" data-plan-notice>
           {notice}
         </p>
       ) : null}

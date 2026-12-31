@@ -16,8 +16,9 @@ import { shareProject } from "@/lib/test-support/sharing";
 import type { AccountScope } from "./scope";
 
 /**
- * Two facts a workflow tells whoever reads it: that its owner's account is
- * deactivated, and whose other results of a step the reader reaches.
+ * What a workflow tells whoever reads it: that its owner's account is
+ * deactivated, whose other results of a step the reader reaches, and one's
+ * own result wherever it is filed.
  *
  * Pat owns project P; Ada and Bob edit in it and Vic views. Ada owns the
  * workflow W filed in it. A run's result is filed in P until a test takes
@@ -44,8 +45,8 @@ beforeEach(async () => {
 });
 afterEach(async () => { await laneSettled(); resetLane(); closeMetadataDb(); resetQueryInstance(); vi.unstubAllEnvs(); await rm(directory, { recursive: true, force: true }); });
 
-async function run(who: string) {
-  const started = await startSingleRun(scopes[who], W, step, { expectedRevision: readDocumentRevision({ kind: "workflow", id: W })!.editRevision! });
+async function run(who: string, one = step) {
+  const started = await startSingleRun(scopes[who], W, one, { expectedRevision: readDocumentRevision({ kind: "workflow", id: W })!.editRevision! });
   await cascadeSettled(started.id); await laneSettled();
 }
 const read = async (who: string) => recipePayload(await readRecipe(scopes[who], W));
@@ -101,6 +102,35 @@ describe("other people's results of a step", () => {
     metadataDb().prepare("DELETE FROM project_datasets WHERE table_id = ?").run(datasetOf("bob"));
     metadataDb().prepare("DELETE FROM data_tables WHERE id = ?").run(datasetOf("bob"));
     expect(await others("ada")).toEqual([]);
+  }, 60_000);
+});
+
+describe("one's own result in somebody else's workflow", () => {
+  it("reads as before once it is out of the project, for whoever made it alone", async () => {
+    const total = addStep(W, { operation: "sql_step", parameters: { sql: "SELECT count(*) AS n FROM weekly", name: "total" } }).id;
+    await run("bob"); await run("bob", total);
+    const before = await read("bob"), vics = await read("vic");
+    expect(before.steps.map((one) => [one.output?.name, one.conditions, one.inputs.map((input) => input.name)]))
+      .toEqual([["weekly", ["current"], ["roads"]], ["total", ["current"], ["weekly"]]]);
+    withdraw("bob");
+    const { steps, summary } = await read("bob");
+    expect([steps, summary]).toEqual([before.steps, before.summary]);
+    // Nobody else learns of it: the step has no result that they reach.
+    const theirs = await read("vic");
+    expect(theirs.steps.map((one) => [one.output, one.conditions])).toEqual(vics.steps.map(() => [null, ["never_run"]]));
+    expect(JSON.stringify(theirs.steps[0])).not.toContain(datasetOf("bob"));
+    // Where its maker deletes it, it is gone.
+    metadataDb().prepare("DELETE FROM data_tables WHERE id = ?").run(datasetOf("bob"));
+    expect((await read("bob")).steps[0].conditions).toEqual(["output_missing"]);
+  }, 60_000);
+
+  it("reads a later run of what it was made of as before", async () => {
+    const total = addStep(W, { operation: "sql_step", parameters: { sql: "SELECT count(*) AS n FROM weekly", name: "total" } }).id;
+    await run("bob"); await run("bob", total); await run("bob");
+    const before = (await read("bob")).steps;
+    expect(before[1].conditions).toEqual(["stale"]);
+    withdraw("bob");
+    expect((await read("bob")).steps).toEqual(before);
   }, 60_000);
 });
 

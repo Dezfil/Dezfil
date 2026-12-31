@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 
 import type { Viewport } from "@/lib/metadata/maps";
 import type { Bounds } from "@/lib/geo-bounds";
 import type { CameraHandle } from "../map/camera-handle";
+import type { DocumentSequence } from "../document-sequence";
 import { useOpensFramed } from "../map-opening";
 import { builderPhoneNow } from "./phone/builder-phone";
 import { stageCovers } from "./phone/sheet-stops";
@@ -36,6 +37,9 @@ export interface CameraStage {
   /** What the map draws, and how to frame it. */
   rendersRef: RefObject<Record<string, LayerRenderData>>;
   setFitBounds: (bounds: Bounds) => void;
+  /** Whether the map still takes changes. The view is one for everybody, so
+   * a map that waits for a reload does not send it either. */
+  sequence?: Pick<DocumentSequence, "stale">;
 }
 
 export function useBuilderCamera(
@@ -88,10 +92,11 @@ export function useBuilderCamera(
     }
     lookedRef.current = false;
   });
+  const sequence = stage?.sequence;
   const persistViewport = useCallback(
     (v: Viewport) => {
       viewportRef.current = v;
-      if (lookedRef.current || builderPhoneNow() !== null) return;
+      if (lookedRef.current || builderPhoneNow() !== null || sequence?.stale) return;
       // The new size and padding are reported too, and move nothing.
       if (putBackRef.current && sameView(putBackRef.current, v)) return;
       putBackRef.current = null;
@@ -104,7 +109,7 @@ export function useBuilderCamera(
       const send = async (position: Viewport) => {
         cameraFlightRef.current = true;
         const closed = closedRef.current?.signal;
-        for (let next: Viewport | null = position, waits = 0; next && !closed?.aborted;) {
+        for (let next: Viewport | null = position, waits = 0; next && !closed?.aborted && !sequence?.stale;) {
           const asked = await track(put(mapId, next));
           if (asked !== null) {
             await pause(waitAfter(++waits, asked), closed);
@@ -120,7 +125,7 @@ export function useBuilderCamera(
       };
       void send(v);
     },
-    [mapId, track, viewportRef],
+    [mapId, track, viewportRef, sequence],
   );
 
   return persistViewport;

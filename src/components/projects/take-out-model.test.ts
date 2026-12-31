@@ -25,6 +25,14 @@ it("offers every project one's own thing is in, one by one, and those one is not
   expect(places(null, [])).toEqual([]);
 });
 
+it("brings along the person's other projects of one name, whether the thing is in them or not", () => {
+  const twin = { id: "a-twin", name: "Survey", role: "viewer" as const, owner: ada }, projects = [...PROJECTS, twin];
+  const both = { namesakes: [twin, PROJECTS[0]] };
+  expect(takeOutPlaces({ owner: null, projectIds: ["own"] }, "me", projects)).toEqual([{ id: "own", name: "Survey", ...both }]);
+  expect(takeOutPlaces({ owner: null, projectIds: ["own", "a-twin", "edits"] }, "me", projects))
+    .toEqual([{ id: "edits", name: "Harbour" }, { id: "a-twin", name: "Survey", ...both }, { id: "own", name: "Survey", ...both }]);
+});
+
 it("offers none while it is not known which projects one is in", () => {
   expect(takeOutPlaces({ owner: null, projectIds: ["own"] }, "me", null)).toEqual([]);
 });

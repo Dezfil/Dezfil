@@ -108,6 +108,34 @@ describe("an addition that takes a map or workflow out of the project it is in",
     expect(await ada.waiting()).toEqual([]);
   });
 
+  it("says which of two projects of one name it goes to, and which it leaves, by the identifier", async () => {
+    const { ada, map } = shared();
+    shareProject("ada", "Q", []); shareProject("ada", "R", []);
+    metadataDb().prepare("UPDATE projects SET name = 'Rides' WHERE id IN ('Q', 'R')").run();
+    const question = async (id: string) => {
+      await ada.ask("Add it to Rides", [callsTools(["update_project_members", { id, addMaps: [map.id] }]), says("As you wish.")]);
+      const asked = (await ada.waiting()).at(-1)!;
+      await ada.answer(asked.id, true);
+      return asked.confirmation;
+    };
+    expect(await question("Q")).toMatchObject({ target: "Take Trams out of Survey?",
+      consequence: "It moves to Rides (Q). People who rely on Survey may no longer be able to open it. Nothing is deleted." });
+    expect(await question("R")).toMatchObject({ target: "Take Trams out of Rides (Q)?",
+      consequence: "It moves to Rides (R). People who rely on Rides (Q) may no longer be able to open it. Nothing is deleted." });
+    expect(projectOf(map.id)).toBe("R");
+  });
+
+  it("runs nothing when the project it goes to was given another name while the question waited", async () => {
+    const { ada, map } = shared();
+    shareProject("ada", "Q", []);
+    await ada.ask("Add it", [callsTools(["update_project_members", { id: "Q", addMaps: [map.id] }]), says("Done.")]);
+    const [asked] = await ada.waiting();
+    metadataDb().prepare("UPDATE projects SET name = 'Other' WHERE id = 'Q'").run();
+    const resumed = await (await ada.call("/api/assistant/messages", { resolution: { pending: asked.id, approved: true } })).text();
+    expect(resumed).toContain("“Project Q” was renamed after this was asked, so nothing ran.");
+    expect(projectOf(map.id)).toBe("P");
+  });
+
   it("asks for a new project made of it, and for none made of what was in no project", async () => {
     const { ada, map } = shared();
     const other = createMap(ada.scope, "Buses");

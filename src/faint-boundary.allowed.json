@@ -343,10 +343,14 @@
   },
   {
     "layer": "ink",
-    "id": "src/components/map/StageStack.module.css :: :global([data-builder-phone]) .stageBtn:is(:disabled, [aria-disabled=\"true\"])",
+    "id": "src/components/map/StageStack.module.css :: button.stageBtn:is(:disabled, [aria-disabled=\"true\"])",
     "kind": "disabled",
     "elements": [
+      "src/components/builder/BuilderStageControls.tsx :: BuilderStageControls <StageButton.fullscreenBtn.hint.iconBtn.stageBtn>",
+      "src/components/builder/draw/DrawDock.tsx :: DrawDock <StageButton.dockBtn.hint.iconBtn.stageBtn>",
+      "src/components/builder/phone/PhoneChrome.tsx :: PhoneChrome <StageButton.hint.iconBtn.onStage.stageBtn>",
       "src/components/map/StageStack.tsx :: StageButton <IconButton.hint.iconBtn.stageBtn>",
+      "src/components/map/StageStack.tsx :: StageStack <StageButton.compassBtn.hint.iconBtn.stageBtn>",
       "src/components/workflow-canvas/CanvasStage.tsx :: CanvasStage <StageButton.hint.iconBtn.lockBtn.stageBtn>"
     ]
   },
@@ -1071,6 +1075,15 @@
       "src/components/builder/drawer/OperationPicker.tsx :: OperationPicker <span.name> {operation.label}",
       "src/components/builder/drawer/OperationPicker.tsx :: OperationPicker <span.name> {operation.label} #2",
       "src/components/builder/drawer/OperationPicker.tsx :: OperationPicker <span.unavailable> {operation.availability.reason}"
+    ]
+  },
+  {
+    "layer": "opacity",
+    "id": "src/components/builder/drawer/ParameterForm.module.css :: .addRow:disabled, .dropRow:disabled",
+    "kind": "disabled",
+    "elements": [
+      "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <button.addRow> \"Add a value\"",
+      "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <button.dropRow> \"Remove\""
     ]
   },
   {

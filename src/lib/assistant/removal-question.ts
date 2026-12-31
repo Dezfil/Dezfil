@@ -115,11 +115,15 @@ export async function removalQuestion(tool: ToolDef, args: Record<string, unknow
 
   const creates = tool.compoundRevisionPath === "members";
   const into = creates ? shortWords(String(args.name ?? "")) : null;
-  const target = creates ? null : projects.get(String(args.id)) ?? valuesAt(await read(`/api/projects/${encodeURIComponent(String(args.id))}`), "name")[0];
+  // Where it goes is told apart like what it leaves: agreeing to a name alone
+  // could put it into another project of that name, with other people in it.
+  const id = String(args.id), moving = named.filter((ending) => ending.moves);
+  const target = creates || moving.length === 0 ? null : valuesAt(await read(`/api/projects/${encodeURIComponent(id)}`), "name")[0];
+  const goesTo = typeof target === "string" ? await called(projectSubject, id, target) : "the project";
   const places = [...new Set(endings.map((ending) => ending.projectId))];
   const one = endings.length === 1, from = places.length === 1 ? projects.get(places[0])! : "the projects they are in";
   const what = one ? named[0].name : `${endings.length} items`;
-  const moving = named.filter((ending) => ending.moves), rest = endings.length - named.length;
+  const rest = endings.length - named.length;
   const readers = named.filter((ending) => (ending.preview?.readers.length ?? 0) > 0);
   const unsure = rest > 0 && endings.slice(NAMED).some((ending) => ending.kind === "dataset") || named.some((ending) => ending.preview?.complete === false);
   const words: ResolvedConfirmation = {
@@ -127,7 +131,7 @@ export async function removalQuestion(tool: ToolDef, args: Record<string, unknow
     button: tool.confirmation!.button,
     consequence: [
       ...(one ? [] : [`They are ${listed([...named.map(({ name }) => name), ...Array.from({ length: rest }, () => "")])}.`]),
-      ...(!creates && moving.length ? [`${one ? "It moves" : moving.length === endings.length ? "They move" : `${listed(moving.map(({ name }) => name))} ${moving.length === 1 ? "moves" : "move"}`} to ${typeof target === "string" ? shortWords(target) : "the project"}.`] : []),
+      ...(!creates && moving.length ? [`${one ? "It moves" : moving.length === endings.length ? "They move" : `${listed(moving.map(({ name }) => name))} ${moving.length === 1 ? "moves" : "move"}`} to ${goesTo}.`] : []),
       `People who rely on ${places.length > 1 ? "these projects" : creates || moving.length ? from : "this project"} may no longer be able to open ${one ? "it" : "them"}. Nothing is deleted.`,
       ...readers.map(({ name, preview }) => `Maps and workflows you can open that use ${one ? "it" : name}: ${listed(preview!.readers.map((reader) => shortWords(reader.name)))}.`),
       ...(unsure ? [readers.length ? "This list may be incomplete." : "The check for what uses it may be incomplete."] : []),

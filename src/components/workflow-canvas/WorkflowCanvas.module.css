@@ -1710,7 +1710,8 @@ span.chip {
   line-height: 1.5;
 }
 
-.confirmNotice {
+/* Why it cannot be answered any more, and what became of the plan, under the text. */
+.confirm > .problem {
   margin: 0;
   padding: 0 18px 8px;
   font-size: var(--text-label);

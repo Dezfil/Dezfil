@@ -6,6 +6,7 @@ vi.mock("react", () => hookReact);
 const opening = vi.hoisted(() => ({ framed: false }));
 vi.mock("../map-opening", () => ({ useOpensFramed: () => opening.framed }));
 import type { Bounds } from "@/lib/geo-bounds";
+import { DocumentSequence } from "../document-sequence";
 import type { CameraHandle } from "../map/camera-handle";
 import type { PhoneSheet } from "./phone/use-phone-sheet";
 import type { LayerRenderData } from "./render-data";
@@ -64,17 +65,28 @@ function resizable(width: number, height: number) {
   };
   const cameraRef = { current: { showView, currentViewport: () => seen.current } as unknown as CameraHandle };
   const rendersRef = { current: { a: { ok: true, tiles: { bounds: [1, 2, 3, 4] } } } as unknown as Record<string, LayerRenderData> };
-  const framed: Bounds[] = [];
+  const framed: Bounds[] = [], sequence = new DocumentSequence("m");
   const builder = new HookHarness(() =>
-    useBuilderCamera("m", seen, (work) => work, { cameraRef, saved: at(0), stageEdges, rendersRef,
+    useBuilderCamera("m", seen, (work) => work, { cameraRef, saved: at(0), stageEdges, rendersRef, sequence,
       setFitBounds: (bounds) => { framed.push(bounds); }, sheet: page.clientWidth < 760 ? ({} as PhoneSheet) : null }));
   return {
-    seen, put, framed, builder,
+    seen, put, framed, builder, sequence,
     move: (view: Viewport) => builder.value(view),
     /** The page has its new size before React has drawn for it. */
     resize: (to: number) => { page.clientWidth = to; },
   };
 }
+
+it("writes nothing while the map waits for a reload, a position on its way again included", async () => {
+  const { move, sequence, builder } = resizable(1440, 900);
+  move(at(1));
+  w.pending("PATCH", "/api/maps/m")[0].refuse(503, "later", "Come back later."); await turn(500);
+  move(at(2));
+  sequence.halt();
+  move(at(3)); await turn(60_000);
+  expect(sent()).toEqual([1]);
+  builder.unmount();
+});
 
 it("writes nothing on a phone, where the map is looked at and not framed", async () => {
   const { seen, move, builder } = resizable(390, 844);
