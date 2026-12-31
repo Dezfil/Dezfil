@@ -1,3 +1,4 @@
+import { offWhile } from "../../document-states/waiting";
 import type { DrawSelection } from "./draw-mode";
 import type { DrawHint } from "./draw-words";
 import styles from "./draw.module.css";
@@ -24,10 +25,8 @@ export function DrawHintLine({
           <button
             type="button"
             className={styles.pillDelete}
-            disabled={waits !== null}
-            data-hint={waits ?? undefined}
-            data-hint-always={waits === null ? undefined : ""}
             onClick={() => onDelete(selected)}
+            {...offWhile(waits)}
           >
             Delete
           </button>

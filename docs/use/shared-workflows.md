@@ -46,7 +46,7 @@ Your last changes are then not saved. They stay on the canvas, marked **Unsaved*
 
 **Not now** closes the question and keeps everything on the page.
 
-Until you reload, the canvas takes no change. A node's settings stay readable and are off, and the canvas can be moved and zoomed.
+Until you reload, the canvas takes no change. A node's settings stay readable and are off, and so are **Run all** and a node's run buttons. You can still cancel a run, and move and zoom the canvas.
 
 A run is not a newer version. When one ends, yours or somebody else's, your next change is saved as usual.
 

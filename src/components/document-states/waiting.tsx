@@ -14,6 +14,10 @@ import styles from "./waiting.module.css";
 
 const Held = createContext(false);
 
+/** What turns off a button that would change the document, and says why. */
+export const offWhile = (waits: string | null) =>
+  waits === null ? {} : { disabled: true, "data-hint": waits, "data-hint-always": "" };
+
 /** Turns off every control inside while `waits` says why. */
 export function HeldSettings({ waits, children }: { waits: string | null; children: ReactNode }) {
   const region = useRef<HTMLFieldSetElement>(null), held = useHeld(waits, region);

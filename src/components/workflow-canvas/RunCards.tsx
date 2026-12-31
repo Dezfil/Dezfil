@@ -2,8 +2,10 @@
 
 import type { Halt } from "../document-states/halt";
 import { haltWords } from "../document-states/halt-words";
+import { offWhile } from "../document-states/waiting";
 import { Button } from "../ui/Button";
 import { StateCard, StateNews } from "../ui/StateCard";
+import { useWorkflowWaits } from "./use-later-workflow";
 import { UNCONFIRMED, UNCONFIRMED_TITLE, useLookAgain } from "./use-look-again";
 import type { RunRefusal } from "./use-run-confirm";
 import type { RunReadFailure } from "./use-workflow-run";
@@ -47,7 +49,7 @@ function UnconfirmedStart({ look, onClose }: { look: () => Promise<boolean>; onC
 export function RunCards() {
   const { run: { refusal: last, dismiss, look, failure } } = useWorkflowStates();
   const refusal = last?.from ? null : last;
-  const { halt } = useCanvasRecovery();
+  const { halt } = useCanvasRecovery(), waits = useWorkflowWaits();
   const unconfirmed = refusal?.code === UNCONFIRMED;
   const halted = refusal?.code === "stale_revision" || refusal?.code === "save_failed" ? halt : null;
   const refused = refusal && !unconfirmed ? refusedText(refusal, halted) : null;
@@ -61,7 +63,7 @@ export function RunCards() {
       {unconfirmed ? <UnconfirmedStart look={look} onClose={dismiss} /> : null}
       {refusal && refused ? (
         <StateCard tone="red" data-run-refusal={refusal.code} title="The run didn’t start" text={refused} onClose={dismiss}
-          actions={refusal.retry ? <Button onClick={refusal.retry}>Try again</Button> : undefined} />
+          actions={refusal.retry ? <Button onClick={refusal.retry} {...offWhile(waits)}>Try again</Button> : undefined} />
       ) : null}
       <StateNews of={read ? read.of : null} urgent words={read ? `${COULD_NOT[read.of]}. ${reason}` : ""} />
       {read ? (

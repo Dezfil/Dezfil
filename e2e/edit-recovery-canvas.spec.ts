@@ -65,6 +65,7 @@ for (const change of ["parameters", "parameters and a run"]) test(`canvas keeps 
     await page.locator(`.react-flow__node[data-id="${node}"] [data-node]`).click();
     await expect(page.locator("[data-node-panel] [data-unsaved]").first()).toBeVisible();
     await expect(sql).toHaveValue("SELECT 99 AS value"); await expect(sql).toBeDisabled();
+    for (const run of ["[data-run-action=run-all]", "[data-run-node]"]) await expect(page.locator(run)).toBeDisabled();
     await expect(page.locator('[data-note-id="note"] [data-unsaved]')).toBeVisible();
     const beforeReload = writes;
     await notice.getByRole("button", { name: "Reload…", exact: true }).click();
