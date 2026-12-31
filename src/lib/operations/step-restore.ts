@@ -131,7 +131,7 @@ export async function restoreStep(scope: AccountScope, recipeId: string, removed
     const removed = record();
     const others = listSteps(scope, recipeId, db);
     const me = requireAccountScope(scope, db), standing = recipeStanding(recipeId, db);
-    const spaces = new Set([me, standing?.homeId ?? standing?.ownerId ?? me]);
+    const home = standing?.homeId ?? standing?.ownerId ?? me, spaces = new Set([me, home]);
     const step = {
       id: removed.id, recipeId, ordinal: Math.min(removed.ordinal, others.length), operation: removed.operation,
       parameters: removed.parameters, proposedParameters: removed.proposedParameters, origin: removed.origin, proposedOrigin: removed.proposedOrigin,
@@ -142,7 +142,11 @@ export async function restoreStep(scope: AccountScope, recipeId: string, removed
     const old = declaredName(currentDefinition(removed));
     let outputs = takeableOutputs(removed, db).filter((output) => output.name.toLowerCase() === old);
     const mine = new Set(outputs.map((output) => output.id));
-    const held = old !== null && (siblingNames(scope, recipeId, null, db).has(old) || [...spaces].some((account) =>
+    // A step that has a result keeps its name, whatever the person who brings
+    // it back calls a dataset of their own: that is about their run only, and
+    // a new name would take from everybody else what the step had made them.
+    const counted = outputs.length ? [home] : [...spaces];
+    const held = old !== null && (siblingNames(scope, recipeId, null, db).has(old) || counted.some((account) =>
       (db.prepare("SELECT id FROM data_tables WHERE owner_id = ? AND lower(name) = ?").all(account, old) as { id: string }[]).some((table) => !mine.has(table.id))));
     let name = old;
     let order = held ? null : orderWith(step, others, readsOf);

@@ -51,9 +51,9 @@ const table = (name: string, owner = "runner") =>
   db().prepare("SELECT id, name, file, owner_id FROM data_tables WHERE name = ? AND owner_id = ?").get(name, owner) as { id: string; file: string } | undefined;
 const tables = () => db().prepare("SELECT * FROM data_tables ORDER BY id").all();
 const run = async (account = "runner") => expect((await f.settle((await f.start(account)).id)).outcome).toBe("completed");
-const share = (role: "editor" | "viewer" = "editor") => {
-  f.scope("ben");
-  shareProject("runner", "p", [["ben", role]]);
+const share = (role: "editor" | "viewer" = "editor", ...others: string[]) => {
+  for (const account of ["ben", ...others]) f.scope(account);
+  shareProject("runner", "p", [["ben", role], ...others.map((account): [string, "editor"] => [account, "editor"])]);
   fileRecipe(f.scope(), f.id, "p", undefined, f.basis());
 };
 const plant = (id: string, name: string, owner = "runner") =>
@@ -221,6 +221,34 @@ describe("a step whose result cannot come back", () => {
     expect((await seen("ben"))[1]).toMatchObject({ table: bens.id, conditions: ["current"] });
     expect(db().prepare("SELECT runner_id FROM step_runner_outputs WHERE step_id = ?").all(back)).toEqual([{ runner_id: "ben" }]);
   });
+});
+
+describe("the name of a step that others have results of", () => {
+  it("stays, with everybody's results, when the person who brings it back has a dataset of that name", async () => {
+    share("editor", "carla");
+    await run(); await run("ben");
+    plant("carlas", "second", "carla");
+    const all = async () => ({ runner: await seen("runner"), ben: await seen("ben"), carla: await seen("carla"), tables: tables() });
+    const before = await all();
+    await remove(f.second, "carla");
+    await restore(f.second, "carla");
+    expect(restored).toMatchObject({ name: "second", renamedFrom: null, output: "back" });
+    expect(await all()).toEqual(before);
+  }, 60_000);
+
+  it("is a free one all the same when the workflow's home has another dataset of that name, or nobody has a result", async () => {
+    share("editor", "carla");
+    await run("ben");
+    plant("anns", "second");
+    await remove(f.second, "ben");
+    await restore(f.second, "ben");
+    expect(restored).toMatchObject({ name: "second_2", renamedFrom: "second", output: "lost" });
+    plant("carlas", "first", "carla");
+    db().prepare("DELETE FROM data_tables WHERE name = 'first' AND owner_id = 'ben'").run();
+    await remove(f.first, "carla");
+    await restore(f.first, "carla");
+    expect(restored).toMatchObject({ name: "first_2", renamedFrom: "first" });
+  }, 60_000);
 });
 
 describe("the place in the order", () => {
