@@ -29,7 +29,7 @@ interface ShapeProps {
 }
 
 /** How the shapes of a layer are read, by its look. */
-export const readBy = (style: LayerStyle, viz: LayerViz): Required<ShapeProps> => {
+export const readBy = (style: LayerStyle, viz?: LayerViz): Required<ShapeProps> => {
   const onLines = readAsOutlines(style, viz);
   return { onLines, faintFill: onLines && painted(style) };
 };
@@ -77,7 +77,7 @@ export class ShapeLayer extends GeoJsonLayer<unknown, ShapeProps> {
   }
 }
 
-const isFill = (layer: unknown, id: string): layer is DeckLayer => (layer as DeckLayer | null | false)?.id === `${id}-polygons-fill`;
+const isFill = (layer: unknown, id: string): layer is DeckLayer => (layer as DeckLayer | null)?.id === `${id}-polygons-fill`;
 
 /** The props of a layer's shapes, as the canvas and its tiles make them. */
 export const shapeLayer = (props: object) => new ShapeLayer(props as GeoJsonLayerProps & ShapeProps);
