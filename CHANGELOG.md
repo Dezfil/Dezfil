@@ -233,16 +233,21 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   connection. It was "The requested resource was not found.", often with **Try again**.
 - Messages about something that failed say what is wrong and what helps. The database's own
   words are under **Technical detail**. This is so for SQL, layers that cannot be drawn, tools
-  and their previews, workflow runs, and addresses of basemap styles. For a misspelled column
+  and their previews, workflow runs, addresses of basemap styles, and web addresses that give
+  no answer, are private or were mistyped. For a misspelled column
   in a query, in a tool's preview or in a changed query of a layer, the message names the
   closest one that you can see. A layer or a run that failed before says that the column is not
   there, without a name to choose.
 - Compatibility: In the API, the `message` of many refusals reads differently: of a tool's
-  settings, of layers and tables that are too large to draw, of an address the server does not
-  open, and of a run whose plan changed. A client should go by the `code`, and those are as they
+  settings, of layers and tables that are too large to draw, of an address that the server does
+  not open or that gives no answer, of a basemap style that is added, of a legend text that is
+  too long, of a picture that is too large, at the limit of people, and of a run whose plan
+  changed. A client should go by the `code`, and those are as they
   were but for one case: a layer whose preparation takes too long, needs more memory than queries
   have, or meets an engine that stopped answers `tile_build_timeout`, `query_memory_exceeded` or
   `query_engine_ended`. It was `tile_build_failed` for each, with the reason in the `message`.
+- **Sign in** with an empty field asks for what is missing. It said that the email or password
+  is incorrect.
 - The question before a workflow runs says of a step that cannot run what to choose, such as
   "Choose the second table." It named the setting as the API does.
 - **Filter rows** asks for one of "is", "is not", "is more than", "is less than", "contains",
