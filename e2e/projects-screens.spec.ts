@@ -1636,7 +1636,7 @@ test("the project-first picker: three tabs, one atomic change with what it bring
       await expect(dialog.locator("[data-picker-row]").filter({ hasText: P("Producer") })).toBeVisible();
     });
 
-    await test.step("pick a map, a workflow and a dataset across tabs; the footer counts each object once", async () => {
+    await test.step("pick a map and a workflow across tabs; what they bring is checked in its own tab, and the footer counts each object once", async () => {
       const dialog = page.getByRole("dialog", { name: `Add items to ${P("Picker home")}` });
       await dialog.locator("[data-picker-row]").filter({ hasText: P("Producer") }).getByRole("checkbox").check();
       await dialog.getByRole("tab", { name: /^Maps/ }).click();
@@ -1645,15 +1645,17 @@ test("the project-first picker: three tabs, one atomic change with what it bring
       await expect(mapRow.locator("[data-picker-sub]")).toContainText(`moves out of ${P("Elsewhere")}`);
       await expect(mapRow.locator("[data-picker-sub]")).toContainText("brings", { timeout: 15_000 });
       await dialog.getByRole("tab", { name: /^Data/ }).click();
-      await dialog.locator("[data-picker-row]").filter({ hasText: `pk_src_${run}` }).getByRole("checkbox").check();
+      const source = dialog.locator("[data-picker-row]").filter({ hasText: `pk_src_${run}` });
+      await expect(source.getByRole("checkbox")).toBeChecked({ timeout: 15_000 });
+      await expect(source.getByRole("checkbox")).toBeDisabled();
+      await expect(source).toContainText(`comes along with ${P("Producer")}`);
       // The selection survives a tab change and a search.
       await dialog.getByRole("tab", { name: /^Workflows/ }).click();
       await expect(dialog.locator("[data-picker-row]").filter({ hasText: P("Producer") }).getByRole("checkbox")).toBeChecked();
-      // Picked: 1 map, 1 workflow, 1 dataset. Brought: the map's output
-      // dataset only — pk_map is already in the home, pk_src is picked
-      // itself and the workflow reads it, the map's producer is the
-      // picked workflow. So 1 brought.
-      await expect(dialog.locator("[data-picker-status]")).toHaveText("1 map · 1 workflow · 1 dataset · 1 they bring", { timeout: 15_000 });
+      // Picked: 1 map, 1 workflow. Brought: the map's output dataset and
+      // what the workflow reads. pk_map is already in the home, and the
+      // map's producer is the picked workflow. So 2 brought.
+      await expect(dialog.locator("[data-picker-status]")).toHaveText("1 map · 1 workflow · 2 they bring", { timeout: 15_000 });
       await expect(dialog.getByRole("button", { name: "Add 4 items" })).toBeEnabled();
     });
 

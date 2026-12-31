@@ -823,6 +823,8 @@ test.describe("census checks", () => {
         await page.keyboard.press("Enter");
         const noteField = page.getByRole("textbox", { name: "Note text" });
         await expectBoxRing(page, noteField, "the note text");
+        // The title stands before the text; past the text the note closes.
+        await page.keyboard.press("Shift+Tab");
         await expectBoxRing(page, page.getByRole("textbox", { name: "Note title" }), "the note title");
         await page.keyboard.press("Escape");
         const note = page.locator(".react-flow__node[data-id^='note:']").first();
