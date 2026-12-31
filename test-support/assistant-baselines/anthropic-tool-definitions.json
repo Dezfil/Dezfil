@@ -1,6 +1,6 @@
 {
   "count": 168,
-  "overall": "20212621466f7b84c7b284911c11eeb138dea5092aa775f30d3c5ea47e838edf",
+  "overall": "0e89ff9b913a14d23e04d63e0da4c5738af1ff60e9524d69ea856cbee64c67f5",
   "tools": {
     "sign_everyone_out": "09ab01aec6b8434cd60cce88f22408cade7f8ad6283718bdf31fd599f0837b8c",
     "get_account": "f9449c42bd1f10ea7744e222cc62614d4a204d733c1126e6dcc7d958fb005cb1",
@@ -137,9 +137,9 @@
     "undo_change": "93a06b6c22c22b0c84f8aebc12d8d7dfea240172ef6696002c6ec3ad5b846dee",
     "redo_change": "b00b38053c8d08e088401078e98f00de099312fbba36315214543e3c2708f0ef",
     "list_map_sketches": "76605675a64f844098da105b8d1070c692811de1560f0f34945d741036bb6b83",
-    "create_sketch": "c80d8025cd40b330a14170638e19a04f0c86aacd46dbba7e21ff47b5b8f2fa70",
+    "create_sketch": "e42804ffb13182554151dfb2790956a07b05a778c7f23a9b2788838af5b7c4fe",
     "get_sketch_features": "5ef0de88c319a244c058a9520975b4359b347d921cc251b5c1f293ad3866b5a1",
-    "append_sketch_feature": "6e8d4fba1b1436681f5e5d1302889da7fdda53352f9e681dbebb15c2671281b8",
+    "append_sketch_feature": "86a777e87ce56d7031541115da1dd2f241e2dbd132dc60ed25ac66bbe455fc8f",
     "move_sketch_vertex": "f523495e3b2b6928eff8ce7df08bc1e1ad435370a28879e991402850fc53903f",
     "delete_sketch_feature": "242f30840789a46c76598812a8c5453703269bc5a69b36618fb6f161b099ab47",
     "delete_sketch": "38f0c7a780688b6a2b09c242b278ee609b9195dd8f5d17e7cb041abf9250bb83",

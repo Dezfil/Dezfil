@@ -4867,6 +4867,11 @@
                 "description": "GeoJSON Point, LineString or Polygon matching the kind."
               }
             }
+          },
+          "featureId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The shape's id, a UUID of your own; without one the server gives it one. When no answer comes, send the same request again with the same id: a shape that is stored already is answered as it was the first time and is not drawn twice."
           }
         }
       }
@@ -4903,6 +4908,11 @@
           },
           "feature": {
             "type": "object"
+          },
+          "featureId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The shape's id, a UUID of your own; without one the server gives it one. When no answer comes, send the same request again with the same id: a shape that is stored already is answered as it was the first time and is not drawn twice."
           }
         }
       }

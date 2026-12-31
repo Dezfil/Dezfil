@@ -42,6 +42,7 @@ import {
   purgeTargetSteps,
 } from "@/lib/metadata/history";
 import { recordShape, type ShapeStep } from "./shape-steps";
+import { addedBefore, begunBefore, begunWith, sentShapeId } from "./shape-once";
 import { drawingChange, type DrawingChange } from "./version";
 import { removeTileArtifacts } from "@/lib/tiles/build";
 import { dropTableView } from "@/lib/query/views";
@@ -218,33 +219,39 @@ function mayFile(scope: AccountScope, tableId: string, projectId: string, db = m
  * Anyone who may change the map's content draws on it. The dataset is the
  * drawer's own, filed into the map's project as the drawer may file, and
  * the layer names it unambiguously in the map's home.
+ *
+ * A shape sent with a `featureId` begins one drawing, however often it is
+ * sent: the map it is sent for the second time has changed by the first.
  */
 export async function createSketch(
   scope: AccountScope,
   mapId: string,
   feature: unknown,
-  opts: { expectedRevision?: unknown; signal?: AbortSignal } = {},
+  opts: { expectedRevision?: unknown; signal?: AbortSignal; featureId?: unknown } = {},
 ): Promise<CreatedSketch> {
   return withTrustedMutation({ kind: "sketch-change", name: "Sketch change", signal: opts.signal }, async operation => {
     requireAccountScope(scope);
     requirePermitted(scope, "map", mapId, "sketch");
+    const sentId = sentShapeId(opts.featureId);
+    const before = sentId && begunBefore(scope, mapId, sentId, metadataDb());
+    if (before) return before;
     requireDocumentRevision(scope, { kind: "map", id: mapId, expectedRevision: opts.expectedRevision });
     const refusal = sketchFeatureError(feature);
     if (refusal) throw new ApiError("invalid_sketch_feature", refusal, 400);
     const map = getMap(mapId)!;
 
-    const stored: StoredSketchFeature = {
-      id: randomUUID(),
-      ...asSketchFeature(feature),
-    };
+    const stored: StoredSketchFeature = { ...asSketchFeature(feature), id: sentId ?? randomUUID() };
     const { rel, abs } = await writeArtifact([stored], scope.accountId);
     try {
       const meta = await withConnection((conn) =>
         measureArtifact(conn, abs, "geom"),
       );
       const db = metadataDb();
-      const created = db.transaction(() => {
+      const created = db.transaction((): CreatedSketch => {
         requirePermitted(scope, "map", mapId, "sketch", db);
+        // The same shape sent twice at once: the other one was faster.
+        const faster = sentId && begunBefore(scope, mapId, sentId, db);
+        if (faster) return faster;
         requireDocumentRevision(scope, { kind: "map", id: mapId, expectedRevision: opts.expectedRevision }, db);
         operation.assertCanCommit();
         const table = registerTable(
@@ -296,7 +303,8 @@ export async function createSketch(
         };
         insertLayer(layer, db);
         recordDocumentChanges(scope, [{ kind: "map", id: mapId }], db);
-        const params = { mapId, mapName: map.name, layerId: layer.id };
+        const { editRevision } = documentFacts({ kind: "map", id: mapId }, db);
+        const params = { mapId, mapName: map.name, layerId: layer.id, ...(sentId ? begunWith(sentId, editRevision) : {}) };
         setSourceParams({ name: table.name, id: table.id }, params, db);
         const drawn = { ...table, sourceParams: params };
         return {
@@ -305,12 +313,17 @@ export async function createSketch(
           drawing: drawingChange(drawn, null),
           layerId: layer.id,
           layerName: layer.name,
-          editRevision: documentFacts({ kind: "map", id: mapId }, db).editRevision,
+          editRevision,
+          featureId: stored.id,
         };
       })();
+      if (created.table.file !== rel) {
+        await removeAccountFile(abs, { force: true });
+        return created;
+      }
       operation.markCommitted();
       notifyPicture(mapId);
-      return { ...created, featureId: stored.id };
+      return created;
     } catch (error) {
       currentTrustedOperation()?.refuseIfFinal(error);
       await removeAccountFile(abs, { force: true });
@@ -335,6 +348,8 @@ async function mutate(
   name: string,
   transform: (features: StoredSketchFeature[]) => StoredSketchFeature[],
   signal?: AbortSignal,
+  /** What the change is answered with where it was made before. */
+  before?: (sketch: DataTable) => Promise<MutationResult | null>,
 ): Promise<MutationResult> {
   return withTrustedMutation({ kind: "sketch-change", name: "Sketch change", signal: signal }, async operation => {
     const keyed = requireSketch(scope, name);
@@ -349,6 +364,8 @@ async function mutate(
           `"${name}" was deleted and its name reclaimed while this change was in flight; nothing was written.`,
           409,
         );
+      const made = await before?.(fresh);
+      if (made) return made;
       return rewriteSketch(scope, fresh, operation, transform, (swap, features, next, db) => {
         const table = swap();
         return { table, rowCount: table.rowCount, historyStep: recordShape(scope, fresh, features, next, db), drawing: drawingChange(table, fresh) };
@@ -437,15 +454,16 @@ export async function appendFeature(
   name: string,
   feature: unknown,
   signal?: AbortSignal,
+  /** The id the shape was sent with: sent again, it is added once. */
+  featureId?: unknown,
 ): Promise<MutationResult & { featureId: string }> {
   requireAccountScope(scope);
+  const sentId = sentShapeId(featureId);
   const refusal = sketchFeatureError(feature);
   if (refusal) throw new ApiError("invalid_sketch_feature", refusal, 400);
-  const stored: StoredSketchFeature = {
-    id: randomUUID(),
-    ...asSketchFeature(feature),
-  };
-  const result = await mutate(scope, name, (features) => [...features, stored], signal);
+  const stored: StoredSketchFeature = { ...asSketchFeature(feature), id: sentId ?? randomUUID() };
+  const result = await mutate(scope, name, (features) => [...features, stored], signal,
+    sentId ? (sketch) => addedBefore(sketch, absOf(sketch.file), sentId, metadataDb()) : undefined);
   return { ...result, featureId: stored.id };
 }
 

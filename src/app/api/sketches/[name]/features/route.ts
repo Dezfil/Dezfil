@@ -22,14 +22,14 @@ export async function POST(request: Request, { params }: Params) {
   try {
     const scope = requireRequestScope(request);
     const { name } = await params;
-    let body: { feature?: unknown };
+    let body: { feature?: unknown; featureId?: unknown };
     try {
       body = (await largeJsonValue(request)) as typeof body;
     } catch (error) {
       if (error instanceof ApiError) throw error;
       throw new ApiError("invalid_request", "Expected a JSON body.", 400);
     }
-    const result = await appendFeature(scope, name, body.feature, request.signal);
+    const result = await appendFeature(scope, name, body.feature, request.signal, body.featureId);
     return NextResponse.json(
       { featureId: result.featureId, rowCount: result.rowCount, historyStep: result.historyStep, drawing: result.drawing },
       { status: 201 },

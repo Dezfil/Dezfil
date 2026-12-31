@@ -6,6 +6,17 @@ import { LOCAL_ADD, LOCAL_DELETE, LOCAL_READ, LOCAL_REPLACE } from "./operation-
 import { READ_ONLY, stepped, writes, resource } from "./operation-metadata";
 import { op, pathParam, ERROR_RESPONSE } from "./openapi-helpers";
 
+/** The name a caller may give the shape it sends. */
+const SENT_SHAPE_ID = {
+  type: "string",
+  format: "uuid",
+  description:
+    "The shape's id, a UUID of your own; without one the server gives it " +
+    "one. When no answer comes, send the same request again with the same " +
+    "id: a shape that is stored already is answered as it was the first " +
+    "time and is not drawn twice.",
+};
+
 export const SKETCH_PATHS = {
   "/api/maps/{id}/sketches": {
     get: op(datasetAccess({
@@ -104,6 +115,7 @@ export const SKETCH_PATHS = {
                     },
                   },
                 },
+                featureId: SENT_SHAPE_ID,
               },
             },
           },
@@ -191,7 +203,7 @@ export const SKETCH_PATHS = {
             schema: {
               type: "object",
               required: ["feature"],
-              properties: { feature: { type: "object" } },
+              properties: { feature: { type: "object" }, featureId: SENT_SHAPE_ID },
             },
           },
         },

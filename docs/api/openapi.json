@@ -51644,6 +51644,11 @@
                         "description": "GeoJSON Point, LineString or Polygon matching the kind."
                       }
                     }
+                  },
+                  "featureId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The shape's id, a UUID of your own; without one the server gives it one. When no answer comes, send the same request again with the same id: a shape that is stored already is answered as it was the first time and is not drawn twice."
                   }
                 }
               }
@@ -51710,7 +51715,7 @@
                     },
                     "drawing": {
                       "type": "object",
-                      "description": "The version this change gave the drawing, and the `previous` one it changed: another one than you saw means somebody changed the drawing in between. Null for a drawing's first shape.",
+                      "description": "The version this change gave the drawing, and the `previous` one it changed: another one than you saw means somebody changed the drawing in between. Null for a drawing's first shape, and for a shape that was stored before and is sent again.",
                       "properties": {
                         "tableId": {
                           "type": "string",
@@ -52263,6 +52268,11 @@
                 "properties": {
                   "feature": {
                     "type": "object"
+                  },
+                  "featureId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The shape's id, a UUID of your own; without one the server gives it one. When no answer comes, send the same request again with the same id: a shape that is stored already is answered as it was the first time and is not drawn twice."
                   }
                 }
               }
@@ -52305,7 +52315,7 @@
                     },
                     "drawing": {
                       "type": "object",
-                      "description": "The version this change gave the drawing, and the `previous` one it changed: another one than you saw means somebody changed the drawing in between. Null for a drawing's first shape.",
+                      "description": "The version this change gave the drawing, and the `previous` one it changed: another one than you saw means somebody changed the drawing in between. Null for a drawing's first shape, and for a shape that was stored before and is sent again.",
                       "properties": {
                         "tableId": {
                           "type": "string",
@@ -52756,7 +52766,7 @@
                     },
                     "drawing": {
                       "type": "object",
-                      "description": "The version this change gave the drawing, and the `previous` one it changed: another one than you saw means somebody changed the drawing in between. Null for a drawing's first shape.",
+                      "description": "The version this change gave the drawing, and the `previous` one it changed: another one than you saw means somebody changed the drawing in between. Null for a drawing's first shape, and for a shape that was stored before and is sent again.",
                       "properties": {
                         "tableId": {
                           "type": "string",
@@ -52980,7 +52990,7 @@
                     },
                     "drawing": {
                       "type": "object",
-                      "description": "The version this change gave the drawing, and the `previous` one it changed: another one than you saw means somebody changed the drawing in between. Null for a drawing's first shape.",
+                      "description": "The version this change gave the drawing, and the `previous` one it changed: another one than you saw means somebody changed the drawing in between. Null for a drawing's first shape, and for a shape that was stored before and is sent again.",
                       "properties": {
                         "tableId": {
                           "type": "string",
