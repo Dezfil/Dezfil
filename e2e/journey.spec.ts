@@ -1101,7 +1101,9 @@ return fetch(`/api/maps/${mapId}/layers`, {
       exact: true,
     });
     await expect(pointsButton).toHaveAttribute("data-active", "true");
-    await expect(largeRow).toContainText("tiled", { timeout: 30_000 });
+    // Drawn from tiles, and of every feature: the row says how many, and
+    // carries how it is drawn once the tiles are there.
+    await expect(largeRow.locator('[data-drawn="tiled"]')).toHaveText("52,001 features", { timeout: 30_000 });
 
     const beforeSwitch = await readBuilderLayer(page, largeName);
     expect(beforeSwitch.viz.type).toBe("points");

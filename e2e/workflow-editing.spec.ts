@@ -527,7 +527,7 @@ test("proposals and discard, unparseable SQL, removal in three states, the keybo
     await panel(page).getByRole("button", { name: "Remove node" }).click();
     const dialog = page.locator("[data-removal-dialog]");
     await expect(dialog).toHaveAttribute("data-dataset-state", "exists");
-    await expect(dialog).toContainText(`The dataset ${stations}_base stays. SQL step goes on reading it as a workspace table.`);
+    await expect(dialog).toContainText(`The table ${stations}_base stays. SQL step goes on reading it as a workspace table.`);
     await dialog.getByRole("button", { name: "Remove" }).click();
     await expect(dialog).toHaveCount(0);
     await expect.poll(async () => (await readRecipe(page, id)).steps.some((s) => s.id === base)).toBe(false);
@@ -556,7 +556,7 @@ test("proposals and discard, unparseable SQL, removal in three states, the keybo
     await panel(page).getByRole("button", { name: "Remove node" }).click();
     dialog = page.locator("[data-removal-dialog]");
     await expect(dialog).toHaveAttribute("data-dataset-state", "deleted");
-    await expect(dialog).toContainText(`Its dataset ${stations}_gone was deleted, so nothing is kept.`);
+    await expect(dialog).toContainText(`Its table ${stations}_gone was deleted, so nothing is kept.`);
     await dialog.getByRole("button", { name: "Remove" }).click();
     await expect.poll(async () => (await readRecipe(page, id)).steps.some((s) => s.id === gone)).toBe(false);
   });
