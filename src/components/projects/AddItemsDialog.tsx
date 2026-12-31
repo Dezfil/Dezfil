@@ -2,7 +2,8 @@
 
 import { membershipBody, type FilingBases } from "./filing-intent";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { readApiError } from "../api";
+import Link from "next/link";
+import { WAYS_BACK } from "../document-states/no-longer-available";
 import { GeometryIcon, geometryKind } from "../gallery-icons";
 import { TextInput } from "../ui/Field";
 import { Button } from "../ui/Button";
@@ -10,9 +11,10 @@ import { Dialog } from "../ui/Dialog";
 import { ErrorNote } from "../ui/ErrorNote";
 import { Spinner } from "../Spinner";
 import { Tabs, type TabSpec } from "../ui/Tabs";
-import { activeMembers } from "../sharing/share-model";
-import { useProjectPeople } from "../sharing/use-project-people";
-import { useProjectFact } from "../shell/use-project-name";
+import { useProjectPeopleNow } from "../sharing/use-project-people";
+import { useProjectFacts } from "../shell/use-project-name";
+import { leavingLine, othersMayBeIn, type Place } from "./access-model";
+import { AccessNote } from "./AccessNote";
 import { KindIcon } from "./ProjectPicture";
 import type { DependencyWire } from "./add-model";
 import { readJson, type CatalogueState } from "./home-read";
@@ -20,6 +22,7 @@ import { staysOutLine } from "./not-yours";
 import {
   PICKER_LINE,
   bringAlong,
+  broughtLine,
   composeChange,
   emptySelection,
   pickerEmptyLine,
@@ -34,8 +37,9 @@ import {
   type PickKind,
   type Selection,
 } from "./picker-model";
-import { whereLine } from "./recent-model";
+import { whereLine, whereNames } from "./recent-model";
 import { useSignedInSqlName } from "../sharing/signed-in";
+import { refusedFiling, type RefusedFiling } from "./refused-filing";
 import styles from "./AddItemsDialog.module.css";
 
 /**
@@ -59,13 +63,22 @@ function readKey(kind: PickKind, id: string) {
   return `${kind}:${id}`;
 }
 
-/** Whether nobody else is in the project. Known of one's own alone: the
- * people of anyone else's are not asked for. */
-function useAloneIn(projectId: string): boolean {
-  const project = useProjectFact(projectId);
-  const own = project !== null && (!project.role || project.role === "owner");
-  const people = useProjectPeople(useMemo(() => (own ? [projectId] : []), [own, projectId])).get(projectId);
-  return own && people !== undefined && activeMembers(people).length === 0;
+/** The projects named, as far as the reader may know who is in each. Known
+ * of one's own alone: the people of anyone else's are not asked for. While it
+ * is being read whose a project is, one the page has a name for is one the
+ * reader is in, with people that are not known yet. */
+function usePlaces(projectId: string, others: readonly string[], nameOf: (id: string) => string | undefined): (id: string) => Place {
+  const facts = useProjectFacts(projectId);
+  const isOwn = (fact: { role?: string } | undefined) => fact !== undefined && (!fact.role || fact.role === "owner");
+  const own = [projectId, ...others].filter((id) => isOwn(facts?.get(id))).sort().join("\n");
+  const people = useProjectPeopleNow(useMemo(() => (own ? own.split("\n") : []), [own]));
+  return (id) => {
+    const fact = facts?.get(id), name = fact?.name ?? nameOf(id);
+    if (name === undefined) return { kind: "not-in", id };
+    return !fact || isOwn(fact)
+      ? { kind: "own", id, name, people: people.get(id) ?? { status: "loading" } }
+      : { kind: "theirs", id, name, owner: fact.owner ?? null };
+  };
 }
 
 export function AddItemsDialog({
@@ -95,7 +108,7 @@ export function AddItemsDialog({
   const [selection, setSelection] = useState<Selection>(emptySelection);
   const [reads, setReads] = useState<Map<string, DepsRead>>(new Map());
   const [submitting, setSubmitting] = useState(false);
-  const [refusal, setRefusal] = useState<string | null>(null);
+  const [refusal, setRefusal] = useState<RefusedFiling | null>(null);
   const inFlight = useRef(false);
 
   // A picker of one's own work: someone else's is not theirs to file.
@@ -108,7 +121,6 @@ export function AddItemsDialog({
     [catalogue, projectId, names, me],
   );
   const shown = useMemo(() => searchItems(lists[tab], query), [lists, tab, query]);
-  const alone = useAloneIn(projectId);
 
   /** A picked map's or workflow's dependencies, read once and kept. */
   const ensureRead = useCallback((kind: PickKind, id: string) => {
@@ -189,6 +201,23 @@ export function AddItemsDialog({
   );
   const picked =
     selection.maps.size + selection.workflows.size + selection.datasets.size;
+  // Where the workflows are that move with a map, or with their own row.
+  const workflowProject = useMemo(
+    () => new Map(catalogue.status === "ready" ? catalogue.value.workflows.map((w) => [w.id, w.projectId]) : []),
+    [catalogue],
+  );
+  /** The projects that lose a map or a workflow with this change. */
+  const left = useMemo(() => {
+    const maps = new Map(catalogue.status === "ready" ? catalogue.value.maps.map((m) => [m.id, m.projectId]) : []);
+    const { addMaps = [], addRecipes = [] } = composed.members;
+    const ids = [...addMaps.map((id) => maps.get(id)), ...addRecipes.map((id) => workflowProject.get(id))];
+    return [...new Set(ids.filter((id) => id != null && id !== projectId))] as string[];
+  }, [catalogue, composed, workflowProject, projectId]);
+  const placeOf = usePlaces(projectId, left, (id) => (id === projectId ? projectName : names.get(id)));
+  const here = placeOf(projectId);
+  const leaving = leavingLine(left.map(placeOf), here);
+  /** Known of one's own project alone. */
+  const alone = here.kind === "own" && !othersMayBeIn(here);
   const pendingReads = composed.blocked.filter(
     (id) => readsById.get(id)?.status !== "failed",
   ).length;
@@ -207,7 +236,12 @@ export function AddItemsDialog({
         headers: { "content-type": "application/json" },
         body: JSON.stringify(membershipBody(composed)),
       });
-      if (!response.ok) throw new Error(await readApiError(response));
+      if (!response.ok) {
+        setRefusal(await refusedFiling(response, projectId));
+        inFlight.current = false;
+        setSubmitting(false);
+        return;
+      }
       const total =
         composed.summary.maps +
         composed.summary.workflows +
@@ -215,9 +249,7 @@ export function AddItemsDialog({
         composed.summary.brought;
       onDone(`Added ${total} item${total === 1 ? "" : "s"} to ${projectName}.`);
     } catch (e) {
-      setRefusal(
-        e instanceof Error ? e.message : "The change couldn't be applied.",
-      );
+      setRefusal({ message: e instanceof Error ? e.message : "The change couldn't be applied.", gone: null });
       inFlight.current = false;
       setSubmitting(false);
     }
@@ -242,7 +274,11 @@ export function AddItemsDialog({
       else if (r.status === "failed") bits.push(`its datasets couldn't be read: ${r.error}`);
       else {
         const along = bringAlong(item.kind, r.deps, members);
-        if (along.brings.length) bits.push(`brings ${along.brings.join(", ")}`);
+        const brought = broughtLine(along, (id) => {
+          const from = workflowProject.get(id);
+          return from ? whereNames([from], names)[0] : null;
+        });
+        if (brought) bits.push(brought);
         const out = staysOutLine(along.notYours);
         if (out) bits.push(out);
       }
@@ -376,9 +412,12 @@ export function AddItemsDialog({
             );
           })}
         </div>
+        <AccessNote phrases={leaving} className={styles.leaving} />
         {refusal && (
           <div className={styles.refusal}>
-            <ErrorNote message={refusal} onDismiss={() => setRefusal(null)} />
+            <ErrorNote message={refusal.message} onDismiss={() => setRefusal(null)}>
+              {refusal.gone === "project" ? <Link className={styles.back} href={WAYS_BACK.project.href}>{WAYS_BACK.project.back}</Link> : null}
+            </ErrorNote>
           </div>
         )}
       </div>

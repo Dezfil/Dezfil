@@ -170,7 +170,7 @@ test("spike: html-to-image holds the legend and a widget card at capture scale",
   });
 
   // The legend: real chips in the app's own classes and type.
-  const legend = await rasterize(page, '[class*="LegendPanel"][class*="legend"]');
+  const legend = await rasterize(page, "[data-map-legend]");
   // Exact scaled dimensions — a clamped or partial raster fails.
   expect(Math.abs(legend.width - legend.nodeWidth * SCALE)).toBeLessThanOrEqual(
     2,
@@ -189,7 +189,7 @@ test("spike: html-to-image holds the legend and a widget card at capture scale",
   expect(legend.ink).toBeGreaterThan(200);
 
   // A widget card: bars and numbers in the rail.
-  const widget = await rasterize(page, '[class*="Widgets"][class*="card"]');
+  const widget = await rasterize(page, "[data-widget-card]");
   expect(Math.abs(widget.width - widget.nodeWidth * SCALE)).toBeLessThanOrEqual(
     2,
   );

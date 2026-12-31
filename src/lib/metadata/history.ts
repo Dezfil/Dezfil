@@ -311,6 +311,15 @@ export function recordShapeStep(
   })();
 }
 
+/** The step that drew one shape, while a map's history holds it. */
+export function drawnStepOf(tableId: string, featureId: string, db: Database = metadataDb()): { mapId: string; id: string } | null {
+  const step = db.prepare(
+    `SELECT map_id AS mapId, id FROM map_history
+     WHERE table_id = ? AND op = 'add' AND json_extract(after, '$.id') = ? LIMIT 1`,
+  ).get(tableId, featureId) as { mapId: string; id: string } | undefined;
+  return step ?? null;
+}
+
 /** Keep the newest shape steps whose images fit the budget together. The
  * oldest one that does not takes every step below it along: a history with
  * a hole would undo past a change it still shows. */

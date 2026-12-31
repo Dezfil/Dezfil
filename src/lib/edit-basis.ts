@@ -16,6 +16,16 @@ export function editHeaders(basis: EditBasis, initial?: HeadersInit): Headers {
   return headers;
 }
 
+/** A revision has two halves: one that every edit renews, and one that every
+ * change of the place renews. What lies between two revisions of one map or
+ * workflow can so be told without a further read. Anything else that is not
+ * equal counts as an edit. */
+export const REVISION_HALF = 16;
+export function changedBetween(from: string, to: string): { content: boolean; place: boolean } {
+  if (from.length !== 2 * REVISION_HALF || to.length !== 2 * REVISION_HALF) return { content: from !== to, place: false };
+  return { content: from.slice(0, REVISION_HALF) !== to.slice(0, REVISION_HALF), place: from.slice(REVISION_HALF) !== to.slice(REVISION_HALF) };
+}
+
 /** Preparatory callers may hold a basis before an operation declares its
  * request precondition. Never send an unknown tool property. External callers
  * keep ownership of their explicit arguments; this helper performs no I/O. */

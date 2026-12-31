@@ -43,6 +43,12 @@ async function createChain(page: Page): Promise<string> {
   );
 }
 
+/** The list has answered. It describes every workflow of the instance, and
+ * after the other journeys there are dozens: a slow machine takes seconds,
+ * and longer for a list asked for while another is still being read. */
+const listed = (page: Page) =>
+  expect(page.locator('[data-list-shows="list"]')).toBeVisible({ timeout: 60_000 });
+
 test("the workflows list: create, open, rename, facts, filters, view, duplicate, delete", async ({ page }) => {
   const consoleErrors = trackConsole(page);
   await page.goto("/workflows");
@@ -59,6 +65,7 @@ test("the workflows list: create, open, rename, facts, filters, view, duplicate,
     if (!r.ok) throw new Error(await r.text());
   });
   await page.reload();
+  await listed(page);
 
   await test.step("a card wears the API's facts: nodes, sources, and the status chip", async () => {
     const card = page.getByRole("article").filter({ hasText: chainName });
@@ -112,12 +119,14 @@ test("the workflows list: create, open, rename, facts, filters, view, duplicate,
 
   await test.step("the view is remembered across a reload", async () => {
     await page.goto("/workflows");
+    await listed(page);
     // The choice is stored by a write the click starts; a reload before it
     // lands reads the stored grid back.
     const stored = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/settings" && r.request().method() === "PATCH");
     await page.getByRole("button", { name: "List view" }).click();
     expect((await stored).ok()).toBe(true);
     await page.reload();
+    await listed(page);
     await expect(page.getByRole("button", { name: "List view" })).toHaveAttribute("data-on", "true");
     await page.getByRole("button", { name: "Grid view" }).click();
   });

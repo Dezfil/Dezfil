@@ -52,7 +52,7 @@ export type CsvGeometryRecognition =
   | { kind: "point"; lon: string; lat: string }
   | null;
 
-const NUMERIC = /^(DOUBLE|FLOAT|REAL|DECIMAL|(U?(TINY|SMALL|BIG|HUGE)?INT))/;
+const NUMERIC = /^(DOUBLE|FLOAT|REAL|DECIMAL|(U?(TINY|SMALL|BIG|HUGE)?INT(?!ERVAL)))/;
 
 export function isNumericCsvType(type: string): boolean {
   return NUMERIC.test(type);

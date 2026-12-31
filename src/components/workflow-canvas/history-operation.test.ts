@@ -182,6 +182,18 @@ const LOCK = "Canvas locked. Unlock to edit.";
 describe("the lock is met again before every write", () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it("gone, as after its owner deleted the workflow: says so, and offers no Retry that could never work", async () => {
+    const c = canvas();
+    const step = await c.undone();
+    const redo = c.press("redo", step);
+    await c.w.settle();
+    c.w.pending("GET", `/api/recipes/${W}`)[0].refuse(404, "not_found", "No workflow with that id.");
+    await redo;
+    expect(c.said.at(-1)).toBe("Not redone: This workflow was deleted, or it is no longer shared with you.");
+    expect(c.retryOffered()).toBeNull();
+    expect(c.w.calls.filter((x) => !x.answered)).toEqual([]);
+  });
+
   it("locked while the inverse's read is on the wire: nothing is sent, the reason is said, the step kept", async () => {
     const c = canvas();
     const edited = c.recording.edits.edit("n1", { input: "points", distance: 200, name: "n1" });

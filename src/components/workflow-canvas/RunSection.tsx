@@ -1,11 +1,13 @@
 "use client";
 
+import { offWhile } from "../document-states/waiting";
 import { Button } from "../ui/Button";
 import { PlayIcon } from "../ui/icons";
 import { nodeWord } from "../workflow-model";
 import type { CanvasGraph, NodeMember } from "./graph";
 import { downstreamOf } from "./node-panel-model";
 import { useRunActions, useRunner } from "./run-context";
+import { useWorkflowWaits } from "./use-later-workflow";
 import { UNCONFIRMED, UNCONFIRMED_TITLE, useLookAgain } from "./use-look-again";
 import type { RunRefusal } from "./use-run-confirm";
 import { useRunsOffered } from "./view-only";
@@ -32,13 +34,13 @@ function RunControls({ member, graph }: { member: NodeMember; graph: CanvasGraph
   const after = downstreamOf(graph, member.id).length;
   const inFlight = runner.state.active !== null && runner.state.active.outcome === null;
   const busy = runner.state.phase === "starting" || runner.state.phase === "cancelling" || runner.state.phase === "settling";
-  const refusal = refusalFor(member.id);
+  const refusal = refusalFor(member.id), waits = useWorkflowWaits();
   return (
     <section className={styles.inspFoot} aria-label="Run" data-run-section>
       {inFlight ? <p className={styles.help}>A run is in flight. Cancel it, or wait for it, to run again.</p> : null}
       {refusal ? <Refused key={refusal.code} refusal={refusal} onDismiss={() => dismissRefusal(member.id)} /> : null}
       <div className={styles.btnRow}>
-        <Button variant="secondary" size="compact" disabled={inFlight || busy} onClick={() => runNode(member)} data-run-node>
+        <Button variant="secondary" size="compact" disabled={inFlight || busy} onClick={() => runNode(member)} data-run-node {...offWhile(waits)}>
           <PlayIcon /> {member.step.output ? "Run again" : "Run this node"}
         </Button>
         {after > 0 ? (
@@ -49,6 +51,7 @@ function RunControls({ member, graph }: { member: NodeMember; graph: CanvasGraph
             onClick={() => runFrom(member)}
             title={`Also runs the ${after} ${nodeWord(after)} after it.`}
             data-run-from
+            {...offWhile(waits)}
           >
             <PlayIcon /> Run from here
           </Button>
@@ -62,14 +65,14 @@ function RunControls({ member, graph }: { member: NodeMember; graph: CanvasGraph
  * start whose answer was lost offers a look instead: it may be running. */
 function Refused({ refusal, onDismiss }: { refusal: RunRefusal; onDismiss: () => void }) {
   const { run } = useWorkflowStates();
-  const { looks, busy, text, again } = useLookAgain(run.look);
+  const { looks, busy, text, again } = useLookAgain(run.look), waits = useWorkflowWaits();
   const lost = refusal.code === UNCONFIRMED;
   return (
     <div data-run-refusal={refusal.code}>
       <p className={styles.problem} role="alert">{!lost ? refusal.message : looks === 0 ? `${UNCONFIRMED_TITLE}. ${text}` : text}</p>
       <div className={styles.btnRow}>
         {lost ? <Button size="compact" busy={busy} keepsFocus onClick={again}>Look again</Button>
-          : refusal.retry ? <Button size="compact" onClick={refusal.retry}>Try again</Button> : null}
+          : refusal.retry ? <Button size="compact" onClick={refusal.retry} {...offWhile(waits)}>Try again</Button> : null}
         <Button variant="quiet" size="compact" onClick={onDismiss}>Dismiss</Button>
       </div>
     </div>

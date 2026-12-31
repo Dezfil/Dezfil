@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type Dispatch, type RefObject, type SetStateAction } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
 import { applyNodeChanges, type NodeChange, type ReactFlowInstance } from "@xyflow/react";
 import { deriveTableName } from "@/lib/ingest/naming";
 import type { OperationDef } from "@/lib/operations/catalog";
@@ -24,6 +24,8 @@ import { useCanvasClipboard, type CopyAnswer } from "./use-canvas-clipboard";
 import { useCanvasHistory, type HistoryPorts } from "./use-canvas-history";
 import { useCanvasLinks } from "./use-canvas-links";
 import { useCanvasLock } from "./use-canvas-lock";
+import { useHeld } from "../document-states/use-held";
+import { useWorkflowWaits } from "./use-later-workflow";
 import { useCanvasNotes } from "./use-canvas-notes";
 import { reducedMotion, type useCanvasView } from "./use-canvas-view";
 import { useLayoutSaves, type LayoutSnapshot, type SaveState } from "./use-layout-saves";
@@ -44,9 +46,9 @@ import { readRailShift } from "../rail-mode";
  * The gate is the one place that answers "may this person edit the canvas
  * now": every mutating interaction here reads it, and so does every flag
  * the renderer sets for editing (dragging, linking, reconnecting, the
- * note menu, the refused controls' reason). The canvas lock closes it, and
- * a page that stands over the canvas in a narrow window. The lock's own
- * button and its Unlock stay the lock's.
+ * note menu, the refused controls' reason). The canvas lock closes it, a
+ * workflow that waits for a reload, and a page that stands over the canvas in
+ * a narrow window. The lock's own button and its Unlock stay the lock's.
  */
 
 /** What the header's Undo and Redo read, and the press they make. */
@@ -150,18 +152,19 @@ export function useCanvasEditing({
 } & Pick<ReturnType<typeof useCanvasView>, "moveTo" | "centreOn">) {
   // The canvas lock: this page's way of looking.
   const lock = useCanvasLock();
-  const stale = useSyncExternalStore(rawEdits.document!.subscribe, rawEdits.document!.snapshot, rawEdits.document!.snapshot);
+  const waits = useWorkflowWaits(), held = useHeld(waits, hostRef);
   // May this person edit the canvas now, and if not, why: the one gate
   // every mutating interaction below reads, and every flag the renderer
-  // sets for editing: the lock closes it, and so does a page over the canvas.
+  // sets for editing: the lock closes it, and so do a workflow that takes no
+  // more changes until it is reloaded and a page over the canvas.
   const outOfSight = useOutOfSight();
   const gate = useMemo<CanvasEditGate>(
-    () => ({ locked: lock.locked || outOfSight, reason: lock.reason ?? (outOfSight ? OUT_OF_SIGHT : null) }),
-    [lock.locked, lock.reason, outOfSight],
+    () => (held ? { locked: true, reason: waits } : { locked: lock.locked || outOfSight, reason: lock.reason ?? (outOfSight ? OUT_OF_SIGHT : null) }),
+    [held, lock.locked, lock.reason, outOfSight, waits],
   );
   // And may a change that was made before be sent now: out of sight it may,
   // also past the person's own lock, which nobody can open there.
-  const heldBack = outOfSight ? lock.viewOnly : lock.reason;
+  const heldBack = held ? waits : outOfSight ? lock.viewOnly : lock.reason;
   const readLockReason = useCallback(() => heldBack, [heldBack]);
   // This page's record of its own steps. Its ports are filled by the
   // commit below, so the record can stand before the screen's own
@@ -174,7 +177,7 @@ export function useCanvasEditing({
   const historyPress = history.press;
   const historySeal = history.seal;
   // Halted, Undo and Redo give the halted status's own reason.
-  const historyReason = stale ? rawEdits.document!.haltMessage : gate.reason;
+  const historyReason = waits ? rawEdits.document!.haltMessage : gate.reason;
   useEffect(() => {
     onHistory({ canUndo: history.canUndo, canRedo: history.canRedo, reason: historyReason, press: historyPress, seal: historySeal });
   }, [onHistory, history.canUndo, history.canRedo, historyReason, historyPress, historySeal]);

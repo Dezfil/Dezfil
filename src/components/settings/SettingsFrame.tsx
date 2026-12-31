@@ -32,6 +32,7 @@ import { LeaveGuard, type GuardMessage } from "./leave-guard";
 import { watchLeaving, type LeaveWatch } from "./leave-watch";
 import { loadAnew } from "@/components/auth/load-anew";
 import { keepTraversals, letTraversalGo, takeTraversals } from "@/components/auth/kept-traversals";
+import { askBeforeSignOut } from "@/components/auth/open-saves";
 import { noteUnsaved } from "@/components/unsaved-note";
 import { GuardContext, LeaveDialog } from "./settings-guard";
 import { LiveContext, LiveValues } from "./live-values";
@@ -131,6 +132,10 @@ export function SettingsFrame() {
   });
 
   useEffect(() => {
+    const ask = () => new Promise<boolean>(settle => {
+      const message = guard.message();
+      if (message) setAsking({ message, settle }); else settle(true);
+    });
     const watch = watchLeaving(window, document, {
       guard,
       staysOnTab: url => {
@@ -138,18 +143,15 @@ export function SettingsFrame() {
         if (!inSettings(url.pathname)) return false;
         return resolveSettingsAddress({ pathname: url.pathname, hash: url.hash, admin: here.current.admin, lastTab: readLastTab() }).tab === here.current.tab;
       },
-      ask: () => new Promise<boolean>(settle => {
-        const message = guard.message();
-        if (message) setAsking({ message, settle }); else settle(true);
-      }),
+      ask,
       open: address => openAddress(address),
       // A step past the tab, let go: the private workspace ends the document there, or the page reloads.
       end: () => { if (!letTraversalGo()) loadAnew(); },
     });
     leaving.current = watch;
     const letKeep = keepTraversals(watch.keeps), letTake = takeTraversals(watch.takes, watch.take);
-    const forget = noteUnsaved(() => guard.holding());
-    return () => { letKeep(); letTake(); forget(); watch.stop(); leaving.current = null; };
+    const forget = noteUnsaved(() => guard.holding()), letAsk = askBeforeSignOut(() => guard.holding() ? ask : null);
+    return () => { letKeep(); letTake(); forget(); letAsk(); watch.stop(); leaving.current = null; };
   }, [guard]);
 
   useEffect(() => {

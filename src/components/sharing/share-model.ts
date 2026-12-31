@@ -47,9 +47,9 @@ export function everythingLine(counts: { maps: number; workflows: number; datase
 }
 
 /** "Bo", "Bo and Cy", "Bo, Cy and Dee". */
-export function listNames(names: readonly string[]): string {
+export function listNames(names: readonly string[], last: "and" | "or" = "and"): string {
   if (names.length <= 1) return names.join("");
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return `${names.slice(0, -1).join(", ")} ${last} ${names[names.length - 1]}`;
 }
 
 /** The head's members line on a project shared with people: "Shared with

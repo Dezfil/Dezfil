@@ -143,8 +143,8 @@
   transform: translateY(0) scale(0.98);
 }
 
-.chromeBtn:disabled,
-.chromeBtn:disabled:hover {
+.chromeBtn:is(:disabled, [aria-disabled="true"]),
+.chromeBtn:is(:disabled, [aria-disabled="true"]):hover {
   color: var(--fg-faint);
   transform: none;
   cursor: default;
@@ -215,6 +215,14 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+/* Why the panel's settings take nothing, while the map waits for a reload. */
+.waits {
+  flex: none;
+  color: var(--fg-muted);
+  font-size: var(--text-label);
+  line-height: 1.45;
 }
 
 /* The air over and under the panel, 14px with the gap, scrolls with it: as

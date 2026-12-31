@@ -2,6 +2,8 @@
 
 import { useRef, type ReactNode } from "react";
 import { TabPanel, Tabs, type TabSpec } from "../ui/Tabs";
+import { HeldSettings } from "../document-states/waiting";
+import { useWaits } from "./unsaved/use-waits";
 import { useCardPull } from "../viewer/small/use-card-pull";
 import type { RailTab } from "./builder-shell-state";
 import type { PhoneSheet } from "./phone/use-phone-sheet";
@@ -30,6 +32,7 @@ export function InspectorCard({
   children: ReactNode;
 }) {
   const card = useRef<HTMLElement>(null);
+  const waits = useWaits();
   const choose = (next: RailTab) => {
     if (sheet === null) return onTab(next);
     if (next === tab && sheet.at > 0) return sheet.go(0);
@@ -56,7 +59,9 @@ export function InspectorCard({
         tabs={tabs}
       />
       <TabPanel group="builder" value={tab} className={sheet ? phone.body : styles.railContent}>
-        {children}
+        {waits && <p className={styles.waits} role="note" data-map-waits>{waits}</p>}
+        {/* A layer's own settings are held in its card: the list goes on being read. */}
+        {tab === "layers" ? children : <HeldSettings key={tab} waits={waits}>{children}</HeldSettings>}
       </TabPanel>
     </aside>
   );

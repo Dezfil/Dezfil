@@ -2,7 +2,7 @@ import { pause } from "../server-wait";
 import { leavesTyped } from "../ui/take-back";
 import { departure, leaveWithout } from "./departure";
 import { asksItself } from "./kept-traversals";
-import { pressBegins, savesOpen, savesRefused, sendSaves, unsavedStands, WRONG_TYPED } from "./open-saves";
+import { notTaken, pressBegins, savesOpen, savesRefused, sendSaves, unsavedStands, WRONG_TYPED } from "./open-saves";
 
 /**
  * A Back or Forward that leaves the page.
@@ -115,7 +115,7 @@ export function watchStepsAway({ go, over, say }: {
   };
   const wrong = (field: Element | null | undefined) => !!field?.isConnected && field.getAttribute("aria-invalid") === "true";
   /** What stands on the page that the server does not have. */
-  const unsaved = () => savesOpen() || savesRefused() || document.querySelector(WRONG_TYPED) !== null;
+  const unsaved = () => savesOpen() || notTaken();
   const takenBy = async (field: HTMLElement | null): Promise<"taken" | "refused" | "open"> => {
     const until = Date.now() + STEP_WAIT_MS;
     await pause(0);

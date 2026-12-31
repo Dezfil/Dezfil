@@ -17,7 +17,7 @@ export const DRAWING_VERSION_SCHEMA = {
 /** What each change of a drawing answers about its state. */
 export const DRAWING_CHANGE_SCHEMA = {
   type: 'object',
-  description: 'The version this change gave the drawing, and the `previous` one it changed: another one than you saw means somebody changed the drawing in between. Null for a drawing\'s first shape.',
+  description: 'The version this change gave the drawing, and the `previous` one it changed: another one than you saw means somebody changed the drawing in between. Null for a drawing\'s first shape, and for a shape that was stored before and is sent again.',
   properties: { ...DRAWING_VERSION_SCHEMA.properties, previous: { type: ['string', 'null'] } },
   required: ['tableId', 'version', 'previous'],
 };

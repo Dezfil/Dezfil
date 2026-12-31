@@ -1,6 +1,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { watchSaves } from "@/components/auth/open-saves";
 import { ACCOUNT_STORAGE_KEY } from "@/components/auth/private-state";
 import { installDomHost, type HostElement } from "../testing/dom-host";
 import { SignEveryoneOutCard } from "./SignEveryoneOutCard";
@@ -48,17 +49,23 @@ afterEach(() => {
 
 const dialog = () => host.document.querySelector('[role="dialog"]');
 const press = (scope: HostElement, label: string) => act(async () => { scope.querySelectorAll("button").find(button => button.textContent === label)!.click(); });
+/** The question comes once the other tabs had their time to answer. */
+const open = async () => {
+  await press(container, "Sign everyone out");
+  for (let turn = 0; turn < 50 && !dialog(); turn += 1) await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
+  expect(dialog()).not.toBeNull();
+};
 const settle = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
 
 it("sends nothing until the question is answered, and the question says every account's session and token end, the admin's too", async () => {
-  await press(container, "Sign everyone out");
+  await open();
   expect(calls).toEqual([]);
   expect(dialog()?.querySelector("h2")?.textContent).toBe("Sign everyone out?");
   expect(dialog()?.textContent).toContain("Every session and API token of every account ends, your own included.");
 });
 
 it("leaves everything as it was on Cancel", async () => {
-  await press(container, "Sign everyone out");
+  await open();
   await press(dialog()!, "Cancel");
   expect(dialog()).toBeNull();
   expect(calls).toEqual([]);
@@ -67,7 +74,7 @@ it("leaves everything as it was on Cancel", async () => {
 
 it("posts to the operation once answered, closes this browser's private memory and goes to sign-in", async () => {
   localStorage.setItem("dezfil:draft", "private");
-  await press(container, "Sign everyone out");
+  await open();
   await press(dialog()!, "Sign everyone out");
   await settle();
   expect(calls).toEqual([{ url: "/api/instance/sign-out", method: "POST" }]);
@@ -78,10 +85,23 @@ it("posts to the operation once answered, closes this browser's private memory a
 
 it("keeps a refusal in the question, in the server's words, and stays on the page", async () => {
   answer = () => Response.json({ error: { code: "admin_required", message: "Only an admin can do this." } }, { status: 403 });
-  await press(container, "Sign everyone out");
+  await open();
   await press(dialog()!, "Sign everyone out");
   await settle();
   expect(dialog()?.querySelector('[role="alert"]')?.textContent).toContain("Only an admin can do this.");
   expect(replaced).toEqual([]);
   expect(dialog()!.querySelectorAll("button").find(button => button.textContent === "Cancel")!.disabled).toBeFalsy();
+});
+
+it("asks first about what is not saved on the page, and goes no further for who stays", async () => {
+  const letGo = watchSaves({ open: () => false, refused: () => true });
+  await open();
+  expect(dialog()!.textContent).toContain("Sign out without saving?");
+  await press(dialog()!, "Stay signed in");
+  expect(dialog()).toBeNull();
+  await open();
+  await press(dialog()!, "Sign out anyway");
+  expect(dialog()?.querySelector("h2")?.textContent).toBe("Sign everyone out?");
+  expect(calls).toEqual([]);
+  letGo();
 });

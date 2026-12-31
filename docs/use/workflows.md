@@ -179,6 +179,7 @@ Hover a card for its buttons, and point at one to read its name. **Add to a proj
 |---|---|
 | **Duplicate** | Makes a copy with `copy` after its name. The copy's nodes write datasets of their own, and it has not run. An edit not run yet is left out. |
 | **Add to a project**, or **Move to another project** once it is in one | Files the workflow in a project, for the people you share it with. See [Share and publish](share-and-publish.md). |
+| **Take out of the project** | Ends what people open through its project, and deletes nothing. See [Take something out of a project](take-out-of-a-project.md). |
 | **Delete workflow** | Asks first, then deletes it. The datasets it made stay in **Data**. |
 
 To take one node out, click **Remove node** at the end of its panel. The dialog says whether its dataset stays. **Undo** brings the node back with its settings and dataset, or without the dataset once that name is taken.

@@ -437,7 +437,8 @@ test.describe("draw on the map", () => {
     const card = page.locator("[data-state-card]").filter({ hasText: "saved a newer version of this map" });
     await expect(card).toBeVisible();
     await consumeExpected(consoleErrors, /\/undo$/, /409/);
-    await expect(armed).toHaveCount(1);
+    // The map takes no more shapes, so the tool is off with the rest.
+    await expect(armed).toHaveCount(0);
     await card.getByRole("button", { name: "Reload", exact: true }).click({ timeout: 10_000 });
     await expect(card).toHaveCount(0);
     await expect(page.getByText(`Named elsewhere ${runId}`).first()).toBeVisible();

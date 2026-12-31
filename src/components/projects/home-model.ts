@@ -74,7 +74,7 @@ export function attentionRows(
       for (const step of w.steps) {
         const stale = step.causes[0];
         if (stale) {
-          cause = `${stale.tableName} changed`;
+          cause = stale.reason === "settings_changed" ? "a result was made with other settings" : `${stale.tableName} changed`;
           break;
         }
         if (step.conditions.includes("output_missing")) {

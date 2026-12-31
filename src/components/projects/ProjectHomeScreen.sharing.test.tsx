@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { MapOverview } from "../api";
+import type { MapOverview, TableListing } from "../api";
+import type { WorkflowListing } from "../workflow-model";
 import { ProjectHomeScreen } from "./ProjectHomeScreen";
 import type { HomeWorld, ProjectRecordWire } from "./home-read";
 import { SignedIn } from "../sharing/signed-in";
@@ -15,7 +16,7 @@ import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
  * nobody can add to it. The owner's home is unchanged.
  */
 
-const home = vi.hoisted(() => ({ record: null as unknown, crumb: "", people: null as unknown, empty: false }));
+const home = vi.hoisted(() => ({ record: null as unknown, crumb: "", people: null as unknown, empty: false, bos: false }));
 vi.mock("../sharing/use-project-people", async (original) => ({
   ...await original<typeof import("../sharing/use-project-people")>(),
   useProjectPeople: () => new Map(home.people ? [["berlin", home.people]] : []),
@@ -39,8 +40,13 @@ vi.mock("./home-read", async (original) => ({
       value: {
         record: home.record as ProjectRecordWire,
         maps: home.empty ? [] : [{ id: "m", name: "Station catchments", projectId: "berlin", layerCount: 1, layerColors: [],
-          updatedAt: "2026-09-02T00:00:00Z", publishToken: null, owner: ada, home: "ada" } as unknown as MapOverview],
-        workflows: [], tables: [], names: new Map(), lastRuns: new Map(),
+          updatedAt: "2026-09-02T00:00:00Z", publishToken: null, owner: ada, home: "ada" } as unknown as MapOverview,
+          ...(home.bos ? [{ id: "bm", name: "Berth occupancy", projectId: "berlin", layerCount: 1, layerColors: [], updatedAt: "2026-09-02T00:00:00Z", publishToken: null, owner: bo, home: "bo" } as unknown as MapOverview] : [])],
+        workflows: home.bos ? [ada, bo].map((owner) => ({ id: `w-${owner.sqlName}`, name: `Flow of ${owner.sqlName}`, origin: "workflow", projectId: "berlin", steps: [],
+          updatedAt: "2026-09-02T00:00:00Z", summary: { status: "never_run", count: 0, nodes: 1, sources: 0, liveOutputs: 0 }, owner, home: owner.sqlName }) as unknown as WorkflowListing) : [],
+        tables: home.bos ? [ada, bo].map((owner) => ({ id: `t-${owner.sqlName}`, name: `Data of ${owner.sqlName}`, qualifiedName: "x", geometryColumn: "geom", geometryType: "POINT",
+          rowCount: 10, sizeBytes: 100, projectIds: ["berlin", "gone"], source: "upload", importedAt: null, updatedAt: "2026-09-02T00:00:00Z", owner }) as unknown as TableListing) : [],
+        names: new Map(), lastRuns: new Map(),
       } satisfies HomeWorld,
     },
     retry: vi.fn(), refresh: vi.fn(), confirmMembership: vi.fn(), beginAction: vi.fn(), ownsAction: vi.fn(),
@@ -48,7 +54,7 @@ vi.mock("./home-read", async (original) => ({
   }),
 }));
 
-const ada = { name: "Ada Okafor", sqlName: "ada" };
+const ada = { name: "Ada Okafor", sqlName: "ada" }, bo = { name: "Bo Lindqvist", sqlName: "bo" };
 const record = (role: "owner" | "editor" | "viewer", ownerDeactivated: boolean): ProjectRecordWire => ({
   id: "berlin", name: "Berlin housing study", note: "Where rent pressure meets the tram.",
   createdAt: "2026-09-01T00:00:00Z", updatedAt: "2026-09-02T00:00:00Z", role, owner: ada, ownerDeactivated,
@@ -82,6 +88,16 @@ describe("a shared project's home", () => {
     const html = render("editor");
     expect(html).toContain('data-owner-pill="ada"');
     expect(html).toContain('data-hint="Shared by Ada Okafor"');
+  });
+
+  it("offers to take anything out to the project's owner, and to the others what is their own", () => {
+    home.bos = true;
+    const offered = (role: "owner" | "editor" | "viewer") => [...render(role).matchAll(/aria-label="(Take out of [^"]*)"/g)].map((m) => m[1]);
+    const its = (names: string[]) => names.map((name) => `Take out of the project: ${name}`);
+    expect(offered("owner")).toEqual(its(["Station catchments", "Berth occupancy", "Flow of ada", "Flow of bo", "Data of ada", "Data of bo"]));
+    // A Viewer who was an Editor still owns what they put here.
+    for (const role of ["editor", "viewer"] as const) expect(offered(role)).toEqual(its(["Berth occupancy", "Flow of bo", "Data of bo"]));
+    home.bos = false;
   });
 
   it("gives a Viewer Export and the Leave menu", () => {

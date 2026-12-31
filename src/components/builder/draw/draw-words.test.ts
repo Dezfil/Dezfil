@@ -5,7 +5,7 @@ import { drawHint, selectedHint } from "./draw-words";
 /** The one line beside the draw tools, as a person reads it. */
 
 const none = { committedCount: 0, layerName: null };
-const shape = (kind: string) => ({ layerId: "l", table: "t", featureId: "f", kind });
+const shape = (kind: string) => ({ layerId: "l", table: "t", tableId: "t", featureId: "f", kind });
 const said = ({ name, text, extra }: ReturnType<typeof drawHint>) => [name, text, ...(extra ? [extra] : [])];
 
 it.each([

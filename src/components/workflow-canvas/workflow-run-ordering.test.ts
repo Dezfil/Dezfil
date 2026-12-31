@@ -137,6 +137,7 @@ describe("a confirmed run while the page's last change is on its way", () => {
     }
     const again = c.w.pending("POST", RUNS);
     expect(again.map((call) => call.body)).toEqual([{ plan: true }]);
+    expect(c.flow.value.confirming, "busy until the plan is there").toBe("saving");
     again[0].ok(planned("after", { steps: [{ stepId: "a", runs: true, changed: true, stoppedBy: null, stoppedReason: null }] })); await c.settle();
     const [start] = starts(c.w);
     expect(start.headers.get("X-Edit-Revision")).toBe("after");

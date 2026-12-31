@@ -1,7 +1,7 @@
 import type { GeometryFormat } from "@/lib/geometry-evidence";
 
 /** The engine's numeric families, as the CSV road names them. */
-const NUMERIC = /^(DOUBLE|FLOAT|REAL|DECIMAL|(U?(TINY|SMALL|BIG|HUGE)?INT))/;
+const NUMERIC = /^(DOUBLE|FLOAT|REAL|DECIMAL|(U?(TINY|SMALL|BIG|HUGE)?INT(?!ERVAL)))/;
 
 export interface ColumnEntry {
   name: string;

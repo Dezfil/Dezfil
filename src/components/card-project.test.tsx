@@ -204,7 +204,7 @@ describe.each(screens.map((s) => [s.page, s] as const))("the %s page's card foot
 
   it("keeps the glyph for a project the reader is not in, and says who still sees the item and the way out", async () => {
     await open(render());
-    const hint = `Its people still see this ${noun}. The folder button takes it out.`;
+    const hint = `Its people still see this ${noun}. You can take it out.`;
     const { face, footer } = cardOf(gone);
     const { rest: [tag] } = parts(footer);
     expect(tag.textContent).toBe("in a project you’re not in");

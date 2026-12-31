@@ -2,7 +2,7 @@ import { act, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { HostElement, installDomHost } from "../../testing/dom-host";
-import { SaveWatch } from "../../save-again";
+import { DocumentSequence } from "../../document-sequence";
 import { armDrawTool, openDraw, closeDraw } from "./draw-mode";
 import { ShapeLane } from "./shape-lane";
 import { useDrawSession, type DrawSessionApi } from "./use-draw-session";
@@ -10,8 +10,7 @@ import { useDrawSession, type DrawSessionApi } from "./use-draw-session";
 /**
  * A drawn shape and a server that has no time: the shape stays on the map
  * and is sent again, and the shapes drawn meanwhile go into the same
- * dataset, in their order. Where the server may have taken it, the person
- * is told instead.
+ * dataset, in their order. A shape the server refuses stays there too.
  */
 
 const point = (lng: number) => ({ kind: "point", geometry: { type: "Point", coordinates: [lng, 52] } });
@@ -22,7 +21,7 @@ let root: ReturnType<typeof createRoot>;
 let api: DrawSessionApi;
 let answers: (() => Response | Promise<Response>)[];
 let sent: string[];
-const saves = new SaveWatch();
+const sequence = new DocumentSequence("m1"), { saves } = sequence;
 let shapes: ShapeLane;
 const announce = vi.fn(), onSelectionGone = vi.fn(), minted = vi.fn(), refreshTable = vi.fn(async () => {}), reloadSketches = vi.fn(async () => {});
 
@@ -33,12 +32,12 @@ const ask = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
   if (answer) return answer();
   if (init?.method !== "POST") return Response.json({});
   const id = sent.length;
-  return Response.json(path.endsWith("/sketches") ? { featureId: `f${id}`, table: `sketch_${id}`, layerId: `layer_${id}`, layerName: "Sketch" } : { featureId: `f${id}` });
+  return Response.json(path.endsWith("/sketches") ? { featureId: `f${id}`, table: `sketch_${id}`, tableId: `table_${id}`, layerId: `layer_${id}`, layerName: "Sketch" } : { featureId: `f${id}` });
 });
 
 function Harness() {
   const drawn = useDrawSession({
-    request: ask, saves, shapes, mapId: "m1", announce, onLayerMinted: minted, refreshTable, reloadSketches, onSelectionGone,
+    sequence, shapes, mapId: "m1", announce, onLayerMinted: minted, refreshTable, reload: () => {}, reloadSketches, onSelectionGone,
   });
   useEffect(() => { api = drawn; });
   return null;
@@ -66,10 +65,10 @@ afterEach(() => {
 it("keeps the shapes a busy server has not taken, and sends them again in their order", async () => {
   answers = [busy, busy];
   await act(async () => { void api.commit(point(1)); void api.commit(point(2)); await vi.advanceTimersByTimeAsync(500); });
-  expect(api.waiting).toEqual([point(1), point(2)]);
+  expect(api.waiting).toMatchObject([point(1), point(2)]);
   expect(saves.snapshot().since).toBe(0);
   await act(async () => { await vi.advanceTimersByTimeAsync(10_000); });
-  expect(sent).toEqual([...Array(3).fill("POST /api/maps/m1/sketches"), "POST /api/sketches/sketch_3/features"]);
+  expect(sent).toEqual([...Array(3).fill("POST /api/maps/m1/sketches"), "POST /api/sketches/table_3/features"]);
   expect(api.waiting).toEqual([]);
   expect(api.session?.committed.map(({ id }) => id)).toEqual(["f3", "f4"]);
   expect(announce).not.toHaveBeenCalled();
@@ -81,7 +80,7 @@ it("stores shapes still waiting when the dock closes in the dataset they were dr
   act(() => closeDraw());
   expect(api.waiting).toHaveLength(2);
   await act(async () => { await vi.advanceTimersByTimeAsync(5_000); });
-  expect(sent.at(-1)).toBe("POST /api/sketches/sketch_2/features");
+  expect(sent.at(-1)).toBe("POST /api/sketches/table_2/features");
   expect(minted).toHaveBeenCalledExactlyOnceWith("layer_2");
   expect(api.session).toBeNull();
   // Closing is told once, when all of it is stored.
@@ -95,32 +94,41 @@ it("stores shapes still waiting when the dock closes in the dataset they were dr
 it("says what it saved when the dock closes, without the shapes that were taken back", async () => {
   await act(async () => { await api.commit(point(1)); await api.commit(point(2)); await api.commit(point(3)); });
   // One is deleted, and its answer comes after the close.
-  await act(async () => { void api.deleteFeature({ layerId: "layer_1", table: "sketch_1", featureId: "f2", kind: "point" }); closeDraw(); });
+  await act(async () => { void api.deleteFeature({ layerId: "layer_1", table: "sketch_1", tableId: "table_1", featureId: "f2", kind: "point" }); closeDraw(); });
   expect(announce).toHaveBeenCalledExactlyOnceWith("Sketch saved · 2 shapes · sketch_1");
   // Nothing drawn, nothing said.
   await act(async () => { openDraw(); closeDraw(); });
   expect(announce).toHaveBeenCalledOnce();
 });
 
-it("says only why, when a shape is refused after the dock closed", async () => {
+it("keeps a shape that is refused after the dock closed, and says nothing over it", async () => {
   await act(async () => { await api.commit(point(1)); });
   answers = [() => Response.json({ error: { code: "invalid", message: "This sketch is full." } }, { status: 422 })];
   await act(async () => { void api.commit(point(2)); closeDraw(); });
-  expect(announce).toHaveBeenCalledExactlyOnceWith("This sketch is full.");
+  expect(announce).not.toHaveBeenCalled();
+  expect(api.waiting).toMatchObject([{ ...point(2), refused: "This sketch is full." }]);
   // The next drawing is told as ever.
   await act(async () => { openDraw(); await api.commit(point(3)); closeDraw(); });
   expect(announce).toHaveBeenLastCalledWith("Sketch saved · 1 shape · sketch_3");
+  // It goes into the drawing it was drawn for, once for however many presses.
+  await act(async () => { api.tryAgain(); api.tryAgain(); });
+  expect(sent.slice(3)).toEqual(["POST /api/sketches/table_1/features"]);
+  expect(api.waiting).toEqual([]);
 });
 
 it.each([
-  ["a lost connection", () => { throw new TypeError("Failed to fetch"); }, "The shape could not be saved. Failed to fetch"],
-  ["a server that did not answer", () => new Response("Bad gateway", { status: 502 }), "The server did not answer."],
-])("never sends a shape twice after %s, and says so", async (_what, answer, words) => {
+  ["a lost connection", () => { throw new TypeError("Failed to fetch"); }],
+  ["a server that did not answer", () => new Response("Bad gateway", { status: 502 })],
+  ["an answer that broke off", () => new Response("{", { status: 201 })],
+])("sends the same shape again after %s, under the same id", async (_what, answer) => {
   answers = [answer];
   await act(async () => { void api.commit(point(1)); await vi.advanceTimersByTimeAsync(60_000); });
-  expect(sent).toHaveLength(1);
+  expect(sent).toEqual(Array(2).fill("POST /api/maps/m1/sketches"));
+  const [first, second] = ask.mock.calls.map(([, init]) => JSON.parse(String(init!.body)));
+  expect(first).toEqual({ feature: point(1), featureId: expect.stringMatching(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/) });
+  expect(second).toEqual(first);
   expect(api.waiting).toEqual([]);
-  expect(announce).toHaveBeenCalledExactlyOnceWith(words);
+  expect(announce).not.toHaveBeenCalled();
 });
 
 it("stops with the page, and says nothing of a drawing that is left", async () => {

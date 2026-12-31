@@ -8,7 +8,7 @@ import { GeometryProvenance } from "../GeometryProvenance";
 import { InfoIcon } from "../ui/icons";
 import { focusForNow } from "../ui/focus-for-now";
 import { releaseLine } from "./overture-release";
-import { copiedFrom, originLine, originState } from "./table-origin";
+import { asTextLines, copiedFrom, originLine, originState } from "./table-origin";
 import { useReleases } from "./use-releases";
 import { useRerun } from "./use-rerun";
 import styles from "./TableOrigin.module.css";
@@ -64,6 +64,9 @@ export function TableOrigin({ table, own, recipes, onSettled, onUpdate, onChange
         )}
         <GeometryProvenance record={table.geometryRecord} onChange={onChangeGeometry} busy={changing} />
       </p>
+      {asTextLines(table, own).map((text) => (
+        <p key={text} className={styles.state} data-run-state="as-text">{text}</p>
+      ))}
       {release && (
         <p className={styles.state} data-run-state={release.update ? "newer" : "latest"}>
           <span role="status">{release.text}</span>

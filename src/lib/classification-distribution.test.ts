@@ -154,6 +154,17 @@ describe("the classification distribution", () => {
     expect(d).toMatchObject({ wholeNumbers: false, axis: "linear" });
   });
 
+  it("draws a layer whose columns are called as those of the answer", async () => {
+    const values = [1, 2, 3, 4, 5, 6, 7, 40];
+    const l = await layer(`SELECT v AS b, 'x' || v AS n, v * 2 AS v, geometry FROM (${valuesSql(values)})`);
+    for (const [field, factor] of [["b", 1], ["v", 2]] as const) {
+      const d = await distribution(l, field);
+      expect(d.bins).toEqual(counted(values.map((v) => v * factor), d.edges));
+      const plain = await (await get(`/api/layers/${l.id}/fields/${field}`)).json();
+      expect([plain.min, plain.max, plain.bins.reduce((a: number, b: number) => a + b, 0)]).toEqual([factor, 40 * factor, values.length]);
+    }
+  });
+
   it("refuses a field that is not numeric and an unknown option", async () => {
     const l = await layer(`SELECT 'a' || i AS label, ST_Point(13, 52) AS geometry FROM range(0, 3) AS t(i)`);
     const text = await get(`/api/layers/${l.id}/fields/label?distribution=classification`);

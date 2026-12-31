@@ -9,7 +9,7 @@ import {
 } from "react";
 import type { FeaturePickHandler, PickedFeature } from "../../map/canvas-pointer";
 import type { SketchGeometry } from "@/lib/sketch/geometry";
-import type { SaveWatch } from "../../save-again";
+import type { DocumentSequence } from "../../document-sequence";
 import { useSignedInSqlName } from "../../sharing/signed-in";
 import { rowsChanged } from "../filters/rows-changed";
 import type { ShownDrawings } from "../shown-drawings";
@@ -21,8 +21,10 @@ import {
   type DrawModeState,
   type DrawSelection,
 } from "./draw-mode";
-import { builderCanvasPick } from "./canvas-pick";
+import { builderCanvasPick, type DrawnTable } from "./canvas-pick";
+import { drawingHeld, holdDrawing } from "./draft";
 import type { ReadStep, ShapeLane } from "./shape-lane";
+import type { DrawTurn } from "./unsaved-shapes";
 import { useDrawSession, type DrawSessionApi, type StoredChange } from "./use-draw-session";
 import { underPreview } from "../../map-preview/under-preview";
 import {
@@ -54,7 +56,7 @@ export interface DrawIntegration {
   /** LayerId → the card's honest content line + the dataset it names. */
   cardLines: Map<string, { sentence: string; table: string }>;
   /** The sketch table an owner layer cascades to; undefined otherwise. */
-  sketchTableFor: (layerId: string) => string | undefined;
+  sketchTableFor: (layerId: string) => DrawnTable | undefined;
   /** Resync the summaries — the cascade path calls it after a delete. */
   reloadSketches: () => Promise<void>;
   /** Named for the builder's wiring line, which passes it through
@@ -76,8 +78,9 @@ const readerOf = (table: string) => {
 };
 
 export function useDrawIntegration(opts: {
-  request?: typeof fetch;
-  saves?: SaveWatch;
+  turn?: DrawTurn;
+  /** Whether the map takes changes, and what its saves are doing. */
+  sequence?: DocumentSequence;
   /** The changes of shapes in their order, with the map's Undo among them. */
   shapes: ShapeLane;
   /** The map's history is told of a stored shape, and in which of its rounds
@@ -86,6 +89,8 @@ export function useDrawIntegration(opts: {
   known: { readonly round: number; readonly drawings: Pick<ShownDrawings, "changed"> };
   mapId: string;
   reloadKey: number;
+  /** Loads the map again. */
+  reload: () => void;
   /** Loads the map with the layer of a new drawing, which arrives selected
    * and leaves the view where it is. */
   reloadDrawn: (layerId: string) => void;
@@ -98,6 +103,7 @@ export function useDrawIntegration(opts: {
   offerPickedLayer: (layerId: string) => boolean;
 }): DrawIntegration {
   const {
+    sequence,
     mapId,
     reloadKey,
     reloadDrawn,
@@ -119,14 +125,19 @@ export function useDrawIntegration(opts: {
   useEffect(() => {
     return () => resetDraw();
   }, [mapId]);
+  useEffect(() => {
+    if (!sequence) return;
+    holdDrawing(() => sequence.stale);
+    return () => holdDrawing(null);
+  }, [sequence]);
   const { sketches, reload: reloadSketches } = useMapSketches(mapId);
   useEffect(() => {
     void reloadSketches();
   }, [reloadSketches, reloadKey]);
 
   const byLayer = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const s of sketches) if (s.layerId) map.set(s.layerId, s.table);
+    const map = new Map<string, DrawnTable>();
+    for (const { layerId, table, tableId } of sketches) if (layerId) map.set(layerId, { table, tableId });
     return map;
   }, [sketches]);
   const byLayerRef = useRef(byLayer);
@@ -161,7 +172,7 @@ export function useDrawIntegration(opts: {
     const { round } = known;
     return ({ op, featureId, table, layer, historyStep, drawing }: StoredChange) => {
       if (drawing) known.drawings.changed(drawing);
-      const id = layer?.id ?? [...byLayerRef.current].find(([, of]) => of === table)?.[0];
+      const id = layer?.id ?? [...byLayerRef.current].find(([, of]) => of.table === table)?.[0];
       const name = layersRef.current.find((l) => l.id === id)?.name ?? layer?.name;
       drew(historyStep?.mapId === mapId && id && name
         ? { id: historyStep.id, scope: "shape", targetId: id, name, op, featureId, ...(drawing ? { drawing: { tableId: drawing.tableId, version: drawing.version } } : {}),
@@ -171,8 +182,8 @@ export function useDrawIntegration(opts: {
   }, [known, drew, mapId, me]);
 
   const session = useDrawSession({
-    request: opts.request,
-    saves: opts.saves,
+    turn: opts.turn,
+    sequence,
     shapes,
     sending,
     mapId,
@@ -181,6 +192,7 @@ export function useDrawIntegration(opts: {
       selectLayer(layerId);
     },
     refreshTable,
+    reload: opts.reload,
     reloadSketches,
     announce,
     onSelectionGone: () => setDrawSelection(null),
@@ -207,7 +219,7 @@ export function useDrawIntegration(opts: {
     let alive = true;
     void (async () => {
       try {
-        const r = await fetch(`/api/sketches/${sel.table}/features`);
+        const r = await fetch(`/api/sketches/${sel.tableId}/features`);
         if (!r.ok) return;
         const body = (await r.json()) as {
           features: { id: string; geometry: SketchGeometry }[];
@@ -231,7 +243,7 @@ export function useDrawIntegration(opts: {
   // with its layers, which say nothing of the rows under them.
   const { replayed } = session;
   useEffect(() => shapes.onReplay((step, direction) => {
-    const table = step && byLayerRef.current.get(step.targetId);
+    const table = step && byLayerRef.current.get(step.targetId)?.table;
     layersRef.current
       .filter(table ? readerOf(table) : () => true)
       .forEach((l) => rowsChanged(l.id));
@@ -262,7 +274,7 @@ export function useDrawIntegration(opts: {
     const sel = mode.selected;
     if (!sel) return;
     const onKey = (e: KeyboardEvent) => {
-      if ((e.key !== "Backspace" && e.key !== "Delete") || underPreview()) return;
+      if ((e.key !== "Backspace" && e.key !== "Delete") || underPreview() || drawingHeld()) return;
       const t = e.target;
       if (
         t instanceof HTMLElement &&
@@ -284,9 +296,9 @@ export function useDrawIntegration(opts: {
   const onCanvasFeaturePick = useCallback(
     (layerId: string, feature: PickedFeature) =>
       builderCanvasPick(layerId, feature, offerPickedLayer, (id) =>
-        byLayerRef.current.get(id),
+        byLayerRef.current.get(id), announce,
       ),
-    [offerPickedLayer],
+    [offerPickedLayer, announce],
   );
 
   return {

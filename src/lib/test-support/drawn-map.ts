@@ -47,8 +47,8 @@ const route = {
 } satisfies Record<string, Load>;
 
 async function call<T = Record<string, unknown>>(account: string, load: Load, params: Record<string, string>, method: string,
-  { body, headers = {} }: { body?: unknown; headers?: Record<string, string> } = {}): Promise<Answer<T>> {
-  const request = testAccountRequest(new Request("http://instance.test/api/drawn", { method,
+  { body, headers = {}, query = {} }: { body?: unknown; headers?: Record<string, string>; query?: Record<string, string> } = {}): Promise<Answer<T>> {
+  const request = testAccountRequest(new Request(`http://instance.test/api/drawn?${new URLSearchParams(query)}`, { method,
     headers: { "content-type": "application/json", ...headers }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }), undefined, account);
   const response = await ((await load())[method] as Handler)(request, { params: Promise.resolve(params) });
   const text = await response.text();

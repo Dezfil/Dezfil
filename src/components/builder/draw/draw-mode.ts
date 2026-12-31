@@ -10,7 +10,7 @@ import {
   disarmPick,
   onPickArmed,
 } from "../drawer/pick-mode";
-import { setDraft, theDraft } from "./draft";
+import { drawingHeld, setDraft, theDraft } from "./draft";
 
 /**
  * The draw-mode store — the pick-mode pattern: a module store, because
@@ -27,7 +27,9 @@ import { setDraft, theDraft } from "./draft";
  *   tool or the dock leaves no draft behind. Registered in the CAPTURE
  *   phase — the house pattern, with pick-mode's recorded reason — and
  *   yielding to an armed pick-mode, whose own capture-phase Escape owns
- *   that press.
+ *   that press. On a map that takes no more changes the press is not
+ *   drawing's at all: the drawing stays as it is, and what asks about it
+ *   closes.
  *
  * Undo is not a contract of its own here: the keys and the header's button go
  * one way, whether the dock is open or not (use-map-history.ts), which takes
@@ -61,6 +63,9 @@ export const SHAPE_TOOLS: readonly DrawTool[] = [
 export interface DrawSelection {
   layerId: string;
   table: string;
+  /** What a change of the shape is sent to: once the drawing is deleted, its
+   * name is free for another one. */
+  tableId: string;
   featureId: string;
   kind: string;
 }
@@ -92,7 +97,7 @@ function publish(next: DrawModeState) {
   const wasBound = state.open || state.selected !== null;
   const rearmed = next.open !== state.open || next.tool !== state.tool;
   state = next;
-  if (rearmed) setDraft(null);
+  if (rearmed && !drawingHeld()) setDraft(null);
   const bound = state.open || state.selected !== null;
   if (bound && !wasBound)
     window.addEventListener("keydown", onKeydown, { capture: true });
@@ -102,7 +107,7 @@ function publish(next: DrawModeState) {
 }
 
 function onKeydown(e: KeyboardEvent) {
-  if (underPreview()) return;
+  if (underPreview() || drawingHeld()) return;
   if (e.key === "Escape") {
     if (e.defaultPrevented) return;
     // An armed pick-mode owns this press — its own capture handler
@@ -144,10 +149,11 @@ export function closeDraw(): void {
 
 /** Done: closes as the other ways out do, but first keeps a line or polygon
  * that can stand. It has to be kept before the close, which ends the
- * session the shape belongs to. */
+ * session the shape belongs to. Where the map takes no more changes the
+ * shape stays unfinished. */
 export function finishDraw(): void {
   if (!state.open) return;
-  finishDraft?.();
+  if (!drawingHeld()) finishDraft?.();
   closeDraw();
 }
 
@@ -155,13 +161,14 @@ export function finishDraw(): void {
  * the session hook being torn down is the same instance that would have
  * announced, and the next map must start clean. */
 export function resetDraw(): void {
+  setDraft(null);
   if (!state.open && state.tool === null && state.selected === null) return;
   publish({ open: false, tool: null, selected: null });
 }
 
 /** Arm a tool; arming the armed one disarms it (the prototype's toggle). */
 export function armDrawTool(tool: DrawTool): void {
-  if (!state.open) return;
+  if (!state.open || drawingHeld()) return;
   disarmPick();
   publish({
     ...state,

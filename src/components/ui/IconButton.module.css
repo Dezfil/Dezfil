@@ -86,7 +86,7 @@
   color: var(--accent);
 }
 
-.iconBtn:disabled {
+.iconBtn:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.3;
   cursor: default;
 }

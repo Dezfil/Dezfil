@@ -43,3 +43,21 @@ it.each([
   expect((await draw(changed, { settledLayer: () => null, keepsLayer: () => false }))[1]).toBe("false");
   expect(await draw(changed, { settledLayer: () => stored, keepsLayer: () => true })).toEqual(["read", "true", source]);
 });
+
+it("keeps a layer's choices to be read once the map takes no more changes, and reads those of a layer opened since", async () => {
+  const waiting = new DocumentSequence("map"), other = aLayer({ id: "other", sql: "SELECT 2" });
+  const on = async (layer: Layer, port: Pick<DocumentEditorPort, "settledLayer" | "keepsLayer">) => {
+    await act(async () => root.render(<DocumentEditorContext.Provider value={{ sequence: waiting, request: fetch, turn: async () => {}, ...port }}><Panel layer={layer} /></DocumentEditorContext.Provider>));
+    await act(async () => {});
+    const shown = page.querySelector("output")!;
+    return [shown.getAttribute("data-fields"), shown.getAttribute("data-settled"), shown.textContent];
+  };
+  const before = await on(stored, { settledLayer: () => stored, keepsLayer: () => false });
+  expect(before.slice(0, 2)).toEqual(["read", "true"]);
+  waiting.halt();
+  // The refused change stands on the page and will never settle.
+  expect(await on(aLayer({ filters: [{ field: "n", kind: "range", min: 1, max: null }] } as Partial<Layer>), { settledLayer: () => null, keepsLayer: () => false })).toEqual(before);
+  expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
+  expect((await on(other, { settledLayer: () => null, keepsLayer: () => false }))[0]).toBe("read");
+  expect(vi.mocked(fetch).mock.calls.at(-1)).toEqual(["/api/layers/other/fields"]);
+});

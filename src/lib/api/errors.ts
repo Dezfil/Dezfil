@@ -72,6 +72,9 @@ export type ErrorCode =
   | "mcp_response_invalid"
   | "method_not_allowed"
   | "stale_revision"
+  /** The place of what was taken out of a project changed since, so its
+   * receipt no longer files it back. */
+  | "undo_unavailable"
   /** The step an undo or redo means is not the one that comes next. */
   | "history_changed"
   /** What the owner chose for a map's readers is not what the call was made

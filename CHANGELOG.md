@@ -35,6 +35,33 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   step's rows. Changing the workflow needs a wider window, and the page says so. A change that
   you made in a wide window and that is not saved is named there, and its step says why. A
   phone showed a corner of the canvas.
+- In the API, whoever draws can name a shape with `featureId`, a UUID, in the body of
+  `POST /api/maps/{id}/sketches` and `POST /api/sketches/{name}/features`. A shape sent again
+  under the same id is stored once, and answered as it was the first time.
+- In the API, a change of a drawn shape can name the drawing's layer as `layerId`: in the body
+  of `POST /api/sketches/{name}/features` and `PATCH …/features/{featureId}`, and in the
+  query of `DELETE …/features/{featureId}`. If that layer is gone from its map, the change is
+  refused with `409 sketch_gone` and nothing is stored.
+- In the API, `GET /api/maps/{id}/dependencies` answers with `unavailable`: how many names in
+  the map's queries stand for no dataset you reach.
+- In the API, a dataset from a CSV behind a link records how its columns were read, in
+  `sourceParams.csvColumns`. A stale workflow step can have the cause `settings_changed`: it
+  ran with other settings since.
+- **Take out of the project** ends what people open through a project, and deletes nothing. It
+  is on the cards and rows in **Maps**, **Workflows** and **Data**, on the project's page and in
+  **Add to a project**. You can take your own work out of any project, and anything out of a
+  project you own. The question says what ends and what stays, and for a dataset which maps and
+  workflows you can open use it. **Undo** puts your own work back while nobody has moved it
+  since.
+- In the API, a change that takes something out of a project answers with a receipt in
+  `undo` for each thing you may put back, and `POST /api/projects/{id}/members/undo` puts it
+  back while nobody has moved it since. After that it answers `409 undo_unavailable`.
+- In the API, `GET /api/projects/{id}/members/removal` tells what taking something out would do
+  before you do it: for a dataset, the maps and workflows that use it and that you can open.
+- The publish panel names the layers that readers will not see, and why: a layer is hidden, it
+  reads a dataset that is not available to you, or its query fails. In the API, each layer of
+  `GET /api/maps/{id}/published-fields` says so in `unseen`. The panel also names a layer that
+  the open map could not draw, which readers may not see either.
 
 ### Changed
 
@@ -65,6 +92,48 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - In a window narrower than 760 pixels the side menu shows its icons, whatever is picked under
   **Side menu**, and a button at its top opens it over the page. **Always open** took more than
   half of a phone, and a touch could not open the other two. The pick stays for wide windows.
+- Compatibility: A date with points and a short year, such as `31.12.25`, is read as day,
+  month, year. It was read with the year in front, as 25 December 2031. Between slashes or
+  dashes, the numbers in the column have to say how it is read. A second number above 12 means
+  month, day, year (`12/31/25`), and a first number above 31 means that the year comes first.
+  With slashes, a first number above 12 means day, month, year (`31/12/25`). With dashes, only a
+  last number above 31 means that, because `31-12-25` can begin with the day or with the year. A
+  column whose numbers say nothing, or contradict each other, is text.
+- Compatibility: Datasets you have keep their dates until they are refreshed from their link.
+  A column of dates between slashes or dashes whose new file says nothing stays one: it is
+  read as it was read last, and in a dataset imported before 0.14.0 with the year in front.
+  Other columns then have the dates of the rule above, or become text where a value is no such
+  date. Import an uploaded file again to correct it.
+- Compatibility: When a CSV is refreshed from its link, a column of numbers with a decimal
+  comma is tried as one again every time. If a value does not fit, the column is text this
+  time only, and the dataset's page names the column and the value. In such a column a point
+  stands before thousands: `12.345` is 12345 there. A text column of a dataset imported before
+  0.14.0 stays text.
+- The first shape you draw is stored also when somebody else changed the map since you opened
+  it. The page shows the map as it is now, and goes on. While an editor is open, such as a
+  widget's, or a change of yours is not saved, it asks you to load the map again first, and
+  keeps the shape.
+- **Add to a project** names the projects a dataset, map or workflow of yours is in. Taking it
+  out of a project you are not in asks first. It happened on the first click.
+- **Add items** on a project's page names the workflows that move with a map, the project
+  each one leaves, and who will no longer see what moves. It named the datasets alone.
+- **Add to a project** says who loses a workflow that moves along out of another project.
+- Deleting a workflow that other people can open says who loses it.
+- The assistant asks before it takes something out of a project, also where adding a map or
+  workflow to another project, or to a new one, takes it out of the one it is in. The question
+  names the maps and workflows you can open that use it. Over MCP, `update_project_members` and
+  `create_project` say so with the confirmation policy `when_removing`.
+- A map or workflow you have open says what happened to it: that somebody removed the layer
+  or step you changed, or that it is no longer available, with the way back to the list. It
+  said "You can no longer edit this map" for each of these.
+- While a map or workflow waits for a reload, everything that would change it is off and says
+  why: a layer's settings and menu, **Add layer**, drawing, **Publish** and its open panel, the
+  name, the canvas and **Run all**. Some of these did nothing when clicked, and others failed
+  one by one.
+- The timeline of a map that waits for a reload goes on moving, in your browser alone.
+- What was deleted or is no longer shared with you is "no longer available", without which
+  of the two, when you add to a project, make a copy, upload into a project or open a
+  connection. It was "The requested resource was not found.", often with **Try again**.
 
 ### Fixed
 
@@ -91,9 +160,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The names the **SQL** editor suggests have a finger's height on a touch screen. They were
   half as high.
 - The question before a workflow runs says when it waits for your last change to be saved, and
-  **Cancel** and Escape work meanwhile. The run goes on by itself once the change is saved. If
-  the change is refused, the question stays and says why. It stood there with nothing to press,
-  and a run could start later.
+  **Cancel** and Escape work meanwhile. The run goes on by itself once the change is saved, and
+  the question stays busy while the run is planned again. If the change is refused, the
+  question stays and says why. It stood there with nothing to press, and a run could start later.
 - In a workflow, a dataset that you cannot open is "no longer available" in every place. The
   canvas said "missing" and "no longer exists", also of one that is only not shared with you.
 - On **Users**, a sign-in link stays in its person's row until you click **Done** or leave the
@@ -104,6 +173,46 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   **OpenStreetMap** the form is in view.
 - What you typed under **From URL** in **Add data** is still there after a look at another
   source. The fields were empty.
+- A drawn shape that could not be saved stays on the map, marked, with the reason and **Try
+  again**. It was gone. Over a short loss of the connection it is sent again by itself, and
+  never stored twice, and what you change meanwhile is saved after it. After its layer was
+  deleted while you draw, by you or by somebody else, the next shape begins a new layer.
+- **Sign out** first saves what is on its way, and asks before it drops text you typed, a
+  change that is not saved, or an upload, also in another tab. It ended the session at once.
+  Settings keeps its page when you choose to stay.
+- A workflow result made with other settings than the step last ran with says that it is out
+  of date. It said that it was up to date.
+- A result made while the account of the project's owner was deactivated is added to the
+  project by the next run, so that later steps can read it. For one made with an earlier
+  version, the step says that the result is not in the project. Add it there.
+- When the assistant is refused a change of something else, the open map goes on saving.
+- **Undo** in a workflow is stopped by a wrong value only in the step that it would change, and
+  names that step. In a workflow that was deleted meanwhile it says so.
+- When **Undo** brings a workflow's step back, its panel shows the rows of its result at once.
+- A new drawing takes no table name that a layer still reads. After a drawn table was deleted,
+  its layer came back with the next drawing's shapes.
+- The words about a refused **Undo** go with the next change. The button that was off because of
+  somebody else's change looks again when you press it, as the keys do.
+- A click on a drawn shape in a copy of a map or layer says where the shape can be changed.
+- A shape that another window deleted, alone or with its layer, goes from the map when you
+  delete it or move its corner.
+- A column that holds a time difference, or a list of numbers, is no longer offered for colors
+  by value, size and height. Every choice was refused.
+- The small bars of a column's values are there when the layer has a column named `b`.
+- A layer that needs more disk space than allowed shows what helps, and **Try again** prepares
+  it once the limit is higher.
+- **Export project** says under **Review** which map reads a dataset that is not in the file,
+  and how many it reads that are deleted or not shared with you.
+- Drawn shapes could still be deleted, moved and added on a map that was waiting for a reload,
+  and by somebody whom the map had just told that they can no longer edit it. What you have
+  drawn by then stays on the map. A finished shape is saved when you reload, and the list of
+  what you lose names an unfinished one, and a legend label you were typing on the map. They
+  were gone.
+- A map or workflow you have open goes on saving after somebody adds it to a project or takes it
+  out. It stopped, and said that whoever moved it had saved a newer version. In the API, a change
+  to its content goes through with the `editRevision` from before the move.
+- After somebody else saved a map first, a layer's settings keep what they showed. The lists
+  of columns were empty, and **Color by** read **Single color** on a layer with a palette.
 
 ## [0.13.1]
 

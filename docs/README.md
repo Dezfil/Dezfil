@@ -93,6 +93,12 @@ Do things in the app: data, maps, SQL, workflows and sharing.
   - read when: you want people on your Dezfil to see or edit your maps, workflows and data, and to know what a Viewer or an Editor can do; you want to change someone's role, remove them, hand a project over or leave one, or a project says Read-only for now; you want anyone with a link to see a map without an account, or to put the map on another web page; you want to choose which fields and controls a published map shows; you want a picture of a map for a report or slides, or a project's data, maps and workflows as files
   - audience: user
 
+- [Take something out of a project](use/take-out-of-a-project.md)
+  - path: `docs/use/take-out-of-a-project.md`
+  - summary: Who can take a map, workflow or dataset out of a project, what ends and what stays, and how to put it back.
+  - read when: you want people to stop seeing one of your maps, workflows or datasets without deleting it; you left a project and want your own work out of it; a removal cannot be undone, or a call answers undo_unavailable
+  - audience: user, agent
+
 - [The assistant](use/assistant.md)
   - path: `docs/use/assistant.md`
   - summary: Ask the assistant in plain words to change a map, write SQL into the editor, or explain a workflow node and its last run.

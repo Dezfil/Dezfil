@@ -5,6 +5,7 @@ import { Dialog } from "../ui/Dialog";
 import { ArrowRightIcon, PlayIcon } from "../ui/icons";
 import { useStanding } from "../ui/use-standing";
 import type { WorkflowStep } from "../workflow-model";
+import { useWorkflowWaits } from "./use-later-workflow";
 import type { RunPlan } from "./use-workflow-run";
 import { writtenDataset, type Whose } from "./whose-results";
 import styles from "./WorkflowCanvas.module.css";
@@ -100,21 +101,24 @@ export function RunConfirmDialog({
 }) {
   const n = rows.filter((r) => r.stopped === null).length;
   const title = from ? `Run from ${from}` : "Run all";
-  const waits = useStanding(saving, WAITS_AFTER_MS);
+  // A workflow that waits for a reload saves nothing any more and runs
+  // nothing. That is why, whatever the question had to say before.
+  const waits = useWorkflowWaits(), why = waits ?? notice;
+  const saves = useStanding(saving && waits === null, WAITS_AFTER_MS);
   return (
     <Dialog label={title} onClose={onClose} className={styles.confirm} data-run-confirm data-plan-kind={plan.kind}>
       <div className={styles.confirmHead}>
         <strong>{title}</strong>
         <small>{headline(rows)}</small>
       </div>
-      {notice ? (
+      {why ? (
         <p className={styles.problem} role="alert" data-plan-notice>
-          {notice}
+          {why}
         </p>
       ) : null}
       {/* Always there, so that a screen reader hears the words when they come. */}
       <p className={styles.planWaits} role="status">
-        {waits ? "Your last change is not saved yet. The run starts as soon as it is." : null}
+        {saves ? "Your last change is not saved yet. The run starts as soon as it is." : null}
       </p>
       <ol className={styles.planList} data-plan-list>
         {rows.map((r) => (
@@ -135,7 +139,7 @@ export function RunConfirmDialog({
         <Button variant="quiet" onClick={onClose} disabled={busy && !saving} data-cancel-run>
           Cancel
         </Button>
-        <Button variant="primary" onClick={onConfirm} busy={busy} data-confirm-run>
+        <Button variant="primary" onClick={onConfirm} busy={busy} disabled={waits !== null} data-confirm-run>
           <PlayIcon /> Run {n} node{n === 1 ? "" : "s"}
         </Button>
       </div>

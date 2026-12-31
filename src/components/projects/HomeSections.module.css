@@ -107,7 +107,8 @@
   display: inline-flex;
 }
 
-.rowAct a {
+.rowAct a,
+.rowAct button {
   display: inline-grid;
   place-items: center;
   width: 26px;
@@ -117,7 +118,9 @@
 }
 
 .rowAct a:hover,
-.rowAct a:focus-visible {
+.rowAct a:focus-visible,
+.rowAct button:hover,
+.rowAct button:focus-visible {
   color: var(--fg);
   background: var(--bg-hover);
 }
@@ -129,7 +132,7 @@
 
 .colAct {
   flex: none;
-  width: 40px;
+  width: 64px;
 }
 
 .datasetName {

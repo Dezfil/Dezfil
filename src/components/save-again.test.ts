@@ -207,7 +207,7 @@ it("sends again when the read is refused, so that the save hears the refusal its
   read()[0].refuse(404, "not_found", "This map does not exist."); await turn();
   patch()[0].refuse(404, "not_found", "This map does not exist.");
   expect((await saved).kind).toBe("refused");
-  expect(sequence.accessLost).toBe(true);
+  expect(sequence.halted?.kind).toBe("missing");
 });
 
 it("ends with the editor, in the middle of a wait", async () => {

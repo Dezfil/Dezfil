@@ -83,6 +83,8 @@ export interface ConditionInput {
   /** Tables that exist outside the reader's reach: absent from the
    * artifacts, but not deleted. */
   unavailable?: ReadonlySet<string>;
+  /** Steps whose output was made with other settings than they have now. */
+  otherSettings?: ReadonlySet<string>;
 }
 
 /**

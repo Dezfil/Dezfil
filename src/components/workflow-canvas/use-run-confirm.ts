@@ -112,9 +112,14 @@ export function useRunConfirm(opts: {
     if (!confirm) return;
     setRefusal(null);
     const { signal } = (hold.current = new AbortController());
-    let asked = confirm;
-    for (;;) {
-      const now = asked;
+    // Whatever comes of it, the question is not left busy. One that was asked
+    // and confirmed since has a hold of its own.
+    try { await startConfirmed(confirm, signal); }
+    finally { if (hold.current?.signal === signal) setConfirming(null); }
+  };
+
+  const startConfirmed = async (asked: RunConfirmState, signal: AbortSignal) => {
+    for (let now = asked; ;) {
       setConfirming("saving");
       setConfirm((shown) => shown && { ...now, notice: null });
       const outcome = await runner.start(
@@ -122,26 +127,19 @@ export function useRunConfirm(opts: {
         { signal, sent: () => setConfirming("starting") },
       );
       if (signal.aborted) return;
-      const ask = (next: Partial<RunConfirmState>) => {
-        setConfirming(null);
-        setConfirm({ ...now, ...next });
-      };
       if (outcome.kind === "refused" && outcome.code === "plan_changed") {
         // The workflow changed in between: plan again, with the reason.
         await onPlanChanged?.();
         const again = await runner.plan(now.from?.id);
         if (signal.aborted) return;
-        if ("refused" in again) return ask({ notice: again.refused });
+        if ("refused" in again) return setConfirm({ ...now, notice: again.refused });
         // What changed is what this page itself has saved, and the same steps
         // run: that is the run that was confirmed.
-        if (outcome.own && sameRun(now.plan, again)) {
-          asked = { ...now, plan: again };
-          continue;
-        }
-        return ask({ plan: again, notice: outcome.message });
+        if (!outcome.own || !sameRun(now.plan, again)) return setConfirm({ ...now, plan: again, notice: outcome.message });
+        now = { ...now, plan: again };
+        continue;
       }
-      if (outcome.kind === "save_failed") return ask({ notice: unsaved(outcome.message).message });
-      setConfirming(null);
+      if (outcome.kind === "save_failed") return setConfirm({ ...now, notice: unsaved(outcome.message).message });
       setConfirm(null);
       if (outcome.kind === "refused")
         refuse(now.from, {

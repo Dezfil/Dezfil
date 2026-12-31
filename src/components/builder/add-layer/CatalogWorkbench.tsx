@@ -5,7 +5,7 @@ import { DocumentEditorContext } from "../../document-editor-context";
 import { StateBlock } from "../../ui/StateCard";
 import { Button } from "../../ui/Button";
 import { CopyIcon } from "../../ui/icons";
-import { saverWords } from "../../document-states/saver";
+import { haltWords } from "../../document-states/halt-words";
 import { useCopied } from "../../document-states/use-copied";
 import { useUnsavedMap } from "../unsaved/marks";
 import { useCallback, useId, useRef, useSyncExternalStore } from "react";
@@ -26,6 +26,9 @@ const SqlEditor = dynamic(() => import("../../SqlEditor"), {
   ssr: false,
   loading: () => <div className={styles.cmLoading} />,
 });
+
+/** Where the map's card leads, once this window is closed. */
+const LEAVE = { here: "reload the map", page: "ask for access again", back: "go back to Maps" };
 
 interface Props {
   /** The shared browser's bundle — every table, spatial or not:
@@ -92,8 +95,9 @@ export function CatalogWorkbench({
 }: Props) {
   const editor = useContext(DocumentEditorContext);
   // The map can save nothing more, so neither can this window.
-  const halted = editor?.sequence.stale === true, ended = editor?.sequence.accessLost === true;
+  const halt = editor?.sequence.halted ?? null, halted = halt !== null;
   const { saver } = useUnsavedMap();
+  const why = halt && haltWords(halt, saver, "map");
   const { words: copyWords, copy } = useCopied("Copy SQL");
   const editorHandle = useRef<SqlEditorHandle | null>(null);
   // A click that lands before the lazy editor chunk arrives writes the
@@ -194,10 +198,10 @@ export function CatalogWorkbench({
             <span className={styles.blockNote} data-query-outdated>The layer’s query was changed since you began this one. Start fresh shows the new one.</span>
           )}
         </div>
-        {halted ? (
+        {why ? (
           <StateBlock tone="amber" data-stale-source
-            title={ended ? "You can no longer edit this map" : saverWords(saver ?? { kind: "unknown" }, "map").title}
-            text={`So this query can’t be saved here. Copy it, close this window and ${ended ? "ask for access again" : "reload the map"}.`}
+            title={why.title}
+            text={`So this query can’t be saved here. Copy it, close this window and ${LEAVE[why.way]}.`}
             actions={<Button onClick={() => void copy(draft)}><CopyIcon /> {copyWords}</Button>} />
         ) : error !== null && (
           <ErrorNote

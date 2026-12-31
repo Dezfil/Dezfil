@@ -42,6 +42,7 @@ export function publishDataset(
       if (replaceTable) requireOwnedTableReference(scope, replaceTable, db);
       if (authorize && !authorize(table, db, bound)) throw new LostAuthority();
       if (replaceTable) {
+        const before = getOwnedTableByName(scope, name, db);
         // Keyed on name AND id: a re-run racing a delete, or a name
         // reclaimed by a newer table, matches nothing and says so rather
         // than writing into a stranger.
@@ -64,9 +65,10 @@ export function publishDataset(
           db,
         );
         if (!swapped) throw outputGone(replaceTable.name);
+        request.onPublished?.(table, db, before);
       } else {
         insertTable(scope, table, db);
-        request.onPublished?.(table, db);
+        request.onPublished?.(table, db, null);
       }
     })();
   } catch (error) {

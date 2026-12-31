@@ -1,11 +1,12 @@
 "use client";
 
-import { filingIntent, membershipBody, subjectBasis } from "./filing-intent";
+import { filingIntent, membershipBody } from "./filing-intent";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { readApiError, readRecipes } from "../api";
 import { serverUnreachable } from "../failure-copy";
 import { GeometryIcon, geometryKind } from "../gallery-icons";
 import type { PersonLabel } from "../sharing/people";
+import { listNames } from "../sharing/share-model";
 import { useProjectPeopleNow } from "../sharing/use-project-people";
 import { invalidateProjects } from "../shell/use-project-name";
 import { NAME_LIMIT, tooLong } from "../name-limit";
@@ -13,9 +14,11 @@ import { fieldError, FieldMessage, TextInput } from "../ui/Field";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { ErrorNote } from "../ui/ErrorNote";
-import { PeopleIcon, WarnIcon } from "../ui/icons";
+import { WarnIcon } from "../ui/icons";
 import { Spinner } from "../Spinner";
 import { TABLE_SOURCES } from "../table-source";
+import { refusedFiling } from "./refused-filing";
+import { AccessNote } from "./AccessNote";
 import {
   CURRENT_WORD,
   READ_ONLY_WORD,
@@ -23,7 +26,6 @@ import {
   missingLayerLine,
   movesOutLine,
   placeWords,
-  type Phrase,
   type Place,
 } from "./access-model";
 import {
@@ -44,6 +46,7 @@ import {
   type FilingSubject,
 } from "./add-model";
 import { onlyTheyAdd } from "./not-yours";
+import { placeName, takeOutPlaces, type TakeOutPlace } from "./take-out-model";
 import { KindIcon } from "./ProjectPicture";
 import styles from "./AddToProjectDialog.module.css";
 
@@ -56,9 +59,9 @@ import styles from "./AddToProjectDialog.module.css";
    datasets and, apart from them, the workflows of one's own that make them,
    each a box of its own; another person's dependency is listed as not one's
    to add. Submission is single-flight over the two shipped membership roads.
-   One's own subject still filed in a project one is not in (one left it or
-   was removed from it) says so, and takes it out of there in one press: a
-   withdrawal is always its owner's. */
+   The projects one's own subject is in stand over them, those one is not in
+   (one left it or was removed from it) apart and without a name; each leads
+   to the question whether it goes out of there. */
 
 
 interface ProjectRowWire {
@@ -106,15 +109,14 @@ export function AddToProjectDialog({
   subject,
   onClose,
   onDone,
-  onWithdrawn,
+  onTakeOut,
 }: {
   /** A map or, a workflow or a dataset. */
   subject: FilingSubject;
   onClose: () => void;
-  /** The subject was taken out of projects the reader is not in:
-   * their identities, for the caller's own truth-keeping, and the refusal
-   * that stopped the rest, if one did after some were taken out. */
-  onWithdrawn: (outcome: { projectIds: string[]; refusal?: string }) => void;
+  /** Asks whether the subject goes out of one of these projects: the caller
+   * puts that question in the place of this one. */
+  onTakeOut: (places: TakeOutPlace[]) => void;
   /** The confirmed outcome: the destination's id and name, and what
    * moved, for the caller's own truth-keeping and statement. */
   onDone: (outcome: {
@@ -238,10 +240,10 @@ export function AddToProjectDialog({
   const placeOf = useCallback(
     (id: string): Place => {
       const project = ready?.reached.get(id);
-      if (!project) return { kind: "not-in" };
+      if (!project) return { kind: "not-in", id };
       return isOwn(project)
-        ? { kind: "own", name: project.name, people: people.get(id) ?? { status: "loading" } }
-        : { kind: "theirs", name: project.name, owner: project.owner ?? null };
+        ? { kind: "own", id, name: project.name, people: people.get(id) ?? { status: "loading" } }
+        : { kind: "theirs", id, name: project.name, owner: project.owner ?? null };
     },
     [ready, people],
   );
@@ -289,44 +291,8 @@ export function AddToProjectDialog({
   );
 
   const notIn = notInNote(subject.kind, unreached.length);
-
-  const withdraw = useCallback(async () => {
-    if (inFlight.current || unreached.length === 0) return;
-    inFlight.current = true;
-    setSubmitting(true);
-    setRefusal(null);
-    const change =
-      subject.kind === "map"
-        ? { removeMaps: [subject.id] }
-        : subject.kind === "workflow"
-          ? { removeRecipes: [subject.id] }
-          : { removeTables: [subject.id] };
-    const done: string[] = [];
-    try {
-      for (const projectId of unreached) {
-        const response = await fetch(`/api/projects/${projectId}/members`, {
-          method: "PATCH",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(membershipBody({ members: change, bases: subjectBasis(subject) })),
-        });
-        if (!response.ok) throw new Error(await readApiError(response));
-        done.push(projectId);
-      }
-      onWithdrawn({ projectIds: done });
-    } catch (e) {
-      const refusal =
-        e instanceof Error ? e.message : "The change couldn't be applied.";
-      // What was taken out stays out: the caller keeps that truth and says
-      // the refusal. Nothing taken out keeps the dialog, as a filing does.
-      if (done.length > 0) {
-        onWithdrawn({ projectIds: done, refusal });
-        return;
-      }
-      setRefusal(refusal);
-      inFlight.current = false;
-      setSubmitting(false);
-    }
-  }, [unreached, subject, onWithdrawn]);
+  const places = ready ? takeOutPlaces({ projectIds: [...currentIds] }, null, [...ready.reached.values()]) : [];
+  const [named, unnamed] = [places.filter((place) => place.name !== null), places.filter((place) => place.name === null)];
 
   const confirm = useCallback(async () => {
     if (!ready || !destination || inFlight.current) return;
@@ -350,7 +316,12 @@ export function AddToProjectDialog({
             body: JSON.stringify(members),
           },
         );
-        if (!response.ok) throw new Error(await readApiError(response));
+        if (!response.ok) {
+          const { message, gone } = await refusedFiling(response, destination.id);
+          // The list is read again without it, for another one to be picked.
+          if (gone === "project") { setDestination(null); setAttempt((a) => a + 1); }
+          throw new Error(gone === "project" ? `${message} Choose another one.` : message);
+        }
         projectId = destination.id;
         projectName = names.get(destination.id) ?? "";
       } else {
@@ -429,11 +400,15 @@ export function AddToProjectDialog({
               <span>
                 <b>{notIn.where}</b> {notIn.rest}
               </span>
-              <Button
-                variant="quiet"
-                onClick={() => void withdraw()}
-                disabled={submitting}
-              >
+              <Button variant="quiet" onClick={() => onTakeOut(unnamed)} disabled={submitting}>
+                Take it out
+              </Button>
+            </div>
+          )}
+          {named.length > 0 && (
+            <div className={styles.unreached} data-in-project>
+              <span>In <b>{listNames(named.map(placeName))}</b>.</span>
+              <Button variant="quiet" onClick={() => onTakeOut(named)} disabled={submitting}>
                 Take it out
               </Button>
             </div>
@@ -541,10 +516,7 @@ export function AddToProjectDialog({
               <FieldMessage id={longId} polite className={styles.newNameLong}>{long}</FieldMessage>
             </div>
           </div>
-          {/* Always there, so what appears in it is read aloud. */}
-          <div className={styles.access} role="status" data-access>
-            {seen.length > 0 && <AccessLine phrases={seen} />}
-          </div>
+          <AccessNote phrases={seen} className={styles.access} />
 
           {copy.checklist !== null && (
             <div className={styles.selHead}>
@@ -726,16 +698,4 @@ export function AddToProjectDialog({
 function NotYoursLine({ owner }: { owner?: PersonLabel }) {
   const { whose, rest } = onlyTheyAdd(owner);
   return <span className={styles.dsSub}>{whose && <b>{whose}</b>}{rest}</span>;
-}
-
-/** Who will see it, and who no longer will, with the names in bold. */
-function AccessLine({ phrases }: { phrases: Phrase[] }) {
-  return (
-    <p>
-      <PeopleIcon />
-      <span>
-        {phrases.map((phrase, i) => (phrase.strong ? <b key={i}>{phrase.text}</b> : phrase.text))}
-      </span>
-    </p>
-  );
 }

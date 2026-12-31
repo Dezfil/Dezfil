@@ -181,8 +181,13 @@
   cursor: pointer;
 }
 
-.pillDelete:hover {
+.pillDelete:hover:not(:disabled) {
   background: var(--danger-dim);
+}
+
+.pillDelete:disabled {
+  color: var(--fg-faint);
+  cursor: default;
 }
 
 /* The draft overlay: transparent to the map until a shape tool arms it;
@@ -217,6 +222,17 @@
   stroke-width: 2;
   stroke-dasharray: 5 4;
   fill: none;
+}
+
+/* A finished shape that the server refused, as the card beside it says. */
+.draftEdge[data-waiting="refused"],
+.draftGhost[data-waiting="refused"] {
+  stroke: var(--danger);
+  fill: var(--danger);
+}
+
+.draftLine[data-waiting="refused"] {
+  stroke: var(--danger);
 }
 
 .draftRubber {

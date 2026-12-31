@@ -141,7 +141,7 @@ describe("removing from a project", () => {
 
   it("lets an owner withdraw their own resource from a project they no longer belong to", async () => {
     db.prepare("DELETE FROM project_people WHERE account_id = 'ada'").run();
-    expect(await file("ada", { removeMaps: ["M"] }, undefined, undefined, readFilingRevisions({ removeMaps: ["M"] }, db))).toEqual({ status: 200, body: { maps: [], recipes: [], tables: [], revisions: [{ kind: "map" as const, id: "M" }].map(doc => ({ ...doc, editRevision: documentFacts(doc, db).editRevision })) } });
+    expect(await file("ada", { removeMaps: ["M"] }, undefined, undefined, readFilingRevisions({ removeMaps: ["M"] }, db))).toEqual({ status: 200, body: { maps: [], recipes: [], tables: [], undo: [], revisions: [{ kind: "map" as const, id: "M" }].map(doc => ({ ...doc, editRevision: documentFacts(doc, db).editRevision })) } });
     expect(projectOf("maps", "M")).toBeNull();
     // Anything else from outside the project is as if the project did not exist.
     await refused("ada", { removeRecipes: ["W"], addMaps: ["M"] }, "absent");

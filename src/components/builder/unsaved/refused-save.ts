@@ -8,10 +8,13 @@ export interface FailureWords {
 
 const ended = (words: string) => (/[.!?…]["”’)]?$/.test(words) ? words : `${words}.`);
 
+/** The answer of a server whose disk is full, which says what helps. */
+const DISK_FULL = 507;
+
 /** The server's own reason; that it had a problem, when that is all there is
  * to say. */
 export async function refusalReason(response: Response): Promise<string | null> {
-  return response.status >= 500 ? null : ended(await readApiError(response));
+  return response.status >= 500 && response.status !== DISK_FULL ? null : ended(await readApiError(response));
 }
 
 const PROBLEM = "The server had a problem.";

@@ -8,6 +8,7 @@ import home from "@/components/projects/ProjectHome.module.css";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { ErrorNote } from "@/components/ui/ErrorNote";
+import { useWaits } from "../unsaved/use-waits";
 import styles from "./UnpublishQuestion.module.css";
 
 /**
@@ -17,7 +18,8 @@ import styles from "./UnpublishQuestion.module.css";
  * Opening the question, Cancel and Escape send nothing. Unpublish map sends
  * the same request the button sent before, through the editor's ordered
  * writes, one at a time; a refusal or a lost connection stays here, and
- * the map is shown unpublished only once the server has said so.
+ * the map is shown unpublished only once the server has said so. Where the
+ * map comes to wait for a reload meanwhile, only Cancel answers.
  */
 export function UnpublishQuestion({
   mapId,
@@ -30,7 +32,7 @@ export function UnpublishQuestion({
   onClose: () => void;
   onUnpublished: () => void;
 }) {
-  const request = useEditorRequest();
+  const request = useEditorRequest(), waits = useWaits();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef(false);
@@ -65,12 +67,12 @@ export function UnpublishQuestion({
         <strong>Unpublish {mapName}?</strong>
         <small>The link and every embed stop working. If you publish again, the map gets a new link.</small>
       </div>
-      {error && <ErrorNote className={styles.note} message={error} />}
+      {waits ? <ErrorNote className={styles.note} tone="warn" message={waits} /> : error && <ErrorNote className={styles.note} message={error} />}
       <div className={home.dialogFoot}>
         <Button variant="quiet" disabled={busy} onClick={onClose}>
           Cancel
         </Button>
-        <Button variant="danger" busy={busy} onClick={() => void unpublish()}>
+        <Button variant="danger" busy={busy} disabled={waits !== null} onClick={() => void unpublish()}>
           Unpublish map
         </Button>
       </div>

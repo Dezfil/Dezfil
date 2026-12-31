@@ -28,7 +28,7 @@ A layer draws one dataset, or the result of one SQL query, on the map. In the **
 :::tab[A dataset]
 
 1. Under **Sources**, click **Tables**.
-2. Click a dataset in the list. Type in the search box above it to narrow the list. On a map in a project, the list starts on that project: pick **All projects** in the filter above it for the rest.
+2. Click a dataset in the list. Type in the search box above it to narrow the list. On a map in a project, the list starts on that project: pick **All projects** for the rest.
 3. Click **Add layer**. **Layer name** is filled in from the dataset's: `world_cities` gives **World cities**.
 
 You should see a new card at the top of the layer list, with its style panel open.
@@ -103,7 +103,7 @@ To size points by a number column, set **Scale by** under **Point size** to it. 
 
 | Type | What it draws | What the layer needs |
 |---|---|---|
-| **Points**, **Path**, **Polygons** or **Features** | Each feature as it is. The tile takes its name from the layer's geometry. | Any geometry |
+| **Points**, **Path**, **Polygons** or **Features** | Each feature as it is. | Any geometry |
 | **Arc** | A curve from an origin to a destination | Two of these: a geometry column, or a pair of longitude and latitude columns |
 | **Line** | A straight line from an origin to a destination | The same as **Arc** |
 | **Cluster** | Nearby points merged into bubbles | Points |
@@ -146,7 +146,7 @@ To use a style of your own:
 3. Click **Check**. You should see the style's name, its number of layers and sources, and its credit.
 4. Click **Use this style**. You should see the map redraw, and the style's card selected.
 
-To go back, click **Remove** on that card. The map returns to the style chosen underneath.
+To go back, click **Remove** on that card.
 
 Under **Map layers**, an eye hides or shows the basemap's **Labels**, **Roads**, **Borders**, **Buildings**, **Water** or **Land**. The published map keeps the choice.
 
@@ -203,7 +203,7 @@ To change a shape, click it on the map with **Select a drawn shape**, or while n
 | Remove the last vertex of a line or polygon you are drawing | **Undo**, or Backspace |
 | Delete the selected shape | **Delete**, or Backspace |
 | Move a vertex of a selected polygon or freehand shape | Drag its handle |
-| Take back the last shape you drew, moved or deleted | **Undo** at the top of the page, or ⌘Z (Ctrl+Z). It works after **Done** too, and when you open the map again. The layer stays, even without a shape in it. While a large drawing is still being prepared, **Undo** says so and changes nothing. |
+| Take back the last shape you drew, moved or deleted | **Undo** at the top of the page, or ⌘Z (Ctrl+Z). It works after **Done** too, and when you open the map again. The layer stays, even without a shape in it. |
 | Bring it back | **Redo**, or ⇧⌘Z (Ctrl+Y) |
 
 Only the person who drew a shape can change it or take it back. On a shared map, **Undo** stops at somebody else's shape, and its hint says whose it is.
@@ -212,7 +212,7 @@ Only the person who drew a shape can change it or take it back. On a shared map,
 
 ## Troubleshooting
 
-**A visualization type is grayed out.** The layer cannot use it. Point at it to read why. [Visualization types](#visualization-types) says what each needs.
+**A visualization type is grayed out.** The layer cannot use it. Point at it to read why, or see [Visualization types](#visualization-types).
 
 **Arc, Line, Icon and Cluster are grayed out on a big layer.** Its card reads **tiled**. Filter it or bin it first.
 
@@ -232,9 +232,11 @@ SELECT * FROM earthquakes WHERE ST_X(geometry) BETWEEN -178 AND 178
 
 **The map shows the default style instead of Satellite.** The instance has no satellite imagery. An admin sets it up in **Settings** › **Libraries** › **Satellite imagery**. See [Basemaps and imagery](../self-host/configuration/libraries.md).
 
-**The Map layers eyes are grayed out.** They work on vector styles only, not on **Satellite**. Your choices are kept for the next vector style.
+**The Map layers eyes are grayed out.** They work on vector styles only, not on **Satellite**.
 
 **Draw is grayed out.** Wait until the map has drawn.
+
+**A drawn shape is not saved.** It stays on the map, and a card says why. Without a connection, shapes wait and are sent by themselves.
 
 ## Next steps
 

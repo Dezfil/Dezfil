@@ -12,6 +12,7 @@ import { conversation } from "./conversation-store";
 import { boundFor, choicePayload, reconcile } from "./model-choice";
 import { modelChoice } from "./model-choice-store";
 import { failed, json, RequestError, runPath, unanswered } from "./assistant-transport";
+import { refusedHere } from "./refused-document";
 import { isSecondPress } from "./second-press";
 import type { PageFacts } from "./talking-about";
 import { useAssistantRecovery } from "./use-assistant-recovery";
@@ -125,7 +126,6 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
       }).catch(unanswered);
       if (!response.ok) {
         const failure = await readApiFailure(response);
-        if (failure.code === "stale_revision") editor?.sequence.halt();
         // Refused before anything took it. That it was answered already does
         // not say by whom.
         if (approves && !again && response.status < 500 && !answeredElsewhere(failure.code)) store.approving(current.id, false);
@@ -163,8 +163,7 @@ export function useAssistantTurn(context: AssistantContext | undefined, onMutate
           const line = buffer.slice(0, boundary).trim(); buffer = buffer.slice(boundary + 1);
           if (!line) continue;
           const event = JSON.parse(line) as AssistantEvent;
-          if ((event.type === "error" && event.code === "stale_revision") ||
-              (event.type === "tool_result" && (event.body as { error?: { code?: string } } | null)?.error?.code === "stale_revision")) editor?.sequence.halt();
+          if (editor && refusedHere(event, editor)) editor.sequence.halt();
           const next = receiveEvent(store.get().live, event, current.id);
           replace(next);
           // Known from here on, also when the read that follows fails.

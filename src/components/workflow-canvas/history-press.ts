@@ -1,5 +1,5 @@
 import { next as nextStep, nothing, notDone, type Direction, type History, type Step } from "./canvas-history";
-import type { EditOutcome } from "./use-recipe-edits";
+import type { EditOutcome, RecipeEdits } from "./use-recipe-edits";
 
 /**
  * A press of Undo or Redo: the lock met, what is pending landed as a
@@ -31,8 +31,11 @@ export interface PressScreen {
 export interface PressPorts {
   /** The screen as it stands now, or null once the canvas is gone. */
   screen: () => PressScreen | null;
-  /** The coordinator's barrier: every change on the wire, awaited. */
-  edits: { settled: () => Promise<EditOutcome | null> };
+  /** The coordinator's barrier: every change on the wire, awaited. Its
+   * drafts tell which steps hold a value nobody can save. */
+  edits: Pick<RecipeEdits, "settled" | "drafts">;
+  /** A step's name on the canvas. */
+  labelOf: (stepId: string) => string;
   /** The record as it stands. */
   record: () => History;
   /** A boundary drawn on the record: the next step merges with nothing. */
@@ -63,6 +66,7 @@ export async function runPress(direction: Direction, p: PressPorts): Promise<voi
     s.say(s.lockReason, "bad");
     return;
   }
+  const heldBack = () => p.edits.drafts?.heldBack() ?? new Map<string, string>(), before = heldBack();
   // What is pending lands first, as a run does. An open
   // note editor commits under its own rule and is captured at its
   // change, so a changed text is the newest step and is what this
@@ -73,7 +77,7 @@ export async function runPress(direction: Direction, p: PressPorts): Promise<voi
   // value, the record intact. So does one the API refuses or one that
   // cannot be saved: the field keeps the value with the reason, and the
   // press is refused with it rather than taking an older step back over
-  // a draft that never landed (a run leaves the step of a wrong value out).
+  // a draft that never landed.
   const flushed = await s.flushPanel();
   if (flushed && (flushed.kind === "failed" || flushed.kind === "refused")) {
     s.say(notDone(direction, flushed.message), "bad");
@@ -90,14 +94,20 @@ export async function runPress(direction: Direction, p: PressPorts): Promise<voi
   // Edits on the wire land first, as the run's barrier waits for them,
   // and the barrier's answer is read as the run reads it: a change the
   // API refused or could not save while the press waited refuses the
-  // press with its reason.
-  const rejected = await p.edits.settled();
+  // press with its reason. A wrong value that another step held already
+  // says so at its field, and stops no other step, as it stops no run.
+  const rejected = await p.edits.settled({ besidesHeldBack: true });
   if (rejected && (rejected.kind === "refused" || rejected.kind === "failed")) {
     s.say(notDone(direction, rejected.message), "bad");
     return;
   }
   if (locked(p)) return;
-  const step = nextStep(p.record(), direction);
+  const step = nextStep(p.record(), direction), held = heldBack();
+  const wrong = [...held.keys()].find((id) => before.get(id) !== held.get(id)) ?? (step?.kind === "recipe" && held.has(step.nodeId) ? step.nodeId : undefined);
+  if (wrong !== undefined) {
+    s.say(notDone(direction, `${p.labelOf(wrong)} holds a value that is not saved. ${held.get(wrong)}`), "bad");
+    return;
+  }
   // With nothing to take the press says so and does nothing: no step,
   // and no boundary either, so a run of arrow keys on one member goes
   // on as one step across it.

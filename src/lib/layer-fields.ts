@@ -5,6 +5,7 @@ import { isGeometryColumn } from "@/lib/geometry-column";
 import { boundedEvaluation, EvaluationCancelled } from "@/lib/query/bounded";
 import { effectiveSql, wrappable } from "@/lib/query/compile";
 import { inspectLayerGeometry } from "@/lib/layer-geometry";
+import { isScalarNumeric } from "@/lib/operations/column-types";
 import type { Layer } from "@/lib/metadata/maps";
 import { isAggregated, AGG_VALUE, AGG_COUNT, type LayerViz } from "@/lib/viz";
 import { layerEvaluation } from "@/lib/query/context";
@@ -26,11 +27,12 @@ export interface LayerField {
   kind: FieldKind;
 }
 
-const NUMERIC_TYPE = /^(DOUBLE|FLOAT|REAL|DECIMAL|(U?(TINY|SMALL|BIG|HUGE)?INT))/;
 const TIME_TYPE = /^(DATE|TIMESTAMP)/;
 
+/** By the whole name of the type: INTERVAL begins as a number's does, and a
+ * list of numbers is no number either. */
 export function fieldKind(columnType: string): FieldKind {
-  if (NUMERIC_TYPE.test(columnType)) return "numeric";
+  if (isScalarNumeric(columnType)) return "numeric";
   if (TIME_TYPE.test(columnType)) return "time";
   return "text";
 }
@@ -126,7 +128,7 @@ async function describeBase(
         .map((c) => ({
           name: c.name,
           type: c.type,
-          numeric: NUMERIC_TYPE.test(c.type),
+          numeric: isScalarNumeric(c.type),
           kind: fieldKind(c.type),
         })),
       geometryColumns: columns
@@ -208,7 +210,8 @@ async function numericFieldStats(
   };
 }
 
-/** Row counts over equal bins of a numeric expression's [lo, hi]. */
+/** Row counts over equal bins of a numeric expression's [lo, hi]. Grouped by
+ * place, as a column of the layer may be called the same as the bin. */
 async function distribution(
   conn: QueryConnection,
   sub: string,
@@ -222,7 +225,7 @@ async function distribution(
     `SELECT least(floor((${expr} - (${lo})) / (${step})), ${DISTRIBUTION_BINS - 1})::INT AS b,
             count(*) AS n
      FROM ${sub} WHERE ${expr} IS NOT NULL
-     GROUP BY b`,
+     GROUP BY 1`,
   );
   const bins = new Array<number>(DISTRIBUTION_BINS).fill(0);
   for (const row of reader.getRowObjects() as { b: unknown; n: unknown }[]) {
