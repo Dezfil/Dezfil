@@ -256,7 +256,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   unfinished shape, and the menu stayed.
 - A long name breaks in the menu of a layer. The question before a layer is deleted could be as
   wide as the window.
-- The results band of a workflow stops where the panel of a node still shows its fields.
+- The results band of a workflow stops where the panel of a node still shows its fields, and
+  the canvas's buttons stand above it, in two columns where they have to. The band hid them.
 - In the dark theme the page behind a dialog gets darker. It turned grey.
 - The box of a cell size is wide enough for "8.87 km".
 - In **Set geometry**, the line with the rows, the type and the projection stands above the

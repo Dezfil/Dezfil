@@ -172,5 +172,13 @@ test("the results band stops where a node's panel still has its fields", async (
   await page.mouse.move(from.x + from.width / 2, 70, { steps: 10 });
   await page.mouse.up();
   await expect.poll(async () => Math.round((await handle.boundingBox())!.y - bar.y - bar.height)).toBe(240);
+  // Every button of the canvas stands above it, and none on another.
+  const buttons = await page.locator("[data-canvas-stage] button").evaluateAll((all) => all.map((el) => { const { left, top, right, bottom } = el.getBoundingClientRect(); return { name: el.getAttribute("aria-label"), left, top, right, bottom }; }));
+  expect(buttons).toHaveLength(8);
+  const top = (await handle.boundingBox())!.y;
+  for (const [i, one] of buttons.entries()) {
+    expect(one.bottom, one.name!).toBeLessThanOrEqual(top);
+    for (const other of buttons.slice(i + 1)) expect(one.right <= other.left || other.right <= one.left || one.bottom <= other.top || other.bottom <= one.top, `${one.name} and ${other.name}`).toBe(true);
+  }
   await context.close();
 });
