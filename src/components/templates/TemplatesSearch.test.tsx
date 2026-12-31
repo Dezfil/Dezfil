@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TemplateCard, TemplateList } from "@/lib/templates/card";
 import type { TemplateTag } from "@/lib/templates/format";
 import { HostEvent, installDomHost, type HostElement } from "../testing/dom-host";
+import { ForgetTemplateFilter } from "./ForgetTemplateFilter";
+import { forgetTemplatesForTests } from "./list-memory";
 import { TemplatesScreen } from "./TemplatesScreen";
 
 /**
@@ -15,7 +17,8 @@ import { TemplatesScreen } from "./TemplatesScreen";
  * never computed by the page's own code.
  */
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+const at = vi.hoisted(() => ({ path: "/templates" }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), usePathname: () => at.path }));
 vi.mock("@/components/theme", () => ({ useTheme: () => ({ theme: "light", toggle: vi.fn() }) }));
 
 const card = (id: string, title: string, question: string, place: string, tags: TemplateTag[], credit: string, name: string): TemplateCard => ({
@@ -92,24 +95,45 @@ const none = () => {
 };
 
 describe("the way back from a template", () => {
-  const again = async () => {
+  const leave = () => {
     act(() => root.unmount());
     root = createRoot(container as unknown as Element);
-    await open();
   };
-  it("finds the list as narrow as it was, and whole again after any other way", async () => {
+  const again = async () => { leave(); await open(); };
+  /** The frame around every page, on the page of this address. */
+  const visit = async (path: string) => {
+    leave();
+    at.path = path;
+    await act(async () => root.render(<ForgetTemplateFilter />));
+  };
+  const openTrees = async () => {
     await open();
     await pick("3D");
     await search("berlin");
     expect(shown()).toEqual(["trees"]);
     const face = container.querySelector('[data-template="trees"]')!.querySelector("[tabindex]") ?? container.querySelector('[data-template="trees"]')!.querySelector("button")!;
     await act(async () => { face.click(); });
+  };
+  afterEach(() => { at.path = "/templates"; forgetTemplatesForTests(); });
+
+  it("finds the list as narrow as it was, once", async () => {
+    await openTrees();
+    await visit("/templates/trees");
     await again();
     expect(shown()).toEqual(["trees"]);
     expect(box().value).toBe("berlin");
     expect(chips().find((chip) => chip.hasAttribute("data-on"))?.textContent).toContain("3D");
     await again();
     expect(shown()).toHaveLength(LIST.length);
+  });
+
+  it.each(["/maps", "/", "/templates-of-mine"])("finds the list whole where %s was opened in between", async (path) => {
+    await openTrees();
+    await visit("/templates/trees");
+    await visit(path);
+    await again();
+    expect(shown()).toHaveLength(LIST.length);
+    expect(box().value).toBe("");
   });
 });
 
