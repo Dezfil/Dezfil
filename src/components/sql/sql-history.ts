@@ -87,6 +87,16 @@ export function removeRun(
   return list.filter((h) => h.id !== id);
 }
 
+/** Put a cleared list back under what ran since: a query that ran again
+ * meanwhile stays where its newest run put it; the cap holds. */
+export function restoreRuns(
+  since: readonly HistoryEntry[],
+  cleared: readonly HistoryEntry[],
+  cap = HISTORY_CAP,
+): HistoryEntry[] {
+  return [...since, ...cleared.filter((h) => !since.some((s) => sameSql(s.sql, h.sql)))].slice(0, cap);
+}
+
 /** The card's title in its two parts: the first two recognized tables as
  * the SQL wrote them, and the count of the rest. Both are null for a query
  * that reads no recognized table. */

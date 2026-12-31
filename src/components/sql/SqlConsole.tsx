@@ -41,6 +41,7 @@ import {
 import {
   addRun,
   removeRun,
+  restoreRuns,
   validateHistory,
   type HistoryEntry,
 } from "./sql-history";
@@ -171,6 +172,8 @@ export function SqlConsole() {
 
   /* ---- history ---- */
   const [history, setHistory] = useState<HistoryEntry[]>([]);
+  /** What Clear history took, until it is put back or the page is left. */
+  const [cleared, setCleared] = useState<HistoryEntry[]>([]);
   const [paneTab, setPaneTab] = useState<PaneTab>("tables");
 
   /** The names saved from here, for the list may not have them yet. */
@@ -620,7 +623,15 @@ export function SqlConsole() {
                 void execute(sql);
               }}
               onRemove={(id) => setHistory((h) => removeRun(h, id))}
-              onClear={() => setHistory([])}
+              onClear={() => {
+                setCleared(history);
+                setHistory([]);
+              }}
+              cleared={cleared.length}
+              onUndoClear={() => {
+                setHistory((since) => restoreRuns(since, cleared));
+                setCleared([]);
+              }}
             />
           )}
         </div>

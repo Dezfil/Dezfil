@@ -134,7 +134,7 @@ Click **History** at the top of the pane. Every query you run lands there, newes
 
 - Click a card to put its query in the editor.
 - Hover a card for **Run again** and **Remove from history**.
-- Click **Clear history** at the foot to drop them all.
+- Click **Clear history** at the foot to drop them all. **Undo** in the same place brings them back, until you leave the page.
 
 ![The History tab: today's three queries as cards with their SQL, the two that ran with their rows and time, and the one that failed with the reason](../images/use/sql-history.webp)
 

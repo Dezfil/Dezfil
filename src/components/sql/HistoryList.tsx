@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { formatCount } from "../api";
 import { GeometryIcon, geometryKind } from "../gallery-icons";
 import { IconButton } from "../ui/IconButton";
 import { CheckIcon, PlayIcon, XIcon } from "../ui/icons";
@@ -35,7 +36,8 @@ function HistoryTitle({ entry }: { entry: HistoryEntry }) {
  * mark, the recognized tables as the title, the SQL as a clamped excerpt
  * with Show all, the time, rows and duration or why it failed; Load
  * (the card), Run again and Remove on hover and by keyboard; Clear
- * history at the foot. The title's tables and the SQL are in the code
+ * history at the foot, and after it Undo in the same place, for as long as
+ * the page is open. The title's tables and the SQL are in the code
  * face, as the editor shows SQL.
  */
 export function HistoryList({
@@ -45,6 +47,8 @@ export function HistoryList({
   onRun,
   onRemove,
   onClear,
+  cleared,
+  onUndoClear,
 }: {
   entries: readonly HistoryEntry[];
   geometryOf: (table: string) =>
@@ -54,12 +58,23 @@ export function HistoryList({
   onRun: (sql: string) => void;
   onRemove: (id: string) => void;
   onClear: () => void;
+  /** How many queries the last Clear history took; 0 for none to put back. */
+  cleared: number;
+  onUndoClear: () => void;
 }) {
   const [open, setOpen] = useState<Set<string>>(() => new Set());
+  const undo = cleared > 0 && (
+    <>
+      Cleared {formatCount(cleared)} {cleared === 1 ? "query" : "queries"}.{" "}
+      <button type="button" className={styles.linkBtn} onClick={onUndoClear}>
+        Undo
+      </button>
+    </>
+  );
   if (!entries.length) {
     return (
-      <p className={styles.historyEmpty}>
-        Nothing run yet. Every run lands here, newest first.
+      <p className={styles.historyEmpty} role={undo ? "status" : undefined}>
+        {undo || "Nothing run yet. Every run lands here, newest first."}
       </p>
     );
   }
@@ -163,6 +178,7 @@ export function HistoryList({
         </div>
       ))}
       <div className={styles.historyFoot}>
+        {undo && <p className={styles.historyCleared} role="status">{undo}</p>}
         <button type="button" className={styles.ghostBtn} onClick={onClear}>
           Clear history
         </button>

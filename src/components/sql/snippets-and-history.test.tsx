@@ -181,3 +181,34 @@ describe("a snippet", () => {
     expect(sent).toHaveLength(1);
   });
 });
+
+describe("Clear history", () => {
+  const cards = () => form.all("[data-history-card]").map((card) => card.textContent);
+  const ran = async (...queries: string[]) => { for (const sql of queries) { await type(sql); await run(); } };
+
+  it("empties the list and its store at once, and Undo puts all of it back", async () => {
+    await form.render(<SqlConsole />); await form.settle();
+    await ran("SELECT 1", "SELECT 2");
+    await press("History");
+    const before = cards();
+    expect(before).toHaveLength(2);
+    await press("Clear history");
+    expect([cards(), says()]).toEqual([[], expect.stringContaining("Cleared 2 queries. Undo")]);
+    expect([...kept.values()].join()).not.toContain("SELECT 1");
+    await press("Undo");
+    expect(cards()).toEqual(before);
+    expect(form.main.textContent).not.toContain("Cleared");
+    expect([...kept.values()].join()).toContain("SELECT 1");
+  });
+
+  it("puts it back under what ran since, each query once", async () => {
+    await form.render(<SqlConsole />); await form.settle();
+    await ran("SELECT 1", "SELECT 2");
+    await press("History");
+    await press("Clear history");
+    await ran("SELECT 3", "SELECT 1");
+    expect([cards().length, says()]).toEqual([2, expect.stringContaining("Cleared 2 queries. Undo")]);
+    await press("Undo");
+    expect(cards().map((text) => /SELECT \d/.exec(text)![0])).toEqual(["SELECT 1", "SELECT 3", "SELECT 2"]);
+  });
+});
