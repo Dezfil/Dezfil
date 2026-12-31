@@ -11,10 +11,17 @@ import { givesAddress, shownAddress } from "./given-address";
 import type { AssistantContext } from "./context";
 import { subjectName, type BareName } from "./subject-name";
 
+/** Whether a member change takes anything out of its project: that ends the
+ * access other people have through it, where adding only shares. A value that
+ * is no list is the operation's own to refuse. */
+const takesOut = (args: Record<string, unknown>): boolean =>
+  ["removeMaps", "removeRecipes", "removeTables"].some((field) => Array.isArray(args[field]) && args[field].length > 0);
+
 interface ConfirmationDeps { context?: AssistantContext; revisions?: AssistantRevisions; baseUrl: string; fetchImpl?: typeof fetch; signal?: AbortSignal }
 /** The recipe API owns membership. Bind its current ordered plan, never model-supplied membership. */
 export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: ConfirmationDeps): Promise<{ words: ResolvedConfirmation; subject?: unknown; bareNames?: BareName[]; runPlanRevision?: string } | undefined> {
-  let required = tool.confirm || (tool.confirmWhen === "when_address" && givesAddress(tool, call.args));
+  let required = tool.confirm || (tool.confirmWhen === "when_address" && givesAddress(tool, call.args))
+    || (tool.confirmWhen === "when_removing" && takesOut(call.args));
   let runPlanRevision: string | undefined;
   if (tool.confirmWhen === "when_wide" && call.args.plan !== true) {
     const probe = await executeTool(tool, { ...call.args, plan: true }, deps.baseUrl, deps.fetchImpl, undefined, deps.signal);

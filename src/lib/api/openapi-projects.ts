@@ -1,4 +1,5 @@
 import { projectSubject } from "./confirmation-subjects";
+import { PROJECT_REMOVAL_PATHS, PROJECT_REMOVAL_SCHEMAS, REMOVED_FILINGS_SCHEMA } from "./openapi-project-removal";
 import { INSTANCE_CREATION_LIMIT } from "./openapi-instance-limits";
 import { editRevisionResponses } from "./openapi-document-facts";
 import { DOCUMENT_FACT_PROPERTIES, DOCUMENT_RESULTS_SCHEMA } from "./openapi-document-facts";
@@ -186,13 +187,19 @@ export const PROJECT_PATHS = {
         "removal of what is not filed there changes nothing. An owner " +
         "who no longer reaches the project may still withdraw their " +
         "own resources from it; anyone else is answered as for an " +
-        "unknown project. Answers the updated composite as the caller " +
+        "unknown project. Taking something out ends the access that " +
+        "came through this project alone, for people and for links to " +
+        "private tiles and pictures; it deletes nothing, and owner, SQL " +
+        "home and contents stay. Answers the updated composite as the caller " +
         "reads it, empty for an owner who withdrew from a project they " +
-        "do not reach.",
+        "do not reach, and in `undo` a receipt for each thing taken out " +
+        "that the caller may put back.",
       tag: "Projects",
       tool: "update_project_members", mcp: LOCAL_REPLACE,
       display: {"verb": "Changed the members of the project {subject}", "subject": {"resource": "projects", "argument": "id", "name": ["name"]}},
       effects: writes(resource("projects", "id")),
+      confirm: "when_removing",
+      confirmation: {"target": "Take items out of {target}?", "button": "Take out", "consequence": "People who rely on this project may no longer be able to open them. Nothing is deleted.", "subject": projectSubject},
       parameters: [pathParam("id", "Project id.")],
       requestBody: {
         "x-byte-limit": 16_777_216,
@@ -211,6 +218,7 @@ export const PROJECT_PATHS = {
       responses: { ...editRevisionResponses, "200": jsonOk("#/components/schemas/ProjectMembersChanged") },
     })),
   },
+  ...PROJECT_REMOVAL_PATHS,
   "/api/projects/{id}/export": {
     post: op(resultAccess(projectAccess({
       summary: "Export a project as one archive",
@@ -520,7 +528,8 @@ export const PROJECT_SCHEMAS = {
     items: { $ref: "#/components/schemas/Project" },
   },
   ProjectCreated: { allOf: [{ $ref: "#/components/schemas/Project" }, DOCUMENT_RESULTS_SCHEMA] },
-  ProjectMembersChanged: { allOf: [{ $ref: "#/components/schemas/ProjectMembers" }, DOCUMENT_RESULTS_SCHEMA] },
+  ProjectMembersChanged: { allOf: [{ $ref: "#/components/schemas/ProjectMembers" }, DOCUMENT_RESULTS_SCHEMA, REMOVED_FILINGS_SCHEMA] },
+  ...PROJECT_REMOVAL_SCHEMAS,
   ProjectMembers: {
     type: "object",
     description:

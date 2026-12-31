@@ -28,6 +28,7 @@ const PROMISED: Capability[] = [
   { promise: "deleting a project (dissolve, not destroy)", method: "delete", path: "/api/projects/{id}", tool: "delete_project" },
   { promise: "reading a project's members", method: "get", path: "/api/projects/{id}/members", tool: "get_project_members" },
   { promise: "one atomic membership change", method: "patch", path: "/api/projects/{id}/members", tool: "update_project_members" },
+  { promise: "undoing a removal while nothing has moved since", method: "post", path: "/api/projects/{id}/members/undo", tool: "undo_project_removal" },
 ];
 
 /** The listings the spec scopes and the creations it files: each must document the parameter or body field. */
@@ -74,6 +75,11 @@ describe("the projects surface", () => {
     expect(buildTools().find((t) => t.name === "delete_project")?.confirm).toBe(
       true,
     );
+  });
+
+  it("marks a member change as asking only where it takes something out", () => {
+    expect(operation("/api/projects/{id}/members", "patch")["x-confirm"]).toBe("when_removing");
+    expect(buildTools().find((t) => t.name === "update_project_members")).toMatchObject({ confirm: false, confirmWhen: "when_removing" });
   });
 
   it("documents the project scope on all three listings, as a tool input", () => {

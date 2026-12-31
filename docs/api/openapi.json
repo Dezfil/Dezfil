@@ -42062,7 +42062,7 @@
       },
       "patch": {
         "summary": "Change a project's members",
-        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. A project is reached by its owner and by its people, its viewers and editors. Lists, counts and member lists cover exactly the reached projects and everything filed in them, whoever owns it, and name each project's owner and the caller's role (owner, editor or viewer). Renaming, the note, dissolution, adding people, changing their roles, removing other people and its transfer are the owner's; a member may leave their own grant, including in a frozen project; administrators reach nothing more. Filing follows its own rules: adding a map, workflow or dataset needs the destination's permission (the project's owner, or an editor filing their own resource) and a project whose owner is active; the owner of a resource may always withdraw it from any project, member or not; the project's owner may remove anything filed in their project, which never deletes it or changes its owner. Unreached or missing references return the same not_found before changes or archive assembly; a reached project whose change the caller may not make returns forbidden and changes nothing. Compound changes are atomic. Deleting a project unfiles its contents without deleting artifacts or changing their owners. Anyone who reaches a project may export it, viewers included: a selection names members filed in it that the caller reaches, whoever owns them. One atomic change: adds and removes for maps, recipes and datasets together — everything applies or nothing does. Only workflows can be project members. Adding a map or eligible recipe moves it from any previous project; adding a dataset adds another membership; repeated adds are idempotent. Each part follows the filing rules, so a caller may add only their own resources, and a removal of what is not filed there changes nothing. An owner who no longer reaches the project may still withdraw their own resources from it; anyone else is answered as for an unknown project. Answers the updated composite as the caller reads it, empty for an owner who withdrew from a project they do not reach.",
+        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. A project is reached by its owner and by its people, its viewers and editors. Lists, counts and member lists cover exactly the reached projects and everything filed in them, whoever owns it, and name each project's owner and the caller's role (owner, editor or viewer). Renaming, the note, dissolution, adding people, changing their roles, removing other people and its transfer are the owner's; a member may leave their own grant, including in a frozen project; administrators reach nothing more. Filing follows its own rules: adding a map, workflow or dataset needs the destination's permission (the project's owner, or an editor filing their own resource) and a project whose owner is active; the owner of a resource may always withdraw it from any project, member or not; the project's owner may remove anything filed in their project, which never deletes it or changes its owner. Unreached or missing references return the same not_found before changes or archive assembly; a reached project whose change the caller may not make returns forbidden and changes nothing. Compound changes are atomic. Deleting a project unfiles its contents without deleting artifacts or changing their owners. Anyone who reaches a project may export it, viewers included: a selection names members filed in it that the caller reaches, whoever owns them. One atomic change: adds and removes for maps, recipes and datasets together — everything applies or nothing does. Only workflows can be project members. Adding a map or eligible recipe moves it from any previous project; adding a dataset adds another membership; repeated adds are idempotent. Each part follows the filing rules, so a caller may add only their own resources, and a removal of what is not filed there changes nothing. An owner who no longer reaches the project may still withdraw their own resources from it; anyone else is answered as for an unknown project. Taking something out ends the access that came through this project alone, for people and for links to private tiles and pictures; it deletes nothing, and owner, SQL home and contents stay. Answers the updated composite as the caller reads it, empty for an owner who withdrew from a project they do not reach, and in `undo` a receipt for each thing taken out that the caller may put back.",
         "tags": [
           "Projects"
         ],
@@ -42085,6 +42085,20 @@
         "x-tool-output": {
           "envelope": "result-history"
         },
+        "x-confirmation": {
+          "target": "Take items out of {target}?",
+          "button": "Take out",
+          "consequence": "People who rely on this project may no longer be able to open them. Nothing is deleted.",
+          "subject": {
+            "path": "/api/projects/{id}",
+            "argument": "id",
+            "name": "name",
+            "peers": {
+              "path": "/api/projects",
+              "collection": ""
+            }
+          }
+        },
         "x-display": {
           "verb": "Changed the members of the project {subject}",
           "subject": {
@@ -42095,6 +42109,7 @@
             ]
           }
         },
+        "x-confirm": "when_removing",
         "parameters": [
           {
             "name": "id",
@@ -42411,6 +42426,299 @@
                 "schema": {
                   "type": "string",
                   "const": "GET, HEAD, OPTIONS, PATCH"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "CookieSession": []
+          },
+          {
+            "BearerToken": []
+          }
+        ]
+      }
+    },
+    "/api/projects/{id}/members/undo": {
+      "post": {
+        "summary": "Undo a removal from a project",
+        "description": "At most 65,536 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. A project is reached by its owner and by its people, its viewers and editors. Lists, counts and member lists cover exactly the reached projects and everything filed in them, whoever owns it, and name each project's owner and the caller's role (owner, editor or viewer). Renaming, the note, dissolution, adding people, changing their roles, removing other people and its transfer are the owner's; a member may leave their own grant, including in a frozen project; administrators reach nothing more. Filing follows its own rules: adding a map, workflow or dataset needs the destination's permission (the project's owner, or an editor filing their own resource) and a project whose owner is active; the owner of a resource may always withdraw it from any project, member or not; the project's owner may remove anything filed in their project, which never deletes it or changes its owner. Unreached or missing references return the same not_found before changes or archive assembly; a reached project whose change the caller may not make returns forbidden and changes nothing. Compound changes are atomic. Deleting a project unfiles its contents without deleting artifacts or changing their owners. Anyone who reaches a project may export it, viewers included: a selection names members filed in it that the caller reaches, whoever owns them. Puts a map, workflow or dataset back into the project it was taken out of, by the receipt the removal answered with. The right to add it and the state of its place are checked in the same transaction that puts it back. Editing the map or workflow in between does not matter; once it was moved, to another project or there and back, the receipt is refused with undo_unavailable and nothing changes. A receipt sent again answers as the first time, while nothing has changed since.",
+        "tags": [
+          "Projects"
+        ],
+        "x-tool": "undo_project_removal",
+        "x-effects": {
+          "readOnly": false,
+          "writes": [
+            {
+              "resource": "projects",
+              "collection": true,
+              "argument": "id"
+            }
+          ]
+        },
+        "x-mcp": {
+          "destructiveHint": false,
+          "openWorldHint": false,
+          "idempotentHint": true
+        },
+        "x-tool-output": {
+          "envelope": "result-history"
+        },
+        "x-display": {
+          "verb": "Put an item back into the project {subject}",
+          "subject": {
+            "resource": "projects",
+            "argument": "id"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Id of the project the thing was taken out of."
+          }
+        ],
+        "requestBody": {
+          "x-byte-limit": 65536,
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "receipt": {
+                    "type": "string",
+                    "description": "Opaque. It names the thing, the project and the state of its place there right after the removal, and is no permission."
+                  }
+                },
+                "required": [
+                  "receipt"
+                ]
+              },
+              "example": {
+                "receipt": "WyJtYXAiLCJtYXAtaWQiLCJwcm9qZWN0LWlkIiwxXQ"
+              }
+            }
+          },
+          "x-byte-error": "request_body_too_large"
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRemovalUndone"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "method_not_allowed: the method is unsupported for this path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "description": "Exactly the documented methods for this path.",
+                "schema": {
+                  "type": "string",
+                  "const": "OPTIONS, POST"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "CookieSession": []
+          },
+          {
+            "BearerToken": []
+          }
+        ]
+      },
+      "options": {
+        "summary": "Read allowed methods",
+        "description": "Automatic OPTIONS returns no body and the Allow header. Authentication is required.",
+        "tags": [
+          "System"
+        ],
+        "x-tool": false,
+        "x-effects": {
+          "readOnly": true,
+          "writes": []
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Id of the project the thing was taken out of."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Allowed methods.",
+            "headers": {
+              "Allow": {
+                "description": "Exactly the documented methods for this path.",
+                "schema": {
+                  "type": "string",
+                  "const": "OPTIONS, POST"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "method_not_allowed: the method is unsupported for this path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "description": "Exactly the documented methods for this path.",
+                "schema": {
+                  "type": "string",
+                  "const": "OPTIONS, POST"
                 }
               }
             }
@@ -86639,6 +86947,7 @@
                   "mcp_transport_failed",
                   "mcp_response_invalid",
                   "stale_revision",
+                  "undo_unavailable",
                   "invalid_request",
                   "not_found",
                   "sql_rejected",
@@ -92170,6 +92479,109 @@
             "required": [
               "revisions"
             ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "undo": {
+                "type": "array",
+                "description": "One receipt for each map, workflow and dataset this change took out of the project that the caller may put back: their own, while they may add to the project. Send it to the undo operation. What the caller may not put back has no entry, and a change that takes nothing out answers an empty list.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "map",
+                        "workflow",
+                        "dataset"
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "receipt": {
+                      "type": "string",
+                      "description": "Opaque. It names the thing, the project and the state of its place there right after the removal, and is no permission."
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "id",
+                    "receipt"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "undo"
+            ]
+          }
+        ]
+      },
+      "ProjectRemovalUndone": {
+        "allOf": [
+          {
+            "type": "object",
+            "description": "What is in the project again.",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "map",
+                  "workflow",
+                  "dataset"
+                ]
+              },
+              "id": {
+                "type": "string"
+              },
+              "projectId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "id",
+              "projectId"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "revisions": {
+                "type": "array",
+                "description": "Resulting revisions for each affected surviving map or workflow the caller still reaches, including withdrawn filings. Empty when none remain reachable.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "map",
+                        "workflow"
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "editRevision": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{32}$",
+                      "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "id",
+                    "editRevision"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "revisions"
+            ]
           }
         ]
       },
@@ -95751,6 +96163,7 @@
               "mcp_transport_failed",
               "mcp_response_invalid",
               "stale_revision",
+              "undo_unavailable",
               "invalid_request",
               "not_found",
               "sql_rejected",
@@ -95934,6 +96347,7 @@
     "mcp_transport_failed": "The operation's response could not be received. Its outcome is unknown.",
     "mcp_response_invalid": "The instance returned a response that does not match this operation's documented result.",
     "stale_revision": "This item has changed. Reload it before trying again.",
+    "undo_unavailable": "This can no longer be undone, because it was moved in the meantime. Nothing changed.",
     "invalid_request": "The request was malformed or failed validation, including a missing or malformed required edit revision. Read the item before a covered write.",
     "not_found": "The requested resource was not found.",
     "sql_rejected": "The SQL was not an accepted read-only query.",

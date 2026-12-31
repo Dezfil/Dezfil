@@ -35,8 +35,11 @@ export function op(config: {
    * `"when_address"` asks only for a call that gives an address the
    * operation contacts (the effects' `givenAddress`): the rest of what it
    * does needs no word.
+   *
+   * `"when_removing"` asks only for a member change that takes something
+   * out of a project, which ends other people's access to it.
    */
-  confirm?: boolean | "when_wide" | "when_address";
+  confirm?: boolean | "when_wide" | "when_address" | "when_removing";
   effects: OperationEffects;
   mcp?: McpConsequences;
   toolOutput?: Omit<OutputAdaptation, "envelope">;

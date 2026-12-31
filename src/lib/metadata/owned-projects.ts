@@ -2,8 +2,11 @@ import { admitInstanceCreation } from "@/lib/instance-limit-admission";
 import { compareDocumentRevision } from "./revisions";
 import { documentResults } from "./document-results";
 import { recordFiling, filedDocuments, memberDocuments, requireFilingRevisions } from "./filing-recording";
+import { filingChanges, filingReceipt, readFilingReceipt, type Filing } from "./filing-receipt";
 import type { Database } from "better-sqlite3";
 import { randomUUID } from "node:crypto";
+import { ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
+import { ApiError } from "@/lib/api/errors";
 import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
 import { resourceAbsent } from "@/lib/auth/owned-resource";
 import { canReach, REACHED_PROJECTS, requireFilingAddition, requireFilingRemoval, requirePermitted, requireReachable,
@@ -146,14 +149,52 @@ export function updateProject(scope: AccountScope, id: string, fields: { name?: 
 export function deleteProject(scope: AccountScope, id: string, db: Database = metadataDb()) {
   return db.transaction(() => { requirePermitted(scope, "project", id, "dissolve", db); return recordFiling(scope, filedDocuments(id, db), () => projects.deleteProject(id, db), db); })();
 }
-/** One compound filing change, all of it or none. */
-export function changeMembers(scope: AccountScope, id: string, change: projects.MemberChange, db: Database = metadataDb()) {
+/** Whether the acting account may file the thing into the project now. */
+function mayAdd(scope: AccountScope, { kind, id, projectId }: Filing, db: Database): boolean {
+  try { requireFilingAddition(scope, kind, id, projectId, db); return true; }
+  catch (error) {
+    if (error instanceof ApiError && (error.status === 403 || error.status === 404)) return false;
+    throw error;
+  }
+}
+/** What a change took out that the acting account may file back. */
+export interface UndoableRemoval { kind: FilingKind; id: string; receipt: string }
+/** One compound filing change, all of it or none, with a receipt for each
+ * thing it took out that the caller may still add to the project. What they
+ * may not add comes without one, and nothing says so but its absence. */
+export function changeFilings(scope: AccountScope, id: string, change: projects.MemberChange, db: Database = metadataDb()) {
   return db.transaction(() => {
     checkMembers(scope, id, change, db);
     requireFilingRevisions(change, db);
+    const named: [FilingKind, string[]][] = [["map", change.removeMaps ?? []], ["workflow", change.removeRecipes ?? []], ["dataset", change.removeTables ?? []]];
+    const filed = named.flatMap(([kind, ids]) => [...new Set(ids)].filter(item => filedIn(kind, item, db).includes(id)).map((item): Filing => ({ kind, id: item, projectId: id })));
     recordFiling(scope, memberDocuments(change), () => projects.changeMembers(id, change, db), db);
-    return documentResults(scope, memberDocuments(change), db);
+    const undo = filed.filter(filing => !filedIn(filing.kind, filing.id, db).includes(id) && mayAdd(scope, filing, db))
+      .map((filing): UndoableRemoval => ({ kind: filing.kind, id: filing.id, receipt: filingReceipt(filing, db) }));
+    return { revisions: documentResults(scope, memberDocuments(change), db), undo };
   })();
+}
+/** The same change, for a caller that needs no receipts. */
+export function changeMembers(scope: AccountScope, id: string, change: projects.MemberChange, db: Database = metadataDb()) {
+  return changeFilings(scope, id, change, db).revisions;
+}
+const ADDED = { map: "addMaps", workflow: "addRecipes", dataset: "addTables" } as const satisfies Record<FilingKind, keyof projects.MemberChange>;
+/** File back what a removal took out, by its receipt: the right to add and
+ * the count of the place's changes are read in the transaction that files.
+ * Sent again it answers as before, while nothing has changed since. */
+export function undoRemoval(scope: AccountScope, projectId: string, receipt: unknown, db: Database = metadataDb()) {
+  return db.transaction(() => {
+    requireAccountScope(scope, db);
+    const filing = readFilingReceipt(receipt), { kind, id } = filing;
+    if (filing.projectId !== projectId) throw new ApiError("invalid_request", '"receipt" is for another project.', 400);
+    requireFilingAddition(scope, kind, id, projectId, db);
+    const since = filingChanges(kind, id, projectId, db) - filing.changes;
+    const there = filedIn(kind, id, db).includes(projectId);
+    if (there ? since !== 1 : since !== 0) throw new ApiError("undo_unavailable", ERROR_CATALOGUE.undo_unavailable, 409);
+    const documents = memberDocuments({ [ADDED[kind]]: [id] });
+    if (!there) recordFiling(scope, documents, () => projects.changeMembers(projectId, { [ADDED[kind]]: [id] }, db), db);
+    return { kind, id, projectId, revisions: documentResults(scope, documents, db) };
+  }).immediate();
 }
 /** File a map into a project, or out of the one it is in (null). */
 export function fileMap(scope: AccountScope, id: string, projectId: string | null, db: Database = metadataDb(), options: { expectedRevision?: unknown } = {}) {

@@ -7,6 +7,17 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- In the API, a change that takes something out of a project answers with a receipt in
+  `undo` for each thing you may put back, and `POST /api/projects/{id}/members/undo` puts it
+  back while nobody has moved it since. After that it answers `409 undo_unavailable`.
+
+### Changed
+
+- The assistant asks before it takes something out of a project. Over MCP,
+  `update_project_members` says so with the confirmation policy `when_removing`.
+
 ### Fixed
 
 - On an instance opened over plain `http`, at any address but `localhost`, a change made with

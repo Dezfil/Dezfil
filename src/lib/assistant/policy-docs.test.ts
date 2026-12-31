@@ -32,8 +32,9 @@ import { POLICY_REFUSAL_CODE } from "./policy";
  * its read, its save and its removal, which MCP has and the in-app assistant
  * does not. What reads a table adds one read, offered to the owner before a
  * delete. The preview of the page a map's readers would get adds one read,
- * and where an area to import starts one. */
-const GENERATED_TOOLS = 168;
+ * and where an area to import starts one. Undoing a removal from a project
+ * adds one. */
+const GENERATED_TOOLS = 169;
 
 describe("the page action policy is documented", () => {
   const document = buildOpenApiDocument();

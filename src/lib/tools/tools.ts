@@ -44,9 +44,10 @@ export interface ToolDef {
   /** The pages whose default offer holds this operation. */
   relevance: AssistantPage[];
   /** Confirmation depends on the call: on its blast radius, where the
-   * operation's own plan says which case this one is, or on whether it
-   * gives an address to contact. */
-  confirmWhen?: "when_wide" | "when_address";
+   * operation's own plan says which case this one is, on whether it gives
+   * an address to contact, or on whether it takes something out of a
+   * project. */
+  confirmWhen?: "when_wide" | "when_address" | "when_removing";
   /** Multipart upload: args are `filename` + `content_base64`. */
   upload: boolean;
   /** Argument names that belong in the JSON request body. */
@@ -62,7 +63,7 @@ interface Operation extends InputOperation, OutputOperation {
   summary?: string;
   description?: string;
   "x-tool"?: string | false;
-  "x-confirm"?: boolean | "when_wide" | "when_address";
+  "x-confirm"?: boolean | "when_wide" | "when_address" | "when_removing";
   "x-effects": OperationEffects;
   "x-mcp"?: McpConsequences;
   "x-confirmation"?: ConfirmationWords;
@@ -155,7 +156,7 @@ export function deriveTools(doc: ReturnType<typeof buildOpenApiDocument>): ToolD
         // A conditional confirmation is not a boolean, and flattening it to
         // one would either over-prompt on the narrow case or under-prompt on
         // the wide one. The caller reads this and asks the operation's own
-        // plan, or looks for an address in the call.
+        // plan, or looks into the call: for an address, or a removal.
         ...(typeof op["x-confirm"] === "string" ? { confirmWhen: op["x-confirm"] } : {}),
       });
     }

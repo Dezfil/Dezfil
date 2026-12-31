@@ -178,13 +178,13 @@ To give an agent less than your own access, ask an admin to invite a separate
 account for it in **Users**, then share only the projects it needs. Sign in as
 that account to create the agent's token, as in Step 1.
 
-Dezfil runs each call at once. Let your client ask before a tool contacts
-an address:
+Dezfil runs each call at once. Let your client ask before these:
 
 | Tool | Policy, as `dezfil/confirmation` in its `_meta` |
 |---|---|
-| `import_table_from_url`, `inspect_basemap_style`, `create_postgis_connection`, `add_basemap_style`, `update_instance_settings` | `required`: ask before every call |
+| `import_table_from_url`, `inspect_basemap_style`, `create_postgis_connection`, `add_basemap_style`, `update_instance_settings` | `required`: each call contacts an address, so ask before every one |
 | `update_map`, `update_postgis_connection` | `when_address`: ask when the call gives a `customBasemap.url`, or any of `url`, `host`, `port`, `database` and `username` |
+| `update_project_members` | `when_removing`: ask when the call gives any of `removeMaps`, `removeRecipes` and `removeTables`. It ends the access other people have [through the project](../use/take-out-of-a-project.md) |
 
 There, `{address}` is the address the call gives, `{host}` its host, and `button` the word on the button that agrees.
 

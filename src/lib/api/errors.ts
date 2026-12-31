@@ -64,6 +64,9 @@ export type ErrorCode =
   | "mcp_response_invalid"
   | "method_not_allowed"
   | "stale_revision"
+  /** The place of what was taken out of a project changed since, so its
+   * receipt no longer files it back. */
+  | "undo_unavailable"
   | "setting_locked"
   | "instance_limit_reached"
   | "invalid_request"
