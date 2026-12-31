@@ -20,6 +20,7 @@ import {
   fields,
   inputTable,
   metres,
+  listOf,
   refuseSetting,
   required,
   str,
@@ -460,14 +461,14 @@ async function parseAggregates(
   value: unknown,
   columnTypes: ColumnType[],
 ): Promise<{ aggregate: SummaryAggregate; field?: string }[]> {
-  if (!Array.isArray(value) || value.length === 0) required(operation, "aggregates");
+  const wanted = listOf(operation, "aggregates", value);
   const columns = columnTypes.map((c) => c.name);
   const numeric = new Set(
     columnTypes
       .filter((c) => /INT|DECIMAL|DOUBLE|FLOAT|REAL|HUGEINT|NUMERIC/i.test(c.type))
       .map((c) => c.name.toLowerCase()),
   );
-  return value.map((entry) => {
+  return wanted.map((entry) => {
     if (typeof entry !== "object" || entry === null) {
       refuseSetting("aggregates", `Each aggregate must name an aggregate and, except for count, a column.`);
     }

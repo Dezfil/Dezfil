@@ -106,6 +106,20 @@ it.each([
   expect(await refusal(operation, params)).toMatchObject({ code: problem!.code, message: problem!.message });
 }, 60_000);
 
+it.each([
+  ["measure_columns", "measures", "area", "Choose what to measure.", "What to measure must be a list of these: area, length, x, y."],
+  ["group_summarize", "aggregates", "count", "Choose what to calculate.", "What to calculate must be a list."],
+  ["spatial_join", "carry", "count", /^Choose what to bring over/, "What to bring over must be a list."],
+  ["isochrone", "bands", 5, "Choose the travel times.", expect.stringMatching(/list of .*travel times|travel times .*list/)],
+] as const)("%s asks for its %s only where there are none, and says that a list is needed for %j", async (operation, setting, single, asks, needsList) => {
+  const said = async (value: unknown) => {
+    const params = { ...ACCEPTED[operation], name: "out", [setting]: value };
+    return [settingsProblem(operation, params)?.message, (await refusal(operation, params))?.message];
+  };
+  for (const none of [undefined, null, []]) for (const message of await said(none)) expect(message, JSON.stringify(none)).toEqual(typeof asks === "string" ? asks : expect.stringMatching(asks));
+  for (const wrong of [single, 7, { area: true }, false]) expect(await said(wrong), JSON.stringify(wrong)).toEqual([needsList, needsList]);
+}, 60_000);
+
 /** Choices that bring in parameters of their own. */
 const CHOSEN: [string, Record<string, unknown>][] = [
   ["filter_by_location", { relation: "within_distance", distance: 50 }],

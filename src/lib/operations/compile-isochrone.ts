@@ -15,7 +15,7 @@ export { maxIsochroneOrigins, ATTEMPTS_PER_ORIGIN } from "./provider-capacities"
 import type { DataTable } from "@/lib/metadata/tables";
 import type { OperationDef } from "./catalog";
 import type { CompiledVerb } from "./compile";
-import { assumedCrsOf, columnsOf, inputTable, refuseSetting, required, str } from "./compile-support";
+import { assumedCrsOf, columnsOf, inputTable, noList, refuseSetting, required, str } from "./compile-support";
 
 /**
  * Admission for the second verb that asks a provider. Everything
@@ -46,9 +46,7 @@ export const MAX_BANDS = 4;
  * minutes, no duplicates. */
 export function bandsOf(params: Record<string, unknown>, operation: OperationDef): number[] {
   const raw = params.bands;
-  if (raw === undefined || raw === null || (Array.isArray(raw) && raw.length === 0)) {
-    required(operation, "bands");
-  }
+  if (noList(raw)) required(operation, "bands");
   if (!Array.isArray(raw)) {
     refuseSetting("bands", `"bands" is a list of travel times in minutes, up to ${MAX_BANDS} whole numbers.`);
   }

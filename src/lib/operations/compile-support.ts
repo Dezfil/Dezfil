@@ -10,7 +10,7 @@ import { ApiError } from "@/lib/api/errors";
 import { boundedEvaluation } from "@/lib/query/bounded";
 import { GROUND_METRES_MAX, type OperationDef } from "./catalog";
 import { headed, spokenOf } from "./parameter-words";
-import { refuseSetting, required } from "./setting-refusal";
+import { noList, refuseSetting, required } from "./setting-refusal";
 import { ident } from "@/lib/ingest/ingest";
 import type { DataTable } from "@/lib/metadata/tables";
 import { resolveMeasurementCrs, type Extent, type MeasurementCrs } from "./measurement";
@@ -34,7 +34,7 @@ import type { CarriedField, ColumnType } from "./spatial-join";
  * meaning.
  */
 
-export { refuseSetting, required } from "./setting-refusal";
+export { listOf, noList, refuseSetting, required } from "./setting-refusal";
 
 export function str(params: Record<string, unknown>, key: string): string {
   return typeof params[key] === "string" ? (params[key] as string) : "";
@@ -88,14 +88,9 @@ export async function columnsOf(scope: DatasetScope, table: DataTable): Promise<
  * made* and would misdescribe a structurally wrong request.
  */
 export function carriedFields(value: unknown): CarriedField[] {
-  if (!Array.isArray(value)) {
-    throw new ApiError(
-      "invalid_request",
-      `"carry" must be a list of values to bring over.`,
-      400,
-      { parameter: "carry" },
-    );
-  }
+  // Whether something has to be there is said by the join, which knows why.
+  if (noList(value)) return [];
+  if (!Array.isArray(value)) refuseSetting("carry", "What to bring over must be a list.");
   return value.map((entry, i) => {
     if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
       throw new ApiError(
