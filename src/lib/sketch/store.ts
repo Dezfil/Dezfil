@@ -51,6 +51,7 @@ import { instanceDefaults } from "@/lib/settings/defaults";
 import { POINTS_VIZ } from "@/lib/viz";
 import type { LayerStyle } from "@/lib/style/style";
 import { sketchBaseName } from "./naming";
+import { namesRead } from "./names-read";
 import { ownerOf, readFeatures, requireSketch, type StoredSketchFeature } from "./read";
 export { listFeatures, mapSketches, type StoredSketchFeature, type SketchSummary } from "./read";
 import {
@@ -273,6 +274,7 @@ export async function createSketch(
           },
           sketchBaseName(map.name),
           db,
+          namesRead(scope, db),
         );
         // The sketch follows its map's project as it is AT THIS COMMIT —
         // read inside the transaction, not from the map object captured
