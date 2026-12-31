@@ -7,6 +7,7 @@ import type { LayerStyle } from "@/lib/style/style";
 import type { LayerViz, LegendAttrs } from "@/lib/viz";
 import { HoverFieldsSections } from "../builder/style-panel/HoverFieldsSections";
 import { LegendTab } from "../builder/LegendTab";
+import { cssRules } from "../testing/css-rules";
 import { emptyDraft, nextDraft } from "../builder/widget-editor/draft";
 import { WidgetDraftEditor } from "../builder/widget-editor/WidgetDraftEditor";
 import { drawnTogether, useTellEnds } from "./drawn-ends";
@@ -102,6 +103,14 @@ describe("the legend's names", () => {
 });
 
 describe("the names in the builder", () => {
+  it("have the whole width of the card, which was measured for the words alone", () => {
+    const rules = cssRules("src/components/map/LegendPanel.module.css"), body = (one: string) => rules.find(({ selector }) => selector.split(/,\s*/).includes(one))!.body;
+    // The button that dresses as the words has air at its sides, which its margins take back.
+    const air = Number(/padding: 0 (\d+)px/.exec(body(".editable"))![1]);
+    expect(body(".editable")).toMatch(new RegExp(`margin: [^;]* -${air}px`));
+    for (const one of [".title > .editable", ".constantTitle .editable"]) expect(body(one), one).toContain(`max-width: calc(100% + ${2 * air}px)`);
+  });
+
   it("are in grey in the Legend tab, over nothing typed", () => {
     const tab = (legendAttrs: LegendAttrs | null) => renderToStaticMarkup(
       <LegendTab layers={[quakes({ style: sized, legendAttrs })]} corner={null} legendOrder={null} onCorner={noop} onToggle={noop} onTitle={noop} onLabels={noop}

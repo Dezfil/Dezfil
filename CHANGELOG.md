@@ -262,6 +262,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - One long name no longer pushes the buttons of every row out of view in the list on **Data**.
   The name is cut, and in a narrow window the other columns leave one after the other.
 - **Legend size** in **Export image** also sizes a legend that stands with the widgets.
+- The legend shows a short layer name on one line. It broke though the card had room.
 - In the dark theme the page behind a dialog gets darker. It turned grey.
 - The box of a cell size is wide enough for "8.87 km".
 - In **Set geometry**, the line with the rows, the type and the projection stands above the

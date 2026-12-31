@@ -253,10 +253,11 @@
    long name straight out of the card. Direct child only: a variable's name
    has the block of a value's. The title's box is made definite (the constant
    title grows to the row's free space below), so the percentage resolves
-   against real width. */
+   against real width. The air at the button's sides stands in its margins,
+   beside the words the card was measured for. */
 .title > .editable,
 .constantTitle .editable {
-  max-width: 100%;
+  max-width: calc(100% + 6px);
   white-space: normal;
 }
 
