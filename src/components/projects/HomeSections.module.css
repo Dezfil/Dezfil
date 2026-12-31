@@ -54,11 +54,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  max-width: 100%;
   font-size: var(--text-meta);
   color: var(--fg-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .sharedTag svg {
