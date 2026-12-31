@@ -106,9 +106,28 @@
   }
 }
 
-/* A finger has no hover to bring the buttons out. */
+/* A finger has no hover to bring the buttons out, and needs larger ones. They
+   grow where the numbers between them and the name have left. */
 @media (hover: none) {
   .list td:last-child > span {
     opacity: 1;
+  }
+
+  @container (max-width: 580px) {
+    .list td:last-child > span {
+      gap: 0;
+    }
+
+    .list td:last-child > span button {
+      min-width: 36px;
+      height: 34px;
+    }
+  }
+
+  /* The first sign stays in line with the name over it. */
+  @container (max-width: 480px) {
+    .list td:last-child > span {
+      margin-left: -11px;
+    }
   }
 }

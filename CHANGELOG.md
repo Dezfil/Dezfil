@@ -281,7 +281,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The results band of a workflow stops where the panel of a node still shows its fields, and
   the canvas's buttons stand above it, in two columns where they have to. The band hid them.
 - One long name no longer pushes the buttons of every row out of view in the list on **Data**.
-  The name is cut, and in a narrow window the other columns leave one after the other.
+  The name is cut, and in a narrow window the other columns leave one after the other. On a
+  phone the buttons are large enough for a finger.
 - **Legend size** in **Export image** also sizes a legend that stands with the widgets.
 - In a downloaded image the middle value of a color scale stays on one line.
 - The legend shows a short layer name on one line. It broke though the card had room.

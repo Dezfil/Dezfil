@@ -175,12 +175,16 @@ for (const [width, touch] of [[1440, false], [1280, false], [1024, false], [768,
         const cell = el.querySelector("td")!, words = cell.querySelector("[title]")!, card = el.closest("table")!.parentElement!.getBoundingClientRect();
         return {
           name: words.textContent, seen: words.scrollWidth <= words.clientWidth + 1 || words.getBoundingClientRect().width >= 120, card: [card.left, card.right],
-          buttons: [...el.querySelectorAll("td:last-child button")].map((button) => { const { left, right } = button.getBoundingClientRect(); return [left, right]; }),
+          buttons: [...el.querySelectorAll("td:last-child button")].map((button) => { const { left, right, width, height } = button.getBoundingClientRect(); return [left, right, Math.round(width), Math.round(height)]; }),
         };
       });
       expect.soft(seen, name!).toBe(true);
       expect(buttons.length, name!).toBeGreaterThan(2);
-      for (const [left, right] of buttons) { expect.soft(left, name!).toBeGreaterThanOrEqual(card[0]); expect.soft(right, name!).toBeLessThanOrEqual(card[1]); }
+      for (const [left, right, wide, high] of buttons) {
+        expect.soft(left, name!).toBeGreaterThanOrEqual(card[0]);
+        expect.soft(right, name!).toBeLessThanOrEqual(card[1]);
+        if (touch) expect.soft(wide >= 36 && high >= 34, `${name}: a button of ${wide} × ${high} is large enough for a finger`).toBe(true);
+      }
     }
     await context.close();
   });

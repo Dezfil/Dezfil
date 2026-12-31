@@ -84,6 +84,19 @@ describe("the table of the datasets", () => {
     expect(phone.find((rule) => rule.selectors.includes(".list tr"))?.decls).toContainEqual(saying("flex-wrap", "wrap"));
     expect(data.find((rule) => rule.context.includes("hover: none") && rule.selectors.includes(".list td:last-child > span"))?.decls).toContainEqual(saying("opacity", "1"));
   });
+
+  it("makes the buttons large enough for a finger where only the name stands beside them", () => {
+    const finger = data.filter((rule) => rule.context.includes("hover: none"));
+    const button = finger.find((rule) => rule.selectors.includes(".list td:last-child > span button"));
+    expect(button?.decls).toEqual(expect.arrayContaining([saying("min-width", "36px"), saying("height", "34px")]));
+    const most = Number(/@container \(max-width: (\d+)px\)$/.exec(button!.context)?.[1]);
+    expect(Object.keys(DRAWN).filter((column) => widthAt(most, Number(column)) > 0)).toEqual(["8"]);
+    expect(finger.find((rule) => rule.context === button!.context && rule.selectors.includes(".list td:last-child > span"))?.decls).toContainEqual(saying("gap", "0"));
+    // Six of them: beside the name, and on a line of their own in the card of a
+    // phone 390 wide, which is 270 beside a side bar.
+    expect(481 - ENDS - (6 * 36 + ENDS)).toBeGreaterThanOrEqual(160);
+    expect(6 * 36).toBeLessThanOrEqual(270 - ENDS);
+  });
 });
 
 it("the actions of a map and of a workflow have a line of their own under a finger, once their column has left", () => {
