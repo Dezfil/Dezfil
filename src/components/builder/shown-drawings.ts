@@ -38,6 +38,7 @@ export class ShownDrawings {
   /** The answers whose tiles did not all come. A new answer for the same
    * tiles has them asked for again, so it is not one of these. */
   private failed = new WeakSet<LayerRenderData>();
+  private watching = new Set<() => void>();
 
   /** A shape was drawn, moved, deleted, undone or redone here. */
   changed({ previous, version }: DrawingChange): void {
@@ -45,12 +46,23 @@ export class ShownDrawings {
   }
   /** A layer's tiles from this address are on the map. */
   tilesShown = (layerId: string, url: string, drawings: readonly DrawingVersion[] = []): void => {
-    if (this.tiles.get(layerId)?.url !== url) this.tiles = new Map(this.tiles).set(layerId, { url, drawings });
+    if (this.tiles.get(layerId)?.url === url) return;
+    this.tiles = new Map(this.tiles).set(layerId, { url, drawings });
+    this.tell();
   };
   /** Of the tiles that this answer named one has failed for good. */
   tilesFailed = (render: LayerRenderData): void => {
     this.failed.add(render);
+    this.tell();
   };
+  /** Tells of tiles that came or failed. Ends with what it returns. */
+  watch(told: () => void): () => void {
+    this.watching.add(told);
+    return () => { this.watching.delete(told); };
+  }
+  private tell() {
+    for (const told of this.watching) told();
+  }
   now(renders: Readonly<Renders>, facts: SharedHistory): PageShown {
     return { renders, tiles: this.tiles, facts };
   }

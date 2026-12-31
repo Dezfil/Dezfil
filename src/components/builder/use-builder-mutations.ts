@@ -258,7 +258,6 @@ export function useBuilderMutations({
     sequence,
     shapes,
     known,
-    history,
     me: reader,
     rendersRef,
     track,

@@ -5,6 +5,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { awaitingHistory, historyControl, type SharedHistory as HistoryAvailability } from "./shared-history";
 import { blockedWords, drawingAwaited, drawingMissing, nextAfterMove, nothingMoved, type HistoryDirection } from "./history-words";
 import type { HistoryFacts, Press } from "./history-facts";
+import type { NotShown } from "./shown-drawings";
 import { readHistory } from "./read-history";
 import { DRAWING_VERSION_HEADER, editHeaders, HISTORY_STEP_HEADER } from "@/lib/edit-basis";
 import type { DocumentSequence } from "../document-sequence";
@@ -39,8 +40,6 @@ export function useMapHistory(opts: {
   sequence: DocumentSequence;
   shapes: ShapeLane;
   known: HistoryFacts;
-  /** What `known` holds, for what must happen when it changes. */
-  history: HistoryAvailability;
   /** The reader's SQL name: their own steps are "your". */
   me: string | null;
   /** What the map shows now. */
@@ -63,7 +62,6 @@ export function useMapHistory(opts: {
     sequence,
     shapes,
     known,
-    history,
     me,
     rendersRef,
     track,
@@ -76,29 +74,55 @@ export function useMapHistory(opts: {
     replaceRenders,
   } = opts;
 
+  /** Why the next step cannot be taken as the page stands, or stood at a
+   * press: its drawing is on its way or could not be drawn. */
+  const held = useCallback((direction: HistoryDirection, press = known.press(shapes.lost, rendersRef.current)) => {
+    const target = nextOf(known.facts, direction), [step] = target?.eligible ? target.steps : [];
+    const why = step ? known.awaits(step, direction, press) : null;
+    return why && { why, layer: step.name };
+  }, [known, shapes, rendersRef]);
+
+  // Words about a drawing that is not there yet stand only until it is. Any
+  // other words are said once and stay until the next press.
+  const awaited = useRef<{ direction: HistoryDirection; words: string } | null>(null);
+  const say = useCallback((words: string, of: HistoryDirection | null = null) => {
+    awaited.current = of && { direction: of, words };
+    fail("history", words);
+  }, [fail]);
+  const sayHeld = useCallback((direction: HistoryDirection, { why, layer }: { why: NotShown; layer: string }) =>
+    say(why === "failed" ? drawingMissing(direction, layer, "next") : drawingAwaited(direction), direction), [say]);
+
   // A press that took nothing says so at once. What the next one would do is
   // known only when the map and its history have been read again, and is said
   // then: it can be somebody else's step, or none.
   const unsaid = useRef<HistoryDirection | null>(null);
-  const sayNext = useCallback(() => {
-    if (!unsaid.current || known.facts.waiting) return;
+  const lookAgain = useCallback(() => {
+    if (!(unsaid.current || awaited.current) || known.facts.waiting) return;
     // Behind the reading of the map that is under way.
     void sequence.enqueue(async () => {
-      const direction = unsaid.current;
-      if (!direction || known.facts.waiting || sequence.stale) return;
-      unsaid.current = null;
-      const target = nextOf(known.facts, direction), [step] = target?.eligible ? target.steps : [];
-      const missing = step && known.awaits(step, direction, known.press(shapes.lost, rendersRef.current));
-      fail("history", missing === "failed" ? drawingMissing(direction, step.name, "next") : missing ? drawingAwaited(direction)
-        : nextAfterMove(direction, target, me));
+      if (known.facts.waiting || sequence.stale) return;
+      const said = awaited.current, direction = unsaid.current ?? said?.direction;
+      if (!direction) return;
+      const now = held(direction);
+      if (unsaid.current) {
+        unsaid.current = null;
+        if (now) sayHeld(direction, now);
+        else say(nextAfterMove(direction, nextOf(known.facts, direction), me));
+      } else if (!now) {
+        awaited.current = null;
+        clearFailure("history");
+      } else if (now.why === "failed" && said?.words !== drawingMissing(direction, now.layer, "next")) sayHeld(direction, now);
     }, "step").catch(() => {});
-  }, [sequence, shapes, known, me, rendersRef, fail]);
-  useEffect(sayNext, [history, sayNext]);
+  }, [sequence, known, me, held, say, sayHeld, clearFailure]);
+  // Looked at with everything that the page shows anew, and when tiles come,
+  // which only the canvas knows of.
+  useEffect(lookAgain);
+  useEffect(() => known.drawings.watch(lookAgain), [known, lookAgain]);
   const tookNothing = useCallback((direction: HistoryDirection, words?: string) => {
     unsaid.current = words ? null : direction;
-    fail("history", words ?? nothingMoved(direction));
-    sayNext();
-  }, [fail, sayNext]);
+    say(words ?? nothingMoved(direction), words ? direction : null);
+    lookAgain();
+  }, [say, lookAgain]);
 
   /** The next step is not one the person has seen: nothing is taken, the
    * page reads the map again, and says so. Presses still waiting were made
@@ -139,7 +163,7 @@ export function useMapHistory(opts: {
           setHistory(now);
         }
         if (target && !target.eligible) {
-          fail("history", blockedWords(direction, target, me));
+          say(blockedWords(direction, target, me));
           return;
         }
       }
@@ -153,14 +177,15 @@ export function useMapHistory(opts: {
         if (!shown) { catchUp(direction); return; }
         if ("missing" in shown) {
           if (shown.missing === "failed") catchUp(direction, drawingMissing(direction, step.name, "now"));
-          else fail("history", drawingAwaited(direction));
+          // It was not there at the press, and may be by now.
+          else if (held(direction)) say(drawingAwaited(direction), direction);
+          else tookNothing(direction);
           return;
         }
         seen = { [DRAWING_VERSION_HEADER]: shown.version };
       }
       const unconfirmed = (cause: unknown) => {
-        fail(
-          "history",
+        say(
           `The ${direction} could not be confirmed. ${
             cause instanceof Error ? cause.message : "Network failure."
           }`,
@@ -189,7 +214,7 @@ export function useMapHistory(opts: {
           return;
         }
         if (response.status !== 409 || code !== "invalid_request") {
-          fail("history", message);
+          say(message);
           return;
         }
         // Nothing to apply: the optimistic flag overshot (a no-op edit).
@@ -206,7 +231,7 @@ export function useMapHistory(opts: {
         unconfirmed(cause);
         return;
       }
-      unsaid.current = null;
+      unsaid.current = awaited.current = null;
       clearFailure("history");
       const { history: fresh, drawing, ...mapBody } = body;
       // An applied step is authoritative for the whole map — it
@@ -232,7 +257,8 @@ export function useMapHistory(opts: {
       applyMapResponse,
       reload,
       clearFailure,
-      fail,
+      say,
+      held,
       catchUp,
       tookNothing,
       setHistory,
@@ -241,6 +267,8 @@ export function useMapHistory(opts: {
     ],
   );
 
+  /** The presses that wait for their turn or have it. */
+  const steps = useRef(0);
   const applyHistory = useCallback(
     async (direction: HistoryDirection): Promise<void> => {
       // Redo has nothing to do with a shape that is not one yet.
@@ -252,6 +280,12 @@ export function useMapHistory(opts: {
       // it would take.
       if (sequence.stale || sequence.editing || known.facts.waiting) return;
       const press = known.press(shapes.lost, rendersRef.current);
+      // With no step or shape before it, a press on a drawing that is on its
+      // way is answered now: in its turn it would wait for that drawing.
+      if (!steps.current && !shapes.busy() && held(direction, press)?.why === "coming") {
+        say(drawingAwaited(direction), direction);
+        return;
+      }
       // One press, one step: they run one at a time, after the shapes that
       // were drawn before them and ahead of those drawn since, so two are
       // never in flight together and their responses cannot land out of
@@ -259,13 +293,16 @@ export function useMapHistory(opts: {
       // after it, for any layer, outranks it, so a shape drawn since waits
       // for the step and not for the repaint.
       let done: Promise<void> | undefined;
-      await shapes.after(() => new Promise<void>((taken) => {
-        if (sequence.disposed) { taken(); return; }
-        done = sequence.enqueue(() => takeStep(direction, press, taken), "step").finally(taken);
-      }));
-      await done;
+      steps.current += 1;
+      try {
+        await shapes.after(() => new Promise<void>((taken) => {
+          if (sequence.disposed) { taken(); return; }
+          done = sequence.enqueue(() => takeStep(direction, press, taken), "step").finally(taken);
+        }));
+        await done;
+      } finally { steps.current -= 1; }
     },
-    [sequence, shapes, known, rendersRef, takeStep],
+    [sequence, shapes, known, rendersRef, takeStep, held, say],
   );
 
   // Cmd/Ctrl+Z and Shift+Cmd+Z / Ctrl+Y — yielding to text editing,

@@ -357,10 +357,14 @@ describe("only what the map shows is taken", () => {
     await page.reload(1);
     await drawing.met;
     await page.act(() => page.press.key("undo"));
+    // It is said at the press, and no longer than it is so.
+    expect(page.warned()).toBe(preparing);
+    await page.settle(1);
+    expect(page.warned()).toBe(preparing);
     drawing.go();
     await page.settle();
     expect(await stored(sketch)).toEqual([10, 20]);
-    expect(page.warned()).toBe("Nothing was undone, because the drawing is still being prepared. Press Undo again once the map shows it.");
+    expect(page.warned()).toBe("");
     await takes([10]);
   });
 
@@ -368,7 +372,14 @@ describe("only what the map shows is taken", () => {
     page.answer("GET /api/layers/", () => Response.json({ error: { code: "query_timeout", message: "Too slow." } }, { status: 422 }));
     await page.reload();
     expect(onScreen()).toBe(0);
-    await refused("undo", "Nothing was undone, because “Sketch” could not be drawn. The map tries again now.");
+    const again = page.hold("GET /api/layers/", "before");
+    await page.act(() => page.press.key("undo"));
+    await again.met;
+    expect(page.warned()).toBe(`${failed} The map tries again now. Press Undo again once it shows the drawing.`);
+    again.go();
+    await page.settle();
+    expect(await stored(sketch)).toEqual([10, 20]);
+    expect(page.warned()).toBe("");
     expect(onScreen()).toBe(2);
     await takes([10]);
   });
@@ -383,6 +394,8 @@ describe("only what the map shows is taken", () => {
     await made();
     await refused("undo", preparing);
     await page.drawTiles();
+    await page.settle();
+    expect(page.warned()).toBe("");
     // No press before this one made the page read the map again.
     expect(page.sent.slice(asked).filter((line) => line === `GET /api/maps/${on.mapId}`)).toEqual([]);
     // Two quick presses go by the tiles that are on the map, and a later one
@@ -415,8 +428,12 @@ describe("only what the map shows is taken", () => {
     // Now they are on their way, until they have failed again.
     await refused("undo", preparing);
     await page.failTiles();
-    await refused("undo", failed);
+    await page.settle();
+    expect(page.warned()).toBe(`${failed} Press Undo again and the map tries once more.`);
+    await refused("undo", `${failed} The map tries again now.`);
     await page.drawTiles();
+    await page.settle();
+    expect(page.warned()).toBe("");
     await takes([10]);
     await takes([10, 20], "redo");
     // The same where older tiles are on the map and only the new ones fail.
@@ -430,14 +447,36 @@ describe("only what the map shows is taken", () => {
     await tileBuildsSettled(); resetTileBuilds(); resetTileArchives();
   }, 60_000);
 
+  it("nor what came onto the map only while the press waited behind another", async () => {
+    vi.stubEnv("DEZFIL_RENDER_CAP_FEATURES", "1");
+    await on.add("ada", sketch, point(99));
+    await page.do(() => page.click([30, 30]));
+    await made();
+    const first = page.hold("POST /api/maps/");
+    await page.act(() => { page.press.key("undo"); page.press.key("undo"); });
+    await first.met;
+    await page.drawTiles();
+    first.go();
+    await page.settle();
+    // Its own shape went, and the one under it is seen by now: nothing is
+    // being prepared that the words could speak of.
+    expect(await stored(sketch)).toEqual([10, 20, 99]);
+    expect(page.warned()).toBe("Nothing was undone, because the map had a newer change. The map shows it now. Press Undo again to go on.");
+    await takes([10, 20]);
+    await tileBuildsSettled(); resetTileBuilds(); resetTileArchives();
+  }, 60_000);
+
   it("nor promises another try that nobody has asked for yet", async () => {
     await on.add("ada", sketch, point(99));
     const broken = () => page.answer("GET /api/layers/", () => Response.json({ error: { code: "query_timeout", message: "Too slow." } }, { status: 422 }));
-    broken();
-    await refused("undo", `${failed} Press Undo again and the map tries once more.`);
-    broken();
-    await refused("undo", `${failed} The map tries again now.`);
-    await refused("undo", `${failed} The map tries again now.`);
+    // Refused as another change, then as the map is read again for it, and
+    // after each further try that failed: nothing is under way then.
+    for (let tries = 0; tries < 3; tries += 1) {
+      broken();
+      await refused("undo", `${failed} Press Undo again and the map tries once more.`);
+    }
+    await refused("undo", "");
+    expect(page.warned()).toBe("");
     await takes([10, 20]);
   });
 
