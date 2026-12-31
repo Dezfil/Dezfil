@@ -709,14 +709,14 @@ test("the header card reaches the pane on the workflow canvas and the SQL consol
     await page.getByRole("button", { name: "Switch between dark and light theme" }).click();
     // The run's words, at a width where the aligned card fits before they
     // come and not after: the floor must follow.
-    await page.setViewportSize({ width: 900, height: 600 });
+    await page.setViewportSize({ width: 940, height: 600 });
     await readThenWriteBrowserSetup(page, `/api/recipes/${recipeId}`, () => ({ method: "POST", path: `/api/recipes/${recipeId}/steps`,
       body: { operation: "sql_step", parameters: { name: `header_words_${runId}`, sql: "SELECT 1 AS one" } } }));
     await page.goto(`/workflows/${recipeId}`);
     const before = await edges(page, canvasPane);
     expect(
       Math.abs(before.cardRight - before.paneRight),
-      "at 900 the card is aligned before a run",
+      "at 940 the card is aligned before a run",
     ).toBeLessThanOrEqual(1);
     await page.getByRole("button", { name: "Run all" }).click();
     await page.locator("[data-confirm-run]").click();
@@ -727,9 +727,9 @@ test("the header card reaches the pane on the workflow canvas and the SQL consol
       })
       .toBeLessThan(before.cardWidth - 20);
     const after = (await card(page).boundingBox())!;
-    console.log(`workflow canvas at 900: card ${before.cardWidth.toFixed(1)} before the run, ${after.width.toFixed(1)} after`);
-    await inside("workflow canvas at 900 with the run's words", 900);
-    await expectClearance(page, "workflow canvas at 900 with the run's words");
+    console.log(`workflow canvas at 940: card ${before.cardWidth.toFixed(1)} before the run, ${after.width.toFixed(1)} after`);
+    await inside("workflow canvas at 940 with the run's words", 940);
+    await expectClearance(page, "workflow canvas at 940 with the run's words");
     await page.reload();
     await expect.poll(async () => (await card(page).boundingBox())!.width, {
       message: "the floor returns once the words are gone",

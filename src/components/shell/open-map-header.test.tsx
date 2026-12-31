@@ -8,7 +8,7 @@ import { InstanceChip } from "./InstanceChip";
 import { contributePath, releasePath } from "./path-model";
 
 /**
- * Over an open map the header holds the logo, the project and the map's name,
+ * Over an open item the header holds the logo, the item's path and its name,
  * and when the row is short they give way in one order that the stylesheet
  * keeps. What is drawn at a width is a browser's to measure; here stands that
  * the order is written down, each part a great deal readier than the next.
@@ -46,7 +46,7 @@ describe("the workspace's name in the header", () => {
   });
 });
 
-describe("the order in which the open map's header gives way", () => {
+describe("the order in which the header over an open item gives way", () => {
   const css = readFileSync("src/app/(workspace)/layout.module.css", "utf8");
   // The rules outside any width: what a narrower row adds only lowers a least.
   const body = (selector: string) => cssBlocks(css).find((block) => block.selector === selector && !block.nested)?.body ?? "";
@@ -55,25 +55,36 @@ describe("the order in which the open map's header gives way", () => {
     const [, short] = body(selector).match(/flex:\s*\d+\s+(\d+)/) ?? [];
     return Number(long ?? short);
   };
-  const card = ".headCard[data-open-map]";
+  const card = ".headCard[data-open-item]", path = ".crumbs[data-open-item]";
+  // A pixel's part that reached the next one early would already cut a name.
+  const FAR = 1e5;
 
-  it("takes from the search before who changed the map, and from the card last", () => {
+  it("takes from the search before who changed the item, and from the card last", () => {
     const search = shrink(`${card} ~ [id="header-actions-start"] > *`);
     const changed = shrink(`${card} ~ [id="header-attribution-slot"] > *`);
-    // A pixel's part that reached the next one early would already cut a name.
-    expect(search / changed).toBeGreaterThanOrEqual(1e5);
-    expect(changed / shrink(card)).toBeGreaterThanOrEqual(1e5);
+    expect(search / changed).toBeGreaterThanOrEqual(FAR);
+    expect(changed / shrink(card)).toBeGreaterThanOrEqual(FAR);
   });
 
-  it("starts the card where only the project's name is cut, and takes that name first", () => {
+  it("takes the workspace's name first, then the project's, then the section's, and the item's own last", () => {
+    expect(shrink(`${card} .instChip`)).toBeGreaterThanOrEqual(FAR);
+    const project = shrink(`${path} .crumbLink`), section = shrink(`${path} .crumbLink[data-section]`);
+    expect(project / section).toBeGreaterThanOrEqual(FAR);
+    expect(section).toBeGreaterThanOrEqual(FAR);
+    // In a narrow row the workspace's name has left altogether.
+    expect(cssBlocks(css).filter((block) => block.nested && block.selector === `${card} .instChip`).map((block) => block.body.trim())).toEqual(["display: none;"]);
+  });
+
+  it("starts the card where only what stands before the item's name is cut", () => {
     expect(body(card)).toMatch(/(^|[\s;])width:\s*min-content/);
     expect(body(card)).toMatch(/max-width:\s*max-content/);
-    expect(shrink(".crumbs[data-open-map] .crumbLink")).toBeGreaterThanOrEqual(1e5);
-    expect(body(".crumbs[data-open-map] .crumbLink")).toContain("minmax(var(--project-least), max-content)");
+    expect(body(`${path} .crumbLink`)).toContain("minmax(var(--project-least), max-content)");
+    expect(body(`${path} .crumbLink[data-section]`)).toMatch(/minmax\(\d+px, max-content\)/);
   });
 
-  it("cuts the map's name for want of room alone, however long it is", () => {
-    const named = cssBlocks(readFileSync("src/components/builder/MapBuilder.module.css", "utf8")).filter((block) => block.selector === ".mapName");
-    expect(named.map((block) => block.body.trim())).toEqual(["max-width: none;"]);
+  it("cuts the item's name for want of room alone, however long it is", () => {
+    const names = cssBlocks(readFileSync("src/components/builder/MapBuilder.module.css", "utf8")).filter((block) => [".name", ".plainName"].includes(block.selector));
+    expect(names).toHaveLength(2);
+    for (const { body } of names) expect(body).not.toMatch(/max-width/);
   });
 });

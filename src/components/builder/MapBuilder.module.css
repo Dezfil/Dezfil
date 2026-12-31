@@ -56,6 +56,8 @@
 
 /* ---- header contributions (portaled into the shell header card) ---- */
 
+/* The name of what is open. It is cut by the header's room alone, after
+   everything beside it has given way. */
 .crumbTail {
   display: flex;
   align-items: center;
@@ -73,7 +75,6 @@
   font-size: 13px;
   font-weight: 700;
   color: var(--fg);
-  max-width: 300px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -90,16 +91,9 @@
   font-size: 13px;
   font-weight: 700;
   color: var(--fg);
-  max-width: 300px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* An open map's name, built or only viewed: it is cut by the header's room
-   alone, after everything beside it has given way. */
-.mapName {
-  max-width: none;
 }
 
 .nameInput {

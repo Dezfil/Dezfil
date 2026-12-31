@@ -27,7 +27,7 @@ const FILLS: Record<string, string> = {
   glass: "color-mix(in srgb, var(--bg-panel) 93%, transparent)",
   "glass-raised": "color-mix(in srgb, var(--bg-raised) 93%, transparent)",
   wash: "color-mix(in srgb, var(--bg-raised) 70%, transparent)",
-  veil: "color-mix(in srgb, var(--fg) 32%, transparent)",
+  veil: "var(--veil)",
 };
 const HAIRLINE = "1px solid var(--border)";
 
@@ -237,6 +237,22 @@ function stylesheets(dir: string): string[] {
     return file.endsWith(".css") ? [file.split(path.sep).join("/")] : [];
   });
 }
+
+describe("the veil behind a dialog", () => {
+  /** How light a color is, 0 to 255, by the eye's weights. */
+  const light = (hex: string) => {
+    const full = hex.length === 4 ? [...hex.slice(1)].map((c) => c + c).join("") : hex.slice(1);
+    const [r, g, b] = [0, 2, 4].map((at) => parseInt(full.slice(at, at + 2), 16));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  it.each([["light", ":root"], ["dark", ':root[data-theme="dark"]']])("makes the page darker in the %s theme", (_theme, selector) => {
+    const tokens = new Map(rules(SHEETS["src/app/globals.css"]).filter((rule) => rule.selectors.includes(selector) || rule.selectors.includes(":root"))
+      .flatMap((rule) => [...rule.tokens]));
+    const [, ink, share] = /^color-mix\(in srgb, (#[0-9a-f]+) (\d+)%, transparent\)$/.exec(resolve(tokens, "--fill-veil"))!;
+    const under = (tone: string) => light(tone) * (1 - Number(share) / 100) + light(ink) * (Number(share) / 100);
+    for (const tone of ["--bg", "--bg-panel", "--bg-raised"]) expect(under(tokens.get(tone)!), tone).toBeLessThan(light(tokens.get(tone)!));
+  });
+});
 
 describe("the surface vocabulary", () => {
   it("is one block of six steps, three strengths, four fills and eleven roles at their named values, on every element that restates a tone it reads", () => {

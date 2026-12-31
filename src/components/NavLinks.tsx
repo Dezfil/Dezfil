@@ -250,6 +250,7 @@ export function sectionFor(pathname: string): { href: string; label: string } {
    project when an object page contributes one, then the section, then
    a slot the page fills with its own tail (the bold, editable name).
    Over an open map the section is left out: the map's name needs the room.
+   Over any other item it is cut before that item's name.
    On a page whose title says its name the path is hidden, never left out:
    the next page looks the slot up while it is drawn. */
 export function HeaderCrumbs() {
@@ -271,7 +272,7 @@ export function HeaderCrumbs() {
       ? peopleMark(project, people.get(object.projectId))
       : null;
   return (
-    <nav className={styles.crumbs} aria-label="Breadcrumb" hidden={namedByTitle(pathname)} data-open-map={openMap || undefined}>
+    <nav className={styles.crumbs} aria-label="Breadcrumb" hidden={namedByTitle(pathname)} data-open-item={object ? true : undefined}>
       {project !== null && object?.projectId && (
         <>
           <Link
@@ -280,21 +281,15 @@ export function HeaderCrumbs() {
             data-shared={mark ? "" : undefined}
             data-short={project.name.length <= SHORT || undefined}
           >
-            {mark || openMap ? (
-              <>
-                <span className={styles.crumbText} title={openMap ? project.name : undefined}>{project.name}</span>
-                <PeopleChip mark={mark} />
-              </>
-            ) : (
-              project.name
-            )}
+            <span className={styles.crumbText} title={project.name}>{project.name}</span>
+            <PeopleChip mark={mark} />
           </Link>
           <span className={styles.crumbSep}>/</span>
         </>
       )}
       {!openMap && (
-        <Link href={section.href} className={styles.crumbLink}>
-          {section.label}
+        <Link href={section.href} className={styles.crumbLink} data-section="" data-short={section.label.length <= SHORT || undefined}>
+          <span className={styles.crumbText}>{section.label}</span>
         </Link>
       )}
       <span id="header-crumb-slot" className={styles.slot} />
@@ -303,5 +298,5 @@ export function HeaderCrumbs() {
 }
 
 const NO_IDS: readonly string[] = [];
-/** A project's name of so many letters is not cut: that would gain nothing. */
+/** A name of so many letters is not cut: that would gain nothing. */
 const SHORT = 6;

@@ -34,7 +34,7 @@ export function ProjectCrumbTailView({
 }) {
   return (
     <span className={styles.crumbTail}>
-      <span className={styles.crumbSep}>/</span>
+      <span className={styles.crumbSep} data-path-stroke="">/</span>
       {editing ? (
         <TextInput
           tier="place"

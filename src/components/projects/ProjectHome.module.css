@@ -164,9 +164,9 @@
   flex-shrink: 0;
 }
 
-/* On a phone the name and what stands under it break into lines, and the
-   actions have a row of their own under them. */
-@media (max-width: 700px) {
+/* Without room for the name beside them the actions have a row of their own
+   under it, and the name and what stands under it break into lines. */
+@media (max-width: 899px) {
   .heading {
     flex-wrap: wrap;
   }
@@ -196,7 +196,9 @@
     flex: 1 1 100%;
     flex-wrap: wrap;
   }
+}
 
+@media (max-width: 700px) {
   .headActs > button[data-size="chrome"] {
     padding: 0 10px;
   }

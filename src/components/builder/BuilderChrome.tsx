@@ -153,7 +153,7 @@ export function HeaderChrome({
         />
       ) : (
         <button
-          className={`${styles.name} ${styles.mapName}`}
+          className={styles.name}
           /* The name, then what clicking does: a very long name is cut, and
              the tooltip is where it can be read whole. */
           title={`Rename ${map.name}`}

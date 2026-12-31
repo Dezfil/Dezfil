@@ -5,13 +5,14 @@ import { MARK_CLEARANCE, PICTURE_SHAPE, coveredWidth, keptWidth, pictureHeight }
 // its card's one-pixel edge: Home's lead picture is 300 tall; beside Start
 // the Continue card runs from 592 (a 1,160 px Home less Start's 552 and
 // the gap, and again at 968 with Start at 360) to 912 (the 1,480 px column
-// less Start's 552 and the gap); stacked, it reaches 967 just under 968. A
-// Maps card in the grid is 346 by 148.
+// less Start's 552 and the gap); stacked, it reaches 967 just under 968. The
+// Maps cards share the width of their row: 284 to 434 by 148.
 const LEAD = 300;
 const EDGE = 2;
 const BESIDE_START = { narrowest: 592 - EDGE, widest: 912 - EDGE };
 const STACKED_WIDEST = 967 - EDGE;
 const MAPS_CARD = { width: 346 - EDGE, height: 148 };
+const MAPS_CARDS = { narrowest: { width: 284 - EDGE, height: 148 }, widest: { width: 434 - EDGE, height: 148 } };
 const DENSITY = 3;
 
 function covered(box: { width: number; height: number }) {
@@ -20,7 +21,7 @@ function covered(box: { width: number; height: number }) {
   return { width: frame.width * scale, height: frame.height * scale, scale };
 }
 
-const whole: { width: number; height: number }[] = [MAPS_CARD];
+const whole: { width: number; height: number }[] = [MAPS_CARD, MAPS_CARDS.widest];
 for (let width = BESIDE_START.narrowest; width <= BESIDE_START.widest; width += 1) whole.push({ width, height: LEAD });
 
 describe("the picture's shape", () => {
@@ -32,6 +33,14 @@ describe("the picture's shape", () => {
       for (const width of [...widths, 692]) expect(width / pictureHeight(width), `${width} in ${box.width}`).toBeLessThanOrEqual(box.width / box.height);
     }
     expect(frame.width / frame.height).toBeLessThanOrEqual(BESIDE_START.narrowest / LEAD);
+  });
+
+  it("takes less than half the margin at the sides from the narrowest Maps card", () => {
+    const { frame, padding } = PICTURE_SHAPE;
+    const shown = covered(MAPS_CARDS.narrowest);
+    const hidden = (shown.width - MAPS_CARDS.narrowest.width) / 2 / shown.scale;
+    expect(hidden / frame.width).toBeLessThan(0.02);
+    expect(hidden).toBeLessThan(padding.left / 2);
   });
 
   it("gives ends that absorb what those boxes crop, with room for a mark at the data's edge", () => {

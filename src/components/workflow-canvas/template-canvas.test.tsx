@@ -128,7 +128,7 @@ describe("a template's canvas", () => {
     const runner = { state: { runs: [], active: null } } as unknown as WorkflowRunner;
     const band = (template: boolean) => draw(
       <CanvasResults graph={graph} selected={null} tables={TABLES} operations={OPERATIONS} runner={runner}
-        hostHeight={600} onHeight={() => {}} onSelectNode={() => {}} onListingStale={() => {}} />, template);
+        view="full" hostHeight={600} onHeight={() => {}} onSelectNode={() => {}} onListingStale={() => {}} />, template);
     expect(band(true)).toBe("");
     expect(band(false)).toContain("data-results-band");
   });

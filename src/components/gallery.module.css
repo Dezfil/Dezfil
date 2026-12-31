@@ -349,21 +349,17 @@
 
 /* ---- card grid ---- */
 
-/* Cards keep the final design's constant widths — how many fit per row
-   follows the viewport; leftover space stays on the right (04-final).
-   Both templates live in this one file: the map/data widths must beat
-   each other deterministically, and CSS-module chunk order across files
-   is not guaranteed. */
+/* The cards of a row share its width, so no strip of the page stays empty
+   beside them: around 300 to 380px each. The least is a little under 300, so
+   that a page 1024 wide has three in a row rather than two very wide ones. */
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, 346px);
+  grid-template-columns: repeat(auto-fill, minmax(284px, 1fr));
   gap: 16px;
-  justify-content: start;
 }
 
 .dataGrid {
   composes: grid;
-  grid-template-columns: repeat(auto-fill, 273px);
   gap: 14px;
 }
 

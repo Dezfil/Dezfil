@@ -83,3 +83,9 @@
   white-space: nowrap;
   max-width: calc(100% - 24px);
 }
+
+/* Over the map's credit, which stands in the same foot: with a projection's
+   name the line is wide enough to reach it. */
+.readout[data-choice-readout] {
+  bottom: 42px;
+}

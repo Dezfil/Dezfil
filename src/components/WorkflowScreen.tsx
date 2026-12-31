@@ -97,7 +97,7 @@ export function CrumbName({
   if (readOnly) {
     return (
       <span className={styles.crumbTail}>
-        <span className={styles.crumbSep}>/</span>
+        <span className={styles.crumbSep} data-path-stroke="">/</span>
         <span className={styles.plainName}>{name}</span>
         <PathOwnerMark owner={owner} />
       <HeadAttribution value={facts} />
@@ -106,7 +106,7 @@ export function CrumbName({
   }
   return (
     <span className={styles.crumbTail}>
-      <span className={styles.crumbSep}>/</span>
+      <span className={styles.crumbSep} data-path-stroke="">/</span>
       {editing ? (
         <TextInput
           tier="place"

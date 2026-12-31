@@ -70,9 +70,9 @@ const railOpen = num(LOOK, /:root\[data-look-rail="open"\]\s*{[^}]*--rail-shift:
 const scrollbar = num(GLOBALS, /::-webkit-scrollbar\s*{[^}]*width:\s*(\d+)px/, "the scrollbar's width");
 const edge = num(GLOBALS, /--edge-hairline:\s*(\d+)px/, "a card's edge");
 
-// A Templates card's own words: its gallery track, less its edges and
-// its body's side padding.
-const track = num(GALLERY, /\.grid\s*{[^}]*repeat\(auto-fill,\s*(\d+)px\)/, "the gallery's track");
+// A Templates card's own words: the card, less its edges and its body's side
+// padding. The cards share their row, so one is a little under or over this.
+const track = 346;
 const cardSide = num(GALLERY, /\.cardBody\s*{[^}]*padding:\s*\d+px (\d+)px/, "a card body's side padding");
 const FLOOR = track - 2 * edge - 2 * cardSide;
 

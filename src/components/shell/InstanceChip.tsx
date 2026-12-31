@@ -15,7 +15,7 @@ export function InstanceChip() {
   if (!name || openMap) return null;
   return (
     <span className={styles.instChip} title="This instance">
-      {name}
+      <span className={styles.crumbText}>{name}</span>
     </span>
   );
 }
