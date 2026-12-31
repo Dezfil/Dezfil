@@ -8,19 +8,20 @@ import type { SourceFlowNode } from "./to-flow";
 import { OUT_HANDLE } from "./to-flow";
 import { SQUARE, SQUARE_RIGHT } from "./tile-geometry";
 import { TileWords } from "./TileWords";
+import { NOT_AVAILABLE } from "./graph";
 import { NotSavedMark } from "../ui/StateCard";
 import styles from "./WorkflowCanvas.module.css";
 
 /**
  * A source tile (reference 12's source form): the table's geometry-kind
- * icon on a plain tile, its name and its row count under it, or "missing"
- * with a dashed frame when the table does not exist; an output port on the
- * right. Sources are derived, never edited.
+ * icon on a plain tile, its name and its row count under it, or "no longer
+ * available" with a dashed frame when the reader has no such table; an output
+ * port on the right. Sources are derived, never edited.
  */
 
 export function SourceNode({ data, selected, dragging, isConnectable }: NodeProps<SourceFlowNode>) {
   const m = data.member;
-  const rows = m.missing ? "missing" : m.table ? `${formatCount(m.table.rowCount)} rows` : "";
+  const rows = m.missing ? NOT_AVAILABLE : m.table ? `${formatCount(m.table.rowCount)} rows` : "";
   return (
     <div
       className={styles.member}

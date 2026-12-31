@@ -137,7 +137,7 @@ describe("the input picker", () => {
     expect(currentOption("stations", options)).toBe(stations);
     expect(currentOption(null, options)).toBeNull();
     const gone = currentOption("vanished", options)!;
-    expect([gone.name, gone.fact, gone.kind]).toEqual(["vanished", "missing", "unknown"]);
+    expect([gone.name, gone.fact, gone.kind]).toEqual(["vanished", "no longer available", "unknown"]);
     expect(gone.reason).toMatch(/not on the canvas or in the workspace/);
   });
 

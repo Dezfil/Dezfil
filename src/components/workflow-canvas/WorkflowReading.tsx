@@ -134,7 +134,7 @@ function Source({ source }: { source: SourceMember }) {
     <li className={styles.source} data-source={name} data-missing={missing || undefined}>
       <span className={styles.tile} data-kind={table?.geometryColumn ? "spatial" : "none"}><GeometryGlyph geometryType={geometryGlyphType(table)} /></span>
       <code>{name}</code>
-      <span className={styles.end}>{missing ? "No longer there" : table && counted(table.rowCount, "row")}</span>
+      <span className={styles.end}>{missing ? "No longer available" : table && counted(table.rowCount, "row")}</span>
     </li>
   );
 }

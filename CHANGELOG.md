@@ -74,6 +74,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   **Cancel** and Escape work meanwhile. The run goes on by itself once the change is saved. If
   the change is refused, the question stays and says why. It stood there with nothing to press,
   and a run could start later.
+- In a workflow, a dataset that you cannot open is "no longer available" in every place. The
+  canvas said "missing" and "no longer exists", also of one that is only not shared with you.
 
 ## [0.13.1]
 

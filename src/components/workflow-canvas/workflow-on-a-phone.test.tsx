@@ -169,14 +169,14 @@ describe("a workflow on a phone", () => {
     expect(page().textContent).not.toContain(NARROW);
   });
 
-  it("tells of a table that is gone, a step that cannot run, and one without rows yet", async () => {
+  it("tells of a table the reader does not have, a step that cannot run, and one without rows yet", async () => {
     const lost = [stepOf(buffer("near", "stops"), 0, { conditions: ["broken"], condition: "broken", missingInputs: [{ tableId: "x", tableName: "stops" }] })];
     await open({}, { steps: lost, tables: [listed("spare", 3)], runs: [], sources: { spare: { x: 0, y: 0 } } });
-    expect(form.all("[data-source]").map((s) => s.textContent)).toEqual(["stopsNo longer there", "spare3 rows"]);
+    expect(form.all("[data-source]").map((s) => s.textContent)).toEqual(["stopsNo longer available", "spare3 rows"]);
     expect(page().textContent).toContain("Read by no step");
     expect(opener("near").textContent).toContain("cannot run");
     await form.press(opener("near"));
-    expect(step("near").textContent).toContain("stops no longer exists");
+    expect(step("near").textContent).toContain("stops is no longer available");
     expect(step("near").textContent).toContain("No rows yet");
     expect(page().textContent).toContain("Never run · 1 step");
   });

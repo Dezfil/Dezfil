@@ -3,7 +3,7 @@ import { formatCount, type TableListing } from "../api";
 import { optionTitle, parameterTitle } from "../builder/drawer/operation-form";
 import type { WorkflowStep } from "../workflow-model";
 import { readKey } from "../workflow-producers";
-import { listedFor, type CanvasGraph, type CanvasMember, type NodeMember } from "./graph";
+import { listedFor, NOT_AVAILABLE, type CanvasGraph, type CanvasMember, type NodeMember } from "./graph";
 import { heldTableIds, writtenInHome } from "./home-names";
 import { classOfTable, classRefusal, expectedClass, linkRefusal, memberByName, outputNameOf, type GeometryClass } from "./link-rules";
 
@@ -123,7 +123,7 @@ export function callouts(
   else if (attempt?.state === "queued") out.push({ key: "queued", tone: "plain", head: "Queued.", body: "It runs when its turn comes." });
   if (step.conditions.includes("broken")) {
     const names = step.missingInputs.map((m) =>
-      m.throughStepId ? `${m.tableName} comes from a node that cannot run` : `${m.tableName} no longer exists`,
+      m.throughStepId ? `${m.tableName} comes from a node that cannot run` : `${m.tableName} is no longer available`,
     );
     out.push({ key: "broken", tone: "bad", head: "Cannot run.", body: names.length ? `${names.join("; ")}.` : undefined });
   }
@@ -175,7 +175,7 @@ export interface PickerOption {
   reason: string | null;
   /** The geometry the row's glyph shows, as far as it is known before a run. */
   kind: GeometryClass;
-  /** The row's fact: a table's row count, *node* for an output, *missing*, *not named*. */
+  /** The row's fact: a table's row count, *node* for an output, *no longer available*, *not named*. */
   fact: string;
   /** The node's own id, for an output not named yet (two unnamed nodes share a label). */
   id?: string;
@@ -213,7 +213,7 @@ export function pickerOptions(args: {
     const key = readKey(name);
     if (seen.has(key)) continue;
     seen.add(key);
-    const fact = m.kind === "node" ? "node" : m.missing ? "missing" : m.table ? `${formatCount(m.table.rowCount)} rows` : "";
+    const fact = m.kind === "node" ? "node" : m.missing ? NOT_AVAILABLE : m.table ? `${formatCount(m.table.rowCount)} rows` : "";
     (reason === null ? accepted : refused).push({ name, label: name, node: m.kind === "node", reason, kind, fact });
   }
   // A workspace table not on the canvas is offered under the same rules:
@@ -252,7 +252,7 @@ export function currentOption(
     const hit = list.find((o) => o.name !== "" && readKey(o.name) === key);
     if (hit) return hit;
   }
-  return { name: current, label: current, node: false, reason: `“${current}” is not on the canvas or in the workspace.`, kind: "unknown", fact: "missing" };
+  return { name: current, label: current, node: false, reason: `“${current}” is not on the canvas or in the workspace.`, kind: "unknown", fact: NOT_AVAILABLE };
 }
 
 /** The nodes downstream of a node, transitively, by the present reads:
