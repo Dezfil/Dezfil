@@ -235,7 +235,7 @@ describe("Done", () => {
     expect(announce.mock.calls).toEqual([["Sketch saved · 2 shapes · sketch"]]);
   });
 
-  it("says why when the server refuses the last shape, and nothing over it", async () => {
+  it("keeps the last shape on the map when the server refuses it, and does not call the drawing saved", async () => {
     await press(button("Draw points"));
     await place([5, 5]);
     await stored(0);
@@ -243,7 +243,8 @@ describe("Done", () => {
     await place([1, 1], [9, 9]);
     await press(button("Done"));
     await act(async () => { sent[1].answer(Response.json({ error: { code: "invalid", message: "This sketch is full." } }, { status: 422 })); });
-    expect(announce.mock.calls).toEqual([["This sketch is full."]]);
+    expect(announce).not.toHaveBeenCalled();
+    expect(page.querySelectorAll('[data-waiting="refused"]')).toHaveLength(1);
     expect(sent).toHaveLength(2);
   });
 });

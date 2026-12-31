@@ -158,7 +158,7 @@ describe.each(["button", "key"] as const)("by the %s", (road) => {
     await page.act(() => page.press[road]("undo"));
     way.resolve();
     await page.settle();
-    expect(page.said).toEqual(["This sketch is full."]);
+    expect(page.notSaved()!.textContent).toContain("This sketch is full.");
     expect(await stored()).toEqual([10, 20]);
     await press("undo");
     expect(await stored()).toEqual([10]);

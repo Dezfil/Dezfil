@@ -14,6 +14,7 @@ import { TooltipButton, useTooltipChoice } from "../map/tooltips";
 import { DrawDock } from "./draw/DrawDock";
 import { DrawPill } from "./draw/DrawPill";
 import { DrawOverlay } from "./draw/DrawOverlay";
+import { ShapesNotSaved } from "./draw/ShapesNotSaved";
 import { closeDraw, openDraw } from "./draw/draw-mode";
 import type { useDrawIntegration } from "./draw/use-draw-integration";
 import type { CameraHandle } from "../map/camera-handle";
@@ -166,7 +167,7 @@ export function BuilderStageControls({
         data-save-status-corner
         data-under-draw-bar={draw.mode.open || undefined}
       >
-        <div className={styles.stateCards}>{cards}</div>
+        <div className={styles.stateCards}>{cards}<ShapesNotSaved session={draw.session} /></div>
         <SaveStatusChip
           channels={[
             {

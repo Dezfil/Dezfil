@@ -16,6 +16,7 @@ import {
   type DrawSelection,
 } from "./draw-mode";
 import type { SketchFeatureBody } from "./use-draw-session";
+import type { UnsavedShape } from "./unsaved-shapes";
 import type { SelectedSketchGeometry } from "./use-draw-integration";
 import { dragDraftOf, setDraft, takeBackPoint, theDraft, useDraft, vertexDraftOf, type VertexDraft } from "./draft";
 import { circleRing, closeRing, rectangleRing, type Ground } from "./draft-geometry";
@@ -40,7 +41,7 @@ const SNAP_PX = 10;
 /** Freehand sampling distance, in screen pixels. */
 const SAMPLE_PX = 3;
 
-const NONE: SketchFeatureBody[] = [];
+const NONE: readonly UnsavedShape[] = [];
 
 /** What hangs on the map itself, a pop-up or the marker of a search, is part
  * of the map and so lies under this overlay. It is still what the person sees
@@ -59,7 +60,7 @@ export function DrawOverlay({
   camera: CameraHandle | null;
   commit: (feature: SketchFeatureBody) => Promise<void>;
   /** Finished shapes that are not stored yet; they stay on the map. */
-  waiting?: SketchFeatureBody[];
+  waiting?: readonly UnsavedShape[];
   /** The selected feature's geometry, ground truth from the sketch
    * read, whatever its kind; null while nothing is selected. */
   selectedGeometry: SelectedSketchGeometry | null;
@@ -358,20 +359,20 @@ export function DrawOverlay({
     );
   };
 
-  const draftShapes: React.ReactNode[] = waiting.map(({ kind, geometry }, i) => {
+  const draftShapes: React.ReactNode[] = waiting.map(({ id, kind, geometry, refused }) => {
     const shape = selectionMarkFor(kind, geometry as SketchGeometry);
     if (shape?.shape === "outline")
       return (
         <path
-          key={`waiting-${i}`}
-          data-waiting=""
+          key={`waiting-${id}`}
+          data-waiting={refused === undefined ? "" : "refused"}
           className={shape.closed ? styles.draftEdge : styles.draftLine}
           d={path(shape.trace, shape.closed)}
         />
       );
     const p = shape && toScreen(shape.position);
     return p && (
-      <circle key={`waiting-${i}`} data-waiting="" className={styles.draftGhost} cx={p.x} cy={p.y} r={6} />
+      <circle key={`waiting-${id}`} data-waiting={refused === undefined ? "" : "refused"} className={styles.draftGhost} cx={p.x} cy={p.y} r={6} />
     );
   });
   if (armedShape && camera) {

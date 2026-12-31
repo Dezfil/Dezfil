@@ -8,6 +8,8 @@ import { testAccountRequest } from "@/lib/test-support/accounts";
 import { DrawDock } from "../builder/draw/DrawDock";
 import { armDrawTool, drawState, openDraw, resetDraw, type DrawTool } from "../builder/draw/draw-mode";
 import { DrawOverlay } from "../builder/draw/DrawOverlay";
+import { ShapesNotSaved } from "../builder/draw/ShapesNotSaved";
+import { UnsavedShapes, UnsavedShapesContext } from "../builder/draw/unsaved-shapes";
 import { useDrawIntegration } from "../builder/draw/use-draw-integration";
 import { useDrawing } from "../builder/draw/use-drawing";
 import { SharedHistoryControls } from "../builder/SharedHistoryControls";
@@ -100,11 +102,12 @@ export async function drawingPage(account: string, mapId: string) {
       <DrawOverlay camera={camera} commit={draw.session.commit} waiting={draw.session.waiting} selectedGeometry={draw.selectedRing} onMoveVertex={draw.moveVertex} />
       <DrawDock committedCount={draw.session.session?.committed.length ?? 0} layerName={draw.session.session?.layerName ?? null}
         onDeleteSelected={(selection) => void draw.session.deleteFeature(selection)} />
+      <ShapesNotSaved session={draw.session} />
       <p data-said="">{mutations.failures.history}</p>
     </>;
   }
 
-  let root: Root, page: HostElement;
+  let root: Root, page: HostElement, unsaved = new UnsavedShapes();
   /** Everything the page set going has come to rest, but for what is held. */
   const settle = async (held = 0) => {
     for (let still = 0, turns = 0; still < 6; still += 1, turns += 1) {
@@ -119,7 +122,9 @@ export async function drawingPage(account: string, mapId: string) {
     page = host.document.createElement("div");
     host.document.body.appendChild(page);
     root = createRoot(page as unknown as Element);
-    await act(async () => root.render(<SignedIn account={{ name: account, sqlName: account, pictureVersion: null } as never}><Page /></SignedIn>));
+    await act(async () => root.render(<SignedIn account={{ name: account, sqlName: account, pictureVersion: null } as never}>
+      <UnsavedShapesContext.Provider value={unsaved}><Page /></UnsavedShapesContext.Provider>
+    </SignedIn>));
     await settle(held);
   };
   const leave = () => act(() => { resetDraw(); root.unmount(); host.document.body.removeChild(page); });
@@ -138,6 +143,8 @@ export async function drawingPage(account: string, mapId: string) {
     sent, said, fits, press, settle, historyButton,
     /** What the page says of a press that took nothing. */
     warned: () => page.querySelector("[data-said]")!.textContent,
+    /** What it says of shapes that the server refused, with its buttons. */
+    notSaved: () => page.querySelector("[data-shapes-kept]"),
     words: (way: "undo" | "redo") => historyButton(way).getAttribute("aria-label"),
     /** Without waiting for what it sets going. */
     act: (work: () => void) => act(async () => { work(); }),
@@ -159,6 +166,13 @@ export async function drawingPage(account: string, mapId: string) {
     },
     /** The next request like this never reaches the server. */
     answer(matches: string, instead: () => Response, before?: Promise<void>) { rules.push({ matches, instead, before, met: () => {} }); },
+    /** The connection breaks over the next request like this: on its way there,
+     * or on the way back, when the work is done. */
+    lose(matches: string, way: "there" | "back" = "there") {
+      const cut = Promise.reject(new TypeError("Failed to fetch"));
+      cut.catch(() => {});
+      rules.push({ matches, [way === "there" ? "before" : "after"]: cut, met: () => {} });
+    },
     /** From now on every request like this takes so long. */
     slow(matches: string, ms: number) { slow.set(matches, ms); },
     /** The canvas has drawn the tiles it was given, which only it can tell. */
@@ -170,7 +184,9 @@ export async function drawingPage(account: string, mapId: string) {
       for (const render of Object.values(shown.renders)) if (render.tiles?.url) shown.mutations.known.drawings.tilesFailed(render);
     }),
     /** The page opened anew, but for `held` answers that the test holds back. */
-    async reload(held = 0) { leave(); await open(held); },
+    async reload(held = 0) { unsaved = new UnsavedShapes(); leave(); await open(held); },
+    /** The editor put in place of a halted one, on the same page. */
+    async recover() { leave(); await open(); },
     close() {
       leave();
       delete (HostElement.prototype as unknown as Record<string, unknown>).getBoundingClientRect;

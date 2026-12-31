@@ -26,8 +26,8 @@ afterEach(() => {
 
 it.each([
   [409, "stale_revision", STALE_MESSAGE],
-  [500, "internal", "The name could not be filed."],
-] as const)("a covered drawing refusal (%s) lights its sentence after the preceding save settles", async (status, code, sentence) => {
+  [500, "internal", "The server had a problem."],
+] as const)("a covered drawing refusal (%s) is said in a card after the preceding save settles", async (status, code, sentence) => {
   vi.useFakeTimers();
   const host = installDomHost();
   Object.assign(host.window, { setTimeout, clearTimeout, matchMedia: () => ({ matches: true }) });
@@ -63,21 +63,21 @@ it.each([
   let drawn!: Promise<void>;
   await flush(() => { drawn = session.commit({ kind: "point", geometry: { type: "Point", coordinates: [13, 52] } }); });
   expect(w.pending("POST", "/api/maps/m/sketches")).toHaveLength(0);
-  expect(line("notice").getAttribute("data-on")).toBeNull();
+  const card = () => host.document.querySelector("[data-shapes-kept]");
+  expect(card()).toBeNull();
   await flush(() => w.pending("PATCH", "/api/maps/m")[0].ok({ ...initial, name: "Renamed", editRevision: "renamed" }));
   await saved;
   expect(line("saving").getAttribute("data-on")).toBeNull();
   const sketch = w.pending("POST", "/api/maps/m/sketches")[0];
   expect(sketch.headers.get("X-Edit-Revision")).toBe("renamed");
-  await flush(() => sketch.refuse(status, code, sentence));
+  await flush(() => sketch.refuse(status, code, code === "internal" ? "The name could not be filed." : sentence));
   await drawn;
-  expect(line("notice").getAttribute("data-on")).toBe("true");
-  expect(line("notice").textContent).toBe(sentence);
+  expect(card()!.textContent).toContain(`A drawn shape is not saved${sentence} The shape is still on this map.`);
   expect(mutations.sequence.stale).toBe(code === "stale_revision");
   await act(async () => { await vi.advanceTimersByTimeAsync(SAVE_STATUS_EXIT_MS); });
   expect(line("saving").textContent).toBe("");
   expect(line("saving").getAttribute("data-on")).toBeNull();
-  expect(line("notice").getAttribute("data-on")).toBe("true");
+  // It stands until somebody does something about it.
   await act(async () => { await vi.advanceTimersByTimeAsync(4000); });
-  expect(line("notice").getAttribute("data-on")).toBeNull();
+  expect(card()).not.toBeNull();
 });
