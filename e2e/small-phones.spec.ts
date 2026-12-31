@@ -7,7 +7,7 @@
 // Run against a fresh scratch instance.
 import { test, expect, type Page } from "@playwright/test";
 import { browserApi } from "./edit-basis";
-import { closePages, DESK, person, WIDE } from "./phone-page-support";
+import { closePages, DESK, faults, person, WIDE } from "./phone-page-support";
 import { Finger, type Frame } from "./small-screen-support";
 import { closeAll, invitePerson, runTag, type Person } from "./sharing-support";
 import { seedCsv } from "./support";
@@ -39,6 +39,28 @@ const openMenu = async (page: Page) => {
 const isShut = (page: Page) => expect.poll(async () => (await menu(page).boundingBox())!.width).toBe(54);
 /** The list's cards; the line for a screen reader after them is empty. */
 const cards = (page: Page) => page.locator("main [data-list-shows=list] > * > *").filter({ visible: true });
+
+test("the pages before an account take a finger, and look as before in a wide window", async ({ browser, baseURL }) => {
+  const nobody = { storageState: { cookies: [], origins: [] } };
+  for (const frame of [TALL, ...LOW]) {
+    const page = await person(browser, baseURL!, frame, nobody);
+    for (const [path, title] of [["/sign-in", "Sign in"], ["/accept", "This sign-in link doesn’t work"]]) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible({ timeout: 30_000 });
+      if (path === "/sign-in") {
+        await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeEnabled();
+        await page.getByRole("button", { name: "Are you the admin?" }).click();
+        await expect(page.getByRole("button", { name: "Copy" })).toBeVisible();
+      }
+      await expect.poll(() => faults(page), { message: `${path} at ${frame.width}` }).toEqual([]);
+    }
+  }
+  const wide = await person(browser, baseURL!, WIDE, { ...DESK, ...nobody });
+  await wide.goto("/sign-in");
+  const high = async (name: string) => (await wide.getByRole("button", { name, exact: true }).boundingBox())!.height;
+  await expect(wide.getByRole("button", { name: "Sign in", exact: true })).toBeEnabled();
+  expect([await high("Sign in"), await high("Show password")]).toEqual([38, 28]);
+});
 
 for (const frame of LOW) {
   test(`a list has the whole screen as it is pushed up, at ${frame.width} by ${frame.height}`, async ({ browser, baseURL }) => {

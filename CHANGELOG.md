@@ -203,7 +203,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   for each person with all of their buttons, whose questions name the person and which says
   what came of them, with **Undo**, and **Add data** shows its four sources two by two. The tab
   you chose opened below the list, the buttons and two of the sources were out of sight.
-  Everything to press there has a finger's height.
+  Everything to press there has a finger's height, and so it has on the pages where you sign in,
+  set up Dezfil or choose a password.
 - A snippet on the **SQL** page that lands below your query is selected, so **Run** runs it
   alone. One undo takes it out.
 - In a window narrower than 760 pixels the side menu shows its icons, whatever is picked under
