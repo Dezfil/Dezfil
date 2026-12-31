@@ -2,8 +2,11 @@ import type { LayerStyle, RgbaColor, FillPaint, SizeScale } from "./style";
 import { isAggregated, isOdViz, type LayerViz } from "../viz";
 import { classLabels } from "./class-labels";
 import { cellCounts, wordsTogether } from "./field-name";
+import { cellHeightKey, CLUSTER_COUNT_KEY, DESTINATION_KEY, HEATMAP_KEY, ORIGIN_KEY, paintKeys, sizeKey } from "./legend-keys";
 
 export interface LegendEntry {
+  /** What the line stands for: a label somebody typed belongs to it. */
+  key: string;
   label: string;
   color: RgbaColor;
 }
@@ -40,6 +43,8 @@ export interface LegendChannel {
 /** One data-driven size channel: point radius, line width, or
  * extrusion height. */
 export interface SizeChannel {
+  /** What the line stands for, as for an entry. */
+  key: string;
   channel: "radius" | "width" | "height";
   attribute: string;
   words: string;
@@ -80,12 +85,14 @@ export function formatCompact(n: number): string {
 function paintChannel(
   channel: "fill" | "stroke",
   paint: FillPaint,
+  viz?: LayerViz,
 ): Unworded<LegendChannel> | null {
   if (paint.type === "constant") return null;
+  const keys = paintKeys(channel, paint, viz);
 
   if (paint.type === "categorical") {
-    const entries = paint.map.map((e) => ({ label: e.value, color: e.color }));
-    entries.push({ label: "other", color: paint.other });
+    const entries = [...paint.map, { value: "other", color: paint.other }]
+      .map((e, i) => ({ key: keys[i], label: e.value, color: e.color }));
     return { channel, attribute: paint.attribute, kind: "categorical", entries };
   }
 
@@ -117,6 +124,7 @@ function paintChannel(
   // what it holds
   const labels = classLabels(paint);
   const entries: LegendEntry[] = paint.colors.map((color, i) => ({
+    key: keys[i],
     label: labels[i].text,
     color,
   }));
@@ -128,6 +136,7 @@ function sizeChannel(
   scale: SizeScale,
 ): Unworded<SizeChannel> {
   return {
+    key: sizeKey(channel, scale.attribute),
     channel,
     attribute: scale.attribute,
     labels: [formatCompact(scale.domain[0]), formatCompact(scale.domain[1])],
@@ -154,6 +163,7 @@ function heightChannel(style: LayerStyle, viz?: LayerViz): Unworded<SizeChannel>
         ? "count"
         : `${elevation.aggregate.fn} ${elevation.aggregate.attribute}`;
     return {
+      key: cellHeightKey(elevation.aggregate),
       channel: "height",
       attribute,
       labels: elevation.domain
@@ -189,8 +199,8 @@ function odChannel(style: LayerStyle, viz: LayerViz): Unworded<LegendChannel> | 
     attribute: "Origin to destination",
     kind: "categorical",
     entries: [
-      { label: "origin", color: style.stroke },
-      { label: "destination", color: viz.targetColor },
+      { key: ORIGIN_KEY, label: "origin", color: style.stroke },
+      { key: DESTINATION_KEY, label: "destination", color: viz.targetColor },
     ],
   };
 }
@@ -210,6 +220,7 @@ export function legendFor(style: LayerStyle, viz?: LayerViz): Legend | null {
       paints: [],
       sizes: [
         {
+          key: CLUSTER_COUNT_KEY,
           channel: "radius",
           attribute: "Point count",
           words: "Point count",
@@ -221,9 +232,9 @@ export function legendFor(style: LayerStyle, viz?: LayerViz): Legend | null {
   }
   const od = viz && isOdViz(viz);
   const paints = [
-    od ? null : paintChannel("fill", style.fill),
+    od ? null : paintChannel("fill", style.fill, viz),
     viz ? odChannel(style, viz) : null,
-    style.strokeBy ? paintChannel("stroke", style.strokeBy) : null,
+    style.strokeBy ? paintChannel("stroke", style.strokeBy, viz) : null,
   ].filter((p) => p !== null);
   const sizes = [
     style.pointRadiusBy ? sizeChannel("radius", style.pointRadiusBy) : null,
@@ -261,16 +272,9 @@ export function constantSwatch(
   return style.fill.type === "constant" ? style.fill.color : style.stroke;
 }
 
-/**
- * How many label slots a style's legend exposes — paint entries plus one per
- * size row, in display order. Label overrides are positional; when this
- * count changes they stop matching and callers reset them.
- */
-export function legendSlotCount(style: LayerStyle, viz?: LayerViz): number {
+/** The keys of the lines a layer's legend shows and somebody can name. */
+export function legendLineKeys(style: LayerStyle, viz?: LayerViz): string[] {
+  if (viz?.type === "heatmap") return [HEATMAP_KEY];
   const legend = legendFor(style, viz);
-  if (!legend) return 0;
-  return (
-    legend.paints.reduce((n, p) => n + p.entries.length, 0) +
-    legend.sizes.length
-  );
+  return legend ? [...legend.paints.flatMap((paint) => paint.entries), ...legend.sizes].map((line) => line.key) : [];
 }

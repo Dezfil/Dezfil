@@ -1,4 +1,6 @@
 import { representativeColor, type LayerStyle } from "@/lib/style/style";
+import { legendLineKeys } from "@/lib/style/legend";
+import { labelsByPosition, legendLabelsOf, type CarriedLabels, type LegendLabels, type LegendSource } from "@/lib/style/legend-keys";
 import { effectiveStyle, type LayerViz } from "@/lib/viz";
 
 /**
@@ -17,4 +19,17 @@ export function publishedStyle(style: LayerStyle, viz: LayerViz): LayerStyle {
   delete plain.heightBy;
   delete plain.label;
   return plain;
+}
+
+/**
+ * The labels a published page carries: those of the lines its legend shows. A
+ * label that is kept for a line of another look can name a column or a value
+ * the page does not publish.
+ */
+export function publishedLabels(layer: CarriedLabels, drawn: LegendSource): { legendLabels: (string | null)[] | null; legendLabelsByKey?: LegendLabels } {
+  const shows = new Set(legendLineKeys(drawn.style, drawn.viz));
+  const shown = Object.entries(legendLabelsOf(layer) ?? {}).filter(([key]) => shows.has(key));
+  if (shown.length === 0) return { legendLabels: null };
+  const labels = Object.fromEntries(shown);
+  return { legendLabels: labelsByPosition(labels, drawn), legendLabelsByKey: labels };
 }

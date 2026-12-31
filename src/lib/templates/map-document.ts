@@ -12,6 +12,7 @@ import {
 } from "@/lib/map-document-rules";
 import { styleProblem, type LayerStyle } from "@/lib/style/style";
 import { labelChoicesOnRead } from "@/lib/style/label-choices";
+import { labelsByKey, labelsByPosition, type LegendLabels } from "@/lib/style/legend-keys";
 import { fallbackLabelTone, withLabelFallbacks } from "@/lib/style/label-recipe";
 import type { LayerFilter, LayerViz, LegendAttrs } from "@/lib/viz";
 import type { MapWidget } from "@/lib/widgets";
@@ -60,6 +61,7 @@ export interface AdmittedLayer {
   filters: LayerFilter[];
   legendTitle: string | null;
   legendLabels: (string | null)[] | null;
+  legendLabelsByKey: LegendLabels | null;
   legendAttrs: LegendAttrs | null;
 }
 
@@ -92,7 +94,8 @@ function layerOf(value: unknown, at: string): AdmittedLayer {
   // existed, it follows the map only with the whole old starting paint;
   // made by this version, it keeps the choices it carries. The file itself
   // is never rewritten.
-  const style = fields.style!;
+  const style = fields.style!, look = { style, viz: fields.viz! };
+  const labels = fields.legendLabelsByKey ?? labelsByKey(fields.legendLabels, look);
   return {
     id: layer.id as string,
     name: fields.name!,
@@ -106,7 +109,8 @@ function layerOf(value: unknown, at: string): AdmittedLayer {
     viz: fields.viz!,
     filters: fields.filters!,
     legendTitle: fields.legendTitle ?? null,
-    legendLabels: fields.legendLabels ?? null,
+    legendLabels: fields.legendLabels ?? labelsByPosition(labels, look),
+    legendLabelsByKey: labels,
     legendAttrs: fields.legendAttrs ?? null,
   };
 }

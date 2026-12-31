@@ -24,7 +24,7 @@ describe("what a reload would drop", () => {
   it("names a layer's changes one by one, with the text to copy", () => {
     const style = aLayer().style;
     const changes = afterLayer({
-      sql: "\n  SELECT *\nFROM lane_gaps", legendTitle: "Crashes", legendLabels: ["Few", null, "Many"],
+      sql: "\n  SELECT *\nFROM lane_gaps", legendTitle: "Crashes", legendLabelsByKey: { "fill:n:1/3": "Few", "fill:n:3/3": "Many" },
       style: { ...style, pointRadius: 6, opacity: 0.9, fill: { type: "constant", color: { r: 1, g: 2, b: 3, a: 1 } } },
       visible: false, tooltip: ["a"],
     });
@@ -42,7 +42,7 @@ describe("what a reload would drop", () => {
 
   it("counts legend text that is still being typed", () => {
     expect(rows(after({}, { typed: { collisions: { legendTitle: "Cra" } } }))).toEqual([["Collisions: legend title", "Cra"]]);
-    expect(after({}, { typed: { collisions: { legendTitle: undefined, legendLabels: [null, null] } } })).toEqual([]);
+    expect(after({}, { typed: { collisions: { legendTitle: undefined, legendLabelsByKey: null } } })).toEqual([]);
   });
 
   it("finds a layer hidden and taken off the legend in both tabs", () => {
@@ -93,7 +93,7 @@ describe("what a reload would drop", () => {
     [after({ widgets: [widget()] }), "Your changes to the widget Collisions by hour are"],
     [afterLayer({ sql: "SELECT 1" }), "Your SQL is"],
     [afterLayer({ legendTitle: "Per 100k" }), "The new legend title is"],
-    [afterLayer({ legendLabels: ["Few"] }), "The new legend labels are"],
+    [afterLayer({ legendLabelsByKey: { "fill:n:1/3": "Few" } }), "The new legend labels are"],
     [afterLayer({ name: "Crashes" }), "The new layer name is"],
     [afterLayer({ name: "Crashes", visible: false }), "Your changes to Crashes are"],
     [afterLayer({ visible: false }), "Your changes to Collisions are"],

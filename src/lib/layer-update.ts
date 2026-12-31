@@ -27,6 +27,7 @@ import {
   updateLayerFields,
   type Layer,
 } from "@/lib/metadata/maps";
+import { storedLegendLabels } from "@/lib/metadata/map-queries";
 import { metadataDb } from "@/lib/metadata/db";
 import {
   recordStep,
@@ -38,13 +39,11 @@ import {
   AGG_ELEV,
   isAggregated,
   isOdViz,
-  effectiveStyle,
   type LayerFilter,
   type AggregatedViz,
   type CellElevation,
 } from "@/lib/viz";
-import { legendSlotCount } from "@/lib/style/legend";
-import { namesAfter } from "@/lib/style/typed-names";
+import { recordedLayer, withLegendText } from "./layer-legend-text";
 
 export async function deriveAndCommitUpdate(
   scope: AccountScope,
@@ -221,50 +220,24 @@ export async function deriveAndCommitUpdate(
     }
   }
 
-  // Label overrides are per slot; when the legend's structure changes they
-  // stop matching and would make the legend lie — reset to automatic.
-  const before = legendSlotCount(
-    effectiveStyle(layer.style, layer.viz),
-    layer.viz,
-  );
-  const after = legendSlotCount(
-    effectiveStyle(fields.style ?? layer.style, fields.viz ?? layer.viz),
-    fields.viz ?? layer.viz,
-  );
-  if (
-    fields.legendLabels === undefined &&
-    layer.legendLabels !== null &&
-    after !== before
-  ) {
-    fields = { ...fields, legendLabels: null };
-  }
-
-  // A name typed for a channel would name the wrong thing once the channel
-  // shows another column or count: that one goes, and no other.
-  if (fields.legendAttrs === undefined && layer.legendAttrs !== null) {
-    const names = namesAfter(layer.legendAttrs, layer, {
-      style: fields.style ?? layer.style,
-      viz: fields.viz ?? layer.viz,
-    });
-    if (names !== undefined) fields = { ...fields, legendAttrs: names };
-  }
+  const stored = withLegendText(layer, storedLegendLabels(id), fields);
 
   const committed = metadataDb().transaction(() => {
     // The accepted basis must still be the one used for validation and
     // derivation. Permission and SQL admission are rechecked first.
     const prior = admitLayerCommit(scope, id, layer, fields, opts.expectedRevision);
-    updateLayerFields(id, fields);
+    const before = recordedLayer(prior, storedLegendLabels(id));
+    updateLayerFields(id, stored);
     const fresh = requireLayerFor(scope, id, "edit");
     // Record what actually changed, as stored — post-normalization, so a
     // redo re-applies exactly what this write produced. The keys cover
-    // the request plus the coupled adjustments folded into `fields`
-    // above; a write that changes nothing records nothing.
-    const keys = Object.keys(fields).filter(
-      (k) => (fields as Record<string, unknown>)[k] !== undefined,
+    // the request plus the coupled adjustments folded into it above; a write that changes nothing records nothing.
+    const keys = Object.keys(stored).filter(
+      (k) => (stored as Record<string, unknown>)[k] !== undefined,
     );
     const diff = diffImages(
-      prior as unknown as Record<string, unknown>,
-      fresh as unknown as Record<string, unknown>,
+      before,
+      recordedLayer(fresh, storedLegendLabels(id)),
       keys,
     );
     if (diff) {

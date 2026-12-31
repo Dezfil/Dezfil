@@ -410,6 +410,19 @@ export function isValidLegendLabels(
   );
 }
 
+/** The labels one layer can hold, those of lines that do not show included,
+ * and the length of a key: the category it names can be a long text. */
+const MAX_LEGEND_LABELS_BY_KEY = 400;
+const MAX_LEGEND_KEY = 4_000;
+
+/** Labels by the key of the line each one names (see style/legend-keys). */
+export function isValidLegendLabelsByKey(value: unknown): value is Record<string, string> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const labels = Object.entries(value);
+  return labels.length <= MAX_LEGEND_LABELS_BY_KEY && labels.every(([key, label]) =>
+    key.length > 0 && key.length <= MAX_LEGEND_KEY && typeof label === "string" && label.length <= MAX_LEGEND_TEXT);
+}
+
 /** The legend's channel keys (see style/legend): the color channels and the
  * size rows a layer can show. */
 export const LEGEND_CHANNELS = [

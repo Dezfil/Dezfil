@@ -50,7 +50,7 @@ export interface LegendEditing {
   onPreview: Dispatch<SetStateAction<Corner | null>>;
   onDrop: (corner: Corner) => void;
   onTextClick: (target: LegendTextTarget) => void;
-  onLabelEdit: (layerId: string, slot: number, value: string | null) => void;
+  onLabelEdit: (layerId: string, line: string, value: string | null) => void;
 }
 
 /** The author's widget card actions: open the editor, delete, reorder. */

@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import type { LayerRenderData } from "@/lib/layer-service";
 import { effectiveStyle } from "@/lib/viz";
+import { legendLabelsOf } from "@/lib/style/legend-keys";
 import { orderForLegend } from "@/lib/style/legend-order";
 import type { NamedStyle } from "../map/LegendPanel";
 import type { LegendLiveText } from "./LegendTab";
@@ -49,10 +50,10 @@ export function useLegendLayers({
           geometryType: render?.ok ? (render.geometryType ?? null) : null,
           legendTitle:
             live?.legendTitle !== undefined ? live.legendTitle : l.legendTitle,
-          legendLabels:
-            live?.legendLabels !== undefined
-              ? live.legendLabels
-              : l.legendLabels,
+          legendLabelsByKey:
+            live?.legendLabelsByKey !== undefined
+              ? live.legendLabelsByKey
+              : legendLabelsOf(l),
           legendAttrs:
             live?.legendAttrs !== undefined ? live.legendAttrs : l.legendAttrs,
         };

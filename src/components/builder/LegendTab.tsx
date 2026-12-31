@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Layer } from "@/lib/metadata/maps";
 import type { Corner } from "@/lib/corners";
 import { legendFor, type Legend } from "@/lib/style/legend";
+import { legendLabelsOf, withShownLabels, type LegendLabels } from "@/lib/style/legend-keys";
 import type { RgbaColor } from "@/lib/style/style";
 import { effectiveStyle, type LegendAttrs, type LegendChannelKey } from "@/lib/viz";
 import { rgbaCss } from "@/lib/style/color";
@@ -21,7 +22,7 @@ import styles from "./LegendTab.module.css";
  * `undefined` leaves the live text: the legend draws its stored text. */
 export interface LegendLiveText {
   legendTitle?: string | null;
-  legendLabels?: (string | null)[] | null;
+  legendLabelsByKey?: LegendLabels | null;
   legendAttrs?: LegendAttrs | null;
 }
 
@@ -30,7 +31,7 @@ export interface LegendFocus {
   layerId: string;
   field: "title" | "attr" | "label";
   channel?: LegendChannelKey;
-  slot?: number;
+  line?: string;
   nonce: number;
 }
 
@@ -45,7 +46,7 @@ interface Props {
   focus?: LegendFocus | null;
   onToggle: (id: string, inLegend: boolean) => void;
   onTitle: (id: string, title: string | null) => void;
-  onLabels: (id: string, labels: (string | null)[] | null) => void;
+  onLabels: (id: string, labels: LegendLabels | null) => void;
   onAttrs: (id: string, attrs: LegendAttrs | null) => void;
   /** Every keystroke — the canvas legend mirrors it live. */
   onLive: (id: string, text: LegendLiveText) => void;
@@ -56,6 +57,8 @@ interface Props {
 
 /** One editable legend line: a class swatch, or a size row (color = null). */
 interface Slot {
+  /** What the line stands for: its label is stored under it. */
+  key: string;
   color: RgbaColor | null;
   placeholder: string;
 }
@@ -67,15 +70,15 @@ interface Channel {
   words: string;
 }
 
-/** Flatten a legend into its label slots, in display order:
+/** Flatten a legend into its lines, in display order:
  * paint entries first, then one row per size channel. */
 function slotsFor(legend: Legend): Slot[] {
   const slots: Slot[] = [];
   for (const p of legend.paints) {
-    for (const e of p.entries) slots.push({ color: e.color, placeholder: e.label });
+    for (const e of p.entries) slots.push({ key: e.key, color: e.color, placeholder: e.label });
   }
   for (const s of legend.sizes) {
-    slots.push({ color: null, placeholder: `${s.labels[0]} – ${s.labels[1]}` });
+    slots.push({ key: s.key, color: null, placeholder: `${s.labels[0]} – ${s.labels[1]}` });
   }
   return slots;
 }
@@ -239,13 +242,13 @@ function LegendEditor({
   channels: Channel[];
   focus: LegendFocus | null;
   onTitle: (id: string, title: string | null) => void;
-  onLabels: (id: string, labels: (string | null)[] | null) => void;
+  onLabels: (id: string, labels: LegendLabels | null) => void;
   onAttrs: (id: string, attrs: LegendAttrs | null) => void;
   onLive: (id: string, text: LegendLiveText) => void;
 }) {
   const titleRef = useRef<HTMLInputElement>(null);
   const attrRefs = useRef<Record<string, HTMLInputElement | null>>({});
-  const labelRefs = useRef<Record<number, HTMLInputElement | null>>({});
+  const labelRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   useEffect(() => {
     if (!focus) return;
@@ -254,13 +257,14 @@ function LegendEditor({
         ? titleRef.current
         : focus.field === "attr"
           ? attrRefs.current[focus.channel ?? ""]
-          : labelRefs.current[focus.slot ?? -1];
+          : labelRefs.current[focus.line ?? ""];
     target?.focus();
   }, [focus]);
   const [title, setTitle] = useState(layer.legendTitle ?? "");
-  const [labels, setLabels] = useState<string[]>(
-    slots.map((_, i) => layer.legendLabels?.[i] ?? ""),
-  );
+  const committedLabels = legendLabelsOf(layer);
+  const shownLabels = (of: LegendLabels | null): Record<string, string> =>
+    Object.fromEntries(slots.map((slot) => [slot.key, of?.[slot.key] ?? ""]));
+  const [labels, setLabels] = useState(() => shownLabels(committedLabels));
   // Per channel: text = custom, "" = automatic, null = hidden.
   const [attrs, setAttrs] = useState<Record<string, string | null>>(() =>
     Object.fromEntries(
@@ -281,8 +285,8 @@ function LegendEditor({
   const sentTitle = useRef<(string | null)[]>([]);
   const sentLabels = useRef<string[]>([]);
   const sentAttrs = useRef<string[]>([]);
-  // Attr objects can echo with a different key order; compare canonically.
-  const canonAttrs = (a: LegendAttrs | null | undefined): string =>
+  // Texts by key can echo with a different key order; compare canonically.
+  const canonTexts = (a: LegendAttrs | LegendLabels | null | undefined): string =>
     JSON.stringify(
       a == null
         ? null
@@ -292,10 +296,8 @@ function LegendEditor({
     );
 
   /** The canvas-facing labels value for an in-progress edit. */
-  const labelsValue = (state: string[]): (string | null)[] | null => {
-    const next = state.map((s) => s.trim() || null);
-    return next.every((v) => v === null) ? null : next;
-  };
+  const labelsValue = (state: Record<string, string>): LegendLabels | null =>
+    withShownLabels(committedLabels, new Map(slots.map((slot) => [slot.key, state[slot.key] ?? ""])));
 
   const attrsValue = (
     state: Record<string, string | null>,
@@ -318,24 +320,25 @@ function LegendEditor({
   };
   const committedJson = JSON.stringify([
     layer.legendTitle ?? null,
-    layer.legendLabels ?? null,
-    canonAttrs(layer.legendAttrs),
+    canonTexts(committedLabels),
+    canonTexts(layer.legendAttrs),
   ]);
   const seenJson = useRef(committedJson);
   useEffect(() => {
     if (committedJson === seenJson.current) return;
     const [prevTitle, prevLabels, prevAttrs] = JSON.parse(
       seenJson.current,
-    ) as [string | null, (string | null)[] | null, string];
+    ) as [string | null, string, string];
+    const textsBefore = (json: string) =>
+      Object.fromEntries((JSON.parse(json) as [string, string | null][] | null) ?? []) as Record<string, string | null | undefined>;
     seenJson.current = committedJson;
     const focused = document.activeElement;
 
     const titleNow = layer.legendTitle ?? null;
     const titleChanged = titleNow !== prevTitle;
-    const labelsNow = layer.legendLabels ?? null;
-    const labelsChanged =
-      JSON.stringify(labelsNow) !== JSON.stringify(prevLabels);
-    const attrsNow = canonAttrs(layer.legendAttrs);
+    const labelsNow = canonTexts(committedLabels);
+    const labelsChanged = labelsNow !== prevLabels;
+    const attrsNow = canonTexts(layer.legendAttrs);
     const attrsChanged = attrsNow !== prevAttrs;
 
     let external = false;
@@ -345,7 +348,7 @@ function LegendEditor({
       else sentTitle.current = sentTitle.current.slice(at + 1);
     }
     if (labelsChanged) {
-      const at = sentLabels.current.indexOf(JSON.stringify(labelsNow));
+      const at = sentLabels.current.indexOf(labelsNow);
       if (at === -1) external = true;
       else sentLabels.current = sentLabels.current.slice(at + 1);
     }
@@ -367,21 +370,19 @@ function LegendEditor({
     // back on leaving.
     const typedTitle =
       focused === titleRef.current && (title.trim() || null) !== prevTitle;
-    const focusedSlot = slots.findIndex(
-      (_, i) => labelRefs.current[i] != null && labelRefs.current[i] === focused,
-    );
-    const typedSlot =
-      focusedSlot !== -1 &&
-      ((labels[focusedSlot] ?? "").trim() || null) !==
-        (prevLabels?.[focusedSlot] ?? null)
-        ? focusedSlot
-        : -1;
+    const focusedLine = slots.find(
+      ({ key }) => labelRefs.current[key] != null && labelRefs.current[key] === focused,
+    )?.key;
+    const typedLine =
+      focusedLine !== undefined &&
+      ((labels[focusedLine] ?? "").trim() || null) !==
+        (textsBefore(prevLabels)[focusedLine] ?? null)
+        ? focusedLine
+        : null;
     const focusedChannel = channels.find(
       (c) => attrRefs.current[c.key] != null && attrRefs.current[c.key] === focused,
     );
-    const attrsBefore = Object.fromEntries(
-      (JSON.parse(prevAttrs) as [string, string | null][] | null) ?? [],
-    ) as Record<string, string | null | undefined>;
+    const attrsBefore = textsBefore(prevAttrs);
     const draftAttr = (v: string | null | undefined) =>
       v === null ? null : (v ?? "").trim() || undefined;
     const typedChannel =
@@ -401,11 +402,10 @@ function LegendEditor({
       setTitle(layer.legendTitle ?? "");
     }
     if (labelsChanged || external) {
-      setLabels((cur) =>
-        slots.map((_, i) =>
-          i === typedSlot ? (cur[i] ?? "") : (layer.legendLabels?.[i] ?? ""),
-        ),
-      );
+      setLabels((cur) => ({
+        ...shownLabels(committedLabels),
+        ...(typedLine !== null ? { [typedLine]: cur[typedLine] ?? "" } : {}),
+      }));
     }
     if (attrsChanged || external) {
       setAttrs((cur) =>
@@ -427,13 +427,12 @@ function LegendEditor({
     const live: LegendLiveText = {};
     if (typedTitle) live.legendTitle = title.trim() || null;
     else if (titleChanged || external) live.legendTitle = undefined;
-    if (typedSlot !== -1) {
-      live.legendLabels = labelsValue(
-        slots.map((_, i) =>
-          i === typedSlot ? (labels[i] ?? "") : (layer.legendLabels?.[i] ?? ""),
-        ),
-      );
-    } else if (labelsChanged || external) live.legendLabels = undefined;
+    if (typedLine !== null) {
+      live.legendLabelsByKey = labelsValue({
+        ...shownLabels(committedLabels),
+        [typedLine]: labels[typedLine] ?? "",
+      });
+    } else if (labelsChanged || external) live.legendLabelsByKey = undefined;
     if (typedChannel) {
       live.legendAttrs = attrsValue(
         Object.fromEntries(
@@ -457,18 +456,17 @@ function LegendEditor({
   };
 
   const commitLabels = () => {
-    const next = labels.map((s) => s.trim() || null);
-    const value = next.every((v) => v === null) ? null : next;
-    if (JSON.stringify(value) !== JSON.stringify(layer.legendLabels)) {
-      sentLabels.current.push(JSON.stringify(value ?? null));
+    const value = labelsValue(labels);
+    if (canonTexts(value) !== canonTexts(committedLabels)) {
+      sentLabels.current.push(canonTexts(value));
       onLabels(layer.id, value);
     }
   };
 
   const commitAttrs = (state: Record<string, string | null> = attrs) => {
     const value = attrsValue(state);
-    if (canonAttrs(value) !== canonAttrs(layer.legendAttrs)) {
-      sentAttrs.current.push(canonAttrs(value));
+    if (canonTexts(value) !== canonTexts(layer.legendAttrs)) {
+      sentAttrs.current.push(canonTexts(value));
       onAttrs(layer.id, value);
     }
   };
@@ -487,7 +485,7 @@ function LegendEditor({
 
   const hasOverrides =
     layer.legendTitle !== null ||
-    layer.legendLabels !== null ||
+    committedLabels !== null ||
     layer.legendAttrs !== null;
 
   return (
@@ -547,7 +545,7 @@ function LegendEditor({
         );
       })}
       {slots.map((s, i) => (
-        <div key={i} className={styles.entryRow}>
+        <div key={s.key} className={styles.entryRow}>
           {s.color ? (
             <span
               className={styles.entrySwatch}
@@ -561,17 +559,17 @@ function LegendEditor({
           )}
           <TextInput
             ref={(node) => {
-              labelRefs.current[i] = node;
+              labelRefs.current[s.key] = node;
             }}
             tier="place"
             className={styles.entryInput}
-            value={labels[i] ?? ""}
+            value={labels[s.key] ?? ""}
             placeholder={s.placeholder}
             aria-label={`Legend label ${i + 1}, ${layer.name}`}
             onChange={(ev) => {
-              const next = labels.map((v, j) => (j === i ? ev.target.value : v));
+              const next = { ...labels, [s.key]: ev.target.value };
               setLabels(next);
-              onLive(layer.id, { legendLabels: labelsValue(next) });
+              onLive(layer.id, { legendLabelsByKey: labelsValue(next) });
             }}
             onBlur={commitLabels}
             onKeyDown={blurOnEnter}
@@ -584,7 +582,7 @@ function LegendEditor({
           onClick={() => {
             onLive(layer.id, {
               legendTitle: null,
-              legendLabels: null,
+              legendLabelsByKey: null,
               legendAttrs: null,
             });
             onTitle(layer.id, null);

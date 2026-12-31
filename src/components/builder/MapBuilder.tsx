@@ -76,6 +76,7 @@ import {
   type LegendFocus,
 } from "./LegendTab";
 import type { LegendTextTarget } from "../map/LegendPanel";
+import { legendLabelsOf, withShownLabels } from "@/lib/style/legend-keys";
 import { useTimeline } from "./use-timeline";
 import { WidgetsTab, type WidgetFocus } from "./WidgetsTab";
 import type { MapWidget } from "@/lib/widgets";
@@ -702,20 +703,14 @@ function BuilderEditor({
     [authoritativeLayersRef, patchLayer, live, timelineDock],
   );
 
-  // In-place label edit on the canvas legend: merge the one slot into the
-  // layer's positional overrides and save through the same PATCH the rail
-  // uses. Null returns the slot to its automatic label.
+  // In-place label edit on the canvas legend: the one line's label over the
+  // layer's others, saved through the same PATCH the rail uses. Null returns
+  // the line to its automatic label.
   const onLegendLabelEdit = useCallback(
-    (layerId: string, slot: number, value: string | null) => {
+    (layerId: string, line: string, value: string | null) => {
       const layer = map?.layers.find((l) => l.id === layerId);
       if (!layer) return;
-      const labels: (string | null)[] = layer.legendLabels
-        ? [...layer.legendLabels]
-        : [];
-      while (labels.length <= slot) labels.push(null);
-      labels[slot] = value;
-      const next = labels.every((v) => v === null) ? null : labels;
-      void patchLayer(layerId, { legendLabels: next });
+      void patchLayer(layerId, { legendLabelsByKey: withShownLabels(legendLabelsOf(layer), new Map([[line, value]])) });
     },
     [map, patchLayer],
   );

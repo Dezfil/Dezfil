@@ -17,6 +17,7 @@ import {
   type LegendRamp,
   type SizeChannel,
 } from "@/lib/style/legend";
+import { HEATMAP_KEY, legendLabelsOf, type LegendLabels } from "@/lib/style/legend-keys";
 import { legendName } from "@/lib/style/legend-order";
 import { sequentialColors, DEFAULT_SEQUENTIAL } from "@/lib/style/palettes";
 import type { LayerViz, LegendAttrs } from "@/lib/viz";
@@ -68,7 +69,7 @@ export function legendItems(layers: NamedStyle[]) {
           heatmap || unavailable || legend !== null
             ? null
             : constantSwatch(l.style, l.viz, l.geometryType),
-        labels: l.legendLabels ?? null,
+        labels: legendLabelsOf(l),
         attrs: l.legendAttrs ?? null,
       };
     })
@@ -94,6 +95,7 @@ export interface NamedStyle {
   /** Legend text overrides; absent/null = automatic. */
   legendTitle?: string | null;
   legendLabels?: (string | null)[] | null;
+  legendLabelsByKey?: LegendLabels | null;
   /** Per-channel attribute-name overrides; null = automatic. */
   legendAttrs?: LegendAttrs | null;
 }
@@ -121,8 +123,8 @@ export interface LegendTextTarget {
   field: "title" | "attr" | "label";
   /** For attr clicks: which channel's variable name. */
   channel?: keyof LegendAttrs;
-  /** For label clicks: the slot index in display order. */
-  slot?: number;
+  /** For label clicks: the key of the line. */
+  line?: string;
 }
 
 /**
@@ -252,7 +254,7 @@ export function LegendPanel({
   layers: NamedStyle[];
   onTextClick?: (target: LegendTextTarget) => void;
   /** Builder only: labels edit in place. */
-  onLabelEdit?: (layerId: string, slot: number, value: string | null) => void;
+  onLabelEdit?: (layerId: string, line: string, value: string | null) => void;
   /** A rail child fills the widget-card column instead of applying the
    * standalone variant-D content fit. */
   docked?: boolean;
@@ -310,7 +312,7 @@ export function LegendPanel({
             }
             onLabel={
               onLabelEdit && id
-                ? (slot, value) => onLabelEdit(id, slot, value)
+                ? (line, value) => onLabelEdit(id, line, value)
                 : undefined
             }
           />
@@ -342,10 +344,10 @@ function LegendBlock({
   legend: Legend | null;
   /** The all-constant swatch; null when channels exist. */
   constant: RgbaColor | null;
-  labels: (string | null)[] | null;
+  labels: LegendLabels | null;
   attrs: LegendAttrs | null;
   onText?: (target: Omit<LegendTextTarget, "layerId">) => void;
-  onLabel?: (slot: number, value: string | null) => void;
+  onLabel?: (line: string, value: string | null) => void;
 }) {
   const clickable = onText !== undefined;
   /** Builder-only: the text is a real edit control — focusable,
@@ -418,8 +420,8 @@ function LegendBlock({
           <span className={styles.label}>
             <InlineLabel
               auto="Density"
-              override={labels?.[0] ?? null}
-              onCommit={onLabel ? (v) => onLabel(0, v) : null}
+              override={labels?.[HEATMAP_KEY] ?? null}
+              onCommit={onLabel ? (v) => onLabel(HEATMAP_KEY, v) : null}
               context={layerName}
             />
           </span>
@@ -429,10 +431,9 @@ function LegendBlock({
   }
 
   // One color channel and nothing else keeps the compact layout; more
-  // channels get labelled sub-blocks. Label overrides are positional across
-  // all slots in display order (paint entries, then size rows); attribute
-  // names are overridable per channel and hideable — an explicit null
-  // renders no attribute line at all.
+  // channels get labelled sub-blocks. A label belongs to the key of its line;
+  // attribute names are overridable per channel and hideable — an explicit
+  // null renders no attribute line at all.
   const attrName = (channel: keyof LegendAttrs, auto: string): string | null => {
     const v = attrs?.[channel];
     if (v === null) return null;
@@ -451,13 +452,6 @@ function LegendBlock({
     );
   };
   const multi = legend.paints.length + legend.sizes.length > 1;
-  const paintBase: number[] = [];
-  let slots = 0;
-  for (const p of legend.paints) {
-    paintBase.push(slots);
-    slots += p.entries.length;
-  }
-  const sizeBase = legend.sizes.map((_, i) => slots + i);
   return (
     <>
       <div className={styles.title}>
@@ -470,8 +464,7 @@ function LegendBlock({
           !legend.paints[0] &&
           attrSpan(legend.sizes[0].channel, legend.sizes[0].words)}
       </div>
-      {legend.paints.map((p, pi) => {
-        const base = paintBase[pi];
+      {legend.paints.map((p) => {
         return (
           <div key={p.channel} className={styles.channel}>
             {multi && (
@@ -499,8 +492,8 @@ function LegendBlock({
               </div>
             ) : (
               <ul className={styles.entries}>
-                {p.entries.map((e, i) => (
-                  <li key={i} className={styles.entry}>
+                {p.entries.map((e) => (
+                  <li key={e.key} className={styles.entry}>
                     <span
                       className={styles.swatch}
                       style={{ background: rgba(e.color) }}
@@ -508,8 +501,8 @@ function LegendBlock({
                     <span className={styles.label}>
                       <InlineLabel
                         auto={e.label}
-                        override={labels?.[base + i] ?? null}
-                        onCommit={onLabel ? (v) => onLabel(base + i, v) : null}
+                        override={labels?.[e.key] ?? null}
+                        onCommit={onLabel ? (v) => onLabel(e.key, v) : null}
                         context={layerName}
                       />
                     </span>
@@ -520,8 +513,7 @@ function LegendBlock({
           </div>
         );
       })}
-      {legend.sizes.map((s, si) => {
-        const mySlot = sizeBase[si];
+      {legend.sizes.map((s) => {
         return (
           <div key={s.channel} className={styles.channel}>
             {multi && (
@@ -547,8 +539,8 @@ function LegendBlock({
               <span className={styles.label}>
                 <InlineLabel
                   auto={sizeRowText(s)}
-                  override={labels?.[mySlot] ?? null}
-                  onCommit={onLabel ? (v) => onLabel(mySlot, v) : null}
+                  override={labels?.[s.key] ?? null}
+                  onCommit={onLabel ? (v) => onLabel(s.key, v) : null}
                   context={layerName}
                 />
               </span>

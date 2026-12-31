@@ -45,6 +45,9 @@ const style: LayerStyle = {
 };
 const stored = { id: "a", mapId: "m", name: "Harbours", visible: true, inLegend: true, viz: { type: "points" }, style, filters: [],
   legendTitle: "Stored title", legendLabels: null, legendAttrs: { fill: "Stored fill" } };
+/** The labels of the three lines, by what they name. */
+const keyed = (...labels: (string | null)[]) =>
+  Object.fromEntries(["fill:kind:1/2", "fill:kind:2/2", "radius:pop"].flatMap((key, i) => (labels[i] ? [[key, labels[i]]] : [])));
 const initial = { id: "m", name: "Map", editRevision: "seen", legendOrder: null, layers: [stored] } as unknown as MapWithLayers;
 
 let host: ReturnType<typeof installDomHost>;
@@ -160,11 +163,11 @@ it("keeps a refused label beside one typed since", async () => {
   await type(label(1), "One A");
   await leave(label(1));
   await type(label(2), "Two B");
-  answer().refuse(400, "invalid_request", "legendLabels is not valid.");
+  answer().refuse(400, "invalid_request", "legendLabelsByKey is not valid.");
   await settle();
   expect(field(label(1)).value).toBe("One A");
   expect(field(label(2)).value, "the editor dropped text typed since the refused save").toBe("Two B");
-  expect(drawn().labels, "the legend and the editor disagree").toEqual(["One A", "Two B", null]);
+  expect(drawn().labels, "the legend and the editor disagree").toEqual(keyed("One A", "Two B"));
 });
 
 it("keeps the title typed in an editor shown again while its earlier save is out, when that save is refused", async () => {
@@ -243,13 +246,13 @@ it("still sets every field to a change from elsewhere when nothing is being type
   expect([field(TITLE).value, field(FILL).value, field(RADIUS).value]).toEqual(["Elsewhere", "Elsewhere fill", "Elsewhere radius"]);
   expect([field(label(1)).value, field(label(2)).value, field(label(3)).value]).toEqual(["Else one", "", "Else three"]);
   expect(drawn()).toMatchObject({ title: "Elsewhere", attrs: { fill: "Elsewhere fill", radius: "Elsewhere radius" },
-    labels: ["Else one", null, "Else three"] });
+    labels: keyed("Else one", null, "Else three") });
 });
 
 it.each([
   { name: TITLE, change: { legendTitle: "Elsewhere" }, text: "Elsewhere", legend: { title: "Elsewhere" } },
   { name: FILL, change: { legendAttrs: { fill: "Elsewhere fill" } }, text: "Elsewhere fill", legend: { attrs: { fill: "Elsewhere fill" } } },
-  { name: label(2), change: { legendLabels: [null, "Elsewhere two", null] }, text: "Elsewhere two", legend: { labels: [null, "Elsewhere two", null] } },
+  { name: label(2), change: { legendLabels: [null, "Elsewhere two", null] }, text: "Elsewhere two", legend: { labels: keyed(null, "Elsewhere two", null) } },
 ])("takes a change from elsewhere into the field with the caret where nothing was typed ($name)", async ({ name, change, text, legend }) => {
   field(name).focus();
   await changedElsewhere(change);
@@ -281,7 +284,7 @@ it.each([
   { name: TITLE, how: "exactly", typed: "Typed title", back: "Stored title", change: { legendTitle: "Elsewhere" }, text: "Elsewhere", legend: { title: "Elsewhere" } },
   { name: TITLE, how: "but for trailing spaces", typed: "Typed title", back: "Stored title  ", change: { legendTitle: "Elsewhere" }, text: "Elsewhere", legend: { title: "Elsewhere" } },
   { name: FILL, how: "exactly", typed: "Typed fill", back: "Stored fill", change: { legendAttrs: { fill: "Elsewhere fill" } }, text: "Elsewhere fill", legend: { attrs: { fill: "Elsewhere fill" } } },
-  { name: label(2), how: "exactly", typed: "Typed two", back: "", change: { legendLabels: [null, "Elsewhere two", null] }, text: "Elsewhere two", legend: { labels: [null, "Elsewhere two", null] } },
+  { name: label(2), how: "exactly", typed: "Typed two", back: "", change: { legendLabels: [null, "Elsewhere two", null] }, text: "Elsewhere two", legend: { labels: keyed(null, "Elsewhere two", null) } },
 ])("draws a change from elsewhere on the legend once the text typed in $name is erased back to the stored text $how", async ({ name, typed, back, change, text, legend }) => {
   await type(name, typed);
   await type(name, back);
@@ -296,7 +299,7 @@ it.each([
 it.each([
   { name: TITLE, typed: "Typed title", back: "Stored title", change: { legendTitle: "Elsewhere" }, legend: { title: "Elsewhere" } },
   { name: FILL, typed: "Typed fill", back: "Stored fill", change: { legendAttrs: { fill: "Elsewhere fill" } }, legend: { attrs: { fill: "Elsewhere fill" } } },
-  { name: label(2), typed: "Typed two", back: "", change: { legendLabels: [null, "Elsewhere two", null] }, legend: { labels: [null, "Elsewhere two", null] } },
+  { name: label(2), typed: "Typed two", back: "", change: { legendLabels: [null, "Elsewhere two", null] }, legend: { labels: keyed(null, "Elsewhere two", null) } },
 ])("draws a change from elsewhere on the legend after $name was typed, erased back and left unsaved", async ({ name, typed, back, change, legend }) => {
   await type(name, typed);
   await type(name, back);

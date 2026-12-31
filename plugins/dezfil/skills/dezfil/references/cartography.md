@@ -41,7 +41,9 @@ WHERE j <= 12 - i
 ```
 
 Legend controls are layer `inLegend`, `legendTitle`, `legendLabels` and
-`legendAttrs`. The `inLegend` switch controls inclusion. For `legendAttrs`,
+`legendAttrs`. `legendLabelsByKey` holds the same labels by what each line
+stands for, such as `fill:kind:=bus`, and keeps them there when lines change.
+The `inLegend` switch controls inclusion. For `legendAttrs`,
 a string channel value supplies an explicit attribute label;
 a null channel value hides that attribute line;
 an omitted channel key or a null whole object restores automatic attribute names. At map level, `legendCorner` and `legendOrder` control position and arrangement. A hidden layer contributes no

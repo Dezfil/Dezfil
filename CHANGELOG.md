@@ -15,6 +15,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   continuous range. `POST /api/layers/{id}/fill` computes a paint from the data, as before.
 - In the API: the answer that draws a layer names in `tooLargeFor` the map types the layer has
   too many features for.
+- In the API and for the assistant: `legendLabelsByKey` of a layer holds the labels typed in
+  its legend by what each line stands for, such as `fill:kind:=bus`. `legendLabels` gives and
+  takes the same labels by position, as before.
 - A date in a filter can be typed the way the app writes it, "15 Jun 2025" or
   "15 Jun 2025, 08:30", beside the ISO form. The boxes show their dates so too. A text that
   names no date is refused with a message, where the box emptied without a word.
@@ -25,6 +28,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   the legend and their order stay, and no place moves into or out of **other**.
 - Categories that occur equally often stand in the order of their names, numbers and dates by
   size. They came in no order, also in the answer of `POST /api/layers/{id}/fill`.
+- A label typed in the legend stays with the class, category or size it was typed for when the
+  legend changes. It stood on whatever came to the same place, or left with all the others
+  when the number of lines changed. While its line is not in the legend, a label is kept.
 
 ### Fixed
 

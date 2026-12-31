@@ -12,6 +12,19 @@ import { changeGroupParam } from "./openapi-mcp";
 import { READ_ONLY, writes, resource, recorded } from "./operation-metadata";
 import { op, jsonOk, pathParam, ERROR_RESPONSE } from "./openapi-helpers";
 
+const LABELS_BY_KEY =
+  "The legend's own labels by what each line stands for, so that a label " +
+  "stays with it when lines come, go or change their order: " +
+  "`fill:kind:=bus` for the category bus of the column kind and " +
+  "`fill:kind:other` for the rest, `fill:population:2/5` for the second of " +
+  "five classes, `stroke:` likewise for the outline, `radius:population`, " +
+  "`width:population` and `height:population` for sizes. Hex and grid cells " +
+  "name what they count, as in `fill:sum(population):2/5` or `fill:count():1/4`. " +
+  "A colon in a column's name is written `%3A`. Labels of lines the legend does not " +
+  "show at present are kept and listed too. A write replaces all of them; " +
+  "null restores the automatic labels. Sent together with `legendLabels`, " +
+  "the one of the two that differs from what is stored counts.";
+
 export const LAYER_RESOURCE_PATHS = {
   "/api/maps/{id}/layers": {
     get: op(layerAccess({
@@ -663,8 +676,17 @@ export const LAYER_SCHEMAS = {
         type: ["array", "null"],
         items: { type: ["string", "null"] },
         description:
-          "Per-entry legend label overrides; null entries (and null " +
-          "itself) keep the automatic labels.",
+          "Per-entry legend label overrides by position: the classes of " +
+          "the fill, an arc's origin and destination, the classes of the " +
+          "outline, then radius, width and height, each where the style " +
+          "has one. Null entries (and null itself) keep the automatic " +
+          "labels. A line without a position is named in " +
+          "`legendLabelsByKey` alone.",
+      },
+      legendLabelsByKey: {
+        type: ["object", "null"],
+        additionalProperties: { type: "string" },
+        description: LABELS_BY_KEY,
       },
       legendAttrs: {
         type: ["object", "null"],
@@ -754,6 +776,11 @@ export const LAYER_SCHEMAS = {
       legendLabels: {
         type: ["array", "null"],
         items: { type: ["string", "null"] },
+      },
+      legendLabelsByKey: {
+        type: ["object", "null"],
+        additionalProperties: { type: "string" },
+        description: LABELS_BY_KEY,
       },
       legendAttrs: {
         type: ["object", "null"],

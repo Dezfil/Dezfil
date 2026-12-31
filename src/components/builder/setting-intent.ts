@@ -16,6 +16,7 @@ const PARTS: Readonly<Record<string, Member>> = {
   widgets: each,
   basemapLayers: each,
   legendAttrs: each,
+  legendLabelsByKey: each,
 };
 
 /** What a gesture set, taken off the whole fields it hands over: the settings

@@ -1,5 +1,6 @@
 import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
 import { BASEMAP_LAYER_GROUPS, BASEMAP_LAYER_GROUP_LABELS, type BasemapLayers } from "@/lib/basemap-layers";
+import { legendLabelsOf } from "@/lib/style/legend-keys";
 import type { MapTimeline } from "@/lib/timeline";
 import type { MapWidget } from "@/lib/widgets";
 import type { DroppedChange } from "../../document-states/StaleDocumentCard";
@@ -41,11 +42,6 @@ export function withTypedLegend(layer: Layer, typed: LegendLiveText | undefined)
   return { ...layer, ...told };
 }
 
-const labelsOf = (labels: Layer["legendLabels"]): (string | null)[] | null => {
-  const read = [...(labels ?? [])];
-  while (read.length && read.at(-1) === null) read.pop();
-  return read.length ? read : null;
-};
 const attrsOf = (attrs: Layer["legendAttrs"]) => (attrs && Object.keys(attrs).length ? attrs : null);
 
 /** What a layer stores besides its look, and where a change of it is found.
@@ -61,7 +57,9 @@ const LAYER: Record<Exclude<keyof Layer, "style" | "viz">, ((before: Layer, afte
   inLegend: (a, b) => a.inLegend !== b.inLegend,
   filters: (a, b) => !same(a.filters, b.filters),
   legendTitle: (a, b) => (a.legendTitle || null) !== (b.legendTitle || null),
-  legendLabels: (a, b) => !same(labelsOf(a.legendLabels), labelsOf(b.legendLabels)),
+  // The labels in two forms: told once, by the one that names their lines.
+  legendLabels: (a, b) => !same(legendLabelsOf(a), legendLabelsOf(b)),
+  legendLabelsByKey: null,
   legendAttrs: (a, b) => !same(attrsOf(a.legendAttrs), attrsOf(b.legendAttrs)),
 };
 const LAYER_KEYS = Object.keys(LAYER) as (keyof typeof LAYER)[];
@@ -96,7 +94,7 @@ function layerChanges(before: Layer, after: Layer): MapChange[] {
     ...(has.has("popup") ? ["Pop-up changed."] : []),
     ...(has.has("publishedFields") ? ["Published fields changed."] : []),
   ];
-  const labels = [...texts(after.legendLabels ?? []), ...texts(Object.values(after.legendAttrs ?? {}))];
+  const labels = [...texts(Object.values(legendLabelsOf(after) ?? {})), ...texts(Object.values(after.legendAttrs ?? {}))];
   const relabelled = has.has("legendLabels") || has.has("legendAttrs");
   return [
     ...(has.has("sql") ? [{ ...of, id: `${after.id}:sql`, tab: "layers" as const, name: `${after.name}: SQL`, facts: [firstLine(after.sql)], copy: after.sql, copyLabel: "Copy SQL" }] : []),

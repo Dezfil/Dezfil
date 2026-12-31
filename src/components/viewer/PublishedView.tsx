@@ -395,6 +395,7 @@ export function PublishedView({
           geometryType: l.render.ok ? (l.render.geometryType ?? null) : null,
           legendTitle: l.legendTitle,
           legendLabels: l.legendLabels,
+          legendLabelsByKey: l.legendLabelsByKey,
           legendAttrs: l.legendAttrs,
         })),
     [view],

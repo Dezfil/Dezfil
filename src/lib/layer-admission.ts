@@ -16,6 +16,7 @@ import {
   type LayerViz,
   type LegendAttrs,
 } from "@/lib/viz";
+import type { LegendLabels } from "@/lib/style/legend-keys";
 import {
   filterRefs,
   listRefs,
@@ -77,6 +78,7 @@ export type UpdateLayerFields = Partial<{
   filters: LayerFilter[];
   legendTitle: string | null;
   legendLabels: (string | null)[] | null;
+  legendLabelsByKey: LegendLabels | null;
   legendAttrs: LegendAttrs | null;
 }>;
 

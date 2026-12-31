@@ -7,6 +7,7 @@ import {
   isValidViz,
   isValidFilters,
   isValidLegendLabels,
+  isValidLegendLabelsByKey,
   isValidLegendAttrs,
   LEGEND_CHANNELS,
   MAX_LEGEND_TEXT,
@@ -146,6 +147,15 @@ export function layerFieldsFromBody(body: Record<string, unknown>): UpdateLayerF
         400,
       );
     fields.legendLabels = body.legendLabels;
+  }
+  if (body.legendLabelsByKey !== undefined) {
+    if (body.legendLabelsByKey !== null && !isValidLegendLabelsByKey(body.legendLabelsByKey))
+      throw new ApiError(
+        "invalid_request",
+        "legendLabelsByKey must map keys of legend lines, such as \"fill:kind:=bus\", to short strings, or be null to reset all.",
+        400,
+      );
+    fields.legendLabelsByKey = body.legendLabelsByKey;
   }
   if (body.legendAttrs !== undefined) {
     if (body.legendAttrs !== null && !isValidLegendAttrs(body.legendAttrs))
