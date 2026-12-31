@@ -60,7 +60,7 @@ Adding and changing steps needs a wider window. A canvas you had open there come
 
 ## Lists and settings
 
-- The side menu shows its icons. Tap the button at its top to see their names, over the page.
+- The side menu shows its icons. Tap the button at its top to see their names, over the page. A tap beside the open menu closes it, and does nothing else.
 - **Settings** has one row at the top that names the tab you are on. Tap it to choose another, or to search.
 - **Users** shows a card for each person. Tap it for their buttons. What came of a tap stands on the card, with **Undo** where there is one.
 - **Add data** shows its four sources two by two, with the chosen one's form under them. On its side, a phone has them beside the form.

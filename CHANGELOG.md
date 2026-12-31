@@ -268,6 +268,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - **Run again** on one step of a workflow says when it waits for your last change to be saved,
   and **Cancel** in the panel or at the top right stops it: then no run comes. The step could
   not be typed in, nothing said why, and the run started by itself later.
+- On a phone, a tap beside the open side menu closes it and does nothing else. It also pressed
+  what lay there, so a tap at the right of **New map** made a map.
 
 ## [0.13.1]
 

@@ -351,6 +351,19 @@
     16px 0 36px -18px var(--shadow);
 }
 
+/* Open over the page in a narrow window: whatever else is on the page lies
+   under this layer, and the rail over it. A window that asks something is
+   over both. */
+.besideRail {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  touch-action: none;
+}
+.besideRail + .rail {
+  z-index: 111;
+}
+
 /* Always open: the open width standing beside the page rather than over
    it, so it keeps the glass and the float shadow; the page moves right by
    --rail-shift. A window narrower than this has no room for both, and the

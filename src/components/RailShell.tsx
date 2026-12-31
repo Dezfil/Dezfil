@@ -32,7 +32,8 @@ import { RailModeContext, useRailMode, useRailNarrow } from "./rail-mode";
 // A narrow window has no room for a rail that stands open, and a finger does
 // not hover: there a button at the top of the rail opens it over the page,
 // whatever the pick, until it is pressed again, a page is chosen, Escape is
-// pressed or the focus or a press goes elsewhere.
+// pressed or the focus goes elsewhere. So does a press beside it, which is that
+// and nothing more: a layer over the page takes it.
 
 /** Dwell before a resting pointer expands the rail. Shipped 400ms;
  * a field round ruled it back to 150ms, and
@@ -56,6 +57,7 @@ export function RailShell({
   const asked = narrow && expanded === "asked";
   if (!narrow && expanded === "asked") setExpanded(null);
   const navRef = useRef<HTMLElement | null>(null);
+  const besideRef = useRef<HTMLDivElement | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const timerRef = useRef<number | null>(null);
   // The layout persists across route changes, so the page under the rail
@@ -136,7 +138,10 @@ export function RailShell({
   useEffect(() => {
     if (!asked) return;
     const elsewhere = (event: Event) => {
-      if (!navRef.current?.contains(event.target as Node)) setExpanded(null);
+      const at = event.target as Node;
+      // The layer beside the rail stays until the press is a click: taken away
+      // before that, it would leave the click to what lies there.
+      if (at !== besideRef.current && !navRef.current?.contains(at)) setExpanded(null);
     };
     const key = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
@@ -155,7 +160,8 @@ export function RailShell({
     };
   }, [asked]);
 
-  return (
+  return <>
+    {asked && <div ref={besideRef} className={styles.besideRail} data-beside-rail aria-hidden onClick={() => setExpanded(null)} />}
     <nav
       ref={navRef}
       className={className}
@@ -194,7 +200,7 @@ export function RailShell({
         {children}
       </RailModeContext.Provider>
     </nav>
-  );
+  </>;
 }
 
 const MenuIcon = () => (

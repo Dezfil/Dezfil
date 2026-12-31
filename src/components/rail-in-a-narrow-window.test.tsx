@@ -55,21 +55,22 @@ describe.each(["hover", "open", "icons"])("the side menu of a narrow window, pic
     expect(isOpen()).toBe(false);
   });
 
-  it("shuts as a page is chosen, at Escape, and at a press beside it", async () => {
+  it("shuts as a page is chosen, at Escape, and at a press beside it, which does nothing else", async () => {
     pick(mode); await show();
     const ways: [string, () => Promise<unknown>][] = [
       ["a page", () => form.press(nav().querySelectorAll("a")[0])],
       ["Escape", () => dispatch(form.document.body, "keydown", { key: "Escape" })],
-      ["beside it", () => dispatch(form.one("[data-page]"), "pointerdown")],
+      // It stays until the press is over: what lies there would get the rest of it.
+      ["beside it", async () => { const beside = form.one("[data-beside-rail]"); await dispatch(beside, "pointerdown"); expect(isOpen(), "under the finger").toBe(true); await dispatch(beside, "click"); }],
     ];
     for (const [way, go] of ways) {
       await form.press(button());
       expect(isOpen(), way).toBe(true);
       await go();
       expect(nav().getAttribute("aria-label")).toBe("Product navigation");
+      expect([button().getAttribute("aria-expanded"), form.all("[data-beside-rail]").length], way).toEqual(["false", 0]);
       // A keyboard's focus on the button keeps the menu of Opens on hover open.
       if (way !== "Escape") expect(isOpen(), way).toBe(false);
-      else expect(button().getAttribute("aria-expanded")).toBe("false");
       await act(async () => { form.document.activeElement?.blur(); });
     }
   });
