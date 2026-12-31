@@ -236,6 +236,15 @@
   display: contents;
 }
 
+/* What goes with the layer, over the row that deletes it. */
+.menuWords {
+  padding: 7px 9px;
+  max-width: 260px;
+  color: var(--fg-muted);
+  font-size: var(--text-label);
+  line-height: 1.45;
+}
+
 /* Why the lines that would change the map are off, once for all of them. */
 .menuWhy {
   max-width: 220px;

@@ -545,7 +545,7 @@ export function PublishPopover({
               >
                 {copied ? "Link copied" : "Publish map"}
               </Button>
-              <PreviewButton className={styles.previewBtn} />
+              <PreviewButton className={styles.previewBtn} typedName={name} />
               {refusal && <p className={styles.refusal}>{refusal}</p>}
               {pause
                 ? <p className={styles.refusal}>{PAUSE_LEAD} Its link opens once the pause is lifted.</p>

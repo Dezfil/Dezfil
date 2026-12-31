@@ -80,7 +80,7 @@ describe("the names in a legend", () => {
     const legend = legendFor(style, viz);
     return [...(legend?.paints ?? []), ...(legend?.sizes ?? [])].map((c) => [c.attribute, c.words]);
   };
-  const plain = defaultStyle("POINT", 0);
+  const plain = { ...defaultStyle("POINT", 0), strokeWidth: 1 };
   const cells = (aggregate: Aggregate, height?: Aggregate): LayerViz =>
     ({ type: "hexbin", cellKm: 1, aggregate, ...(height && { elevation: { aggregate: height, height: 100 } }) });
   const people: Aggregate = { fn: "sum", attribute: "people" };

@@ -325,8 +325,10 @@
 
 .canvas {
   position: relative;
-  /* Above the docked timeline: the band a lifted corner rests on. */
-  --foot-clear: 182px;
+  /* The docked timeline's height until it is measured, or that of its line
+     when it is closed, and above it the band a lifted corner rests on. */
+  --strip: 112px;
+  --foot-clear: calc(var(--strip) + 70px);
   flex: 1;
   min-height: 0;
   min-width: 0;
@@ -500,19 +502,19 @@
 :global(body[data-status-pill-hidden])
   .timelineDock
   ~ .overlayCorner[data-corner="bottom-left"][data-lift] {
-  bottom: 138px;
+  bottom: calc(var(--strip) + 26px);
 }
 
 /* Bottom-right keeps its 30px stagger over the credit, which lifts to
-   the 138px band with it when the lowered bar would cover it. */
+   the same band with it when the lowered bar would cover it. */
 :global(body[data-status-pill-hidden])
   .timelineDock
   ~ .overlayCorner[data-corner="bottom-right"][data-lift] {
-  bottom: 168px;
+  bottom: calc(var(--strip) + 56px);
 }
 
 :global(body[data-status-pill-hidden]) .timelineDock ~ .mapCredit[data-lift] {
-  bottom: 138px;
+  bottom: calc(var(--strip) + 26px);
   transition: bottom var(--dur-micro) var(--ease-panel);
 }
 
@@ -622,6 +624,13 @@
   transition:
     left var(--dur-panel) var(--ease-panel),
     bottom var(--dur-panel) var(--ease-panel);
+}
+
+/* A closed timeline's line is as wide as its words, and never wider than the
+   stage it stands on. */
+.timelineDock[data-lines] {
+  width: max-content;
+  max-width: min(680px, var(--foot-width, calc(100% - 32px)));
 }
 
 .timelineDock > * {
@@ -777,7 +786,7 @@
 }
 
 :global(body[data-builder-phone]) .canvasCol[data-docked] .canvas {
-  --foot-clear: calc(var(--builder-clear) + 160px);
+  --foot-clear: calc(var(--builder-clear) + 48px + var(--strip));
 }
 
 :global(body[data-builder-phone]) .stageAnchor {

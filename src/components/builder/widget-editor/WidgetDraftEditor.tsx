@@ -59,6 +59,30 @@ const FORMAT_LABELS: Record<WidgetFormat, string> = {
   decimal2: "2 decimals",
 };
 
+const NO_NUMBERS = "no column with numbers";
+
+/** The columns that fit, or a line in the place of an empty list. */
+function ColumnPick({ value, fields, known, none, elsewhere, onPick }: {
+  value: string | null;
+  fields: LayerField[];
+  known: boolean;
+  /** What the layer does not have. */
+  none: string;
+  /** Another layer can be chosen. */
+  elsewhere: boolean;
+  onPick: (field: string | null) => void;
+}) {
+  if (known && fields.length === 0) {
+    return <span className={styles.noColumn} data-no-column>{`This layer has ${none}.${elsewhere ? " Choose another layer." : ""}`}</span>;
+  }
+  return (
+    <Select tier="place" className={styles.pick} value={value ?? ""} onChange={(e) => onPick(e.target.value || null)}>
+      <option value="">Choose a field…</option>
+      {fields.map((f) => <option key={f.name} value={f.name}>{f.name}</option>)}
+    </Select>
+  );
+}
+
 /** The draft's form: the type-specific fields, the title, and the actions.
  *  Extracted from WidgetsTab — behavior unchanged. */
 export function WidgetDraftEditor({
@@ -67,6 +91,7 @@ export function WidgetDraftEditor({
   layers,
   categoryFields,
   numericFields,
+  fieldsKnown,
   patchDraft,
   onCancel,
   save,
@@ -76,6 +101,8 @@ export function WidgetDraftEditor({
   layers: Layer[];
   categoryFields: LayerField[];
   numericFields: LayerField[];
+  /** The layer's columns have been read: a list without any is the answer. */
+  fieldsKnown: boolean;
   patchDraft: (patch: Partial<Draft>) => void;
   onCancel: () => void;
   save: () => void;
@@ -158,21 +185,10 @@ export function WidgetDraftEditor({
         !(draft.type === "formula" && draft.agg === "count") && (
           <label className={styles.field}>
             <FieldLabel>{draft.type === "category" ? "Group by" : "Field"}</FieldLabel>
-            <Select
-              tier="place"
-              className={styles.pick}
-              value={draft.field ?? ""}
-              onChange={(e) => patchDraft({ field: e.target.value || null })}
-            >
-              <option value="">Choose a field…</option>
-              {(draft.type === "category" ? categoryFields : numericFields).map(
-                (f) => (
-                  <option key={f.name} value={f.name}>
-                    {f.name}
-                  </option>
-                ),
-              )}
-            </Select>
+            <ColumnPick value={draft.field} known={fieldsKnown} elsewhere={layers.length > 1}
+              fields={draft.type === "category" ? categoryFields : numericFields}
+              none={draft.type === "category" ? "no column to group by" : NO_NUMBERS}
+              onPick={(field) => patchDraft({ field })} />
           </label>
         )}
 
@@ -195,19 +211,8 @@ export function WidgetDraftEditor({
       {draft.type === "category" && draft.agg !== "count" && (
         <label className={styles.field}>
           <FieldLabel>Over field</FieldLabel>
-          <Select
-            tier="place"
-            className={styles.pick}
-            value={draft.aggField ?? ""}
-            onChange={(e) => patchDraft({ aggField: e.target.value || null })}
-          >
-            <option value="">Choose a field…</option>
-            {numericFields.map((f) => (
-              <option key={f.name} value={f.name}>
-                {f.name}
-              </option>
-            ))}
-          </Select>
+          <ColumnPick value={draft.aggField} known={fieldsKnown} elsewhere={layers.length > 1} fields={numericFields}
+            none={NO_NUMBERS} onPick={(aggField) => patchDraft({ aggField })} />
         </label>
       )}
 

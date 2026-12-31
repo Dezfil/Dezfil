@@ -131,6 +131,10 @@ export function isOdViz(viz: LayerViz): viz is OdViz {
   return viz.type === "arc" || viz.type === "line";
 }
 
+/** An arc or a line that has no two ends yet: it can be styled, not drawn. */
+export const lacksEnds = (viz: LayerViz): boolean => isOdViz(viz) && !(viz.origin && viz.dest);
+export const LACKS_ENDS = "Choose the origin and destination fields for this visualization.";
+
 /** One shared, continuous cell-size range for both aggregations. */
 export const HEX_CELL_KM = { min: 0.02, max: 1000, default: 1.2 } as const;
 export const GRID_CELL_KM = { min: 0.02, max: 1000, default: 5 } as const;
@@ -219,8 +223,9 @@ export function defaultViz(type: LayerViz["type"]): LayerViz {
 
 /** The style a viewer must render: an aggregated layer draws its cells with
  * the viz fill — and cells keep one data-driven channel only, so the
- * outline/size channels are stripped; everything else draws the layer
- * style as-is. */
+ * outline/size channels are stripped, and so are the columns that features are
+ * labeled and ranked by: cells are labeled with what they count. Everything
+ * else draws the layer style as-is. */
 export function effectiveStyle(style: LayerStyle, viz: LayerViz): LayerStyle {
   if (!isAggregated(viz)) return style;
   const cells: LayerStyle = viz.fill ? { ...style, fill: viz.fill } : { ...style };
@@ -229,6 +234,11 @@ export function effectiveStyle(style: LayerStyle, viz: LayerViz): LayerStyle {
   delete cells.strokeWidthBy;
   // Cells rise by the viz elevation, never the polygon channel.
   delete cells.heightBy;
+  if (cells.label) {
+    cells.label = { ...cells.label };
+    delete cells.label.attribute;
+    delete cells.label.priorityField;
+  }
   return cells;
 }
 
@@ -410,14 +420,29 @@ export function isValidLegendLabels(
   );
 }
 
+/** The labels one layer can hold, those of lines that do not show included. A
+ * write past it is refused: none that was taken is dropped to make room. */
+export const MAX_LEGEND_LABELS_BY_KEY = 400;
+/** The length of a key: the category it names can be a long text. */
+const MAX_LEGEND_KEY = 4_000;
+
+/** Labels by the key of the line each one names (see style/legend-keys). */
+export function isValidLegendLabelsByKey(value: unknown): value is Record<string, string> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  return Object.entries(value).every(([key, label]) =>
+    key.length > 0 && key.length <= MAX_LEGEND_KEY && typeof label === "string" && label.length <= MAX_LEGEND_TEXT);
+}
+
 /** The legend's channel keys (see style/legend): the color channels and the
- * size rows a layer can show. */
+ * size rows a layer can show. "color" is what clusters are colored by, which
+ * is no setting of the fill: a name typed for the fill is not about it. */
 export const LEGEND_CHANNELS = [
   "fill",
   "stroke",
   "radius",
   "width",
   "height",
+  "color",
 ] as const;
 export type LegendChannelKey = (typeof LEGEND_CHANNELS)[number];
 

@@ -87,7 +87,7 @@ describe("a name edited in its place", () => {
 describe("a name in a form", () => {
   function Title() {
     const [draft, setDraft] = useState<Draft>(() => nextDraft(emptyDraft(), { type: "note", note: "Hello" }, "a"));
-    return <WidgetDraftEditor draft={draft} valid={draftValid(draft)} layers={[]} categoryFields={[]} numericFields={[]} onCancel={() => {}}
+    return <WidgetDraftEditor draft={draft} valid={draftValid(draft)} layers={[]} categoryFields={[]} numericFields={[]} fieldsKnown onCancel={() => {}}
       save={() => { sent.push(draft.title); }} patchDraft={(patch) => setDraft((d) => nextDraft(d, patch, "a"))} />;
   }
   const ADA = { id: "ada", name: "Ada", email: "ada@example.test", sqlName: "ada" } as Account;

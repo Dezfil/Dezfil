@@ -17,6 +17,8 @@ import type { Layer, MapRecord } from "@/lib/metadata/maps";
 import { isAggregated, type LayerFilter } from "@/lib/viz";
 import { mapEvaluation } from "@/lib/query/context";
 import { cappedText, cappedValue } from "@/lib/query/value-ceiling";
+import { stringByteLength } from "@/lib/query/budget-string";
+import { isNestedType, nestedText, plainValue } from "@/lib/nested-text";
 import {
   selectionFilter,
   selectionFilters,
@@ -54,7 +56,10 @@ export type WidgetValue =
   | {
       id: string;
       type: "category";
-      categories: { value: string; n: number }[];
+      /** `label`: how the value reads, where it is not its own text: a time
+       * difference in words, a list or a row as text. A selection names the
+       * value. */
+      categories: { value: string; n: number; label?: string }[];
       /** The rollup beyond the top categories; null when nothing rolls up. */
       other: number | null;
     }
@@ -65,6 +70,9 @@ export type WidgetValue =
        * cross-filtered, so bars shrink in place. Null when the field has
        * no extent (empty result or a single value). */
       domain: { min: number; max: number } | null;
+      /** Whether every value is a whole number, so that a range over them is
+       * one too. Absent without a domain. */
+      whole?: boolean;
       /** Constrained row counts over equal-width bins across the domain. */
       bins: number[];
     }
@@ -128,6 +136,17 @@ async function formulaValue(
   return { id: widget.id, type: "formula", value, baseline };
 }
 
+/** A value that holds others is written out up to this length of its JSON. */
+const LABEL_BYTES = 4096;
+
+/** What a category is called where its value is the engine's own spelling. */
+function categoryLabel(value: string, type: string, held: unknown): string | null {
+  const label = type === "INTERVAL" ? String(plainValue(value, type))
+    : isNestedType(type) && typeof held === "string" ? nestedText(held, type)
+      : value;
+  return label === "" || label === value ? null : label;
+}
+
 async function categoryValue(
   conn: Conn,
   widget: MapWidget & { type: "category" },
@@ -141,8 +160,11 @@ async function categoryValue(
   // category answered is held to the per-value ceiling; the one read past
   // them only says that the rest rolls up.
   const text = `CAST(${col} AS VARCHAR)`;
+  // Only a value that holds others is read a second time, as JSON.
+  const type = `any_value(typeof(${col}))`;
+  const held = `any_value(CASE WHEN regexp_matches(typeof(${col}), '(\\[[0-9]*\\]|\\))$|^JSON$') THEN CAST(to_json(${col}) AS VARCHAR) END)`;
   const reader = await conn.runAndReadAll(
-    await namedSql(conn, `SELECT ${cappedText(text, "v")}, ${rank} AS n FROM ${from}
+    await namedSql(conn, `SELECT ${cappedText(text, "v")}, ${type} AS type, CASE WHEN ${stringByteLength(held)} <= ${LABEL_BYTES} THEN ${held} END AS held, ${rank} AS n FROM ${from}
      WHERE ${col} IS NOT NULL
      GROUP BY ${text} ORDER BY n DESC NULLS LAST, ${text} LIMIT ${CATEGORY_TOP_N + 1}`),
   );
@@ -151,7 +173,10 @@ async function categoryValue(
     .filter((r) => Number.isFinite(Number(r.n)));
   const categories = rows
     .slice(0, CATEGORY_TOP_N)
-    .map((r) => ({ value: cappedValue(r, "v"), n: Number(r.n) }));
+    .map((r) => {
+      const value = cappedValue(r, "v"), label = categoryLabel(value, String(r.type), r.held);
+      return { value, n: Number(r.n), ...(label === null ? null : { label }) };
+    });
   let other: number | null = null;
   if (rows.length > CATEGORY_TOP_N) {
     const list = categories
@@ -176,10 +201,10 @@ async function histogramValue(
   // Domain from the selection-free query, so the axis holds still while
   // other widgets cross-filter and bars shrink in place.
   const domainReader = await conn.runAndReadAll(
-    await namedSql(conn, `SELECT min(${expr}) AS lo, max(${expr}) AS hi
+    await namedSql(conn, `SELECT min(${expr}) AS lo, max(${expr}) AS hi, bool_and(${expr} = floor(${expr})) AS whole
      FROM ${sub(layer.sql, layer.filters)} WHERE ${expr} IS NOT NULL`),
   );
-  const d = domainReader.getRowObjects()[0] as { lo: unknown; hi: unknown };
+  const d = domainReader.getRowObjects()[0] as { lo: unknown; hi: unknown; whole: unknown };
   const lo = Number(d?.lo);
   const hi = Number(d?.hi);
   if (!Number.isFinite(lo) || !Number.isFinite(hi) || !(hi > lo)) {
@@ -204,6 +229,7 @@ async function histogramValue(
     id: widget.id,
     type: "histogram",
     domain: { min: lo, max: hi },
+    whole: d.whole === true,
     bins,
   };
 }

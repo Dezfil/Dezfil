@@ -5,6 +5,7 @@ import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
 import type { LayerField } from "@/lib/layer-fields";
 import type { FillPaint, LayerStyle, SizeScale } from "@/lib/style/style";
 import { paintLegend } from "@/lib/style/legend";
+import { legendLabelsOf, withShownLabels } from "@/lib/style/legend-keys";
 import LISTED from "../../text-fields.json";
 import { LegendPanel } from "../map/LegendPanel";
 import type { HostElement } from "../testing/dom-host";
@@ -62,15 +63,10 @@ function Fields({ map, setMap, mutations }: Beside) {
     <LayerList layers={map.layers} renders={{}} selectedId={null} onSelect={nothing} onFit={nothing} onReorder={nothing} onToggle={nothing} onDelete={nothing} onDuplicate={nothing} onEditSource={nothing}
       onRename={(id, name) => void patchLayer(id, { name })} stylePanel={() => null} layerDataDownloads={{} as never} />
     <LegendTab layers={[points]} corner={null} legendOrder={null} onLive={onLegendLive} {...tab} />
-    <LegendPanel layers={legend.filter(({ id }) => id === points.id)} onLabelEdit={(id, slot, value) => {
-      const labels = [...(points.legendLabels ?? [])];
-      while (labels.length <= slot) labels.push(null);
-      labels[slot] = value;
-      tab.onLabels(id, labels);
-    }} />
+    <LegendPanel layers={legend.filter(({ id }) => id === points.id)} onLabelEdit={(id, line, value) => tab.onLabels(id, withShownLabels(legendLabelsOf(points), new Map([[line, value]])))} />
     <LayerFields layer={points}>
       <FilterSection layer={points} fields={FIELDS} onFilters={async (filters) => (await patchLayer(points.id, { filters })) !== null} />
-      <ClassRows paint={fill} legend={paintLegend(fill)!} channel="Fill" custom disabled={false} stored="style.fill" onPaint={(next) => style({ fill: next })} />
+      <ClassRows paint={fill} legend={paintLegend(fill)!} channel="Fill" custom disabled={false} field="style.fill" onPaint={(next) => style({ fill: next })} />
       <SizeControl label="Size" field={["style.pointRadius", "style.pointRadiusBy"]} fixed={4} fixedMin={1} fixedMax={50} fixedStep={1} rangeCap={60} scale={points.style.pointRadiusBy ?? undefined} fields={FIELDS} disabled={false}
         defaultRange={[4, 20]} resolveScale={async () => null} onFixed={nothing} onScale={nothing} onScalePreview={nothing}
         onScaleCommit={async (pointRadiusBy) => { style({ pointRadiusBy }); return true; }} />
@@ -92,13 +88,14 @@ const patched = async (account: string, name: string | null, body: object) => {
 };
 const styled = async (patch: Partial<LayerStyle>) => patched("bob", "Stations", { style: { ...(await layer("Stations")).style, ...patch } });
 
-/** Where a field is, how its editor is opened, what is typed, what Bob saves there, and what is stored. */
+/** By the field in the list, and which one it is where one makes several.
+ * Where a field is, how its editor is opened, what is typed, what Bob saves there, and what is stored. */
 interface Case { open?: [string, "click" | "dblclick"]; at: string; typed: string; bob: () => Promise<void>; stored: () => Promise<unknown>; his: unknown; hers: unknown; listed: [string, string] }
 const filters = async () => (await layer("Stations")).filters as unknown as { field: string; min: unknown; max: unknown }[];
 const bobFilters = (patch: Record<string, object>) => async () => patched("bob", "Stations", { filters: (await filters()).map((each) => ({ ...each, ...patch[each.field] })) });
 const bound = (field: string, end: "min" | "max") => async () => (await filters()).find((each) => each.field === field)![end];
 const CASES: Record<string, Case> = {
-  "src/components/builder/BuilderChrome.tsx :: HeaderChrome": { open: ['button[title="Rename Survey"]', "click"], at: "Map name", typed: "Harbours", bob: () => patched("bob", null, { name: "Ports" }),
+  "src/components/builder/BuilderChrome.tsx :: MapName": { open: ['button[title="Rename Survey"]', "click"], at: "Map name", typed: "Harbours", bob: () => patched("bob", null, { name: "Ports" }),
     stored: async () => (await map()).name, his: "Ports", hers: "Harbours", listed: ["Map name", "Renamed to “Harbours”."] },
   "src/components/builder/LayerList.tsx :: LayerList": { open: ["[data-layer-select]", "dblclick"], at: "Layer name", typed: "Stops", bob: () => patched("bob", "Stations", { name: "Halts" }),
     stored: async () => (await layer("Stations")).name, his: "Halts", hers: "Stops", listed: ["Stops", "Renamed to “Stops”."] },
@@ -110,15 +107,15 @@ const CASES: Record<string, Case> = {
     stored: async () => (await layer("Stations")).legendLabels?.[0], his: "His", hers: "Mine", listed: ["Stations: legend labels", "Mine"] },
   "src/components/map/LegendPanel.tsx :: InlineLabel": { open: ['button[data-hint="Click to edit"]', "click"], at: "Legend label, Stations", typed: "Mine", bob: () => patched("bob", "Stations", { legendLabels: ["His"] }),
     stored: async () => (await layer("Stations")).legendLabels?.[0], his: "His", hers: "Mine", listed: ["Stations: legend labels", "Mine"] },
-  "src/components/builder/filters/NumericControl.tsx :: NumericControl": { at: "pop minimum", typed: "5", bob: bobFilters({ pop: { min: 3 } }), stored: bound("pop", "min"), his: 3, hers: 5, listed: ["Stations: pop minimum", "Typed “5”."] },
-  "src/components/builder/filters/NumericControl.tsx :: NumericControl #2": { at: "pop maximum", typed: "25", bob: bobFilters({ pop: { max: 28 } }), stored: bound("pop", "max"), his: 28, hers: 25, listed: ["Stations: pop maximum", "Typed “25”."] },
-  "src/components/builder/FilterSection.tsx :: TimeControl": { at: "opened start", typed: "2024-02-01", bob: bobFilters({ opened: { min: "2024-03-01" } }), stored: bound("opened", "min"), his: "2024-03-01", hers: "2024-02-01", listed: ["Stations: opened start", "Typed “2024-02-01”."] },
-  "src/components/builder/FilterSection.tsx :: TimeControl #2": { at: "opened end", typed: "2024-11-01", bob: bobFilters({ opened: { max: "2024-10-01" } }), stored: bound("opened", "max"), his: "2024-10-01", hers: "2024-11-01", listed: ["Stations: opened end", "Typed “2024-11-01”."] },
+  "src/components/builder/filters/BoundBoxes.tsx :: BoundBoxes, lowest number": { at: "pop minimum", typed: "5", bob: bobFilters({ pop: { min: 3 } }), stored: bound("pop", "min"), his: 3, hers: 5, listed: ["Stations: pop minimum", "Typed “5”."] },
+  "src/components/builder/filters/BoundBoxes.tsx :: BoundBoxes, highest number": { at: "pop maximum", typed: "25", bob: bobFilters({ pop: { max: 28 } }), stored: bound("pop", "max"), his: 28, hers: 25, listed: ["Stations: pop maximum", "Typed “25”."] },
+  "src/components/builder/filters/BoundBoxes.tsx :: BoundBoxes, start date": { at: "opened start", typed: "2024-02-01", bob: bobFilters({ opened: { min: "2024-03-01" } }), stored: bound("opened", "min"), his: "2024-03-01", hers: "2024-02-01", listed: ["Stations: opened start", "Typed “2024-02-01”."] },
+  "src/components/builder/filters/BoundBoxes.tsx :: BoundBoxes, end date": { at: "opened end", typed: "2024-11-01", bob: bobFilters({ opened: { max: "2024-10-01" } }), stored: bound("opened", "max"), his: "2024-10-01", hers: "2024-11-01", listed: ["Stations: opened end", "Typed “2024-11-01”."] },
   "src/components/builder/style-panel/rows.tsx :: BreakInput": { at: "Fill class boundary 1", typed: "12", bob: () => styled({ fill: { ...FILL, breaks: [15, 20] } as FillPaint }),
     stored: async () => ((await layer("Stations")).style.fill as unknown as { breaks: number[] }).breaks[0], his: 15, hers: 12, listed: ["Stations: Fill class boundary 1", "Typed “12”."] },
-  "src/components/builder/style-panel/SizeControl.tsx :: SizeControl": { at: "Size minimum", typed: "6", bob: () => styled({ pointRadiusBy: { ...RADIUS, range: [8, 20] } }),
+  "src/components/builder/style-panel/SizeControl.tsx :: SizeControl, smallest": { at: "Size minimum", typed: "6", bob: () => styled({ pointRadiusBy: { ...RADIUS, range: [8, 20] } }),
     stored: async () => (await layer("Stations")).style.pointRadiusBy!.range, his: [8, 20], hers: [6, 20], listed: ["Stations: Size minimum", "Typed “6”."] },
-  "src/components/builder/style-panel/SizeControl.tsx :: SizeControl #2": { at: "Size maximum", typed: "30", bob: () => styled({ pointRadiusBy: { ...RADIUS, range: [4, 40] } }),
+  "src/components/builder/style-panel/SizeControl.tsx :: SizeControl, largest": { at: "Size maximum", typed: "30", bob: () => styled({ pointRadiusBy: { ...RADIUS, range: [4, 40] } }),
     stored: async () => (await layer("Stations")).style.pointRadiusBy!.range, his: [4, 40], hers: [4, 30], listed: ["Stations: Size maximum", "Typed “30”."] },
   "src/components/builder/style-panel/size-rows.tsx :: CellSizeRow": { at: "Cell size value", typed: "3 km", bob: async () => patched("bob", "Cells", { viz: { ...(await layer("Cells")).viz, cellKm: 5 } }),
     stored: async () => ((await layer("Cells")).viz as { cellKm: number }).cellKm, his: 5, hers: 3, listed: ["Cells: Cell size value", "Typed “3 km”."] },
@@ -164,7 +161,7 @@ afterEach(async () => { page?.close(); vi.restoreAllMocks(); vi.unstubAllGlobals
 describe("a field that saves when it is left, on a map that somebody else saves", () => {
   it("is one of these, wherever a map has one", () => {
     const elsewhere = ["src/components/OsmPane.tsx", "src/components/PlaceName.tsx", "src/components/settings/", "src/components/workflow-canvas/"];
-    expect(LISTED.filter(({ kept, id }) => kept === "left" && !elsewhere.some((place) => id.startsWith(place))).map(({ id }) => id).sort()).toEqual(Object.keys(CASES).sort());
+    expect(LISTED.filter(({ kept, id }) => kept === "left" && !elsewhere.some((place) => id.startsWith(place))).map(({ id }) => id).sort()).toEqual([...new Set(Object.keys(CASES).map((name) => name.split(",")[0]))].sort());
   });
 
   describe.each(Object.entries(CASES))("%s", (_, one) => {
@@ -199,4 +196,19 @@ describe("a field that saves when it is left, on a map that somebody else saves"
       expect(await one.stored()).toEqual(one.his);
     }, 60_000);
   });
+
+  // What a label is stored by names a value of the data, whatever that holds.
+  it.each([["the same category", "=No. 5.1/2", true], ["another category", "=St. John", false]])("knows a label by its category, dots and all: he labels %s", async (_, his, stops) => {
+    const kind = { type: "categorical", attribute: "of", palette: "set2", map: ["No. 5.1/2", "St. John"].map((value, i) => ({ value, color: color(i) })), other: color(9) } as unknown as FillPaint;
+    await styled({ fill: kind });
+    await page.do(() => void page.shown.mutations.reload());
+    const one = { ...CASES["src/components/builder/LegendTab.tsx :: LegendEditor #3"], hers: { "fill:of:=St. John": "His", "fill:of:=No. 5.1/2": "Mine" } };
+    await enter(one); await type(one);
+    await patched("bob", "Stations", { legendLabelsByKey: { [`fill:of:${his}`]: "His" } });
+    await WAYS["a shape she draws"]();
+    expect(page.shown.mutations.stale).toBe(stops);
+    expect(losses()).toEqual(stops ? [one.listed] : []);
+    await leave(one);
+    expect((await layer("Stations")).legendLabelsByKey).toEqual(stops ? { "fill:of:=No. 5.1/2": "His" } : one.hers);
+  }, 60_000);
 });

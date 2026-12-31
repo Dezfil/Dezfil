@@ -47,6 +47,15 @@ describe("the missing-dataset failure note", () => {
     expect([missingTable(engine), missingTable(unavailable), missingTable(null)]).toEqual([null, null, null]);
   });
 
+  it("leads with what the layer still needs, where its own setup is the reason", () => {
+    const ends = { code: "invalid_request", message: "Choose the origin and destination fields for this visualization." };
+    const note = html(ends);
+    expect(note).toContain(ends.message);
+    expect(note).not.toContain("Technical detail");
+    expect(note).not.toContain(ERROR_CATALOGUE.invalid_request);
+    expect(layerFailureCopy(ends, "reader")).toEqual({ message: "This layer cannot be drawn as it is set up.", detail: null });
+  });
+
   it("shows what helps a layer that lacks room on the server, and offers another try", () => {
     const small = { code: "tile_build_too_large", message: "Preparing this layer takes more than 1 MB of disk space. Show fewer rows or columns. Or ask an admin to change the limit." };
     const note = renderToStaticMarkup(<PanelFailureNotes renderError={small} onRetry={async () => {}} channelError={null} onDismissChannelError={() => {}} />);

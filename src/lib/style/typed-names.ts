@@ -24,6 +24,7 @@ function shownBy({ style: own, viz }: Drawn): Partial<Record<LegendChannelKey, o
     radius: viz.type === "cluster" ? counted({ fn: "count" }) : column(style.pointRadiusBy?.attribute),
     width: column(style.strokeWidthBy?.attribute),
     height: isAggregated(viz) ? counted(viz.elevation?.aggregate) : column(style.heightBy?.attribute),
+    color: viz.type === "cluster" && viz.color !== "fixed" ? counted(viz.color) : undefined,
   };
 }
 

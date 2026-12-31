@@ -16,6 +16,7 @@ import {
   type LayerViz,
   type LegendAttrs,
 } from "@/lib/viz";
+import type { LegendLabels } from "@/lib/style/legend-keys";
 import {
   filterRefs,
   listRefs,
@@ -77,6 +78,7 @@ export type UpdateLayerFields = Partial<{
   filters: LayerFilter[];
   legendTitle: string | null;
   legendLabels: (string | null)[] | null;
+  legendLabelsByKey: LegendLabels | null;
   legendAttrs: LegendAttrs | null;
 }>;
 
@@ -182,9 +184,9 @@ async function admitLayerUpdateWork(
       ...listRefs(layer.publishedFields, "filterable", "published fields"),
     );
   }
-  // On an aggregated layer the label's attribute is dropped by the
-  // normalization that follows admission, not stored — a reference that
-  // will not survive the write is not validated.
+  // On an aggregated layer a label's attribute that the layer has not already
+  // is dropped by the normalization that follows admission, not stored — a
+  // reference that will not survive the write is not validated.
   const validating = isAggregated(nextViz)
     ? incoming.filter((ref) => ref.channel !== "label")
     : incoming;

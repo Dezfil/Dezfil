@@ -1,6 +1,5 @@
 "use client";
 
-import { TextInput } from "../../ui/Field";
 import { useEffect, useRef, useState } from "react";
 import type { FieldStats } from "@/lib/layer-service";
 import type { LayerFilter } from "@/lib/viz";
@@ -10,9 +9,11 @@ import {
   resolutionFor,
   snap,
 } from "@/lib/numeric-precision";
+import { BoundBoxes, outOfOrder, type Side } from "./BoundBoxes";
 import { RangeBrush } from "./RangeBrush";
+import { useSentFilter } from "./use-sent-filter";
+import { useBoundTexts } from "./use-bound-texts";
 import { useLayerPart } from "../unsaved/marks";
-import { useAcceptedFilter } from "./use-accepted-filter";
 import styles from "../FilterSection.module.css";
 
 export function NumericControl({
@@ -42,7 +43,7 @@ export function NumericControl({
   onFilterPreviewStart?: () => void;
   onFilterPreviewEnd?: (accepted: boolean) => void;
 }) {
-  const stored = useAcceptedFilter(filter), part = useLayerPart("filters");
+  const sent = useSentFilter(filter), part = useLayerPart("filters");
   const extent = stats?.kind === "numeric" ? stats : null;
   const from = extent?.min ?? null;
   const to = extent?.max ?? null;
@@ -79,18 +80,15 @@ export function NumericControl({
     filter.max ?? to ?? 0,
   ]);
   const selRef = useRef(sel);
-  const [minText, setMinText] = useState(
+  const { texts, refused, now, show, release, refuse, enter, type, takeBack, leave } = useBoundTexts([
     filter.min === null ? "" : String(filter.min),
-  );
-  const [maxText, setMaxText] = useState(
     filter.max === null ? "" : String(filter.max),
-  );
-  const minTextRef = useRef(minText);
-  const maxTextRef = useRef(maxText);
+  ]);
   const authoritativeRef = useRef(filter);
   const localRef = useRef(false);
   const pendingRef = useRef(0);
   const generationRef = useRef(0);
+  const typedSavesRef = useRef(0);
 
   useEffect(() => { authoritativeRef.current = filter; }, [filter]);
   // By the bounds, not by the filter that holds them: a page that goes on with
@@ -104,20 +102,17 @@ export function NumericControl({
       storedMax ?? to ?? 0,
     ];
     selRef.current = next;
-    // External authoritative changes (undo, agent/API edit) reset the draft.
+    // External authoritative changes (undo, agent/API edit) move the handles,
+    // and the boxes that nobody is typing in.
     setSel(next);
     // Recomputed from primitives, so the effect does not re-run on every
     // render the way a fresh resolution object in its deps would make it.
     const external = resolutionFor(from ?? 0, to ?? 0, columnType);
-    const nextMinText =
-      storedMin === null ? "" : exactText(storedMin, external);
-    const nextMaxText =
-      storedMax === null ? "" : exactText(storedMax, external);
-    minTextRef.current = nextMinText;
-    maxTextRef.current = nextMaxText;
-    setMinText(nextMinText);
-    setMaxText(nextMaxText);
-  }, [storedMin, storedMax, from, to, columnType]);
+    show([
+      storedMin === null ? "" : exactText(storedMin, external),
+      storedMax === null ? "" : exactText(storedMax, external),
+    ]);
+  }, [storedMin, storedMax, from, to, columnType, show]);
 
   if (!stats) return <span className={styles.loading}>Loading…</span>;
 
@@ -126,6 +121,7 @@ export function NumericControl({
   const beginInteraction = () => {
     localRef.current = true;
     generationRef.current += 1;
+    release();
     onLiveStart?.();
     onFilterPreviewStart?.();
   };
@@ -138,12 +134,7 @@ export function NumericControl({
     ];
     selRef.current = next;
     setSel(next);
-    const nextMinText = boundText(current.min);
-    const nextMaxText = boundText(current.max);
-    minTextRef.current = nextMinText;
-    maxTextRef.current = nextMaxText;
-    setMinText(nextMinText);
-    setMaxText(nextMaxText);
+    show([boundText(current.min), boundText(current.max)]);
     // Live filters update deck.gl imperatively during the drag. A rejected
     // save does not change React's authoritative filter props, so explicitly
     // restore that GPU range as part of rollback.
@@ -172,12 +163,7 @@ export function NumericControl({
     }
     if (generation !== generationRef.current || localRef.current) return;
     if (accepted) {
-      const nextMinText = boundText(min);
-      const nextMaxText = boundText(max);
-      minTextRef.current = nextMinText;
-      maxTextRef.current = nextMaxText;
-      setMinText(nextMinText);
-      setMaxText(nextMaxText);
+      show([boundText(min), boundText(max)]);
     } else {
       resetToAuthoritative();
     }
@@ -185,18 +171,35 @@ export function NumericControl({
     onFilterPreviewEnd?.(accepted);
   };
 
-  const commitText = async () => {
-    const parse = (s: string) => {
+  const commitText = async (side: Side) => {
+    if (!leave(side)) return show([boundText(filter.min), boundText(filter.max)]);
+    // A box that still shows its bound holds exactly that bound.
+    const parse = (s: string, stored: number | null) => {
+      if (s === boundText(stored)) return stored;
       const n = Number(s);
       return s.trim() !== "" && Number.isFinite(n) ? n : null;
     };
-    const min = parse(minTextRef.current);
-    const max = parse(maxTextRef.current);
+    const min = parse(now.current[0], filter.min);
+    const max = parse(now.current[1], filter.max);
+    if (min === filter.min && max === filter.max) {
+      release();
+      return show([boundText(min), boundText(max)]);
+    }
+    const low = min ?? from ?? -Infinity, high = max ?? to ?? Infinity;
+    const wrong = outOfOrder(low, high, side, {
+      low: `The minimum is above the maximum, ${exactText(high, res)}. Type a lower number.`,
+      high: `The maximum is below the minimum, ${exactText(low, res)}. Type a higher number.`,
+    });
+    if (wrong) return refuse(wrong);
+    release();
+    const [generation, save] = [generationRef.current, (typedSavesRef.current += 1)];
     const accepted = await onChange({
       ...filter,
       min,
       max,
     });
+    // A later save or a drag has the bounds now.
+    if (save !== typedSavesRef.current || generation !== generationRef.current) return;
     if (accepted) {
       const next: [number, number] = [min ?? from ?? 0, max ?? to ?? 0];
       selRef.current = next;
@@ -204,10 +207,6 @@ export function NumericControl({
     } else {
       resetToAuthoritative();
     }
-  };
-
-  const blurOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") e.currentTarget.blur();
   };
 
   // Mid-drag: thumbs move locally AND the map filters live. Bounds at the
@@ -229,12 +228,7 @@ export function NumericControl({
     // flash back to the old bound and forward again.
     const min = from !== null && next[0] <= from ? null : next[0];
     const max = to !== null && next[1] >= to ? null : next[1];
-    const nextMinText = boundText(min);
-    const nextMaxText = boundText(max);
-    minTextRef.current = nextMinText;
-    maxTextRef.current = nextMaxText;
-    setMinText(nextMinText);
-    setMaxText(nextMaxText);
+    show([boundText(min), boundText(max)]);
 
     // Both live channels take the same resolved number as the commit will.
     if (onLive && from !== null && to !== null) onLive(numToRange(min, max));
@@ -257,41 +251,19 @@ export function NumericControl({
           onCommit={commitSel}
         />
       )}
-      <div className={styles.range}>
-        <TextInput
-          tier="place"
-          className={styles.bound}
-          type="number"
-          value={minText}
-          accepted={boundText(stored.min)}
-          placeholder={from !== null ? exactText(from, res) : "min"}
-          aria-label={`${filter.field} minimum`}
-          part={part}
-          onChange={(e) => {
-            minTextRef.current = e.target.value;
-            setMinText(e.target.value);
-          }}
-          onBlur={() => void commitText()}
-          onKeyDown={blurOnEnter}
-        />
-        <span className={styles.to}>–</span>
-        <TextInput
-          tier="place"
-          className={styles.bound}
-          type="number"
-          value={maxText}
-          accepted={boundText(stored.max)}
-          placeholder={to !== null ? exactText(to, res) : "max"}
-          aria-label={`${filter.field} maximum`}
-          part={part}
-          onChange={(e) => {
-            maxTextRef.current = e.target.value;
-            setMaxText(e.target.value);
-          }}
-          onBlur={() => void commitText()}
-          onKeyDown={blurOnEnter}
-        />
-      </div>
+      <BoundBoxes
+        type="number"
+        part={part}
+        texts={texts}
+        accepted={[boundText(sent.min), boundText(sent.max)]}
+        hints={[from !== null ? exactText(from, res) : "min", to !== null ? exactText(to, res) : "max"]}
+        names={[`${filter.field} minimum`, `${filter.field} maximum`]}
+        refused={refused}
+        onEnter={enter}
+        onText={type}
+        onTakeBack={(side, old) => takeBack(side, old, old === boundText([filter.min, filter.max][side]))}
+        onCommit={(side) => void commitText(side)}
+      />
     </>
   );
 }

@@ -1,4 +1,5 @@
 import type { Layer } from "@/lib/metadata/maps";
+import { legendLabelsOf, type LegendLabels } from "@/lib/style/legend-keys";
 import type { LegendAttrs } from "@/lib/viz";
 import type { LegendLiveText } from "./LegendTab";
 
@@ -6,7 +7,7 @@ import type { LegendLiveText } from "./LegendTab";
  * The Legend tab's live text left once the server refuses a save of it.
  * From then on the page holds the refused text with the layer (`held`: the
  * server's layer with every change that is not stored over it), so the live
- * copy leaves: the title, each label slot and each variable name still
+ * copy leaves: the title, each label and each variable name still
  * showing what the refused save sent follows the layer, and one holding
  * other text, typed or saved since, keeps it. A field left showing only the
  * layer's text needs no live text and is dropped.
@@ -20,45 +21,31 @@ export function withoutRefusedLegendText(
   if ("legendTitle" in refused && next.legendTitle !== undefined && next.legendTitle === refused.legendTitle) {
     delete next.legendTitle;
   }
-  if ("legendLabels" in refused && next.legendLabels !== undefined) {
-    const shown = held?.legendLabels ?? null;
-    const sent = (refused.legendLabels ?? null) as (string | null)[] | null;
-    const local = next.legendLabels;
-    const slots = Math.max(local?.length ?? 0, sent?.length ?? 0, shown?.length ?? 0);
-    const merged = Array.from({ length: slots }, (_, i) =>
-      (local?.[i] ?? null) === (sent?.[i] ?? null) ? (shown?.[i] ?? null) : (local?.[i] ?? null));
-    const labels = merged.every((label) => label === null) ? null : merged;
-    if (sameLabels(labels, shown)) delete next.legendLabels;
-    else next.legendLabels = labels;
+  if ("legendLabelsByKey" in refused && next.legendLabelsByKey !== undefined) {
+    const labels = withoutRefused(next.legendLabelsByKey, refused.legendLabelsByKey as LegendLabels | null, held ? legendLabelsOf(held) : null);
+    if (labels.same) delete next.legendLabelsByKey;
+    else next.legendLabelsByKey = labels.texts as LegendLabels | null;
   }
   if ("legendAttrs" in refused && next.legendAttrs !== undefined) {
-    const shown = held?.legendAttrs ?? null;
-    const sent = (refused.legendAttrs ?? null) as LegendAttrs | null;
-    const local = next.legendAttrs;
-    const channels = new Set([local, sent, shown].flatMap((attrs) => Object.keys(attrs ?? {})));
-    const merged: Record<string, string | null> = {};
-    for (const channel of channels) {
-      const text = channelText(local, channel) === channelText(sent, channel) ? channelText(shown, channel) : channelText(local, channel);
-      if (text !== undefined) merged[channel] = text;
-    }
-    const attrs = Object.keys(merged).length ? (merged as LegendAttrs) : null;
-    if (sameAttrs(attrs, shown)) delete next.legendAttrs;
-    else next.legendAttrs = attrs;
+    const attrs = withoutRefused(next.legendAttrs, refused.legendAttrs as LegendAttrs | null, held?.legendAttrs ?? null);
+    if (attrs.same) delete next.legendAttrs;
+    else next.legendAttrs = attrs.texts as LegendAttrs | null;
   }
   return next;
 }
 
-/** A channel's variable name: text, null when hidden, undefined when automatic. */
-function channelText(attrs: LegendAttrs | null | undefined, channel: string): string | null | undefined {
-  return attrs && Object.hasOwn(attrs, channel) ? (attrs as Record<string, string | null>)[channel] : undefined;
-}
+type Texts = Readonly<Record<string, string | null>> | null;
 
-function sameLabels(a: (string | null)[] | null, b: (string | null)[] | null): boolean {
-  const slots = Math.max(a?.length ?? 0, b?.length ?? 0);
-  return Array.from({ length: slots }).every((_, i) => (a?.[i] ?? null) === (b?.[i] ?? null));
-}
+/** A text by its key: null where it is hidden, undefined where it is automatic. */
+const textOf = (texts: Texts | undefined, key: string) => (texts && Object.hasOwn(texts, key) ? texts[key] : undefined);
 
-function sameAttrs(a: LegendAttrs | null, b: LegendAttrs | null): boolean {
-  const channels = new Set([...Object.keys(a ?? {}), ...Object.keys(b ?? {})]);
-  return [...channels].every((channel) => channelText(a, channel) === channelText(b, channel));
+/** The live texts with those the refused save sent put back to what the layer
+ * shows, and whether nothing but the layer's own is left. */
+function withoutRefused(local: Texts, sent: Texts | undefined, shown: Texts): { texts: Texts; same: boolean } {
+  const keys = [...new Set([local, sent, shown].flatMap((texts) => Object.keys(texts ?? {})))];
+  const merged = Object.fromEntries(keys.flatMap((key) => {
+    const text = textOf(local, key) === textOf(sent, key) ? textOf(shown, key) : textOf(local, key);
+    return text === undefined ? [] : [[key, text]];
+  }));
+  return { texts: Object.keys(merged).length ? merged : null, same: keys.every((key) => textOf(merged, key) === textOf(shown, key)) };
 }

@@ -8,6 +8,7 @@
  */
 
 import { dayInWords } from "./calendar-day";
+import { DAY_MS } from "./whole-days";
 
 /** A time window in epoch milliseconds; null = open-ended on that side. */
 export type TimeWindowMs = [number | null, number | null];
@@ -28,11 +29,22 @@ const TIME_VALUE =
 /** Parse a serialized temporal value to epoch ms (UTC for naive values);
  * NULL_TIME_MS when it does not parse. */
 export function timeToMs(value: unknown): number {
+  return readTime(value, true);
+}
+
+/** A column's value as a time filter compares it: by the clock it is written
+ * with, whatever zone stands behind it. The engine's comparison drops the zone
+ * too, and that clock is the one the app shows. */
+export function clockToMs(value: unknown): number {
+  return readTime(value, false);
+}
+
+function readTime(value: unknown, zoned: boolean): number {
   if (typeof value !== "string") return NULL_TIME_MS;
   const s = value.trim().replace(/\//g, "-");
   const m = TIME_VALUE.exec(s);
   if (!m) return NULL_TIME_MS;
-  if (m[11]) {
+  if (zoned && m[11]) {
     // An explicit offset: let the engine apply it. DuckDB serializes
     // TIMESTAMPTZ with a bare hour offset ("2024-01-01 08:30:00+00"),
     // which Date.parse does not reliably accept — widen it to ±HH:00.
@@ -40,7 +52,8 @@ export function timeToMs(value: unknown): number {
     const t = Date.parse(iso);
     return Number.isFinite(t) ? t : NULL_TIME_MS;
   }
-  const ms = m[10] ? Math.round(Number(`0.${m[10]}`) * 1000) : 0;
+  // Cut, not rounded: the last moment of a day is not the next day's first.
+  const ms = m[10] ? Number(m[10].slice(0, 3).padEnd(3, "0")) : 0;
   const t = Date.UTC(
     Number(m[1]),
     Number(m[2]) - 1,
@@ -70,8 +83,6 @@ export function msToBound(ms: number): string {
 // human labels ----
 
 export type TimeGranularity = "date" | "datetime" | "time";
-
-const DAY_MS = 86_400_000;
 
 /** Label granularity from the span being described: clock time within a
  * day, dates once months apart, both in between. */

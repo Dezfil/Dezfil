@@ -127,6 +127,14 @@ export interface UploadSoftNote {
   outcomes: string[];
 }
 
+/** Where the SQL was written, when not in the map (a picked dataset is the
+ * console's, and is carried into the map's home), and whether the map may
+ * number the name, which it may when nobody typed it. */
+export interface CreateLayerHow {
+  writtenIn?: { kind: "console" };
+  distinctName?: boolean;
+}
+
 /** Inline outcome of a catalog create (spec decisions 7/8). */
 export type CreateLayerOutcome =
   | { kind: "created" }
@@ -170,6 +178,7 @@ export async function createPostgisLayerFromTable(
         name: layerNameFor(table.name),
         sql: `SELECT * FROM ${tableReference(table.name)}`,
         writtenIn: { kind: "console" },
+        distinctName: true,
       }),
     });
     if (!response.ok) {
@@ -295,7 +304,7 @@ export function useLayerSourceCoordinator({
   // automatic retry (spec decision 8). Durable work lives here, in the
   // builder's lifetime, so closing the catalog never orphans it.
   const createLayerInline = useCallback(
-    async (name: string, sql: string, writtenIn?: { kind: "console" }): Promise<CreateLayerOutcome> => {
+    async (name: string, sql: string, how: CreateLayerHow = {}): Promise<CreateLayerOutcome> => {
       try {
         const trimmed = name.trim();
         const response = await request(`/api/maps/${mapId}/layers`, {
@@ -304,7 +313,7 @@ export function useLayerSourceCoordinator({
           body: JSON.stringify({
             ...(trimmed !== "" ? { name: trimmed } : {}),
             sql,
-            ...(writtenIn ? { writtenIn } : {}),
+            ...how,
           }),
         });
         if (!response.ok) {
@@ -350,6 +359,7 @@ export function useLayerSourceCoordinator({
               name: layerNameFor(table.name),
               sql: `SELECT * FROM ${tableReference(table.name)}`,
               writtenIn: { kind: "console" },
+              distinctName: true,
             }),
           });
           if (!response.ok) {

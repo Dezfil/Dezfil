@@ -4,13 +4,14 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import type { BasemapStyle } from "@/lib/basemap";
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import type { MapWidget } from "@/lib/widgets";
+import { isUntitled } from "@/lib/map-name";
 import { MapPreview } from "../map-preview/MapPreview";
 import { PreviewDoorProvider, usePreviewDoor, type PreviewDoor } from "../map-preview/preview-door";
 import { notStored } from "./not-stored";
 import { DraftChoicesProvider, useDraft } from "./publish/draft-choices";
 import { UndrawnLayers } from "./publish/undrawn";
 import type { LayerRenderData } from "./render-data";
-import { AcceptedMapProvider, UnsavedMapProvider, type UnsavedOnMap } from "./unsaved/marks";
+import { AcceptedMapProvider, SentMapProvider, UnsavedMapProvider, type UnsavedOnMap } from "./unsaved/marks";
 import type { useBuilderMutations } from "./use-builder-mutations";
 
 interface Built {
@@ -39,14 +40,16 @@ export function BuilderPreview({ unsaved, renders = NO_RENDERS, children, ...bui
   const told = useMemo(() => ({ ...unsaved, onOpenWidget: tell }), [unsaved, tell]);
   return (
     <AcceptedMapProvider value={built.mutations.acceptedMap}>
-      <UnsavedMapProvider value={told}>
-        <PreviewDoorProvider value={door}>
-          <DraftChoicesProvider map={built.map}>
-            <UndrawnLayers renders={renders}>{children}</UndrawnLayers>
-            {door.open && <OpenPreview {...built} listed={unsaved.changes} widget={widget} door={door} />}
-          </DraftChoicesProvider>
-        </PreviewDoorProvider>
-      </UnsavedMapProvider>
+      <SentMapProvider value={built.mutations.sentMap}>
+        <UnsavedMapProvider value={told}>
+          <PreviewDoorProvider value={door}>
+            <DraftChoicesProvider map={built.map}>
+              <UndrawnLayers renders={renders}>{children}</UndrawnLayers>
+              {door.open && <OpenPreview {...built} listed={unsaved.changes} widget={widget} door={door} />}
+            </DraftChoicesProvider>
+          </PreviewDoorProvider>
+        </UnsavedMapProvider>
+      </SentMapProvider>
     </AcceptedMapProvider>
   );
 }
@@ -68,6 +71,7 @@ function OpenPreview({ map, mutations, basemapUrl, basemaps, listed, widget, doo
     <MapPreview
       mapId={map.id}
       name={map.name}
+      typedName={isUntitled(map.name) ? door.typedName.trim() || null : null}
       choices={choices}
       ready={idle && (stale || pendingSaves === 0)}
       unsaved={notStored({ listed, saved: savedMap, held: map, typed: legendLive, open: widget, failures })}

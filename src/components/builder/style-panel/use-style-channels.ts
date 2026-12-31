@@ -9,9 +9,13 @@ import type { ClassifyRequest } from "./PaintControls";
 /** A request the server can send as it is: its method named. */
 export type NamedClassifyRequest = ClassifyRequest & { method: ClassifyMethod };
 
+/** Gives a paint the colors of another palette, or its own back to front, and
+ * leaves its values, boundaries and range as they are. */
+export type Recolor = (paint: FillPaint, colors: { palette?: string; reversed?: boolean }) => Promise<FillPaint | null>;
+
 /**
- * The style panel's server-side styling channels: classify a paint,
- * resolve a size scale — and own the one failure state both write, so
+ * The style panel's server-side styling channels: classify a paint, color
+ * one anew, resolve a size scale — and own the one failure state both write, so
  * the panel renders it without holding it.
  */
 export function useStyleChannels(layerId: string): {
@@ -19,6 +23,7 @@ export function useStyleChannels(layerId: string): {
   channelError: string | null;
   dismissChannelError: () => void;
   classify: (req: NamedClassifyRequest, fallback?: ClassifyMethod) => Promise<FillPaint | null>;
+  recolor: Recolor;
   resolveScale: (
     attribute: string,
     range: [number, number],
@@ -46,6 +51,26 @@ export function useStyleChannels(layerId: string): {
         if (fallback && response.status === 400 && (await readApiFailure(response.clone())).code === "invalid_request") {
           response = await post({ ...req, method: fallback });
         }
+        if (response.ok) return (await response.json()) as FillPaint;
+        setChannelError(await readApiError(response));
+        return null;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [layerId],
+  );
+
+  const recolor = useCallback<Recolor>(
+    async (paint, colors) => {
+      setBusy(true);
+      setChannelError(null);
+      try {
+        const response = await fetch(`/api/layers/${layerId}/recolor`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ paint, ...colors }),
+        });
         if (response.ok) return (await response.json()) as FillPaint;
         setChannelError(await readApiError(response));
         return null;
@@ -84,5 +109,5 @@ export function useStyleChannels(layerId: string): {
 
   const dismissChannelError = useCallback(() => setChannelError(null), []);
 
-  return { busy, channelError, dismissChannelError, classify, resolveScale };
+  return { busy, channelError, dismissChannelError, classify, recolor, resolveScale };
 }

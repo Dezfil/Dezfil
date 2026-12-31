@@ -267,14 +267,9 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
     },
     [id, world, beginSave, acceptSave, ownsSave],
   );
-  const rename = useCallback(async (value: string, _of: string, from: string) => {
-    const name = value.trim();
-    return !name || name === world?.record.name ? null : saveText("name", name, from);
-  }, [world, saveText]);
-  const saveNote = useCallback(async (value: string, _of: string, from: string) => {
-    const note = value.trim();
-    return note === (world?.record.note ?? "") ? null : saveText("note", note, from);
-  }, [world, saveText]);
+  // Not compared with what is stored here: a text on its way changes that.
+  const rename = useCallback(async (value: string, _of: string, from: string) => (value.trim() ? saveText("name", value.trim(), from) : null), [saveText]);
+  const saveNote = useCallback(async (value: string, _of: string, from: string) => saveText("note", value.trim(), from), [saveText]);
   const renaming = usePlaceEdit(rename, NAME_LIMIT);
   const noting = usePlaceEdit(saveNote);
 
@@ -378,6 +373,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
   }
 
   const { record, maps, workflows, tables, names, lastRuns } = state.value;
+  const name = renaming.shown(record.name), note = noting.shown(record.note ?? "");
   const hasContent = maps.length + workflows.length + tables.length > 0;
   // How the reader stands to the project, as its read says: its owner
   // keeps the whole head; its people get the role line, and renaming, the
@@ -404,7 +400,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
           {renaming.edit ? (
             <PlaceName label="Project name" edit={renaming} className={styles.nameInput} />
           ) : (
-            <h1 ref={titleRef} title={record.name}><HeadName name={record.name} /></h1>
+            <h1 ref={titleRef} title={name}><HeadName name={name} /></h1>
           )}
           {!owns && record.owner && (
             <RoleLine owner={record.owner} role={role} />
@@ -416,12 +412,12 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
               <PlaceName label="Project note" edit={noting} className={styles.noteInput} />
             ) : (
               <>
-                {record.note && <span>{record.note}</span>}
+                {note && <span>{note}</span>}
                 <button
                   className={styles.noteEdit}
                   onClick={() => noting.open(record.note ?? "")}
                 >
-                  {record.note ? "Edit" : "Add a note"}
+                  {note ? "Edit" : "Add a note"}
                 </button>
               </>
             )}

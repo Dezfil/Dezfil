@@ -109,13 +109,13 @@ A layer drawn as cells, such as hex bins, shares only the cells' computed values
 
 ![The publish panel of a published map, under its link: the Fields readers can see row with its counts, Opens in with Light chosen, Tooltips with On chosen, the Readers can list with Zoom and North always on and 3D tilt, Fit to data, Tooltip button, Basemap picker and Cursor coordinates ticked, and the Embed and Unpublish buttons](../images/use/share-and-publish-published.webp)
 
-To change what readers get later, click **Published**. The link stays:
+To change this later, click **Published**. The link stays:
 
 - **Opens in**: **Light** or **Dark**. It starts as the mode the app is in. A published map follows when you switch the app's theme in its builder.
 - **Tooltips**: **On** or **Off** when the page opens. Readers switch them with the **Tooltip button**.
-- **Readers can**: untick **3D tilt**, **Fit to data**, **Tooltip button**, **Basemap picker** or **Cursor coordinates**. All start on. **Zoom** and **North** always stay. The page turns light or dark with a picked basemap.
+- **Readers can**: untick **3D tilt**, **Fit to data**, **Tooltip button**, **Basemap picker** or **Cursor coordinates**, with **Copy coordinates** on a right-click. All start on. **Zoom** and **North** stay. The page turns light or dark with a picked basemap.
 
-To stop sharing, click **Published**, **Unpublish**, then **Unpublish map**. The link and every embed stop working at once. Publishing again gives a new link, with the same choices.
+To stop sharing, click **Published**, **Unpublish**, then **Unpublish map**. The link and every embed stop at once. Publishing again gives a new link, with the same choices.
 
 What readers see instead of the map:
 
@@ -127,7 +127,7 @@ What readers see instead of the map:
 | The map cannot be read for another reason | **This map didn’t load**, what happened, and **Try again** |
 | A layer cannot be drawn | The map without it. A card under the name says which layer is missing and why, with **Try again** where that can help |
 
-On **Maps**, a card's **Publish map** asks, then publishes a draft; **Copy share link** copies a published map's link.
+On **Maps**, a card's **Publish map** asks, then publishes; **Copy share link** copies a published map's link.
 
 > [!NOTE]
 > Other people in the project see that a map is published, but not its link.
@@ -145,7 +145,7 @@ On **Maps**, a card's **Publish map** asks, then publishes a draft; **Copy share
 - `?embed=1` shows the embedded view: the map with zoom, north and, while ticked, **Fit to data** and the tooltip button, without 3D tilt, the basemap picker or the coordinates.
 - Change `height="480"` to suit your page.
 - A frame narrower than 900 pixels, or lower than 480 and narrower than 960, gets the [phone layout](widgets-and-tools.md#widgets-on-a-published-map).
-- Your edits reach the embed, and **Unpublish** takes it down too.
+- Your edits reach the embed. **Unpublish** takes it down too.
 
 > [!NOTE]
 > An admin decides which sites may show embedded maps, in **Settings** › **Publishing** › **Embedding on other sites**: **Any site**, **Listed sites** or **Off**. **Off** hides **Embed** and stops the embeds already on other sites.

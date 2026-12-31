@@ -13,7 +13,7 @@ import type { RenderedLayer } from "./MapCanvas";
 
 const sketch = { id: "L", tooltip: [], popup: [], viz: { type: "points" } } as unknown as RenderedLayer;
 
-function pointer(pick: (layerId: string, feature: { featureId: string | null; kind: string | null }) => boolean, layer = sketch) {
+function pointer(pick: (layerId: string, feature: { featureId: string | null; kind: string | null }) => boolean, layer = sketch, chosenAt?: (info: PickingInfo) => PickingInfo | null) {
   const canvas = { style: { cursor: "" } };
   const hover: (HoverInfo | null)[] = [];
   const pinned: (PinnedPopup | null)[] = [];
@@ -32,6 +32,7 @@ function pointer(pick: (layerId: string, feature: { featureId: string | null; ki
     onFeaturePickRef: { current: pick },
     setHover: (value) => hover.push(value),
     setPinned: (value) => pinned.push(value),
+    chosenAt,
   });
   return { handlers, canvas, hover, pinned };
 }
@@ -66,4 +67,32 @@ it("tells a cluster under the pointer from a point between the clusters", () => 
   handlers.onHover(over(4));
   handlers.onHover(over(null));
   expect(hover.map((hint) => hint?.entries)).toEqual([[["points", "Count", "12"]], [["points", "Points", "12"]]]);
+});
+
+describe("a click inside an outline", () => {
+  const cells = { id: "cells", tooltip: null, popup: ["value"], viz: { type: "points" }, style: {}, geojson: null } as unknown as RenderedLayer;
+  const inside = { object: { properties: { value: 47 } }, layer: { id: "cells", updateAutoHighlight: () => {} }, index: 0, x: 10, y: 10, coordinate: [1.5, 1.4] } as unknown as PickingInfo;
+  const nothing = { ...inside, object: undefined, layer: null } as unknown as PickingInfo;
+
+  it("chooses the shape around it, also over an empty map", () => {
+    const pick = vi.fn(() => true);
+    const { handlers } = pointer(pick, sketch, () => at(narrowed));
+    handlers.onClick(inside);
+    handlers.onClick(nothing);
+    expect(pick.mock.calls).toEqual([["L", { featureId: "f1", kind: "polygon" }], ["L", { featureId: "f1", kind: "polygon" }]]);
+  });
+
+  it("chooses nothing where no shape lies, though the click tells of a line it is near", () => {
+    const pick = vi.fn(() => true);
+    const { handlers, pinned } = pointer(pick, cells, () => null);
+    handlers.onClick(inside);
+    expect(pick).not.toHaveBeenCalled();
+    expect(pinned.at(-1)?.place.owner).toBe("cells");
+  });
+
+  it("tells of what lies there when nobody chooses", () => {
+    const { handlers, pinned } = pointer(() => false, cells, () => at(narrowed));
+    handlers.onClick(inside);
+    expect(pinned.at(-1)?.place.owner).toBe("cells");
+  });
 });

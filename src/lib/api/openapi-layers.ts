@@ -12,6 +12,20 @@ import { changeGroupParam } from "./openapi-mcp";
 import { READ_ONLY, writes, resource, recorded } from "./operation-metadata";
 import { op, jsonOk, pathParam, ERROR_RESPONSE } from "./openapi-helpers";
 
+const LABELS_BY_KEY =
+  "The legend's own labels by what each line stands for, so that a label " +
+  "stays with it when lines come, go or change their order: " +
+  "`fill:kind:=bus` for the category bus of the column kind and " +
+  "`fill:kind:other` for the rest, `fill:population:2/5` for the second of " +
+  "five classes, `stroke:` likewise for the outline, `radius:population`, " +
+  "`width:population` and `height:population` for sizes. Hex and grid cells " +
+  "name what they count, as in `fill:sum(population):2/5` or `fill:count():1/4`. " +
+  "A colon in a column's name is written `%3A`. Labels of lines the legend does not " +
+  "show at present are kept and listed too, at most 400 in all: a write " +
+  "that would leave more is refused. A write replaces all of them; " +
+  "null restores the automatic labels. Sent together with `legendLabels`, " +
+  "the one of the two that differs from what is stored counts.";
+
 export const LAYER_RESOURCE_PATHS = {
   "/api/maps/{id}/layers": {
     get: op(layerAccess({
@@ -75,8 +89,13 @@ export const LAYER_RESOURCE_PATHS = {
         "a fill over their aggregate value automatically), filters " +
         "(applied before aggregation; [] removes them), or legend text " +
         "overrides. Text labels live in the style's `label` member. A " +
+        "change to another viz type that sends no style gives " +
+        "`pointRadius` and `strokeWidth` the size the new type starts " +
+        "with, such as larger icons and wider arcs, where they still " +
+        "have the one the old type started with, and turns on a fill " +
+        "that is off for clusters and icons. A " +
         "paint sent is stored as sent, its `wholeNumbers` included; a " +
-        "change of `sql` or of the aggregation that sends no paint " +
+        "change of `sql` that sends no paint " +
         "removes `wholeNumbers` from the stored ramps it keeps, and a " +
         "viz fill the server recomputes carries a fresh one. When " +
         "`sql` is changed, it must return at least one geometry column. " +
@@ -429,7 +448,9 @@ export const LAYER_QUERY_PATHS = {
       description:
         "Quantile, equal-interval, or natural (Fisher–Jenks, computed " +
         "on a bounded sample) breaks for numeric attributes, distinct " +
-        "colors for categorical ones, or a " +
+        "colors for categorical ones (the ten most frequent values, those " +
+        "that occur equally often in the order of their names, numbers by " +
+        "size), or a " +
         "`continuous` unclassed ramp: the attribute's domain resolved " +
         "over the effective result with the palette's stops baked in " +
         "(diverging palettes come back centered on the mean; clamp, " +
@@ -443,7 +464,9 @@ export const LAYER_QUERY_PATHS = {
         "a count aggregate. Nothing is saved: returns a " +
         "paint to merge into the style — `fill`, or `strokeBy` for a " +
         "data-driven outline — or into the viz fill of an aggregated " +
-        "layer. A category longer than 2,097,152 bytes (2 MiB) as a " +
+        "layer. To change only the palette of a paint, color it anew " +
+        "with /api/layers/{id}/recolor instead: computing it again reads " +
+        "the data again. A category longer than 2,097,152 bytes (2 MiB) as a " +
         "JSON string refuses the paint with 422 query_result_too_large.",
       tag: "Layers",
       tool: "compute_fill", mcp: LOCAL_READ,
@@ -486,6 +509,65 @@ export const LAYER_QUERY_PATHS = {
               required: ["attribute", "method"],
             },
             example: { attribute: "population", method: "quantile" },
+          },
+        },
+      },
+      responses: { "200": jsonOk("#/components/schemas/FillPaint") },
+    })),
+  },
+  "/api/layers/{id}/recolor": {
+    post: op(layerAccess({
+      summary: "Color a paint anew",
+      description:
+        "The same data-driven paint in another palette, or in the same one " +
+        "back to front. Nothing is read from the data: a categorical " +
+        "paint keeps its values, their order and what falls into `other`, " +
+        "a classed one its boundaries, a continuous one its domain, clamp " +
+        "and log. Colors set by hand are replaced. A center stays only " +
+        "with a diverging palette, which gives a paint without one the " +
+        "middle of its ends. Nothing is saved: returns the paint to " +
+        "merge back where it came from — `fill`, `strokeBy`, or the viz " +
+        "fill of an aggregated layer.",
+      tag: "Layers",
+      tool: "recolor_fill", mcp: LOCAL_READ,
+      display: {"verb": "Colored a paint anew on the layer {subject}", "subject": {"resource": "layers", "argument": "id"}},
+      effects: READ_ONLY,
+      parameters: [pathParam("id", "Layer id.")],
+      requestBody: {
+        "x-byte-limit": 16_777_216,
+        required: true,
+        content: {
+          "application/json": {
+            schema: {
+              type: "object",
+              properties: {
+                paint: {
+                  $ref: "#/components/schemas/FillPaint",
+                  description: "The paint as the layer has it, not a single color.",
+                },
+                palette: {
+                  type: "string",
+                  description:
+                    "Palette name from the catalogue or, for a ramp, a " +
+                    "saved custom palette; omitted, the paint's own.",
+                },
+                reversed: {
+                  type: "boolean",
+                  description: "The palette back to front; omitted, as the paint has it.",
+                },
+              },
+              required: ["paint"],
+            },
+            example: {
+              paint: {
+                type: "categorical",
+                attribute: "kind",
+                palette: "bold",
+                map: [{ value: "park", color: { r: 127, g: 60, b: 141, a: 1 } }],
+                other: { r: 120, g: 130, b: 150, a: 0.55 },
+              },
+              palette: "tab10",
+            },
           },
         },
       },
@@ -601,14 +683,24 @@ export const LAYER_SCHEMAS = {
         type: ["array", "null"],
         items: { type: ["string", "null"] },
         description:
-          "Per-entry legend label overrides; null entries (and null " +
-          "itself) keep the automatic labels.",
+          "Per-entry legend label overrides by position: the classes of " +
+          "the fill, an arc's origin and destination, the classes of the " +
+          "outline, then radius, width and height, each where the style " +
+          "has one. Null entries (and null itself) keep the automatic " +
+          "labels. A line without a position is named in " +
+          "`legendLabelsByKey` alone.",
+      },
+      legendLabelsByKey: {
+        type: ["object", "null"],
+        additionalProperties: { type: "string" },
+        description: LABELS_BY_KEY,
       },
       legendAttrs: {
         type: ["object", "null"],
         description:
           "Per-channel legend attribute-name overrides, keyed by " +
-          "channel (fill, stroke, radius, width, height). Three states per " +
+          "channel (fill, stroke, radius, width, height, color; the last " +
+          "is what clusters are colored by). Three states per " +
           "channel: a missing key (and null itself) keeps the " +
           "automatic attribute name, a string overrides it, and a " +
           "null value hides that channel's attribute line" +
@@ -629,6 +721,14 @@ export const LAYER_SCHEMAS = {
     type: "object",
     properties: {
       name: { type: "string" },
+      distinctName: {
+        type: "boolean",
+        description:
+          "Whether the name is numbered when a layer of the map has it " +
+          "already: a second \"Roads\" becomes \"Roads 2\". The answer " +
+          "carries the name that was stored. Omitted or false, the name " +
+          "is kept as it was sent.",
+      },
       sql: SQL_QUERY,
       style: { $ref: "#/components/schemas/StyleInput" },
       writtenIn: {
@@ -693,11 +793,16 @@ export const LAYER_SCHEMAS = {
         type: ["array", "null"],
         items: { type: ["string", "null"] },
       },
+      legendLabelsByKey: {
+        type: ["object", "null"],
+        additionalProperties: { type: "string" },
+        description: LABELS_BY_KEY,
+      },
       legendAttrs: {
         type: ["object", "null"],
         description:
           "Per-channel legend attribute-name overrides (fill, " +
-          "stroke, radius, width, height → short string, or null to hide " +
+          "stroke, radius, width, height, color → short string, or null to hide " +
           "that channel's attribute line); null = all automatic.",
       },
     },

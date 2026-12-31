@@ -102,6 +102,8 @@ const UNREAD = [
   // A recovery wrapper hands the props it is given on to the editor it wraps.
   "src/components/builder/BuilderRecovery.tsx :: spread :: props",
   "src/components/workflow-canvas/WorkflowRecovery.tsx :: spread :: props",
+  // As does the wrapper that holds one map and its legend together.
+  "src/components/map/drawn-ends.tsx :: spread :: props",
 ];
 
 /** The sites a model cannot read, as `file :: kind :: text`. */

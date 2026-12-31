@@ -121,3 +121,115 @@ describe("the Style panel's class rows", () => {
     expect(boundaries()[1].value).toBe("2.125");
   });
 });
+
+describe("Escape in a class boundary", () => {
+  /** Whether the box used the key up. */
+  const escape = (index: number) => {
+    const event = { key: "Escape", currentTarget: boundaries()[index], preventDefault: vi.fn() };
+    act(() => props(boundaries()[index]).onKeyDown(event));
+    return event.preventDefault.mock.calls.length > 0;
+  };
+  const type = (index: number, value: string) => act(() => props(boundaries()[index]).onChange({ target: { value } }));
+  const leave = (index: number) => act(() => props(boundaries()[index]).onBlur({}));
+
+  it("puts the stored one back and saves nothing, also after a refused one", () => {
+    const onPaint = vi.fn();
+    render(paint([35, 97, 250]), onPaint);
+    type(1, "120");
+    expect(escape(1)).toBe(true);
+    expect(boundaries()[1].value).toBe("97");
+    leave(1);
+    type(1, "5");
+    leave(1);
+    expect(boundaries()[1].getAttribute("aria-invalid")).toBe("true");
+    expect(escape(1)).toBe(true);
+    expect([boundaries()[1].value, boundaries()[1].getAttribute("aria-invalid")]).toEqual(["97", null]);
+    // With nothing typed the key is for what is around the box.
+    expect(escape(1)).toBe(false);
+    expect(onPaint).not.toHaveBeenCalled();
+  });
+
+  it.each([["this boundary", [35, 110, 250], "110"], ["another boundary", [35, 97, 400], "97"]])(
+    "puts back what is stored now, where %s was stored anew during the typing", (_which, breaks, text) => {
+      const onPaint = vi.fn();
+      render(paint([35, 97, 250]), onPaint);
+      type(1, "120");
+      render(paint(breaks), onPaint);
+      escape(1);
+      expect(boundaries()[1].value).toBe(text);
+      leave(1);
+      expect(onPaint).not.toHaveBeenCalled();
+    });
+});
+
+describe("a class boundary typed out of order", () => {
+  const wrong = (input: HostElement) => {
+    const id = input.getAttribute("aria-describedby");
+    return input.getAttribute("aria-invalid") === "true" && id ? container.querySelector(`[id="${id}"]`)?.textContent : null;
+  };
+  const typed = (index: number, value: string) => {
+    act(() => props(boundaries()[index]).onChange({ target: { value } }));
+    act(() => props(boundaries()[index]).onBlur({}));
+  };
+
+  it.each([
+    [0, "97", "Type a number below 97."],
+    [1, "100000", "Type a number between 35 and 250."],
+    [1, "35", "Type a number between 35 and 250."],
+    [2, "5", "Type a number above 97."],
+    [1, "many", "Type a number between 35 and 250."],
+  ])("box %i refuses %s where it stands", (index, value, words) => {
+    const onPaint = vi.fn();
+    render(paint([35, 97, 250]), onPaint);
+    typed(index, value);
+    expect(onPaint).not.toHaveBeenCalled();
+    expect(boundaries()[index].value).toBe(value);
+    expect(boundaries().map(wrong)).toEqual([0, 1, 2].map((i) => (i === index ? words : null)));
+  });
+
+  it("takes the next one that fits", () => {
+    const onPaint = vi.fn();
+    render(paint([35, 97, 250]), onPaint);
+    typed(1, "5");
+    typed(1, "120");
+    expect((onPaint.mock.calls[0][0] as QuantileFill).breaks).toEqual([35, 120, 250]);
+    expect(boundaries().map(wrong)).toEqual([null, null, null]);
+  });
+
+  it("is set together with the neighbor that makes room for it", () => {
+    const onPaint = vi.fn((next: FillPaint) => render(next as QuantileFill, onPaint));
+    render(paint([35, 97, 250]), onPaint);
+    typed(0, "110");
+    typed(1, "120");
+    expect(onPaint).toHaveBeenCalledTimes(1);
+    expect((onPaint.mock.calls[0][0] as QuantileFill).breaks).toEqual([110, 120, 250]);
+    expect([boundaries().map((input) => input.value), boundaries().map(wrong)]).toEqual([["110", "120", "250"], [null, null, null]]);
+  });
+
+  it("stays with its reason while a neighbor makes too little room, or is refused itself", () => {
+    const onPaint = vi.fn((next: FillPaint) => render(next as QuantileFill, onPaint));
+    render(paint([35, 97, 250]), onPaint);
+    typed(0, "110");
+    typed(1, "100");
+    expect((onPaint.mock.calls[0][0] as QuantileFill).breaks).toEqual([35, 100, 250]);
+    typed(2, "50");
+    expect(onPaint).toHaveBeenCalledTimes(1);
+    expect(boundaries().map((input) => input.value)).toEqual(["110", "100", "50"]);
+    expect(boundaries().map(wrong)).toEqual(["Type a number below 100.", null, "Type a number above 100."]);
+  });
+
+  it("is not set by a change from elsewhere, which says that it fits now", () => {
+    const onPaint = vi.fn();
+    render(paint([35, 97, 250]), onPaint);
+    typed(1, "300");
+    render(paint([35, 97, 400]), onPaint);
+    expect(onPaint).not.toHaveBeenCalled();
+    expect([boundaries()[1].value, wrong(boundaries()[1])]).toEqual(["300", "300 fits now. Press Enter in the box to use it."]);
+    act(() => props(boundaries()[1]).onBlur({}));
+    expect((onPaint.mock.calls[0][0] as QuantileFill).breaks).toEqual([35, 300, 400]);
+    // Where its own boundary is another by now, nothing is left of it.
+    typed(2, "10");
+    render(paint([5, 6, 7]), onPaint);
+    expect([boundaries().map((input) => input.value), boundaries().map(wrong)]).toEqual([["5", "6", "7"], [null, null, null]]);
+  });
+});

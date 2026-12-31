@@ -1,11 +1,14 @@
 import { TextLayer } from "@deck.gl/layers";
-import type { LabelStyle } from "@/lib/style/style";
+import { inkOn } from "@/lib/style/ink";
+import type { LabelTone } from "@/lib/style/label-recipe";
+import type { RgbaColor } from "@/lib/style/style";
 import {
   deckLabelProps,
   deckLabelTriggers,
   labelPosition,
   labelText,
   type LabeledFeature,
+  type ReadLabel,
 } from "@/lib/style/deck-style";
 
 import { collisionSizeScale } from "./label-thinning";
@@ -70,15 +73,27 @@ function spikeMode(): "always-draw" | "cap300" | null {
  * map is drawn, at the depth of the label's point, and on a pitched map the
  * ground behind that point lies farther away: a layer drawn after the label
  * would then not be drawn there, leaving a box-shaped hole. So the box writes
- * no depth on the map. The overlap test draws with its own parameters, depth
- * included, so the footprint it reads is unchanged; the glyphs keep theirs.
- * The box takes no other parameters from the label layer, which sets none.
+ * no depth on the map, like the glyphs (see ON_TOP). The overlap test draws
+ * with its own parameters, depth included, so the footprint it reads is
+ * unchanged.
  */
 export const COLLISION_FOOTPRINT = {
   background: true,
   getBackgroundColor: [0, 0, 0, 0] as [number, number, number, number],
   _subLayerProps: { background: { parameters: { depthWriteEnabled: false } } },
 };
+
+/**
+ * Text on the map is drawn over everything before it, however near that is.
+ *
+ * A label stands upright on the screen at the depth of one point. On a tilted
+ * map the ground in front of that point is nearer than the label's lower half
+ * and cut it off, and a raised shape hid the names of its neighbours in part.
+ * The order of the layers decides what lies on top, as on a flat map. It
+ * writes no depth either, so nothing drawn later is cut by a label. The
+ * overlap test sets its own parameters and reads the footprints as before.
+ */
+const ON_TOP = { depthCompare: "always", depthWriteEnabled: false } as const;
 
 /** GPU windowing props for a live-filtered layer,
  * spread into each of its deck layers; `trigger` keys the accessor's
@@ -94,13 +109,16 @@ export interface LiveWindowing {
 export function textSublayer(
   id: string,
   data: LabeledFeature[],
-  label: LabelStyle,
+  label: ReadLabel,
   cellMeters?: number | null,
   windowing?: LiveWindowing | null,
   opacity = 1,
   pixelScale = 1,
   fontFamily?: string,
   stack: LabelStack = SOLE_LABEL_LAYER,
+  /** How high over the ground a label stands, in meters, and what that
+   * depends on; none is on the ground. */
+  raised: { top: (f: LabeledFeature) => number; trigger: unknown } | null = null,
 ) {
   const spike = spikeMode();
   // Automatic collision culling: every label layer on the map shares one test, its place in the
@@ -142,7 +160,8 @@ export function textSublayer(
           ) => collisionPriority(index, drawn.length, stack),
         }
       : null),
-    getPosition: (f) => labelPosition(f) as [number, number],
+    getPosition: (f) => [...(labelPosition(f) as [number, number]), raised ? raised.top(f) : 0],
+    parameters: ON_TOP,
     // Labels ride the layer's opacity — at 0 the layer is *gone*, text
     // included (deck layers default to 1 unless told).
     opacity,
@@ -162,6 +181,7 @@ export function textSublayer(
     ...windowingProps,
     updateTriggers: {
       ...deckLabelTriggers(label),
+      ...(raised ? { getPosition: [raised.trigger] } : null),
       ...(windowing ? { getFilterValue: windowing.trigger } : null),
       ...(collide ? { getCollisionPriority: [stack.place, stack.count] } : null),
     },
@@ -175,7 +195,7 @@ export function textSublayer(
  * ranking would be per-tile fictions — the panel says so instead.
  */
 export function mvtRenderSubLayers<M>(
-  label: LabelStyle,
+  label: ReadLabel,
   makeMarks: (props: Record<string, unknown>) => M,
   fontFamily?: string,
 ): (props: {
@@ -199,6 +219,7 @@ export function mvtRenderSubLayers<M>(
         data: features,
         getPosition: (f: LabeledFeature) =>
           labelPosition(f) as [number, number],
+        parameters: ON_TOP,
         ...deckLabelProps(label),
         ...(fontFamily ? { fontFamily } : null),
         updateTriggers: deckLabelTriggers(label),
@@ -207,17 +228,23 @@ export function mvtRenderSubLayers<M>(
   };
 }
 
-/** The counts drawn on cluster bubbles: white on a dark rim in their own
- * face, Inter at the text layer's normal weight on every surface, riding the
- * layer's opacity like the bubbles they sit on. Extracted from MapCanvas
- * when the label face reached it. */
+/** The counts drawn on cluster bubbles: black or white, whichever reads on the
+ * bubble's own color, in their own face, Inter at the text layer's normal
+ * weight on every surface, riding the layer's opacity like the bubbles they
+ * sit on. */
 export function clusterCountSublayer(
   id: string,
   bubbles: ClusterBubble[],
-  markScale: number,
-  opacity: number,
-  countTrigger: unknown[],
-  fontFamily: string,
+  { markScale, opacity, tone, fontFamily, colorOf, triggers }: {
+    markScale: number;
+    opacity: number;
+    /** The tone of the map under bubbles that let it through. */
+    tone: LabelTone;
+    fontFamily: string;
+    colorOf: (bubble: ClusterBubble) => RgbaColor;
+    /** What the counts and what their ink depend on. */
+    triggers: { text: unknown[]; ink: unknown[] };
+  },
 ) {
   return new TextLayer<ClusterBubble>({
     id,
@@ -225,14 +252,16 @@ export function clusterCountSublayer(
     getPosition: (b) => b.position,
     getText: (b) => formatCompact(b.count),
     getSize: 12 * markScale,
-    getColor: [255, 255, 255, 255],
-    outlineWidth: 2,
-    outlineColor: [15, 25, 20, 210],
+    getColor: (b) => {
+      const { r, g, b: blue } = inkOn(colorOf(b), tone);
+      return [r, g, blue, 255];
+    },
     fontSettings: { sdf: true },
     fontFamily,
     characterSet: "auto",
     pickable: false,
     opacity,
-    updateTriggers: { getText: countTrigger },
+    parameters: ON_TOP,
+    updateTriggers: { getText: triggers.text, getColor: triggers.ink },
   } as ConstructorParameters<typeof TextLayer<ClusterBubble>>[0]);
 }

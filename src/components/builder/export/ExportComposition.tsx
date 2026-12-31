@@ -33,6 +33,7 @@ import {
 } from "../../map/LegendPanel";
 import { useLegendPlacement } from "../../map/use-legend-placement";
 import { BasemapCredit } from "../../map/BasemapCredit";
+import { drawnTogether } from "../../map/drawn-ends";
 import { WidgetRail } from "../../widgets/WidgetRail";
 import styles from "./ExportComposition.module.css";
 
@@ -88,7 +89,7 @@ export interface CompositionMapInputs {
   camera: Viewport;
 }
 
-export function ExportComposition({
+export const ExportComposition = drawnTogether(function ExportComposition({
   frameRef,
   chromeRef,
   legendScaleRef,
@@ -360,4 +361,4 @@ export function ExportComposition({
       </div>
     </div>
   );
-}
+});

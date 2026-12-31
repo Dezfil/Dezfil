@@ -5,12 +5,14 @@ import type { LayerField } from "@/lib/layer-service";
 import type { ClassifyMethod } from "@/lib/style/classify";
 import { toHex } from "@/lib/style/color";
 import { paintLegend } from "@/lib/style/legend";
-import { sequentialColors } from "@/lib/style/palettes";
+import type { LayerViz } from "@/lib/viz";
 import { PaletteControl } from "../PaletteControl";
 import { BreakBrush } from "./BreakBrush";
 import { ContinuousBrush } from "./ContinuousBrush";
 import { ClassRows } from "./ClassRows";
 import { isClassificationDistribution, useRampStats, type FetchStats } from "./use-ramp-stats";
+import { colorFields } from "./offered-fields";
+import type { Recolor } from "./use-style-channels";
 import { ColorRow, SelectRow, type Field } from "./rows";
 import styles from "../StylePanel.module.css";
 
@@ -97,10 +99,12 @@ export function PaintControls({
   paint,
   field,
   fields,
+  viz,
   disabled,
   channel,
   constantFallback,
   classify,
+  recolor,
   fetchStats,
   onPaint,
   onPaintPreview,
@@ -109,6 +113,7 @@ export function PaintControls({
   paint: FillPaint;
   field?: Field;
   fields: LayerField[];
+  viz: LayerViz;
   disabled: boolean;
   /** "Fill" or "Outline" — the controls repeat per channel, so their
    *  accessible names carry it. */
@@ -116,6 +121,7 @@ export function PaintControls({
   /** Color shown/kept when switching back to a single color. */
   constantFallback: RgbaColor;
   classify: (req: ClassifyRequest) => Promise<FillPaint | null>;
+  recolor: Recolor;
   /** The attribute's stats — extent, mean, distribution; with
    * "classification", the distribution its classification sees. A new
    * function whenever the values' source changes. */
@@ -160,33 +166,17 @@ export function PaintControls({
   const apply = (req: ClassifyRequest) =>
     void classifyWithFallback(req).then((p) => p && onPaint(p));
 
-  // A palette-level change on a continuous scale keeps the domain tools:
-  // same attribute over the same effective query means the same domain, so
-  // clamp and log survive; the center follows the fresh paint's offer,
-  // preferring the user's value when both have one.
-  const applyContinuous = (req: ClassifyRequest) =>
-    void classifyWithFallback(req).then((p) => {
+  /** Another palette, or its own back to front, colors the values, the
+   * boundaries or the range the paint has: only the colors are made anew.
+   * A palette that parts in two starts its middle at the average, as it does
+   * for a new scale, and a middle that was set stays. */
+  const applyColors = (colors: Parameters<Recolor>[1]) =>
+    void recolor(paint, colors).then((p) => {
       if (!p) return;
-      if (
-        p.type === "continuous" &&
-        paint.type === "continuous" &&
-        p.attribute === paint.attribute &&
-        p.domain[0] === paint.domain[0] &&
-        p.domain[1] === paint.domain[1]
-      ) {
-        const merged = { ...p };
-        if (paint.clamp) merged.clamp = paint.clamp;
-        if (paint.log && (merged.clamp ?? merged.domain)[0] > 0) {
-          merged.log = true;
-        }
-        if (merged.center !== undefined && paint.center !== undefined) {
-          const [lo, hi] = merged.clamp ?? merged.domain;
-          merged.center = Math.min(hi, Math.max(lo, paint.center));
-        }
-        onPaint(merged);
-      } else {
-        onPaint(p);
-      }
+      const mean = stats?.kind === "numeric" ? stats.mean : null;
+      if (p.type !== "continuous" || paint.type !== "continuous" || p.center === undefined || paint.center !== undefined || mean === null) return onPaint(p);
+      const [lo, hi] = p.clamp ?? p.domain;
+      onPaint({ ...p, center: Math.min(hi, Math.max(lo, mean)) });
     });
 
   /** The Scale switch: classified is exactly today's behavior,
@@ -253,54 +243,16 @@ export function PaintControls({
     reversed?: boolean;
   }) => {
     if (!attribute) return;
-    if (paint.type === "continuous") {
-      applyContinuous({
-        attribute,
-        method: "continuous",
-        palette: overrides.palette ?? (palette ?? undefined),
-        reversed: overrides.reversed ?? reversed,
-      });
-      return;
-    }
-    // A custom scale keeps its breaks through palette-level changes:
-    // recolor in place from the catalog, no reclassification round trip.
-    // Only a class-count change recomputes — from the base method, which
-    // also exits Custom.
-    if (
-      paint.type === "quantile" &&
-      paint.method === "custom" &&
-      overrides.classes === undefined
-    ) {
-      const nextReversed = overrides.reversed ?? reversed;
-      const nextName = overrides.palette ?? paint.palette;
-      if (nextName !== "custom") {
-        onPaint({
-          ...paint,
-          palette: nextName,
-          colors: sequentialColors(paint.colors.length, nextName, nextReversed),
-          ...(nextReversed ? { reversed: true } : { reversed: undefined }),
-        });
-      } else if (
-        overrides.reversed !== undefined &&
-        overrides.reversed !== reversed
-      ) {
-        // Hand-edited colors have no catalog entry: reversing flips them.
-        onPaint({
-          ...paint,
-          colors: [...paint.colors].reverse(),
-          ...(nextReversed ? { reversed: true } : { reversed: undefined }),
-        });
-      }
-      return;
-    }
+    if (overrides.classes === undefined) return applyColors({ palette: overrides.palette, reversed: overrides.reversed });
+    // Another number of classes has other boundaries. They come from the
+    // named method, which also exits Custom.
     apply({
       attribute,
       method: namedMethod,
       palette:
         overrides.palette ??
         (palette === "custom" ? undefined : (palette ?? undefined)),
-      classes:
-        method === "categorical" ? undefined : (overrides.classes ?? classes),
+      classes: overrides.classes,
       reversed: overrides.reversed ?? reversed,
     });
   };
@@ -316,9 +268,9 @@ export function PaintControls({
         onChange={changeAttribute}
       >
         <option value="constant">Single color</option>
-        {fields.map((f) => (
+        {colorFields(fields, viz, attribute).map((f) => (
           <option key={f.name} value={f.name}>
-            {f.name}
+            {f.words}
           </option>
         ))}
       </SelectRow>
@@ -434,12 +386,12 @@ export function PaintControls({
           {legend && legend.kind !== "continuous" && (
             <ClassRows
               paint={paint}
+              field={field}
               legend={legend}
               channel={channel}
               custom={method === "custom"}
               disabled={disabled}
               onPaint={onPaint}
-              stored={typeof field === "string" ? field : field?.at(-1)}
             />
           )}
         </>

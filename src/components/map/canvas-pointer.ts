@@ -81,6 +81,10 @@ export interface PointerContext {
   onFeaturePickRef: MutableRefObject<FeaturePickHandler | undefined>;
   setHover: (hover: HoverInfo | null) => void;
   setPinned: (pinned: PinnedPopup | null) => void;
+  /** What a click chooses, where that is another than what it tells about: the
+   * shape around the click, though it is drawn as an outline alone, and none
+   * where the click is only near the line of one. */
+  chosenAt?: (info: PickingInfo) => PickingInfo | null;
 }
 
 /** Tiled layers pick from namespaced sub-layers (`<id>:mvt-…`), and deck
@@ -101,6 +105,7 @@ export function pointerHandlers(ctx: PointerContext): {
     onFeaturePickRef,
     setHover,
     setPinned,
+    chosenAt = (info) => info,
   } = ctx;
 
   const onHover = (info: PickingInfo) => {
@@ -127,15 +132,6 @@ export function pointerHandlers(ctx: PointerContext): {
 
   const onClick = (info: PickingInfo) => {
     if (!interactive) return;
-    const object = info.object as
-      | { properties?: Record<string, unknown> }
-      | undefined;
-    // A click on empty map dismisses; on a feature, pins — clicking
-    // another feature simply moves the card.
-    if (!object) {
-      setPinned(null);
-      return;
-    }
     // **Select mode eats the click first**: the armed picker takes the
     // feature's owning layer before cluster zoom and before popup
     // handling — a feature with no displayable fields still has an
@@ -145,9 +141,10 @@ export function pointerHandlers(ctx: PointerContext): {
     {
       const pickCb = onFeaturePickRef.current;
       if (pickCb) {
-        const picked = pickOwner(layersRef.current, info.layer?.id);
+        const chosen = chosenAt(info);
+        const picked = chosen?.object && pickOwner(layersRef.current, chosen.layer?.id);
         if (picked) {
-          const props = object.properties ?? {};
+          const props = (chosen.object as { properties?: Record<string, unknown> }).properties ?? {};
           const featureId =
             typeof props.feature_id === "string" ? props.feature_id : null;
           const kind = typeof props.kind === "string" ? props.kind : null;
@@ -159,6 +156,15 @@ export function pointerHandlers(ctx: PointerContext): {
           }
         }
       }
+    }
+    const object = info.object as
+      | { properties?: Record<string, unknown> }
+      | undefined;
+    // A click on empty map dismisses; on a feature, pins — clicking
+    // another feature simply moves the card.
+    if (!object) {
+      setPinned(null);
+      return;
     }
     // A cluster bubble zooms toward where it breaks apart; its
     // unclustered leaves pin pop-ups like any point.

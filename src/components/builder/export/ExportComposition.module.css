@@ -23,6 +23,11 @@
   --font-mono: var(--font-ui);
 }
 
+/* What is missing on the screen is said there; an image is the map alone. */
+.composition :global([data-missing-imagery]) {
+  display: none;
+}
+
 /* The card look belongs to the interactive preview alone — a screenshot
  * host stays square so both hosts' pixels match to the corner. */
 .frame[data-presentation] {

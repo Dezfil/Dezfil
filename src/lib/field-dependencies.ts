@@ -8,6 +8,7 @@ import {
   type LayerFilter,
   type LayerViz,
 } from "@/lib/viz";
+import { followsColumn, type DrawnChannel } from "@/lib/style/drawn";
 import type { FillPaint, LayerStyle } from "@/lib/style/style";
 import type { MapTimeline } from "@/lib/timeline";
 import type { MapWidget } from "@/lib/widgets";
@@ -91,9 +92,10 @@ function paintAttribute(paint: FillPaint | undefined): string | null {
  * the weight enters per feature. Clusters read none either: bubbles and
  * dissolved points take a constant summary color and a count-scaled
  * radius, never per-feature paint; only the cluster color aggregate reads
- * an attribute per leaf. Everything else (simple features, icon, arc and
- * line) rides the standard channels, labels and their thinning priority
- * included. Stale channel config on a viz that ignores it is not read.
+ * an attribute per leaf. The others read the channels they draw by, a glyph
+ * its fill and size, an arc or a line its stroke and width, and simple
+ * features all of them, labels and their thinning priority included. Stale
+ * channel config on a viz that ignores it is not read.
  */
 export function styleChannelAttributes(
   style: LayerStyle,
@@ -107,15 +109,17 @@ export function styleChannelAttributes(
         : null,
     ];
   }
+  const read = (channel: DrawnChannel, attribute: string | null | undefined) =>
+    (followsColumn(viz, channel) && attribute) || null;
   return [
-    paintAttribute(style.fill),
-    paintAttribute(style.strokeBy),
-    style.pointRadiusBy?.attribute ?? null,
-    style.strokeWidthBy?.attribute ?? null,
-    style.heightBy?.attribute ?? null,
-    style.label?.attribute ?? null,
-    // The thinning priority: the canvas ranks labels by it.
-    style.label?.priorityField ?? null,
+    read("fill", paintAttribute(style.fill)),
+    read("stroke", paintAttribute(style.strokeBy)),
+    read("radius", style.pointRadiusBy?.attribute),
+    read("width", style.strokeWidthBy?.attribute),
+    read("height", style.heightBy?.attribute),
+    // The label, and the thinning priority that the canvas ranks labels by.
+    // Cells are labeled with what they count and ranked by no column.
+    ...(isAggregated(viz) ? [] : [style.label?.attribute ?? null, style.label?.priorityField ?? null]),
   ];
 }
 

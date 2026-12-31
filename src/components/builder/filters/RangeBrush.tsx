@@ -38,14 +38,13 @@ export function RangeBrush({
   onCommit: () => Promise<void>;
 }) {
   const span = to - from || 1;
-  const pct = (v: number) => `${((v - from) / span) * 100}%`;
+  // Clamped so a value outside the extent, which reads as an open bound, or
+  // the end of the last day in it, stays at the track's end and not past it.
+  const share = (v: number) => Math.min(1, Math.max(0, (v - from) / span));
   /* The knob's own seat. A native range thumb travels between the track's
      edges inset by its own width, which is what `--p` reproduces — the knob
      therefore sits exactly where the native thumb used to. */
-  const seat = (v: number): CSSProperties =>
-    // Clamped so a value one step outside the extent — which reads as an
-    // open bound — parks the knob at the track's end rather than past it.
-    ({ "--p": Math.min(1, Math.max(0, (v - from) / span)) }) as CSSProperties;
+  const seat = (v: number) => ({ "--p": share(v) }) as CSSProperties;
   const [lo, hi] = sel;
   const activeRef = useRef(false);
   const begin = () => {
@@ -61,7 +60,7 @@ export function RangeBrush({
 
   /** Keyboard movement, by the step the caller derived. */
   const nudge = (e: React.KeyboardEvent<HTMLInputElement>, value: number) => {
-    const big = span / 10;
+    const big = Math.max(step, span / 10);
     const delta =
       e.key === "ArrowRight" || e.key === "ArrowUp"
         ? step
@@ -89,8 +88,8 @@ export function RangeBrush({
         <div
           className={styles.trackFill}
           style={{
-            left: pct(lo),
-            width: `${(Math.max(hi - lo, 0) / span) * 100}%`,
+            left: `${share(lo) * 100}%`,
+            width: `${Math.max(share(hi) - share(lo), 0) * 100}%`,
           }}
         />
         {/* Each handle is an invisible native input paired with the

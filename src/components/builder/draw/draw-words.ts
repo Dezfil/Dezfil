@@ -1,3 +1,4 @@
+import { SHAPE_KIND_NAMES } from "@/lib/sketch/kind-names";
 import type { DrawModeState, DrawSelection, DrawTool } from "./draw-mode";
 
 /**
@@ -42,20 +43,11 @@ const TOOL_WORDS: Record<DrawTool, DrawHint> = {
   },
 };
 
-const KIND_NAMES: Record<string, string> = {
-  point: "Point",
-  line: "Line",
-  polygon: "Polygon",
-  rectangle: "Rectangle",
-  circle: "Circle",
-  freehand: "Freehand shape",
-};
-
 /** A selected shape: its kind, and how to move it where it has handles. On a
  * map that takes no changes it is only selected. */
 export function selectedHint(selected: DrawSelection, waits: string | null = null): DrawHint {
   const movable = selected.kind === "polygon" || selected.kind === "freehand";
-  const name = KIND_NAMES[selected.kind] ?? "Shape";
+  const name = SHAPE_KIND_NAMES[selected.kind] ?? "Shape";
   if (waits !== null) return { name, text: "selected", selected };
   return {
     name,

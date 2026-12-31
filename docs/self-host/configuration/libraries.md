@@ -33,6 +33,7 @@ An admin sets the basemap switches and the satellite imagery on the **Libraries*
 
 - The satellite tile address never reaches a browser. The server fetches each tile and passes it back, so the imagery provider sees your server, not each viewer. A key limited to browser origins needs that limit lifted.
 - Without a readable tile address, **Satellite** leaves every basemap picker. A map already on it draws the default style until an address is saved again.
+- Where the provider does not answer, a line on the map says that the satellite images could not be loaded, in the builder and on published maps. Dezfil asks again after a wait.
 - With `DEZFIL_BASEMAP_URL` set and no `DEZFIL_BASEMAP_ATTRIBUTION`, maps show no credit for the basemap.
 
 [Configuration](../configuration.md) shows how to set a variable and which value wins.

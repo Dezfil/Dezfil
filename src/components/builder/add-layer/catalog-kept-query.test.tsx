@@ -228,7 +228,8 @@ it("forgets the query once its layer is added, also when that is heard with the 
   // Opened again meanwhile, it is still being added: not a second time.
   await shown({ createLayer });
   expect(form.button("Adding…").disabled).toBe(true);
-  expect(createLayer).toHaveBeenCalledOnce();
+  // Nobody named it, so the server may number its name.
+  expect(createLayer).toHaveBeenCalledExactlyOnceWith("", STORED, { distinctName: true });
   added({ kind: "created" }); await form.settle();
   expect(open).toBe(false);
   // The preview's answer comes after that, and brings nothing back.

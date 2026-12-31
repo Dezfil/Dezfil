@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import type { LayerField } from "@/lib/layer-service";
 import type { Layer } from "@/lib/metadata/maps";
 import { CollapsibleSection } from "../CollapsibleSection";
 import { SwitchRow } from "../../ui/Switch";
+import { namedFields, type OfferedField } from "./offered-fields";
 import { fieldWords } from "./section-words";
 import styles from "../StylePanel.module.css";
 
@@ -19,10 +21,6 @@ import styles from "../StylePanel.module.css";
 
 const AUTO_FIELDS = 8;
 
-interface Field {
-  name: string;
-}
-
 function FieldsSection({
   layerId,
   name,
@@ -37,7 +35,7 @@ function FieldsSection({
   label: string;
   /** Null = automatic. */
   stored: string[] | null;
-  fields: Field[];
+  fields: OfferedField[];
   /** The name of the switch that takes the whole thing off, where it has one. */
   offSwitch?: string;
   onChange: (next: string[] | null) => void;
@@ -92,7 +90,7 @@ function FieldsSection({
                 checked={stored?.includes(f.name) ?? false}
                 onChange={() => toggle(f.name)}
               />
-              {f.name}
+              {f.words}
             </label>
           ))}
         </div>
@@ -108,7 +106,7 @@ export function HoverFieldsSections({
   onPopup,
 }: {
   layer: Layer;
-  fields: Field[];
+  fields: LayerField[];
   onTooltip: (tooltip: string[] | null) => void;
   onPopup: (popup: string[] | null) => void;
 }) {
@@ -123,7 +121,7 @@ export function HoverFieldsSections({
         label="Tooltip"
         offSwitch="Show tooltip"
         stored={layer.tooltip}
-        fields={fields}
+        fields={namedFields(fields, layer.viz, layer.tooltip)}
         onChange={onTooltip}
       />
       {/* Pop-up fields — the click card, chosen independently of the
@@ -133,7 +131,7 @@ export function HoverFieldsSections({
         name="popup"
         label="Pop-up"
         stored={layer.popup}
-        fields={fields}
+        fields={namedFields(fields, layer.viz, layer.popup)}
         onChange={onPopup}
       />
     </>

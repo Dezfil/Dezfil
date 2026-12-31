@@ -68,15 +68,11 @@ describe("the fields a person types in", () => {
     expect(wrong).toEqual([]);
   });
 
-  // The Legend tab's three do not say theirs yet: their text can change under
-  // the person who types, as any other. Take this away once they do.
-  const BY_LEAVING_ALONE = "src/components/builder/LegendTab.tsx :: LegendEditor";
-
   it("say which value was accepted last, wherever one is saved while the field stands there", () => {
     const silent = fields.filter(({ id }) => id !== NOTE).filter(({ id, escape, saysAccepted }) => {
       const kept = row.get(id)?.kept ?? "";
       return escape === "old value" && (kept.includes("left") || kept.includes("typing")) && !saysAccepted;
-    }).map(({ id }) => id).filter((id) => !id.startsWith(BY_LEAVING_ALONE));
+    }).map(({ id }) => id);
     expect(silent).toEqual([]);
   });
 });

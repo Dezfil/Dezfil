@@ -1,0 +1,21 @@
+/* The kit's menu at a place on the map. */
+
+.menu {
+  position: fixed;
+  width: max-content;
+  max-width: 240px;
+}
+
+/* The numbers themselves, to read and to select. */
+.numbers {
+  padding: 5px 9px 3px;
+  color: var(--fg-muted);
+  font-size: var(--text-label);
+  user-select: text;
+}
+
+@media (pointer: coarse) {
+  .row {
+    min-height: 44px;
+  }
+}

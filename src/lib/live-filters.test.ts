@@ -114,6 +114,15 @@ describe("resolved dimensions", () => {
     expect(dimFeatureValue(dim, null)).toBe(NULL_TIME_MS);
   });
 
+  it("keeps the whole of an end's day, and nothing of the next, by the clock the values are written with", () => {
+    const { range: day } = liveDim(timerange("seen", "2025-08-07", "2025-08-07T23:59:59.999999"));
+    for (const zone of ["", "+00", "+02"]) {
+      const kept = ["2025-08-06 23:59:59", "2025-08-07 00:00:00", "2025-08-07 23:59:59.9999", "2025-08-08 00:00:00"].map((time) =>
+        inRange(dimFeatureValue({ kind: "timerange" }, `${time}${zone}`), day));
+      expect(kept, zone).toEqual([false, true, true, false]);
+    }
+  });
+
   it("pads values and ranges to the fixed slot count, and padding passes", () => {
     const dims = [liveDim(range("riders", 10, 20))];
     const vals = dimValues(dims, { riders: 15 });

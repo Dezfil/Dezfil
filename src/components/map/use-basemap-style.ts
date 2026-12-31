@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type * as maplibregl from "maplibre-gl";
 import { attachIdleStamp } from "./idle-stamp";
+import { attachMissingImagery, type MissingImagery } from "./missing-imagery";
 import { createPaintedStyleStamp } from "./painted-style";
 import { attachPatientImagery, styleComesBack } from "./patient-imagery";
 
@@ -68,9 +69,10 @@ export function useBasemapStyle(
   map: React.RefObject<maplibregl.Map | null>,
   basemapUrl: string | null,
   fallbackColor: string,
-): { basemapFailed: boolean; attach: (instance: maplibregl.Map) => void } {
+): { basemapFailed: boolean; missingImagery: MissingImagery; attach: (instance: maplibregl.Map) => void } {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const basemapFailed = basemapUrl === null || failedUrl === basemapUrl;
+  const [missingImagery, setMissingImagery] = useState<MissingImagery>(null);
 
   // The error handler is bound once at attach; it reads current props
   // through refs so basemap changes apply without re-initializing the map.
@@ -128,6 +130,7 @@ export function useBasemapStyle(
     // stamp alone says the style arrived, not that it is drawn.
     attachIdleStamp(instance, instance.getContainer());
     attachPatientImagery(instance);
+    attachMissingImagery(instance, setMissingImagery);
     let removed = false;
     instance.on("remove", () => { removed = true; });
     instance.on("style.load", (event) => {
@@ -157,5 +160,5 @@ export function useBasemapStyle(
     });
   }, []);
 
-  return { basemapFailed, attach };
+  return { basemapFailed, missingImagery, attach };
 }

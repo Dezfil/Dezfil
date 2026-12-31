@@ -91,6 +91,9 @@ export interface UnitSnapshot {
   readonly values: Readonly<Record<string, Value>>;
   /** What the server last reported as kept. */
   readonly kept: Readonly<Record<string, Value>>;
+  /** The same once what is on its way is there: what Escape goes back to in a
+   * number, which is saved as its field is left. */
+  readonly sent: Readonly<Record<string, Value>>;
   /** The red line under each row that has one. */
   readonly errors: Readonly<Record<string, string>>;
   /** The rows showing Saved. */
@@ -542,6 +545,10 @@ export class SaveUnit {
     return flight ? flight.patch[key] : this.kept[key];
   }
 
+  private sentLast(): Record<string, Value> {
+    return Object.fromEntries(Object.keys(this.kept).map(key => [key, this.target(key) ?? this.kept[key]]));
+  }
+
   /** A change is sent unless the writes on their way already end at it. */
   private differs(control: UnitControl, value: Value): boolean {
     const target = this.target(control.key);
@@ -752,7 +759,7 @@ export class SaveUnit {
     const saveLine = [...this.controls.values()].some(control =>
       this.waitsForSave(control) && !same(control, this.values[control.key], this.kept[control.key]));
     return {
-      values: { ...this.values }, kept: { ...this.kept }, errors: { ...this.errors }, saved: [...this.saved.keys()],
+      values: { ...this.values }, kept: { ...this.kept }, sent: this.sentLast(), errors: { ...this.errors }, saved: [...this.saved.keys()],
       note: this.note, busy: this.busy, saveLine, dirty: saveLine, slot: this.slot(),
       hidden: [...this.controls.values()].filter(control => control.hidden?.(shown)).map(control => control.key),
       undoLeaving: !!this.offer?.leaving, focus: this.focus,

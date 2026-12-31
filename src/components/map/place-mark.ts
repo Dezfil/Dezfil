@@ -114,12 +114,12 @@ function numbered(number: string | number, tiles: readonly DrawnTile[]) {
 }
 
 /** Whether the ranges in force leave the place on the map, compared as the
- * graphics card does it: in single precision, both ends included. */
+ * graphics card does it: to the millisecond, both ends included. */
 export function staysInRange(place: ClickedPlace, dims: LiveDim[] | undefined, ranges: [number, number][] | undefined): boolean {
   if (!dims?.length) return true;
   const now = dimRanges(ranges ?? dims.map((dim) => dim.range));
   return dims.slice(0, now.length).every((dim, i) => {
-    const value = Math.fround(dimFeatureValue(dim, place.properties[dim.field]));
-    return value >= Math.fround(now[i][0]) && value <= Math.fround(now[i][1]);
+    const value = dimFeatureValue(dim, place.properties[dim.field]);
+    return value >= now[i][0] && value <= now[i][1];
   });
 }

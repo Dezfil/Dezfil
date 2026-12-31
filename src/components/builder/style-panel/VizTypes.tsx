@@ -35,12 +35,14 @@ const COLUMNS = 4;
  * reason; in a short panel a type the layer's data rules out is left out, and
  * one sentence says why.
  */
-export function VizTypes({ source, type, kind, tiled, odPossible, fieldsKnown, short, onType }: {
+export function VizTypes({ source, type, kind, tooLarge, odPossible, fieldsKnown, short, onType }: {
   /** Which layer's query this is: what is known of its data holds until it changes. */
   source: string;
   type: VizType;
   kind: GeometryKind;
-  tiled: boolean;
+  /** Whether the layer has too many features for a type that draws every one
+   * of them; null while it is being read. */
+  tooLarge: boolean | null;
   odPossible: boolean;
   /** Whether the layer's fields have been read. */
   fieldsKnown: boolean;
@@ -57,6 +59,9 @@ export function VizTypes({ source, type, kind, tiled, odPossible, fieldsKnown, s
   const [known, setKnown] = useState<{ source: string; out: readonly VizType[] } | null>(null);
   if (now && (known?.source !== source || known.out.join() !== now.join())) setKnown({ source, out: now });
   const out = now ?? (known?.source === source ? known.out : []);
+  const [size, setSize] = useState<{ source: string; tooLarge: boolean } | null>(null);
+  if (tooLarge !== null && (size?.source !== source || size.tooLarge !== tooLarge)) setSize({ source, tooLarge });
+  const over = tooLarge ?? (size?.source === source && size.tooLarge);
   const missing = short ? out.filter((each) => each !== type) : [];
   const shown = VIZ_TYPES.filter((each) => !missing.includes(each));
   const why = whyMissing(missing);
@@ -67,7 +72,7 @@ export function VizTypes({ source, type, kind, tiled, odPossible, fieldsKnown, s
         const face = each === "points"
           ? geometryTile(pointBase ? "point" : kind)
           : { icon: ICONS[each], label: DRAWN_AS[each] };
-        const state = vizTile(kind, each, { tiled, odPossible, pointBase });
+        const state = vizTile(kind, each, { tooLarge: over, odPossible, pointBase });
         return (
           <button
             key={each}

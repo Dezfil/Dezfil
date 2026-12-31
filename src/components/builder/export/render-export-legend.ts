@@ -38,6 +38,7 @@ export function renderExportLegendLayers(
       geometryType: render ? (render.geometryType ?? null) : null,
       legendTitle: layer.legendTitle,
       legendLabels: layer.legendLabels,
+      legendLabelsByKey: layer.legendLabelsByKey,
       legendAttrs: layer.legendAttrs,
     };
   });

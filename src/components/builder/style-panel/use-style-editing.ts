@@ -45,7 +45,7 @@ export function useStyleEditing({
 }: Pick<StylePanelProps, "layer" | "render" | "onStyle" | "onStylePreview" | "onStyleCommit" | "onViz" | "onAggregatedFillPreview" | "onAggregatedFillCommit" | "onAggregationPreview" | "onAggregationCommit">) {
   const fields = useLayerFields(layer);
   const channels = useStyleChannels(layer.id);
-  const { busy, channelError, dismissChannelError, resolveScale } = channels;
+  const { busy, channelError, dismissChannelError, recolor, resolveScale } = channels;
   const style = layer.style;
   const viz = layer.viz;
   const aggregated = isAggregated(viz);
@@ -265,7 +265,7 @@ export function useStyleEditing({
   );
 
   return {
-    busy, channelError, dismissChannelError, classify, resolveScale, style, viz, kind,
+    busy, channelError, dismissChannelError, classify, recolor, resolveScale, style, viz, kind,
     patch, fill, setFillPaint, previewFillPaint, commitFillPaint, strokePartial,
     setStrokePaint, stylingFields, filterableFields, fieldsKnown: fields !== null, numericBase, numericStyling, od,
     odViz, odColumns, tiled, odOptions, fetchStats, switchViz, patchAggregation,

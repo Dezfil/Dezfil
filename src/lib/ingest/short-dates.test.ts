@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { dataDir } from "@/lib/config";
+import { boundFromWords } from "@/lib/time-bound";
 import { withConnection } from "@/lib/duckdb";
 import { testAccountScope } from "@/lib/test-support/accounts";
 import { cleanupGeometryTest, setupGeometryTest } from "@/lib/test-support/geometry";
@@ -124,4 +125,26 @@ it.each([
   ["a short year that the engine knows itself", ["31.12.95", "15.02.26"], ["1995-12-31", "2026-02-15"]],
 ])("a date with %s is what it was", async (_, values, days) => {
   expect(await column(values)).toEqual(["DATE", ...days]);
+});
+
+/** The box of a time filter takes such a date too, one alone. */
+describe("a date typed in a filter", () => {
+  it.each(["31.12.25", "3.4.24", "31.12.2025", "31/12/25", "12/31/25", "31/12/2025", "12/31/2025", "99/12/31", "2025/12/31", "31-12-95", "31-12-2025", "12-31-25",
+    "05-06-99", "99-12-31", "12.31.25", "99.12.31", "01.02.68", "01.02.69", "01.02.70", "01.02.00"])("means the day that an import reads in %s", async (written) => {
+    const [kind, day] = await column([written]);
+    expect(kind).toBe("DATE");
+    expect(boundFromWords(written)).toBe(day);
+  });
+
+  it.each(["25-12-31", "31-12-25", "01/02/25", "01-02-25", "31.02.25", "31/02/25", "13/13/25"])("is none in %s, which an import leaves as text", async (written) => {
+    expect(await column([written])).toEqual(["VARCHAR", written]);
+    expect(boundFromWords(written)).toBeNull();
+  });
+
+  it("is none where an import has to guess which number is the month", async () => {
+    for (const written of ["01/02/2025", "01-02-2025"]) {
+      expect((await column([written]))[0]).toBe("DATE");
+      expect(boundFromWords(written)).toBeNull();
+    }
+  });
 });

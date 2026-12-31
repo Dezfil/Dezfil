@@ -6,6 +6,7 @@ import { HostElement, HostEvent, installDomHost } from "../../testing/dom-host";
 import { DrawDock } from "./DrawDock";
 import { DrawOverlay } from "./DrawOverlay";
 import { DrawPill } from "./DrawPill";
+import { theDraft } from "./draft";
 import { drawState, finishDraw, openDraw, resetDraw, setDrawSelection } from "./draw-mode";
 import { ShapeLane } from "./shape-lane";
 import { useDrawSession } from "./use-draw-session";
@@ -192,6 +193,19 @@ describe("Done", () => {
     for (let i = 0; i < 3; i++) await key("Escape");
     expect(drawState().open).toBe(false);
     expect(sent).toEqual([]);
+  });
+
+  it("leaves Escape to a menu that is open", async () => {
+    await press(button("Draw a line"));
+    await place([1, 1], [9, 9]);
+    const menu = host.document.createElement("div");
+    menu.setAttribute("role", "menu");
+    host.document.body.appendChild(menu);
+    await key("Escape");
+    expect([drawState().tool, theDraft()]).toMatchObject(["line", { positions: [[1, 1], [9, 9]] }]);
+    menu.remove();
+    await key("Escape");
+    expect([drawState().tool, theDraft()]).toEqual(["line", null]);
   });
 
   it("works by keyboard: one Enter keeps the draft, ends drawing and hands the focus to the pencil", async () => {

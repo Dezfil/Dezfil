@@ -11,7 +11,7 @@ import { VizTypes } from "./VizTypes";
  * panel, without the types the layer's data rules out and with the reason.
  */
 type Props = ComponentProps<typeof VizTypes>;
-const props: Props = { source: "a", type: "points", kind: "point", tiled: false, odPossible: false, fieldsKnown: true, short: true, onType: () => {} };
+const props: Props = { source: "a", type: "points", kind: "point", tooLarge: false, odPossible: false, fieldsKnown: true, short: true, onType: () => {} };
 const POINTS = "The other types need points.", PLACES = "Arc and Line need an origin and a destination.";
 
 let host: ReturnType<typeof installDomHost>;
@@ -40,11 +40,15 @@ describe("the types of a short panel", () => {
     ["areas", { kind: "polygon" }, ["Polygons"], POINTS],
     ["areas with two places a row", { kind: "polygon", odPossible: true }, ["Polygons", "Arc", "Line"], POINTS],
     ["mixed shapes", { kind: "mixed" }, ["Features"], POINTS],
-    // What tiles alone switch off comes back with a filter: it stays, greyed.
-    ["points drawn from tiles", { tiled: true }, ["Points", "[Cluster]", "[Icon]", "Hex bins", "Grid", "Heatmap"], PLACES],
-    ["points with two places a row, from tiles", { tiled: true, odPossible: true },
-      ["Points", "[Arc]", "[Line]", "[Cluster]", "[Icon]", "Hex bins", "Grid", "Heatmap"], null],
-    ["areas drawn from tiles", { tiled: true, kind: "polygon" }, ["Polygons"], POINTS],
+    // What the number of features alone switches off comes back with a filter: it stays, greyed.
+    ["too many points", { tooLarge: true }, ["Points", "[Cluster]", "[Icon]", "Hex bins", "Grid", "[Heatmap]"], PLACES],
+    ["too many points with two places a row", { tooLarge: true, odPossible: true },
+      ["Points", "[Arc]", "[Line]", "[Cluster]", "[Icon]", "Hex bins", "Grid", "[Heatmap]"], null],
+    ["cells of too many points", { tooLarge: true, type: "hexbin", kind: "polygon", odPossible: true },
+      ["Points", "[Arc]", "[Line]", "[Cluster]", "[Icon]", "Hex bins", "Grid", "[Heatmap]"], null],
+    ["a heatmap of too many points, which could not be drawn", { tooLarge: true, type: "heatmap", kind: null },
+      ["Points", "[Cluster]", "[Icon]", "Hex bins", "Grid", "[Heatmap]"], PLACES],
+    ["too many areas", { tooLarge: true, kind: "polygon" }, ["Polygons"], POINTS],
     // Cells, clusters and heatmaps draw points, whatever the drawing is made of.
     ["cells", { type: "hexbin", kind: "polygon" }, ["Points", "Cluster", "Icon", "Hex bins", "Grid", "Heatmap"], PLACES],
     ["clusters", { type: "cluster" }, ["Points", "Cluster", "Icon", "Hex bins", "Grid", "Heatmap"], PLACES],
@@ -73,15 +77,21 @@ describe("the types of a short panel", () => {
     expect(tiles()).toEqual(six);
     show({ source: "b", kind: null, fieldsKnown: false });
     expect(tiles()).toHaveLength(8);
+    show({ tooLarge: true });
+    const large = tiles();
+    show({ type: "hexbin", kind: null, tooLarge: null });
+    expect(tiles()).toEqual(large);
+    show({ tooLarge: false });
+    expect(tiles()).toEqual(six);
   });
 
   it("answer a click with the type, and keep the reason on a greyed one", () => {
     const onType = vi.fn();
-    show({ tiled: true, onType });
+    show({ tooLarge: true, onType });
     page.querySelectorAll("button").find((tile) => tile.textContent.startsWith("Hex bins"))!.click();
     expect(onType).toHaveBeenCalledExactlyOnceWith("hexbin");
     const cluster = page.querySelectorAll("button").find((tile) => tile.textContent.startsWith("Cluster"))!;
-    expect(cluster.getAttribute("data-hint")).toContain("renders as tiles");
+    expect(cluster.getAttribute("data-hint")).toBe("This layer has too many features for clusters. Filter it first, or use hex bins or a grid.");
   });
 
   it("stand beside the sentence where two columns are left, over it where not", () => {

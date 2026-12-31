@@ -156,7 +156,7 @@ describe("extrusion accessors", () => {
 });
 
 describe("height legend line", () => {
-  it("cells get a height row when height encodes something color does not", () => {
+  it("cells get a height row by what they rise by", () => {
     const legend = legendFor(
       styled(),
       hexbin({
@@ -172,14 +172,14 @@ describe("height legend line", () => {
     expect(height?.labels).toEqual(["0", "120"]);
   });
 
-  it("no height row when it repeats the color's story", () => {
+  it("and also when it is what colors them: the height is seen on the map", () => {
     const legend = legendFor(
       styled(),
       hexbin({
-        elevation: { aggregate: { fn: "count" }, height: 3000 },
+        elevation: { aggregate: { fn: "count" }, height: 3000, domain: [2, 40] },
       }),
     );
-    expect(legend?.sizes.find((s) => s.channel === "height")).toBeUndefined();
+    expect(legend?.sizes.find((s) => s.channel === "height")).toMatchObject({ words: "Count", labels: ["2", "40"] });
   });
 });
 

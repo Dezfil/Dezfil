@@ -1,6 +1,9 @@
 import type * as maplibregl from "maplibre-gl";
 import type { FitPadding } from "@/lib/fit-camera";
 
+/** The tilt a map takes when somebody asks for one, in degrees. */
+export const TILTED_PITCH = 55;
+
 /** A read-only snapshot of the map's live camera. Kept here rather than
  * importing MapCanvas's public Viewport type, because MapCanvas owns and
  * constructs this handle. The two shapes are deliberately structural. */

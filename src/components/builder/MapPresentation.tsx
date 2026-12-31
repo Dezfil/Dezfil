@@ -17,12 +17,16 @@ import type { Bounds } from "@/lib/geo-bounds";
 import type { Corner } from "@/lib/corners";
 import type { EffectiveBasemap } from "@/lib/basemap-effective";
 import { BASEMAP_FALLBACKS } from "@/lib/basemap";
+import { formatCoords } from "@/lib/map-status";
 import type { Theme } from "@/components/theme";
 import type { MapCanvas as MapCanvasComponent } from "../map/MapCanvas";
 import { BasemapCredit } from "../map/BasemapCredit";
+import { ClosedTimeline, tellHeight, type TimeFilterActions } from "../map/ClosedTimeline";
+import { drawnTogether } from "../map/drawn-ends";
 import { LegendPanel, type LegendTextTarget } from "../map/LegendPanel";
 import { TimelineBar } from "../map/TimelineBar";
 import { TooltipsShown, useTooltipChoice } from "../map/tooltips";
+import { useTimeFilterLines } from "../map/use-time-filter-lines";
 import { WidgetRail } from "../widgets/WidgetRail";
 import { SettleStatus } from "../widgets/SettleStatus";
 import { answerWords } from "../widgets/answer-words";
@@ -55,7 +59,7 @@ export interface LegendEditing {
   onPreview: Dispatch<SetStateAction<Corner | null>>;
   onDrop: (corner: Corner) => void;
   onTextClick: (target: LegendTextTarget) => void;
-  onLabelEdit: (layerId: string, slot: number, value: string | null) => void;
+  onLabelEdit: (layerId: string, line: string, value: string | null) => void;
 }
 
 /** The author's widget card actions: open the editor, delete, reorder. */
@@ -93,7 +97,7 @@ export interface CanvasAuthoring {
  * the credit, so sibling rules in the stylesheet keep their order, and
  * through `lead`, which heads the top-left corner, above a legend there.
  */
-export function MapPresentation({
+export const MapPresentation = drawnTogether(function MapPresentation({
   stage,
   map,
   basemap,
@@ -101,6 +105,7 @@ export function MapPresentation({
   stageEdges,
   fitBounds,
   timeline,
+  timeFilters,
   audience,
   ask,
   windowRef,
@@ -123,6 +128,9 @@ export function MapPresentation({
   fitBounds: Bounds | null;
   /** The docked timeline's bar, or null when nothing is docked. */
   timeline: ComponentProps<typeof TimelineBar> | null;
+  /** The author's ways back from a closed timeline. With them the map says
+   * which dates show while a time filter holds others back. */
+  timeFilters?: TimeFilterActions;
   /** Authors keep raw failure detail; readers get the catalogue prose. */
   audience: "author" | "reader";
   /** Whom to ask for what only the map's owner can open; the builder keeps
@@ -160,10 +168,18 @@ export function MapPresentation({
   // The strip stands over the status pill, or where that is hidden at the
   // foot: a fit measures it.
   const timelineDock = useRef<HTMLDivElement | null>(null);
+  const lines = useTimeFilterLines(timeFilters ? map : null);
+  const docked = timeline !== null || lines.length > 0;
   const [tooltips] = useTooltipChoice();
-  const holdTimelineDock = useCallback((el: HTMLDivElement | null) => {
+  const holdTimelineDock = useCallback((el: HTMLDivElement) => {
     timelineDock.current = el;
     setTimelineDockEl(el);
+    const release = tellHeight(el);
+    return () => {
+      release();
+      timelineDock.current = null;
+      setTimelineDockEl(null);
+    };
   }, [setTimelineDockEl]);
   return (
     <>
@@ -196,7 +212,7 @@ export function MapPresentation({
             liveFilters={stage.canvasDims}
             onLiveRangeSetter={stage.live.onLiveRangeSetter}
             onHeatmapPreviewSetter={stage.onHeatmapPreviewSetter}
-            timelineOpen={timeline !== null && !(phone && coversTimeline(phone))}
+            timelineOpen={docked && !(phone && coversTimeline(phone))}
             timelineDock={timelineDock}
             onZoomHandle={(handle) => {
               stage.onCameraHandle(handle);
@@ -208,6 +224,8 @@ export function MapPresentation({
             // the basemap's tone, the theme's where its tone is not known.
             labels={{ face: "inter", tone: basemap.labelTone, theme }}
             onLabelTone={canvas?.onLabelTone}
+            // As the status bar under the map writes them.
+            writePlace={formatCoords}
             fitMargin={phone ? PHONE_FIT_MARGIN : undefined}
             padding={stageCovers(phone, stageEdges)}
           />
@@ -218,7 +236,7 @@ export function MapPresentation({
         ref={column}
         className={styles.canvasCol}
         data-cards={(stage.railVisible && !phone) || undefined}
-        data-docked={timeline !== null || undefined}
+        data-docked={docked || undefined}
         style={stage.dockStart === null ? undefined : ({ "--foot-start": `${stage.dockStart}px` } as CSSProperties)}
       >
         {/* The export card's "current view" measures THIS box — the map
@@ -227,10 +245,12 @@ export function MapPresentation({
         <div className={styles.canvas} data-drag-canvas ref={windowRef}>
           {overlay}
           {/* The docked timeline: bottom-center, over the map, between
-              the corner overlays and beside the widget cards. */}
-          {timeline && (
-            <div className={styles.timelineDock} ref={holdTimelineDock}>
-              <TimelineBar {...timeline} onClose={waits === null ? timeline.onClose : undefined} />
+              the corner overlays and beside the widget cards. A closed
+              one leaves a line there while its dates are held back. */}
+          {docked && (
+            <div className={styles.timelineDock} data-lines={!timeline || undefined} ref={holdTimelineDock}>
+              {timeFilters && lines.length > 0 && <ClosedTimeline lines={lines} waits={waits} {...timeFilters} />}
+              {timeline && <TimelineBar {...timeline} onClose={waits === null ? timeline.onClose : undefined} />}
             </div>
           )}
           {!phone && <BuilderLegendCorners
@@ -331,4 +351,4 @@ export function MapPresentation({
       </div>
     </>
   );
-}
+});

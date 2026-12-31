@@ -56,9 +56,12 @@
 
 .title {
   display: flex;
+  /* The variable's name stands beside the title where both fit, and under it
+     where they do not. */
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 10px;
+  gap: 1px 10px;
   font-size: 12px;
   font-weight: 600;
   color: var(--fg);
@@ -79,9 +82,9 @@
   font-weight: 400;
   font-size: 11px;
   color: var(--fg-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* It names what the colors mean, so it wraps like a title and is never cut. */
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .entries {
@@ -122,14 +125,16 @@
   overflow-wrap: anywhere;
 }
 
-/* The value's edit button dresses as the text it wraps. Block,
+/* The value's edit button dresses as the text it wraps, and so does the one
+   of a variable's name. Block,
    not inline-flex: shrink-to-fit sizing made even short values wrap,
    and a baseline-synthesized inline box only honours ONE of the two
    negative margins (the field diagnosis). As a block, the 24px hit
    floor rides the padding, the margins claw back exactly that padding,
    and a genuinely wrapped value keeps every line visible — one line
    rests at the compact 1lh the deck sets. */
-.label .editable {
+.label .editable,
+.attr .editable {
   display: block;
   min-height: 24px;
   min-width: 0;
@@ -146,9 +151,10 @@
 
 .channelHead {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 10px;
+  gap: 1px 10px;
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
@@ -194,6 +200,24 @@
   height: 12px;
 }
 
+/* The marks' one color may be as light as the card. */
+.sizeGlyph [data-of-color] {
+  box-shadow: 0 0 0 1px var(--swatch-border);
+}
+
+/* A layer of icons says its sizes with its icon. */
+.sizeGlyph .iconSmall,
+.sizeGlyph .iconLarge {
+  width: 9px;
+  height: 9px;
+  border-radius: 0;
+}
+
+.sizeGlyph .iconLarge {
+  width: 15px;
+  height: 15px;
+}
+
 /* Builder-only edit shortcut: legend text focuses its rail field on
    click — a real button, so the keyboard reaches it. It dresses as the
    text it wraps; the padding/margin pair reaches the 24px hit floor
@@ -220,10 +244,10 @@
 
 /* Inside a title, the NAME's edit button must wrap like the text it
    dresses as: inline-flex sizes to max-content, which would carry a
-   long name straight out of the card. Direct child only — the
-   attribute's own edit control keeps its one-line manner. The title's
-   box is made definite (the constant title grows to the row's free
-   space below), so the percentage resolves against real width. */
+   long name straight out of the card. Direct child only: a variable's name
+   has the block of a value's. The title's box is made definite (the constant
+   title grows to the row's free space below), so the percentage resolves
+   against real width. */
 .title > .editable,
 .constantTitle .editable {
   max-width: 100%;
@@ -279,20 +303,17 @@
 }
 
 /* Extrusion height glyph: two rising bars beside the range. */
-.barSmall,
-.barLarge {
+.sizeGlyph .barSmall,
+.sizeGlyph .barLarge {
   display: inline-block;
   width: 5px;
+  height: 6px;
   border-radius: 1.5px;
   background: var(--fg-muted);
   align-self: flex-end;
 }
 
-.barSmall {
-  height: 6px;
-}
-
-.barLarge {
+.sizeGlyph .barLarge {
   height: 13px;
 }
 

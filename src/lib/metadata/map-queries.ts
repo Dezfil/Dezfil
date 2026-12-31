@@ -1,5 +1,6 @@
 import type { Database } from "better-sqlite3";
 import { recoverCamera } from "@/lib/camera-bounds";
+import { labelsByKey, labelsByPosition, type StoredLabels } from "@/lib/style/legend-keys";
 import { normalizeStyle } from "@/lib/style/style";
 import { normalizeViz, POINTS_VIZ, type LayerFilter, type LayerViz, type LegendAttrs } from "@/lib/viz";
 import type { BasemapKey } from "@/lib/basemap";
@@ -144,6 +145,24 @@ function mapFromRow(r: MapRow): MapRecord {
   };
 }
 
+const parsedLabels = (text: string | null) => (text ? (JSON.parse(text) as StoredLabels) : null);
+
+/** Legend labels are stored as the list they were given in or by the key of
+ * their line, and read as both. */
+function legendLabelsFromRow(r: LayerRow): Pick<Layer, "legendLabels" | "legendLabelsByKey"> {
+  const stored = parsedLabels(r.legend_labels);
+  if (!stored) return { legendLabels: null, legendLabelsByKey: null };
+  const source = { style: normalizeStyle(JSON.parse(r.style)), viz: r.viz ? normalizeViz(JSON.parse(r.viz) as LayerViz) : POINTS_VIZ };
+  const legendLabelsByKey = labelsByKey(stored, source);
+  return { legendLabels: Array.isArray(stored) ? stored : labelsByPosition(legendLabelsByKey, source), legendLabelsByKey };
+}
+
+/** The legend labels of a layer in the form they are stored in. */
+export function storedLegendLabels(id: string, db: Database = metadataDb()): StoredLabels {
+  const row = db.prepare("SELECT legend_labels AS labels FROM layers WHERE id = ?").get(id) as { labels: string | null } | undefined;
+  return parsedLabels(row?.labels ?? null);
+}
+
 function layerFromRow(r: LayerRow): Layer {
   return {
     id: r.id,
@@ -164,9 +183,7 @@ function layerFromRow(r: LayerRow): Layer {
     viz: r.viz ? normalizeViz(JSON.parse(r.viz) as LayerViz) : POINTS_VIZ,
     filters: r.filters ? (JSON.parse(r.filters) as LayerFilter[]) : [],
     legendTitle: r.legend_title,
-    legendLabels: r.legend_labels
-      ? (JSON.parse(r.legend_labels) as (string | null)[])
-      : null,
+    ...legendLabelsFromRow(r),
     legendAttrs: r.legend_attrs
       ? (JSON.parse(r.legend_attrs) as LegendAttrs)
       : null,

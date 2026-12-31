@@ -38,6 +38,7 @@ describe("the builder's keys under a preview", () => {
   const RESTS_ANYWAY: Record<string, string> = {
     "src/components/builder/CornerDrag.tsx": "only while the pointer drags the legend",
     "src/components/builder/assistant/AssistantShell.tsx": "only with the focus inside the assistant's pane",
+    "src/components/map/coordinates-menu.tsx": "the page in a preview has this menu too, and the builder's own closes when anything else is pressed or focused",
   };
   const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "src/components/builder", "src/components/map"], { cwd: root, encoding: "utf8" })
     .split("\n").filter((file) => /\.tsx?$/.test(file) && !/\.test\./.test(file));

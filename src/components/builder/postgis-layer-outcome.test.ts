@@ -73,6 +73,7 @@ describe("the PostGIS single-table layer outcome", () => {
       name: "Source places",
       sql: "SELECT * FROM source_places",
       writtenIn: { kind: "console" },
+      distinctName: true,
     });
   });
 

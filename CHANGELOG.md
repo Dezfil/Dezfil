@@ -9,6 +9,37 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- In the API and for the assistant: `POST /api/layers/{id}/recolor`, the tool `recolor_fill`,
+  gives a paint the colors of another palette and reads no data. The values of a categorical
+  paint, their order and what falls into `other` stay, and so do class boundaries and a
+  continuous range. `POST /api/layers/{id}/fill` computes a paint from the data, as before.
+- In the API: the answer that draws a layer names in `tooLargeFor` the map types the layer has
+  too many features for.
+- In the API and for the assistant: `legendLabelsByKey` of a layer holds the labels typed in
+  its legend by what each line stands for, such as `fill:kind:=bus`. `legendLabels` gives and
+  takes the same labels by position, as before. A layer holds at most 400, and a write that
+  would leave more is refused.
+- A date in a filter can be typed the way the app writes it, "15 Jun 2025" or
+  "15 Jun 2025, 08:30", beside the ISO form. The boxes show their dates so too. A date in
+  numbers is read as an import reads it: `31.12.25` and `31/12/25` are 31 December 2025, and
+  `25-12-31`, which can begin with the day or with the year, is refused. A text that
+  names no date is refused with a message, where the box emptied without a word. A day typed
+  as the end is all of that day, also in a column with times, where it was its midnight. An
+  end stored at midnight before stays that midnight, and its box says `00:00`.
+- A closed timeline that still filters its layer says so. A line on the map in the builder
+  names the dates that show, with **Open timeline** and **Show all dates**. Nothing said
+  before why some of the data was missing.
+- **Copy coordinates**: a right-click on the map, or a long press on a touch screen, shows the
+  coordinates of that spot and copies them, in the builder and on published maps that show
+  coordinates.
+- In the API: the answer that draws a layer names in `nestedFields` its fields of lists, rows,
+  maps and documents with their types. In `POST /api/maps/{id}/widget-values`, a category
+  carries its `label` where it reads otherwise than its value, and a histogram says in `whole`
+  whether all its values are whole numbers.
+- In the API, `GET /api/layers/{id}/fields/{field}` says in `wholeDays` whether a column of
+  dates holds plain days, with no time of day.
+- In the API and for the assistant: `distinctName` in `POST /api/maps/{id}/layers` numbers the
+  name of the new layer where the map has a layer of that name. Without it a name is kept as sent.
 - What you choose for a map's readers in the Publish panel is saved with the map: it is there
   when you open the panel again, after a reload and after **Unpublish**. Only the map's owner
   sees it before the map is public. **Publish map** on the **Maps** page uses it too. It was
@@ -62,12 +93,60 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- Another palette, or **Reversed**, changes the colors of a layer alone. Categories keep their
+  values and their order, and no place moves into or out of **other**. Classes keep their
+  boundaries whatever method made them, and a continuous scale its ends, its limits and its
+  log setting. All of them were computed again, from what the filters left. Boundaries are
+  computed for another column, method or number of steps, and as before when the filters of
+  hex bins or a grid change.
+- Categories that occur equally often stand in the order of their names, numbers and dates by
+  size. They came in no order, also in the answer of `POST /api/layers/{id}/fill`.
+- A label typed in the legend stays with the class, category or size it was typed for when the
+  legend changes. It stood on whatever came to the same place, or left with all the others
+  when the number of lines changed. While its line is not in the legend, a label is kept.
+- The legend shows what the map draws. Clusters have a key for their colors with the lowest and
+  the highest number on the map, icons stand there as icons, and a height has a key also where
+  the color follows the same column. An arc or a line has one key for its color, called
+  **stroke** as in the panel. Hex bins and a grid drawn as outlines alone have a key for those.
+  There is no key for an outline or a fill that is not drawn, such as on raised shapes.
+- A long name beside a legend's title wraps. It was cut off.
+- The number on a cluster is black or white, whichever reads on the cluster's color.
+- A layer changed to icons, arcs or lines starts at a size one can see, in the same step of
+  **Undo** as the change. A size you set, or one that follows a column, stays. Icons were as
+  small as points, and arcs and lines a hair wide. The API does the same where a new map type
+  is sent without a style.
+- Points with an outline and no fill that become clusters or icons get a fill, in the same step
+  of **Undo**, and clusters show their color also where the layer's fill is off. They were on
+  the map and nobody could see them, while the legend had all their colors.
+- Where a layer rises on a flat map, the panel says that heights are hard to see there and
+  offers to tilt the map.
+- Areas drawn as outlines alone, or with a fill too faint to be seen, show their tooltip and
+  pop-up on their lines. Inside them the layer below answers, where the empty area lay over it.
+  Drawn shapes are still chosen by a click inside, and so is an area picked for a tool.
+- Tooltips and pop-ups write a list, a row or a document as text, such as
+  "primary: Mitte, common: (de: Mitte, en: Centre)", with the time differences in it in words.
+  They showed `[object Object]`, or the raw text of it on a layer drawn from tiles.
+- A drawn shape shows its kind in its tooltip and as the title of its pop-up, and no
+  internal number.
+- Labels on the map and the values of a **Categories** widget say a time difference in the
+  words of the pop-up. A column of lists or rows is not offered for categories, in a
+  widget and under **Color by**. A widget or a layer that has one keeps it.
+- On hex bins and a grid, **Color by** and the fields of tooltips and pop-ups say what they are:
+  **Count of points**, or **Average of riders**. They said `value` and `count`.
+- Deleting a layer names the widgets that go with it.
+- A table added to a map a second time gives a layer with a number in its name, such as
+  **World cities 2**. A name you type is kept.
+- In the API and for the assistant: `legendAttrs` takes `color`, the name of what clusters are
+  colored by.
 - Compatibility: In the API, publishing a map uses the saved choices for what the call leaves
   out (`theme`, `viewerControls`), and unpublishing keeps them. A map that was unpublished
   and is published again without them was dark with every control on. State both for a
   result that does not depend on what was chosen before.
-- Escape in a field takes back what you typed since the last save and closes nothing else. The
-  next Escape closes the panel or the window around it. In a search it empties the field first.
+- Escape in a field takes back what you typed since the last save, also while that save is on
+  its way, and closes nothing else. The next Escape closes the panel or the window around it.
+  In a search it empties the field first.
+  The map and its legend go back with the field, and what somebody else saved during the typing
+  is what comes back.
 - The smallest and the largest size by a column are saved when you leave the field, as the
   numbers around them are. The map shows them while you type. Every digit was saved.
 - Deleting asks the same way on **Data**, **Maps**, **Workflows** and **Projects**: in a window
@@ -124,6 +203,56 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- The names of a layer stand above its shapes. A tilted map cut the lower half of each name
+  off, and raised shapes hid them.
+- Clusters, icons, arcs, lines and a heatmap are off for a layer with too many features to
+  draw them, and say why. They could be chosen for a layer drawn from tiles, which then drew
+  nothing. Any filter that leaves few enough turns them on, and all features back turn them off.
+- A class boundary typed out of order, a smallest size above the largest one, a size the layer
+  cannot have, and a filter's minimum above its maximum are refused in their box with the
+  reason. The map and the legend stay as they were. The boundary was drawn and then failed to
+  save, the size moved the other end along or became the nearest one allowed, and the filter
+  emptied the map. A refused boundary is set with the next one that makes room for it, and a
+  refused size with the other end of its range.
+- The two bounds of a filter can be typed one after the other. While the first was being saved,
+  its answer put the stored text back into the second box, so that 12 to 18 was saved as 12 to
+  2318 and a date lost its first letters. A box that somebody is in, or whose text is not saved
+  yet, is left alone, also when somebody else changes the filter or an undo comes in between.
+- A time filter on a map of points, lines or areas ends where it says. Rows up to two minutes
+  after its end were drawn too.
+- On a column of plain days the timeline moves by whole days, one at least, and the timeline
+  and the filter's boxes name days alone. A window of one day had no width: it played between
+  the midnights, where no row lies, the map was empty, and the filter was left at
+  "3 May 2025, 02:32".
+- In the API and for the assistant: a time filter with a date that does not exist, such as
+  2025-02-31, is refused when it is written. It was stored, and the layer then failed to draw.
+- The range of a **Histogram** over whole numbers, such as hours of the day, has whole ends.
+  It read 10.4 to 23.
+- The colors beside a layer's name are the ones on the map: the ramp of clusters and of a
+  heatmap, one color for clusters of one color, and the outline's where nothing is filled.
+  They kept the colors the points had.
+- An arc or a line without an origin and a destination asks for them. The panel said that the
+  SQL failed, and the chart over the class boundaries was missing.
+- The label of a layer's points is there again after **Hex bins** or **Grid** and back, as their
+  colors and sizes are. It was gone. While cells are drawn, its column is not published.
+- Classes of whole numbers keep their labels, such as "19 – 22", after **Hex bins** or **Grid**
+  and back. They read "18 – 22" from then on.
+- A widget's editor says when a layer has no column that fits, where its list was empty.
+- Settings and widgets that need numbers, such as **Scale by** for a size, do not offer time
+  differences and lists any more. They offered them and refused them once chosen. A filter
+  on a time difference lists its values, in the words of the pop-up.
+- After Enter on a size, a class boundary or a filter's number or date that is refused, the cursor
+  stays in the box: Escape takes the text back, and Enter tries again. Neither did anything.
+- **Preview** of a map without a name shows the name typed in the publish panel. It said
+  **Untitled map**.
+- When satellite images cannot be loaded, a line on the map says so, in the builder and on
+  published maps. The map was black and said nothing.
+- While the drawing tools are open, Escape closes an open menu first. It took back the
+  unfinished shape, and the menu stayed.
+- A published map carries nothing of settings that its map type does not draw. The column an
+  arc's, a line's or an icon's earlier fill, size, outline or height followed was still in the
+  page's data, with its values, and so was a name typed for it in the legend. **Fields readers
+  can see** in the publish panel leaves such columns out too.
 - Back in the browser keeps what you just typed in a field that saves when you leave it, such
   as a legend title or a map's name. The page before opens once it is saved. If it cannot be
   saved, the page stays, with your text and the reason. The change was lost.
@@ -140,6 +269,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   and lists your text. A project's name or note says what is stored by now, and you choose.
 - A name that is too long stays in its field, with the limit under it. Some fields cut it, and
   renaming a project threw it away.
+- The new name of a project or a workflow, and a project's new note, show as soon as you leave
+  the field. The old one stood there until the save was done, and typing the old name again
+  meanwhile did nothing.
 - Why a project's name or note was not saved stands under its field until you change it. It
   stood at the top of the page and went when you renamed another project. After Enter the
   cursor is back in the field.
@@ -177,8 +309,6 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A click on a drawn shape in a copy of a map or layer says where the shape can be changed.
 - A shape that another window deleted, alone or with its layer, goes from the map when you
   delete it or move its corner.
-- A column that holds a time difference, or a list of numbers, is no longer offered for colors
-  by value, size and height. Every choice was refused.
 - The small bars of a column's values are there when the layer has a column named `b`.
 - A layer that needs more disk space than allowed shows what helps, and **Try again** prepares
   it once the limit is higher.

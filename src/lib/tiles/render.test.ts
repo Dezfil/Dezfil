@@ -151,11 +151,11 @@ describe("the render decision", () => {
 
   it("tells which of the tiles' fields are time differences, while they are made and after", async () => {
     process.env.DEZFIL_RENDER_CAP_FEATURES = "10";
-    const waited = await updateLayer(testAccountScope(), layerId, { sql: "SELECT id, kind, to_hours(id) AS waited, geometry FROM points" }, { expectedRevision: readEditRevision({ kind: "map", id: readEditLayer(layerId)!.mapId })?.editRevision });
+    const waited = await updateLayer(testAccountScope(), layerId, { sql: "SELECT id, kind, to_hours(id) AS waited, [kind] AS kinds, geometry FROM points" }, { expectedRevision: readEditRevision({ kind: "map", id: readEditLayer(layerId)!.mapId })?.editRevision });
     const render = () => renderLayer(testAccountScope(), waited, undefined, { tileAccess: privateTileAccess(testAccountScope(), layerId) });
-    expect(await render()).toMatchObject({ tiles: { state: "building" }, intervalFields: ["waited"] });
+    expect(await render()).toMatchObject({ tiles: { state: "building" }, intervalFields: ["waited"], nestedFields: { kinds: "VARCHAR[]" } });
     await tileBuildsSettled();
-    expect(await render()).toMatchObject({ ok: true, tiles: { state: "ready" }, intervalFields: ["waited"] });
+    expect(await render()).toMatchObject({ ok: true, tiles: { state: "ready" }, intervalFields: ["waited"], nestedFields: { kinds: "VARCHAR[]" } });
   });
 
   it("a missing tiler degrades h3-style: only this layer errors", async () => {

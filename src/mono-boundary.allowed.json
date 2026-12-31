@@ -1114,6 +1114,11 @@
   },
   {
     "layer": "unread",
+    "id": "src/components/map/drawn-ends.tsx :: drawnTogether <Host> :: spread :: props",
+    "note": "A wrapper hands the props it is given on to the map and legend it holds together, which take no class and no style."
+  },
+  {
+    "layer": "unread",
     "id": "src/components/ui/Menu.tsx :: Menu <button.trigger> {trigger} :: spread :: triggerProps",
     "note": "A trigger's aria state, title and hint attributes, typed as such: no class, no style."
   },
@@ -1210,10 +1215,7 @@
     "layer": "digits",
     "id": "src/components/builder/FilterSection.module.css :: .bound",
     "elements": [
-      "src/components/builder/FilterSection.tsx :: TimeControl <TextInput.bound.field>",
-      "src/components/builder/FilterSection.tsx :: TimeControl <TextInput.bound.field> #2",
-      "src/components/builder/filters/NumericControl.tsx :: NumericControl <TextInput.bound.field>",
-      "src/components/builder/filters/NumericControl.tsx :: NumericControl <TextInput.bound.field> #2"
+      "src/components/builder/filters/BoundBoxes.tsx :: BoundBoxes <TextInput.bound.field>"
     ]
   },
   {
@@ -1270,7 +1272,6 @@
     "id": "src/components/builder/StylePanel.module.css :: .num",
     "elements": [
       "src/components/builder/style-panel/SizeControl.tsx :: SizeControl <NumberInput.field.num>",
-      "src/components/builder/style-panel/SizeControl.tsx :: SizeControl <NumberInput.field.num> #2",
       "src/components/builder/style-panel/size-rows.tsx :: CellSizeRow <TextInput.field.num>"
     ]
   },
@@ -1553,7 +1554,7 @@
       "src/components/map/TimelineBar.tsx :: TimelineBar <div.extent>"
     ],
     "inherits": [
-      "src/components/map/TimelineBar.tsx :: TimelineBar <span> {formatTimeMs(hi0, granularity)}",
+      "src/components/map/TimelineBar.tsx :: TimelineBar <span> {formatTimeMs(extent[1], granularity)}",
       "src/components/map/TimelineBar.tsx :: TimelineBar <span> {formatTimeMs(lo0, granularity)}"
     ]
   },
@@ -1561,7 +1562,7 @@
     "layer": "digits",
     "id": "src/components/map/TimelineBar.module.css :: .readout",
     "elements": [
-      "src/components/map/TimelineBar.tsx :: TimelineBar <span.readout> \"–\" {formatTimeMs(win[0], granularity)} "
+      "src/components/map/TimelineBar.tsx :: TimelineBar <span.readout> {reads}"
     ]
   },
   {
