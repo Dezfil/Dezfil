@@ -33,6 +33,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   Datasets you have keep their columns, also when they are refreshed. Import the file again to
   get the numbers. A column that holds only values such as `1,234` stays text, unless its
   name says longitude or latitude and every value is one: `13,401` is then 13.401.
+- A CSV whose first line is `sep=;`, as Excel writes it, or names another separator, is read
+  with that separator, and the line is neither a name nor a row.
 - **Set geometry** and **Column matching** read a coordinate pair from texts with decimal
   commas, also in datasets you have, and the texts stay. If rows cannot be read, a line says
   why, with one of the values. The API's preview has it as `unreadableReason`.

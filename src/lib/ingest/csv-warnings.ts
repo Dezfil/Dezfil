@@ -1,4 +1,4 @@
-import { firstLines, type CsvReading } from "./csv-reading";
+import { firstLines, separatorNamedIn, type CsvReading } from "./csv-reading";
 
 /**
  * What the import of a CSV has to say, though it went through. The reader
@@ -63,8 +63,10 @@ function looksLikeSeveral(rows: readonly string[]): boolean {
 
 export async function csvWarnings(sourcePath: string, { columns, leftOut, quoted }: CsvReading): Promise<string[]> {
   if (columns.length > 1 && leftOut === 0) return [];
-  const lines = await firstLines(sourcePath);
-  const lost = leftOut - lines.slice(0, leftOut).filter((line) => line.trim() === "").length;
+  const found = await firstLines(sourcePath);
+  // A line that names the separator is no loss, and no row.
+  const above = separatorNamedIn(found) === null ? 0 : 1, lines = found.slice(above);
+  const lost = lines.slice(0, Math.max(leftOut - above, 0)).filter((line) => line.trim() !== "").length;
   return [
     ...(columns.length === 1 && looksLikeSeveral(quoted ? rowsOf(lines) : lines) ? [ONE_COLUMN] : []),
     ...(lost === 1 ? ["its first line is left out, because it does not fit the rest"] : []),

@@ -55,11 +55,11 @@ Dezfil first looks for geometry in a CSV's column names, in this order, in any c
 | `longitude` and `latitude`, `lon` and `lat`, `lng` and `lat`, `long` and `lat`, or `Längengrad` and `Breitengrad`, both numeric | A point for each row; the two columns stay |
 | Numeric pairs that share a start, such as `pickup_lon` and `pickup_lat` | A point for each row from the origin pair, or from the only pair; the columns stay |
 
-In a file separated by semicolons or tabs, decimal commas are read: `52,5` is a number. A column with only values such as `1,234` stays text, unless named longitude or latitude.
+In a file separated by semicolons or tabs, `52,5` is a number. A column with only values such as `1,234` stays text, unless named longitude or latitude. Excel's first line `sep=;` sets the separator.
 
 Then it reads the values. A column whose sampled values all read as WKT, GeoJSON geometry, WKB hex or H3 cells becomes the geometry, and stays.
 
-With no sure match, as with columns named `x` and `y` or a longitude beyond ±180, **Add data** stops at **Column matching**:
+With no sure match, as with columns `x` and `y` or a longitude beyond ±180, **Add data** stops at **Column matching**:
 
 ![The Column matching step for a CSV: Coordinate pair selected under Format, the x and y columns chosen under Longitude · x and Latitude · y, the Projection field, the count of sampled rows that read, and a preview of the first rows with the chosen columns tagged](../images/use/import-data-column-matching.webp)
 
@@ -74,7 +74,7 @@ With no sure match, as with columns named `x` and `y` or a longitude beyond ±18
 
 1. In **Add data**, click **Files**, then **From URL**.
 2. Paste the file's address into **File URL**. **Table name** fills in from the file name; change it if you want.
-3. Click **Import as table**. You should see a notice that the dataset is ready.
+3. Click **Import as table**. You should see that the dataset is ready.
 
 The address starts with `https://`, `http://`, `s3://`, `gs://` or `az://` and ends in a file name whose extension is in [Formats](#formats).
 
