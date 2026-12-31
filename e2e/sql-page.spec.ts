@@ -155,6 +155,8 @@ test("a table's name is whole at every width of the list, and pointing at a row 
     expect(text.top).toBeGreaterThanOrEqual(frame.top);
     expect(text.bottom).toBeLessThanOrEqual(frame.bottom);
   }
+  // In a long list the row is far down, and pointing at it would bring it up.
+  await row(page, long).scrollIntoViewIfNeeded();
   const before = await row(page, long).boundingBox();
   await row(page, long).hover();
   await expect(row(page, long).getByRole("button", { name: "Open as SQL" })).toBeVisible();
