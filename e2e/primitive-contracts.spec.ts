@@ -241,7 +241,7 @@ test.describe("the primitive kit's contracts", () => {
       const mapId = await createMap(page, `prim map ${runId}`);
       await addLayer(page, mapId, "harbours", `SELECT * FROM ${tableName}`);
       await page.goto(`/maps/${mapId}`);
-      const card = page.locator('[class*="LayerList-module"] [class*="card"]').first();
+      const card = page.locator("[data-layer-list] > li").first();
       await expect(card).toBeVisible({ timeout: 30_000 });
       await card.hover();
       const measured = await page.evaluate(() => {

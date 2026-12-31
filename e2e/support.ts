@@ -308,12 +308,12 @@ export async function mapShot(page: Page): Promise<Buffer> {
       height: box.height - MAP_SHOT_INSET * 2,
     },
     mask: [
-      page.locator('[class*="StatusBar-module"]'),
+      page.locator("[data-status-bar]"),
       page.locator('[class*="timelineDock"]'),
       page.locator('[class*="stageStack"]'),
       page.locator('[class*="overlayCorner"]'),
       page.locator('[class*="offline"]'),
-      page.locator('[class*="BasemapCredit-module"]'),
+      page.locator('[class*="mapCredit"]'),
     ],
   });
 }
