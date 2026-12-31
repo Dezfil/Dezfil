@@ -28,6 +28,7 @@ const PROMISED: Capability[] = [
   { promise: "deleting a project (dissolve, not destroy)", method: "delete", path: "/api/projects/{id}", tool: "delete_project" },
   { promise: "reading a project's members", method: "get", path: "/api/projects/{id}/members", tool: "get_project_members" },
   { promise: "one atomic membership change", method: "patch", path: "/api/projects/{id}/members", tool: "update_project_members" },
+  { promise: "asking what a removal would do, before it", method: "get", path: "/api/projects/{id}/members/removal", tool: "preview_project_removal" },
   { promise: "undoing a removal while nothing has moved since", method: "post", path: "/api/projects/{id}/members/undo", tool: "undo_project_removal" },
 ];
 

@@ -14,6 +14,8 @@ order: 7
 
 ## With the API
 
+`GET /api/projects/{id}/members/removal` with `kind` and `item` answers what a removal would do, before you do it. For a dataset it lists the maps and workflows that use it and that you can open. Nothing tells of others, so say to people that somebody who relies on the project may lose access.
+
 `PATCH /api/projects/{id}/members` takes the ids to take out in `removeMaps`, `removeRecipes` and `removeTables`. Maps and workflows need their revisions in `expectedRevisions`.
 
 - Its answer holds a receipt in `undo` for each thing you may put back. What you may not put back has none.

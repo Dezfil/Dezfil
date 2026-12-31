@@ -97,7 +97,7 @@ export interface ReadersOptions {
  * answer: the scan is over for a caller who needs one, and goes on without it
  * for a caller who does not. */
 type OnUnread = (document: DocumentRef) => void;
-interface DocumentRef { kind: "map" | "workflow"; id: string }
+export interface DocumentRef { kind: "map" | "workflow"; id: string }
 
 interface MapRow { id: string; name: string; home: string | null }
 interface LayerRow { id: string; map_id: string; name: string; sql: string; ordinal: number }
@@ -115,11 +115,11 @@ interface Candidate {
 }
 
 /** The question's world, read at once: the target, every candidate
- * definition and the namespace each binds in. */
-function capture(scope: AccountScope, address: string, onUnread: OnUnread, db: Database) {
+ * definition and the namespace each binds in. `targetId` says which table is
+ * asked about, and refuses who may not ask. */
+function capture(targetId: () => string, onUnread: OnUnread, db: Database) {
   return db.transaction(() => {
-    const reached = requireOwnDataset(scope, address, "readers");
-    const target = reachableDatasets([reached.table.id], db)[0];
+    const target = reachableDatasets([targetId()], db)[0];
     if (!target) throw resourceAbsent();
     const maps = db.prepare("SELECT id, name, home_account_id AS home FROM maps").all() as MapRow[];
     const layers = db.prepare("SELECT id, map_id, name, sql, ordinal FROM layers ORDER BY map_id, ordinal").all() as LayerRow[];
@@ -360,10 +360,35 @@ export async function readTableReaders(
     if (!options.allowIncomplete) throw unresolved(document, scope, db);
     unread.push(document);
   };
-  const { target, candidates } = capture(scope, address, onUnread, db);
+  const { target, candidates } = capture(() => requireOwnDataset(scope, address, "readers").table.id, onUnread, db);
   const found = await readerIds(scope, target, candidates, options);
   for (const document of found.unread) onUnread(document);
   const answer = disclose(scope, target.id, found.ids, db);
   if (!options.allowIncomplete) return answer;
   return { ...answer, complete: unread.length === 0, unread: discloseUnread(scope, unread, db) };
+}
+
+/** The maps and workflows that read a table, each once, for a caller who
+ * decides who may ask and which of them may be shown: nothing here has been
+ * held to anyone's reach, so none of it may leave the server as it is.
+ *
+ * Never a refusal for a query: `complete` is false where one, anyone's, could
+ * not be read, or where the scan outlived its budget. */
+export async function documentsReading(
+  scope: AccountScope,
+  tableId: string,
+  { signal }: { signal?: AbortSignal } = {},
+  db: Database = metadataDb(),
+): Promise<{ documents: DocumentRef[]; complete: boolean }> {
+  let complete = true;
+  const { target, candidates } = capture(() => tableId, () => { complete = false; }, db);
+  try {
+    const { ids, unread } = await readerIds(scope, target, candidates, { signal, allowIncomplete: true });
+    const documents = new Map(candidates.filter((candidate) => ids.has(candidate.id))
+      .map(({ document }) => [`${document.kind} ${document.id}`, document]));
+    return { documents: [...documents.values()], complete: complete && unread.length === 0 };
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "dependencies_unresolved") return { documents: [], complete: false };
+    throw error;
+  }
 }

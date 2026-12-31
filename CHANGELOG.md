@@ -12,6 +12,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - In the API, a change that takes something out of a project answers with a receipt in
   `undo` for each thing you may put back, and `POST /api/projects/{id}/members/undo` puts it
   back while nobody has moved it since. After that it answers `409 undo_unavailable`.
+- In the API, `GET /api/projects/{id}/members/removal` tells what taking something out would do
+  before you do it: for a dataset, the maps and workflows that use it and that you can open.
 - The publish panel names the layers that readers will not see, and why: a layer is hidden, it
   reads a dataset that is not available to you, or its query fails. In the API, each layer of
   `GET /api/maps/{id}/published-fields` says so in `unseen`.
