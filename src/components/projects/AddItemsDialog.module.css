@@ -105,7 +105,7 @@
 
 /* It comes with something picked, and is not to be picked by itself. */
 .row[data-brought] {
-  cursor: default;
+  cursor: not-allowed;
 }
 
 .row input {
