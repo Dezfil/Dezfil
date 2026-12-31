@@ -178,7 +178,7 @@ Something between the browser and Dezfil cut the upload, most often the proxy. n
 
 Look on the **Data** page first: the file may have arrived. Then raise the proxy's limit as [Reverse proxy and HTTPS](reverse-proxy.md#uploads-over-1-mb-fail-behind-nginx) shows. Imports and queries that fail after a minute behind nginx need its [read timeout](reverse-proxy.md#long-imports-or-queries-fail-after-a-minute-behind-nginx) raised.
 
-### "The requested address is not reachable from this server"
+### "This server does not open private or internal addresses"
 
 A PostGIS connection, a link import or a service address points at a private network, which Dezfil refuses by default. Inside the container, `localhost` is the container itself, not your machine.
 

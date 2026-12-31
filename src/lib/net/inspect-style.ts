@@ -12,7 +12,6 @@
 import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { ApiError } from "@/lib/api/errors";
 import type { AttributionLine } from "@/lib/basemap";
-import { serverAdvice } from "@/lib/settings/remedy";
 import { openRemote, type RemoteResponse } from "./remote-fetch";
 
 /** Style JSONs are typically well under 1 MB; twice that is generous. */
@@ -158,12 +157,7 @@ export async function inspectStyle(
     bytes = await readCapped(response);
   } catch (error) {
     if (error instanceof ApiError && error.code === "egress_blocked") {
-      return {
-        verdict: "blocked",
-        detail:
-          "This server does not open private or internal addresses, and this is one" +
-          serverAdvice(". To allow it, name it in DEZFIL_EGRESS_ALLOWLIST and restart.", "."),
-      };
+      return { verdict: "blocked", detail: error.message };
     }
     if (error instanceof ApiError && error.code === "remote_too_large") {
       return { verdict: "not_style", detail: error.message };

@@ -7,9 +7,12 @@ import {
   resolveAllowed,
   validatingLookup,
 } from "./egress";
+import { forgetSignInMode, outsideSignIn } from "../../../test-support/outside-sign-in";
 
 afterEach(() => {
   delete process.env.DEZFIL_EGRESS_ALLOWLIST;
+  vi.unstubAllEnvs();
+  forgetSignInMode();
 });
 
 describe("isBlockedIp", () => {
@@ -111,6 +114,13 @@ describe("resolveAllowed", () => {
       status: 403,
       message: egressBlockedError().message,
     });
+  });
+
+  it("says why in plain words, and names the variable only to who runs the server", () => {
+    const sentence = "This server does not open private or internal addresses, and this is one or leads to one";
+    expect(egressBlockedError().message).toBe(`${sentence}. To allow it, name it in DEZFIL_EGRESS_ALLOWLIST and restart.`);
+    outsideSignIn();
+    expect(egressBlockedError().message).toBe(`${sentence}.`);
   });
 
   it("admits a blocked resolution for an allowlisted name", async () => {

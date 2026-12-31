@@ -159,7 +159,7 @@ An upload cannot be refreshed: a new version becomes a new table.
 
 **The import says the file or area is too large.** Choose a smaller one, or ask an admin to raise the limit the message names: see [Limits](../api/limits.md).
 
-**"The requested address is not reachable from this server".** Dezfil blocks private addresses, such as a database on your own network. An operator allows a host with `DEZFIL_EGRESS_ALLOWLIST`: see [Data and services](../self-host/configuration/services.md).
+**"This server does not open private or internal addresses".** A database on your own network has such an address. An operator allows a host with `DEZFIL_EGRESS_ALLOWLIST`: see [Data and services](../self-host/configuration/services.md).
 
 **Overture Maps Places with a Category answer "An unexpected server error occurred."** Choose **Any category**, then filter in **SQL**, such as `WHERE category = 'restaurant'`.
 

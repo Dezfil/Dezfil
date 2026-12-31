@@ -101,10 +101,9 @@ function mintKmz(): Buffer {
 }
 
 const EGRESS_COPY =
-  "The requested address is not reachable from this server: loopback, " +
-  "private-network, link-local, and metadata addresses are blocked by " +
-  "default. Specific hosts can be allowed with " +
-  "DEZFIL_EGRESS_ALLOWLIST.";
+  "This server does not open private or internal addresses, and this is " +
+  "one or leads to one. To allow it, name it in " +
+  "DEZFIL_EGRESS_ALLOWLIST and restart.";
 
 /** Upload in-memory bytes through the real Add-data dialog. */
 async function uploadViaDialog(

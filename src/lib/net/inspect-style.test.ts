@@ -8,6 +8,7 @@ import {
   inspectStyle,
   normalizeAttribution,
 } from "./inspect-style";
+import { egressBlockedError } from "./egress";
 import type { RemoteResponse } from "./remote-fetch";
 
 const respond = (
@@ -120,12 +121,9 @@ describe("style inspection", () => {
 
   it("answers blocked when the egress policy denies the host", async () => {
     const result = await inspectStyle("https://internal.test/s", async () => {
-      throw new ApiError("egress_blocked", "Blocked.", 403);
+      throw egressBlockedError();
     });
-    expect(result.verdict).toBe("blocked");
-    expect(String((result as { detail: string }).detail)).toContain(
-      "DEZFIL_EGRESS_ALLOWLIST",
-    );
+    expect(result).toEqual({ verdict: "blocked", detail: egressBlockedError().message });
   });
 
   it("caps the body and calls the overrun not a style", async () => {

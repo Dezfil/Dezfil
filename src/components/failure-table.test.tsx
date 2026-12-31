@@ -228,7 +228,7 @@ const address = (url: string) => async () => {
 };
 const ANSWERS: Row[] = [
   ["an address this server does not open", address("http://127.0.0.1:1/style.json"),
-    "This server does not open private or internal addresses, and this is one.", "To allow it, name it in DEZFIL_EGRESS_ALLOWLIST and restart.", ""],
+    "This server does not open private or internal addresses, and this is one or leads to one.", "To allow it, name it in DEZFIL_EGRESS_ALLOWLIST and restart.", ""],
   ["a node that was not removed", async () => {
     const step = addStep(createRecipe(ada, "Nightly").id, { operation: "sql_step", parameters: { sql: "SELECT 1 AS v", name: "one" } });
     const older = readDocumentRevision({ kind: "workflow", id: step.recipeId })!.editRevision;
