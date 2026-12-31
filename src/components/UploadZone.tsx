@@ -147,7 +147,7 @@ export function UploadZone({ queue }: Props) {
           tone={entry.state === "unconfirmed" ? "warn" : "danger"}
           message={
             entry.state === "unconfirmed"
-              ? `${entry.name}: unconfirmed. ${entry.error}`
+              ? `${entry.name} could not be confirmed. ${entry.error}`
               : `${entry.name}: ${entry.error}`
           }
         />

@@ -249,11 +249,8 @@ test("a lost answer is unconfirmed, not failed: the batch continues and the list
   // The lost file reports as unconfirmed under its name — never as a
   // definite failure — and the queue continued past it.
   await expect(
-    dialog.getByRole("alert").filter({ hasText: `${ghost}.geojson:` }),
-  ).toContainText(/unconfirmed/i);
-  await expect(
-    dialog.getByRole("alert").filter({ hasText: "may still have imported" }),
-  ).toBeVisible();
+    dialog.getByRole("alert").filter({ hasText: `${ghost}.geojson` }),
+  ).toHaveText(`${ghost}.geojson could not be confirmed. The connection dropped. The file may still have imported. Look for it in Data.`);
   await expect
     .poll(async () => tableNames(page), { timeout: 30_000 })
     .toEqual(expect.arrayContaining([after]));
