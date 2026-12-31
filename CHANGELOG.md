@@ -91,6 +91,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   reason. The map and the legend stay as they were. The boundary was drawn and then failed to
   save, the size moved the other end along or became the nearest one allowed, and the filter
   emptied the map.
+- The two bounds of a filter can be typed one after the other. While the first was being saved,
+  its answer put the stored text back into the second box, so that 12 to 18 was saved as 12 to
+  2318 and a date lost its first letters. A box that somebody is in, or whose text is not saved
+  yet, is left alone, also when somebody else changes the filter or an undo comes in between.
 - In the API and for the assistant: a time filter with a date that does not exist, such as
   2025-02-31, is refused when it is written. It was stored, and the layer then failed to draw.
 - The range of a **Histogram** over whole numbers, such as hours of the day, has whole ends.

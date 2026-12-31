@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { act, useEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FieldStats, LayerField } from "@/lib/layer-fields";
 import type { LayerFilter } from "@/lib/viz";
@@ -109,7 +109,7 @@ describe("a time range that is typed", () => {
     expect(page.wrong(box("occurred start"))).toBeNull();
   });
 
-  it.each(["last summer", "31 Feb 2025", "2025-02-31", "15 Jun 2025, 25:00"])("refuses %s and keeps the filter", async (typed) => {
+  it.each(["last summer", "32.13.2025", "31 Feb 2025", "2025-02-31", "15 Jun 2025, 25:00"])("refuses %s and keeps the filter", async (typed) => {
     await open(WHEN, range("occurred", "2025-03-01", null));
     await typeInto("occurred start", typed);
     expect(saved).toEqual([]);
@@ -142,5 +142,116 @@ describe("a time range that is typed", () => {
     expect(box("occurred end").value).toBe("1 Jun 2025, 10:00:00.250");
     await typeInto("occurred start", "2 Mar 2025");
     expect(saved).toEqual([[range("occurred", "2025-03-02", "2025-06-01T10:00:00.250")]]);
+  });
+});
+
+/** The section as the builder has it: a change shows at once and is saved
+ * after it, the layer comes anew with the answer, and what somebody else
+ * changed or an undo took back comes in between. */
+describe.each([
+  {
+    kind: "number", field: RATE, low: "rate minimum", high: "rate maximum", first: ["3.5", "427.6"],
+    of: (min: string | number, max: string | number): LayerFilter => ({ field: "rate", kind: "range", min: Number(min), max: Number(max) }),
+    typed: ["12", "18"], shown: ["12", "18"], others: ["5", "90"], shownOthers: ["5", "90"],
+    wrong: "500", reason: "The minimum is above the maximum, 427.6. Type a lower number.",
+  },
+  {
+    kind: "time", field: DAY, low: "day start", high: "day end", first: ["2025-01-01", "2025-12-31"],
+    of: (min: string | number, max: string | number): LayerFilter => ({ field: "day", kind: "timerange", min: String(min), max: String(max) }),
+    typed: ["2025-03-01", "2025-06-30"], shown: ["1 Mar 2025", "30 Jun 2025"], others: ["2025-02-03", "2025-11-05"], shownOthers: ["3 Feb 2025", "5 Nov 2025"],
+    wrong: "32.13.2025", reason: "Type a date like 15 Jun 2025 or 2025-06-15.",
+  },
+])("two $kind boxes typed one after the other", ({ field, low, high, first, of, typed, shown, others, shownOthers, wrong, reason }) => {
+  let answers: ((accepted: boolean) => Promise<void>)[];
+  /** The filter as it is now, from anywhere. */
+  let comes: (filter: LayerFilter) => Promise<void>;
+  function Builder() {
+    const [filters, setFilters] = useState([of(first[0], first[1])]);
+    useEffect(() => { comes = async (filter) => { await act(async () => setFilters([filter])); }; }, []);
+    return <FilterSection layer={aLayer({ filters })} fields={[field]} onFilters={(next) => {
+      saved.push(next);
+      setFilters(next);
+      return new Promise((done) => answers.push(async (accepted) => {
+        await act(async () => { if (accepted) setFilters(structuredClone(next)); done(accepted); });
+      }));
+    }} />;
+  }
+  const texts = () => [box(low).value, box(high).value];
+  const type = (name: string, value: string) => page.type(box(name), value);
+  const leave = async (name: string, to: string | null) => { await page.leave(box(name), to ? box(to) : page.main); await page.settle(); };
+  beforeEach(async () => {
+    answers = [];
+    await page.render(<Builder />);
+    await page.settle();
+  });
+
+  it("keeps the second text while the first is being saved, and saves both", async () => {
+    await type(low, typed[0]);
+    await leave(low, high);
+    await type(high, typed[1].slice(0, 1));
+    await answers[0](true);
+    expect(texts()).toEqual([shown[0], typed[1].slice(0, 1)]);
+    await type(high, typed[1]);
+    await leave(high, null);
+    expect(saved.at(-1)).toEqual([of(typed[0], typed[1])]);
+    await answers[1](true);
+    expect(texts()).toEqual(shown);
+  });
+
+  it("saves both where the first answer comes after the second save", async () => {
+    await type(low, typed[0]);
+    await leave(low, high);
+    await type(high, typed[1]);
+    await leave(high, null);
+    expect(saved).toHaveLength(2);
+    expect(saved[1]).toEqual([of(typed[0], typed[1])]);
+    // The answer to the first is applied under what is still on its way.
+    await comes(of(typed[0], typed[1]));
+    await answers[1](true);
+    expect(texts()).toEqual(shown);
+  });
+
+  it("keeps the typed text through a change from elsewhere, and saves it beside that change", async () => {
+    await type(high, typed[1]);
+    await comes(of(others[0], others[1]));
+    expect(texts()).toEqual([shownOthers[0], typed[1]]);
+    await leave(high, null);
+    expect(saved).toEqual([[of(others[0], typed[1])]]);
+    expect(texts()).toEqual([shownOthers[0], shown[1]]);
+  });
+
+  it("leaves a box alone that somebody is in, and gives it the stored text once it is left", async () => {
+    await act(async () => box(high).focus());
+    const before = box(high).value;
+    await comes(of(others[0], others[1]));
+    expect(texts()).toEqual([shownOthers[0], before]);
+    await leave(high, null);
+    expect(texts()).toEqual(shownOthers);
+    expect(saved, "a box that was only visited put its old text back").toEqual([]);
+  });
+
+  it("keeps the second text where the first save is refused, and taken back", async () => {
+    await type(low, typed[0]);
+    await leave(low, high);
+    await type(high, typed[1]);
+    await answers[0](false);
+    expect(texts()).toEqual([shown[0], typed[1]]);
+    const back = of(first[0], first[1]);
+    await comes(back);
+    expect(texts()[1]).toBe(typed[1]);
+    await leave(high, null);
+    expect(saved.at(-1)).toEqual([of(first[0], typed[1])]);
+  });
+
+  it("keeps a text that was refused with its reason, whatever comes from elsewhere", async () => {
+    await type(low, wrong);
+    await leave(low, high);
+    expect(page.wrong(box(low))).toBe(reason);
+    await comes(of(first[0], first[1]));
+    expect([box(low).value, page.wrong(box(low))]).toEqual([wrong, reason]);
+    // The other box, only visited, neither saves nor takes the blame.
+    await leave(high, null);
+    expect([page.wrong(box(low)), page.wrong(box(high))]).toEqual([reason, null]);
+    expect(saved).toEqual([]);
   });
 });
