@@ -2,8 +2,8 @@ import type { ApiError } from "@/lib/api/errors";
 import { isRefusal } from "@/lib/query/bounded";
 import { findOperation, type OperationDef, type OperationParameter, type ParameterType } from "./catalog";
 import { boundedInteger } from "./compile-statistics";
-import { bandsOf, modeOf } from "./compile-isochrone";
-import { carriedFields, listOf, metres, noList, oneColumn, oneTable, required, str } from "./compile-support";
+import { bandsOf } from "./compile-isochrone";
+import { carriedFields, listOf, metres, noList, oneChoice, oneColumn, oneTable, required, str } from "./compile-support";
 import { parseMeasures } from "./metric-verbs";
 import { comparedValue, type Comparison } from "./table-verbs";
 
@@ -31,7 +31,8 @@ function checkSettings(operation: OperationDef, params: Record<string, unknown>)
   for (const parameter of operation.parameters) checkValue(operation, parameter, params);
 }
 
-/** A choice as the run would read it: the declared default where none is given. */
+/** A choice as the run would read it: the declared default where none is
+ * given. One that is none is refused by its own check. */
 function chosen(operation: OperationDef, params: Record<string, unknown>, name: string): string {
   return str(params, name) || String(operation.parameters.find((parameter) => parameter.name === name)?.default ?? "");
 }
@@ -45,7 +46,7 @@ const given = (type: ParameterType, value: unknown) =>
 
 /** One value, by the reader the operation's own admission uses. */
 function checkValue(operation: OperationDef, parameter: OperationParameter, params: Record<string, unknown>): void {
-  const { label } = operation, { name, type, unit, min, max } = parameter;
+  const { name, type, unit, min, max } = parameter;
   const needed = (parameter.required && parameter.default === undefined) ||
     (parameter.requiredWhen !== undefined && chosen(operation, params, parameter.requiredWhen.parameter) === parameter.requiredWhen.equals);
   // The run reads a length also where the question has no use for it.
@@ -57,6 +58,7 @@ function checkValue(operation: OperationDef, parameter: OperationParameter, para
   if (type === "number_list") return void bandsOf(params, operation);
   if (operation.id === "filter_rows" && name === "value") return void comparedValue(operation, chosen(operation, params, "comparison") as Comparison, params.value);
   if (type === "field") return void ((needed || !noList(params[name])) && oneColumn(operation, name, params[name]));
+  if (type === "enum") return void oneChoice(operation, name, params[name]);
   if (!given(type, params[name])) {
     if (!needed) return;
     required(operation, name);
@@ -64,5 +66,4 @@ function checkValue(operation: OperationDef, parameter: OperationParameter, para
   if (type === "field_list" && name === "carry") carriedFields(params[name]);
   else if (name === "aggregates") listOf(operation, name, params[name]);
   else if (name === "measures") parseMeasures(operation, params[name]);
-  else if (name === "travel_mode") modeOf(operation, params, label);
 }

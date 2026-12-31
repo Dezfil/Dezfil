@@ -14,7 +14,7 @@ export { maxIsochroneOrigins, ATTEMPTS_PER_ORIGIN } from "./provider-capacities"
 import type { DataTable } from "@/lib/metadata/tables";
 import { findOperation, type OperationDef } from "./catalog";
 import type { CompiledVerb } from "./compile";
-import { assumedCrsOf, columnsOf, inputTable, noList, oneTable, refusePastBudget, refuseSetting, required, str } from "./compile-support";
+import { assumedCrsOf, columnsOf, inputTable, noList, oneChoice, oneTable, refusePastBudget, refuseSetting, required, str } from "./compile-support";
 
 /**
  * Admission for the second verb that asks a provider. Everything
@@ -68,19 +68,6 @@ export function bandsOf(params: Record<string, unknown>, operation: OperationDef
     bands.push(value);
   }
   return bands;
-}
-
-export function modeOf(
-  operation: OperationDef,
-  params: Record<string, unknown>,
-  label: string,
-): string {
-  const declared = operation.parameters.find((p) => p.name === "travel_mode");
-  const mode = str(params, "travel_mode") || String(declared?.default ?? "");
-  if (!declared?.options?.includes(mode)) {
-    refuseSetting("travel_mode", `"${mode}" is not a way of travelling ${label} knows. The modes are ${(declared?.options ?? []).join(", ")}.`);
-  }
-  return mode;
 }
 
 /** A table of single points: the registry's class must be
@@ -161,7 +148,7 @@ export async function compileIsochrone(
   const assumed = assumedCrsOf([table]);
 
   await refuseWrongGeometry(reads, table);
-  const mode = modeOf(operation, params, label);
+  const mode = oneChoice(operation, "travel_mode", params.travel_mode);
   const bands = bandsOf(params, operation);
   await refuseCollisions(reads, table, label);
   // Taken with the size check that derives from them and kept to the run's

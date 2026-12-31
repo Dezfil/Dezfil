@@ -38,7 +38,7 @@ import type { CarriedField, ColumnType } from "./spatial-join";
  * meaning.
  */
 
-export { listOf, noList, oneColumn, oneTable, refuseSetting, required } from "./setting-refusal";
+export { listOf, noList, oneChoice, oneColumn, oneTable, refuseSetting, required } from "./setting-refusal";
 
 export function str(params: Record<string, unknown>, key: string): string {
   return typeof params[key] === "string" ? (params[key] as string) : "";

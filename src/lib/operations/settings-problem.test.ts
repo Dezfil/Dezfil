@@ -93,7 +93,6 @@ it.each([
   ["h3_cell", { resolution: 99 }, /^The resolution must be between 0 and 15\./],
   ["hotspot", { value: "sum" }, "Choose the column to add up."],
   ["isochrone", { bands: [5, 5] }, "Each travel time is asked once. 5 appears twice."],
-  ["isochrone", { travel_mode: "rowing" }, /^"rowing" is not a way of travelling /],
   ["filter_by_location", { relation: "within_distance" }, "Choose a distance."],
   ["filter_by_location", { relation: "intersects", distance: -4 }, "The distance must be a number of metres, more than 0."],
   ["filter_rows", { value: undefined }, "Choose a value."],
@@ -104,6 +103,22 @@ it.each([
   const problem = settingsProblem(operation, params);
   expect(problem?.message).toEqual(typeof message === "string" ? message : expect.stringMatching(message));
   expect(await refusal(operation, params)).toMatchObject({ code: problem!.code, message: problem!.message });
+}, 60_000);
+
+/** Every setting that is one of a few choices, and how it is spoken of. */
+const CHOICES = OPERATIONS.flatMap(({ id, parameters }) => parameters.filter(({ type }) => type === "enum").map(({ name, options }) => [id, name, options!.join(", ")] as const));
+const SPOKEN: Record<string, string> = {
+  spatial_join: "How they match", filter_by_location: "How they match", filter_rows: "How to compare", hotspot: "What a cell counts", isochrone: "The way to travel",
+};
+it.each(CHOICES)("%s says which choices there are where its %s is none of them: %s", async (operation, setting, choices) => {
+  for (const value of ["rowing", 5, 0, false, ["driving"], { [setting]: 1 }]) {
+    const params = { ...ACCEPTED[operation], name: "out", [setting]: value };
+    const said = [settingsProblem(operation, params), await refusal(operation, params)].map((one) => [one?.message, one?.extra]);
+    const wrong = [`${SPOKEN[operation]} must be one of these: ${choices}.`, { parameter: setting }];
+    expect(said, JSON.stringify(value)).toEqual([wrong, wrong]);
+  }
+  // Left out, it is the usual one.
+  for (const none of [undefined, null, ""]) expect(settingsProblem(operation, { ...ACCEPTED[operation], name: "out", [setting]: none })?.extra?.parameter).not.toBe(setting);
 }, 60_000);
 
 it.each([

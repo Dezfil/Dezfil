@@ -8,7 +8,7 @@ import { h3Ready } from "@/lib/duckdb";
 import type { DataTable } from "@/lib/metadata/tables";
 import type { OperationDef } from "./catalog";
 import { headed, spokenOf } from "./parameter-words";
-import { refuseSetting } from "./setting-refusal";
+import { oneChoice, refuseSetting } from "./setting-refusal";
 import type { CompiledVerb } from "./compile";
 import {
   assumedCrsOf,
@@ -270,10 +270,7 @@ export async function compileStatisticsVerb(
         MAX_NEIGHBOURS,
         1,
       );
-      const mode = str(params, "value") || "count";
-      if (mode !== "count" && mode !== "sum") {
-        refuseSetting("value", `"value" must be count or sum.`);
-      }
+      const mode = oneChoice(operation, "value", params.value) as "count" | "sum";
       let field: string | null = null;
       if (mode === "sum") {
         const named = oneColumn(operation, "field", params.field);

@@ -50,6 +50,7 @@ const FORMS = new Map<string, SettingForms>([
   ["filter_rows.value", { choose: "a value", named: "the value to compare with" }],
   ["h3_cell.resolution", RESOLUTION],
   ["hotspot.resolution", RESOLUTION],
+  ["hotspot.value", { choose: "what a cell counts", named: "what a cell counts" }],
   ["hotspot.neighbours", { choose: "a number of neighbours", named: "the number of neighbours" }],
   ["hotspot.field", { choose: "the column to add up", named: "the column to add up" }],
   ["cluster_by_distance.distance", DISTANCE],

@@ -20,6 +20,7 @@ import {
   inputTable,
   listOf,
   metres,
+  oneChoice,
   oneColumn,
   oneTable,
   refuseSetting,
@@ -29,7 +30,6 @@ import {
 import { centroidSql, convexHullSql, simplifySql } from "./shape-verbs";
 import { clipSql, differenceSql, unionSql } from "./overlay-verbs";
 import {
-  COMPARISONS,
   SUMMARY_AGGREGATES,
   comparedValue,
   dissolveSql,
@@ -41,7 +41,6 @@ import {
   type SummaryAggregate,
 } from "./table-verbs";
 import {
-  LOCATION_RELATIONS,
   filterByLocationSql,
   nearestJoinSql,
   type LocationRelation,
@@ -336,10 +335,7 @@ async function compileCatalogVerb(
       const table = inputFor("input");
       const named = oneColumn(operation, "field", params.field);
       const [field] = await fields(scope, table, named, "filter column", "field");
-      const comparison = (str(params, "comparison") || "equals") as Comparison;
-      if (!COMPARISONS.includes(comparison)) {
-        refuseSetting("comparison", `"${comparison}" is not a comparison this operation offers.`);
-      }
+      const comparison = oneChoice(operation, "comparison", params.comparison) as Comparison;
       return {
         sql: filterRowsSql(table, field, comparison, comparedValue(operation, comparison, params.value)),
         name,
@@ -410,10 +406,7 @@ async function compileCatalogVerb(
     case "filter_by_location": {
       const input = inputFor("input");
       const mask = inputFor("mask");
-      const relation = (str(params, "relation") || "intersects") as LocationRelation;
-      if (!LOCATION_RELATIONS.includes(relation)) {
-        refuseSetting("relation", `"${relation}" is not a relationship this operation offers.`);
-      }
+      const relation = oneChoice(operation, "relation", params.relation) as LocationRelation;
       const needsDistance = relation === "within_distance";
       const distance = metres(params, "distance", operation, needsDistance);
       // Only a distance-bearing relationship measures, so only it resolves a

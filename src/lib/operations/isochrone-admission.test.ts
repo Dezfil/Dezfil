@@ -132,7 +132,7 @@ describe("admission refuses what it can know", () => {
   });
 
   it("an unknown travel mode", () =>
-    refused({ ...good, travel_mode: "teleport" }, /not a way of travelling/));
+    refused({ ...good, travel_mode: "teleport" }, /^The way to travel must be one of these: driving, walking, cycling\.$/));
 
   it("a generated column colliding case-insensitively", () =>
     refused({ ...good, input: "colliding" }, /band_minutes/));

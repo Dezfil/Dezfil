@@ -42,6 +42,17 @@ export function oneColumn(operation: Pick<OperationDef, "id" | "inputs">, parame
   return named;
 }
 
+/** The choice a setting holds, or its default where none was made. Anything
+ * else, a number too, is told which choices there are. */
+export function oneChoice(operation: Pick<OperationDef, "id" | "parameters">, parameter: string, value: unknown): string {
+  const { options = [], default: usual } = operation.parameters.find(({ name }) => name === parameter)!;
+  const chosen = noList(value) ? usual : value;
+  if (typeof chosen !== "string" || !options.includes(chosen)) {
+    refuseSetting(parameter, `${headed(spokenOf(operation, parameter))} must be one of these: ${options.join(", ")}.`);
+  }
+  return chosen;
+}
+
 /** The entries of a setting that is a list, asked for where there are none. */
 export function listOf(operation: Pick<OperationDef, "id" | "inputs">, parameter: string, value: unknown): unknown[] {
   if (noList(value)) required(operation, parameter);

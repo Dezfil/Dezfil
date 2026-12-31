@@ -3,7 +3,7 @@ import type { DatasetScope } from "@/lib/query/access";
 import type { OperationDef } from "./catalog";
 import type { CompiledVerb } from "./compile";
 import { resolveMeasurementCrs } from "./measurement";
-import { UNMEASURED, assumedCrsOf, carriedFields, columnsOf, crsFor, extentOf, geometryToMeasure, inputTable, metres, oneTable, required, str } from "./compile-support";
+import { UNMEASURED, assumedCrsOf, carriedFields, columnsOf, crsFor, extentOf, geometryToMeasure, inputTable, metres, oneChoice, oneTable, required, str } from "./compile-support";
 import { bufferSql, measureColumnsSql, parseMeasures, MEASURE_KIND } from "./metric-verbs";
 import { spatialJoinSql, validateSpatialJoin, type Predicate, type SpatialJoinParams } from "./spatial-join";
 
@@ -26,7 +26,7 @@ export async function compileSpatialJoin(
     right: right.name,
     // Absent means the catalog's default rather than a silent failure: the
     // catalog declares one and a caller reading it may reasonably omit it.
-    predicate: (str(params, "predicate") || "intersects") as Predicate,
+    predicate: oneChoice(operation, "predicate", params.predicate) as Predicate,
     carry: carriedFields(params.carry),
   };
 
