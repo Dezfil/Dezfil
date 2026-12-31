@@ -103,7 +103,7 @@ The pipeline runs the checks again on every pull request and every push to `main
 | `commits` | Every pull request | Checks that every commit is signed off and that no commit message cites an internal tracking reference |
 | `image` | Every push to `main`, so after a merge | Builds the container, checks what it holds, and drives it with no network: ready within 30 seconds, the API journey, then the ownership and sharing journeys, each seeded on a fresh volume and verified after the container is replaced. [`ci.yml`](../../.github/workflows/ci.yml) lists every step. |
 
-The browser suite is outside the pipeline. When only a browser can judge your change, run `npm run journey:browser` yourself, as [Development setup](development-setup.md#run-the-browser-suite) describes.
+The browser suite is outside the pipeline. When only a browser can judge your change, start the **Browser suite** workflow or run `npm run journey:browser` yourself, as [Development setup](development-setup.md#run-the-browser-suite) describes.
 
 ## 4. Open a pull request
 

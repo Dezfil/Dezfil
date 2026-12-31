@@ -104,7 +104,8 @@ calling it done.
 [The pipeline](.github/workflows/ci.yml) is the definition of green: it runs
 those checks and the suite on a pull request, then builds the container image
 and drives the documented API through it after a merge. The browser suite is
-not in it: run it yourself, on an instance you provisioned for it. The
+not in it: start [its workflow](.github/workflows/browser.yml) by hand, or run
+it yourself, on an instance you provisioned for it. The command and the
 required and optional variables are listed in
 [Development setup](docs/contribute/development-setup.md#run-the-browser-suite).
 
