@@ -251,6 +251,12 @@ describe("in a picture nothing gives way, and what lies on what is named", () =>
     expect(pictureFaults({ ...whole, ...more })).toEqual(words);
   });
 
+  it("says that a legend is cut by the column it stands in", () => {
+    const column = box(400, 12, 588, 580), legend = box(400, 12, 588, 586);
+    expect(pictureFaults({ picture: whole.picture, widgets: [], legend })).toEqual([]);
+    expect(pictureFaults({ picture: whole.picture, widgets: [], legend, legendRoom: column })).toEqual(["The legend runs out of the picture."]);
+  });
+
   it("names every one of them", () => {
     expect(pictureFaults({ ...whole, title: box(12, 12, 372, 420), legend: box(12, 380, 420, 588), credit: box(300, 570, 590, 592) }))
       .toEqual(["The legend covers the widgets.", "The title covers the first widget.", "The legend covers the title.", "The credit lies on the legend."]);

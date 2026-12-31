@@ -40,9 +40,10 @@
   pointer-events: none;
 }
 
-/* One frame-sized layer carries the rail, title, attribution and
- * failure prose: it rasterizes in one pass on the card, and its
- * absolutely-positioned children keep their anchors. */
+/* One frame-sized layer carries everything over the map, the rail, the
+ * title, the legend, the failure prose and the attribution: it rasterizes in
+ * one pass on the card, and its absolutely-positioned children keep their
+ * anchors and lie on each other as they do here. */
 .chromeLayer {
   position: absolute;
   inset: 0;
@@ -77,6 +78,14 @@
   overflow: hidden;
 }
 
+/* A legend at the foot of the column stays whole, and the widgets above it are
+ * cut where it begins rather than push it out of the image. */
+.railScale [data-widget-stack]:not(:last-child) {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .titleChip {
   position: absolute;
   left: calc(12px * var(--chrome-scale, 1));
@@ -103,10 +112,11 @@
 
 /* Attribution: plain small haloed text on the map — no card (D4) — in
  * the corner the definition names, scaled about that corner so its own
- * step and its floor both land where they are anchored. */
+ * step and its floor both land where they are anchored. The licence of the
+ * basemap asks for it, so it lies on whatever else reaches its corner. */
 .credit {
   position: absolute;
-  z-index: 6;
+  z-index: 7;
   display: flex;
   align-items: baseline;
   gap: 5px;

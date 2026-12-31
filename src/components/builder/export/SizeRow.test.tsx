@@ -16,7 +16,7 @@ const DEF = {
 
 function rail(def: Partial<ExportImageDefinition> = {}, { legendPresent = true, widgets = [{ id: "w", title: "Berths" }] as MapWidget[], mapStepReasons = {} } = {}) {
   return renderToStaticMarkup(
-    <ExportOptionsRail def={{ ...DEF, ...def }} setDef={() => {}} aspect="classic" onAspect={() => {}} onWidth={() => {}} onLegendCorner={(d) => d}
+    <ExportOptionsRail def={{ ...DEF, ...def }} setDef={() => {}} aspect="classic" onAspect={() => {}} onWidth={() => {}}
       aspectLabel="4:3" mapStep="m" onMapStep={() => {}} mapStepReasons={mapStepReasons} legendPresent={legendPresent} widgets={widgets} basemapKind="vector" />,
   );
 }

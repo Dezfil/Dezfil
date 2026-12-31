@@ -468,14 +468,16 @@ export interface PictureParts {
   title?: Box | null;
   legend?: Box | null;
   credit?: Box | null;
-  /** What is seen of the widgets' column, and each widget as high as it is. */
+  /** What is seen of the widgets, and each widget as high as it is. */
   column?: Box | null;
+  /** The column a legend stands in, which cuts it. The whole picture without. */
+  legendRoom?: Box | null;
   widgets: Box[];
 }
 
 /** What a reader of the picture would miss, in words for the person who makes
  * it. Empty where every part can be read whole. */
-export function pictureFaults({ picture, title, legend, credit, column, widgets }: PictureParts): string[] {
+export function pictureFaults({ picture, title, legend, credit, column, legendRoom, widgets }: PictureParts): string[] {
   // Half a pixel is a rounded edge, not an overlap.
   const on = (a: Box | null | undefined, b: Box | null | undefined) => Boolean(a && b && touches(a, b, -0.5));
   const out = (box: Box, room: Box) => box.bottom > room.bottom + 1 || box.top < room.top - 1 || box.left < room.left - 1 || box.right > room.right + 1;
@@ -485,7 +487,7 @@ export function pictureFaults({ picture, title, legend, credit, column, widgets 
     [seen.some((box) => on(title, box)), "The title covers the first widget."],
     [on(title, legend), "The legend covers the title."],
     [widgets.some((box) => out(box, column ?? picture)), "The widgets run out of the picture."],
-    [Boolean(legend && out(legend, picture)), "The legend runs out of the picture."],
+    [Boolean(legend && out(legend, legendRoom ?? picture)), "The legend runs out of the picture."],
     [on(credit, legend), "The credit lies on the legend."],
     [seen.some((box) => on(credit, box)), "The credit lies on a widget."],
   ];
