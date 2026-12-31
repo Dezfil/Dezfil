@@ -75,3 +75,36 @@ test("a drawn shape of outlines is chosen by a click inside of it", async ({ pag
     await expect(page.getByRole("button", { name: "Move vertex 1" })).toBeVisible({ timeout: 1500 });
   }).toPass({ timeout: 20_000 });
 });
+
+test("a click beside an outline chooses the shape it lies in, not the outline it only reaches", async ({ page, context }) => {
+  await routeHouse(context, { basemapStyleStub: true });
+  await page.goto("/maps");
+  const map = await createMap(page, `drawn neighbors ${run}`);
+  await patchMap(page, map, { viewport: VIEW });
+  // The outline lies on the other shape, in a layer of its own above it.
+  const draw = (west: number, east: number) => page.evaluate(async ({ id, feature }) => {
+    const shown = await (await fetch(`/api/maps/${id}`, { cache: "no-store" })).json();
+    const made = await fetch(`/api/maps/${id}/sketches`, { method: "POST", headers: { "content-type": "application/json", "X-Edit-Revision": shown.editRevision }, body: JSON.stringify({ feature }) });
+    if (!made.ok) throw new Error(await made.text());
+    const known = new Set(shown.layers.map((layer: { id: string }) => layer.id));
+    return (await (await fetch(`/api/maps/${id}`, { cache: "no-store" })).json()).layers.find((layer: { id: string }) => !known.has(layer.id)).id as string;
+  }, { id: map, feature: { kind: "polygon", geometry: square(west, east, {}).geometry } });
+  await draw(0.2, 1.8);
+  await outlined(page, await draw(0.6, 1.2));
+  await page.goto(`/maps/${map}`);
+  const stage = (await page.locator("[data-drag-canvas]").boundingBox())!;
+  const middle = stage.x + stage.width / 2;
+  /** The longitudes the corners of the chosen shape stand at. */
+  const chosen = async (lng: number, beside = 0) => {
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: /^Move vertex/ })).toHaveCount(0);
+    await page.mouse.click(middle + (lng - VIEW.lng) * DEGREE + beside, stage.y + stage.height / 2 - 60);
+    await expect(page.getByRole("button", { name: /^Move vertex/ })).toHaveCount(4, { timeout: 1500 });
+    const xs = await page.getByRole("button", { name: /^Move vertex/ }).evaluateAll((all) => all.map((one) => { const box = one.getBoundingClientRect(); return box.x + box.width / 2; }));
+    return [Math.min(...xs), Math.max(...xs)].map((x) => Math.round(((x - middle) / DEGREE + VIEW.lng) * 10) / 10);
+  };
+  await expect(async () => { expect(await chosen(0.9)).toEqual([0.6, 1.2]); }).toPass({ timeout: 20_000 });
+  expect(await chosen(1.5)).toEqual([0.2, 1.8]);
+  expect(await chosen(1.2, 4)).toEqual([0.2, 1.8]);
+  expect(await chosen(1.2, -4)).toEqual([0.6, 1.2]);
+});

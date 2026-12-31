@@ -19,7 +19,7 @@ beforeEach(() => {
   page = mountForm();
   handlers = {};
   write.mockReset().mockResolvedValue(undefined);
-  laidOut.getBoundingClientRect = () => ({ width: 200, height: 70 });
+  laidOut.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 70 });
   Object.assign(window, { innerWidth: 1280, innerHeight: 800 });
   vi.stubGlobal("navigator", { clipboard: { writeText: write } });
 });
@@ -30,6 +30,7 @@ function Canvas({ writePlace }: { writePlace?: WritePlace }) {
     on: (name: string, handler: () => void) => { handlers[name] = handler; },
     off: (name: string) => { delete handlers[name]; },
     getContainer: () => page.main,
+    unproject: ([x, y]: [number, number]) => ({ lng: x / 10, lat: y / 10 }),
   } as unknown as maplibregl.Map);
   return <>{useCoordinatesMenu(map, writePlace)}</>;
 }
@@ -86,6 +87,60 @@ describe("the menu of a place", () => {
     await page.settle();
     expect([command.mock.calls, (selected.mock.calls[0][0] as { textContent: string }).textContent]).toEqual([[["copy"]], "13.40495, 52.52001"]);
     expect(menu()?.textContent).toContain("The numbers are selected: copy them yourself.");
+  });
+
+  describe("while a shape is drawn, on a touch screen", () => {
+    const HELD = 560;
+    const wait = async (ms: number) => { await new Promise((done) => setTimeout(done, ms)); await page.settle(); };
+    let drawing: HostElement;
+    let heard: string[];
+    beforeEach(async () => {
+      vi.stubGlobal("Event", HostEvent);
+      await page.render(<><Canvas writePlace={formatCoords} /><svg data-armed="" /></>);
+      drawing = page.one("svg[data-armed]");
+      heard = [];
+      for (const type of ["pointercancel", "pointermove", "pointerup", "click"]) page.document.addEventListener(type, () => { heard.push(type); });
+    });
+    const tell = (type: string, ...fingers: [number, number][]) => {
+      const event = Object.assign(new HostEvent(type, { bubbles: true, cancelable: true }), { touches: fingers.map(([clientX, clientY]) => ({ clientX, clientY })) });
+      drawing.dispatchEvent(event);
+      return event;
+    };
+
+    it("comes with a finger that is held, and takes the press from the drawing", async () => {
+      tell("touchstart", [134, 525]);
+      await wait(HELD);
+      expect(menu()?.textContent).toBe("13.40000, 52.50000Copy coordinates");
+      // What the held finger does from now on is not drawn.
+      for (const type of ["pointermove", "pointerup", "click"]) tell(type);
+      expect(heard).toEqual(["pointercancel"]);
+      expect(menu()).toBeDefined();
+    });
+
+    it.each<[string, () => void]>([
+      ["moves", () => tell("touchmove", [144, 525])],
+      ["leaves", () => tell("touchend")],
+      ["is taken away", () => tell("touchcancel")],
+      ["gets a second one beside it", () => tell("touchstart", [134, 525], [200, 525])],
+    ])("does not come where the finger %s", async (_what, happens) => {
+      tell("touchstart", [134, 525]);
+      await wait(100);
+      happens();
+      await wait(HELD);
+      expect(menu()).toBeUndefined();
+      expect(heard).toEqual([]);
+    });
+
+    it("comes once where the browser tells of the long press as well", async () => {
+      tell("touchstart", [134, 525]);
+      await wait(100);
+      const told = Object.assign(new HostEvent("contextmenu", { bubbles: true, cancelable: true }), { clientX: 134, clientY: 525 });
+      drawing.dispatchEvent(told);
+      await page.settle();
+      expect([told.defaultPrevented, menu()]).toEqual([true, undefined]);
+      await wait(HELD);
+      expect(menu()).toBeDefined();
+    });
   });
 
   it("is not there on a surface that keeps its coordinates to itself", async () => {

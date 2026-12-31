@@ -1,4 +1,4 @@
-import { AGG_ELEV, isOdViz, POINTS_VIZ, type LayerViz, type OdViz } from "../viz";
+import { AGG_ELEV, isAggregated, isOdViz, POINTS_VIZ, type LayerViz, type OdViz } from "../viz";
 import { DEFAULT_SEQUENTIAL, sequentialColors } from "./palettes";
 import type { FillPaint, LayerStyle, RgbaColor, SizeScale } from "./style";
 
@@ -12,13 +12,27 @@ import type { FillPaint, LayerStyle, RgbaColor, SizeScale } from "./style";
 /** A part of the marks that can follow a column. */
 export type DrawnChannel = "fill" | "stroke" | "radius" | "width" | "height";
 
+/** The parts that follow a column of the style, by map type. Cells take their
+ * colors from what they count, clusters and a heatmap have the app's own. */
+const FOLLOWING: Record<LayerViz["type"], readonly DrawnChannel[]> = {
+  points: ["fill", "stroke", "radius", "width", "height"],
+  icon: ["fill", "radius"],
+  arc: ["stroke", "width"],
+  line: ["stroke", "width"],
+  hexbin: [], grid: [], heatmap: [], cluster: [],
+};
+
+/** Whether a map type lets a part of its marks follow the column that the
+ * style has for it. Whether the part shows at all is `drawnChannels`. */
+export const followsColumn = (viz: LayerViz, channel: DrawnChannel): boolean => FOLLOWING[viz.type].includes(channel);
+
 /**
  * The height a layer's shapes rise to: hex bins and grid cells by their own
  * setting (its settled domain on [0, height] meters), shapes by the style's.
  * Null is flat.
  */
 export function raisedBy(style: LayerStyle, viz: LayerViz = POINTS_VIZ): SizeScale | null {
-  if (viz.type === "hexbin" || viz.type === "grid") {
+  if (isAggregated(viz)) {
     const { elevation } = viz;
     return elevation ? { attribute: AGG_ELEV, domain: elevation.domain ?? [0, 1], range: [0, elevation.height] } : null;
   }
@@ -29,18 +43,17 @@ export function raisedBy(style: LayerStyle, viz: LayerViz = POINTS_VIZ): SizeSca
  * layer's data tells, every part that some kind would show. */
 export function drawnChannels(style: LayerStyle, viz: LayerViz = POINTS_VIZ, geometryType?: string | null): ReadonlySet<DrawnChannel> {
   if (viz.type === "heatmap") return new Set();
-  if (viz.type === "cluster") return new Set(["fill", "radius"]);
-  if (viz.type === "icon") return new Set(["fill", "radius"]);
+  if (viz.type === "cluster" || viz.type === "icon") return new Set(["fill", "radius"]);
   if (isOdViz(viz)) return new Set(style.strokeOpacity > 0 ? ["stroke", "width"] : []);
-  const fill: DrawnChannel[] = style.fillOpacity > 0 ? ["fill"] : [];
-  if (viz.type !== "points") return new Set(raisedBy(style, viz) ? [...fill, "height"] : fill);
+  const fill: DrawnChannel[] = painted(style) ? ["fill"] : [];
   const outline: DrawnChannel[] = outlined(style) ? ["stroke", "width"] : [];
   const raised = raisedBy(style, viz) !== null;
-  switch (geometryType) {
+  // Cells are areas like any other.
+  switch (isAggregated(viz) ? "POLYGON" : geometryType) {
     case "POINT": return new Set([...fill, ...outline, "radius"]);
     case "LINESTRING": return new Set(outline);
-    // A raised shape has walls and no outline.
-    case "POLYGON": return new Set(raised ? [...fill, "height"] : [...fill, ...outline]);
+    // A raised shape has walls in the color of its fill, and no outline.
+    case "POLYGON": return new Set(!raised ? [...fill, ...outline] : fill.length > 0 ? [...fill, "height"] : []);
     default: return new Set([...fill, ...outline, "radius", ...(raised ? ["height" as const] : [])]);
   }
 }
@@ -48,13 +61,20 @@ export function drawnChannels(style: LayerStyle, viz: LayerViz = POINTS_VIZ, geo
 /** Whether flat areas show as their outlines alone, with nothing of the layer
  * inside of them. */
 export function drawnAsOutlines(style: LayerStyle, viz: LayerViz = POINTS_VIZ): boolean {
-  if (viz.type !== "points" && viz.type !== "hexbin" && viz.type !== "grid") return false;
-  const clear = style.fillOpacity === 0 || (style.fill.type === "constant" && style.fill.color.a === 0);
-  return clear && raisedBy(style, viz) === null && outlined(style);
+  if (viz.type !== "points" && !isAggregated(viz)) return false;
+  return !painted(style) && raisedBy(style, viz) === null && outlined(style);
 }
 
-const outlined = (style: LayerStyle) =>
-  (style.strokeWidthBy ? style.strokeWidthBy.range[1] > 0 : style.strokeWidth > 0) && style.strokeOpacity > 0;
+/** Whether the inside of the marks has a color at all. */
+const painted = (style: LayerStyle) =>
+  style.fillOpacity > 0 && !(style.fill.type === "constant" && style.fill.color.a === 0);
+
+/** Whether lines are given a width. Without one no line is drawn, not even the
+ * thinnest. */
+export const hasWidth = (style: LayerStyle) =>
+  (style.strokeWidthBy ? style.strokeWidthBy.range[1] > 0 : style.strokeWidth > 0);
+
+const outlined = (style: LayerStyle) => hasWidth(style) && style.strokeOpacity > 0;
 
 /** The color rules of an arc or a line: the one it begins with, and the color
  * it blends to, where it has one. */

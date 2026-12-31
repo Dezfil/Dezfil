@@ -17,7 +17,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   too many features for.
 - In the API and for the assistant: `legendLabelsByKey` of a layer holds the labels typed in
   its legend by what each line stands for, such as `fill:kind:=bus`. `legendLabels` gives and
-  takes the same labels by position, as before.
+  takes the same labels by position, as before. A layer holds at most 400, and a write that
+  would leave more is refused.
 - A date in a filter can be typed the way the app writes it, "15 Jun 2025" or
   "15 Jun 2025, 08:30", beside the ISO form. The boxes show their dates so too. A text that
   names no date is refused with a message, where the box emptied without a word.
@@ -38,8 +39,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
-- Another palette for a layer colored by categories changes the colors alone. The values in
-  the legend and their order stay, and no place moves into or out of **other**.
+- Another palette, or **Reversed**, changes the colors of a layer alone. Categories keep their
+  values and their order, and no place moves into or out of **other**. Classes keep their
+  boundaries whatever method made them, and a continuous scale its ends, its limits and its
+  log setting. All of them were computed again, from what the filters left. Boundaries are
+  computed for another column, method or number of steps, and as before when the filters of
+  hex bins or a grid change.
 - Categories that occur equally often stand in the order of their names, numbers and dates by
   size. They came in no order, also in the answer of `POST /api/layers/{id}/fill`.
 - A label typed in the legend stays with the class, category or size it was typed for when the
@@ -48,8 +53,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The legend shows what the map draws. Clusters have a key for their colors with the lowest and
   the highest number on the map, icons stand there as icons, and a height has a key also where
   the color follows the same column. An arc or a line has one key for its color, called
-  **stroke** as in the panel. There is no key for an outline or a fill that is not drawn, such
-  as on raised shapes.
+  **stroke** as in the panel. Hex bins and a grid drawn as outlines alone have a key for those.
+  There is no key for an outline or a fill that is not drawn, such as on raised shapes.
 - A long name beside a legend's title wraps. It was cut off.
 - The number on a cluster is black or white, whichever reads on the cluster's color.
 - A layer changed to icons, arcs or lines starts at a size one can see, in the same step of
@@ -103,10 +108,17 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   off, and raised shapes hid them.
 - Clusters, icons, arcs, lines and a heatmap are off for a layer with too many features to
   draw them, and say why. They could be chosen for a layer drawn from tiles, which then drew nothing.
-- A class boundary typed out of order, and a smallest size above the largest one or a filter's
-  minimum above its maximum, is refused in its box with the reason. The map and the legend
-  stay as they were. The boundary was drawn and then failed to save, the size moved the other
-  end along, and the filter emptied the map.
+- A class boundary typed out of order, a smallest size above the largest one, a size the layer
+  cannot have, and a filter's minimum above its maximum are refused in their box with the
+  reason. The map and the legend stay as they were. The boundary was drawn and then failed to
+  save, the size moved the other end along or became the nearest one allowed, and the filter
+  emptied the map.
+- The two bounds of a filter can be typed one after the other. While the first was being saved,
+  its answer put the stored text back into the second box, so that 12 to 18 was saved as 12 to
+  2318 and a date lost its first letters. A box that somebody is in, or whose text is not saved
+  yet, is left alone, also when somebody else changes the filter or an undo comes in between.
+- In the API and for the assistant: a time filter with a date that does not exist, such as
+  2025-02-31, is refused when it is written. It was stored, and the layer then failed to draw.
 - The range of a **Histogram** over whole numbers, such as hours of the day, has whole ends.
   It read 10.4 to 23.
 - A widget's editor says when a layer has no column that fits, where its list was empty.
@@ -114,8 +126,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   **Untitled map**.
 - When satellite images cannot be loaded, a line on the map says so, in the builder and on
   published maps. The map was black and said nothing.
-- Escape in a field of the **Legend** tab puts the text from before back, in the field and on
-  the map's legend. The abandoned text stayed, and was saved when the field was left.
+- Escape in a field of the **Legend** tab and in the box of a class boundary puts back what is
+  stored, in the field and on the map's legend, also where somebody else changed it during the
+  typing. The abandoned text stayed, and was saved when the field was left.
 - While the drawing tools are open, Escape closes an open menu first. It took back the
   unfinished shape, and the menu stayed.
 - The results band of a workflow stops where the panel of a node still shows its fields.
@@ -124,6 +137,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - In **Set geometry**, the line with the rows, the type and the projection stands above the
   map's credit, which lay on it. So does the line under a dataset's **Map preview** where the
   window is too narrow for both.
+- A published map carries nothing of settings that its map type does not draw. The column an
+  arc's, a line's or an icon's earlier fill, size, outline or height followed was still in the
+  page's data, with its values, and so was a name typed for it in the legend. **Fields readers
+  can see** in the publish panel leaves such columns out too.
 
 ## [0.13.1]
 

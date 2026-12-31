@@ -245,6 +245,20 @@ describe("a label", () => {
     expect(stored(layer.id)).toBe(was);
   });
 
+  it("is kept with all others up to what a layer holds, and refused past it with nothing taken away", async () => {
+    const l = await layerWith(kinds("bus", "tram"));
+    const many = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`fill:kind:=line ${i}`, `Line ${i}`]));
+    await update(l.id, { legendLabelsByKey: many(400) });
+    expect((await read(l.id)).legendLabelsByKey).toEqual(many(400));
+    const FULL = /at most 400 labels/;
+    await expect(update(l.id, { legendLabelsByKey: { ...many(400), "fill:kind:=bus": "Buses" } })).rejects.toThrow(FULL);
+    await expect(update(l.id, { legendLabels: ["Buses", null, null] })).rejects.toThrow(FULL);
+    expect((await read(l.id)).legendLabelsByKey).toEqual(many(400));
+    // A change that types no label is no matter of how many there are.
+    await l.fill(kinds("bus"));
+    expect((await read(l.id)).legendLabelsByKey).toEqual(many(400));
+  });
+
   it.each([
     [{ "fill:kind:=bus": 5 }], [["Buses"]], [{ "fill:kind:=bus": "x".repeat(121) }], [{ "": "Buses" }],
   ])("is refused where it is no short text by a key: %j", async (labels) => {

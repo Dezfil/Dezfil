@@ -29,12 +29,14 @@ export class ShapeLayer extends GeoJsonLayer<unknown, ShapeProps> {
    * lines of many shapes are most of what a frame costs. The drawn lines are
    * for the picture and the wide ones for the pointer, and in the picture
    * while the wash is on one of them. The area is nothing one sees or points
-   * at, and still the place where a click chooses the shape. */
+   * at, and still the place where a click chooses the shape: then a shape is
+   * what it is for any other layer, its area and its drawn line, and the wide
+   * lines reach into no neighbor. */
   filterSubLayer(context: FilterContext): boolean {
     const part = this.props.onLines ? context.layer.id.slice(`${this.id}-polygons-`.length) : null;
     if (part === "fill") return context.isPicking && choosing;
-    if (part === "stroke") return !context.isPicking;
-    if (part === "reach") return context.isPicking || this.isLit();
+    if (part === "stroke") return !context.isPicking || choosing;
+    if (part === "reach") return context.isPicking ? !choosing : this.isLit();
     return super.filterSubLayer(context);
   }
 
@@ -63,7 +65,8 @@ export class ShapeLayer extends GeoJsonLayer<unknown, ShapeProps> {
 /** The props of a layer's shapes, as the canvas and its tiles make them. */
 export const shapeLayer = (props: object) => new ShapeLayer(props as GeoJsonLayerProps & ShapeProps);
 
-/** What a click chooses: also an outline that it only lies inside of. */
+/** What a click chooses: also an outline that it only lies inside of, and
+ * none that it lies beside. */
 export function pickWholeShape(overlay: Pick<MapLibreOverlay, "pickObject">, { x, y }: Pick<PickingInfo, "x" | "y">): PickingInfo | null {
   choosing = true;
   try {

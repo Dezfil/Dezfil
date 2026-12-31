@@ -10,7 +10,7 @@ import {
   rampStopColor,
   sequentialColors,
 } from "./palettes";
-import { NO_DATA_COLOR, type FillPaint, type RgbaColor } from "./style";
+import { NO_DATA_COLOR, type ContinuousFill, type FillPaint, type RgbaColor } from "./style";
 
 /**
  * The second half of a data-driven paint: its colors. Which values,
@@ -150,6 +150,12 @@ export function recolorPaint(paint: FillPaint, options: RecolorOptions): FillPai
     stops,
     ...(positions ? { positions } : {}),
     // A middle belongs to a palette that parts in two.
-    ...(center !== undefined && (own || isDiverging(palette)) ? { center } : {}),
+    ...(own ? (center === undefined ? {} : { center }) : isDiverging(palette) ? { center: center ?? middle(base) } : {}),
   };
+}
+
+/** The value a scale draws in the middle of its colors while none is set. */
+function middle({ domain, clamp, log }: ContinuousFill): number {
+  const [low, high] = clamp ?? domain;
+  return log && low > 0 ? Math.sqrt(low) * Math.sqrt(high) : low + (high - low) / 2;
 }

@@ -21,7 +21,8 @@ const LABELS_BY_KEY =
   "`width:population` and `height:population` for sizes. Hex and grid cells " +
   "name what they count, as in `fill:sum(population):2/5` or `fill:count():1/4`. " +
   "A colon in a column's name is written `%3A`. Labels of lines the legend does not " +
-  "show at present are kept and listed too. A write replaces all of them; " +
+  "show at present are kept and listed too, at most 400 in all: a write " +
+  "that would leave more is refused. A write replaces all of them; " +
   "null restores the automatic labels. Sent together with `legendLabels`, " +
   "the one of the two that differs from what is stored counts.";
 
@@ -522,7 +523,8 @@ export const LAYER_QUERY_PATHS = {
         "paint keeps its values, their order and what falls into `other`, " +
         "a classed one its boundaries, a continuous one its domain, clamp " +
         "and log. Colors set by hand are replaced. A center stays only " +
-        "with a diverging palette. Nothing is saved: returns the paint to " +
+        "with a diverging palette, which gives a paint without one the " +
+        "middle of its ends. Nothing is saved: returns the paint to " +
         "merge back where it came from — `fill`, `strokeBy`, or the viz " +
         "fill of an aggregated layer.",
       tag: "Layers",

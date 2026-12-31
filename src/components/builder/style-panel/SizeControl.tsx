@@ -8,6 +8,8 @@ import { SliderRow, type Field } from "./rows";
 import { UnsavedField } from "../unsaved/marks";
 import styles from "../StylePanel.module.css";
 
+const isNumber = (text: string) => text.trim() !== "" && Number.isFinite(Number(text));
+
 /**
  * One size channel: a fixed value, or an attribute driving it between a
  * min→max pixel range. The domain resolves server-side when the attribute
@@ -64,32 +66,39 @@ export function SizeControl({
 
   const messageId = useId();
   // One end while it is typed. What fits is taken with every key and every
-  // click on the box's arrows; what passes the other end is not, and once the
-  // box is left the reason stands under it.
-  const [typed, setTyped] = useState<{ end: 0 | 1; text: string; left: boolean } | null>(null);
-  const [stored, setStored] = useState(scale?.range);
-  if (stored !== scale?.range) {
-    setStored(scale?.range);
+  // click on the box's arrows. What does not is taken neither as it is nor as
+  // the nearest size: the range is again what it was before the typing, and
+  // once the box is left the reason stands under it.
+  const [typed, setTyped] = useState<{ end: 0 | 1; text: string; before: [number, number]; left: boolean } | null>(null);
+  const range = scale?.range.join(" ");
+  const [stored, setStored] = useState(range);
+  if (stored !== range) {
+    setStored(range);
     if (typed?.left) setTyped(null);
   }
-  const typeEnd = (end: 0 | 1, text: string) => {
-    setTyped({ end, text, left: false });
-    if (!scale || text.trim() === "" || !Number.isFinite(Number(text))) return;
-    const range: [number, number] = [...scale.range];
-    range[end] = Math.min(Math.max(Number(text), 0), rangeCap);
-    if (range[0] <= range[1]) onScale({ ...scale, range });
+  const problem = (end: 0 | 1, text: string, [low, high]: [number, number]): string | null => {
+    if (!isNumber(text)) return null;
+    const size = Number(text);
+    if (size < 0) return "A size cannot be below 0 px. Type a larger size.";
+    if (size > rangeCap) return `A size cannot be above ${rangeCap} px. Type a smaller size.`;
+    if (end === 0 && size > high) return `The minimum is above the maximum, ${high} px. Type a smaller size.`;
+    if (end === 1 && size < low) return `The maximum is below the minimum, ${low} px. Type a larger size.`;
+    return null;
   };
-  const passes = (range: [number, number]) =>
-    typed !== null && typed.text.trim() !== "" && (typed.end === 0 ? Number(typed.text) > range[1] : Number(typed.text) < range[0]);
+  const typeEnd = (end: 0 | 1, text: string) => {
+    if (!scale) return;
+    const before = typed?.end === end ? typed.before : scale.range;
+    setTyped({ end, text, before, left: false });
+    if (!isNumber(text)) return;
+    const next: [number, number] = [...before];
+    if (!problem(end, text, before)) next[end] = Number(text);
+    if (next.join(" ") !== range) onScale({ ...scale, range: next });
+  };
   const leaveEnd = () => {
-    if (scale && passes(scale.range)) setTyped((now) => now && { ...now, left: true });
+    if (typed && scale && problem(typed.end, typed.text, scale.range)) setTyped({ ...typed, left: true });
     else setTyped(null);
   };
-  const refusal = scale && typed?.left && passes(scale.range)
-    ? typed.end === 0
-      ? `The minimum is above the maximum, ${scale.range[1]} px. Type a smaller size.`
-      : `The maximum is below the minimum, ${scale.range[0]} px. Type a larger size.`
-    : null;
+  const refusal = typed?.left && scale ? problem(typed.end, typed.text, scale.range) : null;
   const endBox = (range: [number, number], end: 0 | 1) => (
     <NumberInput
       tier="place"

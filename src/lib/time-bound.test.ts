@@ -20,6 +20,10 @@ describe("a time bound in words", () => {
     expect(full(again)).toBe(full(bound));
   });
 
+  it("names the end of a day by its hour 24, as the engine reads it", () => {
+    expect([boundFromWords("2025-06-15T24:00"), boundFromWords("31 Jun 2025, 24:00")]).toEqual(["2025-06-15T24:00", null]);
+  });
+
   it.each(["", "15", "Jun 2025", "15 Jux 2025", "0 Jun 2025", "31 Jun 2025", "15 Jun 2025, 8", "15 Jun 2025, 24:30", "2025-13-01", "now"])(
     "%s names none", (text) => expect(boundFromWords(text)).toBeNull(),
   );

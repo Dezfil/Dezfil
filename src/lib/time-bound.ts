@@ -27,9 +27,11 @@ export function boundFromWords(text: string): string | null {
   return isMoment(bound) ? bound : null;
 }
 
-/** Whether a bound names a moment there is: no 31 February, no hour 25. */
-function isMoment(bound: string): boolean {
+/** Whether a bound names a moment there is: no 31 February, no hour 25. The
+ * end of a day can be written as its hour 24. */
+export function isMoment(bound: string): boolean {
   const [day, time = "00:00"] = bound.split(/[T ]/);
-  const read = new Date(`${day}T${time}Z`);
-  return Number.isFinite(read.getTime()) && read.toISOString().startsWith(`${day}T${time.slice(0, 5)}`);
+  // Read as a date, a day that its month has not rolls on into the next one.
+  const midnight = new Date(`${day}T00:00Z`);
+  return Number.isFinite(new Date(`${day}T${time}Z`).getTime()) && midnight.toISOString().startsWith(day);
 }

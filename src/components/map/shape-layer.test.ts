@@ -37,12 +37,18 @@ describe("a layer drawn only as outlines", () => {
 
   it("keeps its areas from the pointer, except where a click chooses a shape", () => {
     const layer = shapeLayer({ id: "L", data: [], onLines: true });
+    layer.state = {} as never;
     const found = { object: {} } as never;
     let within: boolean[] = [];
-    const overlay = { pickObject: () => { within = [asks(layer, "fill", true), asks(layer, "reach", true)]; return found; } };
+    const overlay = { pickObject: () => { within = ["fill", "stroke", "reach"].map((part) => asks(layer, part, true)); return found; } };
     expect([asks(layer, "fill", true), asks(layer, "fill", false), asks(layer, "reach", true)]).toEqual([false, false, true]);
     expect(pickWholeShape(overlay as never, { x: 1, y: 2 })).toBe(found);
-    expect(within).toEqual([true, true]);
+    // By its area and its drawn line, as any shape: the wide line would win
+    // over the shape beside it that the click lies in.
+    expect(within).toEqual([true, true, false]);
+    layer._updateAutoHighlight({ picked: true } as never);
+    pickWholeShape(overlay as never, { x: 1, y: 2 });
+    expect(within, "while the pointer lights a shape").toEqual([true, true, false]);
     expect(asks(layer, "fill", true)).toBe(false);
   });
 

@@ -273,6 +273,17 @@ function LegendEditor({
   const shownLabels = (of: LegendLabels | null): Record<string, string> =>
     Object.fromEntries(slots.map((slot) => [slot.key, of?.[slot.key] ?? ""]));
   const [labels, setLabels] = useState(() => shownLabels(committedLabels));
+  // Another line in the place of one that left, as after an undo, comes with
+  // the label the layer keeps for it. What was typed for the others stays.
+  const lines = JSON.stringify(slots.map((slot) => slot.key));
+  const [filledIn, setFilledIn] = useState(lines);
+  if (filledIn !== lines) {
+    setFilledIn(lines);
+    setLabels((cur) => ({
+      ...shownLabels(committedLabels),
+      ...Object.fromEntries(slots.flatMap(({ key }) => (key in cur ? [[key, cur[key]]] : []))),
+    }));
+  }
   // Per channel: text = custom, "" = automatic, null = hidden.
   const [attrs, setAttrs] = useState<Record<string, string | null>>(() =>
     Object.fromEntries(
@@ -487,11 +498,11 @@ function LegendEditor({
     commitAttrs(next);
   };
 
-  // What Escape gives back: the text the field saved last, the stored one
-  // where nothing it sent is still on its way.
-  const lastText = (sent: string[], key: string): string | null => {
+  // What Escape gives back: the text the field saved last, and what is stored
+  // now where nothing it sent is still on its way, whoever stored it.
+  const lastText = (sent: string[], key: string): string | null | undefined => {
     const texts = JSON.parse(sent.at(-1)!) as [string, string | null][] | null;
-    return texts?.find(([of]) => of === key)?.[1] ?? null;
+    return texts?.find(([of]) => of === key)?.[1];
   };
   const takeBackTitle = () => {
     const accepted = (sentTitle.current.length ? sentTitle.current.at(-1) : layer.legendTitle) ?? null;
@@ -501,7 +512,7 @@ function LegendEditor({
     return true;
   };
   const takeBackLabel = (key: string) => {
-    const accepted = sentLabels.current.length ? lastText(sentLabels.current, key) : (committedLabels?.[key] ?? null);
+    const accepted = (sentLabels.current.length ? lastText(sentLabels.current, key) : committedLabels?.[key]) ?? null;
     if (((labels[key] ?? "").trim() || null) === accepted) return false;
     const next = { ...labels, [key]: accepted ?? "" };
     setLabels(next);
@@ -510,9 +521,10 @@ function LegendEditor({
     return true;
   };
   const takeBackAttr = (key: LegendChannelKey) => {
-    const accepted = sentAttrs.current.length ? lastText(sentAttrs.current, key) : (layer.legendAttrs?.[key] ?? null);
-    if (((attrs[key] ?? "").trim() || null) === accepted) return false;
-    const next = { ...attrs, [key]: accepted ?? "" };
+    // Null is a name that is hidden, also when it was hidden during the typing.
+    const accepted = sentAttrs.current.length ? lastText(sentAttrs.current, key) : layer.legendAttrs?.[key];
+    if ((attrs[key]?.trim() || undefined) === accepted) return false;
+    const next = { ...attrs, [key]: accepted === undefined ? "" : accepted };
     setAttrs(next);
     const value = attrsValue(next);
     onLive(layer.id, { legendAttrs: canonTexts(value) === canonTexts(layer.legendAttrs) ? undefined : value });

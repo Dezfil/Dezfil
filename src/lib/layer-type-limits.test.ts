@@ -46,9 +46,9 @@ afterAll(async () => {
 });
 
 /** Fifty points in a small square, each with a second place a degree east. */
-const SQL = `SELECT i AS n, i % 5 AS part, 13 + (i % 10) * 0.01 AS lon_from, 52 + (i // 10) * 0.01 AS lat_from,
-  14 + (i % 10) * 0.01 AS lon_to, 52 + (i // 10) * 0.01 AS lat_to,
-  ST_Point(13 + (i % 10) * 0.01, 52 + (i // 10) * 0.01) AS geometry FROM range(0, 50) AS t(i)`;
+const SQL = `SELECT i AS n, i % 5 AS part, 13 + (i % 10) * 1e-2 AS lon_from, 52 + (i // 10) * 1e-2 AS lat_from,
+  14 + (i % 10) * 1e-2 AS lon_to, 52 + (i // 10) * 1e-2 AS lat_to,
+  ST_Point(13 + (i % 10) * 1e-2, 52 + (i // 10) * 1e-2) AS geometry FROM range(0, 50) AS t(i)`;
 const OD = { origin: { kind: "lonlat", lon: "lon_from", lat: "lat_from" }, dest: { kind: "lonlat", lon: "lon_to", lat: "lat_to" } };
 const vizOf = (type: LayerViz["type"]) => ({ ...defaultViz(type), ...(type === "arc" || type === "line" ? OD : {}) });
 
@@ -89,6 +89,35 @@ describe("the types a layer is too large for", () => {
         expect(answer.tooLargeFor, `${filters[0].kind} ${type}`).toBeUndefined();
         if (type !== "points") expect(answer.ok, `${filters[0].kind} ${type}`).toBe(true);
       }
+    }
+  });
+
+  it("are told by the bytes that every filter leaves, not by those of the layer without its live range", async () => {
+    // Fifty points are within one limit and over the other.
+    vi.stubEnv("DEZFIL_RENDER_CAP_FEATURES", "100");
+    vi.stubEnv("DEZFIL_RENDER_CAP_BYTES", "6000");
+    try {
+      const upTo = (max: number): LayerFilter[] => [{ field: "n", kind: "range", min: null, max }];
+      for (const [max, wanted] of [[9, undefined], [45, EVERY]] as const) {
+        const l = await layer(upTo(max));
+        const drawn = await as(l, "points");
+        expect([drawn.mode, drawn.tooLargeFor], `up to ${max}`).toEqual(["tiled", wanted]);
+        // Asked again, as while the tiles are made, it says the same.
+        expect((await api(`/api/layers/${l.id}/render`)).tooLargeFor).toEqual(wanted);
+        // A heatmap is named with the others, though it carries no fields and
+        // so can fit where they do not.
+        for (const type of EVERY.filter((each) => !wanted || each !== "heatmap") as LayerViz["type"][]) {
+          const answer = await as(l, type);
+          expect([answer.ok, answer.error?.code], `up to ${max} as ${type}`).toEqual(wanted ? [false, "render_bytes_exceeded"] : [true, undefined]);
+        }
+      }
+      // Few enough features to count, and still too many bytes.
+      vi.stubEnv("DEZFIL_RENDER_CAP_FEATURES", "48");
+      const l = await layer(upTo(45));
+      expect((await as(l, "points")).tooLargeFor).toEqual(EVERY);
+    } finally {
+      vi.stubEnv("DEZFIL_RENDER_CAP_FEATURES", String(CAP));
+      vi.stubEnv("DEZFIL_RENDER_CAP_BYTES", undefined);
     }
   });
 });
