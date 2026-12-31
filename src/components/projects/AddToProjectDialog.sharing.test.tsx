@@ -76,6 +76,7 @@ beforeEach(() => {
       return people === "failed" ? { ok: false, status: 500, json: async () => ({}) } : ok({ people });
     }
     if (input === "/api/recipes?origin=workflow") return ok({ recipes: WORKFLOWS });
+    if (input === "/api/projects" && method === "POST") return ok({ id: "made", name: "Quay survey 2" });
     if (input.endsWith("/members")) {
       return refuse
         ? { ok: false, status: 403, json: async () => ({ error: { code: "forbidden", message: refuse } }) }
@@ -250,6 +251,16 @@ describe("the Add-to-project dialog as an Editor", () => {
       body: { addMaps: ["m1"], addTables: ["stations", "blocks"], addRecipes: [], expectedRevisions: { "map:m1": "map-shown" } },
     });
     expect(done).toMatchObject({ projectId: "berlin", datasetIds: ["stations", "blocks"], workflowIds: [] });
+  });
+
+  it("asks for a number where a new project's name is taken, and goes on with the name it got", async () => {
+    await openMap();
+    await toggle(row("New project").querySelector('input[type="radio"]')!);
+    const field = q('input[aria-label="New project name"]')!, key = Object.keys(field).find((k) => k.startsWith("__reactProps$"))!;
+    await act(async () => (field as unknown as Record<string, { onChange: (e: unknown) => void }>)[key].onChange({ target: { value: "Quay survey" } }));
+    await click(all("button").find((b) => b.textContent.startsWith("Add 4 items")));
+    expect(calls.find((c) => c.method === "POST")).toMatchObject({ url: "/api/projects", body: { name: "Quay survey", distinctName: true } });
+    expect(done).toMatchObject({ projectId: "made", projectName: "Quay survey 2" });
   });
 
   it("says a refused compound filing in the shipped note and keeps every choice", async () => {
