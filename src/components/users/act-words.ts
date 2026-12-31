@@ -36,3 +36,9 @@ export const invitedWords = ({ name }: Pick<Person, "name">, link: boolean): str
   `${name} is invited.${link ? " Give them the link below." : ""}`;
 
 export const pictureWords = ({ name }: Pick<Person, "name">): string => `${name}’s picture is removed.`;
+
+/** What a new sign-in link ends, asked before it is made. Somebody who never
+ * signed in has no password, session or key to lose. */
+export const newLinkWords = (person: Pick<Account, "lastSignInAt">): string => isInvitation(person)
+  ? "The link you gave them before stops working."
+  : "The current password, earlier links and browser sessions stop working, and any AI key of theirs is removed. When the link is used, API tokens and assistant work end too.";

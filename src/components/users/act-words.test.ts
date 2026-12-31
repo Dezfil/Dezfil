@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { changeWords, invitedWords, pictureWords, stillSo, undoOf, type AccessChange } from "./act-words";
+import { changeWords, invitedWords, newLinkWords, pictureWords, stillSo, undoOf, type AccessChange } from "./act-words";
 
 const mara = { name: "Mara Klein", lastSignInAt: "2026-12-28T10:00:00Z" }, aylin = { name: "Aylin Demir", lastSignInAt: null };
 
@@ -35,4 +35,9 @@ it("points at the link only where there is one", () => {
   expect(invitedWords(aylin, true)).toBe("Aylin Demir is invited. Give them the link below.");
   expect(invitedWords(aylin, false)).toBe("Aylin Demir is invited.");
   expect(pictureWords(mara)).toBe("Mara Klein’s picture is removed.");
+});
+
+it("warns only of what a new link ends: the password and all that hangs on it, or the link given before", () => {
+  expect(newLinkWords(mara)).toMatch(/^The current password, earlier links and browser sessions stop working, and any AI key of theirs is removed\./);
+  expect(newLinkWords(aylin)).toBe("The link you gave them before stops working.");
 });
