@@ -40,7 +40,13 @@ interface DownloadFailure extends DownloadDescriptor {
   message: string;
   /** Another try can end otherwise. */
   again: boolean;
+  /** The layer as it was refused; null where no answer said anything of it. */
+  of: string | null;
 }
+
+type Downloaded = Pick<Layer, "id" | "name"> & Partial<Pick<Layer, "sql" | "viz" | "filters">>;
+/** What a layer's file is made from. */
+const madeFrom = (layer: Downloaded | undefined): string | null => (layer ? JSON.stringify([layer.sql, layer.viz, layer.filters]) : null);
 
 export interface MapScopedDownloadRecords<Active, Failure> {
   mapId: string;
@@ -121,7 +127,7 @@ function isStatusBody(
  */
 export function useLayerDataDownloads(
   mapId: string,
-  layers: readonly Pick<Layer, "id" | "name">[],
+  layers: readonly Downloaded[],
 ): {
   port: LayerDataDownloadPort;
   activeDownloads: DownloadDescriptor[];
@@ -129,8 +135,8 @@ export function useLayerDataDownloads(
 } {
   const preparationTimeoutMs = useLayerDownloadPreparationTimeoutMs();
   const jobsRef = useRef(new Map<string, DownloadJob>());
-  const layerNames = useMemo(
-    () => new Map(layers.map((layer) => [layer.id, layer.name])),
+  const layersById = useMemo(
+    () => new Map(layers.map((layer) => [layer.id, layer])),
     [layers],
   );
   const [uiState, setUiState] = useState<
@@ -140,6 +146,9 @@ export function useLayerDataDownloads(
   if (scopedUiState !== uiState) setUiState(scopedUiState);
   const active = scopedUiState.active;
   const failureState = scopedUiState.failures;
+  // Why a layer was refused goes with the layer it was said of.
+  const over = Object.values(failureState).filter(({ of, layerId }) => of !== null && of !== madeFrom(layersById.get(layerId)));
+  if (over.length > 0) setUiState({ ...scopedUiState, failures: Object.fromEntries(Object.entries(failureState).filter(([, failure]) => !over.includes(failure))) });
   const pollRef = useRef<(job: DownloadJob) => void>(() => {});
 
   const releaseTicket = useCallback((job: DownloadJob, ticket = job.ticket) => {
@@ -170,7 +179,7 @@ export function useLayerDataDownloads(
   }, []);
 
   const failJob = useCallback(
-    (job: DownloadJob, message: string, again = true) => {
+    (job: DownloadJob, message: string, again = true, of: string | null = null) => {
       if (jobsRef.current.get(job.key) !== job) return;
       releaseTicket(job);
       detach(job);
@@ -189,6 +198,7 @@ export function useLayerDataDownloads(
               formatLabel: job.formatLabel,
               message,
               again,
+              of,
             },
           },
         };
@@ -266,7 +276,7 @@ export function useLayerDataDownloads(
         key,
         mapId,
         layerId,
-        layerName: layerNames.get(layerId) ?? layerId,
+        layerName: layersById.get(layerId)?.name ?? layerId,
         format,
         formatLabel: layerDataFormatLabel(format),
       };
@@ -291,13 +301,15 @@ export function useLayerDataDownloads(
         };
       });
 
-      let lacking = false;
+      let lacking = false, of: string | null = null;
+      const asked = madeFrom(layersById.get(layerId));
       const preparation = startLayerDownloadPreparation({
         url: layerDataDownloadUrls(layerId, format).prepare,
         timeoutMs: preparationTimeoutMs,
         fetchControl: fetch,
         readFailureMessage: async (response) => {
           const { code, message } = await readApiFailure(response);
+          of = asked;
           // What the layer lacks is the app's own sentence, and stays so
           // until the layer is changed. Any other reason may carry the
           // engine's words, so the documented sentence stands for it.
@@ -307,7 +319,7 @@ export function useLayerDataDownloads(
         networkMessage: NETWORK_MESSAGE,
         invalidMessage: publishedMessage("internal"),
         isCurrent: () => jobsRef.current.get(key) === job,
-        onFailure: (message) => failJob(job, message, !lacking),
+        onFailure: (message) => failJob(job, message, !lacking, of),
         releaseTicket: (ticket) => releaseTicket(job, ticket),
         onTicket: (ticket) => {
           job.ticket = ticket;
@@ -330,7 +342,7 @@ export function useLayerDataDownloads(
       });
       return true;
     },
-    [failJob, layerNames, mapId, preparationTimeoutMs, releaseTicket],
+    [failJob, layersById, mapId, preparationTimeoutMs, releaseTicket],
   );
 
   useEffect(() => {

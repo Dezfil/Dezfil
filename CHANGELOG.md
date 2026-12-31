@@ -456,7 +456,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   It took your own table of that name, or said that there is no such table.
 - When a layer's data cannot be downloaded because the layer lacks something, the note says what,
   such as the two ends of an arc. It spoke of a malformed request, with **Retry**, which could not
-  help.
+  help. The note goes once the layer has changed. It stayed until it was dismissed.
 - The assistant's question before it moves something tells two projects of one
   name apart, also the one it moves to.
 - When Undo of a removal comes too late, the list shows where the item is by
