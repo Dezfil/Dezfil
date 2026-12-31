@@ -7,6 +7,7 @@ import {
   formatCount,
   type TableListing,
 } from "./api";
+import { CardDelete } from "./CardDelete";
 import { ExportMenu } from "./ExportMenu";
 import {
   DataMotif,
@@ -14,7 +15,6 @@ import {
   IconAddToMap,
   IconFolderPlus,
   IconSql,
-  IconTrash,
 } from "./gallery-icons";
 import {
   CRS_ASSUMED,
@@ -107,18 +107,7 @@ export function TableActions({
       )}
       <ExportMenu name={t.name} dataset={t} spatial={!!t.geometryColumn} />
       {mine && (
-        <button
-          className={gallery.deleteAct}
-          data-card-delete
-          data-hint="Delete this table and its data"
-          aria-label={`Delete ${t.name}`}
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete(e.currentTarget);
-          }}
-        >
-          <IconTrash />
-        </button>
+        <CardDelete label={`Delete ${t.name}`} hint="Delete this table and its data" onAsk={onDelete} />
       )}
     </span>
   );

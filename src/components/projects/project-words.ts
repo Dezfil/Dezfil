@@ -42,20 +42,3 @@ export function losesAccess(
     rest: `${members.length === 1 ? "loses" : "lose"} access to it.`,
   };
 }
-
-/** The second press of a delete on the Projects list: what the button reads
- * and its name for a screen reader. */
-export function deleteQuestion(
-  name: string,
-  people: readonly ProjectPersonWire[] | undefined,
-): { question: string; label: string } {
-  const really = `Really delete ${name}?`;
-  const stays = "Every map, workflow and dataset in it stays with its owner.";
-  if (!people) {
-    return { question: "Delete? Others may lose access", label: `${really} People it is shared with lose access to it. ${stays}` };
-  }
-  const count = activeMembers(people).length;
-  if (count === 0) return { question: "Delete? Its maps and data stay", label: `${really} ${stays}` };
-  const lose = count === 1 ? "1 person loses access" : `${count} people lose access`;
-  return { question: `Delete? ${lose}`, label: `${really} ${lose} to it. ${stays}` };
-}

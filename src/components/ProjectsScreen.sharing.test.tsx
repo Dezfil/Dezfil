@@ -171,15 +171,16 @@ describe.each(["grid", "list"] as const)("sharing from the Projects page (%s)", 
 
   it("asks who loses access when the question of a deletion opens, and says that others may while that is not known", async () => {
     await mount();
-    const stays = "Every map, workflow and dataset in it stays with its owner.";
     // The marks on the page counted two people; one of them has gone since.
     expect(calls).not.toContain("GET /api/projects/port/people");
+    const question = () => q('[role="dialog"]')?.querySelector("small")?.textContent;
     act(() => { button("Delete Port traffic")!.click(); });
-    expect(button(`Really delete Port traffic? People it is shared with lose access to it. ${stays}`)?.textContent).toBe("Delete? Others may lose access");
+    expect(question()).toMatch(/^People it is shared with lose access to it\. Only the project goes\./);
     await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
-    expect(button(`Really delete Port traffic? 1 person loses access to it. ${stays}`)?.textContent).toBe("Delete? 1 person loses access");
+    expect(question()).toMatch(/^Ada Okafor loses access to it\. Only the project goes\./);
+    await click(host.document.querySelectorAll("button").find((b) => b.textContent === "Cancel"));
     await click(button("Delete Quay survey"));
-    expect(button(`Really delete Quay survey? People it is shared with lose access to it. ${stays}`)?.textContent).toBe("Delete? Others may lose access");
+    expect(question()).toMatch(/^People it is shared with lose access to it\./);
   });
 
   it("carries the home departure notice for one Projects visit", async () => {

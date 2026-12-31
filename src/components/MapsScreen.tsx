@@ -182,7 +182,6 @@ export function MapsScreen({
       mutate((w) => ({ ...w, all: w.all.filter((m) => m.id !== id), scoped: w.scoped.filter((m) => m.id !== id) }));
       setActionError(null);
     },
-    onRefused: setActionError,
   });
 
   const publishMap = useCallback(
@@ -359,11 +358,8 @@ export function MapsScreen({
       {mine && (
         <CardDelete
           label={`Delete ${m.name}`}
-          armedLabel={`Confirm deleting ${m.name}`}
           hint="Delete map"
-          armedHint="Click again to delete permanently"
-          question="Delete?"
-          {...deletion.bin(m)}
+          onAsk={(bin) => deletion.ask(m, bin)}
         />
       )}
     </span>
@@ -641,7 +637,7 @@ export function MapsScreen({
                 <span className={gallery.colState}>
                   <PublishChip published={m.published} />
                 </span>
-                <span className={`${gallery.colWhen} ${gallery.num} ${styles.when}`}>
+                <span className={`${gallery.colWhen} ${gallery.num}`}>
                   <LastChanged value={m} />
                 </span>
                 <span className={gallery.colActs} />

@@ -122,18 +122,23 @@ test("the workflows list: create, open, rename, facts, filters, view, duplicate,
     await page.getByRole("button", { name: "Grid view" }).click();
   });
 
-  await test.step("Duplicate makes a copy; Delete arms, then deletes", async () => {
+  await test.step("Duplicate makes a copy; Delete asks, Escape takes it back, and the answer deletes", async () => {
     const card = page.getByRole("article").filter({ hasText: chainName }).first();
     await card.hover();
     await card.getByRole("button", { name: `Duplicate ${chainName}` }).click();
     const copy = page.getByRole("article").filter({ hasText: `${chainName} copy` });
     await expect(copy).toHaveCount(1);
     await copy.hover();
-    await copy.getByRole("button", { name: `Delete ${chainName} copy` }).click();
-    const armed = copy.getByRole("button", { name: `Confirm deleting ${chainName} copy` });
+    const bin = copy.getByRole("button", { name: `Delete ${chainName} copy` });
+    await bin.click();
+    const question = page.getByRole("dialog", { name: `Delete ${chainName} copy`, exact: true });
     // Neither node has run: no dataset would stay.
-    await expect(armed).toHaveText("Delete?");
-    await armed.click();
+    await expect(question).toContainText("This can’t be undone. It has no datasets that would stay.");
+    await page.keyboard.press("Escape");
+    await expect(question).toHaveCount(0);
+    await expect(bin).toBeFocused();
+    await bin.click();
+    await question.getByRole("button", { name: "Delete workflow", exact: true }).click();
     await expect(page.getByRole("article").filter({ hasText: `${chainName} copy` })).toHaveCount(0);
   });
 

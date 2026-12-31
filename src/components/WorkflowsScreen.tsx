@@ -17,6 +17,8 @@ import {
   MapPlaceholder,
 } from "./gallery-icons";
 import { CardDelete } from "./CardDelete";
+import { DeleteQuestion } from "./DeleteQuestion";
+import { useDeleteQuestion } from "./use-delete-question";
 import { untilViewSettled, useViewPrefs } from "./use-view-prefs";
 import { describedByTag, ProjectTag } from "./ProjectTag";
 import { ScopeFilter } from "./scope/ScopeFilter";
@@ -38,12 +40,12 @@ import { OwnerPill } from "./sharing/PeopleMarks";
 import { ownedByOther } from "./sharing/people";
 import { useSignedInSqlName } from "./sharing/signed-in";
 import {
-  deleteWords,
   matchesQuery,
   nodeWord,
   passesFilter,
   sortWorkflows,
   sourceWord,
+  whatStays,
   WORKFLOW_SORTS,
   type WorkflowListing,
   type WorkflowsFilter,
@@ -155,28 +157,33 @@ export function WorkflowsScreen() {
     [reload],
   );
 
-  const deleteWorkflow = useCallback(
-    async (item: WorkflowListing) => {
-      const { id } = item;
-      setBusyId(id);
-      try {
-        const response = await fetch(`/api/recipes/${id}`, {
-          method: "DELETE",
-          headers: item.editRevision ? editHeaders({ editRevision: item.editRevision }) : undefined,
-        });
-        if (!response.ok) throw new Error(await readApiError(response));
-        await reload();
-        setActionError(null);
-      } catch (e) {
-        setActionError(
-          e instanceof Error ? e.message : "The workflow couldn't be deleted.",
-        );
-      } finally {
-        setBusyId(null);
-      }
-    },
-    [reload],
-  );
+  const deletion = useDeleteQuestion<string>((id, { close, gone }) => {
+    // As the list holds it now: a refused deletion reads the list again.
+    const item = workflows?.find((w) => w.id === id);
+    return item && (
+      <DeleteQuestion
+        name={item.name}
+        what="workflow"
+        remove={async () => {
+          const response = await fetch(`/api/recipes/${id}`, {
+            method: "DELETE",
+            headers: item.editRevision ? editHeaders({ editRevision: item.editRevision }) : undefined,
+          });
+          if (!response.ok) refresh().catch(() => {});
+          return response;
+        }}
+        onClose={close}
+        onDeleted={() => {
+          gone();
+          mutate((w) => ({ ...w, all: w.all.filter((x) => x.id !== id), scoped: w.scoped.filter((x) => x.id !== id) }));
+          setActionError(null);
+          refresh().catch(() => {});
+        }}
+      >
+        {whatStays(item.summary.liveOutputs)}
+      </DeleteQuestion>
+    );
+  });
 
   const counts = useMemo(() => {
     if (!workflows) return null;
@@ -202,7 +209,6 @@ export function WorkflowsScreen() {
   // The card and the list row are themselves what opens a workflow, so the
   // actions carry no second control that does the same.
   const quickActions = (w: WorkflowListing, rowStyle: string) => {
-    const words = deleteWords(w.summary.liveOutputs);
     const mine = othersOwner(w) === null;
     return (
       <span className={rowStyle}>
@@ -232,12 +238,9 @@ export function WorkflowsScreen() {
         {mine && (
           <CardDelete
             label={`Delete ${w.name}`}
-            armedLabel={`Confirm deleting ${w.name}`}
             hint="Delete workflow"
-            armedHint={words.hint}
-            question={words.question}
             disabled={busyId === w.id}
-            onConfirm={() => deleteWorkflow(w)}
+            onAsk={(bin) => deletion.ask(w.id, bin)}
           />
         )}
       </span>
@@ -582,7 +585,7 @@ export function WorkflowsScreen() {
                         <span className={gallery.colState}>
                           <WorkflowStatusChip summary={w.summary} />
                         </span>
-                        <span className={`${gallery.colWhen} ${gallery.num} ${styles.when}`}>
+                        <span className={`${gallery.colWhen} ${gallery.num}`}>
                           <LastChanged value={w} />
                         </span>
                         <span className={gallery.colActs} />
@@ -599,6 +602,7 @@ export function WorkflowsScreen() {
         </ListArea>
       </div>
 
+      {deletion.dialog}
       {naming && (
         <NewWorkflowDialog
           projectId={scope.kind === "project" ? scope.id : null}

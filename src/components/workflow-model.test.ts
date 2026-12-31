@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { RecipeSummary } from "@/lib/operations/recipe-summary";
-import { chipFor, deleteWords, matchesQuery, nodeState, passesFilter, sortWorkflows, type WorkflowListing, type WorkflowStep } from "./workflow-model";
+import { chipFor, whatStays, matchesQuery, nodeState, passesFilter, sortWorkflows, type WorkflowListing, type WorkflowStep } from "./workflow-model";
 
 const sum = (status: RecipeSummary["status"], count = 0): RecipeSummary => ({
   nodes: 3, sources: 1, liveOutputs: 0, status, count,
@@ -50,16 +50,12 @@ describe("the sorts", () => {
 });
 
 describe("the question before a workflow is deleted", () => {
-  it("says how many datasets stay, one of them in the singular, and nothing where there are none", () => {
-    expect([0, 1, 2, 12].map((n) => deleteWords(n).question)).toEqual([
-      "Delete?", "Delete? 1 dataset stays", "Delete? 2 datasets stay", "Delete? 12 datasets stay",
-    ]);
-  });
-  it("says the same in its hint", () => {
-    expect([0, 1, 2].map((n) => deleteWords(n).hint)).toEqual([
-      "Click again to delete. It has no datasets that would stay.",
-      "Click again to delete. Its 1 dataset stays in Data.",
-      "Click again to delete. Its 2 datasets stay in Data.",
+  it("says how many datasets stay, one of them in the singular, and that there are none", () => {
+    expect([0, 1, 2, 12].map(whatStays)).toEqual([
+      "This can’t be undone. It has no datasets that would stay.",
+      "This can’t be undone. Its dataset stays in Data.",
+      "This can’t be undone. Its 2 datasets stay in Data.",
+      "This can’t be undone. Its 12 datasets stay in Data.",
     ]);
   });
 });

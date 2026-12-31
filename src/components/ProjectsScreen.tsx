@@ -40,7 +40,7 @@ import { LeaveProjectDialog } from "./projects/LeaveProjectDialog";
 import { ownPages, type ProjectNote } from "./projects/leaving";
 import { ProjectNotice } from "./projects/ProjectNotice";
 import { useDepartureNotice } from "./projects/departure-notice";
-import { deleteQuestion } from "./projects/project-words";
+import { DeleteProjectDialog } from "./projects/DeleteProjectDialog";
 import { useSignedInSqlName } from "./sharing/signed-in";
 import {
   filterProjects,
@@ -58,7 +58,8 @@ import { useProjectsWorld, type ProjectsWorld } from "./projects/read";
 import { PeopleChip } from "./sharing/PeopleMarks";
 import { peopleMark } from "./sharing/people";
 import { ShareDialog } from "./sharing/ShareDialog";
-import { peopleRead, useProjectPeople, useProjectPeopleNow } from "./sharing/use-project-people";
+import { useProjectPeople } from "./sharing/use-project-people";
+import { useDeleteQuestion } from "./use-delete-question";
 import { usePlaceEdit } from "./use-place-edit";
 import { untilViewSettled, useViewPrefs } from "./use-view-prefs";
 import gallery from "./gallery.module.css";
@@ -114,7 +115,6 @@ export function ProjectsScreen({
   const [leaving, setLeaving] = useState<ProjectOverview | null>(null);
   // The share dialog, the owner's, opened from a card's Share action.
   const [sharing, setSharing] = useState<ProjectOverview | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   // A departure removes the card whose action opened the confirmation, so
@@ -173,9 +173,6 @@ export function ProjectsScreen({
     [world],
   );
   const people = useProjectPeople(ownedIds);
-  // Who loses access is asked when the question of a deletion opens.
-  const [asking, setAsking] = useState<string | null>(null);
-  const losing = useProjectPeopleNow(useMemo(() => (asking ? [asking] : []), [asking]));
   const markOf = (p: ProjectOverview) => (
     <PeopleChip mark={peopleMark(p, people.get(p.id))} />
   );
@@ -285,14 +282,13 @@ export function ProjectsScreen({
   );
   const renaming = usePlaceEdit(renameProject, NAME_LIMIT);
 
-  const deleteProject = useCallback(
-    async (id: string) => {
-      setDeletingId(id);
-      try {
-        const response = await fetch(`/api/projects/${id}`, {
-          method: "DELETE",
-        });
-        if (!response.ok) throw new Error(await readApiError(response));
+  const deletion = useDeleteQuestion<ProjectOverview>(({ id, name }, { close, gone }) => (
+    <DeleteProjectDialog
+      projectId={id}
+      projectName={name}
+      onClose={close}
+      onDeleted={() => {
+        gone();
         // The project goes; its maps and workflows are in none; a dataset
         // stays in its other projects. The quiet refresh
         // below reads the server truth the client cannot derive.
@@ -306,22 +302,14 @@ export function ProjectsScreen({
             wf.projectId === id ? { ...wf, projectId: null } : wf,
           ),
         }));
-        invalidateProjects();
         setActionError(null);
         refresh().catch(() => {
           /* What is shown is already correct except dataset counts;
              the next load reads the truth */
         });
-      } catch (e) {
-        setActionError(
-          e instanceof Error ? e.message : "The project couldn't be deleted.",
-        );
-      } finally {
-        setDeletingId(null);
-      }
-    },
-    [mutate, refresh],
-  );
+      }}
+    />
+  ));
 
   const open = useCallback(
     (id: string) => router.push(`/projects/${id}`),
@@ -346,7 +334,6 @@ export function ProjectsScreen({
   const acts = (p: ProjectOverview, rowStyle: string) => {
     // Members export what they can read or end their own grant.
     const owned = !p.role || p.role === "owner";
-    const asks = deleteQuestion(p.name, peopleRead(losing.get(p.id)));
     return (
       <span className={rowStyle}>
         {owned && (
@@ -401,12 +388,8 @@ export function ProjectsScreen({
         {owned && (
           <CardDelete
             label={`Delete ${p.name}`}
-            armedLabel={asks.label}
             hint="Delete project"
-            question={asks.question}
-            disabled={deletingId === p.id}
-            onArmed={(armed) => setAsking((now) => (armed ? p.id : now === p.id ? null : now))}
-            onConfirm={() => deleteProject(p.id)}
+            onAsk={(bin) => deletion.ask(p, bin)}
           />
         )}
       </span>
@@ -637,6 +620,7 @@ export function ProjectsScreen({
         />
       )}
 
+      {deletion.dialog}
       {draftName !== null && (
         <Dialog
           label="New project"

@@ -661,7 +661,7 @@ test("the Projects list and the project home", async ({
     await page.getByRole("button", { name: "More" }).click();
     await page.getByRole("menuitem", { name: "Delete project" }).click();
     await expect(
-      page.getByRole("dialog", { name: "Delete project" }).getByText(
+      page.getByRole("dialog", { name: `Delete ${P1}`, exact: true }).getByText(
         "Only the project goes. Every map, workflow and dataset in it stays with its owner. Datasets that are also in another project stay there.",
         { exact: true },
       ),
@@ -717,14 +717,14 @@ test("the Projects list and the project home", async ({
     await expect(page.getByRole("heading", { name: "Maps" })).toHaveCount(0);
   });
 
-  await test.step("dissolution from the list card, armed with its consequence", async () => {
+  await test.step("dissolution from the list card, asked with its consequence", async () => {
     await page.goto("/projects");
     const card = cardNamed(page, RENAMED);
     await card.hover();
     await card.getByRole("button", { name: `Delete ${RENAMED}` }).click();
-    await card
-      .getByRole("button", { name: /Really delete/ })
-      .click();
+    const question = page.getByRole("dialog", { name: `Delete ${RENAMED}`, exact: true });
+    await expect(question).toContainText("Only the project goes.");
+    await question.getByRole("button", { name: "Delete project", exact: true }).click();
     await expect(cardNamed(page, RENAMED)).toHaveCount(0);
   });
 });

@@ -451,9 +451,8 @@
     "layer": "ink",
     "id": "src/components/ProjectsScreen.module.css :: .listRowActs button",
     "kind": "non-text",
-    "textInk": "src/components/gallery.module.css :: .rowActs button[data-confirm]",
     "elements": [
-      "src/components/CardDelete.tsx :: CardDelete <button.deleteAct> {armed ? question : <IconTrash />}",
+      "src/components/CardDelete.tsx :: CardDelete <button.deleteAct>",
       "src/components/ProjectsScreen.tsx :: ProjectsScreen <button.deleteAct>",
       "src/components/ProjectsScreen.tsx :: ProjectsScreen <button>",
       "src/components/ProjectsScreen.tsx :: ProjectsScreen <button> #2",

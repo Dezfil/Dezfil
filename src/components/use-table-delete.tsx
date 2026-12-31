@@ -1,36 +1,23 @@
 "use client";
 
-import { useCallback, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { TableListing } from "./api";
 import { DeleteTableDialog } from "./DeleteTableDialog";
-import { useCardLanding } from "./use-card-landing";
+import { useDeleteQuestion } from "./use-delete-question";
 
-/**
- * A list's table delete: the dialog that asks first, and where focus goes
- * once the deleted item has left the list.
- */
+/** The Data page's question, which says first what reads the table. */
 export function useTableDelete(onRemoved: (table: TableListing) => void): {
-  /** Open the dialog for a table, from the button pressed. */
-  ask: (table: TableListing, opener: HTMLElement) => void;
-  /** The dialog while it is open. */
+  ask: (table: TableListing, bin: HTMLElement) => void;
   dialog: ReactNode;
 } {
-  const [asking, setAsking] = useState<{ table: TableListing; opener: HTMLElement } | null>(null);
-  const landFrom = useCardLanding(asking !== null);
-
-  const ask = useCallback((table: TableListing, opener: HTMLElement) => setAsking({ table, opener }), []);
-
-  const dialog = asking && (
+  return useDeleteQuestion<TableListing>((table, { close, gone }) => (
     <DeleteTableDialog
-      table={{ id: asking.table.id, name: asking.table.name, rowCount: asking.table.rowCount }}
-      onClose={() => setAsking(null)}
+      table={{ id: table.id, name: table.name, rowCount: table.rowCount }}
+      onClose={close}
       onDeleted={() => {
-        landFrom(asking.opener);
-        onRemoved(asking.table);
-        setAsking(null);
+        gone();
+        onRemoved(table);
       }}
     />
-  );
-
-  return { ask, dialog };
+  ));
 }

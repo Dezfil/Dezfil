@@ -147,7 +147,6 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
   // and a warning or failure takes the failure note.
   const [exportNote, setExportNote] = useState<string | { text: string; tone: NoticeTone } | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [deleting, setDeleting] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
   // After a successful delete the route is dead: nothing repaints while
   // the navigation lands.
@@ -360,27 +359,6 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
       setCreatingMap(false);
     }
   }, [id, router, creatingMap, beginAction, ownsAction]);
-
-  const dissolve = useCallback(async () => {
-    const action = beginAction();
-    setDeleting(true);
-    try {
-      const response = await fetch(`/api/projects/${id}`, { method: "DELETE" });
-      if (!response.ok) throw new Error(await readApiError(response));
-      invalidateProjects();
-      if (!ownsAction(action)) return;
-      setLeft(true);
-      router.push("/projects");
-    } catch (e) {
-      if (!ownsAction(action)) return;
-      setActionError(
-        e instanceof Error ? e.message : "The project couldn't be deleted.",
-      );
-      setConfirmingDelete(false);
-    } finally {
-      if (ownsAction(action)) setDeleting(false);
-    }
-  }, [id, router, beginAction, ownsAction]);
 
   if (left) return null;
 
@@ -711,9 +689,11 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
         <DeleteProjectDialog
           projectId={id}
           projectName={record.name}
-          deleting={deleting}
           onClose={() => setConfirmingDelete(false)}
-          onDelete={() => void dissolve()}
+          onDeleted={() => {
+            setLeft(true);
+            router.push("/projects");
+          }}
         />
       )}
     </div>
