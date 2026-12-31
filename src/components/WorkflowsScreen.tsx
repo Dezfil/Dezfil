@@ -296,7 +296,7 @@ export function WorkflowsScreen() {
   });
 
   return (
-    <div className={styles.screen}>
+    <div className={`${styles.screen} ${gallery.listPage}`}>
       {/* The one heading. A pending or refused scope must not quietly
           create unfiled: creation waits for a ready world. */}
       <ListHeading

@@ -402,7 +402,7 @@ export function MapsScreen({
 
   return (
     <PicturePoll cards={shown} read={readShownListing}>
-    <div className={styles.screen}>
+    <div className={`${styles.screen} ${gallery.listPage}`}>
       {/* The one heading: the count is the scope's, before any narrowing;
           until the world resolves nothing is asserted. A
           pending or refused scope (an invalid address included) must not

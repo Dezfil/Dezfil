@@ -476,7 +476,7 @@ export function TablesScreen({
 
   return (
     <div
-      className={styles.screen}
+      className={`${styles.screen} ${gallery.listPage}`}
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes("Files")) e.preventDefault();
       }}
