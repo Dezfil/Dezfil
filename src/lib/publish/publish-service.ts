@@ -36,7 +36,7 @@ import { resolvePublishedAnswer, viewIn, type PublishedAnswer } from "./publicat
 import type { Outcome } from "./shared-drawing";
 import { dockedWindow } from "./reader-window";
 import type { Holds } from "./publication-tag";
-import { publishedLabels, publishedStyle } from "./published-style";
+import { publishedLegendText, publishedStyle } from "./published-style";
 import type { LegendLabels } from "@/lib/style/legend-keys";
 export { invalidatePublishedToken, resetPublishCache } from "./publication-resolution";
 export { getPublicationState, publishMap, unpublishMap, assertNotUsingPublishTokenAsAuth,
@@ -251,8 +251,7 @@ export async function assembleView(
           inLegend: l.inLegend,
           viz: publishedViz,
           legendTitle: l.legendTitle,
-          ...publishedLabels(l, { style, viz: publishedViz }),
-          legendAttrs: l.legendAttrs,
+          ...publishedLegendText(l, { style, viz: publishedViz, geometryType: render.geometryType }),
           render,
           liveFilters: live,
         };

@@ -96,6 +96,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   the map's legend. The abandoned text stayed, and was saved when the field was left.
 - While the drawing tools are open, Escape closes an open menu first. It took back the
   unfinished shape, and the menu stayed.
+- A published map carries nothing of settings that its map type does not draw. The column an
+  arc's, a line's or an icon's earlier fill, size, outline or height followed was still in the
+  page's data, with its values, and so was a name typed for it in the legend. **Fields readers
+  can see** in the publish panel leaves such columns out too.
 
 ## [0.13.1]
 

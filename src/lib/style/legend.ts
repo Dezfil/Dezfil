@@ -1,5 +1,5 @@
 import type { LayerStyle, RgbaColor, FillPaint, SizeScale } from "./style";
-import { AGG_VALUE, isAggregated, isOdViz, type ClusterViz, type LayerViz } from "../viz";
+import { AGG_VALUE, isAggregated, isOdViz, type ClusterViz, type LayerViz, type LegendChannelKey } from "../viz";
 import { classLabels } from "./class-labels";
 import { CLUSTER_COLORS, clusterColors, drawnChannels, endColors, raisedBy, type ClusterEnds, type DrawnChannel } from "./drawn";
 import { cellCounts, wordsTogether } from "./field-name";
@@ -301,9 +301,13 @@ export function constantSwatch(
   return drawn.has("stroke") ? style.stroke : null;
 }
 
-/** The keys of the lines a layer's legend shows and somebody can name. */
-export function legendLineKeys(style: LayerStyle, viz?: LayerViz): string[] {
-  if (viz?.type === "heatmap") return [HEATMAP_KEY];
-  const legend = legendFor(style, viz);
-  return legend ? [...legend.paints.flatMap((paint) => paint.entries), ...legend.sizes].map((line) => line.key) : [];
+/** What a layer's legend shows that somebody can name: the keys of its lines,
+ * and the parts of the marks whose column or count stands over them. */
+export function shownParts(style: LayerStyle, viz?: LayerViz, geometryType?: string | null): { lines: string[]; channels: LegendChannelKey[] } {
+  if (viz?.type === "heatmap") return { lines: [HEATMAP_KEY], channels: [] };
+  const { paints = [], sizes = [] } = legendFor(style, viz, { geometryType }) ?? {};
+  return {
+    lines: [...paints.flatMap((paint) => paint.entries), ...sizes].map((line) => line.key),
+    channels: [...paints, ...sizes].map(({ channel }) => channel),
+  };
 }

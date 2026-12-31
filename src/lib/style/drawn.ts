@@ -12,6 +12,20 @@ import type { FillPaint, LayerStyle, RgbaColor, SizeScale } from "./style";
 /** A part of the marks that can follow a column. */
 export type DrawnChannel = "fill" | "stroke" | "radius" | "width" | "height";
 
+/** The parts that follow a column of the style, by map type. Cells take their
+ * colors from what they count, clusters and a heatmap have the app's own. */
+const FOLLOWING: Record<LayerViz["type"], readonly DrawnChannel[]> = {
+  points: ["fill", "stroke", "radius", "width", "height"],
+  icon: ["fill", "radius"],
+  arc: ["stroke", "width"],
+  line: ["stroke", "width"],
+  hexbin: [], grid: [], heatmap: [], cluster: [],
+};
+
+/** Whether a map type lets a part of its marks follow the column that the
+ * style has for it. Whether the part shows at all is `drawnChannels`. */
+export const followsColumn = (viz: LayerViz, channel: DrawnChannel): boolean => FOLLOWING[viz.type].includes(channel);
+
 /**
  * The height a layer's shapes rise to: hex bins and grid cells by their own
  * setting (its settled domain on [0, height] meters), shapes by the style's.
