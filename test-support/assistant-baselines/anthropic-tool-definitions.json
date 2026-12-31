@@ -1,6 +1,6 @@
 {
   "count": 167,
-  "overall": "84cddeb9835d8277628f933d332ef0a3cd3b7c132db324d9481ead648c48bfe4",
+  "overall": "394f77478a269154b14659646dd0ebd7a913ab5fd15de26115629927cfd8d721",
   "tools": {
     "sign_everyone_out": "09ab01aec6b8434cd60cce88f22408cade7f8ad6283718bdf31fd599f0837b8c",
     "get_account": "f9449c42bd1f10ea7744e222cc62614d4a204d733c1126e6dcc7d958fb005cb1",
@@ -146,7 +146,7 @@
     "list_layers": "6fc579adcaed488a411a8da22fa2a0889f5d0fc16b3a459e3fb2cdae03043f80",
     "create_layer": "2c38d783ab482f0778f63f50d6757c1b160c6d98867d6036919e5ad2f3b8a67c",
     "get_layer": "c7e1e2421771c0536c74b4a2febf82347ac6d46e10452e8d1d86ce04b8edd8a4",
-    "update_layer": "66d7688bbe6ee6b8f4f77a3db2b9a8a28befee0482d6aefb22a1896721d09544",
+    "update_layer": "a9dad3e5bc389403bf49092033987b43c148e73b5d6fc78fcdddab5e35b941d5",
     "delete_layer": "1160b514c90d650f14eb8caff35862c08591280a5a0360ff455575e470da0cb1",
     "duplicate_layer": "4b4bece50a55908ee4b3e9bc7e1765a4097e0e607a58a098e0c19f6b26a0bd24",
     "layer_extent": "8254b366e75feea4512e6b31c99dbf27bcd900118c0b681aa8c9807d6bd88e40",
@@ -158,7 +158,7 @@
     "list_layer_fields": "6d709dc2701462be222125991bbce980fe5a7c6a2a987af64e281868eba4b006",
     "get_field_stats": "1ba835384cc4988900093f44b6adf2d90f43eca70df55642b49d8f35ee746ec7",
     "compute_fill": "16f0e943ecdcf9f3259e52297b57f6004a0134a63d8ec306f621bcf3eca60d32",
-    "recolor_fill": "866a89cdc9cdd7dd1323f080f74897adeda347fdf4b9af0cf21c5d6f31ca13ad",
+    "recolor_fill": "5ad9979bc6e6d7fffa8e1f0287114462c03298faf153a032b3de6dea8eb5c661",
     "compute_scale": "8c085292ef615ea8cb7170e63a76a6c59551a742946e816b03b8993dc942707a",
     "get_publication_state": "b86660731c4daa4736e769b7d10d1a00b559fe4e38db3bb435457e58a06bd4b2",
     "publish_map": "8f24781f4b6c702c5f4a328423605b3e0175ee6215b506340fcd95ea96f07106",
