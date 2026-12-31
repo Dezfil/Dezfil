@@ -125,6 +125,19 @@ describe("a run of a workflow that is not there any more", () => {
   });
 });
 
+it.each([["is gone", NOT_FOUND, GONE, "Go to Workflows"], ["is closed to changes", [403, "forbidden", "You are a Viewer here, so you can look but not run it."] as const, "You can no longer edit this workflow", "Reload"]])("closes the question, and leaves the card, where the workflow %s as the question plans again", async (_, refusal, title, way) => {
+  await open("canvas");
+  await confirmAll();
+  await refuse("POST", RUNS, [409, "plan_changed", "What it would run changed."]);
+  // The page reads the workflow again before it plans, so that the question names what is there.
+  for (const read of w.pending("GET", /^\/api\/recipes\/w(\/layout)?$/)) await act(async () => read.refuse(...NOT_FOUND));
+  await form.settle();
+  await refuse("POST", RUNS, refusal);
+  if (refusal[0] === 404) await refuse("GET", WORKFLOW, NOT_FOUND);
+  expect(form.all("[data-run-confirm]")).toHaveLength(0);
+  expect(cards()).toEqual([{ says: [title, NOT_STARTED], offers: [way] }]);
+});
+
 it.each([["Run again", "/api/recipes/w/steps/near/run"], ["Run from here", RUNS]])("%s on a step that somebody removed says so, and offers the workflow without it", async (words, path) => {
   await open("canvas");
   await press(words);

@@ -27,6 +27,10 @@ export interface RunRefusal {
   from?: string;
 }
 
+/** What a run is refused with where it is the workflow that takes nothing
+ * more: it has a newer version, is not there or is not this person's to run. */
+export const OF_THE_WORKFLOW: ReadonlySet<string> = new Set(["stale_revision", "not_found", "forbidden"]);
+
 /** The refusal of a start over a change that could not be saved. */
 export const unsaved = (message: string): RunRefusal =>
   ({ code: "save_failed", message: `Couldn't save the change, so nothing started. ${message}`, retry: null });
@@ -132,7 +136,13 @@ export function useRunConfirm(opts: {
         await onPlanChanged?.();
         const again = await runner.plan(now.from?.id);
         if (signal.aborted) return;
-        if ("refused" in again) return setConfirm({ ...now, notice: again.refused });
+        if ("refused" in again) {
+          // No run of this workflow is left to ask about.
+          const over = OF_THE_WORKFLOW.has(again.code);
+          setConfirm(over ? null : { ...now, notice: again.refused });
+          if (over) refuse(now.from, { message: again.refused, code: again.code, retry: null });
+          return;
+        }
         // What changed is what this page itself has saved, and the same steps
         // run: that is the run that was confirmed.
         if (!outcome.own || !sameRun(now.plan, again)) return setConfirm({ ...now, plan: again, notice: outcome.message });

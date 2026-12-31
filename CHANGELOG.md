@@ -255,6 +255,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - **Run again** in a row of a project can be pressed again after somebody else changed the
   workflow: it says that it changed, and the next press runs it as it is now. Every later press
   said "Couldn't save the change".
+- The question before a workflow runs closes when the workflow was deleted, or can no longer be
+  changed by you, while it plans the run again. The page says so, with the way on. The question
+  stayed open over it.
 
 ## [0.13.1]
 
