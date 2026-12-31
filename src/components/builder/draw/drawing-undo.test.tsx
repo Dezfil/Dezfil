@@ -678,6 +678,23 @@ describe("a press that takes nothing says so", () => {
     expect(await stored()).toEqual([10]);
   });
 
+  it("until the next change, which makes it something else that a press would take", async () => {
+    await points([10, 10]);
+    refuse("input_changed", "The dataset changed.");
+    await page.do(() => page.press.key("undo"));
+    expect(page.warned()).toBe("The dataset changed.");
+    await points([20, 20]);
+    expect(page.warned()).toBe("");
+    // The same where somebody else saved a newer version, which has words of its own.
+    await on.add("ada", table(), point(99));
+    await page.do(() => page.press.key("undo"));
+    expect(page.warned()).toBe(`${newer} The map shows it now. Press Undo again to go on.`);
+    await on.rename("bob", "Renamed");
+    await page.do(() => page.press.key("undo"));
+    expect(page.shown.mutations.sequence.stale).toBe(true);
+    expect(page.warned()).toBe("");
+  });
+
   it("but not where there is nothing to undo any more", async () => {
     await points([10, 10]);
     refuse("invalid_request", "Nothing to undo.");
