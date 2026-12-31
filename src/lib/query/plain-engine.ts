@@ -126,18 +126,31 @@ export function plainEngine(engine: string, closest: readonly string[] = []): Pl
 }
 
 /** What stands for a diagnosis that has no words here. */
-const NOT_RUN = "The query could not be run. Technical detail has the database’s own words for it.";
+const NOT_RUN = "The query could not be run.";
 
-/** A failure message as a note shows it: what is in sight, and the engine's
- * words, which are for whoever opens them. A sentence the app wrote before
- * the engine's words stands; where there is none, one is made here. */
-export function saidOf(message: string, closest: readonly string[] = []): { message: string; detail: string | null } {
+/** A failure message in its two parts. */
+export interface Said {
+  /** What is in sight. It never speaks of the detail: a line, a tile and a
+   * title have no place for one. */
+  message: string;
+  /** The engine's words, which are for whoever opens them. */
+  detail: string | null;
+}
+
+/** The parts of a failure message. A sentence the app wrote before the
+ * engine's words stands; where there is none, one is made here. */
+export function saidOf(message: string, closest: readonly string[] = []): Said {
   const { lead, engine } = splitEngineWords(message);
   if (engine === null) return { message, detail: null };
   if (lead.trim()) return { message: lead.trim(), detail: engine };
   const plain = plainEngine(engine, closest);
   return { message: plain ? `${plain.wrong} ${plain.helps}` : NOT_RUN, detail: engine };
 }
+
+/** The sentence as it stands over the engine's words, for a note that shows
+ * them: one that says nothing of the case points to them. */
+export const overDetail = (message: string): string =>
+  message === NOT_RUN ? `${NOT_RUN} Technical detail has the database’s own words for it.` : message;
 
 /** The same in one text, for what is kept or passed on as a text: the
  * sentence, then the engine's words. Said once more it stays as it is. */

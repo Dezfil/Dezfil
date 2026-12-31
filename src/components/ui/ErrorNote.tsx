@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { saidOf } from "@/lib/query/plain-engine";
+import { overDetail, saidOf } from "@/lib/query/plain-engine";
 import { Button } from "./Button";
 import { IconButton } from "./IconButton";
 import { CaretIcon, XIcon } from "./icons";
@@ -54,7 +54,7 @@ export function ErrorNote({
       role={announce ? "alert" : undefined}
     >
       <div className={styles.body}>
-        <p className={styles.message}>{said.message}</p>
+        <p className={styles.message}>{said.detail && !detailLabel && typeof said.message === "string" ? overDetail(said.message) : said.message}</p>
         {said.detail ? <TechnicalDetail detail={said.detail} label={detailLabel} /> : null}
         {(onRetry || children) && (
           <div className={styles.actions}>

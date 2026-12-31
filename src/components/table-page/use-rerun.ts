@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { editHeaders } from "@/lib/edit-basis";
+import { saidOf, type Said } from "@/lib/query/plain-engine";
 import { answerLimitMs } from "../builder/drawer/answer-limit";
 import { pollUntilTerminal } from "../builder/drawer/poll";
 import type { RecipeSummary } from "../builder/drawer/recipe-model";
@@ -18,7 +19,7 @@ const LOOK_AFTER_MS = 700;
 
 /** Starts the step that keeps a table. Null once it runs, else what is known
  * of why it does not. */
-async function startAgain(recipe: RecipeSummary, stepId: string, withinMs: number, signal: AbortSignal): Promise<string | null> {
+async function startAgain(recipe: RecipeSummary, stepId: string, withinMs: number, signal: AbortSignal): Promise<Said | null> {
   try {
     // Should the start's answer get lost, a run that is not among these is
     // the one it began. Where they cannot be read, nothing is started.
@@ -39,8 +40,10 @@ async function startAgain(recipe: RecipeSummary, stepId: string, withinMs: numbe
   } catch (cause) {
     // Not begun, by the app's own word or because its run is gone again.
     const refused = cause instanceof RunError && cause.part !== "follow" && (cause.code !== null || cause.part === "prepare");
-    if (!refused) return LOST;
-    return cause.words ? `It was not re-run: ${cause.words}` : "It was not re-run.";
+    if (!refused) return { message: LOST, detail: null };
+    if (!cause.words) return { message: "It was not re-run.", detail: null };
+    const { message, detail } = saidOf(cause.words);
+    return { message: `It was not re-run: ${message}`, detail };
   }
 }
 
@@ -76,10 +79,10 @@ export function useRerun({ recipes, tableId, onSettled }: {
   /** A run began, ended, or may have: the page reads the table and the
    * workflows again. */
   onSettled: () => void;
-}): { running: boolean; failure: string | null; start: () => void } {
+}): { running: boolean; failure: Said | null; start: () => void } {
   const [starting, setStarting] = useState(false);
   /** What went wrong here, and the step's last run by then. */
-  const [note, setNote] = useState<{ text: string; attempt: string | null } | null>(null);
+  const [note, setNote] = useState<{ said: Said; attempt: string | null } | null>(null);
   // Until the workflows are read again they tell of the time before the run.
   const [before, setBefore] = useState<RecipeSummary[] | null>(null);
   const withinMs = answerLimitMs(useQueryLimitMs());
@@ -87,7 +90,7 @@ export function useRerun({ recipes, tableId, onSettled }: {
   const recipe = kept?.recipe, stepId = kept?.step.id;
   const attempt = kept?.step.latestAttempt?.id ?? null;
   // A later run says more than what went wrong before it.
-  const failure = note !== null && note.attempt === attempt ? note.text : null;
+  const failure = note !== null && note.attempt === attempt ? note.said : null;
 
   const recipeId = recipe?.id ?? null;
   const followed = starting ? null : kept?.runningJobId ?? null;
@@ -98,7 +101,7 @@ export function useRerun({ recipes, tableId, onSettled }: {
       await pause(LOOK_AFTER_MS, left.signal);
       const member = await ended(recipeId, followed, left.signal).catch(() => null);
       if (left.signal.aborted) return;
-      if (member?.attempt?.state === "cancelled") setNote({ text: "The last run was cancelled.", attempt: followed });
+      if (member?.attempt?.state === "cancelled") setNote({ said: { message: "The last run was cancelled.", detail: null }, attempt: followed });
       onSettled();
     })();
     return () => left.abort();
@@ -106,7 +109,7 @@ export function useRerun({ recipes, tableId, onSettled }: {
   }, [recipes, recipeId, followed, onSettled]);
 
   // Nobody knows, so every new look at the page asks the workflow again.
-  const unknown = failure === LOST;
+  const unknown = failure?.message === LOST;
   useEffect(() => {
     if (!unknown) return;
     const left = new AbortController();
@@ -124,7 +127,7 @@ export function useRerun({ recipes, tableId, onSettled }: {
     setNote(null);
     void startAgain(recipe, stepId, withinMs, page.signal).then((why) => {
       if (page.signal.aborted) return;
-      if (why !== null) setNote({ text: why, attempt });
+      if (why !== null) setNote({ said: why, attempt });
       setBefore(recipes);
       setStarting(false);
       onSettled();

@@ -3,7 +3,7 @@ import type { ResolvedInput } from "@/lib/operations/provenance";
 import type { DataTable } from "../api";
 import { stepsByOutput } from "../builder/drawer/derived-tables";
 import type { RecipeSummary } from "../builder/drawer/recipe-model";
-import { saidOf } from "@/lib/query/plain-engine";
+import { saidOf, type Said } from "@/lib/query/plain-engine";
 import { templateSentence } from "../template-sentence";
 
 /**
@@ -93,6 +93,8 @@ const MOST_COLUMNS = 3;
 export interface OriginState {
   kind: "current" | "stale" | "failed" | "running" | "broken" | "unkept" | "together";
   text: string;
+  /** The engine's words for what failed. */
+  detail?: string | null;
   /** The run that would replace it, where the reader can start it. */
   rerun: { recipeId: string; stepId: string } | null;
 }
@@ -119,7 +121,7 @@ export function originState(table: Pick<DataTable, "id" | "source" | "sourcePara
   /** A run was started on this page and is not done. */
   running?: boolean;
   /** Why a run started on this page did not replace the table. */
-  failure?: string | null;
+  failure?: Said | null;
   tools?: readonly { id: string; label: string }[] | null;
 }): OriginState | null {
   if (table.source === "osm") {
@@ -145,8 +147,11 @@ export function originState(table: Pick<DataTable, "id" | "source" | "sourcePara
     return { kind: "broken", text: `It can’t be re-run: ${what} not available.`, rerun: null };
   }
   const last = step.latestAttempt;
-  if (failure) return { kind: "failed", text: failure, rerun };
-  if (last?.state === "failed" && last.error) return { kind: "failed", text: `The last run failed: ${saidOf(last.error.message).message}`, rerun };
+  if (failure) return { kind: "failed", text: failure.message, detail: failure.detail, rerun };
+  if (last?.state === "failed" && last.error) {
+    const { message, detail } = saidOf(last.error.message);
+    return { kind: "failed", text: `The last run failed: ${message}`, detail, rerun };
+  }
   if (step.condition === "stale") {
     const causes = (step.causes as { reason: string; tableName: string }[])
       .map((cause) => cause.reason === "settings_changed" ? "made with other settings" : `${cause.tableName} ${cause.reason === "upstream_stale" ? "is out of date" : "changed"}`);

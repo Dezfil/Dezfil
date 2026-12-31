@@ -2,8 +2,9 @@
 import { editHeaders } from "@/lib/edit-basis";
 
 import { useMemo, useState, useSyncExternalStore } from "react";
-import { saidOf } from "@/lib/query/plain-engine";
+import { saidOf, type Said } from "@/lib/query/plain-engine";
 import { readApiError } from "../api";
+import { TechnicalDetail } from "../ui/ErrorNote";
 import { createStringStore } from "./preference-store";
 import {
   reloadRecipeNotes,
@@ -54,7 +55,7 @@ export function ExceptionStrip({ layer }: { layer: { id: string; sql: string } }
     () => null,
   );
   const [running, setRunning] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<Said | null>(null);
 
   const copy = status ? stripCopy(status) : null;
   if (!status || copy === null) return null;
@@ -97,7 +98,7 @@ export function ExceptionStrip({ layer }: { layer: { id: string; sql: string } }
       // nothing either way.
       ignoreStore.write(null);
     } catch (e) {
-      setFailure(e instanceof Error ? saidOf(e.message).message : "The re-run did not finish.");
+      setFailure(saidOf(e instanceof Error ? e.message : "The re-run did not finish."));
     } finally {
       setRunning(false);
       // The host's settle: recipes, tables and the map re-read, so the strip
@@ -112,8 +113,8 @@ export function ExceptionStrip({ layer }: { layer: { id: string; sql: string } }
       data-exception-strip={status.failed ? "failed" : "stale"}
       role="status"
     >
-      <span className={styles.copy} title={failure ?? undefined}>
-        {running ? "re-running…" : (failure ?? copy)}
+      <span className={styles.copy} data-whole={failure && !running ? "" : undefined}>
+        {running ? "re-running…" : (failure?.message ?? copy)}
       </span>
       {!running && (
         <>
@@ -137,6 +138,7 @@ export function ExceptionStrip({ layer }: { layer: { id: string; sql: string } }
           </button>
         </>
       )}
+      {!running && failure?.detail && <TechnicalDetail className={styles.detail} detail={failure.detail} />}
     </div>
   );
 }
