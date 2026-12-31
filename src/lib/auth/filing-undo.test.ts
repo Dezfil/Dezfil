@@ -128,6 +128,17 @@ describe("a late Undo", () => {
     for (const id of ["M", "W"]) await refused(() => back("ada", receiptOf(receipts, id)), NO_LONGER);
   });
 
+  it("never moves a map or workflow out of another project, whatever count the receipt is made to say", async () => {
+    const receipts = await takenOut();
+    await file("ada", { addMaps: ["M"], addRecipes: ["W"] }, "Q");
+    for (const id of ["M", "W"]) for (const more of [-1, 0, 1, 2]) {
+      const [kind, thing, project, changes] = JSON.parse(Buffer.from(receiptOf(receipts, id), "base64url").toString("utf8")) as [string, string, string, number];
+      const made = Buffer.from(JSON.stringify([kind, thing, project, changes + more])).toString("base64url");
+      await refused(() => back("ada", made), NO_LONGER);
+    }
+    expect(places().maps).toContainEqual({ id: "M", project: "Q", owner: "ada" });
+  });
+
   it("is refused once the dataset went back and out again, and does not mind its other projects", async () => {
     const [first] = await takenOut("ada", { removeTables: ["D"] });
     await file("ada", { removeTables: ["D"] }, "Q");

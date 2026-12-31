@@ -44,8 +44,8 @@ describe("a map's and a workflow's place", () => {
 
   it("does not count an edit, a change of owner or filing it where it is", () => {
     const [m, w] = [map(), workflow()];
-    projects.fileMap("M", "P", db);
-    db.exec("UPDATE maps SET name = 'Renamed', edit_revision = 'x', project_id = project_id; UPDATE recipes SET name = 'Renamed', edit_revision = 'x'");
+    projects.fileMap("M", "P", db); projects.fileRecipe("W", "P", db);
+    for (const table of ["maps", "recipes"]) db.exec(`UPDATE ${table} SET name = 'Renamed', edit_revision = 'x', project_id = project_id`);
     expect([map(), workflow()]).toEqual([m, w]);
   });
 

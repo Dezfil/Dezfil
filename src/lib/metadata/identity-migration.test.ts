@@ -18,10 +18,10 @@ let directory: string, file: string, db: Database.Database;
  * it, every other byte included. */
 const LATER_CREDENTIAL_COLUMNS = /, (?:expires_at INTEGER, )?sign_out_generation INTEGER NOT NULL DEFAULT 0, door_generation INTEGER NOT NULL DEFAULT 0\)$/;
 const LATER_COLUMNS: Record<string, string[]> = { auth_tokens: ["expires_at", "sign_out_generation", "door_generation"], auth_sessions: ["sign_out_generation", "door_generation"], accounts: ["picture_version", "external_identity"], pg_connections: ["ssl_verify"], map_history: ["table_id"],
-  maps: ["filing_changes"], recipes: ["filing_changes"] };
+  maps: ["filing_changes"], recipes: ["filing_changes", "left_project_id"] };
 const LATER_HISTORY_COLUMN = /, table_id TEXT REFERENCES data_tables\(id\) ON DELETE CASCADE(?=,|\)$)/;
 const LATER_CONNECTION_COLUMN = /, ssl_verify INTEGER NOT NULL DEFAULT 0(?=,|\)$)/;
-const LATER_FILING_COLUMN = /, filing_changes INTEGER NOT NULL DEFAULT 0(?=,|\)$)/;
+const LATER_FILING_COLUMN = /, filing_changes INTEGER NOT NULL DEFAULT 0(?:, left_project_id TEXT REFERENCES projects\(id\) ON DELETE SET NULL)?(?=,|\)$)/;
 const LATER_FILING_TRIGGERS = new Set(["maps_filing_changed", "recipes_filing_changed", "dataset_filed", "dataset_unfiled"]);
 const LATER_TABLES = new Set(["basemap_styles", "map_pictures", "auth_generations", "auth_ticket_ids", "assistant_keys", "auth_door_generation_resets",
   "removed_steps", "removed_step_outputs", "dataset_filing_changes"]);

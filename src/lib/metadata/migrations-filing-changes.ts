@@ -9,10 +9,15 @@
  * in it, a deleted project's included. A map or a workflow has one place and
  * carries its count; a dataset has one in each project, counted beside the
  * filing so that the count outlives it.
+ *
+ * A workflow in no project remembers the one it was taken out of last: back
+ * there it finds its removed steps again, which the people of any other
+ * project are not to have.
  */
 export const FILING_CHANGES_MIGRATION = `
   ALTER TABLE maps ADD COLUMN filing_changes INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE recipes ADD COLUMN filing_changes INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE recipes ADD COLUMN left_project_id TEXT REFERENCES projects(id) ON DELETE SET NULL;
   CREATE TRIGGER maps_filing_changed AFTER UPDATE OF project_id ON maps
     WHEN OLD.project_id IS NOT NEW.project_id
     BEGIN UPDATE maps SET filing_changes = filing_changes + 1 WHERE id = NEW.id; END;

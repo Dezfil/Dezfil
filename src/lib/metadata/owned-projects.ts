@@ -179,9 +179,11 @@ export function changeMembers(scope: AccountScope, id: string, change: projects.
   return changeFilings(scope, id, change, db).revisions;
 }
 const ADDED = { map: "addMaps", workflow: "addRecipes", dataset: "addTables" } as const satisfies Record<FilingKind, keyof projects.MemberChange>;
-/** File back what a removal took out, by its receipt: the right to add and
- * the count of the place's changes are read in the transaction that files.
- * Sent again it answers as before, while nothing has changed since. */
+/** File back what a removal took out, by its receipt: the right to add, the
+ * place and the count of its changes are read in the transaction that files.
+ * A map or workflow comes back only from no project at all, so an Undo never
+ * takes it from the people of another one, whatever its receipt says. Sent
+ * again it answers as before, while nothing has changed since. */
 export function undoRemoval(scope: AccountScope, projectId: string, receipt: unknown, db: Database = metadataDb()) {
   return db.transaction(() => {
     requireAccountScope(scope, db);
@@ -189,8 +191,9 @@ export function undoRemoval(scope: AccountScope, projectId: string, receipt: unk
     if (filing.projectId !== projectId) throw new ApiError("invalid_request", '"receipt" is for another project.', 400);
     requireFilingAddition(scope, kind, id, projectId, db);
     const since = filingChanges(kind, id, projectId, db) - filing.changes;
-    const there = filedIn(kind, id, db).includes(projectId);
-    if (there ? since !== 1 : since !== 0) throw new ApiError("undo_unavailable", ERROR_CATALOGUE.undo_unavailable, 409);
+    const places = filedIn(kind, id, db), there = places.includes(projectId);
+    const elsewhere = !there && kind !== "dataset" && places.length > 0;
+    if (elsewhere || since !== (there ? 1 : 0)) throw new ApiError("undo_unavailable", ERROR_CATALOGUE.undo_unavailable, 409);
     const documents = memberDocuments({ [ADDED[kind]]: [id] });
     if (!there) recordFiling(scope, documents, () => projects.changeMembers(projectId, { [ADDED[kind]]: [id] }, db), db);
     return { kind, id, projectId, revisions: documentResults(scope, documents, db) };

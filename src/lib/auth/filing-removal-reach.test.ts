@@ -16,6 +16,7 @@ import { createLayer } from "@/lib/layer-service";
 import { createMap } from "@/lib/map-service";
 import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
 import type { MemberChange } from "@/lib/metadata/projects";
+import { removeStep } from "@/lib/metadata/owned-recipes";
 import { addStep, createRecipe } from "@/lib/metadata/recipes";
 import { readDocumentRevision } from "@/lib/metadata/revisions";
 import { fileRecipe } from "@/lib/metadata/projects";
@@ -65,6 +66,10 @@ beforeEach(async () => {
   W = createRecipe(scopes.ada, "Cleaning").id;
   fileRecipe(W, "P");
   S = addStep(W, { operation: "sql_step", parameters: { sql: "SELECT * FROM roads", name: "cleaned" } }).id;
+  // One step was removed before, and can be brought back.
+  const gone = addStep(W, { operation: "sql_step", parameters: { sql: "SELECT 1 AS n", name: "dropped" } }).id;
+  removeStep(scopes.bob, gone, undefined, { expectedRevision: readDocumentRevision({ kind: "workflow", id: W })!.editRevision });
+  expect(db().prepare("SELECT id FROM removed_steps").all()).toEqual([{ id: gone }]);
   vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) =>
     dispatchAssistantTestRoute(input instanceof Request ? input : new Request(String(input), init)));
 });
@@ -138,7 +143,7 @@ describe("who may take something out", () => {
         // The place, its count, and the mark every change of a document leaves.
         const moved = is[table].find((entry) => entry.id === id)!;
         expect(moved).toEqual({ ...row, project_id: null, filing_changes: Number(row.filing_changes) + 1, edit_revision: editRevision,
-          last_changed_at: moved.last_changed_at, last_changed_by: account });
+          last_changed_at: moved.last_changed_at, last_changed_by: account, ...(kind === "workflow" ? { left_project_id: "P" } : {}) });
         expect({ ...is, [table]: 0 }).toEqual({ ...was, [table]: 0 });
       }
       expect(await files()).toEqual(held);

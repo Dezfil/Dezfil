@@ -20,7 +20,8 @@ import { recordOutput } from "./recipe-outputs";
  * The record belongs to its workflow and goes with it. What had been taken
  * out of a workflow is not for whoever comes to it later: the record names
  * who removed the step, as only they and the workflow's owner may ask for it,
- * and it goes when the workflow has its next owner or its next project. With
+ * and it goes when the workflow has its next owner or its next project. Taken
+ * out of a project and put back there, the workflow keeps it. With
  * a deleted account go the records of what it had removed, and its results
  * in the others.
  */
