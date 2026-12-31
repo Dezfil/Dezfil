@@ -8,9 +8,11 @@ import { failureProse } from "../widgets/dashboard-state";
  * not available to them. It says what to fix and nothing about whether the
  * dataset exists or whose it is, so it leads the note as written. To the
  * person whose table it would be the refusal says that it does not exist,
- * and the note says what helps. Every other failure keeps the catalogue's
- * line, with the engine's own text one click deeper for an author and nowhere
- * for a reader.
+ * and the note says what helps. A layer that needs more room than there is
+ * comes with the product's own advice too, and can be tried again once
+ * somebody made room. Every other failure keeps the catalogue's line, with
+ * the engine's own text one click deeper for an author and nowhere for a
+ * reader.
  */
 
 const UNAVAILABLE = /^The dataset "[^"\n]+" is not available to you\.$/;
@@ -43,6 +45,10 @@ export function missingTable(failure: LayerFailure | null): string | null {
   return failure?.code === "table_missing" ? /^The table "([^"\n]+)" does not exist\.$/.exec(failure.message)?.[1] ?? null : null;
 }
 
+const FOR_WANT_OF_ROOM = new Set(["tile_build_too_large", "storage_full", "storage_exhausted"]);
+/** Whether the layer is as it should be and only lacks room on the server. */
+export const lacksRoom = (failure: LayerFailure | null): boolean => failure !== null && FOR_WANT_OF_ROOM.has(failure.code);
+
 export function layerFailureCopy(
   failure: LayerFailure | null,
   audience: "author" | "reader",
@@ -54,6 +60,7 @@ export function layerFailureCopy(
     const help = audience === "author" ? " Import it again under this name, or change the layer’s query." : "";
     return { message: `The table “${gone}” is gone.${help}`, detail: null };
   }
+  if (failure && audience === "author" && lacksRoom(failure)) return { message: failure.message, detail: null };
   return {
     message: failureProse(failure, "reader"),
     detail: audience === "author" ? (failure?.message ?? null) : null,

@@ -816,9 +816,9 @@ function BuilderEditor({
                       render={renders[layer.id]}
                       labelCount={labelCounts[layer.id] ?? null}
                       pitch={presentation.pitch}
-                      onPitch={(deg) =>
-                        zoomHandleRef.current?.setPitch(deg, false)
-                      }
+                      /* Where the server lacked room for the layer. */
+                      onRetry={() => refreshLayer(layer.id)}
+                      onPitch={(deg) => zoomHandleRef.current?.setPitch(deg, false)}
                       onStyle={(style) => void patchLayer(layer.id, { style })}
                       onStylePreview={(partial) =>
                         previewStyleAppearance(layer.id, partial)

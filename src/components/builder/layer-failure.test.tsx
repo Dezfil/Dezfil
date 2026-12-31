@@ -47,6 +47,18 @@ describe("the missing-dataset failure note", () => {
     expect([missingTable(engine), missingTable(unavailable), missingTable(null)]).toEqual([null, null, null]);
   });
 
+  it("shows what helps a layer that lacks room on the server, and offers another try", () => {
+    const small = { code: "tile_build_too_large", message: "Preparing this layer takes more than 1 MB of disk space. Show fewer rows or columns. Or ask an admin to change the limit." };
+    const note = renderToStaticMarkup(<PanelFailureNotes renderError={small} onRetry={async () => {}} channelError={null} onDismissChannelError={() => {}} />);
+    expect(note).toContain(small.message);
+    expect(note).toContain("Try again");
+    expect(note).not.toContain("Technical detail");
+    // Another try changes nothing for a layer whose query is wrong.
+    expect(renderToStaticMarkup(<PanelFailureNotes renderError={engine} onRetry={async () => {}} channelError={null} onDismissChannelError={() => {}} />)).not.toContain("Try again");
+    // A reader can change neither the layer nor the limit.
+    expect(layerFailureCopy(small, "reader")).toEqual({ message: ERROR_CATALOGUE.tile_build_too_large, detail: null });
+  });
+
   it("keeps any other failure in the catalogue's words with the detail behind the disclosure", () => {
     const note = html(engine);
     expect(note).toContain(ERROR_CATALOGUE.sql_error);
