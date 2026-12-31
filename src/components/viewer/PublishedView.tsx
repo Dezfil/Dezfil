@@ -126,6 +126,7 @@ export const PublishedView = drawnTogether(function PublishedView({
   embedded = false,
   framed: framing = false,
   operatorPage = null,
+  name = null,
   card,
   gone = <PublishedNotFound />,
 }: {
@@ -148,6 +149,8 @@ export const PublishedView = drawnTogether(function PublishedView({
   /** The page of whoever runs this instance, linked beside the credit;
    * null where the instance names none. */
   operatorPage?: string | null;
+  /** The name a preview shows in the place of the map's own. */
+  name?: string | null;
   /** What a preview says beside the map's name, and before there is a map. */
   card?: (view: ViewData | null) => ReactNode;
   /** What stands where there is no such map. */
@@ -577,7 +580,7 @@ export const PublishedView = drawnTogether(function PublishedView({
   };
 
   const parts: ViewerParts = {
-    name: view.name,
+    name: name ?? view.name,
     card: card?.(view),
     preparing: preparing.length > 0,
     troubles: (

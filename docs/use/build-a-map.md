@@ -29,7 +29,7 @@ A layer draws one dataset, or the result of one SQL query, on the map. In the **
 
 1. Under **Sources**, click **Tables**.
 2. Click a dataset in the list. Type in the search box above it to narrow the list. On a map in a project, the list starts on that project: pick **All projects** in the filter above it for the rest.
-3. Click **Add layer**. **Layer name** is filled in from the dataset's: `world_cities` gives **World cities**. Change it first if you like.
+3. Click **Add layer**. **Layer name** is filled in from the dataset's: `world_cities` gives **World cities**, and **World cities 2** the second time. Change it if you like.
 
 You should see a new card at the top of the layer list, with its style panel open.
 

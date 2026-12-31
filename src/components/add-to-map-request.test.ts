@@ -28,9 +28,15 @@ describe("the add-to-map landing", () => {
 
   it("says the SQL was written in the console", () => {
     expect(landingRequest(tableSubject("ada.roads")!, "  ")).toEqual({
-      name: "Roads", sql: "SELECT * FROM ada.roads", writtenIn: { kind: "console" },
+      name: "Roads", sql: "SELECT * FROM ada.roads", writtenIn: { kind: "console" }, distinctName: true,
     });
     expect(landingRequest({ sql: "SELECT 1", name: "q", label: "q" }, "Mine").name).toBe("Mine");
+  });
+
+  it("lets the map number the name the dialog filled in, and keeps a typed one", () => {
+    const roads = tableSubject("roads")!;
+    expect(landingRequest(roads, "Roads").distinctName).toBe(true);
+    expect(landingRequest(roads, "Roads of the harbour").distinctName).toBe(false);
   });
 });
 

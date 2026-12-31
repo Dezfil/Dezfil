@@ -49,6 +49,7 @@ export function CatalogHost({
       initialViewport={map.viewport}
       projectId={projectId}
       mapId={sources.mapId}
+      layerNames={map.layers.map((layer) => layer.name)}
       mapHome={presence.home ?? null}
       mapOwner={presence.owner ?? null}
     />

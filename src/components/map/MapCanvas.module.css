@@ -78,7 +78,9 @@
   font-weight: 500;
   letter-spacing: 0.06em;
   color: var(--warn);
-  background: var(--warn-dim);
+  /* Opaque under its tint: the tone is the page's, and what it lies on may
+     be a black map in a light page. */
+  background: linear-gradient(var(--warn-dim), var(--warn-dim)) var(--bg-panel);
   border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent);
   padding: 4px 9px;
   border-radius: 999px;

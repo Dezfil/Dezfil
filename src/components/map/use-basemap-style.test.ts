@@ -4,6 +4,8 @@ vi.mock("react", async (original) => ({
   ...(await import("../workflow-canvas/hook-harness")).hookReact,
 }));
 vi.mock("./idle-stamp", () => ({ attachIdleStamp: () => {} }));
+const imagery = vi.hoisted(() => ({ tell: (() => {}) as (missing: "some" | "all" | null) => void }));
+vi.mock("./missing-imagery", () => ({ attachMissingImagery: (_map: unknown, tell: typeof imagery.tell) => { imagery.tell = tell; } }));
 vi.mock("./patient-imagery", () => ({ attachPatientImagery: () => {}, styleComesBack: async () => false }));
 import { HookHarness } from "../workflow-canvas/hook-harness";
 import { emptyStyle, startingStyle, useBasemapStyle } from "./use-basemap-style";
@@ -47,7 +49,7 @@ function mount(url: string | null, color = DARK) {
   harness.value.attach(map as never);
   map.fire("style.load");
   return {
-    map, failed: () => harness.value.basemapFailed,
+    map, failed: () => harness.value.basemapFailed, missing: () => harness.value.missingImagery,
     hand: (next: Partial<typeof props>) => { Object.assign(props, next); harness.render(); map.fire("style.load"); },
   };
 }
@@ -57,6 +59,13 @@ describe("a canvas's basemap", () => {
     const canvas = mount(A);
     expect(canvas.map.styles).toEqual([A]);
     expect([canvas.failed(), canvas.map.painted()]).toEqual([false, A]);
+  });
+
+  it("tells of satellite images that are missing under a style that did load", () => {
+    const canvas = mount(A);
+    expect(canvas.missing()).toBeNull();
+    imagery.tell("some"); canvas.hand({});
+    expect([canvas.missing(), canvas.failed()]).toEqual(["some", false]);
   });
 
   it("starts on the plain background with no address, and counts as a basemap that failed", () => {

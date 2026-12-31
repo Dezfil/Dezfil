@@ -34,9 +34,11 @@ const missingIn = (view: ViewData | null) =>
  * the root of a published page, Dezfil's own tones by day whatever look and
  * mode the workspace has; the inner one is the page.
  */
-export function MapPreview({ mapId, name, choices, ready, unsaved, from, basemapUrl, basemaps, onBack }: {
+export function MapPreview({ mapId, name, typedName, choices, ready, unsaved, from, basemapUrl, basemaps, onBack }: {
   mapId: string;
   name: string;
+  /** The name it would be published under, where that is typed and not stored. */
+  typedName: string | null;
   /** What publishing a draft would store now: the mode it opens in, and what
    * its readers can do. A published map is shown with its own. */
   choices: { theme: ViewTheme; viewerControls: ViewerControls };
@@ -94,7 +96,7 @@ export function MapPreview({ mapId, name, choices, ready, unsaved, from, basemap
     <PreviewCard words={previewWords({ unsaved, missing: missingIn(view) })} holdsFocusRef={holdsFocusRef} onWords={view ? setSaid : undefined} onBack={onBack} />
   );
   return createPortal(
-    <div className={styles.root} role="dialog" aria-modal="true" aria-label={`Preview of ${name}`} data-look-default="light">
+    <div className={styles.root} role="dialog" aria-modal="true" aria-label={`Preview of ${typedName ?? name}`} data-look-default="light">
       <StateNews of={said} words={said ?? ""} />
       <div data-published-view data-view-theme={theme}>
         <PreviewGuard fallback={(again) => (
@@ -104,6 +106,7 @@ export function MapPreview({ mapId, name, choices, ready, unsaved, from, basemap
           {asked ? (
             <PublishedView
               addresses={addresses}
+              name={typedName}
               basemapUrl={basemapUrl}
               basemaps={basemaps}
               framed={framed}

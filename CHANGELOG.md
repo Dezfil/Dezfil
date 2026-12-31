@@ -31,6 +31,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   maps and documents with their types. In `POST /api/maps/{id}/widget-values`, a category
   carries its `label` where it reads otherwise than its value, and a histogram says in `whole`
   whether all its values are whole numbers.
+- In the API and for the assistant: `distinctName` in `POST /api/maps/{id}/layers` numbers the
+  name of the new layer where the map has a layer of that name. Without it a name is kept as sent.
 
 ### Changed
 
@@ -68,6 +70,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - On hex bins and a grid, **Color by** and the fields of tooltips and pop-ups say what they are:
   **Count of points**, or **Average of riders**. They said `value` and `count`.
 - Deleting a layer names the widgets that go with it.
+- A table added to a map a second time gives a layer with a number in its name, such as
+  **World cities 2**. A name you type is kept.
 - In the API and for the assistant: `legendAttrs` takes `color`, the name of what clusters are
   colored by.
 
@@ -84,6 +88,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The range of a **Histogram** over whole numbers, such as hours of the day, has whole ends.
   It read 10.4 to 23.
 - A widget's editor says when a layer has no column that fits, where its list was empty.
+- **Preview** of a map without a name shows the name typed in the publish panel. It said
+  **Untitled map**.
+- When satellite images cannot be loaded, a line on the map says so, in the builder and on
+  published maps. The map was black and said nothing.
 - While the drawing tools are open, Escape closes an open menu first. It took back the
   unfinished shape, and the menu stayed.
 

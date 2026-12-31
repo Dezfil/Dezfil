@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import type { BasemapStyle } from "@/lib/basemap";
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import type { MapWidget } from "@/lib/widgets";
+import { isUntitled } from "@/lib/map-name";
 import { MapPreview } from "../map-preview/MapPreview";
 import { PreviewDoorProvider, usePreviewDoor, type PreviewDoor } from "../map-preview/preview-door";
 import { notStored } from "./not-stored";
@@ -55,6 +56,7 @@ function OpenPreview({ map, mutations, basemapUrl, basemaps, listed, widget, doo
     <MapPreview
       mapId={map.id}
       name={map.name}
+      typedName={isUntitled(map.name) ? door.typedName.trim() || null : null}
       choices={choices}
       ready={idle && (stale || pendingSaves === 0)}
       unsaved={notStored({ listed, saved: savedMap, held: map, typed: legendLive, open: widget, failures })}

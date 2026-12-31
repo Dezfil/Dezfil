@@ -9,7 +9,8 @@ import { admitLayerCreate } from "./layer-admission";
 import { recheckSaved } from "./save-admission";
 import { layerImage } from "./layer-history-image";
 import { metadataDb } from "@/lib/metadata/db";
-import { insertLayer, updateMapFields, nextOrdinal, type Layer } from "@/lib/metadata/maps";
+import { insertLayer, listLayers, updateMapFields, nextOrdinal, type Layer } from "@/lib/metadata/maps";
+import { distinctName } from "./distinct-name";
 import { recordStep } from "@/lib/metadata/history";
 import { normalizeStyle, type LayerStyle } from "@/lib/style/style";
 import { labelStyleForWrite } from "@/lib/style/label-recipe";
@@ -44,7 +45,7 @@ function enterArrangement(
 export async function createLayer(
   scope: AccountScope,
   mapId: string,
-  input: { name: string; sql: string; style?: LayerStyle },
+  input: { name: string; sql: string; style?: LayerStyle; /** The name is no one's choice: numbered where a layer of the map has it. */ distinctName?: boolean },
   opts: { groupId?: string | null; signal?: AbortSignal; expectedRevision?: unknown } = {},
 ): Promise<Layer & DocumentFacts> {
   // Admission (layer-admission.ts): the map under the acting scope, SQL
@@ -86,6 +87,9 @@ export async function createLayer(
     recheckSaved(scope, saved);
     requireDocumentRevision(scope, { kind: "map", id: mapId, expectedRevision: opts.expectedRevision });
     layer.ordinal = nextOrdinal(mapId);
+    // Named with the layers there are now: what was added while the SQL was
+    // read counts as well.
+    if (input.distinctName) layer.name = distinctName(input.name, listLayers(mapId).map((one) => one.name));
     const groupId = arrangement
       ? (opts.groupId ?? randomUUID())
       : opts.groupId;

@@ -367,7 +367,7 @@ export function MapCanvas({
   const { pinned, setPinned, pinnedRef } = usePinnedPopup(layers);
   // The basemap style lifecycle — swap, offline fallback, reactive
   // recolor — lives in its own module.
-  const { basemapFailed, attach: attachBasemapStyle } = useBasemapStyle(
+  const { basemapFailed, missingImagery, attach: attachBasemapStyle } = useBasemapStyle(
     map,
     basemapUrl,
     fallbackColor,
@@ -1022,8 +1022,8 @@ export function MapCanvas({
           </div>
         </div>
       )}
-      {basemapFailed && (
-        <BasemapOfflineNotice customBasemap={customBasemap} padding={padding} />
+      {(basemapFailed || missingImagery) && (
+        <BasemapOfflineNotice customBasemap={customBasemap} imagery={basemapFailed ? null : missingImagery} padding={padding} />
       )}
       <MapTooltip hover={hover} />
       <MapPopup pinned={pinned} onClose={() => setPinned(null)} />

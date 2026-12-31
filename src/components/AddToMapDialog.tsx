@@ -50,9 +50,12 @@ export function tableSubject(reference: string | null): LayerSubject | null {
 
 /** The layer a landing creates: both subjects are written as the console
  * reads them (the caller's own datasets plain, another person's
- * qualified), and the server carries them into the picked map's home. */
+ * qualified), and the server carries them into the picked map's home. The
+ * name the dialog filled in is numbered where the map has a layer of it;
+ * another one was typed, and stays. */
 export function landingRequest(subject: LayerSubject, layerName: string) {
-  return { name: layerName.trim() || subject.name, sql: subject.sql, writtenIn: { kind: "console" as const } };
+  const name = layerName.trim() || subject.name;
+  return { name, sql: subject.sql, writtenIn: { kind: "console" as const }, distinctName: name === subject.name };
 }
 
 interface Props {

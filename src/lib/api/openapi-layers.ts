@@ -718,6 +718,14 @@ export const LAYER_SCHEMAS = {
     type: "object",
     properties: {
       name: { type: "string" },
+      distinctName: {
+        type: "boolean",
+        description:
+          "Whether the name is numbered when a layer of the map has it " +
+          "already: a second \"Roads\" becomes \"Roads 2\". The answer " +
+          "carries the name that was stored. Omitted or false, the name " +
+          "is kept as it was sent.",
+      },
       sql: SQL_QUERY,
       style: { $ref: "#/components/schemas/StyleInput" },
       writtenIn: {
