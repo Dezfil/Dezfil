@@ -338,10 +338,9 @@ test.describe("the person's look", () => {
     const before = await rootLook(page);
     const groups = page.getByRole("radiogroup");
     await expect(groups.first()).toBeVisible();
-    for (let i = 0; i < await groups.count(); i += 1) {
-      const row = page.getByRole("group").filter({ has: groups.nth(i) });
-      await groups.nth(i).getByRole("radio", { checked: false }).first().click();
-      const note = row.getByRole("alert");
+    for (const name of await groups.evaluateAll((all) => all.map((each) => each.getAttribute("aria-label")!))) {
+      await page.getByRole("radiogroup", { name, exact: true }).getByRole("radio", { checked: false }).first().click();
+      const note = page.getByRole("group", { name, exact: true }).getByRole("alert");
       await expect(note).toContainText("The settings could not be saved.");
       await expect(note).toBeInViewport({ ratio: 1 });
       await expect.poll(() => rootLook(page)).toEqual(before);
