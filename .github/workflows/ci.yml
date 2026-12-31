@@ -8,8 +8,9 @@ name: CI
 #   image    black-box lane: build the container and drive it headlessly with
 #            no network. Only on main, because it builds a full image.
 #
-# The end-to-end browser suite is not one of them: it runs locally, against an
-# instance you provision yourself. CONTRIBUTING.md and docs/contribute/development-setup.md say how.
+# The end-to-end browser suite is not one of them: browser.yml runs it when
+# somebody starts it by hand, and it runs locally against an instance you
+# provision yourself. CONTRIBUTING.md and docs/contribute/development-setup.md say how.
 on:
   push:
     branches: [main]
@@ -141,6 +142,8 @@ jobs:
           # explicit scratch data directory, so no suite can ever touch
           # a real one. The runner provides a throwaway path.
           DEZFIL_DATA_DIR: ${{ runner.temp }}/dezfil-test-data
+      - name: Browser suite summary controls
+        run: node --test .github/scripts/browser-suite/summary.test.mjs
       - name: Storage proof driver controls
         run: node --test scripts/storage-volume.test.mjs
       - name: Native socket provenance and missing-preload refusal

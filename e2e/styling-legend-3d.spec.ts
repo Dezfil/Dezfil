@@ -123,9 +123,7 @@ test("opacity, polygon extrusion, legend editing, and the external-refresh contr
   });
 
   await test.step("polygon extrusion through the real Height-by control", async () => {
-    const heightBy = page
-      .locator("span", { hasText: "Height by" })
-      .locator("xpath=following-sibling::select[1]");
+    const heightBy = page.getByRole("combobox", { name: "Height attribute", exact: true });
     await expect(heightBy).toBeVisible();
     const base = await mapShot(page);
     const saved = layerSaveArrived(page);

@@ -53,7 +53,7 @@ for (const [form, width] of [["docked", 1440], ["overlay", 1040]] as const) {
   test(`catalogue offer: key alone shows the picker in the ${form} pane`, async ({ page }) => {
     await open(page, width); await assertKeyAlone(page);
     await expect(chip(page)).toBeVisible();
-    await expect(pane(page).getByText("gpt-5.6-terra", { exact: true })).toHaveCount(0);
+    await expect(pane(page).getByText("gpt-5.6-terra · instance key", { exact: true })).toHaveCount(0);
     await chip(page).click();
     await expect(menu(page).locator("[data-model]")).toHaveCount(4);
     await expect(menu(page).getByText("gpt-5.6-terra", { exact: true })).toHaveCount(1);
@@ -63,7 +63,8 @@ for (const [form, width] of [["docked", 1440], ["overlay", 1040]] as const) {
     const status = await api(page, "GET", "/api/assistant");
     expect((status.models as { id: string }[]).map((m) => m.id)).toEqual(["gpt-5.6-terra"]);
     await expect(chip(page)).toHaveCount(0);
-    await expect(pane(page).getByText("gpt-5.6-terra", { exact: true })).toBeVisible();
+    // The line names the model and whose key pays for it.
+    await expect(pane(page).getByText("gpt-5.6-terra · instance key", { exact: true })).toBeVisible();
   });
 }
 for (const kind of ["model", "effort"] as const) {

@@ -1,14 +1,14 @@
-// A layer row's menu opened after editing that layer's filter. The filter
-// rows make the inspector tall, so the edit leaves the panel scrolled down
-// and the row's own head, with its "Layer menu" button, above the visible
-// part. Bringing the button into view and pressing it then lands in one
-// frame, and the scroll that brought it there is delivered after the menu
-// has opened. The menu closed on that scroll as if the page had moved
-// under it, so the first press showed the menu for a frame and took it
-// away again.
+// A layer row's menu opened after editing a layer's filter. The filter rows
+// make the inspector tall, so the edit leaves the panel scrolled down. The
+// open layer's own head, with its "Layer menu" button, stays at the top of
+// the panel; the head of the layer under it lies outside the visible part.
+// Bringing that button into view and pressing it lands in one frame, and
+// the scroll that brought it there is delivered after the menu has opened.
+// The menu once closed on that scroll as if the page had moved under it, so
+// the first press showed the menu for a frame and took it away again.
 //
 // No retries here: the first press must open a menu that stays.
-import { test, expect } from "@playwright/test";
+import { test, expect, type Locator } from "@playwright/test";
 import { addLayer, createMap, routeHouse, saveSettled, seedCsv } from "./support";
 
 const runId = Date.now().toString(36);
@@ -19,13 +19,22 @@ const CSV = [
   ...Array.from({ length: 200 }, (_, i) => `Point ${i},${13.2 + (i % 20) * 0.004},${52.4 + Math.floor(i / 20) * 0.004},${i % 100}`),
 ].join("\n");
 
+/** How far the panel around a row's menu button is scrolled, and whether
+ * the button stands in the panel's visible part. */
+const inPanel = (button: Locator) => button.evaluate((el) => {
+  let panel = el.parentElement;
+  while (panel && !/auto|scroll/.test(getComputedStyle(panel).overflowY)) panel = panel.parentElement;
+  const own = el.getBoundingClientRect(), seen = panel?.getBoundingClientRect();
+  return { scrolled: panel?.scrollTop ?? 0, inView: !!seen && own.top >= seen.top && own.bottom <= seen.bottom };
+});
+
 test("the layer menu opened after a filter edit stays open on the first press", async ({ page, context }) => {
   await routeHouse(context, { basemapStyleStub: true });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/maps");
   await seedCsv(page, table, CSV);
   const mapId = await createMap(page, `Menu after filter ${runId}`);
-  await addLayer(page, mapId, "Remaining", `SELECT * FROM "${table}" LIMIT 1`);
+  const otherId = await addLayer(page, mapId, "Remaining", `SELECT * FROM "${table}" LIMIT 1`);
   const targetId = await addLayer(page, mapId, "Filtered", `SELECT * FROM "${table}"`);
   await page.goto(`/maps/${mapId}`);
   const row = page.locator("li[data-selected]").filter({ has: page.locator(`[data-layer-select="${targetId}"]`) });
@@ -52,20 +61,31 @@ test("the layer menu opened after a filter edit stays open on the first press", 
   expect((await saved).ok()).toBe(true);
   await saveSettled(page);
 
-  const menuButton = row.getByRole("button", { name: "Layer menu", exact: true });
-  // The case's premise: the edit left the row's head scrolled out of view,
-  // so pressing the button first scrolls it back in.
-  const scrolledAway = await menuButton.evaluate((button) => {
-    let panel = button.parentElement;
-    while (panel && getComputedStyle(panel).overflowY !== "auto" && getComputedStyle(panel).overflowY !== "scroll") panel = panel.parentElement;
-    return !!panel && button.getBoundingClientRect().bottom < panel.getBoundingClientRect().top;
-  });
-  expect(scrolledAway, "the filter edit no longer leaves the row's head out of view; the case measures nothing").toBe(true);
+  /** The first press opens the menu, and it stays: long enough for every
+   * frame the press caused to have been delivered. */
+  const opensAndStays = async (button: Locator) => {
+    await button.click();
+    await page.waitForTimeout(500);
+    await expect(button, "the menu closed by itself after opening").toHaveAttribute("aria-expanded", "true");
+  };
+  // The layer under the open one: pressing its button first scrolls it in.
+  const otherMenu = page.locator("li[data-selected]").filter({ has: page.locator(`[data-layer-select="${otherId}"]`) })
+    .getByRole("button", { name: "Layer menu", exact: true });
+  const before = await inPanel(otherMenu);
+  expect(before.inView, "the filter edit no longer leaves the other row's head out of view; the case measures nothing").toBe(false);
+  await opensAndStays(otherMenu);
+  const pressed = await inPanel(otherMenu);
+  expect(pressed.inView, "the press brought the row's head into view").toBe(true);
+  expect(pressed.scrolled, "by a scroll of the panel").not.toBe(before.scrolled);
+  await page.keyboard.press("Escape");
+  await expect(otherMenu).toHaveAttribute("aria-expanded", "false");
 
-  await menuButton.click();
-  // Long enough for every frame the press caused to have been delivered.
-  await page.waitForTimeout(500);
-  await expect(menuButton, "the menu closed by itself after opening").toHaveAttribute("aria-expanded", "true");
+  // The open layer's own head has stayed in reach of the edit.
+  const menuButton = row.getByRole("button", { name: "Layer menu", exact: true });
+  const own = await inPanel(menuButton);
+  expect(own.scrolled, "the panel is scrolled down").toBeGreaterThan(0);
+  expect(own.inView, "the open layer's head stands at the top of the scrolled panel").toBe(true);
+  await opensAndStays(menuButton);
   await page.getByRole("menuitem", { name: "Delete layer", exact: true }).click();
   const deleted = page.waitForResponse((r) => r.request().method() === "DELETE" && new URL(r.url()).pathname === `/api/layers/${targetId}`);
   await page.getByRole("menuitem", { name: "Confirm delete", exact: true }).click();

@@ -150,6 +150,10 @@ async function armFrames(page: Page) {
   });
 }
 type Frame = { left: number; right: number; helpers: number; width: number; transition: string };
+/** Until more than `most` frames are read, those at one window width if one
+ * is given: a machine that draws few of them a second takes longer. */
+const framesPast = (page: Page, most: number, width?: number) => page.waitForFunction(({ most, width }) =>
+  (window as unknown as { __frames: Frame[] }).__frames.filter((f) => width === undefined || f.width === width).length > most, { most, width });
 const frames = (page: Page) => page.evaluate(() => { const w = window as unknown as { __frames: Frame[]; __sampling: boolean }; w.__sampling = false; return w.__frames; });
 
 test.describe("2: one door, in the header's left group", () => {
@@ -207,8 +211,8 @@ test.describe("3: the width rule", () => {
     await paneClosed(page);
     const replaced = await settled(page, WINDOW);
     await page.waitForTimeout(150);
+    await framesPast(page, 5);
     const sampled = await frames(page);
-    expect(sampled.length).toBeGreaterThan(5);
     expect(sampled.every((f) => f.helpers === 1), `helpers per frame: ${sampled.map((f) => f.helpers).join("")}`).toBe(true);
     const start = sampled[0];
     for (const f of sampled) {
@@ -327,9 +331,9 @@ test.describe("4: the resize swap", () => {
       await armFrames(page);
       await page.setViewportSize({ width: 1440, height: H });
       await page.waitForTimeout(400);
+      await framesPast(page, 3, 1440);
       const sampled = await frames(page);
       const at1440 = sampled.filter((f) => f.width === 1440);
-      expect(at1440.length).toBeGreaterThan(3);
       const finalLeft = later === "tools" ? 438 + HELPER : 438;
       const finalRight = later === "assistant" ? 1440 - GUTTER - HELPER : 1440 - GUTTER;
       const first = at1440[0];

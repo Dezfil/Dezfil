@@ -1652,6 +1652,8 @@ test("the chord, focus and the lock: every key, a held chord, focus after a stag
       expect(await bufAt()).toEqual(moved);
       await expect(notice(page).filter({ hasText: /Undone/ })).toHaveCount(0);
     };
+    // A field's own undo is the system's chord: Command on a Mac, Control
+    // elsewhere.
     // The note's field.
     await clickNote(page, w.notes[0].id);
     await page.keyboard.press("Enter");
@@ -1659,7 +1661,7 @@ test("the chord, focus and the lock: every key, a held chord, focus after a stag
     await expect(field).toBeFocused();
     const noteText = await field.inputValue();
     await page.keyboard.type("xyz");
-    await page.keyboard.press("Meta+z");
+    await page.keyboard.press("ControlOrMeta+z");
     await expect(field).not.toHaveValue(`${noteText}xyz`);
     await untouched();
     await page.keyboard.press("Escape");
@@ -1669,14 +1671,14 @@ test("the chord, focus and the lock: every key, a held chord, focus after a stag
     const nameBefore = await name.inputValue();
     await name.click();
     await page.keyboard.type("q");
-    await page.keyboard.press("Meta+z");
+    await page.keyboard.press("ControlOrMeta+z");
     await expect(name).not.toHaveValue(`${nameBefore}q`);
     await untouched();
     const distance = panel(page).getByRole("spinbutton", { name: /^Distance/ });
     await distance.click();
     await page.keyboard.press("End");
     await page.keyboard.type("5");
-    await page.keyboard.press("Meta+z");
+    await page.keyboard.press("ControlOrMeta+z");
     await expect(distance).not.toHaveValue("1005");
     await untouched();
     // The picker's search.
@@ -1684,7 +1686,7 @@ test("the chord, focus and the lock: every key, a held chord, focus after a stag
     const search = page.locator("[data-picker-pop]").getByRole("textbox");
     await search.fill("");
     await page.keyboard.type("zz");
-    await page.keyboard.press("Meta+z");
+    await page.keyboard.press("ControlOrMeta+z");
     await expect(search).not.toHaveValue("zz");
     await untouched();
     await page.keyboard.press("Escape");
@@ -1693,7 +1695,7 @@ test("the chord, focus and the lock: every key, a held chord, focus after a stag
     const paneSearch = pane(page).getByRole("searchbox");
     await paneSearch.click();
     await page.keyboard.type("zz");
-    await page.keyboard.press("Meta+z");
+    await page.keyboard.press("ControlOrMeta+z");
     await expect(paneSearch).not.toHaveValue("zz");
     await untouched();
     await paneSearch.fill("");
@@ -1703,7 +1705,7 @@ test("the chord, focus and the lock: every key, a held chord, focus after a stag
     await expect(wfName).toBeFocused();
     await page.keyboard.press("End");
     await page.keyboard.type("q");
-    await page.keyboard.press("Meta+z");
+    await page.keyboard.press("ControlOrMeta+z");
     await expect(wfName).not.toHaveValue(/q$/);
     await untouched();
     await page.keyboard.press("Escape");
@@ -1711,13 +1713,13 @@ test("the chord, focus and the lock: every key, a held chord, focus after a stag
     await selectTile(page, w.bufName);
     await panel(page).getByRole("button", { name: "Remove node" }).click();
     await expect(page.locator("[data-removal-dialog]")).toBeVisible();
-    await page.keyboard.press("Meta+z");
+    await page.keyboard.press("ControlOrMeta+z");
     await untouched();
     await expect(page.locator("[data-removal-dialog]")).toBeVisible();
     await page.locator("[data-removal-dialog]").getByRole("button", { name: "Keep" }).click();
     await page.getByRole("button", { name: "Run all" }).click();
     await expect(page.locator("[data-run-confirm]")).toBeVisible();
-    await page.keyboard.press("Meta+z");
+    await page.keyboard.press("ControlOrMeta+z");
     await untouched();
     await page.locator("[data-run-confirm]").getByRole("button", { name: "Cancel" }).click();
   });
