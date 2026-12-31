@@ -678,24 +678,19 @@ test("the header card reaches the pane on the workflow canvas and the SQL consol
       );
       expect(overflow, `${where}: no horizontal overflow`).toBe(0);
     };
-    // Below 760 pixels both pages have a form of their own, with no header.
-    const narrow: [string, string, ReturnType<Page["locator"]>, number, boolean][] = [
-      // The canvas's actions and the word about its last change are more than
-      // fits beside the aligned card, and the console's are not.
-      ["workflow canvas", `/workflows/${recipeId}`, canvasPane, 760, true],
-      ["SQL console", "/sql", sqlPane, 760, false],
+    // Below 760 pixels both pages have a form of their own, with no header. At
+    // 760 the word about the canvas's last change gives way, and the card does not.
+    const narrow: [string, string, ReturnType<Page["locator"]>, number][] = [
+      ["workflow canvas", `/workflows/${recipeId}`, canvasPane, 760],
+      ["SQL console", "/sql", sqlPane, 760],
     ];
-    for (const [surface, route, pane, width, yields] of narrow) {
+    for (const [surface, route, pane, width] of narrow) {
       await page.setViewportSize({ width, height: 600 });
       await page.goto(route);
       const e = await edges(page, pane);
       console.log(`${surface} at ${width}: card right ${e.cardRight}, pane right ${e.paneRight}`);
       await inside(`${surface} at ${width}`, width);
-      if (yields) expect(
-        e.cardRight,
-        `${surface} at ${width}: the card gave way before the pane's edge`,
-      ).toBeLessThan(e.paneRight - 1);
-      else expect(Math.abs(e.cardRight - e.paneRight), "the card reaches the pane when the actions fit").toBeLessThan(0.1);
+      expect(Math.abs(e.cardRight - e.paneRight), `${surface} at ${width}: the card reaches the pane`).toBeLessThan(0.1);
       await expectClearance(page, `${surface} at ${width}`);
     }
     // Pressable, not merely inside: the theme toggle flips the theme.
