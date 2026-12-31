@@ -7,7 +7,7 @@ import { ApiError } from "@/lib/api/errors";
 import { prepareConfirmation } from "./confirmation";
 import { requireSameNames } from "./subject-name";
 import { requireSameEndings } from "./removal-question";
-import { SubjectNotThere } from "./subject-not-there";
+import { SubjectNotThere, wantedLine } from "./subject-not-there";
 import { AddressRefusal } from "./given-address";
 import { actionEffects, noEffects, subjectFacts, type ActionEffects, type ResolvedConfirmation } from "./action-metadata";
 import { answeredLine, execAndRecord, words, type ActionBatch as Batch } from "./action-execution";
@@ -382,7 +382,8 @@ async function* processCalls(
     try { confirmation = await prepareConfirmation(tool, call, ctx); }
     catch (error) {
       if ((error instanceof AddressRefusal || error instanceof SubjectNotThere) && !ctx.signal?.aborted) {
-        yield refusedCall(ctx, batch, tool, call, { error: { code: error.code, message: error.message } });
+        const label = error instanceof SubjectNotThere ? wantedLine(tool, recordedArguments(call.args, tool), (id) => ctx.revisions.nameOf(id)) : null;
+        yield refusedCall(ctx, batch, tool, call, { error: { code: error.code, message: error.message } }, label);
         continue;
       }
       yield ctx.signal?.aborted ? { type: "done", reason: "interrupted" } : errorEvent(error);
@@ -431,11 +432,11 @@ async function* processCalls(
 
 /** A call refused before any product operation: recorded refused, answered
  * to the model, and the batch moves on. */
-function refusedCall(ctx: ExecutionContext, batch: Batch, tool: ToolDef, call: ToolCall, body: unknown): AssistantEvent {
+function refusedCall(ctx: ExecutionContext, batch: Batch, tool: ToolDef, call: ToolCall, body: unknown, label: string | null = null): AssistantEvent {
   if (ctx.runId) assistantRuns.admit(ctx.scope, ctx.runId, call);
   batch.outcomes.push({ toolCallId: call.id, body: JSON.stringify(body), isError: true });
   batch.index += 1;
-  return { type: "tool_result", id: call.id, tool: call.name, ok: false, body, args: recordedArguments(call.args, tool), effects: actionEffects(tool, call.args), outcome: "refused", ...words(tool, call.args, undefined, (id) => ctx.revisions.nameOf(id)) };
+  return { type: "tool_result", id: call.id, tool: call.name, ok: false, body, args: recordedArguments(call.args, tool), effects: actionEffects(tool, call.args), outcome: "refused", ...words(tool, call.args, undefined, (id) => ctx.revisions.nameOf(id)), ...(label === null ? {} : { label }) };
 }
 
 /** The observation a reply supplies for the check awaiting one: captured

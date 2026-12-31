@@ -33,7 +33,8 @@ export function recordedSubject(display: OperationDisplay, args: Record<string, 
 }
 
 const MADE_UP = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const readable = (id: string | undefined) => (id !== undefined && !MADE_UP.test(id) ? id : undefined);
+/** An id that a person can read, or nothing for a made-up one. */
+export const readable = (id: string | undefined) => (id && !MADE_UP.test(id) ? id : undefined);
 
 export function composeLabel(display: OperationDisplay, args: Record<string, unknown>, subject?: RecordedSubject, verb: string = display.verb): string {
   const filled = verb

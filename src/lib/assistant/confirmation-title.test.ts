@@ -144,13 +144,14 @@ describe("something that is not there", () => {
     return { outcome, label, said: body?.error?.message };
   }
   it.each([
-    ["layer", "delete_layer", { id: NOWHERE }], ["map", "delete_map", { id: NOWHERE }], ["map", "publish_map", { id: NOWHERE }],
-    ["project", "delete_project", { id: NOWHERE }], ["workflow", "delete_recipe", { id: NOWHERE }], ["workflow", "run_recipe", { id: NOWHERE }],
-    ["connection", "delete_postgis_connection", { id: NOWHERE }], ["table", "delete_table", { name: "nowhere" }],
-  ])("is not asked about: a %s, by %s", async (noun, tool, args) => {
+    ["layer", "delete_layer", { id: NOWHERE }, "Delete the layer"], ["map", "delete_map", { id: NOWHERE }, "Delete the map"], ["map", "publish_map", { id: NOWHERE }, "Publish the map"],
+    ["project", "delete_project", { id: NOWHERE }, "Delete the project"], ["workflow", "delete_recipe", { id: NOWHERE }, "Delete the workflow"], ["workflow", "run_recipe", { id: NOWHERE }, "Run the workflow"],
+    ["connection", "delete_postgis_connection", { id: NOWHERE }, "Delete the connection"], ["table", "delete_table", { name: "nowhere" }, "Delete nowhere"],
+  ])("is not asked about: a %s, by %s", async (noun, tool, args, line) => {
     const { outcome, label, said } = await answered(ada(), tool, args);
     expect([outcome, said]).toEqual(["refused", SAID(noun)]);
-    expect(label).not.toContain(NOWHERE);
+    // What was wanted, as its question would have said it: nothing was done.
+    expect(label).toBe(line);
   });
   it("is told of a workflow or its node where a run was to begin at one", async () => {
     const who = ada(), workflow = createRecipe(who.scope, "Nightly");
@@ -163,7 +164,7 @@ describe("something that is not there", () => {
     const runId = await who.ask("Delete it", [callsTools(["delete_layer", { id: roads.id }]), callsTools(["delete_layer", { id: roads.id }]), says("Gone.")], onMap(here.id));
     await who.answer((await who.waiting())[0].id, true);
     const { actions } = await who.record(runId);
-    expect(actions.slice(0, 2).map(({ label, status }) => [label, status])).toEqual([["Delete Roads", "succeeded"], ["Deleted the layer Roads", "refused"]]);
+    expect(actions.slice(0, 2).map(({ label, status }) => [label, status])).toEqual([["Delete Roads", "succeeded"], ["Delete Roads", "refused"]]);
   });
   it("is told in the same words to somebody it is hidden from", async () => {
     const who = ada(), theirs = createMap(askingPerson("bea", origin, () => {}).scope, "Payroll");
