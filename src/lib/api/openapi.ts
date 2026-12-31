@@ -329,6 +329,7 @@ export function buildOpenApiDocument() {
           },
           responses: {
             "201": jsonOk("#/components/schemas/CustomPalette", "Saved."),
+            "409": { ...ERROR_RESPONSE, description: "invalid_request: The palette with the given `name` is not deleted. Nothing was saved." },
           },
         }),
       },

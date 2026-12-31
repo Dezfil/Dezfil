@@ -117,8 +117,8 @@ export function createCustomPalette(
     .sort((a, b) => a.position - b.position)
     .map((s) => ({ color: s.color.toLowerCase(), position: s.position }));
   return db.transaction(() => {
-    if (input.name !== undefined && getCustomPalette(input.name, db))
-      throw new ApiError("invalid_request", `There is a palette named "${input.name}" already.`, 409);
+    const there = input.name === undefined ? null : getCustomPalette(input.name, db);
+    if (there) throw new ApiError("invalid_request", `The palette "${there.label}" is in the list already.`, 409);
     const name = input.name ?? `custom-${randomUUID().slice(0, 8)}`;
     const now = new Date().toISOString();
     const label = distinctName(input.label.trim(), listCustomPalettes(db).map((one) => one.label), MAX_LABEL);

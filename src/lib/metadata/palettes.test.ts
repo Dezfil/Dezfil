@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import path from "node:path";
 import type { Database } from "better-sqlite3";
+import { buildOpenApiDocument } from "@/lib/api/openapi";
 import { open } from "./db";
 import {
   customPaletteProblem,
@@ -90,8 +91,13 @@ describe("custom palettes", () => {
     deleteCustomPalette(saved.name, db);
     expect(createCustomPalette(saved, db)).toEqual(saved);
     expect(getCustomPalette(saved.name, db)).toEqual(saved);
-    expect(() => createCustomPalette({ ...saved, label: "Other" }, db)).toThrow(expect.objectContaining({ status: 409 }));
+    expect(() => createCustomPalette({ ...saved, label: "Other" }, db)).toThrow(expect.objectContaining({ status: 409, message: "The palette \"Brand\" is in the list already." }));
     expect(listCustomPalettes(db)).toEqual([saved]);
+  });
+
+  it("lists the refusal of a name that is there among its answers in the API description", () => {
+    const { post } = buildOpenApiDocument().paths["/api/palettes"] as { post: { responses: Record<string, { description: string }> } };
+    expect(post.responses["409"].description).toContain("not deleted");
   });
 
   it("takes no name but one a saved palette can have", () => {

@@ -430,7 +430,7 @@ export function PaletteControl({
               );
             })}
 
-            {numeric && (filter === "all" || custom.length > 0) && (
+            {numeric && (filter === "all" || custom.length > 0 || undo.note || listError) && (
               <div className={styles.groupBlock}>
                 <div className={styles.groupHeading}>Your palettes</div>
                 {custom.length === 0 && (

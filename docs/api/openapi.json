@@ -21410,6 +21410,16 @@
               }
             }
           },
+          "409": {
+            "description": "invalid_request: The palette with the given `name` is not deleted. Nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "413": {
             "description": "Error with a machine-readable code and human message.",
             "content": {

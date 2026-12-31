@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { CustomPalette } from "@/lib/metadata/palettes";
-import { readJson } from "./read-failure";
+import { failureFacts, readJson } from "./read-failure";
 import { serverUnreachable } from "./failure-copy";
 import { ErrorNote } from "./ui/ErrorNote";
 import { focusForNow } from "./ui/focus-for-now";
@@ -13,11 +13,22 @@ export async function deletePalette(palette: CustomPalette): Promise<void> {
   await readJson("delete the palette", `/api/palettes/${encodeURIComponent(palette.name)}`, { method: "DELETE", cache: "no-store" });
 }
 
-/** Put it back under the name it had, which the layers it colored still carry. */
-const putBack = ({ name, label, stops }: CustomPalette): Promise<CustomPalette> =>
-  readJson("put the palette back", "/api/palettes", {
-    method: "POST", cache: "no-store", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, label, stops }),
-  });
+/** Put it back under the name it had, which the layers it colored still carry.
+ * One that is there already came back with an answer that was lost, or by
+ * somebody else: that is what was asked for. */
+async function putBack({ name, label, stops }: CustomPalette): Promise<CustomPalette> {
+  const doing = "put the palette back";
+  try {
+    return await readJson<CustomPalette>(doing, "/api/palettes", {
+      method: "POST", cache: "no-store", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, label, stops }),
+    });
+  } catch (failure) {
+    if (failureFacts(failure)?.status !== 409) throw failure;
+    const there = (await readJson<{ custom: CustomPalette[] }>(doing, "/api/palettes", { cache: "no-store" })).custom.find((one) => one.name === name);
+    if (!there) throw failure;
+    return there;
+  }
+}
 
 /**
  * What a list of palettes says once one of them was deleted, with Undo. The
