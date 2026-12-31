@@ -456,7 +456,7 @@ function TimeControl({
     if (min === undefined || max === undefined) {
       return refuse({
         side: min === undefined && (side === 0 || max !== undefined) ? 0 : 1,
-        words: "Type a date like 15 Jun 2025 or 2025-06-15.",
+        words: "This date cannot be read. Type it like 15 Jun 2025 or 2025-06-15.",
       });
     }
     if (min === filter.min && max === filter.max) {

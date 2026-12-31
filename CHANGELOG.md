@@ -20,7 +20,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   takes the same labels by position, as before. A layer holds at most 400, and a write that
   would leave more is refused.
 - A date in a filter can be typed the way the app writes it, "15 Jun 2025" or
-  "15 Jun 2025, 08:30", beside the ISO form. The boxes show their dates so too. A text that
+  "15 Jun 2025, 08:30", beside the ISO form. The boxes show their dates so too. A date in
+  numbers is read as an import reads it: `31.12.25` and `31/12/25` are 31 December 2025, and
+  `25-12-31`, which can begin with the day or with the year, is refused. A text that
   names no date is refused with a message, where the box emptied without a word. A day typed
   as the end is all of that day, also in a column with times, where it was its midnight. An
   end stored at midnight before stays that midnight, and its box says `00:00`.

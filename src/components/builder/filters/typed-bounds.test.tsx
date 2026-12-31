@@ -119,6 +119,7 @@ describe("a time range that is typed", () => {
     ["15 Jun 2025 08:30:12", "2025-06-15T08:30:12"],
     ["2025-06-15", "2025-06-15"],
     ["2025-06-15T08:30:00", "2025-06-15T08:30:00"],
+    ["15.06.25", "2025-06-15"],
   ])("takes %s", async (typed, stored) => {
     await open(WHEN, range("occurred", null, null));
     await typeInto("occurred start", typed);
@@ -126,12 +127,12 @@ describe("a time range that is typed", () => {
     expect(page.wrong(box("occurred start"))).toBeNull();
   });
 
-  it.each(["last summer", "32.13.2025", "31 Feb 2025", "2025-02-31", "15 Jun 2025, 25:00"])("refuses %s and keeps the filter", async (typed) => {
+  it.each(["last summer", "25-12-31", "32.13.2025", "31 Feb 2025", "2025-02-31", "15 Jun 2025, 25:00"])("refuses %s and keeps the filter", async (typed) => {
     await open(WHEN, range("occurred", "2025-03-01", null));
     await typeInto("occurred start", typed);
     expect(saved).toEqual([]);
     expect(box("occurred start").value).toBe(typed);
-    expect(page.wrong(box("occurred start"))).toBe("Type a date like 15 Jun 2025 or 2025-06-15.");
+    expect(page.wrong(box("occurred start"))).toBe("This date cannot be read. Type it like 15 Jun 2025 or 2025-06-15.");
   });
 
   it("refuses a start after the end", async () => {
@@ -230,7 +231,7 @@ describe.each([
     kind: "time", field: DAY, low: "day start", high: "day end", first: ["2025-01-01", "2025-12-31"],
     of: (min: string | number, max: string | number): LayerFilter => ({ field: "day", kind: "timerange", min: String(min), max: String(max) }),
     typed: ["2025-03-01", "2025-06-30"], shown: ["1 Mar 2025", "30 Jun 2025"], others: ["2025-02-03", "2025-11-05"], shownOthers: ["3 Feb 2025", "5 Nov 2025"],
-    wrong: "32.13.2025", reason: "Type a date like 15 Jun 2025 or 2025-06-15.",
+    wrong: "32.13.2025", reason: "This date cannot be read. Type it like 15 Jun 2025 or 2025-06-15.",
   },
 ])("two $kind boxes typed one after the other", ({ field, low, high, first, of, typed, shown, others, shownOthers, wrong, reason }) => {
   let answers: ((accepted: boolean) => Promise<void>)[];
