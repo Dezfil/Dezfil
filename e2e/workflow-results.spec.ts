@@ -6,7 +6,7 @@ import { isAllowedConsoleError } from "./console-allowlist";
 import { seedCsv, trackConsole } from "./support";
 
 /**
- * The results band's Data, Map and Provenance tabs and Add to a map: the
+ * The results band's Data, Map and How it was made tabs and Add to a map: the
  * selection and the lead, the facts, the grid, the map and its readout, the
  * provenance, the state table, the notes, the actions from the band and the
  * panel, the reads' failures and Retry, a deleted output and a reclaimed
@@ -72,7 +72,7 @@ async function settled(page: Page) {
 }
 const member = (page: Page, name: string) => page.locator(`[data-node][data-name="${name}"]`).first();
 const band = (page: Page) => page.locator("[data-results-band]");
-const tab = (page: Page, name: "Messages" | "Data" | "Map" | "Provenance") => page.getByRole("tab", { name: name === "Messages" ? /^Messages/ : name });
+const tab = (page: Page, name: "Messages" | "Data" | "Map" | "How it was made") => page.getByRole("tab", { name: name === "Messages" ? /^Messages/ : name });
 const lead = (page: Page) => page.locator("[data-band-lead]");
 // A selection changes from one member to the next, never by deselecting
 // first: deselecting falls the band to Messages and that fallback persists, which the deselect
@@ -147,7 +147,7 @@ test("the selection, the lead and facts, the grid, the map, the provenance, the 
 
   await test.step("nothing selected: the three tabs are unavailable and say why, Messages is shown, the lead reads the sentence", async () => {
     await expect(band(page)).toHaveAttribute("data-band-shown", "messages");
-    for (const t of ["Data", "Map", "Provenance"] as const) {
+    for (const t of ["Data", "Map", "How it was made"] as const) {
       await expect(tab(page, t)).toBeDisabled();
       await expect(tab(page, t)).toHaveAttribute("title", "Select a node or a table to see its data");
     }
@@ -228,7 +228,7 @@ test("the selection, the lead and facts, the grid, the map, the provenance, the 
   });
 
   await test.step("Provenance: the operation, the run time, the inputs and the SQL byte for byte, the assumption", async () => {
-    await tab(page, "Provenance").click();
+    await tab(page, "How it was made").click();
     const t = await inspect(page, aName);
     const prov = page.locator("[data-band-provenance='derived']");
     await expect(prov).toBeVisible();
@@ -248,7 +248,7 @@ test("the selection, the lead and facts, the grid, the map, the provenance, the 
     const t = await inspect(page, bName);
     expect(t.geometryColumn).toBeNull();
     await expect(tab(page, "Map")).toBeDisabled();
-    await expect(tab(page, "Map")).toHaveAttribute("title", "No geometry in this dataset, so there is nothing to map.");
+    await expect(tab(page, "Map")).toHaveAttribute("title", "No geometry in this table, so there is nothing to map.");
     // a clickable tab shows the pointer and an unavailable one keeps the
     // arrow (one convention), measured with the band open: collapsed, the
     // whole bar is the opener and every tab says so.
@@ -280,7 +280,7 @@ test("the selection, the lead and facts, the grid, the map, the provenance, the 
     await tab(page, "Data").click();
     const t = await inspect(page, stations);
     await expect(page.locator("[data-band-data] table tbody tr")).toHaveCount(t.preview.length);
-    await tab(page, "Provenance").click();
+    await tab(page, "How it was made").click();
     const prov = page.locator("[data-band-provenance='imported']");
     await expect(prov).toContainText(`Uploaded as ${stations}.csv`);
     await expect(prov.locator("[data-produced-at]")).toHaveAttribute("data-produced-at", String(t.importedAt));
@@ -295,14 +295,14 @@ test("the selection, the lead and facts, the grid, the map, the provenance, the 
     await page.reload();
     await settled(page);
     await selectSource(page, stations);
-    await tab(page, "Provenance").click();
+    await tab(page, "How it was made").click();
     await selectNode(page, cName);
     await expect(band(page)).toHaveAttribute("data-band-shown", "data");
     await expect(page.locator("[data-band-status='unproduced']")).toContainText("No output yet");
     await expect(page.locator("[data-band-status='unproduced']")).toContainText("Run the node to see its rows here.");
     await expect(tab(page, "Map")).toBeDisabled();
-    await expect(tab(page, "Provenance")).toBeDisabled();
-    await expect(tab(page, "Provenance")).toHaveAttribute("title", "Nothing has run yet");
+    await expect(tab(page, "How it was made")).toBeDisabled();
+    await expect(tab(page, "How it was made")).toHaveAttribute("title", "Nothing has run yet");
     await expect(page.locator("[data-band-facts]")).toHaveCount(0);
     await expect(page.locator("[data-band-actions]")).toHaveCount(0);
     await expect(page.locator("[data-node-panel] [data-add-to-map]")).toHaveCount(0);
@@ -465,7 +465,7 @@ test("the over-cap and all-null maps, a failed read with Retry, a deleted output
     await tab(page, "Data").click();
     await expect(page.locator("[data-band-read-failed]")).toBeVisible();
     await expect(page.locator("[data-band-facts]")).toHaveCount(0);
-    await tab(page, "Provenance").click();
+    await tab(page, "How it was made").click();
     await expect(page.locator("[data-band-read-failed]")).toBeVisible();
     fail = false;
     await page.locator("[data-band-read-failed]").getByRole("button", { name: "Retry" }).click();
@@ -491,9 +491,9 @@ test("the over-cap and all-null maps, a failed read with Retry, a deleted output
     await selectNode(page, nullsName);
     await selectNode(page, dName);
     await expect(band(page)).toHaveAttribute("data-band-shown", "data");
-    await expect(page.locator("[data-band-status='deleted']")).toContainText("This dataset no longer exists.");
+    await expect(page.locator("[data-band-status='deleted']")).toContainText("This table no longer exists.");
     await expect(tab(page, "Map")).toBeDisabled();
-    await expect(tab(page, "Provenance")).toBeDisabled();
+    await expect(tab(page, "How it was made")).toBeDisabled();
     await expect(page.locator("[data-band-actions]")).toHaveCount(0);
     await expect(page.locator("[data-node-panel] [data-add-to-map]")).toHaveCount(0);
     // A stranger takes the name.
@@ -503,7 +503,7 @@ test("the over-cap and all-null maps, a failed read with Retry, a deleted output
     expect(stranger.id).not.toBe(before.id);
     await selectNode(page, `rb_nulls_${runId}`);
     await selectNode(page, dName);
-    await expect(page.locator("[data-band-status='deleted']")).toContainText("This dataset no longer exists.");
+    await expect(page.locator("[data-band-status='deleted']")).toContainText("This table no longer exists.");
     await expect(page.locator("[data-band-data] table")).toHaveCount(0);
     await expect(page.locator("[data-band-facts]")).toHaveCount(0);
     await expect(tab(page, "Map")).toBeDisabled();

@@ -31,7 +31,7 @@ const TABS: { id: BandTab; label: string }[] = [
   { id: "messages", label: "Messages" },
   { id: "data", label: "Data" },
   { id: "map", label: "Map" },
-  { id: "provenance", label: "Provenance" },
+  { id: "provenance", label: "How it was made" },
 ];
 
 /**
