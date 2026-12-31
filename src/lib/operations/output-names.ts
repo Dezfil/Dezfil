@@ -1,7 +1,7 @@
 import type { AccountScope } from "@/lib/auth/scope";
 import type { Database } from "better-sqlite3";
 import { ApiError } from "@/lib/api/errors";
-import { deriveTableName } from "@/lib/ingest/naming";
+import { deriveTableName, earlierTableName } from "@/lib/ingest/naming";
 import { plainName } from "@/lib/plain-name";
 import { requireAccountScope } from "@/lib/auth/scope";
 import { requireRecipe, listSteps, recipeStanding, type RecipeStep } from "@/lib/metadata/owned-recipes";
@@ -32,6 +32,16 @@ import { findOperation } from "./catalog";
 /** The name the registry will use for what was typed. */
 export function registeredOutputName(typed: string): string {
   return deriveTableName(typed.trim(), new Set());
+}
+
+/**
+ * The same for a step that may have run already. Its dataset keeps its name,
+ * and a program that sends the definition again sends the name as it always
+ * did: what gave the dataset its name then still means it.
+ */
+export function outputNameOf(typed: string, produced: string | null): string {
+  const held = produced?.toLowerCase();
+  return held !== undefined && earlierTableName(typed.trim()) === held ? held : registeredOutputName(typed);
 }
 
 const declared = (params: Record<string, unknown> | null): string | null =>
@@ -107,7 +117,7 @@ export function outputNameRefusal(args: {
   const shape = typedOutputNameProblem(typed);
   if (shape) return shape;
   const trimmed = (typed as string).trim();
-  const registered = registeredOutputName(trimmed);
+  const registered = outputNameOf(trimmed, produced);
   if (produced !== null) {
     if (registered !== produced.toLowerCase()) {
       return new ApiError(

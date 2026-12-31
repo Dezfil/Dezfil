@@ -24,3 +24,9 @@ export function plainLetters(text: string): string {
 export function plainName(text: string, joint = "_"): string {
   return (plainLetters(text).toLowerCase().match(/[a-z0-9]+/g) ?? []).join(joint);
 }
+
+/** What `plainName` made through version 0.13.0, when a letter that cannot be
+ * taken apart was left out: "Straße" was `stra_e`. Datasets keep such names. */
+export function earlierPlainName(text: string): string {
+  return (text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().match(/[a-z0-9]+/g) ?? []).join("_");
+}

@@ -45,7 +45,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   The `Content-Disposition` header has the whole name in `filename*`, and a plain one for
   older programs in `filename`.
 - Names made from text spell letters out: `Straße Köln.csv` becomes `strasse_koln`, where it
-  became `stra_e_koln`. Existing names stay.
+  became `stra_e_koln`. Existing names stay. An API client that sends such a text again as the
+  name of a workflow step that has run still means the dataset it has.
 - **Set geometry** and **Column matching** fill in only columns that can be coordinates by
   their names and their values. If there are none, the fields are empty and ask, and the
   import shows the file's rows to choose by.

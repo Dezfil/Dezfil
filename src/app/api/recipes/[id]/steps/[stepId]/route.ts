@@ -15,7 +15,7 @@ import {
   removeStep,
   reorderSteps,
 } from "@/lib/metadata/owned-recipes";
-import { outputNameRefusal, registeredOutputName } from "@/lib/operations/output-names";
+import { outputNameOf, outputNameRefusal, registeredOutputName } from "@/lib/operations/output-names";
 import {
   assertBackwardOnly,
   assertOrderingValid,
@@ -98,7 +98,7 @@ export async function PATCH(request: Request, { params }: Params) {
       typed: parameters.name,
     });
     if (refusal) throw refusal;
-    if (typeof parameters.name === "string") parameters.name = registeredOutputName(parameters.name);
+    if (typeof parameters.name === "string") parameters.name = outputNameOf(parameters.name, step.outputTableName);
     const steps = listSteps(scope, id, db);
     // What the step would read next. SQL the parser cannot read is accepted
     // here with no reads: the canvas saves what is typed, and the dry run
