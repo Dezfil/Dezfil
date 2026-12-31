@@ -46,8 +46,9 @@ export interface Whole {
   readonly giveBack: (before: never) => void;
 }
 
-/** A range or a list for `whole`, with its own type kept. */
-export const wholeOf = <V,>(now: V, giveBack: (before: V) => void, accepted?: V): Whole => ({ now, giveBack, ...(accepted !== undefined && { accepted }) });
+/** A range or a list for `whole`, with its own type kept. The place has to say
+ * what it knows of the accepted one; undefined where that is nothing. */
+export const wholeOf = <V,>(now: V, giveBack: (before: V) => void, accepted: V | undefined): Whole => ({ now, giveBack, ...(accepted !== undefined && { accepted }) });
 
 type Typed = HTMLInputElement | HTMLTextAreaElement;
 

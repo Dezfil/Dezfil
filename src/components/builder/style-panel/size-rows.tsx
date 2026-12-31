@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useSliderInteraction } from "./use-slider-interaction";
 import { sliderFill } from "./rows";
-import { UnsavedField } from "../unsaved/marks";
+import { UnsavedField, useAcceptedSetting } from "../unsaved/marks";
 import { TextInput } from "../../ui/Field";
 import { sliderClass } from "../../ui/Slider";
 import styles from "../StylePanel.module.css";
@@ -66,6 +66,7 @@ export function CellSizeRow({
     onCommit,
     onPreviewStart,
   });
+  const stored = useAcceptedSetting<number>("viz.cellKm");
   const [text, setText] = useState<string | null>(null);
   const [lastShown, setLastShown] = useState(shown);
 
@@ -117,8 +118,8 @@ export function CellSizeRow({
         className={styles.num}
         aria-label="Cell size value"
         value={text ?? formatCellKm(shown)}
-        accepted={formatCellKm(shown)}
-        onTakeBack={() => setText(null)}
+        accepted={formatCellKm(stored ?? shown)}
+        onTakeBack={(old) => setText(old === formatCellKm(shown) ? null : old)}
         onFocus={(e) => {
           setText(formatCellKm(shown));
           e.target.select();

@@ -8,7 +8,7 @@ import { MapPreview } from "../map-preview/MapPreview";
 import { PreviewDoorProvider, usePreviewDoor, type PreviewDoor } from "../map-preview/preview-door";
 import { notStored } from "./not-stored";
 import { DraftChoicesProvider, useDraft } from "./publish/draft-choices";
-import { UnsavedMapProvider, type UnsavedOnMap } from "./unsaved/marks";
+import { AcceptedMapProvider, UnsavedMapProvider, type UnsavedOnMap } from "./unsaved/marks";
 import type { useBuilderMutations } from "./use-builder-mutations";
 
 interface Built {
@@ -29,14 +29,16 @@ export function BuilderPreview({ unsaved, children, ...built }: Built & { unsave
   const tell = useCallback((open: MapWidget | null) => { setWidget(open); onOpenWidget(open); }, [onOpenWidget]);
   const told = useMemo(() => ({ ...unsaved, onOpenWidget: tell }), [unsaved, tell]);
   return (
-    <UnsavedMapProvider value={told}>
-      <PreviewDoorProvider value={door}>
-        <DraftChoicesProvider map={built.map}>
-          {children}
-          {door.open && <OpenPreview {...built} listed={unsaved.changes} widget={widget} door={door} />}
-        </DraftChoicesProvider>
-      </PreviewDoorProvider>
-    </UnsavedMapProvider>
+    <AcceptedMapProvider value={built.mutations.acceptedMap}>
+      <UnsavedMapProvider value={told}>
+        <PreviewDoorProvider value={door}>
+          <DraftChoicesProvider map={built.map}>
+            {children}
+            {door.open && <OpenPreview {...built} listed={unsaved.changes} widget={widget} door={door} />}
+          </DraftChoicesProvider>
+        </PreviewDoorProvider>
+      </UnsavedMapProvider>
+    </AcceptedMapProvider>
   );
 }
 

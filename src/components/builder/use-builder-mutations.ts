@@ -96,7 +96,9 @@ export function useBuilderMutations({
   // already holds newer truth, and a stale echo would revert it (two
   // writers converge).
   const reloadEpochRef = useRef(0);
-  const savedMap = useSyncExternalStore(sequence.subscribe, () => sequence.stale ? serverMapRef.current : null, () => null);
+  /** The map as the server last answered with it: what an unsaved change is
+   * told by, and what Escape in a field goes back to. */
+  const acceptedMap = useSyncExternalStore(sequence.subscribe, () => serverMapRef.current, () => null);
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
   // The layers of drawings begun on this page. The shape that brings one is
@@ -189,6 +191,9 @@ export function useBuilderMutations({
     retireLegendLive,
   });
 
+  /** The same, once the page has stopped at an older version. */
+  const savedMap = stale ? acceptedMap : null;
+
   // An undo or redo refused for a newer version leaves nothing unsaved.
   useOpenSaves({ open: () => sequence.pending && drafts.waitsAny, refused: () => (sequence.stale && !sequence.haltedStep) || drafts.keepsAny });
 
@@ -277,7 +282,7 @@ export function useBuilderMutations({
   });
 
   return {
-    stale, drafts, kept, dismissKept, savedMap, goesOn, turn, request, write, drawRequest, drew, shapes, known, sequence, settledLayer, keepsLayer, heldLayer, history, setHistory, edited, reloadKey, reload, reloadDrawn, drawnHereRef,
+    stale, drafts, kept, dismissKept, acceptedMap, savedMap, goesOn, turn, request, write, drawRequest, drew, shapes, known, sequence, settledLayer, keepsLayer, heldLayer, history, setHistory, edited, reloadKey, reload, reloadDrawn, drawnHereRef,
     authoritativeLayersRef, truthSeqRef, layerConfirmedAtRef, layerRemovedAtRef,
     mapFieldEditedAtRef, mapAppliedAtRef, serverMapRef, reloadEpochRef,
     legendLive, onLegendLive, failures, failureTitles, fail, clearFailure, pendingSaves,

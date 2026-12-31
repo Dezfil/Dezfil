@@ -37,6 +37,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   result that does not depend on what was chosen before.
 - Escape in a field takes back what you typed since the last save and closes nothing else. The
   next Escape closes the panel or the window around it. In a search it empties the field first.
+- The smallest and the largest size by a column are saved when you leave the field, as the
+  numbers around them are. The map shows them while you type. Every digit was saved.
 - Deleting asks the same way on **Data**, **Maps**, **Workflows** and **Projects**: in a window
   that says what goes and what stays. Escape takes it back. On the last three the button on
   the card turned into the one that deletes.
