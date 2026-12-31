@@ -55,8 +55,11 @@ export function usePublish(map: MapWithLayers, { stated, outdated, publishing, t
         return null;
       }
       const choices = await stated();
+      // Published elsewhere meanwhile: the page takes the map as it is, with
+      // its link, and nothing is sent.
+      if (choices === "published") { changed = true; return null; }
       if ("why" in choices) {
-        tell({ note: `The map is not published. ${choices.why}` });
+        tell({ note: choices.published ? choices.why : `The map is not published. ${choices.why}` });
         return null;
       }
       const sent = await send(`/api/maps/${map.id}/publish`, "POST", choices.states);

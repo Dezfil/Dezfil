@@ -32,11 +32,12 @@ export interface Draft extends Attempt {
   pick: (change: Picked) => void;
   /** Reads what is stored now, for a panel that opens. */
   look: () => void;
-  /** What a publication made now has to state, or why it is not to be made.
+  /** What a publication made now has to state, or why it is not to be made,
+   * or that the map is public already.
    * The choices are stored by then, so the call leaves them out and names the
    * revision of the ones the panel shows. The mode the app is in goes along
    * where nobody has chosen one. */
-  stated: () => Promise<{ states: { theme?: PublishedTheme; settingsRevision: string } } | { why: string }>;
+  stated: () => Promise<{ states: { theme?: PublishedTheme; settingsRevision: string } } | { why: string; published?: boolean } | "published">;
   /** The server had others by then, and published nothing. */
   outdated: () => Promise<"published" | { why: string }>;
   tell: (change: Partial<Attempt>) => void;
@@ -71,8 +72,8 @@ function useKept(map: MapWithLayers, standby: boolean): Draft {
   const tell = useCallback((change: Partial<Attempt>) => setKept((now) => (now.of === map.id ? { ...now, ...change } : now)), [map.id]);
   const stated = useCallback(async () => {
     const saved = await store.toPublish();
-    if ("why" in saved) return saved;
-    return { states: { ...(saved.theme === null && !saved.published && { theme }), settingsRevision: saved.revision } };
+    if (saved === "published" || "why" in saved) return saved;
+    return { states: { ...(saved.theme === null && { theme }), settingsRevision: saved.revision } };
   }, [store, theme]);
   const life = useRef<AbortController | null>(null);
   useEffect(() => {

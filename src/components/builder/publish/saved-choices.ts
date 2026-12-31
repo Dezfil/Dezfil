@@ -88,14 +88,19 @@ export class DraftChoiceStore {
    * What a publication made now goes out with, once the server has all that
    * is shown here; or why the map is not to be published: a pick is not
    * stored, or nobody can tell what is. The publishing names their revision,
-   * and the server publishes nothing where it has others by then.
+   * and the server publishes nothing where it has others by then. Where the
+   * map was published elsewhere meanwhile there is nothing left to publish.
    */
-  readonly toPublish = async (): Promise<Saved | { why: string }> => {
+  readonly toPublish = async (): Promise<Saved | "published" | { why: string; published?: boolean }> => {
+    const shown = this.held.saved;
+    // Public when it was last asked: it may be a draft again by now.
+    if (shown?.published) this.unread = true;
     await this.next(this.catchUp);
     const { saved, trouble } = this.held;
+    if (!saved || this.unread || this.picks()) return { why: trouble?.words ?? NOT_READ.refused, published: saved?.published };
+    if (saved.published) { this.put({ trouble: null }); return "published"; }
     // Said once more where the button is: the note may be out of sight.
-    if (trouble?.about === "others") return this.others();
-    if (!saved || this.unread || this.picks()) return { why: trouble?.words ?? NOT_READ.refused };
+    if (trouble?.about === "others" || (shown?.published && shown.revision !== saved.revision)) return this.others();
     return saved;
   };
 

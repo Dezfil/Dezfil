@@ -214,7 +214,8 @@ describe("a draft's choices in the Publish panel", () => {
     expect([writes[2].body, kept.viewerControls]).toEqual([{ theme: "light" }, { ...ON, coords: false }]);
   });
 
-  const locked = () => [...CONTROLS.map((name) => box(name)!.disabled), ...["Light", "Dark", "Publish map"].map((name) => button(name)!.disabled)];
+  const locked = () => [...CONTROLS.map((name) => box(name)!.disabled), ...["Light", "Dark"].map((name) => button(name)!.disabled),
+    button("Publish map")!.getAttribute("aria-disabled") === "true"];
   const all = (value: boolean) => Array(CONTROLS.length + 3).fill(value);
   /** Publishes, and leaves the request on its way. */
   const held = async () => {
@@ -379,7 +380,8 @@ describe("a draft's choices in the Publish panel", () => {
   });
 
   const alerts = () => panel()!.querySelectorAll('[role="alert"]').map((note) => note.textContent);
-  const NEWER = "The map is not published. The choices for readers were changed elsewhere. They are shown here as they are now.";
+  const ELSEWHERE = "The choices for readers were changed elsewhere. They are shown here as they are now.";
+  const NEWER = `The map is not published. ${ELSEWHERE}`;
 
   it.each([
     ["another window", async () => { kept = { theme: "dark", viewerControls: { ...ON, coords: false }, revision: 5 }; }],
@@ -454,6 +456,49 @@ describe("a draft's choices in the Publish panel", () => {
     kept = { theme: "dark", viewerControls: { ...ON, coords: false }, revision: 5, published: true };
     await press("Publish map");
     expect([went, alerts(), changed.mock.calls.length]).toEqual([[], [], 1]);
+  });
+
+  it("nor where a pick told so before: nothing is sent, and nobody says that the map is not published", async () => {
+    await draw(); await toggle();
+    kept = { theme: "dark", viewerControls: { ...ON, coords: false }, revision: 5, published: true };
+    await turn("3D tilt", false); await settle();
+    expect(alerts()).toEqual([expect.stringContaining(ELSEWHERE)]);
+    await press("Publish map");
+    expect([writes, alerts(), changed.mock.calls.length]).toEqual([[], [], 1]);
+  });
+
+  it("are published with where it is a draft again by then, once they are shown", async () => {
+    await draw(); await toggle();
+    kept = { theme: "dark", viewerControls: { ...ON, coords: false }, revision: 5, published: true };
+    await turn("3D tilt", false); await settle();
+    kept = { theme: "light", viewerControls: ON, revision: 6 };
+    await press("Publish map");
+    expect([writes, shown(), alerts()]).toEqual([[], { mode: "Light", off: [] }, [expect.stringContaining(NEWER)]]);
+    await press("Publish map");
+    expect(went).toEqual([{ theme: "light", off: [] }]);
+  });
+
+  it("that a map published elsewhere did not take are said without a word against its publication", async () => {
+    await draw(); await toggle();
+    kept = { theme: "dark", viewerControls: ON, revision: 5, published: true };
+    await turn("3D tilt", false); await settle();
+    notTaken = [cut, cut];
+    await turn("Fit to data", false); await settle();
+    await press("Publish map");
+    expect([writes, alerts()[0]]).toEqual([[], expect.stringMatching(/^Couldn't save your choices for readers\. Is the server reachable\?/)]);
+  });
+
+  it("leave the focus on the button while the map is published, and for the next try where that is refused", async () => {
+    const land = await held();
+    button("Publish map")!.focus();
+    expect(button("Publish map")!.disabled).toBe(false);
+    // It has the presses, and does nothing with them.
+    await press("Publish map");
+    expect(writes).toHaveLength(1);
+    await land(Response.json({ error: { code: "conflict", message: "Somebody was faster." } }, { status: 409 }));
+    expect(host.document.activeElement).toBe(button("Publish map"));
+    await press("Publish map");
+    expect(writes).toHaveLength(2);
   });
 
   it("count as a save that leaving the page waits for, the second pick behind the first too, and one that was refused stays", async () => {

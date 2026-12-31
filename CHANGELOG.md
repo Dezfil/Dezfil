@@ -63,6 +63,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   stood at the top of the page and went when you renamed another project.
 - When somebody saved a newer version of a map, the browser asks before you leave only if
   something of yours is not saved.
+- After a refused **Publish map** the keyboard stays on the button.
 - A query on the **SQL** page that still holds a snippet's placeholder, such as `<areas_table>`,
   is not sent, and the result names what is missing. It came back as a syntax error.
 

@@ -527,6 +527,7 @@ export function PublishPopover({
                 className={styles.publishBtn}
                 onClick={() => void publish()}
                 busy={draft.publishing}
+                keepsFocus
                 disabled={!!refusal}
               >
                 {copied ? "Link copied" : "Publish map"}
