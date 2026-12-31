@@ -1596,6 +1596,16 @@
   },
   {
     "layer": "opacity",
+    "id": "src/components/ui/Slider.module.css :: .slider:disabled",
+    "kind": "disabled",
+    "elements": [
+      "src/components/builder/style-panel/ContinuousBrush.tsx :: ContinuousBrush <input.slider>",
+      "src/components/builder/style-panel/rows.tsx :: SliderRow <input.slider>",
+      "src/components/builder/style-panel/size-rows.tsx :: CellSizeRow <input.slider>"
+    ]
+  },
+  {
+    "layer": "opacity",
     "id": "src/components/ui/StateCard.module.css :: .chipAction:disabled",
     "kind": "disabled",
     "elements": [

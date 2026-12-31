@@ -16,6 +16,7 @@ const WORDS: Record<string, readonly string[]> = {
   "Add connection": ["create_postgis_connection"], "Change connection": ["update_postgis_connection"], "Delete connection": ["delete_postgis_connection"],
   "Run workflow": ["run_recipe"], "Delete workflow": ["delete_recipe"], "Remove node": ["remove_recipe_step"],
   "Delete project": ["delete_project"], "Leave project": ["leave_project"], "Remove person": ["remove_project_person"],
+  "Take out": ["update_project_members"],
   "Change access": ["set_project_person", "update_user_access"],
   "Download template": ["fetch_template"], "Make a copy": ["copy_template"], "Remove downloads": ["remove_template_downloads"],
   "Add style": ["add_basemap_style"], "Check style": ["inspect_basemap_style"], "Change style": ["set_basemap_style_offered"], "Remove style": ["remove_basemap_style"],
@@ -31,11 +32,11 @@ const WORDS: Record<string, readonly string[]> = {
 
 describe("the word on the button that approves an action", () => {
   const asking = buildTools().filter((tool) => tool.confirm || tool.confirmWhen);
-  it("is declared by each of the 46 operations that ask, as written here", () => {
+  it("is declared by each of the 47 operations that ask, as written here", () => {
     const declared = Object.fromEntries(asking.map((tool) => [tool.name, tool.confirmation?.button]));
     const written = Object.fromEntries(Object.entries(WORDS).flatMap(([word, names]) => names.map((name) => [name, word])));
     expect(declared).toEqual(written);
-    expect(asking).toHaveLength(46);
+    expect(asking).toHaveLength(47);
   });
   it("is never a word for any action, and is short enough for a button", () => {
     for (const tool of asking) {
