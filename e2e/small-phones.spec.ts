@@ -7,7 +7,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { browserApi } from "./edit-basis";
 import { closePages, DESK, person, WIDE } from "./phone-page-support";
-import type { Frame } from "./small-screen-support";
+import { Finger, type Frame } from "./small-screen-support";
 import { closeAll, invitePerson, runTag, type Person } from "./sharing-support";
 import { seedCsv } from "./support";
 
@@ -47,10 +47,10 @@ for (const frame of LOW) {
       await expect(cards(page).nth(3), list).toBeAttached({ timeout: 60_000 });
       await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), list).toBeLessThanOrEqual(0);
-      const tools = await page.context().newCDPSession(page);
-      const from = { x: frame.width - 60, y: frame.height - 60 };
-      await tools.send("Input.synthesizeScrollGesture", { ...from, yDistance: 160 - frame.height, gestureSourceType: "touch", speed: 3000 });
-      await tools.send("Input.synthesizeScrollGesture", { ...from, yDistance: 160 - frame.height, gestureSourceType: "touch", speed: 3000 });
+      // Touch by touch: the browser's own scroll gesture sends no moves on Linux.
+      const finger = await Finger.on(page);
+      const from = { x: frame.width - 60, y: frame.height - 60 }, to = { x: from.x, y: 100 };
+      for (let i = 0; i < 2; i++) await finger.pull(from, to, { hold: 120 });
       await expect(page.getByRole("heading", { level: 1 }), list).not.toBeInViewport();
       // A card has room between the bar at the top and the foot.
       const card = await cards(page).nth(2).evaluate((el) => { el.scrollIntoView({ block: "center" }); const { top, bottom } = el.getBoundingClientRect(); return { top, bottom }; });
