@@ -62,15 +62,17 @@ export function fitLegendWidth(
   const rowSelector = classes.rows.map((c) => `.${CSS.escape(c)}`).join(", ");
   for (const row of card.querySelectorAll<HTMLElement>(rowSelector)) {
     const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
-    let need = 0;
-    let children = 0;
+    // A row that wraps is as wide as the widest of its lines. The next line
+    // begins with the first piece that stands wholly under the one before.
+    let need = 0, below = Infinity;
     for (const child of row.children) {
       if (!(child instanceof HTMLElement)) continue;
-      need += childNeed(child, scale, classes.fluid);
-      children += 1;
+      const { top, bottom } = child.getBoundingClientRect();
+      const wrapped = top >= below;
+      need = (need === 0 || wrapped ? 0 : need + gap) + childNeed(child, scale, classes.fluid);
+      below = wrapped || below === Infinity ? bottom : Math.max(below, bottom);
+      widest = Math.max(widest, need);
     }
-    if (children > 1) need += gap * (children - 1);
-    widest = Math.max(widest, need);
   }
   const width = Math.min(
     LEGEND_MAX_WIDTH,

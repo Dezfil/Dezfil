@@ -7,7 +7,8 @@ import type {
   LabelStyle,
 } from "./style";
 import { NO_DATA_COLOR } from "./style";
-import { AGG_ELEV, type LayerViz, type OdViz } from "../viz";
+import type { LayerViz, OdViz } from "../viz";
+import { endColors, raisedBy } from "./drawn";
 import { formatCompact } from "./legend";
 import { sampleRamp } from "./palettes";
 import { LABEL_ATLAS, labelOutlineWidth } from "./label-halo";
@@ -239,12 +240,9 @@ export function deckLayerProps(style: LayerStyle, pixelScale = 1) {
  * what gives it the same source→target gradient.
  */
 export function odLayerProps(style: LayerStyle, viz: OdViz, pixelScale = 1) {
-  const source = style.strokeBy
-    ? fillAccessor(style.strokeBy, style.strokeOpacity)
-    : toDeck(style.stroke, style.strokeOpacity);
-  const target = viz.targetColor
-    ? toDeck(viz.targetColor, style.strokeOpacity)
-    : source;
+  const { from, to } = endColors(style, viz);
+  const source = fillAccessor(from, style.strokeOpacity);
+  const target = to ? toDeck(to, style.strokeOpacity) : source;
   return {
     getSourceColor: source,
     getTargetColor: target,
@@ -296,17 +294,7 @@ export function extrusionScale(
   style: LayerStyle,
   viz?: LayerViz,
 ): SizeScale | null {
-  if (viz && (viz.type === "hexbin" || viz.type === "grid")) {
-    const elevation = viz.elevation;
-    if (!elevation) return null;
-    return {
-      attribute: AGG_ELEV,
-      domain: elevation.domain ?? [0, 1],
-      range: [0, elevation.height],
-    };
-  }
-  if (viz && viz.type !== "points") return null;
-  return style.heightBy ?? null;
+  return raisedBy(style, viz);
 }
 
 /** Extra GeoJsonLayer props when a layer extrudes; spread after

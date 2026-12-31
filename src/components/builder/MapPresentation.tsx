@@ -19,6 +19,7 @@ import { BASEMAP_FALLBACKS } from "@/lib/basemap";
 import type { Theme } from "@/components/theme";
 import type { MapCanvas as MapCanvasComponent } from "../map/MapCanvas";
 import { BasemapCredit } from "../map/BasemapCredit";
+import { drawnTogether } from "../map/drawn-ends";
 import { LegendPanel, type LegendTextTarget } from "../map/LegendPanel";
 import { TimelineBar } from "../map/TimelineBar";
 import { TooltipsShown, useTooltipChoice } from "../map/tooltips";
@@ -88,7 +89,7 @@ export interface CanvasAuthoring {
  * the credit, so sibling rules in the stylesheet keep their order, and
  * through `lead`, which heads the top-left corner, above a legend there.
  */
-export function MapPresentation({
+export const MapPresentation = drawnTogether(function MapPresentation({
   stage,
   map,
   basemap,
@@ -316,4 +317,4 @@ export function MapPresentation({
       </div>
     </>
   );
-}
+});

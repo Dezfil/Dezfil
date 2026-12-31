@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { Layer } from "@/lib/metadata/maps";
@@ -8,6 +9,7 @@ import { HoverFieldsSections } from "../builder/style-panel/HoverFieldsSections"
 import { LegendTab } from "../builder/LegendTab";
 import { emptyDraft, nextDraft } from "../builder/widget-editor/draft";
 import { WidgetDraftEditor } from "../builder/widget-editor/WidgetDraftEditor";
+import { drawnTogether, useTellEnds } from "./drawn-ends";
 import { LegendPanel } from "./LegendPanel";
 
 /**
@@ -35,6 +37,43 @@ const words = (html: string) => html.replace(/<svg.*?<\/svg>/g, "").split(/<[^>]
 const legend = (over: Partial<Layer> = {}) => renderToStaticMarkup(<LegendPanel layers={[quakes(over)]} />);
 const sized: LayerStyle = { ...style, pointRadiusBy: { attribute: "magnitude", domain: [4, 9], range: [2, 9] } };
 const noop = () => {};
+
+describe("the legend's signs and headings", () => {
+  const icons: LayerViz = { type: "icon", glyph: "bus" };
+  it("show an icon as the icon, in the colors it is drawn in", () => {
+    const html = legend({ viz: icons });
+    expect([...html.matchAll(/data-legend-icon/g)]).toHaveLength(2);
+    expect(html).toMatch(/mask:url\([^)]*bus[^)]*\) center \/ contain no-repeat;background:rgb\(1, 2, 3\)/);
+    expect(legend({ viz: icons, style: { ...style, fill: { type: "constant", color: ink } } })).toContain("data-legend-icon");
+    expect(legend()).not.toContain("data-legend-icon");
+  });
+
+  it("show an icon somebody uploaded as that icon", () => {
+    expect(legend({ viz: { ...icons, customSvg: '<svg viewBox="0 0 2 1"><path d="M0 0h2v1z"/></svg>' } })).toContain("mask:url(&quot;data:image/svg+xml");
+  });
+
+  it("call the color of an arc a stroke, as the panel does, and the line around a shape an outline", () => {
+    const strokeBy: LayerStyle["strokeBy"] = { type: "categorical", attribute: "carrier", palette: "p", map: [{ value: "north", color: ink }], other: ink };
+    const both = { ...sized, strokeBy, strokeWidth: 1 };
+    const arc: LayerViz = { type: "arc", origin: null, dest: null, height: 1, targetColor: { r: 9, g: 9, b: 9, a: 1 } };
+    expect(words(legend({ style: both }))).toEqual(["Quakes", "fill", "Depth class", "deep_sea", "other", "outline", "Carrier", "north", "other", "size", "Magnitude", "4 – 9"]);
+    expect(words(legend({ style: { ...both, strokeWidthBy: { attribute: "weight", domain: [1, 2], range: [1, 2] } }, viz: arc })))
+      .toEqual(["Quakes", "stroke", "Carrier", "north", "other", "destination", "width", "Weight", "1 – 2"]);
+  });
+
+  it("show the colors of clusters in steps, between the numbers that the map beside the legend tells", () => {
+    const clusters: LayerViz = { type: "cluster", radiusPx: 40, color: { fn: "count" }, showCounts: true };
+    const Beside = drawnTogether(function Beside() {
+      const tell = useTellEnds();
+      useState(() => tell("q", [2, 1400]));
+      return <LegendPanel layers={[quakes({ viz: clusters })]} />;
+    });
+    expect(words(legend({ viz: clusters }))).toEqual(["Quakes", "color", "Point count", "fewer", "more", "size", "Point count", "fewer – more"]);
+    const html = renderToStaticMarkup(<Beside />);
+    expect(words(html)).toEqual(["Quakes", "color", "Point count", "2", "1,400", "size", "Point count", "fewer – more"]);
+    expect(/data-ramp[^>]*>|gradient[^>]*data-ramp/.test(html)).toBe(true);
+  });
+});
 
 describe("the legend's names", () => {
   it("are words beside the title, whole on pointing at them, and the values stay", () => {
@@ -69,7 +108,7 @@ describe("the names in the builder", () => {
         onAttrs={noop} onLive={noop} onReorder={noop} onResetOrder={noop} />);
     const field = (html: string, channel: string) => html.match(new RegExp(`<input[^>]*aria-label="${channel} variable name, Quakes"[^>]*>`))?.[0];
     expect(field(tab(null), "fill")).toMatch(/placeholder="Depth class".*value=""|value="".*placeholder="Depth class"/);
-    expect(field(tab(null), "radius")).toContain('placeholder="Magnitude"');
+    expect(field(tab(null), "size")).toContain('placeholder="Magnitude"');
     expect(field(tab({ fill: "km down" }), "fill")).toContain('value="km down"');
   });
 

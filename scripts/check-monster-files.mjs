@@ -24,7 +24,7 @@ const CEILINGS = {
   // presentation and the effective basemap; and the panel with its tabs,
   // which is a card on a phone. The thumbnail capture has since
   // left the builder altogether: card pictures are made on the server.
-  "src/components/builder/MapBuilder.tsx": 1003,
+  "src/components/builder/MapBuilder.tsx": 1004,
   // The map canvas. Extractions so far: capture, the text sublayer, the
   // basemap content-group lifecycle, tiled-layer construction, pointer
   // interaction, camera constraints, the shared paint readout, overlay
@@ -36,7 +36,7 @@ const CEILINGS = {
   // camera requests in use-camera-requests. The hand-over of the layers to
   // deck is use-place-mark's, and what a layer says of its fields is
   // popup-card's.
-  "src/components/map/MapCanvas.tsx": 1154,
+  "src/components/map/MapCanvas.tsx": 1025,
   // Layer service. Extractions so far: layer geometry inspection, the
   // deletion cascade, field/schema/statistics queries, creation, access, rendering and slider previews,
   // and the write admission.

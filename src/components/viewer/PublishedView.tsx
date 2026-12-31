@@ -47,6 +47,7 @@ import { labelBasemapTone } from "@/lib/basemap-effective";
 import { useSyncViewTheme } from "./use-view-theme";
 import { viewTheme } from "./view-theme";
 import { BasemapCredit } from "../map/BasemapCredit";
+import { drawnTogether } from "../map/drawn-ends";
 import { BasemapPicker } from "../map/BasemapPicker";
 import { StageButton, StageStack } from "../map/StageStack";
 import { TooltipButton, TooltipsShown, useCanPoint } from "../map/tooltips";
@@ -118,7 +119,7 @@ function readerExtentLayers(
 const opensFramed = (framing: boolean | ((opening: Viewport) => boolean), opening: Viewport) =>
   typeof framing === "function" ? framing(opening) : framing;
 
-export function PublishedView({
+export const PublishedView = drawnTogether(function PublishedView({
   addresses,
   basemapUrl,
   basemaps,
@@ -387,6 +388,7 @@ export function PublishedView({
         successfulLegendLayers(view?.layers ?? [], (l) => l.render.ok),
         view?.legendOrder,
       ).map((l) => ({
+          id: l.id,
           name: l.name,
           style: l.style,
           visible: l.visible,
@@ -724,4 +726,4 @@ export function PublishedView({
       )}
     </div>
   );
-}
+});

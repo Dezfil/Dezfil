@@ -1113,6 +1113,11 @@
   },
   {
     "layer": "unread",
+    "id": "src/components/map/drawn-ends.tsx :: drawnTogether <Host> :: spread :: props",
+    "note": "A wrapper hands the props it is given on to the map and legend it holds together, which take no class and no style."
+  },
+  {
+    "layer": "unread",
     "id": "src/components/ui/Menu.tsx :: Menu <button.trigger> {trigger} :: spread :: triggerProps",
     "note": "A trigger's aria state, title and hint attributes, typed as such: no class, no style."
   },

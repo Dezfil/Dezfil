@@ -1033,8 +1033,8 @@
     "inside": [
       "src/components/map/LegendPanel.tsx :: InlineLabel <button.editable> {display}",
       "src/components/map/LegendPanel.tsx :: LegendBlock <button.editable> {content}",
-      "src/components/map/LegendPanel.tsx :: LegendBlock <div.channelHead> {CHANNEL_NAME[p.channel]}",
-      "src/components/map/LegendPanel.tsx :: LegendBlock <div.channelHead> {CHANNEL_NAME[s.channel]}",
+      "src/components/map/LegendPanel.tsx :: LegendBlock <div.channelHead> {p.heading}",
+      "src/components/map/LegendPanel.tsx :: LegendBlock <div.channelHead> {s.heading}",
       "src/components/map/LegendPanel.tsx :: LegendBlock <span.rampCenter> \"◦\" {p.ramp.center}",
       "src/components/map/LegendPanel.tsx :: LegendBlock <span> {content}",
       "src/components/map/LegendPanel.tsx :: LegendBlock <span> {p.ramp.labels[0]}",

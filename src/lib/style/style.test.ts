@@ -337,6 +337,7 @@ describe("legendFor", () => {
     const style: LayerStyle = {
       ...defaultStyle("POINT"),
       strokeBy,
+      strokeWidth: 1,
       pointRadiusBy: { attribute: "pop", domain: [120, 9000000], range: [4, 28] },
     };
     const legend = legendFor(style);

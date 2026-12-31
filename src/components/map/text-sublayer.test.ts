@@ -210,7 +210,9 @@ describe("the face every text layer names", () => {
   it("is the counts' own face on cluster counts, at the weight they always had", () => {
     const COUNTS = '"Inter", "Inter Fallback"';
     const bubble: ClusterBubble = { position: [30, -2], count: 12, value: null, clusterId: 1, expansionZoom: 9, properties: {} };
-    const layer = clusterCountSublayer("points:cluster-counts", [bubble], 1, 1, [7], COUNTS);
+    const layer = clusterCountSublayer("points:cluster-counts", [bubble], {
+      markScale: 1, opacity: 1, tone: "light", fontFamily: COUNTS, colorOf: () => ({ r: 90, g: 24, b: 70, a: 1 }), triggers: { text: [7], ink: [] },
+    });
     expect(layer.props.fontFamily).toBe(COUNTS);
     // The text layer's own default, normal: 400.
     expect(layer.props.fontWeight).toBe("normal");

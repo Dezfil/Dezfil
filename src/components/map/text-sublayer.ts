@@ -1,5 +1,7 @@
 import { TextLayer } from "@deck.gl/layers";
-import type { LabelStyle } from "@/lib/style/style";
+import { inkOn } from "@/lib/style/ink";
+import type { LabelTone } from "@/lib/style/label-recipe";
+import type { LabelStyle, RgbaColor } from "@/lib/style/style";
 import {
   deckLabelProps,
   deckLabelTriggers,
@@ -207,17 +209,23 @@ export function mvtRenderSubLayers<M>(
   };
 }
 
-/** The counts drawn on cluster bubbles: white on a dark rim in their own
- * face, Inter at the text layer's normal weight on every surface, riding the
- * layer's opacity like the bubbles they sit on. Extracted from MapCanvas
- * when the label face reached it. */
+/** The counts drawn on cluster bubbles: black or white, whichever reads on the
+ * bubble's own color, in their own face, Inter at the text layer's normal
+ * weight on every surface, riding the layer's opacity like the bubbles they
+ * sit on. */
 export function clusterCountSublayer(
   id: string,
   bubbles: ClusterBubble[],
-  markScale: number,
-  opacity: number,
-  countTrigger: unknown[],
-  fontFamily: string,
+  { markScale, opacity, tone, fontFamily, colorOf, triggers }: {
+    markScale: number;
+    opacity: number;
+    /** The tone of the map under bubbles that let it through. */
+    tone: LabelTone;
+    fontFamily: string;
+    colorOf: (bubble: ClusterBubble) => RgbaColor;
+    /** What the counts and what their ink depend on. */
+    triggers: { text: unknown[]; ink: unknown[] };
+  },
 ) {
   return new TextLayer<ClusterBubble>({
     id,
@@ -225,14 +233,15 @@ export function clusterCountSublayer(
     getPosition: (b) => b.position,
     getText: (b) => formatCompact(b.count),
     getSize: 12 * markScale,
-    getColor: [255, 255, 255, 255],
-    outlineWidth: 2,
-    outlineColor: [15, 25, 20, 210],
+    getColor: (b) => {
+      const { r, g, b: blue } = inkOn(colorOf(b), tone);
+      return [r, g, blue, 255];
+    },
     fontSettings: { sdf: true },
     fontFamily,
     characterSet: "auto",
     pickable: false,
     opacity,
-    updateTriggers: { getText: countTrigger },
+    updateTriggers: { getText: triggers.text, getColor: triggers.ink },
   } as ConstructorParameters<typeof TextLayer<ClusterBubble>>[0]);
 }

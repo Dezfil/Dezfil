@@ -146,7 +146,7 @@ To use a style of your own:
 3. Click **Check**. You should see the style's name, its number of layers and sources, and its credit.
 4. Click **Use this style**. You should see the map redraw, and the style's card selected.
 
-To go back, click **Remove** on that card. The map returns to the style chosen underneath.
+To go back to the style chosen before, click **Remove** on that card.
 
 Under **Map layers**, an eye hides or shows the basemap's **Labels**, **Roads**, **Borders**, **Buildings**, **Water** or **Land**. The published map keeps the choice.
 
@@ -154,7 +154,7 @@ Under **Map layers**, an eye hides or shows the basemap's **Labels**, **Roads**,
 
 ## 5. Edit the legend
 
-The legend lists each visible layer, with what its colors and sizes mean. It starts in the bottom left corner, unless an admin chose another.
+The legend lists each visible layer, with what the colors, sizes and heights on the map mean. It starts in the bottom left corner, unless an admin chose another.
 
 On the map:
 
@@ -168,7 +168,7 @@ To edit every text in one place:
 2. Type a title in the first field. Left empty, the legend shows the layer's name.
 3. Name the column in the **variable** field, or click its eye to hide the name. You should see the legend change as you type. Left empty, the legend writes `depth_class` as **Depth class**, and so do pop-ups and the timeline.
 4. Type over any class label in the fields below.
-5. Clear a layer's checkbox to leave it out of the legend. You should see it leave the map's legend.
+5. Clear a layer's checkbox. You should see it leave the map's legend.
 
 **Reset to automatic** clears a layer's own texts, and **Corner** moves the legend.
 
@@ -216,7 +216,7 @@ To change a shape, click it on the map with **Select a drawn shape**, or while n
 SELECT * FROM earthquakes WHERE ST_X(geometry) BETWEEN -178 AND 178
 ```
 
-**Add layer or Update layer is grayed out.** The dialog says why: there is no geometry column, or the query has a mistake. If it offers **Set geometry**, click it to give the dataset one on its page. Then add it again.
+**Add layer or Update layer is grayed out.** The dialog says why: there is no geometry column, or the query has a mistake. If it offers **Set geometry**, click it, then add the dataset again.
 
 **A layer's card says error.** Click the card: its style panel says what went wrong. Fix the query with **More actions** › **Edit source**.
 

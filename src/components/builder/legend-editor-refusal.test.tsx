@@ -35,7 +35,7 @@ vi.mock("../widgets/SortableCards", async () => {
  * own item rule), the server's answers given by hand. The layer stores the
  * legend title "Stored title" and the fill variable name "Stored fill";
  * its fill is classed in two and its radius sized, so it has a fill and a
- * radius variable name and three label slots to edit.
+ * size variable name and three label slots to edit.
  */
 
 const style: LayerStyle = {
@@ -97,7 +97,7 @@ function props(element: HostElement) {
 const field = (label: string) => host.document.querySelector(`input[aria-label="${label}, Harbours"]`)!;
 const TITLE = "Legend title";
 const FILL = "fill variable name";
-const RADIUS = "radius variable name";
+const RADIUS = "size variable name";
 const label = (n: number) => `Legend label ${n}`;
 /** The author types into a field, the caret in it. */
 async function type(name: string, text: string) {

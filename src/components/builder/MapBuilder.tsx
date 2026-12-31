@@ -916,6 +916,7 @@ function BuilderEditor({
             {tab === "legend" && (
               <LegendTab
                 layers={map.layers}
+                drawn={presentation.legendLayers}
                 corner={map.legendCorner}
                 legendOrder={map.legendOrder}
                 focus={legendFocus}

@@ -1,0 +1,85 @@
+import { AGG_ELEV, isOdViz, POINTS_VIZ, type LayerViz, type OdViz } from "../viz";
+import { DEFAULT_SEQUENTIAL, sequentialColors } from "./palettes";
+import type { FillPaint, LayerStyle, RgbaColor, SizeScale } from "./style";
+
+/**
+ * What of a layer's look the map draws. A style keeps the settings of every
+ * map type, so that a change of type loses none, and most of them are not
+ * drawn at any one time. The drawing and the legend both read what is drawn
+ * from here, so the legend has no key for what is not on the map.
+ */
+
+/** A part of the marks that can follow a column. */
+export type DrawnChannel = "fill" | "stroke" | "radius" | "width" | "height";
+
+/**
+ * The height a layer's shapes rise to: hex bins and grid cells by their own
+ * setting (its settled domain on [0, height] meters), shapes by the style's.
+ * Null is flat.
+ */
+export function raisedBy(style: LayerStyle, viz: LayerViz = POINTS_VIZ): SizeScale | null {
+  if (viz.type === "hexbin" || viz.type === "grid") {
+    const { elevation } = viz;
+    return elevation ? { attribute: AGG_ELEV, domain: elevation.domain ?? [0, 1], range: [0, elevation.height] } : null;
+  }
+  return viz.type === "points" ? (style.heightBy ?? null) : null;
+}
+
+/** The parts of the marks that show. Without the kind of geometry, which the
+ * layer's data tells, every part that some kind would show. */
+export function drawnChannels(style: LayerStyle, viz: LayerViz = POINTS_VIZ, geometryType?: string | null): ReadonlySet<DrawnChannel> {
+  if (viz.type === "heatmap") return new Set();
+  if (viz.type === "cluster") return new Set(["fill", "radius"]);
+  if (viz.type === "icon") return new Set(["fill", "radius"]);
+  if (isOdViz(viz)) return new Set(style.strokeOpacity > 0 ? ["stroke", "width"] : []);
+  const fill: DrawnChannel[] = style.fillOpacity > 0 ? ["fill"] : [];
+  if (viz.type !== "points") return new Set(raisedBy(style, viz) ? [...fill, "height"] : fill);
+  const outlined = (style.strokeWidthBy ? style.strokeWidthBy.range[1] > 0 : style.strokeWidth > 0) && style.strokeOpacity > 0;
+  const outline: DrawnChannel[] = outlined ? ["stroke", "width"] : [];
+  const raised = raisedBy(style, viz) !== null;
+  switch (geometryType) {
+    case "POINT": return new Set([...fill, ...outline, "radius"]);
+    case "LINESTRING": return new Set(outline);
+    // A raised shape has walls and no outline.
+    case "POLYGON": return new Set(raised ? [...fill, "height"] : [...fill, ...outline]);
+    default: return new Set([...fill, ...outline, "radius", ...(raised ? ["height" as const] : [])]);
+  }
+}
+
+/** The color rules of an arc or a line: the one it begins with, and the color
+ * it blends to, where it has one. */
+export function endColors(style: Pick<LayerStyle, "stroke" | "strokeBy">, viz: OdViz): { from: FillPaint; to: RgbaColor | null } {
+  return { from: style.strokeBy ?? { type: "constant", color: style.stroke }, to: viz.targetColor ?? null };
+}
+
+/** The colors of clusters that follow a number, from the lowest up. */
+export const CLUSTER_COLORS: readonly RgbaColor[] = sequentialColors(6, DEFAULT_SEQUENTIAL);
+
+/** The lowest and the highest number among the clusters on the map: the ends
+ * of their colors, which change with the zoom and the filters. */
+export type ClusterEnds = readonly [low: number, high: number];
+
+export function clusterEnds(values: Iterable<number | null>): ClusterEnds | null {
+  let low = Infinity, high = -Infinity;
+  for (const value of values) {
+    if (value === null) continue;
+    low = Math.min(low, value);
+    high = Math.max(high, value);
+  }
+  return low <= high ? [low, high] : null;
+}
+
+/** The colors that clusters between these ends have. All alike, they have the
+ * last one. */
+export function clusterColors(ends: ClusterEnds): readonly RgbaColor[] {
+  return ends[0] === ends[1] ? CLUSTER_COLORS.slice(-1) : CLUSTER_COLORS;
+}
+
+/** The color of a cluster with a number, between the ends. One that has none
+ * takes the last color. */
+export function clusterColor(value: number | null, ends: ClusterEnds | null): RgbaColor {
+  const colors = ends ? clusterColors(ends) : CLUSTER_COLORS;
+  const last = colors.length - 1;
+  if (value === null || !ends || last === 0) return colors[last];
+  return colors[Math.min(last, Math.floor(((value - ends[0]) / (ends[1] - ends[0])) * colors.length))];
+}

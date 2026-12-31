@@ -424,13 +424,15 @@ export function isValidLegendLabelsByKey(value: unknown): value is Record<string
 }
 
 /** The legend's channel keys (see style/legend): the color channels and the
- * size rows a layer can show. */
+ * size rows a layer can show. "color" is what clusters are colored by, which
+ * is no setting of the fill: a name typed for the fill is not about it. */
 export const LEGEND_CHANNELS = [
   "fill",
   "stroke",
   "radius",
   "width",
   "height",
+  "color",
 ] as const;
 export type LegendChannelKey = (typeof LEGEND_CHANNELS)[number];
 

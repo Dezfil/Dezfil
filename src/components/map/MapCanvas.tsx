@@ -16,7 +16,6 @@ import {
   ArcLayer,
   GeoJsonLayer,
   IconLayer,
-  ScatterplotLayer,
 } from "@deck.gl/layers";
 import { HeatmapLayer } from "@deck.gl/aggregation-layers";
 import { DataFilterExtension } from "@deck.gl/extensions";
@@ -31,16 +30,7 @@ import {
 import type { CaptureAtSize } from "./capture";
 import { useCameraRequests, type FlyRequest } from "./use-camera-requests";
 import { useSearchMarker, type SearchMarkerRequest } from "./use-search-marker";
-import {
-  representativeColor,
-  type LayerStyle,
-} from "@/lib/style/style";
-import {
-  buildClusterIndex,
-  clusterBubbles,
-  type ClusterBubble,
-  type ClusterIndex,
-} from "@/lib/cluster";
+import type { LayerStyle } from "@/lib/style/style";
 import {
   deckLayerProps,
   deckUpdateTriggers,
@@ -54,7 +44,10 @@ import {
   sizeAccessor,
 } from "@/lib/style/deck-style";
 import { createLabelStore } from "./label-data";
-import { clusterCountSublayer, type LiveWindowing } from "./text-sublayer";
+import type { LiveWindowing } from "./text-sublayer";
+import { clusterMarks, type ClusterBase } from "./cluster-marks";
+import { iconPoints, type IconPoint } from "./icon-points";
+import { useTellEnds } from "./drawn-ends";
 import { labelStacks } from "./label-collision";
 import { useLabelLook, type LabelSurface } from "./use-label-look";
 import { labelAttachment } from "./label-marks";
@@ -117,31 +110,6 @@ interface OdSegment {
   source: [number, number];
   target: [number, number];
   properties: Record<string, unknown>;
-}
-
-/** One icon-rendered point: position plus properties for
- * styling, tooltips, and live filtering. */
-interface IconPoint {
-  position: [number, number];
-  properties: Record<string, unknown>;
-}
-
-function iconPoints(geojson: unknown): IconPoint[] {
-  const fc = geojson as {
-    features?: {
-      geometry?: { type?: string; coordinates?: unknown } | null;
-      properties?: Record<string, unknown> | null;
-    }[];
-  };
-  const out: IconPoint[] = [];
-  for (const f of fc?.features ?? []) {
-    if (f.geometry?.type !== "Point") continue;
-    out.push({
-      position: f.geometry.coordinates as [number, number],
-      properties: f.properties ?? {},
-    });
-  }
-  return out;
 }
 
 function odSegments(geojson: unknown): OdSegment[] {
@@ -449,9 +417,8 @@ export function MapCanvas({
   const iconBasesRef = useRef<
     Record<string, { key: unknown; points: IconPoint[] }>
   >({});
-  const clusterBasesRef = useRef<
-    Record<string, { key: unknown; shape: string; index: ClusterIndex }>
-  >({});
+  const clusterBasesRef = useRef<Record<string, ClusterBase>>({});
+  const tellEnds = useTellEnds();
   // Labels get the same treatment: a labelled layer was the one type
   // re-deriving its data on every appearance tick.
   const [labelStore] = useState(createLabelStore);
@@ -610,113 +577,17 @@ export function MapCanvas({
             });
           }
           if (l.viz?.type === "cluster") {
-            // Count-labeled bubbles from client-side clustering. Live
-            // filters apply in JS before the index builds, so counts stay
-            // truthful; the GPU filter extension deliberately stays off this
-            // layer. Bubble size encodes count (sqrt scale); color is the
-            // style fill or a sequential ramp over the current view's
-            // aggregate values.
-            const cViz = l.viz;
-            const agg = cViz.color === "fixed" ? null : cViz.color;
             const dims = liveFiltersRef.current[l.id] ?? null;
-            const ranges = dims
-              ? (liveRangesRef.current[l.id] ?? dims.map((d) => d.range))
-              : null;
-            const rangesKey = ranges ? JSON.stringify(ranges) : "";
-            const aggKey = agg ? JSON.stringify(agg) : "";
-            const shape = `${cViz.radiusPx}|${aggKey}|${windowing?.trigger ?? ""}|${rangesKey}`;
-            const base = clusterBasesRef.current[l.id];
-            if (base?.key !== l.geojson || base.shape !== shape) {
-              let pts = iconPoints(l.geojson);
-              if (dims && ranges) {
-                const padded = dimRanges(ranges);
-                pts = pts.filter((p) =>
-                  dimValues(dims, p.properties).every(
-                    (v, i) => v >= padded[i][0] && v <= padded[i][1],
-                  ),
-                );
-              }
-              clusterBasesRef.current[l.id] = {
-                key: l.geojson,
-                shape,
-                index: buildClusterIndex(pts, cViz.radiusPx, agg),
-              };
-            }
-            const zoom = clusterZoomRef.current;
-            const bubbles = clusterBubbles(
-              clusterBasesRef.current[l.id].index,
-              zoom,
-              agg,
-            );
-            const maxCount = Math.max(1, ...bubbles.map((b) => b.count));
-            const fixed = (() => {
-              const c =
-                l.style.fill.type === "constant"
-                  ? l.style.fill.color
-                  : representativeColor(l.style);
-              const a = Math.min(1, Math.max(0, c.a * l.style.fillOpacity));
-              return [c.r, c.g, c.b, Math.round(a * 255)] as [
-                number,
-                number,
-                number,
-                number,
-              ];
-            })();
-            let getFillColor:
-              | typeof fixed
-              | ((b: ClusterBubble) => typeof fixed) = fixed;
-            if (agg) {
-              const stops = sequentialColors(6, DEFAULT_SEQUENTIAL);
-              const values = bubbles
-                .map((b) => b.value)
-                .filter((v): v is number => v !== null);
-              const lo = Math.min(...values);
-              const hi = Math.max(...values);
-              getFillColor = (b: ClusterBubble) => {
-                const alpha = Math.round(
-                  Math.min(1, Math.max(0, l.style.fillOpacity)) * 255,
-                );
-                if (b.value === null || !Number.isFinite(lo) || hi === lo) {
-                  const c = stops[stops.length - 1];
-                  return [c.r, c.g, c.b, alpha] as typeof fixed;
-                }
-                const t = (b.value - lo) / (hi - lo);
-                const c =
-                  stops[
-                    Math.min(stops.length - 1, Math.floor(t * stops.length))
-                  ];
-                return [c.r, c.g, c.b, alpha] as typeof fixed;
-              };
-            }
-            const bubbleLayer = new ScatterplotLayer({
-              id: `${l.id}:cluster`,
-              data: bubbles,
-              pickable: interactive,
-              ...HOVER_WASH,
-              getPosition: (b: ClusterBubble) => b.position,
-              getRadius: (b: ClusterBubble) =>
-                b.clusterId === null
-                  ? Math.max(l.style.pointRadius, 4 * markScale)
-                  : (8 + 20 * Math.sqrt(b.count / maxCount)) * markScale,
-              radiusUnits: "pixels",
-              stroked: true,
-              getLineColor: [255, 255, 255, 230],
-              getLineWidth: 1.5 * markScale,
-              lineWidthUnits: "pixels",
-              getFillColor,
-              opacity: layerOpacity(l.style.opacity),
-              updateTriggers: {
-                getFillColor: [aggKey, l.style.fill, l.style.fillOpacity, rangesKey, zoom],
-                getRadius: [maxCount, l.style.pointRadius, zoom],
-              },
-            } as unknown as ConstructorParameters<typeof ScatterplotLayer>[0]);
-            if (!cViz.showCounts || !countFont) return bubbleLayer as unknown as DeckLayer;
-            const counts = clusterCountSublayer(`${l.id}:cluster-counts`, bubbles, markScale,
-              layerOpacity(l.style.opacity), [zoom, rangesKey], countFont);
-            return [
-              bubbleLayer as unknown as DeckLayer,
-              counts as unknown as DeckLayer,
-            ];
+            const { base, layers: marks, ends } = clusterMarks({ ...l, viz: l.viz }, clusterBasesRef.current[l.id], {
+              zoom: clusterZoomRef.current,
+              dims,
+              ranges: dims && (liveRangesRef.current[l.id] ?? dims.map((d) => d.range)),
+              trigger: windowing?.trigger ?? "",
+              markScale, interactive, tone, countFont,
+            });
+            clusterBasesRef.current[l.id] = base;
+            tellEnds(l.id, ends);
+            return marks as DeckLayer[];
           }
           if (l.viz?.type === "icon") {
             // Points as a tinted glyph from the bundled Maki subset. Size
@@ -812,7 +683,7 @@ export function MapCanvas({
       labelStore.sweep();
       return built;
     },
-    [interactive, prepareLabels, resetLabelCounts, labelStore, liveWindowing, markScale, labelFont, countFont, tone, onTiles],
+    [interactive, prepareLabels, resetLabelCounts, labelStore, liveWindowing, markScale, labelFont, countFont, tone, onTiles, tellEnds],
   );
 
   const initialPaddingRef = useRef(padding);

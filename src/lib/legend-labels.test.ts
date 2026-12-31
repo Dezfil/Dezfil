@@ -78,17 +78,20 @@ async function oldMap(name: string): Promise<{ id: string; layers: () => Promise
  * it shows a size or a scale, and the text beside it. */
 function lines(layer: NamedStyle): string[] {
   const html = renderToStaticMarkup(createElement(LegendPanel, {
-    layers: [{ ...layer, style: effectiveStyle(layer.style, layer.viz ?? { type: "points" }), visible: true }],
+    layers: [{ ...layer, style: effectiveStyle(layer.style, layer.viz ?? { type: "points" }), visible: true, geometryType: /shapes|classes|Deleted/.test(layer.name) && !/points|arcs/.test(layer.name) ? "POLYGON" : "POINT" }],
   }));
   const text = (part: string) => part.replace(/<[^>]+>/g, "").replaceAll("&gt;", ">").replaceAll("&lt;", "<").replaceAll("&#x27;", "'");
   return [...html.matchAll(/<li[^>]*>(.*?)<\/li>|<div class="[^"]*(?:sizeRow|heatRow)[^"]*">(.*?)<\/div>/g)]
-    .map(([, entry, size]) => (entry === undefined ? `size | ${text(size)}` : `${/rgba\((\d+, \d+, \d+)/.exec(entry)?.[1]} | ${text(entry)}`));
+    .map(([, entry, size]) => (entry === undefined ? `size | ${text(size)}` : `${/rgba?\((\d+, \d+, \d+)/.exec(entry)?.[1]} | ${text(entry)}`));
 }
 const read = async (id: string): Promise<Read> => journey.call("get_layer", { id });
 const update = async (id: string, fields: Record<string, unknown>) =>
   journey.call("update_layer", { id, expected_revision: (await read(id)).editRevision, ...fields });
 
-/** What stands beside what, as it was typed in the old version. */
+/** What stands beside what, as it was typed in the old version. A line that
+ * the map does not draw is not there: raised shapes and icons have no outline,
+ * and no arc begins in a color that its classes replace. The height that the
+ * color says too had no line then, so nobody could type a label for it. */
 const TYPED: Record<string, string[]> = {
   "points by classes, outline by kind, both sizes": [
     "250, 220, 90 | mine: fill size ≤ 100", "240, 150, 60 | mine: fill size 100 – 200", "200, 80, 60 | mine: fill size 200 – 300", "120, 30, 50 | mine: fill size > 300",
@@ -98,18 +101,18 @@ const TYPED: Record<string, string[]> = {
   "shapes on a continuous scale, width by depth": ["size | mine: width depth"],
   "raised shapes, height by another field": [
     "250, 220, 90 | mine: fill size ≤ 100", "240, 150, 60 | mine: fill size 100 – 200", "200, 80, 60 | mine: fill size > 200",
-    "200, 220, 250 | mine: stroke depth ≤ 10", "120, 160, 220 | mine: stroke depth > 10", "size | mine: width depth", "size | mine: height depth"],
+    "size | mine: height depth"],
   "raised shapes, height by the color's field": [
     "250, 220, 90 | mine: fill size ≤ 100", "240, 150, 60 | mine: fill size 100 – 200", "200, 80, 60 | mine: fill size > 200",
-    "200, 220, 250 | mine: stroke depth ≤ 10", "120, 160, 220 | mine: stroke depth > 10"],
+    "size | 0 – 100"],
   "heatmap over classed points": ["size | mine: density"],
   "clusters over classed points": ["size | mine: radius Point count"],
   "icons by kind with an outline and both sizes": [
     "250, 220, 90 | mine: fill kind bus", "240, 150, 60 | mine: fill kind tram", "150, 150, 150 | mine: fill kind other",
-    "200, 220, 250 | mine: stroke depth ≤ 10", "120, 160, 220 | mine: stroke depth > 10", "size | mine: radius size", "size | mine: width depth"],
+    "size | mine: radius size"],
   "arcs by class to one target color": [
-    "12, 16, 24 | mine: stroke Origin to destination origin", "10, 200, 120 | mine: stroke Origin to destination destination",
-    "200, 220, 250 | mine: stroke size ≤ 100", "120, 160, 220 | mine: stroke size 100 – 200", "30, 70, 150 | mine: stroke size > 200", "size | mine: width depth"],
+    "200, 220, 250 | mine: stroke size ≤ 100", "120, 160, 220 | mine: stroke size 100 – 200", "30, 70, 150 | mine: stroke size > 200",
+    "10, 200, 120 | mine: stroke Origin to destination destination", "size | mine: width depth"],
   "lines from one color to another": [
     "12, 16, 24 | mine: stroke Origin to destination origin", "10, 200, 120 | mine: stroke Origin to destination destination", "size | mine: width depth"],
   "arcs by kind": ["200, 220, 250 | mine: stroke kind bus", "120, 160, 220 | mine: stroke kind tram", "150, 150, 150 | mine: stroke kind other"],
@@ -125,7 +128,7 @@ describe("labels an earlier version stored by position", () => {
     for (const cells of ["hex bins, height by the count", "grid, height by the color's value"]) {
       const layer = layers.find((l) => l.name === cells)!;
       const typed = lines(layer);
-      expect.soft(typed.filter((line) => line.startsWith("size")), cells).toEqual(cells.startsWith("hex") ? ["size | mine: height count"] : []);
+      expect.soft(typed.filter((line) => line.startsWith("size")), cells).toEqual([cells.startsWith("hex") ? "size | mine: height count" : expect.stringMatching(/^size \| \d+ – \d+$/)]);
       expect.soft(typed.filter((line) => !line.startsWith("size")).every((line) => line.includes("mine: fill value ")), cells).toBe(true);
     }
     expect(layers.map((layer) => stored(layer.id))).toEqual(before);

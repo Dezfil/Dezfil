@@ -7,10 +7,11 @@ import { legendFor, type Legend } from "@/lib/style/legend";
 import { legendLabelsOf, withShownLabels, type LegendLabels } from "@/lib/style/legend-keys";
 import type { RgbaColor } from "@/lib/style/style";
 import { effectiveStyle, type LegendAttrs, type LegendChannelKey } from "@/lib/viz";
-import { rgbaCss } from "@/lib/style/color";
 import { EyeIcon, EyeOffIcon, GripIcon } from "../ui/icons";
 import { Checkbox, TextInput } from "../ui/Field";
 import { CornerPicker } from "../ui/CornerPicker";
+import type { NamedStyle } from "../map/LegendPanel";
+import { legendIcon, LegendSign } from "../map/LegendSign";
 import { SortableCards } from "../widgets/SortableCards";
 import { orderForLegend } from "@/lib/style/legend-order";
 import { UnsavedLayer, UnsavedThing, useUnsavedMap, WithMark } from "./unsaved/marks";
@@ -37,6 +38,9 @@ export interface LegendFocus {
 
 interface Props {
   layers: Layer[];
+  /** The layers as the legend on the map has them, which know what their
+   * data is drawn as: a path has no fill, and a raised shape no outline. */
+  drawn?: readonly Pick<NamedStyle, "id" | "geometryType">[];
   /** Where the legend sits; null = bottom-left. */
   corner: Corner | null;
   /** The manual arrangement; null = follow the panel. */
@@ -67,6 +71,8 @@ interface Slot {
  * show (the name is editable per channel). */
 interface Channel {
   key: LegendChannelKey;
+  /** What the legend's block is called. */
+  heading: string;
   words: string;
 }
 
@@ -85,8 +91,8 @@ function slotsFor(legend: Legend): Slot[] {
 
 function channelsFor(legend: Legend): Channel[] {
   return [
-    ...legend.paints.map((p) => ({ key: p.channel, words: p.words })),
-    ...legend.sizes.map((s) => ({ key: s.channel, words: s.words })),
+    ...legend.paints.map((p) => ({ key: p.channel, heading: p.heading, words: p.words })),
+    ...legend.sizes.map((s) => ({ key: s.channel, heading: s.heading, words: s.words })),
   ];
 }
 
@@ -99,6 +105,7 @@ function channelsFor(legend: Legend): Channel[] {
  */
 export function LegendTab({
   layers,
+  drawn,
   corner,
   legendOrder,
   onCorner,
@@ -144,7 +151,7 @@ export function LegendTab({
     const heatmap = layer.viz.type === "heatmap";
     const legend = heatmap
       ? null
-      : legendFor(effectiveStyle(layer.style, layer.viz), layer.viz);
+      : legendFor(effectiveStyle(layer.style, layer.viz), layer.viz, { geometryType: drawn?.find((one) => one.id === layer.id)?.geometryType });
     const slots = legend ? slotsFor(legend) : [];
     const channels = legend ? channelsFor(legend) : [];
     return (
@@ -246,6 +253,7 @@ function LegendEditor({
   onAttrs: (id: string, attrs: LegendAttrs | null) => void;
   onLive: (id: string, text: LegendLiveText) => void;
 }) {
+  const icon = legendIcon(layer.viz);
   const titleRef = useRef<HTMLInputElement>(null);
   const attrRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const labelRefs = useRef<Record<string, HTMLInputElement | null>>({});
@@ -510,7 +518,7 @@ function LegendEditor({
         return (
           <div key={c.key} className={styles.attrRow}>
             <span className={styles.attrLabel}>
-              {channels.length > 1 ? `${c.key} variable` : "variable"}
+              {channels.length > 1 ? `${c.heading} variable` : "variable"}
             </span>
             <TextInput
               ref={(node) => {
@@ -521,7 +529,7 @@ function LegendEditor({
               value={hidden ? "" : (attrs[c.key] ?? "")}
               placeholder={hidden ? "hidden" : c.words}
               disabled={hidden}
-              aria-label={`${c.key} variable name, ${layer.name}`}
+              aria-label={`${c.heading} variable name, ${layer.name}`}
               onChange={(e) => {
                 const next = { ...attrs, [c.key]: e.target.value };
                 setAttrs(next);
@@ -536,7 +544,7 @@ function LegendEditor({
               data-hint={hidden ? "Show variable name" : "Hide variable name"}
               data-off={hidden}
               aria-pressed={!hidden}
-              aria-label={`${hidden ? "Show" : "Hide"} ${c.key} variable name, ${layer.name}`}
+              aria-label={`${hidden ? "Show" : "Hide"} ${c.heading} variable name, ${layer.name}`}
               onClick={() => toggleAttrHidden(c.key)}
             >
               {hidden ? <EyeOffIcon /> : <EyeIcon />}
@@ -547,10 +555,7 @@ function LegendEditor({
       {slots.map((s, i) => (
         <div key={s.key} className={styles.entryRow}>
           {s.color ? (
-            <span
-              className={styles.entrySwatch}
-              style={{ background: rgbaCss(s.color) }}
-            />
+            <LegendSign color={s.color} icon={icon} swatch={styles.entrySwatch} />
           ) : (
             <span className={styles.entryGlyph} aria-hidden>
               <i className={styles.dotSmall} />
