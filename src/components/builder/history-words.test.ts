@@ -73,7 +73,11 @@ describe("the hint while Undo is off", () => {
     [{ kind: "stale", saver: "Jonas" }, "is off until you reload: Jonas saved a newer version."],
     [{ kind: "stale", saver: null }, "is off until you reload: a newer version was saved."],
     [{ kind: "stale-own" }, "is off until you reload: you saved a newer version somewhere else."],
-    [{ kind: "ended" }, "is off: you can no longer edit this map."],
+    [{ kind: "ended", said: "You can no longer edit this map" }, "is off: you can no longer edit this map."],
+    [{ kind: "ended", said: "This map is no longer available" }, "is off: this map is no longer available."],
+    [{ kind: "missing", said: "The layer “Hotspots” was removed" }, "is off until you reload: the layer “Hotspots” was removed."],
+    [{ kind: "missing", said: "Jonas removed the layer “Hotspots”" }, "is off until you reload: Jonas removed the layer “Hotspots”."],
+    [{ kind: "missing", said: "Something your change needs is no longer available" }, "is off until you reload: something your change needs is no longer available."],
   ])("says why before anything else: %j", (off, words) => {
     expect(says(known, { off })).toEqual([`Undo ${words}`, `Redo ${words}`]);
     expect(historyControl(history(known), "undo", { me: ME, off })).toMatchObject({ disabled: true, offered: false });
@@ -114,8 +118,11 @@ describe("the hint while Undo is off", () => {
     expect(historyOff(sequence, { kind: "other", name: "Jonas" })).toEqual({ kind: "stale", saver: "Jonas" });
     expect(historyOff(sequence, { kind: "reader" })).toEqual({ kind: "stale-own" });
     expect(historyOff(sequence, { kind: "unknown" })).toEqual({ kind: "stale", saver: null });
-    sequence.halt(true);
-    expect(historyOff(sequence)).toEqual({ kind: "ended" });
-    expect(historyOff(sequence, { kind: "other", name: "Jonas" })).toEqual({ kind: "ended" });
+    sequence.halt({ kind: "removed", part: { kind: "layer", id: "l" }, name: "Hotspots", by: { kind: "other", name: "Jonas" } });
+    expect(historyOff(sequence)).toEqual({ kind: "missing", said: "Jonas removed the layer “Hotspots”" });
+    sequence.halt({ kind: "ended" });
+    const ended = { kind: "ended", said: "You can no longer edit this map" };
+    expect(historyOff(sequence)).toEqual(ended);
+    expect(historyOff(sequence, { kind: "other", name: "Jonas" })).toEqual(ended);
   });
 });

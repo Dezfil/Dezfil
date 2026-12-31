@@ -2,7 +2,8 @@
 
 import { membershipBody, type FilingBases } from "./filing-intent";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { readApiError } from "../api";
+import Link from "next/link";
+import { WAYS_BACK } from "../document-states/no-longer-available";
 import { GeometryIcon, geometryKind } from "../gallery-icons";
 import { TextInput } from "../ui/Field";
 import { Button } from "../ui/Button";
@@ -38,6 +39,7 @@ import {
 } from "./picker-model";
 import { whereLine, whereNames } from "./recent-model";
 import { useSignedInSqlName } from "../sharing/signed-in";
+import { refusedFiling, type RefusedFiling } from "./refused-filing";
 import styles from "./AddItemsDialog.module.css";
 
 /**
@@ -104,7 +106,7 @@ export function AddItemsDialog({
   const [selection, setSelection] = useState<Selection>(emptySelection);
   const [reads, setReads] = useState<Map<string, DepsRead>>(new Map());
   const [submitting, setSubmitting] = useState(false);
-  const [refusal, setRefusal] = useState<string | null>(null);
+  const [refusal, setRefusal] = useState<RefusedFiling | null>(null);
   const inFlight = useRef(false);
 
   // A picker of one's own work: someone else's is not theirs to file.
@@ -232,7 +234,12 @@ export function AddItemsDialog({
         headers: { "content-type": "application/json" },
         body: JSON.stringify(membershipBody(composed)),
       });
-      if (!response.ok) throw new Error(await readApiError(response));
+      if (!response.ok) {
+        setRefusal(await refusedFiling(response, projectId));
+        inFlight.current = false;
+        setSubmitting(false);
+        return;
+      }
       const total =
         composed.summary.maps +
         composed.summary.workflows +
@@ -240,9 +247,7 @@ export function AddItemsDialog({
         composed.summary.brought;
       onDone(`Added ${total} item${total === 1 ? "" : "s"} to ${projectName}.`);
     } catch (e) {
-      setRefusal(
-        e instanceof Error ? e.message : "The change couldn't be applied.",
-      );
+      setRefusal({ message: e instanceof Error ? e.message : "The change couldn't be applied.", gone: null });
       inFlight.current = false;
       setSubmitting(false);
     }
@@ -416,7 +421,9 @@ export function AddItemsDialog({
         <AccessNote phrases={leaving} className={styles.leaving} />
         {refusal && (
           <div className={styles.refusal}>
-            <ErrorNote message={refusal} onDismiss={() => setRefusal(null)} />
+            <ErrorNote message={refusal.message} onDismiss={() => setRefusal(null)}>
+              {refusal.gone === "project" ? <Link className={styles.back} href={WAYS_BACK.project.href}>{WAYS_BACK.project.back}</Link> : null}
+            </ErrorNote>
           </div>
         )}
       </div>

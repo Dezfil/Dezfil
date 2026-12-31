@@ -21,6 +21,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Deleting a workflow that other people can open says who loses it.
 - The assistant asks before it takes something out of a project. Over MCP,
   `update_project_members` says so with the confirmation policy `when_removing`.
+- A map or workflow you have open says what happened to it: that somebody removed the layer
+  or step you changed, or that it is no longer available, with the way back to the list. It
+  said "You can no longer edit this map" for each of these.
+- What was deleted or is no longer shared with you is "no longer available", without which
+  of the two, when you add to a project, make a copy, upload into a project or open a
+  connection. It was "The requested resource was not found.", often with **Try again**.
 
 ### Fixed
 

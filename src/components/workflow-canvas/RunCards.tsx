@@ -1,5 +1,7 @@
 "use client";
 
+import type { Halt } from "../document-states/halt";
+import { haltWords } from "../document-states/halt-words";
 import { Button } from "../ui/Button";
 import { StateCard, StateNews } from "../ui/StateCard";
 import { UNCONFIRMED, UNCONFIRMED_TITLE, useLookAgain } from "./use-look-again";
@@ -16,9 +18,12 @@ const COULD_NOT: Record<RunReadFailure["of"], string> = {
 };
 
 /** Why nothing started, in the server's words where it gave any. */
-function refusedText(refusal: RunRefusal, halted: "stale" | "ended" | null): string {
-  if (halted === "ended") return "You can no longer edit this workflow.";
-  if (halted === "stale") return "There is a newer version of this workflow. Reload it first.";
+function refusedText(refusal: RunRefusal, halted: Halt | null): string {
+  if (halted?.kind === "changed") return "There is a newer version of this workflow. Reload it first.";
+  if (halted) {
+    const { title, way } = haltWords(halted, undefined, "workflow");
+    return `${title}.${way === "here" ? " Reload the workflow first." : ""}`;
+  }
   // The server says that it failed, and a start that failed wrote nothing. A
   // refusal for another reason says nothing of the results: a run may be at
   // work on them.
@@ -42,10 +47,9 @@ function UnconfirmedStart({ look, onClose }: { look: () => Promise<boolean>; onC
 export function RunCards() {
   const { run: { refusal: last, dismiss, look, failure } } = useWorkflowStates();
   const refusal = last?.from ? null : last;
-  const { stale, document } = useCanvasRecovery();
+  const { halt } = useCanvasRecovery();
   const unconfirmed = refusal?.code === UNCONFIRMED;
-  const halted = stale && (refusal?.code === "stale_revision" || refusal?.code === "save_failed")
-    ? document?.accessLost ? "ended" : "stale" : null;
+  const halted = refusal?.code === "stale_revision" || refusal?.code === "save_failed" ? halt : null;
   const refused = refusal && !unconfirmed ? refusedText(refusal, halted) : null;
   // The look for a start whose answer was lost reads this very list, and says
   // so where the start was asked for: here, or in the node's panel.

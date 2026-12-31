@@ -29,6 +29,10 @@ it.each([429, 503])("says that the server is busy when a proxy hands no file on:
   const { handlers, request } = upload(); request.answer(status, "<html>Come back later</html>");
   expect(handlers.refused).toHaveBeenCalledExactlyOnceWith("The server is busy. Try again in a moment."); expect(handlers.lost).not.toHaveBeenCalled();
 });
+it("says that the project is no longer available where the server does not find it", () => {
+  const { handlers, request } = upload(); request.answer(404, { error: { code: "not_found", message: "The requested resource was not found." } });
+  expect(handlers.refused).toHaveBeenCalledExactlyOnceWith("This project is no longer available.");
+});
 it("keeps a disconnected response as a transport loss", () => {
   const { handlers, request } = upload(); request.onerror?.();
   expect(handlers.lost).toHaveBeenCalledOnce(); expect(handlers.refused).not.toHaveBeenCalled();

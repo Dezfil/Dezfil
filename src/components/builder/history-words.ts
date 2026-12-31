@@ -17,7 +17,11 @@ export type HistoryOff =
   | { kind: "stale"; saver: string | null }
   /** The newer version is the reader's own, from another window. */
   | { kind: "stale-own" }
-  | { kind: "ended" };
+  /** A layer is not on the map any more, or something else a change needed is
+   * not there: said in the words of the map's card. */
+  | { kind: "missing"; said: string }
+  /** The person may no longer edit the map, or it is not there for them. */
+  | { kind: "ended"; said: string };
 
 type Steps = HistoryTarget["steps"];
 type Whose = "own" | "deleted" | "unknown" | { name: string };
@@ -75,7 +79,7 @@ export function changeWords(steps: Steps, me: string | null): string {
 function clause(sentence: string): string {
   return sentence
     .replace(/"([^"]*)"/g, "“$1”")
-    .replace(/^(An?|The|This|That|These|It|Its|Only|You|Your|Nobody|No|One|Every)\b/, (word) => word.toLowerCase());
+    .replace(/^(An?|The|This|That|These|It|Its|Only|You|Your|Nobody|No|One|Every|Something)\b/, (word) => word.toLowerCase());
 }
 
 /** The hint of a step that cannot be taken: that first, then the reason. */
@@ -87,7 +91,8 @@ export function blockedWords(direction: HistoryDirection, target: HistoryTarget,
 /** The hint while nothing on the page can be undone or redone. */
 export function offWords(direction: HistoryDirection, off: HistoryOff): string {
   const word = WORD[direction];
-  if (off.kind === "ended") return `${word} is off: you can no longer edit this map.`;
+  if (off.kind === "ended") return `${word} is off: ${clause(off.said)}.`;
+  if (off.kind === "missing") return `${word} is off until you reload: ${clause(off.said)}.`;
   const saved = off.kind === "stale-own" ? "you saved a newer version somewhere else"
     : off.saver ? `${off.saver} saved a newer version` : "a newer version was saved";
   return `${word} is off until you reload: ${saved}.`;

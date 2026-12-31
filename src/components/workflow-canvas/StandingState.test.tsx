@@ -54,6 +54,16 @@ it.each([
   expect(container.querySelector("[data-copy-failed]")).toBeNull();
 });
 
+it("says that the workflow is no longer available, without which of the reasons, and leads back instead of trying again", async () => {
+  await show();
+  await flush(() => button("Make a copy").click());
+  await flush(() => copies()[0].refuse(404, "not_found", "The requested resource was not found."));
+  const card = container.querySelector("[data-copy-failed]")!;
+  expect(card.textContent).toBe("This workflow is no longer availableNo copy was made.Go to Workflows");
+  await flush(() => button("Go to Workflows").click());
+  expect(push).toHaveBeenCalledWith("/workflows");
+});
+
 it("leaves its chip when the card about a deactivated owner is closed", async () => {
   await show(true);
   expect(container.querySelector("[data-state-card]")!.textContent).toContain("Ilse’s account is deactivated");

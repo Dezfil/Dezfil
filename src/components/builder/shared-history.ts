@@ -1,6 +1,7 @@
 import type { HistoryAvailability } from "@/lib/metadata/history";
 import type { HistoryTarget } from "@/lib/history-targets";
 import type { DocumentSequence } from "../document-sequence";
+import { haltWords } from "../document-states/halt-words";
 import type { Saver } from "../document-states/saver";
 import { blockedWords, offWords, stepWords, type HistoryDirection, type HistoryOff } from "./history-words";
 
@@ -24,9 +25,13 @@ export function awaitingHistory(known: SharedHistory): SharedHistory {
 /** Why the page's document stopped taking changes, as far as its sequence of
  * writes knows. Who saved the newer version is not in a refusal: a host that
  * asked for it gives it. */
-export function historyOff(sequence: Pick<DocumentSequence, "stale" | "accessLost"> | undefined, saver?: Saver): HistoryOff | null {
-  if (!sequence?.stale) return null;
-  if (sequence.accessLost) return { kind: "ended" };
+export function historyOff(sequence: Pick<DocumentSequence, "halted"> | undefined, saver?: Saver): HistoryOff | null {
+  const halted = sequence?.halted;
+  if (!halted) return null;
+  if (halted.kind !== "changed") {
+    const { title, way } = haltWords(halted, saver, "map");
+    return { kind: way === "here" ? "missing" : "ended", said: title };
+  }
   return saver?.kind === "reader" ? { kind: "stale-own" } : { kind: "stale", saver: saver?.kind === "other" ? saver.name : null };
 }
 

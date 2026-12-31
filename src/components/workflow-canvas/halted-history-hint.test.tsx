@@ -12,8 +12,8 @@ import { wire } from "./fetch-wire";
 /**
  * Undo and Redo in the workflow's header say why they are closed once the
  * workflow's writes have halted, in the halted status's own words: after
- * access has ended, that the person can no longer edit; after a stale
- * revision, that the item has changed. The canvas is mounted through its
+ * access has ended, that the person can no longer edit, or that the item is
+ * no longer available; after a stale revision, that the item has changed. The canvas is mounted through its
  * screen, as its page mounts it.
  */
 
@@ -48,9 +48,10 @@ vi.mock("@xyflow/react", async importOriginal => {
 });
 
 const SAYS_ENDED = "You can no longer edit this item. Reload the page to continue.";
+const SAYS_GONE = "This item is no longer available.";
 const SAYS_STALE = "This item has changed. Reload it before trying again.";
 const HALTS = [
-  ["access ended (no longer reached)", 404, "not_found", "The requested resource was not found.", SAYS_ENDED],
+  ["access ended (no longer reached)", 404, "not_found", "The requested resource was not found.", SAYS_GONE],
   ["access ended (no longer theirs to change)", 403, "forbidden", "You are a Viewer here, so you can look but not change.", SAYS_ENDED],
   ["a stale revision", 409, "stale_revision", SAYS_STALE, SAYS_STALE],
 ] as const;
@@ -89,6 +90,8 @@ it.each(HALTS)("closes Undo and Redo in the halted status's words after %s", asy
   await flush(() => { edit = document.request("/api/recipes/w/steps/n", { method: "PATCH", body: "{}" }); });
   await flush(async () => { w.pending("PATCH", "/api/recipes/w/steps/n")[0].refuse(status, code, message); await edit; });
   expect(document.stale).toBe(true);
+  // What is not there is asked of the workflow itself, which is not there either.
+  if (status === 404) await flush(() => w.pending("GET", "/api/recipes/w")[0].refuse(status, code, message));
   expect(named("[data-undo]")).toBe(`Undo: ${says}`);
   expect(named("[data-redo]")).toBe(`Redo: ${says}`);
 });

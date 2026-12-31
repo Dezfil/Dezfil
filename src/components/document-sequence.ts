@@ -1,10 +1,8 @@
 import { editHeaders } from "@/lib/edit-basis";
+import { CHANGED, haltMessage, partAt, saysMore, STALE_MESSAGE, type Halt } from "./document-states/halt";
 import { SaveWatch } from "./save-again";
 
-export const STALE_MESSAGE = "This item has changed. Reload it before trying again.";
-/** What a halted editor says once access has ended: reading the item again
- * in place cannot help, so its Reload reloads the page. */
-export const ACCESS_ENDED_MESSAGE = "You can no longer edit this item. Reload the page to continue.";
+export { STALE_MESSAGE };
 /** What a change hears whose editor, or whose session, ended before it was
  * stored: nobody else changed the item. */
 const PAGE_ENDED_MESSAGE = "This change was not saved. Reload the page to continue.";
@@ -23,16 +21,18 @@ function changesPublication(path: string, body: unknown): boolean {
   } catch { return false; }
 }
 
-/** A write refused because the person can no longer change this document:
- * it is no longer theirs to reach (removed from its project, or gone), or
- * no longer theirs to change (made a Viewer, or its owner deactivated).
- * Every later write would meet the same refusal. A change to the
- * publication is refused to an editor whose editing stands, so its refusal
- * says nothing about the editor's access; a read that finds nothing is not
- * a refused write. */
-function accessEnded(status: number, code: unknown, method: string, path: string, body: unknown): boolean {
-  if (method === "GET" || changesPublication(path, body)) return false;
-  return (status === 403 && code === "forbidden") || (status === 404 && code === "not_found");
+/** What a refused write says of the document. It moved on; or something the
+ * write names is not there (the document, a part of it, or what the write
+ * was to use); or it is no longer the person's to change (made a Viewer, or
+ * its owner deactivated). Later writes would meet the same refusal. A change
+ * to the publication is refused to an editor whose editing stands, so its
+ * refusal says nothing about the editor's access; a read that finds nothing
+ * is not a refused write. */
+function haltIn(status: number, code: unknown, method: string, path: string, body: unknown): Halt | null {
+  if (status === 409 && code === "stale_revision") return { kind: "changed", part: partAt(path) };
+  if (method === "GET" || changesPublication(path, body)) return null;
+  if (status === 404 && code === "not_found") return { kind: "missing", part: partAt(path) };
+  return status === 403 && code === "forbidden" ? { kind: "ended" } : null;
 }
 
 /** One editor lifetime and one accepted revision. Camera persistence never
@@ -49,31 +49,32 @@ export class DocumentSequence {
   get ended(): AbortSignal { return this.life.signal; }
   /** What the saves the editor makes by itself are doing. */
   readonly saves = new SaveWatch();
-  stale = false;
-  /** Whether a halt came from access ending rather than a stale revision.
-   * Reading the document again in place cannot recover that, so the
-   * editor's Reload reloads the page and the server decides what the
-   * person may now see. */
-  accessLost = false;
+  /** Why nothing more is sent; null while the document takes changes. */
+  halted: Halt | null = null;
+  get stale() { return this.halted !== null; }
+  /** Whether the person can no longer edit the document, or no longer reach
+   * it: reading it again in place cannot recover that. */
+  get accessLost() { return this.halted?.kind === "ended" || this.halted?.kind === "gone"; }
   private listeners = new Set<() => void>();
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   snapshot = () => this.stale;
-  lost = () => this.accessLost;
+  why = () => this.halted;
   /** What the halted editor says, and so every refusal after the halt. */
-  get haltMessage() { return this.accessLost ? ACCESS_ENDED_MESSAGE : STALE_MESSAGE; }
-  halt(accessLost = false) {
-    if (accessLost) this.accessLost = true;
-    this.stale = true; this.listeners.forEach((listener) => listener());
+  get haltMessage() { return haltMessage(this.halted); }
+  /** Nothing more is sent. What is learned of the reason afterwards replaces
+   * it where it says more. */
+  halt(why: Halt = CHANGED) {
+    if (!saysMore(why, this.halted)) return;
+    this.halted = why; this.listeners.forEach((listener) => listener());
   }
   /** Refused work keeps its old basis until an explicit discard installs a
    * new editor. A stale revision halts the sequence, and so does a write
-   * refused because access has ended. */
+   * refused because access has ended or what it names is not there. */
   async observe(response: Response, method = "GET", path = "", sent?: unknown) {
     if (response.status === 409 || response.status === 403 || response.status === 404) {
       const body = await response.clone().json().catch(() => null);
-      const code = body?.error?.code;
-      if (response.status === 409 && code === "stale_revision") this.halt();
-      else if (accessEnded(response.status, code, method, path, sent)) this.halt(true);
+      const why = haltIn(response.status, body?.error?.code, method, path, sent);
+      if (why) this.halt(why);
     }
     return response;
   }

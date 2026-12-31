@@ -112,7 +112,7 @@ describe.each(ACTS)("%s", (_what, act, first, confirm) => {
     write = { stores: false, then: { status: 403, code: "forbidden", words: "Only Jonas can change who this project is shared with." } };
     expect(said(act, await carry(act))).toBe(`${first} Only Jonas can change who this project is shared with. [Reload]`);
     write = { stores: false, then: { status: 404, code: "not_found", words: "The requested resource was not found." } };
-    expect(said(act, await carry(act))).toBe(`${first} The requested resource was not found. [Reload]`);
+    expect(said(act, await carry(act))).toBe(`${first} This project is no longer available. [Reload]`);
   });
 
   it("claims nothing from a list that is not everybody: the ownership changed in another window", async () => {

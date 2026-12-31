@@ -5,22 +5,36 @@ import type { MapWithLayers } from "@/lib/metadata/maps";
 import { acceptedDocumentFacts } from "../../accepted-document-facts";
 import { readApiError } from "../../api";
 import { askOwner } from "../../document-states/ask-owner";
+import type { Part } from "../../document-states/halt";
 import { saverOf } from "../../document-states/saver";
-import { useLaterVersion } from "../../document-states/use-later-version";
+import { DocumentGone, useLaterVersion, type DocumentAnswer } from "../../document-states/use-later-version";
 import type { LastChange } from "../../sharing/LastChanged";
 import type { PersonLabel } from "../../sharing/people";
 import { useSignedInSqlName } from "../../sharing/signed-in";
-import { historyOff, type HistoryOff } from "../shared-history";
+import { historyOff, type HistoryOff, type SharedHistory } from "../shared-history";
 import type { useBuilderMutations } from "../use-builder-mutations";
 import type { UnsavedOnMap } from "./marks";
 import { asDrawn } from "./as-drawn";
 import { useUnsaved } from "./use-unsaved-map";
 
-/** Who changed the map last, and when. */
-async function fetchMapChange(id: string): Promise<LastChange> {
+/** Who took a layer off the map, where that is the change its history shows
+ * last. A change after it hides it, and then nobody is named: who changed the
+ * map last did not remove the layer. */
+async function removalOf(mapId: string, layerId: string): Promise<LastChange | null> {
+  const response = await fetch(`/api/maps/${mapId}/history`, { cache: "no-store" }).catch(() => null);
+  const { undoTarget }: SharedHistory = response?.ok ? await response.json() : {};
+  const step = undoTarget?.steps.find(({ scope, targetId, op }) => scope === "layer" && targetId === layerId && op === "delete");
+  return step ? { lastChangedAt: step.createdAt, lastChangedBy: step.author } : null;
+}
+
+/** Who changed the map last, and when, and whether a layer is still on it. */
+async function fetchMapChange(id: string, part: Part | null): Promise<DocumentAnswer> {
   const response = await fetch(`/api/maps/${id}`, { cache: "no-store" });
+  if (response.status === 404) throw new DocumentGone();
   if (!response.ok) throw new Error(await readApiError(response));
-  return acceptedDocumentFacts(await response.json());
+  const map = await response.json() as MapWithLayers;
+  const facts = acceptedDocumentFacts(map);
+  return !part || map.layers.some((layer) => layer.id === part.id) ? facts : { ...facts, without: await removalOf(id, part.id) };
 }
 
 export interface MapStates {
@@ -39,11 +53,13 @@ export interface MapStates {
 /** The state a map is in once somebody saved a newer version of it, or a save
  * of it was refused. */
 export function useMapStates(mapId: string, mutations: ReturnType<typeof useBuilderMutations>, map: MapWithLayers | null): MapStates {
-  const { sequence, stale, kept, savedMap, legendLive } = mutations;
-  const read = useCallback(() => fetchMapChange(mapId), [mapId]);
-  const { later, known, askLater } = useLaterVersion(sequence, stale, read);
-  useSyncExternalStore(sequence.subscribe, sequence.lost, sequence.lost);
+  const { sequence, stale, kept, savedMap, legendLive, serverMapRef } = mutations;
+  const read = useCallback((part: Part | null) => fetchMapChange(mapId, part), [mapId]);
+  // The last map this page was answered with still holds the layer.
+  const named = useCallback((part: Part) => serverMapRef.current?.layers.find((layer) => layer.id === part.id)?.name ?? null, [serverMapRef]);
   const reader = useSignedInSqlName();
+  const { later, known, askLater } = useLaterVersion(sequence, stale, read, { reader, named });
+  useSyncExternalStore(sequence.subscribe, sequence.why, sequence.why);
   const found = useUnsaved({ stale, kept, saved: savedMap, held: map, typed: legendLive });
   const ask = askOwner({ noun: "map", owner: (map as { owner?: PersonLabel } | null)?.owner, reader });
   const unsaved = useMemo(() => ({ ...found, ask, saver: later === undefined ? undefined : saverOf(later, acceptedDocumentFacts(savedMap), reader) }), [found, ask, later, savedMap, reader]);

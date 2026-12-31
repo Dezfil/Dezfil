@@ -15,6 +15,7 @@ import { ErrorNote } from "../ui/ErrorNote";
 import { WarnIcon } from "../ui/icons";
 import { Spinner } from "../Spinner";
 import { TABLE_SOURCES } from "../table-source";
+import { refusedFiling } from "./refused-filing";
 import { AccessNote } from "./AccessNote";
 import {
   CURRENT_WORD,
@@ -348,7 +349,12 @@ export function AddToProjectDialog({
             body: JSON.stringify(members),
           },
         );
-        if (!response.ok) throw new Error(await readApiError(response));
+        if (!response.ok) {
+          const { message, gone } = await refusedFiling(response, destination.id);
+          // The list is read again without it, for another one to be picked.
+          if (gone === "project") { setDestination(null); setAttempt((a) => a + 1); }
+          throw new Error(gone === "project" ? `${message} Choose another one.` : message);
+        }
         projectId = destination.id;
         projectName = names.get(destination.id) ?? "";
       } else {

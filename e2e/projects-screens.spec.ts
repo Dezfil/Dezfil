@@ -701,7 +701,7 @@ test("the Projects list and the project home", async ({
     // Not the missing state (the not-found sentence a missing project
     // answers with), and no stale content around it.
     await expect(
-      page.getByText("The requested resource was not found.", { exact: true }),
+      page.getByText("This is no longer available.", { exact: true }),
     ).toHaveCount(0);
     failing = false;
     await retry.click();

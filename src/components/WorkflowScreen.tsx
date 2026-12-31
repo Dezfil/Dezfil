@@ -1,5 +1,8 @@
 "use client";
-import { fetchWorkflowChange, readWorkflowPage, type PageRead } from "./workflow-canvas/workflow-read";
+import type { OperationDef } from "@/lib/operations/catalog";
+import { DocumentGone } from "./document-states/use-later-version";
+import { useLaterWorkflow } from "./workflow-canvas/use-later-workflow";
+import { readWorkflowPage, type PageRead } from "./workflow-canvas/workflow-read";
 import { CanvasRecoveryContext, withWorkflowRecovery, type WorkflowRecoveryProps } from "./workflow-canvas/WorkflowRecovery";
 import { useRecipeRefresh } from "./workflow-canvas/use-recipe-refresh";
 import { useWorkflowEditorPort } from "./workflow-canvas/use-workflow-editor-port";
@@ -42,7 +45,6 @@ import { HeaderHistory } from "./workflow-canvas/HeaderHistory";
 import { ViewOnly } from "./workflow-canvas/view-only";
 import { makesFirstCopy, otherOwner, type Whose } from "./workflow-canvas/whose-results";
 import { WorkflowFactsProvider, type WorkflowFacts } from "./workflow-canvas/workflow-facts";
-import { useLaterVersion } from "./document-states/use-later-version";
 import { TemplateCanvas, type TemplateCanvasSeam } from "./workflow-canvas/template-canvas";
 import { usePathname } from "next/navigation";
 import { contributePath, releasePath } from "@/components/shell/path-model";
@@ -69,6 +71,7 @@ const WorkflowCanvas = dynamic(
 );
 
 const subscribeNever = () => () => {};
+const NO_OPERATIONS: readonly OperationDef[] = [];
 const NAME_MAX = 120;
 
 /** The crumb tail carries the path and nothing else: what the saves say is
@@ -389,8 +392,7 @@ function WorkflowEditor({
   );
 
   const stale = useSyncExternalStore(editorDocument.subscribe, editorDocument.snapshot, editorDocument.snapshot);
-  const readLast = useCallback(() => fetchWorkflowChange(id), [id]);
-  const { later, known, askLater } = useLaterVersion(editorDocument, stale, readLast);
+  const { later, known, askLater } = useLaterWorkflow(editorDocument, { id, stale, reader, operations: page?.operations ?? NO_OPERATIONS });
   const facts = useMemo<WorkflowFacts>(() => ({
     id, name, reader, later, askLater,
     owner: template ? null : page?.recipe.owner ?? null,
@@ -412,9 +414,15 @@ function WorkflowEditor({
     <DocumentEditorContext.Provider value={editorPort}>
     <CanvasRecoveryContext.Provider value={{ document: editorDocument, recover: async () => {
       await editorDocument.idle();
-      const seed = await readWorkflowPage(id);
-      editorDocument.dispose();
-      onRecovered?.(seed);
+      try {
+        const seed = await readWorkflowPage(id);
+        editorDocument.dispose();
+        onRecovered?.(seed);
+      } catch (cause) {
+        // Out of reach by now: no matter of the connection, and the card says it.
+        if (!(cause instanceof DocumentGone)) throw cause;
+        editorDocument.halt({ kind: "gone" });
+      }
     } }}>
     <ViewOnly value={viewOnly} runs={runs}>
     <TemplateCanvas value={template ?? null}>

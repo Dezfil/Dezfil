@@ -65,7 +65,11 @@ On your own published map the panel has **Open** instead, which leads to the pag
 
 **The map says "Read-only for now".** The account of the map's owner is deactivated, so nobody can change the map. An admin can turn the account back on.
 
-**The map says "You can no longer edit this map".** You were made a **Viewer**, or taken out of the project. Click **Reload…** and copy what you want to keep.
+**The map says that a layer was removed.** You changed a layer that somebody took off the map. Click **Reload…** to get the map without it. The card names the person only while that is the last change in the map's history.
+
+**The map says "This map is no longer available".** It was deleted, or you were taken out of its project. The card does not say which. Click **Go to Maps…** and copy what you want to keep.
+
+**The map says "You can no longer edit this map".** You were made a **Viewer**. Click **Reload…** and copy what you want to keep.
 
 **The map says that you saved a newer version somewhere else.** You changed the map in another window, or through the assistant or a script. Click **Reload…** to continue from that version.
 

@@ -440,7 +440,7 @@ test("the add-to-project dialog end to end", async ({
     await api(page, "DELETE", `/api/projects/${doomed}`);
     await dialog.getByRole("button", { name: `Move to Doomed ${runId}`, exact: true }).click();
     // A project the caller cannot reach answers like a missing one.
-    await expect(dialog.getByText("The requested resource was not found.", { exact: true })).toBeVisible();
+    await expect(dialog.getByText("This project is no longer available. Nothing was added. Choose another one.", { exact: true })).toBeVisible();
     await expect(dialog).toBeVisible();
     const map2 = (await api(page, "GET", `/api/maps/${map2Id}`)) as {
       projectId: string | null;
@@ -636,7 +636,7 @@ test("the add-to-project dialog end to end", async ({
       .getByRole("button", { name: `Move to Doomed wf ${runId}`, exact: true })
       .click();
     await expect(
-      page.getByRole("dialog").getByText("The requested resource was not found.", { exact: true }),
+      page.getByRole("dialog").getByText("This project is no longer available. Nothing was added. Choose another one.", { exact: true }),
     ).toBeVisible();
     await page.keyboard.press("Escape");
     const wf = (await api(page, "GET", `/api/recipes/${wfId}`)) as {

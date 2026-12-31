@@ -10,6 +10,7 @@ import { GeometryIcon, IconRefresh, geometryKind } from "@/components/gallery-ic
 import { Spinner } from "@/components/Spinner";
 import { AsyncState, useAsync } from "@/components/ui/AsyncState";
 import { IconButton } from "@/components/ui/IconButton";
+import { ItemNotFound } from "@/components/ItemNotFound";
 import { ErrorNote } from "@/components/ui/ErrorNote";
 import { WarnIcon, XIcon } from "@/components/ui/icons";
 import { AddDataDialog } from "@/components/AddDataDialog";
@@ -48,10 +49,11 @@ interface PageData {
 const CANCELLED_NOTICE =
   "Refresh cancelled. A refresh already running on the server may still finish.";
 
-async function fetchPage(id: string): Promise<PageData> {
+/** Null where the person has no such connection. */
+async function fetchPage(id: string): Promise<PageData | null> {
   const connections = await fetchConnections();
   const connection = connections.find((item) => item.id === id);
-  if (!connection) throw new Error("This connection no longer exists.");
+  if (!connection) return null;
   return { connection, snapshots: await fetchSnapshots(id) };
 }
 
@@ -66,6 +68,7 @@ function storedNumber(value: unknown): number | null {
 export function ConnectionDetail({ id }: { id: string }) {
   const router = useRouter();
   const { state, retry } = useAsync(() => fetchPage(id), id);
+  const read = state.status === "ready" ? state.value : null;
   const [savedConnection, setSavedConnection] = useState<PgConnection | null>(null);
   const [savedSnapshots, setSavedSnapshots] = useState<DataTable[] | null>(null);
   const [checking, setChecking] = useState(false);
@@ -140,7 +143,7 @@ export function ConnectionDetail({ id }: { id: string }) {
     const latest = (await fetchConnections()).find((item) => item.id === id);
     if (latest) setSavedConnection(latest);
   }, [id]);
-  const rows = useSnapshotRefreshes(savedSnapshots ?? (state.status === "ready" ? state.value.snapshots : []), {
+  const rows = useSnapshotRefreshes(savedSnapshots ?? (read?.snapshots ?? []), {
     reread: useCallback(() => void refreshSnapshots(), [refreshSnapshots]),
     // A status-read failure does not change the refresh result already shown.
     onEnded: useCallback(() => void syncConnection().catch(() => {}), [syncConnection]),
@@ -151,16 +154,15 @@ export function ConnectionDetail({ id }: { id: string }) {
   // after a rename; leaving releases it.
   const pathname = usePathname();
   const loadedName =
-    state.status === "ready"
-      ? (savedConnection ?? state.value.connection).name
-      : null;
+    read ? (savedConnection ?? read.connection).name : null;
   useEffect(() => {
     if (loadedName === null) return;
     contributePath(pathname, { name: loadedName, projectId: null });
     return () => releasePath(pathname);
   }, [pathname, loadedName]);
 
-  if (state.status !== "ready") {
+  if (state.status === "ready" && !read) return <div className={styles.screen}><ItemNotFound kind="connection" /></div>;
+  if (!read) {
     return (
       <div className={styles.screen}>
         <Link className={styles.back} href="/connections">‹ Connections</Link>
@@ -171,7 +173,7 @@ export function ConnectionDetail({ id }: { id: string }) {
     );
   }
 
-  const connection = savedConnection ?? state.value.connection;
+  const connection = savedConnection ?? read.connection;
   const snapshots = rows.map((row) => row.table);
   const refreshBlocked = connection.status === "failing";
 
@@ -494,7 +496,7 @@ export function ConnectionDetail({ id }: { id: string }) {
           // The landed table shows immediately; the server list reconciles
           // behind it (review).
           setSavedSnapshots((current) => [
-            ...(current ?? state.value.snapshots),
+            ...(current ?? read.snapshots),
             table,
           ]);
           void refreshSnapshots();
