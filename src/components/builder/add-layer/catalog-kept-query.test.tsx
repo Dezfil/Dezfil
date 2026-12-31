@@ -154,6 +154,25 @@ it("keeps what was typed where the layer's query was changed since, and says so 
   expect(outdated()).toEqual([]);
 });
 
+it("shows the layer's new query in a window that is open with nothing typed, and runs its preview", async () => {
+  await shown(editing());
+  await answer(0, rows(12));
+  await shown(editing("l1", NEWER));
+  expect([written(), asked.map(({ sql }) => sql), outdated()]).toEqual([NEWER, [STORED, NEWER], []]);
+  await answer(1, rows(5));
+  expect(says()).toBe("Preview ready: 5 rows.");
+});
+
+it("keeps what is typed in an open window where the layer's query changes, and says so at once", async () => {
+  await shown(editing());
+  await answer(0, rows(12));
+  await form.type(query(), `${STORED} WHERE deep`);
+  await shown(editing("l1", NEWER));
+  expect([written(), outdated().length, asked.length]).toEqual([`${STORED} WHERE deep`, 1, 1]);
+  await press("Start fresh");
+  expect([written(), outdated(), asked.at(-1)!.sql]).toEqual([NEWER, [], NEWER]);
+});
+
 it("says nothing where the layer has by now what was typed", async () => {
   await shown(editing());
   await form.type(query(), NEWER);

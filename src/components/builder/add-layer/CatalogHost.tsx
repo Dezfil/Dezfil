@@ -3,6 +3,7 @@
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import type { PersonLabel } from "../../sharing/people";
 import type { KeptChanges } from "../builder-drafts";
+import { useAcceptedLayer } from "../unsaved/marks";
 import { whyRefused } from "../unsaved/refused-save";
 import type { useLayerSourceCoordinator } from "../use-layer-source-coordinator";
 import { AddLayerCatalogPortal } from "./AddLayerCatalogPortal";
@@ -30,12 +31,15 @@ export function CatalogHost({
   // A map read carries its home's SQL name and its owner.
   const presence = map as { home?: string; owner?: PersonLabel };
   const { catalogRequest } = sources;
+  // The window stays with the layer it was opened for, and hears what that
+  // layer is called and which query it has, by whoever changed them.
+  const layer = useAcceptedLayer(catalogRequest?.kind === "edit" ? catalogRequest.layerId : null);
   if (catalogRequest === null) return null;
   const refused = catalogRequest.kind === "edit" ? kept?.lanes.find((lane) => lane.layerId === catalogRequest.layerId) : undefined;
   return (
     <AddLayerCatalogPortal
       portalRoot={document.body}
-      request={catalogRequest}
+      request={layer && catalogRequest.kind === "edit" ? { ...catalogRequest, layerName: layer.name, sql: layer.sql } : catalogRequest}
       onClose={sources.closeCatalog}
       onDismissedOutcome={sources.showNotice}
       createLayer={sources.createLayerInline}
