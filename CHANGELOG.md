@@ -60,6 +60,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   to its content goes through with the `editRevision` from before the move.
 - After somebody else saved a map first, a layer's settings keep what they showed. The lists
   of columns were empty, and **Color by** read **Single color** on a layer with a palette.
+- In a workflow that somebody shares with you, your own result stays yours to see on its node
+  after it was taken out of the project. The node said that it was not shared with you.
+- A widget whose data is not available to you says so, and whom to ask. It said that the SQL
+  had failed, and offered **Try again**. So does the note about a selection that was not
+  applied.
 
 ## [0.13.1]
 
