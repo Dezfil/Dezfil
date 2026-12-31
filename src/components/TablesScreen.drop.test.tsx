@@ -1,6 +1,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { closePrivateState, openPrivateState } from "./auth/private-state";
 import { SignedIn } from "./sharing/signed-in";
 import type { DataTable } from "./api";
 import { HostEvent, installDomHost, type HostElement } from "./testing/dom-host";
@@ -13,12 +14,13 @@ import type { UploadTransport } from "./upload-queue";
  * handed and answers only when told to, so the batch stays open to be counted.
  */
 
-const sent = vi.hoisted(() => ({ names: [] as string[], into: [] as (string | null)[], answer: [] as (() => void)[] }));
+const sent = vi.hoisted(() => ({ names: [] as string[], into: [] as (string | null)[], by: [] as (string | null)[], answer: [] as (() => void)[] }));
 const page = vi.hoisted(() => ({ scope: { kind: "all" } as { kind: "all" } | { kind: "project"; id: string } }));
 vi.mock("./upload-transport", () => ({
-  xhrTransport: (file: File, handlers: Parameters<UploadTransport>[1], { projectId }: { projectId: string | null }) => {
+  xhrTransport: (file: File, handlers: Parameters<UploadTransport>[1], { projectId, accountId }: Parameters<UploadTransport>[2]) => {
     sent.names.push(file.name);
     sent.into.push(projectId);
+    sent.by.push(accountId);
     sent.answer.push(() => handlers.imported([{ id: file.name, name: file.name, geometryColumn: "geom" } as DataTable], []));
   },
 }));
@@ -55,8 +57,9 @@ let host: ReturnType<typeof installDomHost>;
 let container: HostElement;
 let root: ReturnType<typeof createRoot>;
 beforeEach(async () => {
-  Object.assign(sent, { names: [], into: [], answer: [] });
+  Object.assign(sent, { names: [], into: [], by: [], answer: [] });
   page.scope = { kind: "all" };
+  openPrivateState("ada");
   host = installDomHost();
   Object.assign(host.window, { setTimeout, clearTimeout });
   container = host.document.createElement("div");
@@ -191,4 +194,17 @@ it("takes what is dropped while a file is on its way, once each and in order", a
   expect(sent.names, "one at a time").toEqual(["roads.csv"]);
   for (let i = 0; i < 4; i++) await act(async () => sent.answer[i]());
   expect(sent.names).toEqual(["roads.csv", "wells.csv", "trees.csv", "lakes.csv"]);
+});
+
+it("sends nothing for the next account: not a folder still being read, nor a file that waits", async () => {
+  await openDialog();
+  const { entry, read } = slowFolder("survey", [inFolder("lakes.csv")]);
+  await drop(box(), transfer([file("roads.csv"), file("wells.csv")]));
+  await drop(box(), transfer([file("survey")], [entry]));
+  // Another tab signed out: the page ends, and is still there for a moment.
+  await act(async () => closePrivateState());
+  openPrivateState("ben");
+  await read();
+  await act(async () => sent.answer[0]());
+  expect(sent).toMatchObject({ names: ["roads.csv"], by: ["ada"] });
 });

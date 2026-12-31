@@ -79,6 +79,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Fixed
 
 - Files dropped on **Add data** were uploaded twice.
+- Files still waiting to be uploaded could go to the next person who signed in, in another tab
+  of the same browser. They stop when the session ends, and the server refuses a file sent
+  for another account.
 - Umlauts and other letters in the name of an uploaded file came out garbled.
 - Deleting a table did not say what uses it when a query in any map or workflow could not be
   read. It lists what it can now, and says that the list may be incomplete.
