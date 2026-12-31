@@ -4,6 +4,7 @@ import type { TableListing } from "../api";
 import type { WorkflowStep } from "../workflow-model";
 import { canvasGraph, type NodeMember } from "./graph";
 import { callouts, changedValues, currentOption, downstreamOf, pickerOptions, showValue, unproducedOutput } from "./node-panel-model";
+import { overlayFor, type WorkflowRun } from "./run-overlay";
 
 const OPS = [
   { id: "sql_step", label: "SQL step", group: "Data", symbol: "code", inputs: [], parameters: [], outputGeometry: { kind: "probed" } },
@@ -72,15 +73,30 @@ describe("the node panel's callouts", () => {
   });
 
   it("says once how a run ended, with what the attempt knows of it", () => {
-    const said = (word: string, latestAttempt: unknown) => {
+    const said = (word: string, latestAttempt: unknown, jobId: string | null = "j") => {
       const g = graphOf([step({ id: "q", operation: "sql_step", parameters: { sql: "SELECT 1", name: "q_out" }, latestAttempt: latestAttempt as WorkflowStep["latestAttempt"] })]);
-      const member = { ...node(g, "q"), run: { word, tone: "bad", reason: "Boom." } } as unknown as NodeMember;
+      const member = { ...node(g, "q"), run: { word, tone: "bad", reason: "Boom.", jobId } } as unknown as NodeMember;
       return callouts(member, OPS[0]).map((c) => `${c.head} ${c.body ?? ""}`.trim());
     };
-    expect(said("run failed", { state: "failed", error: { code: "x", message: "Boom." } })).toEqual(["The last run failed. Boom."]);
-    expect(said("cancelled", { state: "cancelled" })).toEqual(["The last run was cancelled."]);
+    expect(said("run failed", { id: "j", state: "failed", error: { code: "x", message: "Boom." } })).toEqual(["The last run failed. Boom."]);
+    expect(said("cancelled", { id: "j", state: "cancelled" })).toEqual(["The last run was cancelled."]);
     // Until the attempt is read, the run speaks for itself.
     expect(said("run failed", null)).toEqual(["The run failed. Boom."]);
+  });
+
+  it("says why the run on screen failed, also where an earlier run failed for another reason", () => {
+    const earlier = { id: "yesterday", state: "failed", error: { code: "x", message: "It took too long." } };
+    const said = (jobId: string | null, latestAttempt: unknown) => {
+      const g = graphOf([step({ id: "q", operation: "sql_step", parameters: { sql: "SELECT 1", name: "q_out" }, latestAttempt: latestAttempt as WorkflowStep["latestAttempt"] })]);
+      const today = overlayFor({ id: "r", members: [{ stepId: "q", state: "failed", jobId, stoppedBy: null, stoppedReason: "Its input lost a column.", attempt: null }] } as unknown as WorkflowRun)!.members.q;
+      return callouts({ ...node(g, "q"), run: today } as unknown as NodeMember, OPS[0]).map((c) => `${c.head} ${c.body ?? ""}`.trim());
+    };
+    // Refused at its turn, it made no attempt: the step's last one is another run's.
+    expect(said(null, earlier)).toEqual(["The run failed. Its input lost a column.", "The last run failed. It took too long."]);
+    // Its own attempt, not read yet.
+    expect(said("today", earlier)[0]).toBe("The run failed. Its input lost a column.");
+    // Its own attempt, read: said once, by the attempt.
+    expect(said("today", { ...earlier, id: "today" })).toEqual(["The last run failed. It took too long."]);
   });
 });
 

@@ -28,6 +28,7 @@ export interface MissingInput {
 }
 
 export interface LatestAttempt {
+  id?: string;
   state: string;
   startedAt?: string;
   finishedAt?: string;

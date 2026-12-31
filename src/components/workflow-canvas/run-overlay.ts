@@ -57,6 +57,8 @@ export interface RunMemberOverlay {
   tone: ChipTone;
   /** The API's reason for a failed, cancelled or not-run member. */
   reason: string | null;
+  /** The attempt this run made of the step; null where it made none. */
+  jobId?: string | null;
 }
 
 export interface RunOverlay {
@@ -98,7 +100,7 @@ function notRunReason(m: RunMember, run?: WorkflowRun): string {
 export function overlayFor(run: WorkflowRun | null): RunOverlay | null {
   if (!run) return null;
   const members: Record<string, RunMemberOverlay> = {};
-  for (const m of run.members) members[m.stepId] = memberWord(m, run);
+  for (const m of run.members) members[m.stepId] = { ...memberWord(m, run), jobId: m.jobId };
   return { runId: run.id, members };
 }
 
