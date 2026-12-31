@@ -494,7 +494,8 @@
   transition:
     left var(--dur-panel) var(--ease-panel),
     right var(--dur-panel) var(--ease-panel),
-    bottom var(--dur-panel) var(--ease-panel);
+    bottom var(--dur-panel) var(--ease-panel),
+    max-width var(--dur-panel) var(--ease-panel);
 }
 
 /* A closed timeline's line is as wide as its words, and never wider than an

@@ -293,6 +293,8 @@ export interface HostWindow {
   dispatchEvent: (event: { type: string }) => boolean;
   requestIdleCallback: () => number;
   cancelIdleCallback: () => void;
+  /** No stylesheet applies here: every property reads as not set. */
+  getComputedStyle: () => { getPropertyValue: () => string };
 }
 
 /**
@@ -311,6 +313,7 @@ export function installDomHost(): { document: HostDocument; window: HostWindow; 
     dispatchEvent(event) { for (const fn of [...(bus.get(event.type) ?? [])]) fn(event); return true; },
     requestIdleCallback: () => 0,
     cancelIdleCallback: () => {},
+    getComputedStyle: () => ({ getPropertyValue: () => "" }),
   } as HostWindow;
   window.top = window;
   window.self = window;

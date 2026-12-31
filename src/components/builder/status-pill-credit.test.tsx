@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { createStatusChannel } from "@/lib/map-status";
+import { createStageRoom, StageRoomContext } from "../map/use-stage-room";
 import { HostElement, HostEvent, installDomHost } from "../testing/dom-host";
 import { StatusBar } from "./StatusBar";
 import { CREDIT_DAYLIGHT, creditClearance } from "./use-status-priority";
@@ -106,7 +107,7 @@ async function layOut(width: number, { creditWidth = CREDIT_WIDTH, legend = null
     ({ left, right, top, bottom, width: right - left, height: bottom - top, x: left, y: top });
   const isProbe = (element: HostElement) => /(^|\s)_probe_/.test(element.getAttribute("class") ?? "");
   Object.assign(host.window, { setTimeout, clearTimeout,
-    getComputedStyle: () => ({ paddingLeft: `${PILL.padding}px`, paddingRight: `${PILL.padding}px`, columnGap: `${PILL.gap}px` }),
+    getComputedStyle: () => ({ paddingLeft: `${PILL.padding}px`, paddingRight: `${PILL.padding}px`, columnGap: `${PILL.gap}px`, getPropertyValue: (name: string) => (name === "--pill-width" ? way.told : "") }),
   });
   Object.defineProperty(HostElement.prototype, "clientWidth", { configurable: true, get(this: HostElement) { return isProbe(this) ? cap : 0; } });
   (HostElement.prototype as unknown as { getBoundingClientRect: () => object }).getBoundingClientRect = function (this: HostElement) {
@@ -142,11 +143,14 @@ async function layOut(width: number, { creditWidth = CREDIT_WIDTH, legend = null
   host.document.body.appendChild(container);
   const root = createRoot(container as unknown as Element);
   cleanups.push(() => { act(() => root.unmount()); host.uninstall(); });
+  // Whether the stage is on its way to another size, and the width the pill was told then.
+  const way = { on: false, told: "" };
+  const room = { ...createStageRoom(), moving: () => way.on };
   const props = { channel: createStatusChannel(), credit: credit as unknown as HTMLElement,
     legend: legendBox ? corner as unknown as HTMLElement : null,
     legendRight: rightBox ? rightCorner as unknown as HTMLElement : null,
     cards: cardsBox ? column as unknown as HTMLElement : null };
-  await act(async () => root.render(<StatusBar {...props} />));
+  await act(async () => root.render(<StageRoomContext value={room}><StatusBar {...props} /></StageRoomContext>));
   const drawn = () => {
     const bar = host.document.querySelector("[data-status-bar]");
     if (!bar) return null;
@@ -162,7 +166,7 @@ async function layOut(width: number, { creditWidth = CREDIT_WIDTH, legend = null
     await act(async () => { corner.dispatchEvent(new HostEvent("transitionend", { bubbles: true })); });
     return drawn();
   };
-  return { bar: drawn(), credit: creditBox, legend: legendBox, legendRight: rightBox, cards: cardsBox, center, glideLegend };
+  return { bar: drawn(), credit: creditBox, legend: legendBox, legendRight: rightBox, cards: cardsBox, center, glideLegend, way };
 }
 
 it("draws the resting pill as wide as its readouts", () => {
@@ -248,6 +252,17 @@ it("looks again when the legend glides into the pill's way", async () => {
   expect(moved!.shown).toEqual(["Coords", "Zoom", "Bounds"]);
   expect(moved!.left).toBeGreaterThanOrEqual(300 + LEGEND.width + CREDIT_DAYLIGHT);
   expect(moved!.right).toBeLessThanOrEqual(credit.left - CREDIT_DAYLIGHT);
+});
+
+it.each(["", "1070px"])("does not slide or lose a readout while the stage is on its way to another size, told a width of '%s'", async told => {
+  const { bar, center, glideLegend, way } = await layOut(1200, { creditWidth: SHORT_CREDIT, legend: LEGEND });
+  expect((bar!.left + bar!.right) / 2).toBe(center);
+  // On the way nothing stands where it will: here the legend is in the middle of the band.
+  Object.assign(way, { on: true, told });
+  expect(await glideLegend(500)).toEqual(bar);
+  way.on = false;
+  expect(await glideLegend(500)).not.toEqual(bar);
+  expect(await glideLegend(LEGEND_AT.left)).toEqual(bar);
 });
 
 it("gives the pill its band back while the legend is out of it", () => {

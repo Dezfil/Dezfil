@@ -27,6 +27,9 @@ export interface StageGiven {
   panes?: { left: boolean; right: boolean; over: boolean };
   /** Where the page's own head and panel float over a full-screen map. */
   fullScreen?: () => { left: number; top: number };
+  /** The size the stage comes to rest at. It glides there, and its parts go to
+   * their last places at once and glide with it. Without this, the size it has. */
+  size?: () => Size;
 }
 
 /** A pane over the map, and the daylight beside it. */
@@ -56,6 +59,8 @@ export interface StageRoom {
   give(given: StageGiven | null): void;
   /** Hears when the parts have been placed. */
   onPlaced(heard: () => void): () => void;
+  /** Whether the stage is on its way to another size or place. */
+  moving(): boolean;
 }
 
 const px = (value: number) => `${Math.round(value * 100) / 100}px`;
@@ -74,8 +79,12 @@ export function createStageRoom(): StageRoom {
   /** The facts the parts were last placed by; empty once a part came or went. */
   let placed = "";
 
+  const moving = () => (parts.get("stage")?.getAnimations?.().length ?? 0) > 0;
+
+  /** On the way to a size it has said, all have their last places already, and
+   * measuring them again would stop their glide: they wait for its arrival. */
   function queue() {
-    if (!frame && given && parts.get("stage")?.offsetWidth) frame = requestAnimationFrame(() => { frame = 0; place(); });
+    if (!frame && given && parts.get("stage")?.offsetWidth) frame = requestAnimationFrame(() => { frame = 0; if (!given?.size || !moving()) place(); });
   }
 
   /** Only what differs is written. What an element gets first comes without
@@ -149,9 +158,9 @@ export function createStageRoom(): StageRoom {
     const cards = rail ? { width: rail.offsetWidth, height: rail.querySelector<HTMLElement>("[data-widget-stack]")?.offsetHeight ?? rail.scrollHeight } : null;
     const panel = panelIn(parts.get("legend"));
     const strip = wordsOf("strip");
-    const width = stage.offsetWidth;
+    const { width, height } = facts.size?.() ?? { width: stage.offsetWidth, height: stage.offsetHeight };
     return {
-      page: facts.page, stage: { width, height: stage.offsetHeight }, edges, covered, corner: facts.corner, pill: facts.pill,
+      page: facts.page, stage: { width, height }, edges, covered, corner: facts.corner, pill: facts.pill,
       middle: full ? (full.left + width - (covered.right ?? GUTTER)) / 2 : width / 2,
       buttons: parts.get("buttons")?.children[0]?.children.length ?? 0,
       heading: sizeOf("heading"),
@@ -189,12 +198,14 @@ export function createStageRoom(): StageRoom {
     const rows = places.rows < measured.buttons ? String(places.rows) : null;
     mark(buttons, "data-button-rows", rows);
     if (rows) buttons?.style.setProperty("--button-rows", rows);
-    // The bar inside names its own width, so the room has to be said as a width too.
-    if (places.strip) write(parts.get("strip"), { ...stretched(places.strip), bottom: px(places.strip.foot), maxWidth: `min(${FULL_STRIP}px, 100% - ${px(places.strip.start + places.strip.end)})` });
+    // The bar inside names its own width, so the room has to be said as a width
+    // too: in pixels, for a stage on its way has not its last width yet.
+    const across = ({ start, end }: Pick<Stretch, "start" | "end">) => measured.stage.width - start - end;
+    if (places.strip) write(parts.get("strip"), { ...stretched(places.strip), bottom: px(places.strip.foot), maxWidth: px(Math.min(FULL_STRIP, across(places.strip))) });
     // The status line stands under a timeline beside the widgets, and beside a pane.
     const line = (measured.cards && places.strip) || measured.covered?.right || measured.covered?.left ? places.lane : null;
-    stage.style.setProperty("--pill-center", line ? `calc(50% + ${px((line.start - line.end) / 2)})` : "");
-    stage.style.setProperty("--pill-width", line ? `calc(100% - ${px(line.start + line.end)})` : "");
+    stage.style.setProperty("--pill-center", line ? px(line.start + across(line) / 2) : "");
+    stage.style.setProperty("--pill-width", line ? px(across(line)) : "");
     const corner = parts.get("legend"), panel = panelIn(corner);
     if (legend && panel) {
       write(corner, {
@@ -251,9 +262,13 @@ export function createStageRoom(): StageRoom {
         placed = "";
         const sizes = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(queue);
         for (const one of watched) sizes?.observe(one);
+        // A stage that only moves reports no size: its arrival is told as well.
+        const arrived = ({ target }: Event) => { if (part === "stage" && target === el) queue(); };
+        el.addEventListener("transitionend", arrived);
         queue();
         return () => {
           sizes?.disconnect();
+          el.removeEventListener("transitionend", arrived);
           written.delete(el);
           if (parts.get(part) === el) parts.delete(part);
           placed = "";
@@ -274,11 +289,12 @@ export function createStageRoom(): StageRoom {
       heard.add(hear);
       return () => { heard.delete(hear); };
     },
+    moving,
   };
 }
 
 /** All the page gives, as one line of text. */
-const factsOf = ({ fullScreen, ...facts }: StageGiven) => JSON.stringify({ ...facts, full: fullScreen?.() });
+const factsOf = ({ fullScreen, size, ...facts }: StageGiven) => JSON.stringify({ ...facts, full: fullScreen?.(), size: size?.() });
 
 const panelIn = (corner: HTMLElement | undefined) => corner?.querySelector<HTMLElement>("[data-map-legend]") ?? null;
 
@@ -301,7 +317,7 @@ function saidSize(corner: HTMLElement | undefined): StageParts["states"] {
 }
 
 const noPlace = () => {};
-const nobody: StageRoom = { hold: () => noPlace, give: () => {}, onPlaced: () => () => {} };
+const nobody: StageRoom = { hold: () => noPlace, give: () => {}, onPlaced: () => () => {}, moving: () => false };
 /** The room of the stage around a part. Outside of one, in a preview or in a
  * picture, a part stands where its stylesheet puts it. */
 export const StageRoomContext = createContext<StageRoom>(nobody);

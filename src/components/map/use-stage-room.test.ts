@@ -2,7 +2,7 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cssRules } from "../testing/css-rules";
-import { HostElement, installDomHost } from "../testing/dom-host";
+import { HostElement, HostEvent, installDomHost } from "../testing/dom-host";
 import { createStageRoom, useStageGiven, type StageGiven, type StageRoom } from "./use-stage-room";
 
 /** The parts of a builder's map in a window 1280 × 720, as elements of the
@@ -55,7 +55,7 @@ it("puts each part where it belongs, and tells who waits for it", () => {
   expect(styles(parts.strip, "left", "right", "bottom")).toEqual(["16px", "280px", "60px"]);
   expect(styles(parts.cards, "top", "maxHeight")).toEqual(["16px", "calc(100% - 58px)"]);
   expect(parts.credit.style.bottom).toBe("12px");
-  expect(parts.stage.style["--pill-width"]).toBe("calc(100% - 296px)");
+  expect(parts.stage.style["--pill-width"]).toBe("532px");
   expect(parts.buttons.hasAttribute("data-button-rows")).toBe(false);
   expect(placed).toHaveBeenCalledTimes(1);
 });
@@ -147,6 +147,57 @@ it("stands the bar for drawing under the head that floats over a full-screen map
   expect(bar.style.top).toBe("16px");
   room.give({ ...builder, fullScreen: () => ({ left: 380, top: 62 }) });
   expect(bar.style.top).toBe("62px");
+});
+
+it("goes to its last places at once while the stage is on its way into full screen and back", () => {
+  const parts = stand(), bar = part(432, 74);
+  hold("draw", bar);
+  const [docked, full] = [{ width: 828, height: 644 }, { width: 1280, height: 720 }];
+  const places = () => [styles(parts.legend, "left", "right", "top", "bottom"), styles(parts.strip, "left", "right", "bottom"), styles(bar, "left", "right", "top"), styles(parts.cards, "top", "maxHeight"), styles(parts.strip, "maxWidth"), styles(parts.stage, "--pill-center", "--pill-width")];
+  const stage = ({ width, height }: typeof full) => { Object.assign(parts.stage, { offsetWidth: width, offsetHeight: height }); resized(); };
+  room.give({ ...builder, size: () => docked });
+  const before = places();
+  const chrome = { fullScreen: () => ({ left: 438, top: 62 }), size: () => full };
+  room.give({ ...builder, ...chrome });
+  const after = places();
+  expect(after).not.toEqual(before);
+  // Said in pixels: a share of the stage would be one of the size it still has.
+  expect(after.slice(4).flat()).toEqual(["562px", "719px", "562px"]);
+  for (const width of [900, 1100, 1280]) { stage({ width, height: 720 }); expect(places(), `${width} wide`).toEqual(after); }
+  // The same as in a stage that has been that large all along.
+  room.give({ ...builder, fullScreen: chrome.fullScreen });
+  expect(places()).toEqual(after);
+  room.give({ ...builder, size: () => docked });
+  expect(places()).toEqual(before);
+  for (const width of [1100, 900, 828]) { stage({ width, height: 644 }); expect(places(), `${width} wide`).toEqual(before); }
+});
+
+it("says while the stage glides, and tells who waits once it has arrived", () => {
+  const { stage, legend } = stand(), placed = vi.fn(), glides: object[] = [];
+  expect(room.moving()).toBe(false);
+  Object.assign(stage, { getAnimations: () => glides });
+  room.give({ ...builder, size: () => ({ width: 828, height: 644 }) });
+  nextFrame();
+  room.onPlaced(placed);
+  glides.push({});
+  expect(room.moving()).toBe(true);
+  // All have their last places; to measure them now would stop their glide.
+  resized();
+  expect(placed).not.toHaveBeenCalled();
+  glides.pop();
+  expect(room.moving()).toBe(false);
+  // A glide within the stage is not the stage's own.
+  legend.dispatchEvent(new HostEvent("transitionend", { bubbles: true }));
+  nextFrame();
+  expect(placed).not.toHaveBeenCalled();
+  stage.dispatchEvent(new HostEvent("transitionend", { bubbles: true }));
+  nextFrame();
+  expect(placed).toHaveBeenCalledTimes(1);
+});
+
+it("lets the timeline's width glide with its place", () => {
+  const dock = cssRules("src/components/builder/MapBuilder.module.css").find(({ selector }) => selector === ".timelineDock")!.body;
+  for (const property of ["left", "right", "bottom", "max-width"]) expect(dock).toMatch(new RegExp(`transition:[^;]*${property} var\\(--dur-panel\\) var\\(--ease-panel\\)`));
 });
 
 it("keeps the bar for drawing off the widgets when its line gets longer", () => {

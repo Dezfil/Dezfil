@@ -41,7 +41,7 @@ import { useHeld } from "../document-states/use-held";
 import { useUnsavedMap } from "./unsaved/marks";
 import { useWaits } from "./unsaved/use-waits";
 import type { MapPresentationState } from "./use-map-presentation";
-import { currentStageEdge } from "./use-stage-edge";
+import { currentStageEdge, STAGE_TOP, stageAtRest } from "./use-stage-edge";
 import styles from "./MapBuilder.module.css";
 
 const MapCanvas = dynamic(
@@ -53,7 +53,7 @@ type CanvasProps = ComponentProps<typeof MapCanvasComponent>;
 
 /** The first line a part may stand on where the map has the whole window:
  * past the panel, and under the page's head. */
-const pastTheChrome = () => ({ left: currentStageEdge(), top: 62 });
+const pastTheChrome = () => ({ left: currentStageEdge(), top: STAGE_TOP });
 
 /** Fit's margin on a phone, where its own would take a third of the width. */
 const PHONE_FIT_MARGIN = 24;
@@ -172,6 +172,7 @@ export const MapPresentation = drawnTogether(function MapPresentation({
     pill: !stage.statusPillHidden,
     panes: panes && { over: panes.overlay, left: panes.toolsVisible, right: panes.assistantVisible },
     fullScreen: stage.fullscreen ? pastTheChrome : undefined,
+    size: () => stageAtRest(stage.fullscreen),
   });
   // The setters, taken out once: a ref read off the state object would make
   // the whole object a ref to the compiler.

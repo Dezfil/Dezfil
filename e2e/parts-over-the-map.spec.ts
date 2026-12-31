@@ -211,6 +211,36 @@ for (const [width, height] of [[1280, 720], [1024, 768]] as const) {
   });
 }
 
+for (const [width, height] of [[1280, 720], [1024, 768], [1440, 900]] as const) {
+  test(`in the builder at ${width} × ${height}, the map goes into full screen and back and no part jumps`, async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, { width, height }, true);
+    await page.goto(`/maps/${maps["bottom-left"].mapId}`);
+    const there = ["buttons", "legend", "widget", "credit", "timeline"];
+    await atRest(page, there);
+    for (const [press, name] of [["Fullscreen map", "in"], ["Exit fullscreen map", "out"]]) {
+      // The edges of each at every frame, from the press to the end, and the width of the status line.
+      const ways = await page.evaluate(async (label) => {
+        const seen: Record<string, number[]> = { legend: [], timeline: [], "timeline's end": [], "status line's width": [] };
+        const look = () => {
+          const [legend, timeline, line] = ["[data-map-legend]", "[data-testid=timeline]", "[data-status-bar]"].map((mark) => document.querySelector(mark)!.getBoundingClientRect());
+          for (const [part, at] of [["legend", legend.left], ["timeline", timeline.left], ["timeline's end", timeline.right], ["status line's width", line.width]] as const) seen[part].push(at);
+        };
+        look();
+        document.querySelector<HTMLElement>(`button[aria-label="${label}"]`)!.click();
+        for (const from = performance.now(); performance.now() - from < 900;) { await new Promise((next) => requestAnimationFrame(next)); look(); }
+        return seen;
+      }, press);
+      for (const [part, way] of Object.entries(ways)) {
+        const from = way[0], to = way.at(-1)!;
+        expect(Math.min(...way), `${part} ${name}`).toBeGreaterThanOrEqual(Math.min(from, to) - 6);
+        expect(Math.max(...way), `${part} ${name}`).toBeLessThanOrEqual(Math.max(from, to) + 6);
+      }
+      expect(covering(await atRest(page, there))).toEqual([]);
+    }
+    await context.close();
+  });
+}
+
 test("in the builder at 1440 × 900, the bar for drawing keeps its distance whatever its line says", async ({ browser, baseURL }) => {
   const { context, page } = await open(browser, baseURL!, { width: 1440, height: 900 }, true);
   await page.goto(`/maps/${maps["bottom-left"].mapId}`);
