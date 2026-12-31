@@ -263,6 +263,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   The name is cut, and in a narrow window the other columns leave one after the other.
 - **Legend size** in **Export image** also sizes a legend that stands with the widgets.
 - The legend shows a short layer name on one line. It broke though the card had room.
+- A legend that is pulled to another corner stays on top of the widgets and the map's buttons,
+  and selects no words on its way.
 - In the dark theme the page behind a dialog gets darker. It turned grey.
 - The box of a cell size is wide enough for "8.87 km".
 - In **Set geometry**, the line with the rows, the type and the projection stands above the

@@ -371,6 +371,11 @@
   pointer-events: auto;
 }
 
+/* What one holds is on top of all it passes, the marks of the corners too. */
+.overlayCorner:has([data-dragging="true"]) {
+  z-index: 10;
+}
+
 /* Clear of the buttons at the left, or at the right in the reader. */
 .overlayCorner[data-corner="top-left"] {
   top: 16px;
