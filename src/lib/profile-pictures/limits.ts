@@ -25,10 +25,10 @@ export const PICTURE_LIMITS = Object.freeze({
 export const STILL_KINDS = "a still JPEG, PNG or WebP image";
 const choose = `Choose ${STILL_KINDS}.`;
 
-/** The reception bounds' wording: the limit is fixed, so no setting is named. */
+/** The reception bounds' wording: no setting raises them, so none is named. */
 export const tooLargeMessage = () =>
-  `The file is over the 10 MB limit for a picture, which is fixed. ${choose}`;
-export const RECEPTION_REMEDY = "The limit is fixed.";
+  `The file is over the 10 MB limit for a picture. ${choose}`;
+export const RECEPTION_REMEDY = "Try again, or choose a smaller image.";
 
 export function unsupportedImage(what: string): ApiError {
   return new ApiError("unsupported_image", `${what} ${choose}`, 415);
@@ -42,7 +42,7 @@ export function imageTooLarge(width: number, height: number): ApiError {
 
 export function processingTimeout(ms: number): ApiError {
   return new ApiError("data_processing_timeout",
-    `The picture took longer than the ${ms / 1000} s limit for processing one, which is fixed. Try again, or choose a smaller image.`, 422);
+    `The picture took longer than the ${ms / 1000} s limit for processing one. Try again, or choose a smaller image.`, 422);
 }
 
 export function pictureQueueFull(): ApiError {
