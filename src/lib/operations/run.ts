@@ -109,7 +109,7 @@ export interface SubmitOptions {
   /** Preserve a contained attempt before the independent history cap. */
   onSettled?: (jobId: string) => void;
   /** Forwarded to the publication transaction. */
-  onPublished?: (table: DataTable, db: Database) => void;
+  onPublished?: (table: DataTable, db: Database, replaced: DataTable | null) => void;
 }
 
 /** The work the lane runs for one job. It reports the job's own outcome and

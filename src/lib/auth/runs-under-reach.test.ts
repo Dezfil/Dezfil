@@ -7,6 +7,7 @@ import { resetQueryInstance } from "@/lib/duckdb";
 import { ingestFile } from "@/lib/ingest/ingest";
 import { addStep, createRecipe } from "@/lib/metadata/recipes";
 import { fileRecipe } from "@/lib/metadata/projects";
+import { changeMembers } from "@/lib/metadata/owned-projects";
 import { recordOutput, runnerOutput } from "@/lib/metadata/recipe-outputs";
 import { getJob } from "@/lib/metadata/jobs";
 import { cancelCascade, cascadeSettled, readCascade, startCascade, startSingleRun } from "@/lib/operations/cascade";
@@ -233,5 +234,34 @@ describe("runs under reach", () => {
     const outsider = await runAll("ada");
     expect(outsider.outcome, JSON.stringify(outsider.members)).toBe("completed");
     expect(filedIn(owned("ada", "staged")!.id)).toEqual([]);
+  }, 90_000);
+
+  it("files at a later run what was made while the project took nothing", async () => {
+    const pat = (status: string) => db().prepare("UPDATE accounts SET status = ? WHERE id = 'pat'").run(status);
+    pat("deactivated");
+    for (const _ of ["the first", "and once more"]) {
+      expect((await runAll("bo")).outcome).toBe("completed");
+      expect(filedIn(owned("bo", "staged")!.id)).toEqual([]);
+    }
+    pat("active");
+    const run = await runAll("bo");
+    expect(run.outcome, JSON.stringify(run.members)).toBe("completed");
+    for (const name of ["staged", "tally"]) expect(filedIn(owned("bo", name)!.id)).toEqual(["P"]);
+  }, 90_000);
+
+  it.each([
+    ["by a run", "active"],
+    ["by its owner, after a run while the project took nothing", "deactivated"],
+  ])("leaves out of the project what a person took out, filed there %s", async (_, status) => {
+    const pat = (now: string) => db().prepare("UPDATE accounts SET status = ? WHERE id = 'pat'").run(now);
+    pat(status);
+    await runAll("bo");
+    pat("active");
+    const { id } = owned("bo", "staged")!;
+    if (status === "deactivated") changeMembers(scopes.bo, "P", { addTables: [id] });
+    expect(filedIn(id)).toEqual(["P"]);
+    changeMembers(scopes.bo, "P", { removeTables: [id] });
+    await runAll("bo");
+    expect(filedIn(id)).toEqual([]);
   }, 90_000);
 });

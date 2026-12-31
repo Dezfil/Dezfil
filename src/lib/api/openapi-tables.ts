@@ -558,6 +558,9 @@ export const TABLE_SCHEMAS = {
           "first `value` that is not a number like the others, or null " +
           "where its commas can stand before decimals or before thousands. " +
           "The next file that fits makes such a column numbers again. " +
+          "A step's result that could not be added to its workflow's " +
+          "project, as while the project's owner is deactivated, records " +
+          "`waitsForProject: true`, and the step's next run adds it. " +
           "Container-format tables " +
           "also record { layer, group? } — the source layer and, " +
           "for multi-layer imports, the shared group id; for " +

@@ -2,6 +2,7 @@ import type { Database } from "better-sqlite3";
 import { ApiError } from "@/lib/api/errors";
 import { metadataDb } from "./db";
 import { forgetRemovedSteps } from "./removed-steps";
+import { noteFiled } from "./waiting-results";
 export { createProject } from "./owned-projects";
 
 /**
@@ -258,6 +259,7 @@ export function fileTable(
   db.prepare(
     `INSERT INTO project_datasets (project_id, table_id, added_at) VALUES (?, ?, ?)`,
   ).run(projectId, tableId, at);
+  noteFiled(tableId, db);
   touchProject(projectId, at, db);
 }
 
