@@ -10,6 +10,10 @@ import { cssBlocks } from "../testing/css-rules";
 import { installDomHost, type HostElement } from "../testing/dom-host";
 import { HeaderCrumbs, NavLinks, RailSettingsLink, RailUsersLink } from "../NavLinks";
 import { UserBadge } from "../UserBadge";
+import { ItemNotFound } from "../ItemNotFound";
+import { openPrivateState } from "../auth/private-state";
+import WorkspaceNotFound from "@/app/(workspace)/not-found";
+import { ShellTitle } from "./ShellTitle";
 import { namedByTitle } from "./page-name";
 import { PlainCrumbTail } from "./PlainCrumbTail";
 
@@ -81,6 +85,35 @@ describe("a map opened from the list of maps", () => {
     await draw("/workflows", null);
     expect(path().hasAttribute("hidden")).toBe(true);
     expect(path().textContent).toBe("Workflows");
+  });
+});
+
+describe("an address that holds nothing", () => {
+  let host: ReturnType<typeof installDomHost>, root: ReturnType<typeof createRoot>, bar: HostElement;
+  beforeEach(() => {
+    openPrivateState("ada");
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ instanceName: "Berlin Mobility Lab" })));
+    vi.stubGlobal("MutationObserver", class { observe() {} disconnect() {} });
+    host = installDomHost();
+    vi.stubGlobal("self", { setTimeout: () => 0, clearTimeout: () => {} });
+    bar = host.document.createElement("div");
+    host.document.body.appendChild(bar);
+    root = createRoot(bar as unknown as Element);
+  });
+  afterEach(() => { act(() => root.unmount()); host.uninstall(); vi.unstubAllGlobals(); });
+
+  it.each<[string, () => React.ReactNode, string, string]>([
+    ["/nowhere", () => <WorkspaceNotFound />, "Home/Page not found", "Page not found"],
+    ["/maps/gone", () => <ItemNotFound kind="map" />, "Maps/Map not found", "Map not found"],
+    ["/connections/gone", () => <ItemNotFound kind="connection" />, "Connections/This connection is no longer available", "This connection is no longer available"],
+  ])("%s says so in the bar, after the way back, and in the browser's tab", async (path, Page, inBar, inTab) => {
+    page.path = path;
+    // The bar stands before the page does.
+    await act(async () => root.render(<><HeaderCrumbs /><ShellTitle /></>));
+    await act(async () => root.render(<><HeaderCrumbs /><ShellTitle />{Page()}</>));
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+    expect(bar.querySelector("nav")!.textContent).toBe(inBar);
+    expect(document.title).toMatch(new RegExp(`^${inTab} · `));
   });
 });
 

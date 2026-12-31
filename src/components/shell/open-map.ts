@@ -7,5 +7,6 @@ import { usePathObject } from "./path-model";
  * still opening, that did not open or that broke has no name to give room to.
  */
 export function useOpenMap(path: string | null): boolean {
-  return usePathObject(path ?? "") !== null && !!path?.startsWith("/maps/");
+  const object = usePathObject(path ?? "");
+  return object !== null && !object.missing && !!path?.startsWith("/maps/");
 }
