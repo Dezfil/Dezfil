@@ -3,6 +3,8 @@ import type { WorkflowRunner } from "./use-workflow-run";
 
 /** What a run that was asked for says while a change is still to be saved. */
 export const RUN_WAITS = "Your last change is not saved yet. The run starts as soon as it is.";
+/** The same in the line that tells how the run goes. */
+export const RUN_WAITS_FOR = "Waiting for your last change";
 /** A save is seldom slower: until then it is part of the press. */
 export const WAITS_AFTER_MS = 600;
 

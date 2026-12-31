@@ -302,6 +302,20 @@ describe("a change the server has no time for", () => {
   });
 });
 
+it("says over the list what a run waits for, and Cancel at the top lets it go", async () => {
+  await typeQuery();
+  await narrow();
+  const top = () => form.one("[data-run-action]"), facts = () => reading().querySelectorAll("p")[0].textContent;
+  await form.press(top());
+  await form.settle();
+  await act(async () => w.pending("POST", RUNS)[0].ok({ plan: { kind: "all", wide: false, members: ["rates"], steps: [{ stepId: "rates", runs: true }] }, editRevision: "r1" }));
+  await wait(650);
+  expect([facts(), top().textContent.trim()]).toEqual(["Waiting for your last change", "Cancel"]);
+  await form.press(top());
+  await form.settle();
+  expect([facts(), top().textContent.trim()]).toEqual(["Never run · 1 step", "Run all"]);
+});
+
 describe("a change the server refused", () => {
   const WHY = "There is already a table called rates.";
 

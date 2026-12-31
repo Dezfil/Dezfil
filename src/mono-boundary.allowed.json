@@ -2041,7 +2041,7 @@
     "inherits": [
       "src/components/workflow-canvas/RunDock.tsx :: RunWords <b> \"of\" {settledCount(active)} {active.memb",
       "src/components/workflow-canvas/RunDock.tsx :: RunWords <span> \"Running ·\" \"done\"",
-      "src/components/workflow-canvas/RunDock.tsx :: RunWords <span> \"Waiting for your last change\""
+      "src/components/workflow-canvas/RunDock.tsx :: RunWords <span> {RUN_WAITS_FOR}"
     ]
   },
   {

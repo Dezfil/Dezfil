@@ -4,7 +4,7 @@ import { offWhile } from "../document-states/waiting";
 import { Button } from "../ui/Button";
 import { PlayIcon, XIcon } from "../ui/icons";
 import { outcomeLine, settledCount } from "./run-overlay";
-import { useRunWaits } from "./run-waits";
+import { RUN_WAITS_FOR, useRunWaits } from "./run-waits";
 import { useWorkflowWaits } from "./use-later-workflow";
 import type { WorkflowRunner } from "./use-workflow-run";
 import { useRunsOffered } from "./view-only";
@@ -23,7 +23,7 @@ export function RunWords({ runner }: { runner: WorkflowRunner }) {
   const words = useRunWaits(runner) !== null ? (
     <span className={styles.runDock} data-run-dock="waiting">
       <span className={styles.spin} aria-hidden="true" />
-      <span>Waiting for your last change</span>
+      <span>{RUN_WAITS_FOR}</span>
     </span>
   ) : phase === "cancelling" ? (
     <span className={styles.runDock} data-run-dock="cancelling">Cancelling…</span>

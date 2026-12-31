@@ -26,6 +26,7 @@ import { callouts } from "./node-panel-model";
 import { readNoteText } from "./note-text";
 import type { LayoutNote, LayoutRead } from "./placement";
 import { messageLines, runFacts, workflowReading, type ReadingStep } from "./reading";
+import { RUN_WAITS_FOR, useRunWaits } from "./run-waits";
 import type { UnsavedChange } from "./unsaved-changes";
 import { useDatasetReads } from "./use-dataset-reads";
 import { useHeldBack } from "./use-unsaved-changes";
@@ -118,7 +119,8 @@ export function WorkflowReading({ graph, layout, tables, operations, runner, uns
 
 /** How the run goes, or how the last one went, whose it was and when. */
 function Facts({ runner, count }: { runner: WorkflowRunner; count: number }) {
-  const { tone, words, last } = runFacts(runner.state, count);
+  const waits = useRunWaits(runner) !== null;
+  const { tone, words, last } = waits ? { tone: "busy", words: RUN_WAITS_FOR, last: null } : runFacts(runner.state, count);
   return (
     <p className={styles.facts} data-tone={tone} role="status">
       <i aria-hidden="true" />

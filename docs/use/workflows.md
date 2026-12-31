@@ -84,7 +84,7 @@ You should see **Running · 0 of 2 done** at the top, left of the undo button, t
 
 While a run is going, **Run all** turns into **Cancel**. A workflow runs one run at a time.
 
-If your last change is not saved yet, the dialog says so and starts the run as soon as it is. **Run again** asks nothing, so the node's panel says it, with **Cancel** beside the button.
+If your last change is not saved yet, the dialog says so and starts the run as soon as it is. For **Run again**, the panel says so, with **Cancel**.
 
 A node with a wrong or missing value stops only itself and the nodes that need its result: the dialog says why, and the rest run. A wrong value you typed stays in its field, unsaved.
 
