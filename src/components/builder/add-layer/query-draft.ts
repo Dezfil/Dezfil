@@ -13,6 +13,10 @@ import { PreviewRun } from "./preview-run";
  * runs are there when it opens again on the same map. They go once the layer
  * is added or updated, with Start fresh, and with the account; an answer that
  * arrives after that brings nothing back.
+ *
+ * A layer's query can be changed meanwhile, by the assistant, an undo or
+ * another person. A window with nothing typed opens on the new one; what was
+ * typed stays, and the window says that it was begun from another.
  */
 export interface QueryText {
   sql: string;
@@ -37,10 +41,12 @@ export class QueryDraft {
   private unseen = false;
   /** The layer's stored query, which a window opens on; none for a new one. */
   private stored: string | null;
+  /** The stored query that what is typed was begun from. */
+  private begunFrom: string | null;
   private readonly forget: () => void;
 
   constructor(stored: string | null, private readonly keep: (kept: boolean) => void) {
-    this.stored = stored;
+    this.stored = this.begunFrom = stored;
     this.text = this.untouched();
     let running = false;
     this.forget = this.preview.subscribe(() => {
@@ -64,13 +70,25 @@ export class QueryDraft {
     if (this.stored !== null) return sql.trim() !== this.stored.trim();
     return (sql !== "" && sql !== seed) || name.typed;
   }
+  /** The layer has another query by now than what is typed was begun from. */
+  get outdated(): boolean {
+    return this.typed && (this.stored ?? "").trim() !== (this.begunFrom ?? "").trim();
+  }
   /** Whether a window that opens goes on with it. */
   get goesOn(): boolean { return this.typed || this.text.busy || this.unseen || this.preview.snapshot().running; }
 
   /** A window opens on it; `stored` is the layer's query as it is by now. */
   opens(stored: string | null, close: () => void, mapId?: string): void {
-    const begun = this.goesOn || this.preview.snapshot().settled !== null;
+    let begun = this.goesOn || this.preview.snapshot().settled !== null;
+    const typed = this.typed, other = (stored ?? "").trim() !== (this.stored ?? "").trim();
     this.stored = stored;
+    if (other && !typed) {
+      // Its text and its rows are of the query from before.
+      this.preview.clear();
+      this.change(this.untouched());
+      begun = false;
+    } else if (other) this.change({});
+    if (!this.typed) this.begunFrom = stored;
     this.close = close;
     this.unseen = false;
     this.keep(true);
@@ -86,6 +104,7 @@ export class QueryDraft {
   /** Everything typed goes, and the window is as at its first opening. */
   startFresh(mapId?: string): void {
     this.preview.clear();
+    this.begunFrom = this.stored;
     this.change({ ...this.untouched(), view: this.text.view });
     if (this.stored !== null) this.preview.start(this.stored, mapId);
   }

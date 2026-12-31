@@ -58,6 +58,8 @@ interface Props {
   onCommit: () => void;
   /** Gives up what was typed; offered while something was. */
   onStartFresh?: () => void;
+  /** The layer's query was changed since what is typed was begun. */
+  outdated?: boolean;
 }
 
 /**
@@ -86,6 +88,7 @@ export function CatalogWorkbench({
   errorMirrored = false,
   onCommit,
   onStartFresh,
+  outdated = false,
 }: Props) {
   const editor = useContext(DocumentEditorContext);
   // The map can save nothing more, so neither can this window.
@@ -177,11 +180,14 @@ export function CatalogWorkbench({
                 ? "Update layer"
                 : "Add layer"}
           </button>
-          {mode === "edit" && dirty && !busy && !halted && block === null && (
+          {mode === "edit" && dirty && !busy && !halted && block === null && !outdated && (
             <span className={styles.dirtyMark}>edited</span>
           )}
           {onStartFresh && dirty && !busy && (
             <Button variant="quiet" onClick={onStartFresh}>Start fresh</Button>
+          )}
+          {outdated && !busy && (
+            <span className={styles.blockNote} data-query-outdated>The layer’s query was changed since you began this one. Start fresh shows the new one.</span>
           )}
           {/* It stands from the start, so a reason that appears after a run is read out. */}
           <span id={blockId} className={styles.blockNote} role="status" data-commit-block>

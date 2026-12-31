@@ -153,7 +153,7 @@ interface Props {
  * inert background, Esc and scrim dismiss, focus returns to the opener.
  * Closing keeps the query that is being written, with its name and its
  * preview (query-draft.ts); submitted work is coordinator-owned and
- * completes regardless (spec decision 11).
+ * completes regardless.
  */
 export function AddLayerCatalog({
   request,
@@ -284,8 +284,8 @@ export function AddLayerCatalog({
     setPickedName(t.qualifiedName);
   }, [draft]);
 
-  // The table-to-SQL carry (spec decision 4): seeding follows the same
-  // ownership rule as the name — never over the user's own SQL.
+  // The table-to-SQL carry: seeding follows the same ownership rule as the
+  // name — never over the user's own SQL.
   const switchToSql = useCallback(() => {
     draft.change((now) => {
       const next = followSeed(now.sql, now.seed, picked ? typed(picked) : null);
@@ -312,7 +312,7 @@ export function AddLayerCatalog({
 
   // Inline commit outcome: rejection and uncertainty stay beside the draft;
   // success closes — selection, framing, and history are the coordinator's.
-  // Dismissal mid-flight is allowed (decision 11): a failure that arrives
+  // Dismissal mid-flight is allowed: a failure that arrives
   // while no window shows the draft is said in the builder's notices too.
   const settleFailure = useCallback(
     (outcome: Exclude<CreateLayerOutcome, { kind: "created" }>) => {
@@ -390,6 +390,7 @@ export function AddLayerCatalog({
               errorMirrored
               onCommit={() => void submitUpdate()}
               onStartFresh={() => draft.startFresh(mapId)}
+              outdated={draft.outdated}
             />
           </div>
         </div>
