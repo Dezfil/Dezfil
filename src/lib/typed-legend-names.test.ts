@@ -109,3 +109,22 @@ describe("a name typed in the legend", () => {
     expect(() => layerFieldsFromBody({ legendAttrs: { depth: "Deep" } })).toThrow(LEGEND_CHANNELS.join(", "));
   });
 });
+
+describe("a text for the legend that is too long", () => {
+  const most = "n".repeat(120), over = `${most}n`;
+  it.each([
+    ["legendTitle", (text: string) => text, "The legend title can have at most 120 characters."],
+    ["legendLabels", (text: string) => [null, text], "A legend label can have at most 120 characters."],
+    ["legendLabelsByKey", (text: string) => ({ "fill:kind:=a": text }), "A legend label can have at most 120 characters."],
+    ["legendAttrs", (text: string) => ({ fill: text }), "A variable name in the legend can have at most 120 characters."],
+  ] as [string, (text: string) => unknown, string][])("is refused in %s by how long it may be", (field, holding, message) => {
+    expect(layerFieldsFromBody({ [field]: holding(most) })).toMatchObject({ [field]: holding(most) });
+    expect(() => layerFieldsFromBody({ [field]: holding(over) })).toThrow(expect.objectContaining({ code: "invalid_request", message }));
+  });
+
+  it("is told from what is no text at all, which is refused as before", () => {
+    expect(() => layerFieldsFromBody({ legendTitle: 7 })).toThrow("legendTitle must be a text, or null for the layer name.");
+    expect(() => layerFieldsFromBody({ legendLabelsByKey: { "fill:kind:=a": 7, "fill:kind:=b": over } })).toThrow(/^legendLabelsByKey must map /);
+    expect(() => layerFieldsFromBody({ legendAttrs: { colour: "Riders" } })).toThrow(/^legendAttrs must map /);
+  });
+});

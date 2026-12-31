@@ -22,6 +22,14 @@ import {
  * admits both. What the fields mean against the layer's result (a style's
  * column references, SQL that draws geometry) is the admission's, after.
  */
+/** Typed in the legend, a text can only be too long: said by how long it may
+ * be. What holds anything but texts is refused by its shape instead. */
+function refuseLongLegendText(what: string, held: unknown): void {
+  const texts = held && typeof held === "object" ? Object.values(held).filter((one) => one !== null) : [];
+  if (texts.every((one) => typeof one === "string") && texts.some((one) => one.length > MAX_LEGEND_TEXT))
+    throw new ApiError("invalid_request", `${what} can have at most ${MAX_LEGEND_TEXT} characters.`, 400);
+}
+
 export function layerFieldsFromBody(body: Record<string, unknown>): UpdateLayerFields {
   const fields: UpdateLayerFields = {};
   if (body.name !== undefined) {
@@ -140,19 +148,13 @@ export function layerFieldsFromBody(body: Record<string, unknown>): UpdateLayerF
     fields.filters = body.filters;
   }
   if (body.legendTitle !== undefined) {
-    if (
-      body.legendTitle !== null &&
-      (typeof body.legendTitle !== "string" ||
-        body.legendTitle.length > MAX_LEGEND_TEXT)
-    )
-      throw new ApiError(
-        "invalid_request",
-        "legendTitle must be a short string, or null for the layer name.",
-        400,
-      );
+    if (body.legendTitle !== null && typeof body.legendTitle !== "string")
+      throw new ApiError("invalid_request", "legendTitle must be a text, or null for the layer name.", 400);
+    refuseLongLegendText("The legend title", [body.legendTitle]);
     fields.legendTitle = body.legendTitle;
   }
   if (body.legendLabels !== undefined) {
+    refuseLongLegendText("A legend label", body.legendLabels);
     if (body.legendLabels !== null && !isValidLegendLabels(body.legendLabels))
       throw new ApiError(
         "invalid_request",
@@ -162,6 +164,7 @@ export function layerFieldsFromBody(body: Record<string, unknown>): UpdateLayerF
     fields.legendLabels = body.legendLabels;
   }
   if (body.legendLabelsByKey !== undefined) {
+    refuseLongLegendText("A legend label", body.legendLabelsByKey);
     if (body.legendLabelsByKey !== null && !isValidLegendLabelsByKey(body.legendLabelsByKey))
       throw new ApiError(
         "invalid_request",
@@ -171,6 +174,7 @@ export function layerFieldsFromBody(body: Record<string, unknown>): UpdateLayerF
     fields.legendLabelsByKey = body.legendLabelsByKey;
   }
   if (body.legendAttrs !== undefined) {
+    refuseLongLegendText("A variable name in the legend", body.legendAttrs);
     if (body.legendAttrs !== null && !isValidLegendAttrs(body.legendAttrs))
       throw new ApiError(
         "invalid_request",
