@@ -122,7 +122,7 @@ describe("a time range that is typed", () => {
     await open(WHEN, range("occurred", null, "2025-06-01"));
     await typeInto("occurred start", "2 Jul 2025");
     expect(saved).toEqual([]);
-    expect(page.wrong(box("occurred start"))).toBe("The start is after the end, 1 Jun 2025. Type an earlier date.");
+    expect(page.wrong(box("occurred start"))).toBe("The start is after the end, 1 Jun 2025, 00:00. Type an earlier date.");
   });
 
   it("refuses an end before the first date there is", async () => {
@@ -130,6 +130,44 @@ describe("a time range that is typed", () => {
     await typeInto("occurred end", "31 Dec 2024");
     expect(saved).toEqual([]);
     expect(page.wrong(box("occurred end"))).toBe("The end is before the start, 1 Jan 2025, 00:20. Type a later date.");
+  });
+
+  it.each([["7 Aug 2025", "TIMESTAMP"], ["2025-08-07", "TIMESTAMP WITH TIME ZONE"]])("takes the end %s as the whole day, and shows the day", async (typed, type) => {
+    await open({ ...WHEN, type }, range("occurred", "2025-08-07", null));
+    await typeInto("occurred end", typed);
+    expect(saved).toEqual([[range("occurred", "2025-08-07", "2025-08-07T23:59:59.999999")]]);
+    expect([page.wrong(box("occurred end")), box("occurred end").value]).toEqual([null, "7 Aug 2025"]);
+    // Gone into and left, it is the same end.
+    await typeInto("occurred end", "7 Aug 2025");
+    expect(saved).toHaveLength(1);
+  });
+
+  it("keeps the end of a column of pure days as the day", async () => {
+    await open(DAY, range("day", null, null));
+    await typeInto("day end", "7 Aug 2025");
+    expect(saved).toEqual([[range("day", null, "2025-08-07")]]);
+    expect(box("day end").value).toBe("7 Aug 2025");
+  });
+
+  it("says of an end stored at midnight that it is, and leaves it until the day is typed", async () => {
+    await open(WHEN, range("occurred", "2025-03-01", "2025-08-07"));
+    expect(box("occurred end").value).toBe("7 Aug 2025, 00:00");
+    await typeInto("occurred start", "2 Mar 2025");
+    expect(saved).toEqual([[range("occurred", "2025-03-02", "2025-08-07")]]);
+    await typeInto("occurred end", "7 Aug 2025");
+    expect(saved[1]).toEqual([range("occurred", "2025-03-02", "2025-08-07T23:59:59.999999")]);
+  });
+
+  it.each(["2025-08-07T23:59:59.999999", "2025-12-31T23:59:59.999999"])("keeps the end %s while the other handle moves, also past the last date there is", async (end) => {
+    await open(WHEN, range("occurred", null, end));
+    const low = box("Minimum");
+    await page.key(low, "PageUp");
+    await act(async () => page.props(low).onKeyUp?.({}));
+    await page.settle();
+    expect(saved).toEqual([[range("occurred", expect.stringMatching(/^2025-02-06T/) as string, end)]]);
+    const fill = page.all("div").find((part) => part.className.includes("trackFill"))!;
+    const [from, width] = [fill.style.left, fill.style.width].map((part) => parseFloat(String(part)));
+    expect(from + width).toBeLessThanOrEqual(100.0001);
   });
 
   it("opens a side again when its box is emptied", async () => {

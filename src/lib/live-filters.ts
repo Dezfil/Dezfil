@@ -1,5 +1,6 @@
 import { isAggregated, type LayerFilter, type LayerViz } from "@/lib/viz";
 import {
+  clockToMs,
   timeToMs,
   windowToRange,
   type TimeWindowMs,
@@ -56,15 +57,16 @@ export function liveFilters(
 // ---- the numeric domain (mirrors the time conventions in time.ts) ----
 
 /** What a NULL or unparseable numeric value maps to: below every open
- * bound, so it fails any real comparison — matching SQL. */
-export const NULL_NUM = -3.0e38;
+ * bound, so it fails any real comparison — matching SQL. The GPU takes a
+ * value from a bound, so their distance has to fit in a float32 as well. */
+export const NULL_NUM = -2.0e38;
 
 /** Open-ended bounds, kept well inside NULL_NUM so a null value stays
  * excluded even from a half-open range. */
 export const OPEN_START_NUM = -1.0e38;
 export const OPEN_END_NUM = 1.0e38;
 
-/** The GPU compares in float32; values and bounds are clamped to the same
+/** The GPU holds a number as two float32; values and bounds are clamped to the same
  * safe magnitude so their ordering — the only thing a filter reads — is
  * preserved on both sides of every comparison. */
 const F32_SAFE = 1.0e37;
@@ -140,7 +142,7 @@ export function liveDim(f: LiveFilter): LiveDim {
 
 /** A feature value in a dimension's domain. */
 export function dimValue(kind: "range" | "timerange", raw: unknown): number {
-  return kind === "range" ? numToValue(raw) : timeToMs(raw);
+  return kind === "range" ? numToValue(raw) : clockToMs(raw);
 }
 
 /** A feature value in any dimension's domain, `values` kind included —

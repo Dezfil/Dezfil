@@ -16,7 +16,6 @@ import type { Bounds } from "@/lib/geo-bounds";
 import type { Corner } from "@/lib/corners";
 import type { EffectiveBasemap } from "@/lib/basemap-effective";
 import { BASEMAP_FALLBACKS } from "@/lib/basemap";
-import { timeFilterLines } from "@/lib/closed-timeline";
 import { formatCoords } from "@/lib/map-status";
 import type { Theme } from "@/components/theme";
 import type { MapCanvas as MapCanvasComponent } from "../map/MapCanvas";
@@ -26,6 +25,7 @@ import { drawnTogether } from "../map/drawn-ends";
 import { LegendPanel, type LegendTextTarget } from "../map/LegendPanel";
 import { TimelineBar } from "../map/TimelineBar";
 import { TooltipsShown, useTooltipChoice } from "../map/tooltips";
+import { useTimeFilterLines } from "../map/use-time-filter-lines";
 import { WidgetRail } from "../widgets/WidgetRail";
 import { SettleStatus } from "../widgets/SettleStatus";
 import widgetStyles from "../widgets/Widgets.module.css";
@@ -154,7 +154,7 @@ export const MapPresentation = drawnTogether(function MapPresentation({
   // The strip stands over the status pill, or where that is hidden at the
   // foot: a fit measures it.
   const timelineDock = useRef<HTMLDivElement | null>(null);
-  const lines = timeFilters ? timeFilterLines(map) : [];
+  const lines = useTimeFilterLines(timeFilters ? map : null);
   const docked = timeline !== null || lines.length > 0;
   const [tooltips] = useTooltipChoice();
   const holdTimelineDock = useCallback((el: HTMLDivElement) => {

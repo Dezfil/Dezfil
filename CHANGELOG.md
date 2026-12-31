@@ -21,7 +21,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   would leave more is refused.
 - A date in a filter can be typed the way the app writes it, "15 Jun 2025" or
   "15 Jun 2025, 08:30", beside the ISO form. The boxes show their dates so too. A text that
-  names no date is refused with a message, where the box emptied without a word.
+  names no date is refused with a message, where the box emptied without a word. A day typed
+  as the end is all of that day, also in a column with times, where it was its midnight. An
+  end stored at midnight before stays that midnight, and its box says `00:00`.
 - A closed timeline that still filters its layer says so. A line on the map in the builder
   names the dates that show, with **Open timeline** and **Show all dates**. Nothing said
   before why some of the data was missing.
@@ -131,6 +133,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   its answer put the stored text back into the second box, so that 12 to 18 was saved as 12 to
   2318 and a date lost its first letters. A box that somebody is in, or whose text is not saved
   yet, is left alone, also when somebody else changes the filter or an undo comes in between.
+- A time filter on a map of points, lines or areas ends where it says. Rows up to two minutes
+  after its end were drawn too.
 - In the API and for the assistant: a time filter with a date that does not exist, such as
   2025-02-31, is refused when it is written. It was stored, and the layer then failed to draw.
 - The range of a **Histogram** over whole numbers, such as hours of the day, has whole ends.

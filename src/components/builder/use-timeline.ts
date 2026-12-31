@@ -162,8 +162,11 @@ export function useTimeline({
       // like the rail brush. The refetch is skipped — the docked layer's
       // data does not depend on its window.
       onSettle: (win) => {
-        const min = win[0] <= lo0 ? null : msToBound(win[0]);
-        const max = win[1] >= hi0 ? null : msToBound(win[1]);
+        // The strip holds a window inside the extent, and an end nobody moved
+        // keeps the bound it has, to its last digit.
+        const stays = (end: 0 | 1) => win[end] === Math.min(Math.max(window[end] ?? [lo0, hi0][end], lo0), hi0);
+        const min = stays(0) ? filter.min : win[0] <= lo0 ? null : msToBound(win[0]);
+        const max = stays(1) ? filter.max : win[1] >= hi0 ? null : msToBound(win[1]);
         if (min === filter.min && max === filter.max) {
           return Promise.resolve(true);
         }

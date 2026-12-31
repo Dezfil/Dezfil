@@ -55,7 +55,7 @@ for (const [speed, late] of [["at once", 0], ["late", 700]] as const) {
     await expect(box(page, "hour maximum")).toHaveValue("18");
 
     await types("happened start", "2025-03-01", "30 Jun 2025");
-    await expect.poll(stored).toEqual([{ ...WHOLE[0], min: 12, max: 18 }, { ...WHOLE[1], min: "2025-03-01", max: "2025-06-30" }]);
+    await expect.poll(stored).toEqual([{ ...WHOLE[0], min: 12, max: 18 }, { ...WHOLE[1], min: "2025-03-01", max: "2025-06-30T23:59:59.999999" }]);
     await saveSettled(page);
     await expect(box(page, "happened start")).toHaveValue("1 Mar 2025");
     await expect(box(page, "happened end")).toHaveValue("30 Jun 2025");

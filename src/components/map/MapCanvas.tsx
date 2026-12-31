@@ -149,10 +149,9 @@ export type HeatmapPreviewSetter = (
 /** One shared GPU filter, fixed at the slot maximum: the extension object
  * never changes shape, so a layer's deck id only changes when it gains or
  * loses its first live dimension. Unused slots pass their padded values
- * by construction. */
-const LIVE_FILTER_EXTENSION = new DataFilterExtension({
-  filterSize: LIVE_FILTER_SLOTS,
-});
+ * by construction. In single precision a date is two minutes wide, and a day
+ * would take in the first rows of the next one. */
+const LIVE_FILTER_EXTENSION = new DataFilterExtension({ filterSize: LIVE_FILTER_SLOTS, fp64: true });
 
 /** Heatmaps draw the layer's point features as a density surface. With live
  * dimensions given, each point carries its values so window and slider
