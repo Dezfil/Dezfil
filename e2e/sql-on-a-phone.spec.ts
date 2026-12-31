@@ -5,7 +5,7 @@
 //
 // Run against a fresh scratch instance.
 import { test, expect, type Browser, type Page } from "@playwright/test";
-import { closePages, DESK, faults, FRAMES, person, WIDE } from "./phone-page-support";
+import { closePages, DESK, faults, FRAMES, person, underFinger, WIDE } from "./phone-page-support";
 import type { Frame } from "./small-screen-support";
 import { seedCsv, trackConsole } from "./support";
 import { isAllowedConsoleError } from "./console-allowlist";
@@ -159,6 +159,41 @@ test.describe("SQL on a phone", () => {
     await page.keyboard.press("Home");
     await expect(part(page, "Sources")).toBeFocused();
     await expect(page.getByRole("searchbox", { name: "Search tables" })).toBeVisible();
+  });
+
+  test("leaves nothing of a closed part on the screen, in the way of a finger or of the keys", async ({ browser, baseURL }) => {
+    for (const frame of [...FRAMES, { width: 844, height: 390 }]) {
+      const page = await sql(browser, baseURL!, frame);
+      await type(page, `SELECT * FROM ${TABLE}`);
+      await page.getByRole("button", { name: "Run query" }).tap();
+      await expect(part(page, "Results")).toHaveAccessibleName("Results, 60 rows");
+      await panel(page, "results").getByRole("tab", { name: "Map" }).tap();
+      const credit = panel(page, "results").locator(".maplibregl-ctrl-attrib");
+      await expect(credit).toBeAttached({ timeout: 30_000 });
+      // The credit is shown by a style of its own, as whatever else a part may
+      // hold: here with a link over the whole of the part as well.
+      await credit.evaluate((el) => el.classList.add("maplibregl-compact-show"));
+      await panel(page, "results").evaluate((el) => {
+        const over = Object.assign(document.createElement("a"), { href: "#over", textContent: "Over everything" });
+        over.style.cssText = "position:absolute;inset:0;z-index:99;visibility:visible;pointer-events:auto";
+        el.append(over);
+      });
+      for (const name of ["Sources", "Query"]) {
+        await part(page, name).tap();
+        expect(await underFinger(page, '[data-part="results"]'), `${name} at ${frame.width}`).toEqual([]);
+        await expect(panel(page, "results")).toHaveCSS("opacity", "0");
+        for (let i = 0; i < 25; i++) {
+          await page.keyboard.press("Tab");
+          expect(await page.evaluate(() => document.activeElement?.closest("[data-part]:not([data-open])")?.getAttribute("data-part") ?? null), `${name}, Tab ${i + 1}`).toBeNull();
+        }
+      }
+      const asked = page.waitForRequest((request) => request.method() === "POST" && new URL(request.url()).pathname === "/api/query");
+      const run = (await page.getByRole("button", { name: "Run query" }).boundingBox())!;
+      await page.touchscreen.tap(run.x + run.width / 2, run.y + run.height / 2);
+      await asked;
+      await expect(part(page, "Results")).toHaveAttribute("aria-selected", "true");
+      await expect(credit).toBeVisible();
+    }
   });
 
   test("goes back to where it was opened from, and has the same tab again after Back", async ({ browser, baseURL }) => {

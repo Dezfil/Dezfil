@@ -262,6 +262,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   that you can no longer change, say that nothing was undone, as on a map, and the step shows
   what is saved. The card said that your last change, or your changes to that step, were not
   saved.
+- On a phone, nothing of the closed parts of the **SQL** page lies over the open one. After a
+  look at a result's map, the map's credit stood on **Run query** and on **Add data** and took
+  the tap.
 
 ## [0.13.1]
 

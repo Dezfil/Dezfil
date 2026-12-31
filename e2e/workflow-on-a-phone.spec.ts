@@ -6,7 +6,7 @@
 // Run against a fresh scratch instance.
 import { test, expect, type Page } from "@playwright/test";
 import { browserApi, readThenWriteBrowserSetup } from "./edit-basis";
-import { closePages, DESK, faults, FRAMES, person, WIDE } from "./phone-page-support";
+import { closePages, DESK, faults, FRAMES, person, underFinger, WIDE } from "./phone-page-support";
 import { closeAll, createProject, invitePerson, runTag, share, type Person } from "./sharing-support";
 import { seedCsv, trackConsole } from "./support";
 import { isAllowedConsoleError } from "./console-allowlist";
@@ -129,11 +129,20 @@ test("gives a wide window its canvas back as it was", async ({ browser, baseURL 
   await page.setViewportSize(FRAMES[0]);
   await expect(page.locator("[data-step]")).toHaveCount(2);
   expect(await faults(page)).toEqual([]);
-  // The canvas under the list is out of reach of the keys too.
+  // The canvas under the list is out of a finger's reach, whatever the styles
+  // of something on it say, and out of reach of the keys too.
+  await page.locator("[data-aside]").evaluate((el) => {
+    const over = Object.assign(document.createElement("a"), { href: "#over", textContent: "Over everything" });
+    over.style.cssText = "position:fixed;inset:0;z-index:99;visibility:visible;pointer-events:auto";
+    (el.firstElementChild ?? el).append(over);
+  });
+  expect(await underFinger(page, "[data-aside]")).toEqual([]);
+  await expect(page.locator("[data-aside]")).toHaveCSS("opacity", "0");
   for (let i = 0; i < 12; i++) {
     await page.keyboard.press("Tab");
-    expect(await page.evaluate(() => !!document.activeElement?.closest(".react-flow"))).toBe(false);
+    expect(await page.evaluate(() => !!document.activeElement?.closest("[data-aside]"))).toBe(false);
   }
+  await page.locator('[href="#over"]').evaluate((el) => el.remove());
   await page.setViewportSize(WIDE);
   await expect(node).toBeVisible();
   expect(await node.evaluate((el) => (el as HTMLElement & { was?: boolean }).was)).toBe(true);

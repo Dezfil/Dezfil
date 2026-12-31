@@ -21,6 +21,17 @@ export async function closePages(): Promise<void> {
   for (const context of open.splice(0)) await context.close();
 }
 
+/** Whatever of this part a finger would meet anywhere on the screen, asked at
+ * a point every few pixels. */
+export async function underFinger(page: Page, part: string): Promise<string[]> {
+  return page.evaluate((part) => {
+    const met = new Set<string>();
+    for (let y = 2; y < innerHeight; y += 6) for (let x = 2; x < innerWidth; x += 6)
+      for (const el of document.elementsFromPoint(x, y)) if (el.closest(part)) met.add(`${el.tagName.toLowerCase()} "${(el.textContent ?? "").trim().slice(0, 40)}" at ${x}, ${y}`);
+    return [...met].slice(0, 5);
+  }, part);
+}
+
 /** What a finger misses, and what stands over the page's sides. A link in a
  * sentence is as high as the sentence, and so is a map's credit; the bar and
  * the side menu of the workspace are the same on every page. */

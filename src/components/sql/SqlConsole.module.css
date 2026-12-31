@@ -1047,7 +1047,8 @@
 
 /* ---- on a phone --------------------------------------------------- */
 /* One part has all the room under the row at the top, down to the foot or to
-   the phone's keyboard. A closed part keeps its size and is not drawn. */
+   the phone's keyboard. A closed part keeps its size and is not drawn: what is
+   in it can say that it is visible, but not undo the opacity. */
 :global(body[data-phone-page]) .part {
   position: fixed;
   z-index: 2;
@@ -1063,6 +1064,7 @@
 }
 :global(body[data-phone-page]) .part:not([data-open]) {
   visibility: hidden;
+  opacity: 0;
 }
 :global(body[data-phone-page]) .work {
   display: contents;

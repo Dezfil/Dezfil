@@ -245,6 +245,16 @@ describe("the SQL page on a phone", () => {
     expect(host.document.activeElement?.id).toBe(tab("Results").id);
   });
 
+  it("leaves nothing of a closed part to be pressed, and nothing of any part in a wide window", async () => {
+    await open();
+    const reached = () => ["Sources", "Query", "Results"].filter((name) => !panel(name).hasAttribute("inert"));
+    expect(reached()).toEqual(["Query"]);
+    await press(tab("Results"));
+    expect(reached()).toEqual(["Results"]);
+    await resized(1280, 720);
+    expect(find("[data-part]").map((part) => part.hasAttribute("inert"))).toEqual([false, false, false]);
+  });
+
   it("takes the focus out of a part that was closed, also where the tabs are not drawn", async () => {
     await open();
     await type("SELECT 1");
