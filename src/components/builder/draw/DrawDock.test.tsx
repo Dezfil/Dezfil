@@ -7,6 +7,7 @@ import { DrawDock } from "./DrawDock";
 import { DrawOverlay } from "./DrawOverlay";
 import { DrawPill } from "./DrawPill";
 import { drawState, finishDraw, openDraw, resetDraw, setDrawSelection } from "./draw-mode";
+import { ShapeLane } from "./shape-lane";
 import { useDrawSession } from "./use-draw-session";
 
 /**
@@ -40,9 +41,10 @@ const ask = vi.fn((input: RequestInfo | URL, init?: RequestInit) => new Promise<
   sent.push({ path: String(input), geometry: JSON.parse(String(init?.body)).feature.geometry, answer });
 }));
 
+let shapes: ShapeLane;
 function Stage() {
   const drawing = useDrawSession({
-    request: ask, mapId: "m", announce, onLayerMinted: quiet, refreshTable: quiet, reloadSketches: quiet, onSelectionGone: quiet,
+    request: ask, shapes, mapId: "m", announce, onLayerMinted: quiet, refreshTable: quiet, reloadSketches: quiet, onSelectionGone: quiet,
   });
   const pencil = useRef<HTMLButtonElement>(null);
   useEffect(() => { openDraw(); }, []);
@@ -83,7 +85,7 @@ const stored = (n: number) => act(async () => {
 });
 
 beforeEach(async () => {
-  sent = []; observed = [];
+  sent = []; observed = []; shapes = new ShapeLane();
   [announce, deleted, heights, ask].forEach((mock) => mock.mockClear());
   host = installDomHost();
   host.document.addEventListener("keydown", (e) => { host.window.dispatchEvent(e); });

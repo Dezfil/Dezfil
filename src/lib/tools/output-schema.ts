@@ -6,8 +6,13 @@ export interface OutputAdaptation {
 export interface OutputOperation {
   responses?: Record<string, { content?: Record<string, { schema?: unknown }> }>;
   'x-tool-output'?: OutputAdaptation;
+  'x-effects'?: { historyStep?: true };
 }
-const history = { anyOf: [{ type: 'null' }, { type: 'object', properties: { mapId: { type: 'string' }, group: { type: 'string', pattern: '^[\\w-]{1,64}$' } }, required: ['mapId', 'group'], additionalProperties: false }] };
+const association = (name: string, schema: JsonSchema) => ({ anyOf: [{ type: 'null' },
+  { type: 'object', properties: { mapId: { type: 'string' }, [name]: schema }, required: ['mapId', name], additionalProperties: false }] });
+/** The map and group of an edit, or the one step a drawn shape makes. */
+const historyOf = (operation: OutputOperation) => operation['x-effects']?.historyStep
+  ? association('step', { type: 'string' }) : association('group', { type: 'string', pattern: '^[\\w-]{1,64}$' });
 // MCP adds input-validation diagnostics to the API's coded error envelope.
 const errorResult = {
   type: 'object', required: ['error'], additionalProperties: false, properties: { error: {
@@ -75,5 +80,5 @@ export function projectOutput(operation: OutputOperation, schemas: Record<string
   }
   if (!branches.length) throw new Error(`${name}/responses: no success schema`);
   const union = (values: JsonSchema[]) => values.length === 1 ? values[0] : { anyOf: values };
-  return { outputSchema: { type: 'object' as const, properties: { result: union([...branches, errorResult]), history }, required: ['result', 'history'], additionalProperties: false }, rawOutputSchema: union(rawBranches), outputAdaptation: adaptation };
+  return { outputSchema: { type: 'object' as const, properties: { result: union([...branches, errorResult]), history: historyOf(operation) }, required: ['result', 'history'], additionalProperties: false }, rawOutputSchema: union(rawBranches), outputAdaptation: adaptation };
 }

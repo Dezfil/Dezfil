@@ -43,7 +43,7 @@ it.each([
     const rendersRef = useRef({});
     mutations = useBuilderMutations({ mapId: "m", map, setMap, rendersRef, replaceRenders: async () => null, setSelectedId() {}, refreshLayer: async () => {} });
     const notice = useTransientNotice();
-    session = useDrawSession({ request: mutations.request, mapId: "m", announce: notice.show,
+    session = useDrawSession({ request: mutations.drawRequest, shapes: mutations.shapes, mapId: "m", announce: notice.show,
       onLayerMinted() {}, refreshTable() {}, reloadSketches: async () => {}, onSelectionGone() {} });
     const sequence = mutations.sequence;
     const server = mutations.serverMapRef;

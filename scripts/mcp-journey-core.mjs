@@ -15,7 +15,9 @@ export async function journeyClient(client, readSubject, observe = () => {}) {
     assert.equal(wire.isError === true, expectedCode !== undefined, `${name}: ${text}`);
     if (expectedCode) assert.equal(body.error.code, expectedCode);
     const adapted = body?.attachment ? { attachment: { filename: body.attachment.filename, content_type: body.attachment.content_type, size_bytes: body.attachment.size_bytes, content: { index: 0, type: 'text', jsonPointer: '/attachment/content_base64' } } } : body;
-    assert.deepEqual(wire.structuredContent, { result: adapted, history: expectedHistory });
+    // A drawn shape is associated with the one step its answer names.
+    const made = body?.historyStep ? { mapId: body.historyStep.mapId, step: body.historyStep.id } : null;
+    assert.deepEqual(wire.structuredContent, { result: adapted, history: expectedHistory ?? made });
     exercised.add(name); observe({ name, args, wire });
     return body;
   }

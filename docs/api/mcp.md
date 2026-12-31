@@ -261,7 +261,7 @@ page. Delete it there when you are done.
 
 - A change without a revision answers `invalid_request`.
 - `stale_revision` means someone changed the item after you read it. Your edit was not applied: read it again and redo the edit on what you find.
-- To make several map or layer edits in a row one undo step, give each the same `change_group`.
+- Map or layer edits in a row with one `change_group` undo together. [A drawn shape](http-api.md#undo-a-drawn-shape) undoes alone.
 
 A map's `lastChangedBy` names who made its last change, and `{ deleted: true }`
 stands for a deleted account. A change's author can be a deleted account, and

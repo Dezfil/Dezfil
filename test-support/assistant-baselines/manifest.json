@@ -16,23 +16,23 @@
   },
   "openaiRequest": {
     "file": "openai-request.json",
-    "sha256": "655e0af051e95c27bd755e9713a36d2a8bf989ee26b1bace4209017c5c17a5a3"
+    "sha256": "1faa9def118cbda3d34cf903f8a1b9ee10eda2461d472f3236d6a62448517615"
   },
   "openaiToolDefinitions": {
     "file": "openai-tool-definitions.json",
-    "sha256": "313e5d2b3867d39a60cd5c33a0c930dd59e66be604ca13eda5ecbb8ab41949dd"
+    "sha256": "1d866b9e77027b02b3036fc4c9031315874582c8d86d7582655a0f6148774af6"
   },
   "anthropicRequest": {
     "file": "anthropic-request.json",
-    "sha256": "b84f23bbb8306a7f83c8e2a2513c8ab1a44a5fff2b8a623dee5f37388380a402"
+    "sha256": "2139e58644753ab23d2a8dab860527acb404a60c287baa6db037fcbecd1d7695"
   },
   "anthropicToolDefinitions": {
     "file": "anthropic-tool-definitions.json",
-    "sha256": "da7c626e6d34567eab1bad3579f95bfdd36f775f2838c95b1f55c947afd2b451"
+    "sha256": "86a82e1a9a860bdcb069aa1412ad7f82b9e30e91efb37485aa4f00cd45d3525d"
   },
   "mcpListing": {
     "file": "mcp-tools-list.json",
-    "sha256": "709958e7e2b52048da4c319d47f514af8ddfc0414dcce38d477cea67c2c217f0"
+    "sha256": "84013e21fe04d9c5fc90c5d3c50a0469742d7ce251ade304c72955c17a5b63d7"
   },
   "identities": {
     "file": "identities.json",
@@ -45,7 +45,7 @@
   },
   "packagePrompt": {
     "path": "src/lib/plugins/fixtures/assistant-system.txt",
-    "bytes": 14349,
-    "sha256": "7f660463e137b3490070dd3fdcfc3f67ff74981824ff4f962bd8e0c384f94bb6"
+    "bytes": 14501,
+    "sha256": "b7134423f615d0d0411344bf9ea71b78a603dfba9f31b66454d732f5f81cbe41"
   }
 }

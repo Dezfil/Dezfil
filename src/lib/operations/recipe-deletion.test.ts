@@ -45,6 +45,7 @@ it.each(["delete", "upgrade"])("removes workflow runs and members on %s while th
     db.prepare("DELETE FROM recipes WHERE id = ?").run(recipe.id);
     const cleanup = MIGRATIONS.findIndex(sql => /DELETE FROM cascade_runs WHERE NOT EXISTS/.test(sql));
     expect(cleanup).toBeGreaterThanOrEqual(0);
+    db.exec("DROP INDEX idx_map_history_table; ALTER TABLE map_history DROP COLUMN table_id");
     db.exec("DROP TABLE removed_step_outputs; DROP TABLE removed_steps");
     db.exec("ALTER TABLE pg_connections DROP COLUMN ssl_verify");
     db.exec("DROP TABLE auth_door_generation_resets; DROP TABLE assistant_keys");

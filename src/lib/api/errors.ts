@@ -72,6 +72,8 @@ export type ErrorCode =
   | "mcp_response_invalid"
   | "method_not_allowed"
   | "stale_revision"
+  /** The step an undo or redo means is not the one that comes next. */
+  | "history_changed"
   | "setting_locked"
   | "instance_limit_reached"
   | "invalid_request"

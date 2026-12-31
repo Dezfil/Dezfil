@@ -70,7 +70,7 @@
     },
     "table:map_history": {
       "action": "erase",
-      "rule": "Erase children of erased maps; preserve original authors and times on surviving maps.",
+      "rule": "Erase children of erased maps, and the steps of shapes drawn into erased datasets on any map; preserve original authors and times of every other step on surviving maps.",
       "fixture": "table:map_history"
     },
     "table:maps": {
@@ -2334,7 +2334,7 @@
         "*"
       ]
     },
-    "location:src/lib/sketch/store.ts#mutate:absOf": {
+    "location:src/lib/sketch/store.ts#rewriteSketch:absOf": {
       "stores": [
         "file:tables"
       ],
@@ -2342,7 +2342,7 @@
         "*"
       ]
     },
-    "location:src/lib/sketch/store.ts#mutate.features:absOf": {
+    "location:src/lib/sketch/store.ts#rewriteSketch.features:absOf": {
       "stores": [
         "file:tables"
       ],
@@ -6730,6 +6730,16 @@
         "memory:immutable-configuration"
       ]
     },
+    "memory:src/lib/api/openapi-tool-responses.ts#DRAWING_CHANGE_SCHEMA": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
+    "memory:src/lib/api/openapi-tool-responses.ts#SKETCH_ROW_COUNT_RESPONSE": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
     "memory:src/lib/api/openapi-viewer-controls.ts#VIEWER_CONTROLS_SCHEMAS": {
       "stores": [
         "memory:immutable-configuration"
@@ -7436,7 +7446,7 @@
         "*"
       ]
     },
-    "writer:src/lib/sketch/store.ts#mutate.features:readFeatures": {
+    "writer:src/lib/sketch/store.ts#rewriteSketch.features:readFeatures": {
       "stores": [
         "file:trusted-spill"
       ],

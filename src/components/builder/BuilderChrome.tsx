@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import { historyOff as offOf, type HistoryOff, type SharedHistory } from "./shared-history";
 import { SharedHistoryControls } from "./SharedHistoryControls";
+import { useDrawing } from "./draw/use-drawing";
 import { useContext } from "react";
 import { DocumentEditorContext } from "../document-editor-context";
 import { TextInput } from "../ui/Field";
@@ -112,10 +113,12 @@ export function HeaderChrome({
     document.querySelector<HTMLElement>("[data-builder-pane]"),
   );
 
+  const drawing = useDrawing(editor?.shapes);
+
   if (!mounted) return null;
-  const saving = !!editor?.sequence.pending, off = historyOff ?? offOf(editor?.sequence);
+  const saving = !!editor?.sequence.editing, off = historyOff ?? offOf(editor?.sequence);
   if (phone !== null) {
-    return <PhoneChrome map={map} history={history} saving={saving} off={off} onUndo={onUndo} onRedo={onRedo} assistant={assistant} tools={tools} onPublishChange={onPublishChange} />;
+    return <PhoneChrome map={map} history={history} saving={saving} off={off} drawing={drawing} onUndo={onUndo} onRedo={onRedo} assistant={assistant} tools={tools} onPublishChange={onPublishChange} />;
   }
   // The shell header owns the slot DOM; it exists once the layout mounted.
   const crumbSlot = document.getElementById("header-crumb-slot");
@@ -169,7 +172,7 @@ export function HeaderChrome({
 
   const leftActions = (
     <>
-      <SharedHistoryControls history={history} saving={saving} off={off} onUndo={onUndo} onRedo={onRedo} />
+      <SharedHistoryControls history={history} saving={saving} off={off} drawing={drawing} onUndo={onUndo} onRedo={onRedo} />
       <AssistantDoor {...assistant} className={styles.chromeBtn} />
     </>
   );

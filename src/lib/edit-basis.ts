@@ -2,6 +2,12 @@
  * Transport never obtains one by rereading an already formed payload. */
 export interface EditBasis { editRevision: string | null }
 export const EDIT_REVISION_HEADER = "X-Edit-Revision";
+/** The history step an undo or redo means. A drawn shape does not move the
+ * map's revision, so for one the revision alone does not say which. */
+export const HISTORY_STEP_HEADER = "X-History-Step";
+/** The state of the drawing that was seen when a shape's step was meant. The
+ * step alone does not say it: taken back and done again, it is the same. */
+export const DRAWING_VERSION_HEADER = "X-Drawing-Version";
 
 export function editHeaders(basis: EditBasis, initial?: HeadersInit): Headers {
   if (!basis.editRevision) throw new Error("Read this item before editing it.");

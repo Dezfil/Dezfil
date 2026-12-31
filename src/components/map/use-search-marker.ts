@@ -44,6 +44,7 @@ export function useSearchMarker(
     el.className = styles.marker;
     const chip = document.createElement("div");
     chip.className = styles.chip;
+    chip.dataset.onMap = "";
     const label = document.createElement("span");
     label.className = styles.label;
     label.textContent = marker.label;

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Dezfil API",
-    "version": "0.13.0",
+    "version": "0.13.1",
     "description": "Upload files, query them with SQL, compose styled map layers, and publish read-only shareable views. Every capability the UI offers is one of these documented calls; the whole journey can be driven headlessly. Protected operations require a current cookie session or account bearer token. Every map, dataset, workflow, connection and project has one owner and is private to its owner unless a project shares it: a project's owner gives people the viewer or editor role, and they reach the project and everything filed in it, whoever owns it. A viewer reads; an editor also changes the content of its maps and workflows and runs its workflows; deletion, publication, sharing and transfer stay the owner's, and datasets change only by their owner. Connections are never shared, and standalone jobs, renders and downloads stay with the account that started them. Administrators have no additional content access. Dataset and connection names are owner-local: in SQL another person's reachable dataset is <sql name>.<dataset>, and a map's or workflow's SQL reads in its SQL home. Unreached and missing resources share the same refusal. Instance catalogues and saved palettes remain shared. User SQL reads named datasets only; direct or indirect file reads and path discovery are refused. Cookie mutations require the same trusted Origin. Identity-bearing responses, including authentication refusals, are private, no-store. Only entry, readiness and the token-scoped read-only published projection permit anonymous access. While public access is paused, the published projection answers public_access_paused to everyone; entry and readiness stay open. Maps and workflows have one durable editRevision, paired with state on document, child and list reads. Covered writes require X-Edit-Revision (MCP expected_revision); order writes and chain the accepted JSON result. Missing or malformed revisions return 400 invalid_request. Stale revisions return 409 stale_revision: This item has changed. Reload it before trying again. Refusal changes nothing. Reload explicitly and compose a new edit, never replay an old payload under a fresh token. This breaks unversioned writers and clients expecting bodyless covered successes. Whole-document deletion has no surviving revision. Viewport-only saves, picture refresh and run cancellation keep their documented exceptions. Attribution names the last accepted actor, not the owner; legacy authors can be unknown. Shared map undo retains original authors. Run starts use the plan revision; admitted runs track executable definitions, preserving concurrent layout and lifecycle changes. Unsupported methods on documented paths return 405 method_not_allowed with an exact Allow header after authentication. HEAD is bodyless and OPTIONS reports Allow."
   },
   "tags": [
@@ -10519,7 +10519,7 @@
                         "isochroneOrigins": 13
                       },
                       "maxImageDimension": 4096,
-                      "version": "0.13.0",
+                      "version": "0.13.1",
                       "startedAt": "2026-10-20T09:00:00.000Z",
                       "warnings": [],
                       "parts": {
@@ -14052,7 +14052,7 @@
                         "isochroneOrigins": 13
                       },
                       "maxImageDimension": 4096,
-                      "version": "0.13.0",
+                      "version": "0.13.1",
                       "startedAt": "2026-10-20T09:00:00.000Z",
                       "warnings": [],
                       "parts": {
@@ -22614,7 +22614,7 @@
                       "openapi": "3.1.0",
                       "info": {
                         "title": "Dezfil API",
-                        "version": "0.13.0"
+                        "version": "0.13.1"
                       },
                       "paths": {
                         "/api/query": {
@@ -50404,7 +50404,7 @@
     "/api/maps/{id}/history": {
       "get": {
         "summary": "Undo/redo availability",
-        "description": "History follows its map: everyone who reaches the map reads its availability, and undo and redo are content changes. Thumbnails are rendered by the server as the map's owner and record the datasets each image drew: an image is served, and copied into a duplicate, only for someone who reaches the map and can now reach every one of them, an unattributed image for the owner alone; anyone else reads no snapshot. Replay checks every target and parent reference before changing the whole gesture; unreached, missing or mismatched references return not_found and leave history and artifacts unchanged. A deleted layer can be restored under its recorded identity and parent. Picture publication rechecks owner standing, the drawing generation and consumed inputs after waiting and before publication. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Whether the map currently has anything to undo or redo. Every qualifying change (style, viz, filters, names, visibility, layer add/delete, basemap, note, legend, layer order, timeline dock) lands on one per-map history, whoever made it; viewport moves, publish state, and a playing timeline do not.",
+        "description": "History follows its map: everyone who reaches the map reads its availability, and undo and redo are content changes. Thumbnails are rendered by the server as the map's owner and record the datasets each image drew: an image is served, and copied into a duplicate, only for someone who reaches the map and can now reach every one of them, an unattributed image for the owner alone; anyone else reads no snapshot. Replay checks every target and parent reference before changing the whole gesture; unreached, missing or mismatched references return not_found and leave history and artifacts unchanged. A deleted layer can be restored under its recorded identity and parent. Picture publication rechecks owner standing, the drawing generation and consumed inputs after waiting and before publication. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Whether the map currently has anything to undo or redo. Every qualifying change (style, viz, filters, names, visibility, layer add/delete, basemap, note, legend, layer order, timeline dock, and each shape drawn, moved or deleted by somebody who may change the map) lands on one per-map history, whoever made it; viewport moves, publish state, and a playing timeline do not. Every other step gives the map a new editRevision, and so does the first shape of a drawing, which makes its layer. Further shapes, moves and deletions leave it, as does undo or redo of a shape, so the same editRevision can stand beside another undoTarget. A shape changed by a drawer who may not change the map makes no step and takes that shape's earlier steps out of the history. Deleting a drawn layer or its dataset takes its shapes' steps out of the history. The images of shapes a map keeps for undo hold 8 MiB in all: past that its oldest steps go.",
         "tags": [
           "Maps"
         ],
@@ -50729,7 +50729,7 @@
     "/api/maps/{id}/undo": {
       "post": {
         "summary": "Undo the newest change",
-        "description": "History follows its map: everyone who reaches the map reads its availability, and undo and redo are content changes. Thumbnails are rendered by the server as the map's owner and record the datasets each image drew: an image is served, and copied into a duplicate, only for someone who reaches the map and can now reach every one of them, an unattributed image for the owner alone; anyone else reads no snapshot. Replay checks every target and parent reference before changing the whole gesture; unreached, missing or mismatched references return not_found and leave history and artifacts unchanged. A deleted layer can be restored under its recorded identity and parent. Picture publication rechecks owner standing, the drawing generation and consumed inputs after waiting and before publication. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Reverts the latest step on the map's history. Consecutive edits in a group form a step, and an edit from outside the group between them starts a new one, so one turn's edits can span several steps. Grouping never crosses actors. Restores are verbatim: exactly the values stored before the change. Returns the refreshed map with fresh availability and a fresh editRevision; 409 invalid_request when there is nothing to undo, or 409 stale_revision when the seen revision is no longer current, including during SQL admission. Redo re-applies the stored change. A replay that would change a publication setting (the widget publication toggle or a layer's published fields) is the map owner's alone: anyone else is refused whole with forbidden, and nothing is restored.",
+        "description": "History follows its map: everyone who reaches the map reads its availability, and undo and redo are content changes. Thumbnails are rendered by the server as the map's owner and record the datasets each image drew: an image is served, and copied into a duplicate, only for someone who reaches the map and can now reach every one of them, an unattributed image for the owner alone; anyone else reads no snapshot. Replay checks every target and parent reference before changing the whole gesture; unreached, missing or mismatched references return not_found and leave history and artifacts unchanged. A deleted layer can be restored under its recorded identity and parent. Picture publication rechecks owner standing, the drawing generation and consumed inputs after waiting and before publication. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Reverts the latest step on the map's history. Consecutive edits in a group form a step, and an edit from outside the group between them starts a new one, so one turn's edits can span several steps. Grouping never crosses actors. Restores are verbatim: exactly the values stored before the change. Returns the refreshed map with fresh availability and a fresh editRevision, but for a drawn shape; 409 invalid_request when there is nothing to undo, or 409 stale_revision when the seen revision is no longer current, including during SQL admission. Redo re-applies the stored change. Each drawn, moved or deleted shape is a step of its own, also within one turn: name it in X-History-Step, the tool's `step` argument. X-Drawing-Version, the `drawing_version` argument, says which version of the drawing you saw: with another one by now nothing is replayed. Only the person who drew the table's shapes can replay it; anyone else is refused with forbidden, and the steps before it wait: none is skipped. It rewrites the drawn table, and the map keeps its editRevision, also for the first shape of a drawing. At or below 512 MB free on the data volume it answers 409 storage_full. Undoing a drawing's first shape leaves its empty layer. A replay that would change a publication setting (the widget publication toggle or a layer's published fields) is the map owner's alone: anyone else is refused whole with forbidden, and nothing is restored.",
         "tags": [
           "Maps"
         ],
@@ -50744,6 +50744,10 @@
             },
             {
               "resource": "layers",
+              "collection": true
+            },
+            {
+              "resource": "tables",
               "collection": true
             }
           ]
@@ -50787,6 +50791,27 @@
               "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
             },
             "description": "Read the document first and send its editRevision. Missing or malformed: 400 invalid_request. Stale: 409 stale_revision, with no changes. Chain accepted results; reload explicitly after refusal."
+          },
+          {
+            "name": "X-History-Step",
+            "x-tool-name": "step",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The id of the step you mean: the first step of undoTarget or redoTarget in the map's history, or the historyStep a drawing answered with. Required when that step is a drawn shape, because the map's editRevision does not tell one shape from the next; without it 400 invalid_request. When another step comes next by now: 409 history_changed, with no changes. Read the history again."
+          },
+          {
+            "name": "X-Drawing-Version",
+            "x-tool-name": "drawing_version",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The version of the drawing you saw, from `drawing` on the step of a drawn shape, `drawings` in a layer's render, or the answer to your last change of it. Optional, and read for a drawn shape's step alone. When the drawing has another version by now, also with the same step next: 409 history_changed, with no changes. Without it only the step is compared."
           }
         ],
         "responses": {
@@ -51007,7 +51032,7 @@
     "/api/maps/{id}/redo": {
       "post": {
         "summary": "Redo the newest undone change",
-        "description": "History follows its map: everyone who reaches the map reads its availability, and undo and redo are content changes. Thumbnails are rendered by the server as the map's owner and record the datasets each image drew: an image is served, and copied into a duplicate, only for someone who reaches the map and can now reach every one of them, an unattributed image for the owner alone; anyone else reads no snapshot. Replay checks every target and parent reference before changing the whole gesture; unreached, missing or mismatched references return not_found and leave history and artifacts unchanged. A deleted layer can be restored under its recorded identity and parent. Picture publication rechecks owner standing, the drawing generation and consumed inputs after waiting and before publication. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Re-applies the most recently undone step exactly as it was stored. Consecutive edits in a group form a step, and an edit from outside the group between them starts a new one. One turn can span several steps. Grouping never crosses actors. Any fresh edit after an undo discards the redo branch. Returns a fresh editRevision, never an older token even when values match. 409 invalid_request when there is nothing to redo, or 409 stale_revision when the seen revision is no longer current, including during SQL admission. A replay that would change a publication setting (the widget publication toggle or a layer's published fields) is the map owner's alone: anyone else is refused whole with forbidden, and nothing is restored.",
+        "description": "History follows its map: everyone who reaches the map reads its availability, and undo and redo are content changes. Thumbnails are rendered by the server as the map's owner and record the datasets each image drew: an image is served, and copied into a duplicate, only for someone who reaches the map and can now reach every one of them, an unattributed image for the owner alone; anyone else reads no snapshot. Replay checks every target and parent reference before changing the whole gesture; unreached, missing or mismatched references return not_found and leave history and artifacts unchanged. A deleted layer can be restored under its recorded identity and parent. Picture publication rechecks owner standing, the drawing generation and consumed inputs after waiting and before publication. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Re-applies the most recently undone step exactly as it was stored. Consecutive edits in a group form a step, and an edit from outside the group between them starts a new one. One turn can span several steps. Grouping never crosses actors. Any fresh edit after an undo discards the redo branch. Returns a fresh editRevision, but for a drawn shape, never an older token even when values match. 409 invalid_request when there is nothing to redo, or 409 stale_revision when the seen revision is no longer current, including during SQL admission. Each drawn, moved or deleted shape is a step of its own, also within one turn: name it in X-History-Step, the tool's `step` argument. X-Drawing-Version, the `drawing_version` argument, says which version of the drawing you saw: with another one by now nothing is replayed. Only the person who drew the table's shapes can replay it; anyone else is refused with forbidden, and the steps before it wait: none is skipped. It rewrites the drawn table, and the map keeps its editRevision, also for the first shape of a drawing. At or below 512 MB free on the data volume it answers 409 storage_full. A replay that would change a publication setting (the widget publication toggle or a layer's published fields) is the map owner's alone: anyone else is refused whole with forbidden, and nothing is restored.",
         "tags": [
           "Maps"
         ],
@@ -51022,6 +51047,10 @@
             },
             {
               "resource": "layers",
+              "collection": true
+            },
+            {
+              "resource": "tables",
               "collection": true
             }
           ]
@@ -51065,6 +51094,27 @@
               "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
             },
             "description": "Read the document first and send its editRevision. Missing or malformed: 400 invalid_request. Stale: 409 stale_revision, with no changes. Chain accepted results; reload explicitly after refusal."
+          },
+          {
+            "name": "X-History-Step",
+            "x-tool-name": "step",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The id of the step you mean: the first step of undoTarget or redoTarget in the map's history, or the historyStep a drawing answered with. Required when that step is a drawn shape, because the map's editRevision does not tell one shape from the next; without it 400 invalid_request. When another step comes next by now: 409 history_changed, with no changes. Read the history again."
+          },
+          {
+            "name": "X-Drawing-Version",
+            "x-tool-name": "drawing_version",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The version of the drawing you saw, from `drawing` on the step of a drawn shape, `drawings` in a layer's render, or the answer to your last change of it. Optional, and read for a drawn shape's step alone. When the drawing has another version by now, also with the same step next: 409 history_changed, with no changes. Without it only the step is compared."
           }
         ],
         "responses": {
@@ -51495,7 +51545,7 @@
       },
       "post": {
         "summary": "Start a sketch with its first feature",
-        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. At or below 512 MB free on the data volume, refuses before writing with 409 storage_full. A declared transfer must fit above that threshold; an undeclared transfer is stopped at the threshold and its partial file removed. An admitted write refused by the volume answers 507 storage_exhausted; previous artifacts survive. The threshold does not reserve capacity for overlapping work or conversion output. Created resources belong to the authenticated account. Submitted owner identities cannot assign or transfer ownership. A dataset is reached by its owner and by the owner and people of every project it is filed in. Lists, schema discovery and counts cover exactly the reached datasets and name each one's owner and the name the caller would type for it: the plain name for the caller's own, <sql name>.<name> for another owner's. Another owner's dataset is shown without connection facts and without links to what the caller cannot reach: a PostGIS snapshot shows its origin kind, with neither its connection nor its remote schema and table. A bare dataset name in a path or parameter is the caller's own dataset. On dataset reads, features, downloads and operation parameters, another owner's dataset the caller reaches is addressed by its qualified name, and in a /api/tables path also by its identifier; changing one by any address answers forbidden. Datasets change, refresh and go only by their owner; administrators reach nothing more. Upload and sketch suffixes ignore other accounts' names. Unreached and missing datasets, maps and project references return not_found before source or artifact access; a refused change leaves resources unchanged. Refresh and geometry changes preserve the dataset's identity and owner and recheck account activity at commit. First commit of a draw session: mints the sketch dataset — named from the map's name plus _sketch, advancing a visible numeric suffix on collision — and its owning layer together, provenance recorded, no history step. The feature passes the same structural gate as every later commit: kind one of point, line, polygon, rectangle, circle, freehand; geometry the kind's GeoJSON family (polygon kinds are one closed ring, no holes); at most 10,000 vertices. Anyone who may change the map's content draws on it: the dataset is the drawer's own, filed into the map's project where the drawer may file, and the layer names it in the map's SQL home, qualified with the drawer's SQL name when that home is someone else's.",
+        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. At or below 512 MB free on the data volume, refuses before writing with 409 storage_full. A declared transfer must fit above that threshold; an undeclared transfer is stopped at the threshold and its partial file removed. An admitted write refused by the volume answers 507 storage_exhausted; previous artifacts survive. The threshold does not reserve capacity for overlapping work or conversion output. Created resources belong to the authenticated account. Submitted owner identities cannot assign or transfer ownership. A dataset is reached by its owner and by the owner and people of every project it is filed in. Lists, schema discovery and counts cover exactly the reached datasets and name each one's owner and the name the caller would type for it: the plain name for the caller's own, <sql name>.<name> for another owner's. Another owner's dataset is shown without connection facts and without links to what the caller cannot reach: a PostGIS snapshot shows its origin kind, with neither its connection nor its remote schema and table. A bare dataset name in a path or parameter is the caller's own dataset. On dataset reads, features, downloads and operation parameters, another owner's dataset the caller reaches is addressed by its qualified name, and in a /api/tables path also by its identifier; changing one by any address answers forbidden. Datasets change, refresh and go only by their owner; administrators reach nothing more. Upload and sketch suffixes ignore other accounts' names. Unreached and missing datasets, maps and project references return not_found before source or artifact access; a refused change leaves resources unchanged. Refresh and geometry changes preserve the dataset's identity and owner and recheck account activity at commit. First commit of a draw session: mints the sketch dataset — named from the map's name plus _sketch, advancing a visible numeric suffix on collision — and its owning layer together, provenance recorded. The new layer gives the map a new editRevision. The shape is a step of the map's history: undoing it takes the shape and leaves the empty layer. The feature passes the same structural gate as every later commit: kind one of point, line, polygon, rectangle, circle, freehand; geometry the kind's GeoJSON family (polygon kinds are one closed ring, no holes); at most 10,000 vertices. Anyone who may change the map's content draws on it: the dataset is the drawer's own, filed into the map's project where the drawer may file, and the layer names it in the map's SQL home, qualified with the drawer's SQL name when that home is someone else's.",
         "x-storage": "write",
         "tags": [
           "Sketches"
@@ -51519,7 +51569,8 @@
               "collection": true,
               "argument": "id"
             }
-          ]
+          ],
+          "historyStep": true
         },
         "x-mcp": {
           "destructiveHint": false,
@@ -51637,12 +51688,57 @@
                     },
                     "featureId": {
                       "type": "string"
+                    },
+                    "historyStep": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "description": "The step this change made in a map's history: `mapId` is that map, and `id` names the step to undo_change. Null when no history holds it: the map or the drawn layer is gone, the caller may no longer change that map, or nothing changed.",
+                      "properties": {
+                        "mapId": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "mapId",
+                        "id"
+                      ]
+                    },
+                    "drawing": {
+                      "type": "object",
+                      "description": "The version this change gave the drawing, and the `previous` one it changed: another one than you saw means somebody changed the drawing in between. Null for a drawing's first shape.",
+                      "properties": {
+                        "tableId": {
+                          "type": "string",
+                          "description": "The drawn table's id."
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "previous": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "tableId",
+                        "version",
+                        "previous"
+                      ]
                     }
                   },
                   "required": [
                     "table",
                     "layerId",
-                    "featureId"
+                    "featureId",
+                    "historyStep",
+                    "drawing"
                   ]
                 }
               }
@@ -52111,7 +52207,7 @@
       },
       "post": {
         "summary": "Append one drawn feature",
-        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. At or below 512 MB free on the data volume, refuses before writing with 409 storage_full. A declared transfer must fit above that threshold; an undeclared transfer is stopped at the threshold and its partial file removed. An admitted write refused by the volume answers 507 storage_exhausted; previous artifacts survive. The threshold does not reserve capacity for overlapping work or conversion output. A dataset is reached by its owner and by the owner and people of every project it is filed in. Lists, schema discovery and counts cover exactly the reached datasets and name each one's owner and the name the caller would type for it: the plain name for the caller's own, <sql name>.<name> for another owner's. Another owner's dataset is shown without connection facts and without links to what the caller cannot reach: a PostGIS snapshot shows its origin kind, with neither its connection nor its remote schema and table. A bare dataset name in a path or parameter is the caller's own dataset. On dataset reads, features, downloads and operation parameters, another owner's dataset the caller reaches is addressed by its qualified name, and in a /api/tables path also by its identifier; changing one by any address answers forbidden. Datasets change, refresh and go only by their owner; administrators reach nothing more. Upload and sketch suffixes ignore other accounts' names. Unreached and missing datasets, maps and project references return not_found before source or artifact access; a refused change leaves resources unchanged. Refresh and geometry changes preserve the dataset's identity and owner and recheck account activity at commit. Commits one more shape into the session's dataset, under the same structural gate and vertex ceiling as the first. The dataset's id and name never change; the artifact is rewritten and every dependent layer's render refreshes. A sketch's features change only by its drawer, whatever the map's role grants; anyone else who reaches it is refused with forbidden.",
+        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. At or below 512 MB free on the data volume, refuses before writing with 409 storage_full. A declared transfer must fit above that threshold; an undeclared transfer is stopped at the threshold and its partial file removed. An admitted write refused by the volume answers 507 storage_exhausted; previous artifacts survive. The threshold does not reserve capacity for overlapping work or conversion output. A dataset is reached by its owner and by the owner and people of every project it is filed in. Lists, schema discovery and counts cover exactly the reached datasets and name each one's owner and the name the caller would type for it: the plain name for the caller's own, <sql name>.<name> for another owner's. Another owner's dataset is shown without connection facts and without links to what the caller cannot reach: a PostGIS snapshot shows its origin kind, with neither its connection nor its remote schema and table. A bare dataset name in a path or parameter is the caller's own dataset. On dataset reads, features, downloads and operation parameters, another owner's dataset the caller reaches is addressed by its qualified name, and in a /api/tables path also by its identifier; changing one by any address answers forbidden. Datasets change, refresh and go only by their owner; administrators reach nothing more. Upload and sketch suffixes ignore other accounts' names. Unreached and missing datasets, maps and project references return not_found before source or artifact access; a refused change leaves resources unchanged. Refresh and geometry changes preserve the dataset's identity and owner and recheck account activity at commit. Commits one more shape into the session's dataset, under the same structural gate and vertex ceiling as the first. The dataset's id and name never change; the artifact is rewritten and every dependent layer's render refreshes. Each shape is a history step of its own, also within one turn, and leaves the map's editRevision as it is. A sketch's features change only by its drawer, whatever the map's role grants; anyone else who reaches it is refused with forbidden.",
         "x-storage": "write",
         "tags": [
           "Sketches"
@@ -52125,7 +52221,8 @@
               "collection": true,
               "argument": "name"
             }
-          ]
+          ],
+          "historyStep": true
         },
         "x-mcp": {
           "destructiveHint": false,
@@ -52175,7 +52272,7 @@
         },
         "responses": {
           "201": {
-            "description": "The appended feature's id and the new count.",
+            "description": "The appended feature's id, the new count, its history step and the drawing's version.",
             "content": {
               "application/json": {
                 "schema": {
@@ -52186,11 +52283,56 @@
                     },
                     "rowCount": {
                       "type": "integer"
+                    },
+                    "historyStep": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "description": "The step this change made in a map's history: `mapId` is that map, and `id` names the step to undo_change. Null when no history holds it: the map or the drawn layer is gone, the caller may no longer change that map, or nothing changed.",
+                      "properties": {
+                        "mapId": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "mapId",
+                        "id"
+                      ]
+                    },
+                    "drawing": {
+                      "type": "object",
+                      "description": "The version this change gave the drawing, and the `previous` one it changed: another one than you saw means somebody changed the drawing in between. Null for a drawing's first shape.",
+                      "properties": {
+                        "tableId": {
+                          "type": "string",
+                          "description": "The drawn table's id."
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "previous": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "tableId",
+                        "version",
+                        "previous"
+                      ]
                     }
                   },
                   "required": [
                     "featureId",
-                    "rowCount"
+                    "rowCount",
+                    "historyStep",
+                    "drawing"
                   ]
                 }
               }
@@ -52503,7 +52645,7 @@
     "/api/sketches/{name}/features/{featureId}": {
       "patch": {
         "summary": "Move one vertex of a drawn polygon",
-        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. At or below 512 MB free on the data volume, refuses before writing with 409 storage_full. A declared transfer must fit above that threshold; an undeclared transfer is stopped at the threshold and its partial file removed. An admitted write refused by the volume answers 507 storage_exhausted; previous artifacts survive. The threshold does not reserve capacity for overlapping work or conversion output. A dataset is reached by its owner and by the owner and people of every project it is filed in. Lists, schema discovery and counts cover exactly the reached datasets and name each one's owner and the name the caller would type for it: the plain name for the caller's own, <sql name>.<name> for another owner's. Another owner's dataset is shown without connection facts and without links to what the caller cannot reach: a PostGIS snapshot shows its origin kind, with neither its connection nor its remote schema and table. A bare dataset name in a path or parameter is the caller's own dataset. On dataset reads, features, downloads and operation parameters, another owner's dataset the caller reaches is addressed by its qualified name, and in a /api/tables path also by its identifier; changing one by any address answers forbidden. Datasets change, refresh and go only by their owner; administrators reach nothing more. Upload and sketch suffixes ignore other accounts' names. Unreached and missing datasets, maps and project references return not_found before source or artifact access; a refused change leaves resources unchanged. Refresh and geometry changes preserve the dataset's identity and owner and recheck account activity at commit. The one permitted edit: move exactly one vertex of a polygon or freehand feature. Kind and vertex count are preserved; points, lines, rectangles and circles refuse; the moved ring passes the same structural gate as a fresh commit. Only the sketch's drawer moves a vertex.",
+        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. At or below 512 MB free on the data volume, refuses before writing with 409 storage_full. A declared transfer must fit above that threshold; an undeclared transfer is stopped at the threshold and its partial file removed. An admitted write refused by the volume answers 507 storage_exhausted; previous artifacts survive. The threshold does not reserve capacity for overlapping work or conversion output. A dataset is reached by its owner and by the owner and people of every project it is filed in. Lists, schema discovery and counts cover exactly the reached datasets and name each one's owner and the name the caller would type for it: the plain name for the caller's own, <sql name>.<name> for another owner's. Another owner's dataset is shown without connection facts and without links to what the caller cannot reach: a PostGIS snapshot shows its origin kind, with neither its connection nor its remote schema and table. A bare dataset name in a path or parameter is the caller's own dataset. On dataset reads, features, downloads and operation parameters, another owner's dataset the caller reaches is addressed by its qualified name, and in a /api/tables path also by its identifier; changing one by any address answers forbidden. Datasets change, refresh and go only by their owner; administrators reach nothing more. Upload and sketch suffixes ignore other accounts' names. Unreached and missing datasets, maps and project references return not_found before source or artifact access; a refused change leaves resources unchanged. Refresh and geometry changes preserve the dataset's identity and owner and recheck account activity at commit. The one permitted edit: move exactly one vertex of a polygon or freehand feature. Kind and vertex count are preserved; points, lines, rectangles and circles refuse; the moved ring passes the same structural gate as a fresh commit. The move is a step of the map's history. Only the sketch's drawer moves a vertex.",
         "x-storage": "write",
         "tags": [
           "Sketches"
@@ -52517,7 +52659,8 @@
               "collection": true,
               "argument": "name"
             }
-          ]
+          ],
+          "historyStep": true
         },
         "x-mcp": {
           "destructiveHint": true,
@@ -52582,7 +52725,7 @@
         },
         "responses": {
           "200": {
-            "description": "The remaining row count after the feature change.",
+            "description": "The remaining row count after the feature change, its history step and the drawing's version.",
             "content": {
               "application/json": {
                 "schema": {
@@ -52591,10 +52734,55 @@
                     "rowCount": {
                       "type": "integer",
                       "minimum": 0
+                    },
+                    "historyStep": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "description": "The step this change made in a map's history: `mapId` is that map, and `id` names the step to undo_change. Null when no history holds it: the map or the drawn layer is gone, the caller may no longer change that map, or nothing changed.",
+                      "properties": {
+                        "mapId": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "mapId",
+                        "id"
+                      ]
+                    },
+                    "drawing": {
+                      "type": "object",
+                      "description": "The version this change gave the drawing, and the `previous` one it changed: another one than you saw means somebody changed the drawing in between. Null for a drawing's first shape.",
+                      "properties": {
+                        "tableId": {
+                          "type": "string",
+                          "description": "The drawn table's id."
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "previous": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "tableId",
+                        "version",
+                        "previous"
+                      ]
                     }
                   },
                   "required": [
-                    "rowCount"
+                    "rowCount",
+                    "historyStep",
+                    "drawing"
                   ]
                 }
               }
@@ -52707,7 +52895,7 @@
       },
       "delete": {
         "summary": "Delete one drawn feature",
-        "description": "At or below 512 MB free on the data volume, refuses before writing with 409 storage_full. A declared transfer must fit above that threshold; an undeclared transfer is stopped at the threshold and its partial file removed. An admitted write refused by the volume answers 507 storage_exhausted; previous artifacts survive. The threshold does not reserve capacity for overlapping work or conversion output. A dataset is reached by its owner and by the owner and people of every project it is filed in. Lists, schema discovery and counts cover exactly the reached datasets and name each one's owner and the name the caller would type for it: the plain name for the caller's own, <sql name>.<name> for another owner's. Another owner's dataset is shown without connection facts and without links to what the caller cannot reach: a PostGIS snapshot shows its origin kind, with neither its connection nor its remote schema and table. A bare dataset name in a path or parameter is the caller's own dataset. On dataset reads, features, downloads and operation parameters, another owner's dataset the caller reaches is addressed by its qualified name, and in a /api/tables path also by its identifier; changing one by any address answers forbidden. Datasets change, refresh and go only by their owner; administrators reach nothing more. Upload and sketch suffixes ignore other accounts' names. Unreached and missing datasets, maps and project references return not_found before source or artifact access; a refused change leaves resources unchanged. Refresh and geometry changes preserve the dataset's identity and owner and recheck account activity at commit. Removes exactly that row. The dataset keeps its id and name; deleting the last row leaves the empty dataset and its layer in place. Only the sketch's drawer deletes a feature.",
+        "description": "At or below 512 MB free on the data volume, refuses before writing with 409 storage_full. A declared transfer must fit above that threshold; an undeclared transfer is stopped at the threshold and its partial file removed. An admitted write refused by the volume answers 507 storage_exhausted; previous artifacts survive. The threshold does not reserve capacity for overlapping work or conversion output. A dataset is reached by its owner and by the owner and people of every project it is filed in. Lists, schema discovery and counts cover exactly the reached datasets and name each one's owner and the name the caller would type for it: the plain name for the caller's own, <sql name>.<name> for another owner's. Another owner's dataset is shown without connection facts and without links to what the caller cannot reach: a PostGIS snapshot shows its origin kind, with neither its connection nor its remote schema and table. A bare dataset name in a path or parameter is the caller's own dataset. On dataset reads, features, downloads and operation parameters, another owner's dataset the caller reaches is addressed by its qualified name, and in a /api/tables path also by its identifier; changing one by any address answers forbidden. Datasets change, refresh and go only by their owner; administrators reach nothing more. Upload and sketch suffixes ignore other accounts' names. Unreached and missing datasets, maps and project references return not_found before source or artifact access; a refused change leaves resources unchanged. Refresh and geometry changes preserve the dataset's identity and owner and recheck account activity at commit. Removes exactly that row, as a step of the map's history: undoing it gives the same shape back. The dataset keeps its id and name; deleting the last row leaves the empty dataset and its layer in place. Only the sketch's drawer deletes a feature.",
         "x-storage": "write",
         "tags": [
           "Sketches"
@@ -52721,7 +52909,8 @@
               "collection": true,
               "argument": "name"
             }
-          ]
+          ],
+          "historyStep": true
         },
         "x-mcp": {
           "destructiveHint": true,
@@ -52760,7 +52949,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The remaining row count after the feature change.",
+            "description": "The remaining row count after the feature change, its history step and the drawing's version.",
             "content": {
               "application/json": {
                 "schema": {
@@ -52769,10 +52958,55 @@
                     "rowCount": {
                       "type": "integer",
                       "minimum": 0
+                    },
+                    "historyStep": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "description": "The step this change made in a map's history: `mapId` is that map, and `id` names the step to undo_change. Null when no history holds it: the map or the drawn layer is gone, the caller may no longer change that map, or nothing changed.",
+                      "properties": {
+                        "mapId": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "mapId",
+                        "id"
+                      ]
+                    },
+                    "drawing": {
+                      "type": "object",
+                      "description": "The version this change gave the drawing, and the `previous` one it changed: another one than you saw means somebody changed the drawing in between. Null for a drawing's first shape.",
+                      "properties": {
+                        "tableId": {
+                          "type": "string",
+                          "description": "The drawn table's id."
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "previous": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "tableId",
+                        "version",
+                        "previous"
+                      ]
                     }
                   },
                   "required": [
-                    "rowCount"
+                    "rowCount",
+                    "historyStep",
+                    "drawing"
                   ]
                 }
               }
@@ -87207,6 +87441,7 @@
                   "mcp_read_failed",
                   "mcp_transport_failed",
                   "mcp_response_invalid",
+                  "history_changed",
                   "stale_revision",
                   "invalid_request",
                   "not_found",
@@ -93254,7 +93489,7 @@
         "properties": {
           "eligible": {
             "type": "boolean",
-            "description": "Whether the caller may replay the entire target under current edit, SQL and publication rules."
+            "description": "Whether the caller may replay the entire target under current edit, SQL and publication rules, and for a drawn shape, whether the caller drew it."
           },
           "reason": {
             "type": [
@@ -93275,15 +93510,38 @@
                   "type": "string",
                   "enum": [
                     "map",
-                    "layer"
+                    "layer",
+                    "shape"
                   ]
                 },
                 "targetId": {
-                  "type": "string"
+                  "type": "string",
+                  "description": "The map or the layer the step changed; for a drawn shape, the layer it was drawn into."
                 },
                 "name": {
                   "type": "string",
-                  "description": "What the step changed: the map's or the layer's name now, or for a layer that is not on the map the one it had last."
+                  "description": "What the step changed: the map's or the layer's name now, or for a layer that is not on the map the one it had last. A drawn shape has the name of the layer it was drawn into."
+                },
+                "featureId": {
+                  "type": "string",
+                  "description": "On the step of a drawn shape, for a caller who can read the drawing: the shape's id in the sketch's features."
+                },
+                "drawing": {
+                  "type": "object",
+                  "description": "On the step of a drawn shape, for a caller who can read the drawing: the drawing, and the version it is in now.",
+                  "properties": {
+                    "tableId": {
+                      "type": "string",
+                      "description": "The drawn table's id."
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "tableId",
+                    "version"
+                  ]
                 },
                 "op": {
                   "type": "string",
@@ -93506,6 +93764,30 @@
             "properties": {
               "history": {
                 "$ref": "#/components/schemas/History"
+              },
+              "drawing": {
+                "type": "object",
+                "description": "After the step of a drawn shape: the version the drawing has now, and the `previous` one.",
+                "properties": {
+                  "tableId": {
+                    "type": "string",
+                    "description": "The drawn table's id."
+                  },
+                  "version": {
+                    "type": "string"
+                  },
+                  "previous": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "tableId",
+                  "version",
+                  "previous"
+                ]
               }
             },
             "required": [
@@ -94718,6 +95000,27 @@
             "type": "boolean",
             "description": "True when the data ships without the layer's live filters (range/time filters on non-aggregated layers) — the builder canvas enforces them client-side, so slider and playback moves never refetch. Absent when every filter is already applied in the SQL."
           },
+          "drawings": {
+            "type": "array",
+            "description": "Only from GET /api/layers/{id}/render: the drawings the layer reads, each in the version this answer shows, also where the layer's query leaves shapes out. For tiles it is the version they were made from. Absent while tiles are building, and where the layer reads no drawing.",
+            "items": {
+              "type": "object",
+              "description": "A drawing and the version it is in. Every change of a drawing gives it a new version, undo and redo included, and none comes back. Send `version` as X-Drawing-Version, the tool's `drawing_version` argument, to undo or redo a shape only while the drawing is still that one.",
+              "properties": {
+                "tableId": {
+                  "type": "string",
+                  "description": "The drawn table's id."
+                },
+                "version": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "tableId",
+                "version"
+              ]
+            }
+          },
           "intervalFields": {
             "type": "array",
             "items": {
@@ -95667,16 +95970,20 @@
       "AssistantHistory": {
         "type": "object",
         "required": [
-          "mapId",
-          "group"
+          "mapId"
         ],
-        "description": "Where a change qualifies for a map's history: the map and the change group the turn stamped. A turn may touch several maps and a manual edit during a pause splits its steps, so a group is the turn's marker, never a claim that it is one currently undoable step.",
+        "description": "Where a change qualifies for a map's history: the map and the change group the turn stamped. A turn may touch several maps and a manual edit during a pause splits its steps, so a group is the turn's marker, never a claim that it is one currently undoable step. A drawn, moved or deleted shape has step instead of group: it is a step of its own, and step is its id.",
         "properties": {
           "mapId": {
             "type": "string"
           },
           "group": {
-            "type": "string"
+            "type": "string",
+            "description": "The turn's change group. Absent for a drawn shape."
+          },
+          "step": {
+            "type": "string",
+            "description": "The id of a drawn shape's step. Absent for every other change."
           }
         }
       },
@@ -95721,7 +96028,7 @@
           "tool",
           "status"
         ],
-        "description": "A known attempted action, never a raw tool-result body. Effects describe possible resources. Status distinguishes success, accepted asynchronous work (jobId), refusal and uncertainty. Additive facts recorded when the action happened: elapsedMs measures the dispatch alone, never a gate's wait; history names the map and change group of a qualifying change and is absent for excluded ones; decision says how a resolution settled a gated call; omitted marks an action whose arguments the terminal compaction dropped, so unavailable detail is never shown as empty. Missing text is covered by the receipt's incomplete flag. A map check carries render, its facts without bytes, observation, the separate later fact with its lifecycle, and automatic when the loop scheduled it itself. A terminal compaction may have dropped the render's detail lists, which is why this render's state has them optional while the check's own response does not.",
+        "description": "A known attempted action, never a raw tool-result body. Effects describe possible resources. Status distinguishes success, accepted asynchronous work (jobId), refusal and uncertainty. Additive facts recorded when the action happened: elapsedMs measures the dispatch alone, never a gate's wait; history names the map and change group of a qualifying change, or the map and the step of a drawn shape, and is absent for excluded ones; decision says how a resolution settled a gated call; omitted marks an action whose arguments the terminal compaction dropped, so unavailable detail is never shown as empty. Missing text is covered by the receipt's incomplete flag. A map check carries render, its facts without bytes, observation, the separate later fact with its lifecycle, and automatic when the loop scheduled it itself. A terminal compaction may have dropped the render's detail lists, which is why this render's state has them optional while the check's own response does not.",
         "properties": {
           "id": {
             "type": "string"
@@ -96506,6 +96813,7 @@
               "mcp_read_failed",
               "mcp_transport_failed",
               "mcp_response_invalid",
+              "history_changed",
               "stale_revision",
               "invalid_request",
               "not_found",
@@ -96694,6 +97002,7 @@
     "mcp_read_failed": "The read could not be completed because its response could not be received.",
     "mcp_transport_failed": "The operation's response could not be received. Its outcome is unknown.",
     "mcp_response_invalid": "The instance returned a response that does not match this operation's documented result.",
+    "history_changed": "The map's history or the drawing changed since you read it. Nothing was undone or redone. Read the map's history again.",
     "stale_revision": "This item has changed. Reload it before trying again.",
     "invalid_request": "The request was malformed or failed validation, including a missing or malformed required edit revision. Read the item before a covered write.",
     "not_found": "The requested resource was not found.",

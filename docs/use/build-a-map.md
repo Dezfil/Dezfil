@@ -192,17 +192,23 @@ Drag the rows to change the legend's order. **Reset order** returns it to the la
 | **Draw freehand** | Press and drag. Letting go closes the shape. |
 | **Move the map** | Drag to pan and scroll to zoom, without drawing. |
 
-While you draw a line or a polygon, Backspace removes the last vertex. While the tools are open, ⌘Z (Ctrl+Z) removes the latest shape. **Done** also finishes a line or polygon you are drawing; Escape drops it.
+**Done** also finishes a line or polygon you are drawing; Escape drops it.
 
 Each drawing session makes its own layer: **Sketch**, then **Sketch 2**, and so on. Its shapes are kept in a dataset named after the map, such as `world_cities_sketch`.
 
-To change a shape, click it on the map with **Select a drawn shape**, or while no tool is picked. You should see its kind, such as **Polygon**, with **Delete**.
+To change a shape, click it on the map with **Select a drawn shape**, or while no tool is picked. You should see its kind, such as **Polygon**, with **Delete**. **Done** lets go of the shape and closes the tools.
 
-- **Delete**, or Backspace, removes the shape.
-- On a polygon or a freehand shape, drag a handle to move a vertex.
-- **Done** lets go of the shape and closes the tools.
+| To | Do this |
+|---|---|
+| Remove the last vertex of a line or polygon you are drawing | **Undo**, or Backspace |
+| Delete the selected shape | **Delete**, or Backspace |
+| Move a vertex of a selected polygon or freehand shape | Drag its handle |
+| Take back the last shape you drew, moved or deleted | **Undo** at the top of the page, or ⌘Z (Ctrl+Z). It works after **Done** too, and when you open the map again. The layer stays, even without a shape in it. While a large drawing is still being prepared, **Undo** says so and changes nothing. |
+| Bring it back | **Redo**, or ⇧⌘Z (Ctrl+Y) |
 
-**More actions** › **Delete layer + dataset…** on a sketch layer deletes its shapes too.
+Only the person who drew a shape can change it or take it back. On a shared map, **Undo** stops at somebody else's shape, and its hint says whose it is.
+
+**More actions** › **Delete layer + dataset…** on a sketch layer deletes its shapes too, and takes them out of the map's history.
 
 ## Troubleshooting
 

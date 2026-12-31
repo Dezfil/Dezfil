@@ -601,4 +601,9 @@ export const MIGRATIONS: string[] = [
      reads TEXT NOT NULL,
      PRIMARY KEY (step_id, runner_id)
    );`,
+  // The drawn table a shape's history step belongs to; null on every other
+  // step. The steps go with that table, however it is deleted and whoever
+  // owns the map that holds them.
+  `ALTER TABLE map_history ADD COLUMN table_id TEXT REFERENCES data_tables(id) ON DELETE CASCADE;
+   CREATE INDEX idx_map_history_table ON map_history(table_id);`,
 ];

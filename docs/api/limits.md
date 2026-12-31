@@ -325,6 +325,8 @@ A reverse proxy in front of Dezfil has a body limit of its own, which must allow
 | Runs of one workflow at once | 1 | 409 `run_in_flight` |
 | Addresses in one geocode run | **Geocode addresses** | 400 `invalid_request` |
 | Origins in one travel-time run | **Travel-time area** | 400 `invalid_request` |
+| Steps a map keeps for **Undo** | 100 | The oldest step goes |
+| The drawn shapes in those steps, as they were before and after | 8 MiB of JSON for one map | The oldest steps go |
 | One side of an exported image | 4,096 pixels | 400 `invalid_request` |
 | Images rendering at once | **Images at once** | Later images wait |
 | One image, waiting included | **Time limit per image** | 422 `render_timeout` |
