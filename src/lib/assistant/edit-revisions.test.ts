@@ -18,6 +18,14 @@ it("chains accepted revisions by document without a turn stamp or a hidden read"
   expect(new AssistantRevisions().headers(tool, args)).toEqual({});
 });
 
+it("saves the choices for a published map's readers on the version of the map it holds, since the answer brings the next one", () => {
+  const ledger = new AssistantRevisions(), tool = buildTools().find((t) => t.name === "update_publication_settings")!;
+  ledger.observe("/api/maps/a", { id: "a", editRevision: "first" });
+  expect(ledger.headers(tool, { id: "a" })).toEqual({ "X-Edit-Revision": "first" });
+  ledger.observe("/api/maps/a/publish/settings", { published: true, revision: "s", editRevision: "second" });
+  expect(ledger.revision("map:a")).toBe("second");
+});
+
 it("the real loop uses each accepted result and parks no write revision across resume", async () => {
   const { testAccountScope } = await import("@/lib/test-support/accounts");
   const { runAssistant, resumeAssistant } = await import("./loop");

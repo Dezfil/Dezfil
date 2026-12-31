@@ -68,8 +68,8 @@ describe("the fields a person types in", () => {
     expect(wrong).toEqual([]);
   });
 
-  // The Legend tab's three save as they are left and in no other way, so what
-  // stood in them before the first letter is what the tab saved last.
+  // The Legend tab's three do not say theirs yet: their text can change under
+  // the person who types, as any other. Take this away once they do.
   const BY_LEAVING_ALONE = "src/components/builder/LegendTab.tsx :: LegendEditor";
 
   it("say which value was accepted last, wherever one is saved while the field stands there", () => {

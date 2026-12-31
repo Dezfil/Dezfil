@@ -15,8 +15,9 @@ import { PreviewRun } from "./preview-run";
  * arrives after that brings nothing back.
  *
  * A layer's query can be changed meanwhile, by the assistant, an undo or
- * another person. A window with nothing typed opens on the new one; what was
- * typed stays, and the window says that it was begun from another.
+ * another person, with the window closed or open. A window with nothing typed
+ * shows the new one; what was typed stays, and the window says that it was
+ * begun from another.
  */
 export interface QueryText {
   sql: string;
@@ -70,30 +71,39 @@ export class QueryDraft {
     if (this.stored !== null) return sql.trim() !== this.stored.trim();
     return (sql !== "" && sql !== seed) || name.typed;
   }
-  /** The layer has another query by now than what is typed was begun from. */
+  /** The layer has another query by now than what is typed was begun from. Not
+   * said of a query that is on its way to the layer. */
   get outdated(): boolean {
-    return this.typed && (this.stored ?? "").trim() !== (this.begunFrom ?? "").trim();
+    return this.typed && !this.text.busy && (this.stored ?? "").trim() !== (this.begunFrom ?? "").trim();
   }
   /** Whether a window that opens goes on with it. */
   get goesOn(): boolean { return this.typed || this.text.busy || this.unseen || this.preview.snapshot().running; }
 
   /** A window opens on it; `stored` is the layer's query as it is by now. */
   opens(stored: string | null, close: () => void, mapId?: string): void {
-    let begun = this.goesOn || this.preview.snapshot().settled !== null;
+    const begun = !this.takes(stored) && (this.goesOn || this.preview.snapshot().settled !== null);
+    this.close = close;
+    this.unseen = false;
+    this.keep(true);
+    // A layer opens on its data; the text a person left is theirs to run.
+    if (!begun && stored !== null) this.preview.start(stored, mapId);
+  }
+  /** The layer has this query by now, while the window is open. */
+  follows(stored: string | null, mapId?: string): void {
+    if (this.takes(stored) && stored !== null) this.preview.start(stored, mapId);
+  }
+  /** Takes the layer's query as it is by now; true where the window shows it
+   * anew, because nothing was typed over the one from before. */
+  private takes(stored: string | null): boolean {
     const typed = this.typed, other = (stored ?? "").trim() !== (this.stored ?? "").trim();
     this.stored = stored;
     if (other && !typed) {
       // Its text and its rows are of the query from before.
       this.preview.clear();
       this.change(this.untouched());
-      begun = false;
     } else if (other) this.change({});
     if (!this.typed) this.begunFrom = stored;
-    this.close = close;
-    this.unseen = false;
-    this.keep(true);
-    // A layer opens on its data; the text a person left is theirs to run.
-    if (!begun && stored !== null) this.preview.start(stored, mapId);
+    return other && !typed;
   }
   closes(): void {
     this.close = null;
@@ -161,5 +171,6 @@ export function useQueryDraft({ mapId, layer, onClose }: {
     draft.opens(stored, () => close.current(), mapId);
     return () => draft.closes();
   }, [draft]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { draft.follows(stored, mapId); }, [draft, stored, mapId]);
   return { draft, text };
 }

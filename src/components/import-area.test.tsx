@@ -1,6 +1,7 @@
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bboxAreaKm2, type Bbox } from "@/lib/bbox";
+import { closePrivateState, openPrivateState } from "./auth/private-state";
 import { OsmPane } from "./OsmPane";
 import { OverturePane } from "./OverturePane";
 import { OWN_AREA, ZOOM_FIRST } from "./area-line";
@@ -60,6 +61,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   page.unmount();
+  // A query typed in one test is kept for the next opening.
+  closePrivateState(); openPrivateState("alice");
   delete (HostElement.prototype as unknown as { getBoundingClientRect?: unknown }).getBoundingClientRect;
   vi.unstubAllGlobals();
 });
@@ -80,8 +83,7 @@ const load = () => act(async () => map().tell("load"));
 
 type Opened = { projectId?: string; initialViewport?: { lng: number; lat: number; zoom: number } };
 async function open(pane: "overture" | "osm", props: Opened = {}) {
-  const Pane = pane === "osm" ? OsmPane : OverturePane;
-  await page.render(<Pane onTableCreated={() => {}} {...props} />);
+  await page.render(pane === "osm" ? <OsmPane place="map m" onTableCreated={() => {}} {...props} /> : <OverturePane onTableCreated={() => {}} {...props} />);
   await load();
   await page.settle();
 }

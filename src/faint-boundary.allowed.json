@@ -784,7 +784,7 @@
       "src/components/projects/AddToProjectDialog.tsx :: AddToProjectDialog <TextInput.field.newNameInput> placeholder \"Name the project\"",
       "src/components/projects/ExportProjectDialog.tsx :: ExportProjectDialog <TextInput.field.fileName>",
       "src/components/projects/ProjectHomeScreen.tsx :: ProjectHomeVisit <PlaceName.field.nameInput>",
-      "src/components/projects/ProjectHomeScreen.tsx :: ProjectHomeVisit <TextInput.field.noteInput>",
+      "src/components/projects/ProjectHomeScreen.tsx :: ProjectHomeVisit <PlaceName.field.noteInput>",
       "src/components/shell/ProjectCrumbTail.tsx :: ProjectCrumbTailView <PlaceName.field.nameInput>",
       "src/components/workflow-canvas/CanvasPane.tsx :: ListingPane <TextInput.field.paneSearchInput>",
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <TextInput.field.nameInput>"

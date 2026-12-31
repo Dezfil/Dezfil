@@ -54,6 +54,7 @@ function componentOf(node: ts.Node): string {
 }
 
 function escapeOf(tag: string, given: ReadonlyMap<string, string>): Escape {
+  if (tag === EDITOR && given.get("editable") === "{false}") return "nothing";
   if (tag === EDITOR || given.get("accepted") === "{null}") return "keeps the text";
   if (given.has("onCancel")) return "ends the edit";
   if (given.get("accepted") === '""') return "empties";

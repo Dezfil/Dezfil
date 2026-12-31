@@ -56,6 +56,11 @@ beforeEach(() => {
     if (url === "/api/maps/m/published-fields") {
       return Response.json({ layers: [{ layerId: "L", name: "Stations", mode: "derived", fields, available: fields.map((f) => f.name), list: null }] });
     }
+    // The owner's panel reads the choices where they are kept, for a live map too.
+    if (url === "/api/maps/m/publish/settings") {
+      return Response.json({ revision: "r1", theme: "light",
+        viewerControls: { tilt: true, fit: true, tooltips: true, tooltipButton: true, basemap: true, coords: false } });
+    }
     if (url === "/api/maps/m/publish") {
       return Response.json({ token: "token-owner", publishedAt: "2026-10-01T00:00:00Z", theme: "light",
         viewerControls: { tilt: true, fit: true, tooltips: true, tooltipButton: true, basemap: true, coords: false } });

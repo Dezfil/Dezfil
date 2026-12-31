@@ -327,6 +327,7 @@ function AddDataDialogBody({
             ) : source === "osm" ? (
               <div className={styles.paneFill}>
                 <OsmPane
+                  place={`data ${projectId ?? ""}`}
                   initialViewport={initialViewport}
                   onTableCreated={onTableCreated}
                   projectId={projectId}

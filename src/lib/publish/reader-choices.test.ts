@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetQueryInstance } from "@/lib/duckdb";
-import { createMap } from "@/lib/map-service";
+import { createMap, updateMap } from "@/lib/map-service";
 import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
 import { readDocumentRevision } from "@/lib/metadata/revisions";
 import { testAccountRequest, testAccountScope } from "@/lib/test-support/accounts";
@@ -38,7 +38,8 @@ async function call<T>(lane: "publish" | "publish/settings", method: string, bod
   return { status: response.status, body: (response.status === 204 ? null : await response.json()) as T };
 }
 const settings = async () => (await call<PublicationSettings>("publish/settings", "GET")).body;
-const save = (change: object, expectedRevision: unknown) => call<PublicationSettings & { error: { code: string; message: string } }>("publish/settings", "PATCH", { ...change, expectedRevision });
+type Refused = { error: { code: string; message: string } };
+const save = (change: object, settingsRevision: unknown, headers?: Record<string, string>) => call<PublicationSettings & Refused>("publish/settings", "PATCH", { ...change, settingsRevision }, headers);
 const publish = async (body: object = {}) => (await call<{ token: string }>("publish", "POST", body, { "X-Edit-Revision": editRevision() })).body.token;
 const unpublish = async () => { expect((await call("publish", "DELETE", undefined, { "X-Edit-Revision": editRevision() })).status).toBe(200); };
 const page = async (token: string) => { const view = await getPublishedView(token, Date.now()); return view && { theme: view.theme, viewerControls: view.viewerControls }; };
@@ -81,7 +82,7 @@ describe("a save", () => {
     const shown = (await settings()).revision;
     const kept = (await save({ theme: "light" }, shown)).body;
     const refused = await save({ theme: "dark" }, shown);
-    expect([refused.status, refused.body.error]).toEqual([409, { code: "stale_revision", message: "This item has changed. Reload it before trying again." }]);
+    expect([refused.status, refused.body.error]).toEqual([409, { code: "settings_changed", message: "The choices for readers changed since you read them. Nothing was saved or published. Read them again." }]);
     expect(await settings()).toEqual(kept);
     const link = await publish();
     expect((await save({ theme: "dark" }, kept.revision)).status).toBe(409);
@@ -120,16 +121,62 @@ describe("a save", () => {
     const { revision } = await settings();
     for (const [body, message] of [
       ["{", "The request body must be JSON."], ["[]", "The request body must be a JSON object."],
-      ["", "Read these settings first, then send their revision as expectedRevision."],
-      [{ theme: "light" }, "Read these settings first, then send their revision as expectedRevision."],
-      [{ theme: "blue", expectedRevision: revision }, `The "theme" field accepts "light" or "dark".`],
-      [{ viewerControls: { zoom: false }, expectedRevision: revision }, `The "viewerControls" field accepts tilt, fit, tooltips, tooltipButton, basemap, coords; not zoom.`],
-      [{ Theme: "light", expectedRevision: revision }, "The request body accepts theme, viewerControls, expectedRevision; not Theme."],
+      ["", "Read these settings first, then send their revision as settingsRevision."],
+      [{ theme: "light" }, "Read these settings first, then send their revision as settingsRevision."],
+      [{ theme: "blue", settingsRevision: revision }, `The "theme" field accepts "light" or "dark".`],
+      [{ viewerControls: { zoom: false }, settingsRevision: revision }, `The "viewerControls" field accepts tilt, fit, tooltips, tooltipButton, basemap, coords; not zoom.`],
+      [{ Theme: "light", settingsRevision: revision }, "The request body accepts theme, viewerControls, settingsRevision; not Theme."],
     ] as const) expect(await call("publish/settings", "PATCH", body)).toEqual({ status: 400, body: { error: { code: "invalid_request", message } } });
     // The light and dark button that pages once had says nothing of the others.
     expect((await save({ viewerControls: { tilt: false } }, revision)).status).toBe(200);
     const after = await settings();
     expect((await save({ viewerControls: { theme: false } }, after.revision)).body).toEqual(after);
+  });
+});
+
+describe("a publication that names the choices it was made from", () => {
+  const ask = (body: object, revision = editRevision()) => call<{ token: string } & Refused>("publish", "POST", body, { "X-Edit-Revision": revision });
+  const refused = (code: string) => ({ status: 409, body: { error: expect.objectContaining({ code }) } });
+
+  it("goes out while they are the ones the map has, and not when others were saved since", async () => {
+    const shown = (await settings()).revision;
+    await save({ viewerControls: { coords: false } }, shown);
+    expect(await ask({ settingsRevision: shown })).toMatchObject(refused("settings_changed"));
+    // A mode that goes along would have been put over one chosen since.
+    const { revision } = (await save({ theme: "dark" }, (await settings()).revision)).body;
+    expect(await ask({ theme: "light", settingsRevision: shown })).toMatchObject(refused("settings_changed"));
+    expect(await settings()).toMatchObject({ published: false, theme: "dark", viewerControls: { ...ALL, coords: false }, revision });
+    expect((await call("publish", "GET")).status).toBe(204);
+    const out = await ask({ settingsRevision: revision });
+    expect([out.status, await page(out.body.token)]).toEqual([201, { theme: "dark", viewerControls: { ...ALL, coords: false } }]);
+  });
+
+  it("changes nothing on a published map either, and says a stale map first", async () => {
+    const before = editRevision(), link = await publish({ theme: "light" }), live = (await settings()).revision;
+    await save({ viewerControls: { tilt: false } }, live);
+    const now = await settings();
+    expect(await ask({ viewerControls: { fit: false }, settingsRevision: live })).toMatchObject(refused("settings_changed"));
+    expect(await ask({ settingsRevision: live }, before)).toMatchObject(refused("stale_revision"));
+    expect([await settings(), await page(link)]).toEqual([now, { theme: "light", viewerControls: { ...ALL, tilt: false } }]);
+    expect((await ask({ theme: "dark", settingsRevision: now.revision })).body.token).toBe(link);
+  });
+
+  it("takes the revision as the settings gave it, and without one publishes what is saved, as before", async () => {
+    for (const settingsRevision of ["", 5, null]) expect(await ask({ settingsRevision })).toEqual({ status: 400,
+      body: { error: { code: "invalid_request", message: 'The "settingsRevision" field takes the revision that came with the settings.' } } });
+    await save({ theme: "light" }, (await settings()).revision);
+    expect(await page((await ask({})).body.token)).toEqual({ theme: "light", viewerControls: ALL });
+  });
+});
+
+describe("a save by somebody who holds the map as well", () => {
+  it("is refused on an outdated map, so that the map's next revision hides nobody's change", async () => {
+    const link = await publish(), held = editRevision(), { revision } = await settings();
+    updateMap(testAccountScope(undefined, "ada"), id, { name: "Harbour plan" }, { expectedRevision: held });
+    const stale = await save({ viewerControls: { fit: false } }, revision, { "X-Edit-Revision": held });
+    expect([stale.status, stale.body.error.code, (await page(link))!.viewerControls]).toEqual([409, "stale_revision", ALL]);
+    const saved = await save({ viewerControls: { fit: false } }, revision, { "X-Edit-Revision": editRevision() });
+    expect([saved.status, saved.body.editRevision]).toEqual([200, editRevision()]);
   });
 });
 

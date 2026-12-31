@@ -11,9 +11,10 @@ import styles from "./PlaceName.module.css";
 const WIDEST = 220;
 
 /**
- * A name edited in its place: on a card, in the path, in a page's heading.
- * Leaving it or Enter saves it, Escape ends the edit. A name that is too
- * long stays with the reason under it, and Enter keeps the field.
+ * A name edited in its place: on a card, in the path, in a page's heading; a
+ * project's note too. Leaving it or Enter saves it, Escape ends the edit. One
+ * that is too long or was not taken stays with the reason under it, which
+ * comes and goes with the text it is about; too long, Enter keeps the field.
  */
 export function PlaceName({ label, edit: { edit, long, type, leave, close }, className, onKeyDown }: {
   label: string;
@@ -25,7 +26,7 @@ export function PlaceName({ label, edit: { edit, long, type, leave, close }, cla
 }) {
   const field = useRef<HTMLInputElement>(null);
   const messageId = useId();
-  const problem = edit?.problem ?? null;
+  const problem = edit?.problem ?? null, words = long ?? problem;
   return (
     <>
       <TextInput
@@ -35,8 +36,7 @@ export function PlaceName({ label, edit: { edit, long, type, leave, close }, cla
         value={edit?.text ?? ""}
         autoFocus={problem === null}
         aria-label={label}
-        {...fieldError(long, messageId)}
-        aria-invalid={long !== null || problem !== null || undefined}
+        {...fieldError(words, messageId)}
         onClick={(event) => event.stopPropagation()}
         onChange={(event) => type(event.target.value)}
         onBlur={leave}
@@ -46,7 +46,7 @@ export function PlaceName({ label, edit: { edit, long, type, leave, close }, cla
         }}
         onCancel={close}
       />
-      <Beneath field={field} id={messageId}>{long}</Beneath>
+      <Beneath field={field} id={messageId}>{words}</Beneath>
     </>
   );
 }

@@ -39,12 +39,17 @@ export function useOpenSaves(of: OpenSaves): void {
   }), []);
 }
 
-let givenUp = false;
-/** The person said, to the page's own question, that what is not saved may go
- * with the document. It ends now, and nothing asks a second time. */
-export const giveUpUnsaved = (): void => { givenUp = true; };
-export const unsavedGivenUp = (): boolean => givenUp;
-
 export const sendSaves = (): void => { some((of) => { of.send?.(); return false; }); };
 export const savesOpen = (): boolean => some((of) => of.open());
-export const savesRefused = (): boolean => !givenUp && some((of) => of.refused());
+export const savesRefused = (): boolean => some((of) => of.refused());
+
+/** A field that saves when it is left and holds what cannot be saved. */
+export const WRONG_TYPED = '[data-on-leave][aria-invalid="true"]';
+/** Something stood refused as the last press or key began. */
+let refusedBefore = false;
+export const pressBegins = (): void => { refusedBefore = savesRefused(); };
+/** Whether something typed stands on the page that was not taken, or cannot be
+ * sent as it is. A press that leaves the field of a refused text has sent it
+ * once more: it is still that text. */
+export const unsavedStands = (): boolean =>
+  savesRefused() || (refusedBefore && savesOpen()) || document.querySelector(WRONG_TYPED) !== null;

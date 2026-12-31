@@ -34,7 +34,7 @@
  * takes.
  */
 
-import { giveUpUnsaved } from "../auth/open-saves";
+import { leaveWithout } from "../auth/departure";
 
 /** Marks the extra entry in its history state, with the watch it belongs to. */
 const HOLD_KEY = "settingsHold";
@@ -164,7 +164,7 @@ export function watchLeaving(win: Window, doc: Document, options: LeaveWatchOpti
   function letGo() {
     released = true;
     extra = null;
-    giveUpUnsaved();
+    leaveWithout("asked");
     options.end();
   }
   /** The answer to a Back or Forward, wherever it has left the browser. */
@@ -177,7 +177,7 @@ export function watchLeaving(win: Window, doc: Document, options: LeaveWatchOpti
     if (!guard.holding()) return;
     if (!discard) { hold(); return; }
     released = true; passing += 1;
-    giveUpUnsaved();
+    leaveWithout("asked");
     // Forward while it asked put the extra entry back on screen: past it too.
     if (onExtra()) win.history.go(-2); else win.history.back();
     extra = null;

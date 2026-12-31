@@ -617,6 +617,17 @@ describe("a press that takes nothing says so", () => {
     expect(await stored()).toEqual([10]);
   });
 
+  it("as little as a publication that is refused for it, while a change of the map refused for it is one", async () => {
+    await points([10, 10]);
+    await on.draw("bob", point(50));
+    const { mutations } = page.shown;
+    let answered = 0;
+    await page.do(async () => { answered = (await mutations.request(`/api/maps/${on.mapId}/publish`, { method: "POST", body: "{}" })).status; });
+    expect([answered, mutations.sequence.stale, mutations.sequence.haltedStep, savesRefused()]).toEqual([409, true, null, false]);
+    await page.do(() => { mutations.patchMap({ name: "Harbour" }); });
+    expect(savesRefused()).toBe(true);
+  });
+
   const refuse = (code: string, message: string, status = 409) => page.answer(`POST /api/maps/${on.mapId}/undo`, () => Response.json({ error: { code, message } }, { status }));
 
   it.each([

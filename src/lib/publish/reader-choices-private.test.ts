@@ -58,7 +58,7 @@ const settings = async (of = id) => (await ask("ada", "GET", `/api/maps/${of}/pu
 /** Ada chooses the opposite of what a map has without a choice. */
 async function choose() {
   const { revision } = await settings();
-  const saved = await ask("ada", "PATCH", `/api/maps/${id}/publish/settings`, { theme: "light", viewerControls: { ...ALL, tilt: false, coords: false }, expectedRevision: revision });
+  const saved = await ask("ada", "PATCH", `/api/maps/${id}/publish/settings`, { theme: "light", viewerControls: { ...ALL, tilt: false, coords: false }, settingsRevision: revision });
   expect(saved).toMatchObject({ status: 200, body: { published: false, theme: "light", viewerControls: { ...ALL, tilt: false, coords: false } } });
 }
 
@@ -87,7 +87,7 @@ describe("while the map is not published", () => {
     expect(await read()).toEqual(before);
     const reached = !["out", "admin"].includes(account);
     if (reached) expect((before["/api/maps/{id}"] as { status: number }).status).toBe(200);
-    for (const [method, body] of [["GET", undefined], ["PATCH", { theme: "dark", expectedRevision: (await settings()).revision }], ["PATCH", { theme: "dark", expectedRevision: "a guess" }]] as const) {
+    for (const [method, body] of [["GET", undefined], ["PATCH", { theme: "dark", settingsRevision: (await settings()).revision }], ["PATCH", { theme: "dark", settingsRevision: "a guess" }]] as const) {
       const refused = await ask(account, method, `/api/maps/${id}/publish/settings`, body);
       expect(refused).toEqual({ status: reached ? 403 : 404, body: { error: reached
         ? { code: "forbidden", message: "Only ada can change how this map is published." }

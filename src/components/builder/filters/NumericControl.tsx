@@ -11,6 +11,7 @@ import {
   snap,
 } from "@/lib/numeric-precision";
 import { RangeBrush } from "./RangeBrush";
+import { useAcceptedFilter } from "./use-accepted-filter";
 import styles from "../FilterSection.module.css";
 
 export function NumericControl({
@@ -40,6 +41,7 @@ export function NumericControl({
   onFilterPreviewStart?: () => void;
   onFilterPreviewEnd?: (accepted: boolean) => void;
 }) {
+  const stored = useAcceptedFilter(filter);
   const extent = stats?.kind === "numeric" ? stats : null;
   const from = extent?.min ?? null;
   const to = extent?.max ?? null;
@@ -256,7 +258,7 @@ export function NumericControl({
           className={styles.bound}
           type="number"
           value={minText}
-          accepted={boundText(filter.min)}
+          accepted={boundText(stored.min)}
           placeholder={from !== null ? exactText(from, res) : "min"}
           aria-label={`${filter.field} minimum`}
           onChange={(e) => {
@@ -272,7 +274,7 @@ export function NumericControl({
           className={styles.bound}
           type="number"
           value={maxText}
-          accepted={boundText(filter.max)}
+          accepted={boundText(stored.max)}
           placeholder={to !== null ? exactText(to, res) : "max"}
           aria-label={`${filter.field} maximum`}
           onChange={(e) => {

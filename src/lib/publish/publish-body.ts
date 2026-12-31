@@ -45,26 +45,30 @@ async function statedFields(request: Request): Promise<Record<string, unknown> |
 export async function parsePublishBody(
   request: Request,
 ): Promise<PublishSettings> {
-  return statedSettings(await statedFields(request) ?? {});
+  const stated = await statedFields(request) ?? {};
+  const { settingsRevision } = stated;
+  if (settingsRevision === undefined) return statedSettings(stated);
+  if (!isRevision(settingsRevision)) invalid(`The "settingsRevision" field takes the revision that came with the settings.`);
+  return { ...statedSettings(stated), settingsRevision };
 }
+
+const isRevision = (value: unknown): value is string => typeof value === "string" && value !== "";
 
 /** A save of the settings alone: the same two, checked the same way, with the
  * revision of the ones it was made from. */
 export interface SettingsChange extends PublishSettings {
-  expectedRevision: string;
+  settingsRevision: string;
 }
 
-const CHANGE_FIELDS = ["theme", "viewerControls", "expectedRevision"];
+const CHANGE_FIELDS = ["theme", "viewerControls", "settingsRevision"];
 
 export async function parseSettingsChange(request: Request): Promise<SettingsChange> {
   const stated = await statedFields(request) ?? {};
   const unknown = Object.keys(stated).filter((key) => !CHANGE_FIELDS.includes(key));
   if (unknown.length > 0) invalid(`The request body accepts ${CHANGE_FIELDS.join(", ")}; not ${unknown.join(", ")}.`);
-  const { expectedRevision } = stated;
-  if (typeof expectedRevision !== "string" || expectedRevision === "") {
-    invalid("Read these settings first, then send their revision as expectedRevision.");
-  }
-  return { ...statedSettings(stated), expectedRevision };
+  const { settingsRevision } = stated;
+  if (!isRevision(settingsRevision)) invalid("Read these settings first, then send their revision as settingsRevision.");
+  return { ...statedSettings(stated), settingsRevision };
 }
 
 function statedSettings(stated: Record<string, unknown>): PublishSettings {

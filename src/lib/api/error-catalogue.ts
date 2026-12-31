@@ -88,6 +88,7 @@ export const ERROR_CATALOGUE: Record<ErrorCode, string> = {
   mcp_response_invalid: "The instance returned a response that does not match this operation's documented result.",
   history_changed: "The map's history or the drawing changed since you read it. Nothing was undone or redone. Read the map's history again.",
   stale_revision: "This item has changed. Reload it before trying again.",
+  settings_changed: "The choices for readers changed since you read them. Nothing was saved or published. Read them again.",
   invalid_request: "The request was malformed or failed validation, including a missing or malformed required edit revision. Read the item before a covered write.",
   not_found: "The requested resource was not found.",
   sql_rejected: "The SQL was not an accepted read-only query.",

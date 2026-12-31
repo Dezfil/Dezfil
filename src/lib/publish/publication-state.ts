@@ -8,7 +8,7 @@ import { metadataDb } from "@/lib/metadata/db";
 import { getMap, getMapByToken, getPublishedTheme, getViewerControls,
   normalizeViewerControls, setPublishedTheme, setViewerControls,
   updateMapFields, type PublishedTheme, type ViewerControls } from "@/lib/metadata/maps";
-import { changeLiveChoices } from "./reader-choices";
+import { changeLiveChoices, requireSettingsRevision } from "./reader-choices";
 import { generateToken } from "./token";
 import { isTemplateDocumentId } from "@/lib/templates/ids";
 import { invalidatePublishedToken } from "./publication-resolution";
@@ -36,6 +36,9 @@ export interface PublicationState extends Omit<PublishState, "token"> {
 export interface PublishSettings {
   theme?: PublishedTheme;
   viewerControls?: Partial<ViewerControls>;
+  /** The revision of the choices the caller was shown. Another one by now
+   * publishes nothing. A call without it takes them as they are. */
+  settingsRevision?: string;
 }
 
 /** Read an active publication's settings, or null when the map is not
@@ -85,6 +88,7 @@ export function publishMap(
   return metadataDb().transaction(() => {
     const map = requirePublishedMapOwner(scope, id);
     requireDocumentRevision(scope, { kind: "map", id, action: "publish", expectedRevision: options.expectedRevision });
+    if (settings.settingsRevision !== undefined) requireSettingsRevision(map, settings.settingsRevision);
     if (map.publishToken && map.publishedAt) {
       // A call that changes nothing answers with the link it already has.
       changeLiveChoices(scope, id, settings);

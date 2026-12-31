@@ -6,7 +6,7 @@ import { addLayer, createMap, FIXTURES_DIR, layerSaveArrived, readLayer, seedCsv
 /**
  * The browser's Back with something typed in a field that saves when it is
  * left: the page before opens once the server has it, and otherwise the page
- * stays, with the field and the reason.
+ * stays, with the field and the reason. A link asks before such a text goes.
  *
  * Needs a server with a fresh data folder, as the other journeys do.
  */
@@ -124,4 +124,46 @@ test("with nothing typed Back opens the page before at once", async ({ page }) =
   await title.press("Escape");
   await back(page);
   await expect(page.getByRole("heading", { name: "Maps", exact: true })).toBeVisible();
+});
+
+test("a link in the side menu asks before a project's note goes that was refused", async ({ page }) => {
+  await page.goto("/projects");
+  const id = await page.evaluate(async (name) => {
+    const made = await fetch("/api/projects", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) });
+    return ((await made.json()) as { id: string }).id;
+  }, `Links ${runId}`);
+  await page.goto(`/projects/${id}`);
+  const menu = page.getByRole("link", { name: "Maps", exact: true }).first();
+  const maps = page.getByRole("heading", { name: "Maps", exact: true });
+  // Seen under the field; it is read out from a line of its own.
+  const note = page.getByRole("textbox", { name: "Project note" }), reason = page.getByText("The disk is busy.").first();
+  let refuses = true;
+  await page.route(`**/api/projects/${id}`, (route) => route.request().method() === "PATCH" && refuses
+    ? route.fulfill({ status: 503, json: { error: { code: "storage_full", message: "The disk is busy." } } })
+    : route.continue());
+  await page.getByRole("button", { name: "Add a note" }).click();
+  await note.fill("Ports of the north");
+  await note.press("Enter");
+  await expect(reason).toBeVisible();
+  // Stay keeps the page with the text, from beside the field and from in it.
+  for (const from of ["beside", "in"]) {
+    if (from === "in") await note.click();
+    // The press ends only once the question is answered.
+    const asked: string[] = [];
+    page.once("dialog", (question) => { asked.push(question.type()); void question.dismiss(); });
+    await menu.click();
+    expect(asked, from).toEqual(["beforeunload"]);
+    await expect(note).toHaveValue("Ports of the north");
+    await expect(reason).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/projects/${id}$`));
+  }
+  // Taken at last, nobody asks.
+  refuses = false;
+  await note.fill("Ports of the north and west");
+  await note.press("Enter");
+  await expect(note).toHaveCount(0);
+  await menu.click();
+  await expect(maps).toBeVisible();
+  const stored = await page.evaluate(async (of) => ((await (await fetch(`/api/projects/${of}`)).json()) as { note: string | null }).note, id);
+  expect(stored).toBe("Ports of the north and west");
 });

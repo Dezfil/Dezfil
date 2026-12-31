@@ -514,6 +514,7 @@ export function AddLayerCatalog({
         ) : source === "osm" ? (
           <div className={styles.paneFill}>
             <OsmPane
+              place={`map ${mapId ?? ""}`}
               initialViewport={initialViewport}
               onTableCreated={imported}
               projectId={projectId}

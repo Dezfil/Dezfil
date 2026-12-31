@@ -79,7 +79,7 @@ describe("Escape in the builder's fields", () => {
   it("a size by data, which the map draws while it is typed", async () => {
     function Sizes() {
       const [scale, setScale] = useState({ attribute: "pop", domain: [1, 100] as [number, number], range: [4, 20] as [number, number] });
-      return <SizeControl label="Size" fixed={4} fixedMin={1} fixedMax={50} fixedStep={1} rangeCap={60} scale={scale} fields={[]} disabled={false}
+      return <SizeControl label="Size" field={["style.pointRadius", "style.pointRadiusBy"]} fixed={4} fixedMin={1} fixedMax={50} fixedStep={1} rangeCap={60} scale={scale} fields={[]} disabled={false}
         defaultRange={[4, 20]} resolveScale={async () => null} onFixed={() => {}} onScale={(given) => { saved(given?.range); setScale(given as typeof scale); }} />;
     }
     await page.render(<Sizes />);
@@ -91,7 +91,7 @@ describe("Escape in the builder's fields", () => {
     const both = () => [fieldNamed("Size minimum").value, fieldNamed("Size maximum").value];
     function Sizes() {
       const [scale, setScale] = useState({ attribute: "pop", domain: [1, 100] as [number, number], range: [4, 20] as [number, number] });
-      return <SizeControl label="Size" fixed={4} fixedMin={1} fixedMax={50} fixedStep={1} rangeCap={60} scale={scale} fields={[]} disabled={false}
+      return <SizeControl label="Size" field={["style.pointRadius", "style.pointRadiusBy"]} fixed={4} fixedMin={1} fixedMax={50} fixedStep={1} rangeCap={60} scale={scale} fields={[]} disabled={false}
         defaultRange={[4, 20]} resolveScale={async () => null} onFixed={() => {}} onScale={(given) => { saved(given?.range); setScale(given as typeof scale); }} />;
     }
     await page.render(<Sizes />);

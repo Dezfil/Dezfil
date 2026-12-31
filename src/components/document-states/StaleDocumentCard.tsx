@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Button } from "../ui/Button";
 import { CopyIcon } from "../ui/icons";
 import { StateCard, StateList, StateNews, StateRow } from "../ui/StateCard";
-import { giveUpUnsaved } from "../auth/open-saves";
+import { leaveWithout } from "../auth/departure";
 import { useUnsavedNavigation } from "../use-unsaved-navigation";
 import { saverWords, type DocumentNoun, type Saver } from "./saver";
 import { useCopied } from "./use-copied";
@@ -51,14 +51,16 @@ export function StaleDocumentCard({ noun, stale, ended, saver, changes, told: re
   const [busy, setBusy] = useState(false);
   const [failures, setFailures] = useState(0);
   const [leaving, setLeaving] = useState(false);
-  useUnsavedNavigation(stale && !leaving);
+  // What was refused changed nothing where the list is empty: nothing to lose.
+  const nothing = changes.length === 0;
+  useUnsavedNavigation(stale && !leaving && !nothing);
   // Ended access is not recovered in place: the page reloads, and the server
   // decides what the person may now see. The guard above lets go first (an
   // effect's cleanup runs before any effect starts), so the browser does not
   // ask a second time.
   useEffect(() => {
     if (!leaving) return;
-    giveUpUnsaved();
+    leaveWithout("asked");
     window.location.reload();
   }, [leaving]);
 
@@ -72,7 +74,6 @@ export function StaleDocumentCard({ noun, stale, ended, saver, changes, told: re
   }, [step]);
 
   const { title, version } = saverWords(saver ?? { kind: "unknown" }, noun);
-  const nothing = changes.length === 0;
   const reload = async () => {
     if (busy) return;
     setBusy(true);

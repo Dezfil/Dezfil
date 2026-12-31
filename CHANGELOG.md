@@ -13,17 +13,22 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   when you open the panel again, after a reload and after **Unpublish**. Only the map's owner
   sees it before the map is public. **Publish map** on the **Maps** page uses it too. It was
   gone once you left the map, and **Unpublish** cleared it.
-  When something else was chosen meanwhile in another window, or a choice is not saved, the
-  panel says so and the map is not published.
+  When something else was chosen meanwhile somewhere else, or a choice is not saved, the
+  panel says so and the map is not published. On a published map too a change saves only what
+  you changed.
 - In the API, `GET` and `PATCH /api/maps/{id}/publish/settings` read and save those choices
   without publishing, for the owner. The tools are `get_publication_settings` and
   `update_publication_settings`. A change names the `revision` it was made from, as
-  `expectedRevision`, and leaves every control it does not name.
+  `settingsRevision`, and leaves every control it does not name. `POST /api/maps/{id}/publish`
+  takes the same field: it then publishes only if the choices are still the ones you read, and
+  answers `409 settings_changed` otherwise.
 - An unfinished query for a layer, and a tool's form you began to fill in, are there again
   when you open the window or the tool on that map, however you closed it. **Start fresh**
   empties them. A preview, a run or an update on its way goes on while its window is closed.
   What you change in a tool after **Run** stays for the next one. If a layer's query was
   changed since you began yours, the window says so.
+- A query you wrote yourself for an **OpenStreetMap** import is there again too when you open the
+  window again. **Cancel** or **Regenerate from form** drops it.
 - **Undo** after **Clear history** on the **SQL** page.
 - On a phone, a workflow is a list that you can read and run: its sources, its steps in the
   order they run with the state of each, and what the last runs left behind. A tap shows a
@@ -39,6 +44,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   result that does not depend on what was chosen before.
 - Escape in a field takes back what you typed since the last save and closes nothing else. The
   next Escape closes the panel or the window around it. In a search it empties the field first.
+- The smallest and the largest size by a column are saved when you leave the field, as the
+  numbers around them are. The map shows them while you type. Every digit was saved.
 - Deleting asks the same way on **Data**, **Maps**, **Workflows** and **Projects**: in a window
   that says what goes and what stays. Escape takes it back. On the last three the button on
   the card turned into the one that deletes.
@@ -64,9 +71,19 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Back in the browser keeps what you just typed in a field that saves when you leave it, such
   as a legend title or a map's name. The page before opens once it is saved. If it cannot be
   saved, the page stays, with your text and the reason. The change was lost.
+- A link to another page asks before a name, a note or a choice for readers goes that could not
+  be saved.
 - Enter in the **Name** field of the Publish panel keeps the name. It published the map.
+- Ticking a field for readers changes that field alone, also while the assistant works on the
+  map. It could bring back a field the assistant had just taken out.
 - A name that is too long stays in its field, with the limit under it. Some fields cut it, and
   renaming a project threw it away.
+- Why a project's name or note was not saved stands under its field until you change it. It
+  stood at the top of the page and went when you renamed another project.
+- When somebody saved a newer version of a map, the browser asks before you leave only if
+  something of yours is not saved.
+- After a refused **Publish map** the keyboard stays on the button.
+- A window that asks for a name, such as **New project**, opens with the cursor in the field.
 - A query on the **SQL** page that still holds a snippet's placeholder, such as `<areas_table>`,
   is not sent, and the result names what is missing. It came back as a syntax error.
 - A reload of the **SQL** page keeps the query you typed also where the page was opened with a

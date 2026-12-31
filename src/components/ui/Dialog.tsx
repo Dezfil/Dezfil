@@ -80,7 +80,10 @@ export function Dialog({
       lastFocused.current = e.target as HTMLElement;
     };
     card?.addEventListener("focusin", onFocusIn);
-    card?.focus();
+    // A field that asks for the focus had it before the dialog was on the
+    // page, where nothing can hold it.
+    const field = card?.querySelector<HTMLElement>("[data-asks-focus]");
+    (field && !isDisabled(field) ? field : card)?.focus();
     const marked: Element[] = [];
     for (const child of Array.from(document.body.children)) {
       if (child === host || child.hasAttribute("inert")) continue;

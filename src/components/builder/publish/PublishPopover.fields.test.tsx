@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import { installDomHost, type HostElement } from "../../testing/dom-host";
+import { DocumentEditorContext } from "../../document-editor-context";
+import { DocumentSequence } from "../../document-sequence";
 import { PublishPopover } from "./PublishPopover";
 
 /**
@@ -24,6 +26,7 @@ let list: string[] | null, sent: unknown[], changed: number;
 let answer: (() => Response) | null, arrives: boolean, unread: boolean;
 /** The server answers, but could not read this layer's fields. */
 let blind: boolean;
+const wells = { id: "m", name: "Wells", layers: [], updatedAt: "2026-10-08T00:00:00Z", publishToken: null, publishedAt: null, published: false } as unknown as MapWithLayers;
 let host: ReturnType<typeof installDomHost>;
 let root: ReturnType<typeof createRoot>;
 let container: HostElement;
@@ -52,8 +55,7 @@ beforeEach(async () => {
   container = host.document.createElement("div");
   host.document.body.appendChild(container);
   root = createRoot(container as unknown as Element);
-  const map = { id: "m", name: "Wells", layers: [], updatedAt: "2026-10-08T00:00:00Z", publishToken: null, publishedAt: null, published: false } as unknown as MapWithLayers;
-  await act(async () => root.render(<PublishPopover map={map} onChange={() => { changed += 1; }} />));
+  await act(async () => root.render(<PublishPopover map={wells} onChange={() => { changed += 1; }} />));
   await settle();
   await press("Fields readers will see");
   await press("Edit");
@@ -149,6 +151,40 @@ describe("a tick for a field readers get", () => {
     await press("Done");
     expect(alerts()).toEqual(["Only Lena can change this."]);
   });
+});
+
+it("is made on the list as it is when its turn comes, where the map was changed before it", async () => {
+  const sequence = new DocumentSequence("m");
+  sequence.accept({ editRevision: "r1" });
+  const editor = { sequence, request: fetch, write: (path: string, make: () => Promise<RequestInit>) => sequence.enqueue(async () => sequence.writeFetch(path, await make())), turn: (work: () => Promise<void>) => sequence.enqueue(work) };
+  await act(async () => root.render(<DocumentEditorContext.Provider value={editor}><PublishPopover map={wells} onChange={() => { changed += 1; }} /></DocumentEditorContext.Provider>));
+  await settle();
+  await press("Fields readers will see");
+  await press("Edit");
+  list = ["name", "opened"];
+  await act(async () => { sequence.accept({ editRevision: "r2" }); });
+  await act(async () => root.render(<DocumentEditorContext.Provider value={editor}><PublishPopover map={{ ...wells, updatedAt: "2026-10-09T00:00:00Z" }} onChange={() => { changed += 1; }} /></DocumentEditorContext.Provider>));
+  await settle();
+  expect(ticked()).toEqual(["name", "opened"]);
+  // The assistant takes a field out while the panel stands open.
+  let end!: () => void;
+  const turn = editor.turn(() => new Promise<void>((resolve) => { end = resolve; }));
+  await tick("kind", true);
+  expect(sent).toEqual([]);
+  list = ["name"];
+  sequence.accept({ editRevision: "r3" });
+  await act(async () => { end(); await turn; });
+  await settle();
+  expect([sent, list]).toEqual([[["name", "kind"]], ["name", "kind"]]);
+  // A list that cannot be read by then is not guessed at.
+  const second = editor.turn(() => new Promise<void>((resolve) => { end = resolve; }));
+  await tick("opened", true);
+  sequence.accept({ editRevision: "r4" });
+  blind = true;
+  await act(async () => { end(); await second; });
+  await settle();
+  expect(sent).toHaveLength(1);
+  expect(container.textContent).toContain(NOT_SAVED);
 });
 
 it("says under the layer that the way back to the automatic set was not saved", async () => {
