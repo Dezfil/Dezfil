@@ -297,9 +297,16 @@ export const MAP_SHOT_INSET = 24;
  * workflow-editing and workflow-runs. e2e/map-shot-chip.spec.ts is the
  * ratchet: it proves the chip really does move pixels inside this clip,
  * and that this line is what holds it out.
+ *
+ * What says that the basemap did not load is held out with it. While the card
+ * of a failed save stands in that corner, the line stands beside the card and
+ * not in the middle, so its mask was in another place than in a picture from
+ * before the failure, over the same map. Both keep their boxes: a corner
+ * without one tells the page that the card has gone, and the line is on its
+ * way back to the middle while the picture is taken.
  */
 export const MAP_SHOT_STYLE =
-  "[data-save-status-corner] { display: none !important; }";
+  '[data-save-status-corner], [class*="offline"] { opacity: 0 !important; }';
 
 /** A shot of the rendered map only: the card window inset past its corner
  * radius, every floating chrome element masked. Used for CHANGE detection
@@ -320,7 +327,6 @@ export async function mapShot(page: Page): Promise<Buffer> {
       page.locator('[class*="timelineDock"]'),
       page.locator('[class*="stageStack"]'),
       page.locator('[class*="overlayCorner"]'),
-      page.locator('[class*="offline"]'),
       page.locator('[class*="mapCredit"]'),
     ],
   });
