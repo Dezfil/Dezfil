@@ -74,6 +74,7 @@ describe("a column of a file separated by semicolons", () => {
     ["one latitude too large", "Breitengrad", ["52,512", "91,000"], ["VARCHAR", "52,512", "91,000"]],
     ["one word", "Längengrad", ["13,401", "k. A."], ["VARCHAR", "13,401", "k. A."]],
     ["a point beside a comma", "Längengrad", ["13,401", "13.452"], ["VARCHAR", "13,401", "13.452"]],
+    ["a degree with a point beside one with a comma", "Längengrad", ["13,4", "13.452"], ["VARCHAR", "13,4", "13.452"]],
     ["whole numbers alone", "Längengrad", ["13", "120"], ["BIGINT", "13", "120"]],
     // Names that can mean something else.
     ["any other name", "Einwohner", ["13,401", "52,512"], ["VARCHAR", "13,401", "52,512"]],

@@ -44,10 +44,19 @@ function asNumbers(name: string) {
   };
 }
 
+const withinSql = (axis: Axis) => (number: string) => `abs(${number}) <= ${FURTHEST[axis]}`;
+
+/** That a value is a degree with a point, which the same column would make a
+ * whole number of thousands. */
+function hasPointDegrees(name: string, axis: Axis) {
+  const value = filledSql(name);
+  return `coalesce(bool_or(contains(${value}, '.') AND NOT contains(${value}, ',') AND ${withinSql(axis)(`TRY_CAST(${value} AS DOUBLE)`)}), false)`;
+}
+
 /** That every value is within the degrees there are, read so, and that one
  * is not when its comma stands before thousands. */
 function asDegrees(name: string, axis: Axis) {
-  const value = filledSql(name), within = (number: string) => `abs(${number}) <= ${FURTHEST[axis]}`;
+  const value = filledSql(name), within = withinSql(axis);
   return {
     every: `bool_and(${matches(value, NUMBER)} AND ${within(commaNumberSql(name, "TRY_CAST"))})`,
     settled: `bool_or(contains(${value}, ',') AND NOT (${matches(value, GROUPED)} AND ${within(`TRY_CAST(replace(${value}, ',', '') AS DOUBLE)`)}))`,
@@ -61,7 +70,8 @@ export async function commaNumbers(conn: DuckDBConnection, from: string, columns
     if (!names.length) return [];
     const facts = names.map((name) => {
       const axis = degrees.get(name), readings = [asNumbers(name), ...(axis ? [asDegrees(name, axis)] : [])];
-      return readings.map(({ every, settled }) => whole ? `(${every} AND ${settled})` : every).join(" OR ");
+      const holds = readings.map(({ every, settled }) => whole ? `(${every} AND ${settled})` : every).join(" OR ");
+      return whole && axis ? `(${holds}) AND NOT ${hasPointDegrees(name, axis)}` : holds;
     });
     const [row] = (await conn.runAndReadAll(`SELECT ${facts.join(", ")} FROM ${relation}`)).getRows();
     // Null where every value is empty, which among the first rows says

@@ -109,6 +109,11 @@ describe("a pair that cannot be read", () => {
   it("names a value with a point beside one with a comma", async () => {
     expect(await reason(await pairOf(["13,401", "52.5"], ["13.452", "52.5"]))).toEqual({ read: 1, unreadableReason: "Decimal commas, as in “13,401”, are read only if every value in x is such a number. “13.452” is not." });
   });
+  it("reads a degree with a point as it stands, beside one with a comma", async () => {
+    const table = await pairOf(["13.401", "52.512"], ["13,5", "52.5"]);
+    expect((await preview(table, ["x", "y"])).extent).toEqual([13.401, 52.512, 13.401, 52.512]);
+    expect(await reason(table)).toEqual({ read: 1, unreadableReason: "Decimal commas, as in “13,5”, are read only if every value in x is such a number. “13.401” is not." });
+  });
   it("names the value that is no longitude or no latitude", async () => {
     expect(await reason(await pairOf(["13,401", "52,512"], ["181,000", "52,512"]))).toEqual({ read: 0, unreadableReason: "“181,000” in x is not a longitude, which goes from -180 to 180." });
     expect(await reason(await pairOf(["13,401", "52,512"], ["13,401", "91,000"]))).toEqual({ read: 0, unreadableReason: "“91,000” in y is not a latitude, which goes from -90 to 90." });
