@@ -5,7 +5,7 @@ import { resetQueryInstance } from "@/lib/duckdb";
 import { ingestFile } from "@/lib/ingest/ingest";
 import { closeMetadataDb } from "@/lib/metadata/db";
 import { testAccountScope } from "@/lib/test-support/accounts";
-import { findOperation } from "./catalog";
+import { findOperation, OPERATIONS } from "./catalog";
 import { compileOperation } from "./compile";
 import { settingsProblem } from "./settings-problem";
 
@@ -15,15 +15,18 @@ import { settingsProblem } from "./settings-problem";
  * and it finds a missing or impossible value where the run would.
  */
 
-const POINTS = "pts", AREAS = "areas";
+const POINTS = "pts", AREAS = "areas", ADDRESSES = "addresses";
 let dir: string;
 beforeAll(async () => {
   dir = await mkdtemp(path.join(process.env.DEZFIL_DATA_DIR!, "settings-"));
   vi.stubEnv("DEZFIL_DATA_DIR", path.join(dir, "data"));
   vi.stubEnv("DEZFIL_ISOCHRONE_URL", "http://127.0.0.1:9/ors/v2/isochrones");
+  vi.stubEnv("DEZFIL_GEOCODER_URL", "http://127.0.0.1:9/search");
   closeMetadataDb(); resetQueryInstance();
   await writeFile(path.join(dir, "pts.csv"), "town,n,lon,lat\nalex,1,13.41,52.52\nzoo,5,13.33,52.51\nzoo,9,13.35,52.50\n");
   await ingestFile(testAccountScope(), path.join(dir, "pts.csv"), "pts.csv");
+  await writeFile(path.join(dir, "addresses.csv"), "address,n\nAlexanderplatz,3\n");
+  await ingestFile(testAccountScope(), path.join(dir, "addresses.csv"), "addresses.csv");
   const ring = (x: number) => [[[x, 52], [x + 0.1, 52], [x + 0.1, 52.1], [x, 52.1], [x, 52]]];
   await writeFile(path.join(dir, "areas.geojson"), JSON.stringify({ type: "FeatureCollection", features: [13, 13.3].map((x, i) => ({
     type: "Feature", properties: { area: `a${i}` }, geometry: { type: "Polygon", coordinates: ring(x) } })) }));
@@ -31,7 +34,8 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(async () => { closeMetadataDb(); resetQueryInstance(); vi.unstubAllEnvs(); await rm(dir, { recursive: true, force: true }); });
 
-/** One set of settings each tool accepts, as sparse as it accepts them. */
+/** One set of settings each tool accepts, as sparse as it accepts them. The
+ * tests walk the catalog, so a new tool needs its line here. */
 const ACCEPTED: Record<string, Record<string, unknown>> = {
   sql_step: { sql: "SELECT 1 AS n" },
   spatial_join: { left: AREAS, right: POINTS, carry: [{ aggregate: "count" }] },
@@ -52,15 +56,23 @@ const ACCEPTED: Record<string, Record<string, unknown>> = {
   h3_cell: { input: POINTS, resolution: 8 },
   hotspot: { input: POINTS, resolution: 8 },
   cluster_by_distance: { input: POINTS, distance: 100 },
+  geocode_addresses: { input: ADDRESSES, column: "address" },
   isochrone: { input: POINTS, bands: [5, 10] },
 };
+const TOOLS = OPERATIONS.map(({ id }) => id);
+/** A column of each dataset, for the settings that name one. */
+const COLUMN: Record<string, string> = { [POINTS]: "town", [AREAS]: "area", [ADDRESSES]: "address" };
+
+it("has settings for every tool of the catalog", () => {
+  expect(Object.keys(ACCEPTED).sort()).toEqual([...TOOLS].sort());
+});
 
 const refusal = async (operation: string, params: Record<string, unknown>) => {
   try { await compileOperation(testAccountScope(), operation, params, { rows: false }); return null; } catch (error) { return error as { code: string; message: string }; }
 };
 
-it.each(Object.entries(ACCEPTED))("accepts what %s runs with, and misses what it cannot run without", async (operation, sparse) => {
-  const whole: Record<string, unknown> = { ...sparse, name: "out" };
+it.each(TOOLS)("accepts what %s runs with, and misses what it cannot run without", async (operation) => {
+  const whole: Record<string, unknown> = { ...ACCEPTED[operation], name: "out" };
   expect(await refusal(operation, whole)).toBeNull();
   expect(settingsProblem(operation, whole)).toBeNull();
   for (const key of Object.keys(whole)) {
@@ -100,15 +112,18 @@ const CHOSEN: [string, Record<string, unknown>][] = [
   ...["not_equals", "greater_than", "less_than", "contains", "is_null", "is_not_null"].map((comparison): [string, Record<string, unknown>] => ["filter_rows", { comparison }]),
 ];
 const EMPTY = ["", 0, false, [], null, undefined];
+/** A value by itself where a list is meant, and in a list where one is. */
+const reshaped = (value: unknown): unknown[] => value === undefined ? [] : Array.isArray(value) ? [value[0]] : [[value], [value, value]];
 /** Refusals that the settings alone cannot give. */
-const NEEDS_THE_TABLE = /has no column called|must be the name of a column/;
+const NEEDS_THE_TABLE = /has no column called|must be the name of a column|is already a column of/;
 
-it.each([...Object.keys(ACCEPTED).map((operation): [string, Record<string, unknown>] => [operation, {}]), ...CHOSEN])(
-  "takes every empty value in %s %j as its run takes it", async (operation, choice) => {
+it.each([...TOOLS.map((operation): [string, Record<string, unknown>] => [operation, {}]), ...CHOSEN])(
+  "takes every empty value in %s %j, and one in another shape, as its run takes it", async (operation, choice) => {
     const accepted: Record<string, unknown> = { ...ACCEPTED[operation], ...choice, name: "out" };
     expect(await refusal(operation, accepted)).toBeNull();
     const { inputs, parameters } = findOperation(operation), stricter: unknown[] = [], missed: unknown[] = [];
-    for (const { name } of [...inputs, ...parameters]) for (const value of EMPTY) {
+    const columns = Object.fromEntries(parameters.flatMap(({ name, ofInput }) => ofInput ? [[name, COLUMN[String(accepted[ofInput])]]] : []));
+    for (const { name } of [...inputs, ...parameters]) for (const value of [...EMPTY, ...reshaped(accepted[name] ?? columns[name])]) {
       const params = { ...accepted, [name]: value };
       const run = await refusal(operation, params), alone = settingsProblem(operation, params);
       if (alone && !run) stricter.push([name, value, alone.message]);

@@ -16,6 +16,7 @@ import {
   assumedCrsOf,
   columnsOf,
   crsFor,
+  columnNamed,
   fields,
   inputTable,
   metres,
@@ -338,8 +339,9 @@ async function compileCatalogVerb(
     }
     case "filter_rows": {
       const table = inputFor("input");
-      const [field] = await fields(scope, table, str(params, "field"), "filter column");
-      if (!field) required(label, "field");
+      const named = columnNamed(params.field);
+      if (!named) required(label, "field");
+      const [field] = await fields(scope, table, named, "filter column");
       const comparison = (str(params, "comparison") || "equals") as Comparison;
       if (!COMPARISONS.includes(comparison)) {
         throw new ApiError(
@@ -359,8 +361,9 @@ async function compileCatalogVerb(
       const right = inputFor("right");
       const matched = async (table: DataTable, key: "left_key" | "right_key") => {
         // Asked before the columns are read: no table has a column with no name.
-        if (!str(params, key)) required(label, key, formsOf(operation.id, key)?.choose);
-        return (await fields(scope, table, str(params, key), "column to match"))[0];
+        const named = columnNamed(params[key]);
+        if (!named) required(label, key, formsOf(operation.id, key)?.choose);
+        return (await fields(scope, table, named, "column to match"))[0];
       };
       const leftKey = await matched(left, "left_key");
       const rightKey = await matched(right, "right_key");

@@ -216,6 +216,14 @@ export function metres(
   return value;
 }
 
+/** The one column a setting names, by itself or as a list of one; empty when
+ * it names none, or several. Every tool reads its single column here, and so
+ * does the check of a step whose input is still to be made. */
+export function columnNamed(value: unknown): string {
+  const named = Array.isArray(value) && value.length === 1 ? value[0] : value;
+  return typeof named === "string" ? named : "";
+}
+
 /** The columns a caller named, checked against the table's own. */
 export async function fields(
   scope: DatasetScope,

@@ -12,6 +12,7 @@ import {
   assumedCrsOf,
   columnsOf,
   crsFor,
+  columnNamed,
   fields,
   inputTable,
   metres,
@@ -297,9 +298,9 @@ export async function compileStatisticsVerb(
       }
       let field: string | null = null;
       if (mode === "sum") {
-        const named = await fields(scope, table, params.field, "value column");
-        if (named.length !== 1) required(label, "field");
-        field = named[0];
+        const named = columnNamed(params.field);
+        if (!named) required(label, "field");
+        [field] = await fields(scope, table, named, "value column");
         const column = (await columnsOf(scope, table)).find(
           (c) => c.name.toLowerCase() === field!.toLowerCase(),
         );

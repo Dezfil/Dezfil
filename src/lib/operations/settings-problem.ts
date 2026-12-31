@@ -3,7 +3,7 @@ import { isRefusal } from "@/lib/query/bounded";
 import { findOperation, type OperationDef, type OperationParameter, type ParameterType } from "./catalog";
 import { boundedInteger } from "./compile-statistics";
 import { bandsOf, modeOf } from "./compile-isochrone";
-import { carriedFields, metres, required, str } from "./compile-support";
+import { carriedFields, columnNamed, metres, required, str } from "./compile-support";
 import { parseMeasures } from "./metric-verbs";
 import { formsOf } from "./parameter-words";
 import { comparedValue, type Comparison } from "./table-verbs";
@@ -39,10 +39,10 @@ function chosen(operation: OperationDef, params: Record<string, unknown>, name: 
 }
 
 /** Whether the run finds a value there: a list with something in it, or a text
- * that is not empty. Numbers and what a filter compares with have readers of
- * their own, which know what is none. */
+ * that is not empty. Columns, numbers and what a filter compares with have
+ * readers of their own, which know what is none. */
 const given = (type: ParameterType, value: unknown) =>
-  type.endsWith("_list") ? Array.isArray(value) && value.length > 0 : type === "boolean" || (typeof value === "string" && value !== "");
+  type === "field" ? columnNamed(value) !== "" : type.endsWith("_list") ? Array.isArray(value) && value.length > 0 : type === "boolean" || (typeof value === "string" && value !== "");
 
 /** One value, by the reader the operation's own admission uses. */
 function checkValue(operation: OperationDef, parameter: OperationParameter, params: Record<string, unknown>): void {
