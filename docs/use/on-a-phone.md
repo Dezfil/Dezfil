@@ -43,7 +43,7 @@ The **SQL** page shows one part at a time. **Sources**, **Query** and **Results*
 2. Tap **Run query**. You should see **Results** open, with **Cancel** while the query runs.
 3. Tap **Query** to change it. Your text and the last result stay under their tabs.
 
-When **Clear**, an old query or a dataset's starter query takes the place of what you typed, a line says so. **Undo** in it brings your text back, until your next edit.
+When another query takes the place of what you typed, or **Clear** empties it, a line says so. **Undo** brings it back, until your next edit.
 
 **Insert name**, over a dataset's rows, puts its name into the query. For the rest, see [Query with SQL](sql.md).
 
@@ -62,7 +62,7 @@ Adding and changing steps needs a wider window. A canvas you had open there come
 - **Users** shows a card for each person. Tap it for their buttons.
 - **Add data** shows its four sources two by two, with the chosen one's form under them. On its side, a phone has them beside the form.
 
-The assistant is not on the **SQL** page or in a workflow on a phone. An answer that was on its way when a window got narrow goes on, and is there when the window is wide again.
+The assistant is not on the **SQL** page or in a workflow on a phone. An answer on its way as a window gets narrow goes on out of sight.
 
 ## Next steps
 
