@@ -231,7 +231,7 @@ describe("a map template opened", () => {
     expect(dialog.querySelector("[data-copy-sub]")!.textContent).toBe("Harbour stations, version 1, becomes yours in a new project.");
     await act(async () => dialog.querySelector("[data-copy-confirm]")!.click());
     await settle();
-    expect(writes()).toEqual([{ method: "POST", path: "/api/templates/harbour-stations/copy", body: { name: "Harbour stations", version: 1 } }]);
+    expect(writes()).toEqual([{ method: "POST", path: "/api/templates/harbour-stations/copy", body: { name: "Harbour stations", distinctName: true, version: 1 } }]);
     expect(calls.filter((c) => c.path.startsWith("/api/templates") && c.method === "GET")).toEqual([]);
     expect(nav.push).toHaveBeenCalledWith("/maps/map-1");
   });
