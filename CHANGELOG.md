@@ -28,6 +28,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - In the API, whoever draws can name a shape with `featureId`, a UUID, in the body of
   `POST /api/maps/{id}/sketches` and `POST /api/sketches/{name}/features`. A shape sent again
   under the same id is stored once, and answered as it was the first time.
+- In the API, `GET /api/maps/{id}/dependencies` answers with `unavailable`: how many names in
+  the map's queries stand for no dataset you reach.
 - In the API, a dataset from a CSV behind a link records how its columns were read, in
   `sourceParams.csvColumns`. A stale workflow step can have the cause `settings_changed`: it
   ran with other settings since.
@@ -99,7 +101,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The small bars of a column's values are there when the layer has a column named `b`.
 - A layer that needs more disk space than allowed shows what helps, and **Try again** prepares
   it once the limit is higher.
-- **Export project** says under **Review** which map reads a dataset that is not in the file.
+- **Export project** says under **Review** which map reads a dataset that is not in the file,
+  and how many it reads that are deleted or not shared with you.
 
 ## [0.13.1]
 
