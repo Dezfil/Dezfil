@@ -18,6 +18,7 @@ import { RangeBrush } from "./filters/RangeBrush";
 import { useAcceptedFilter } from "./filters/use-accepted-filter";
 import { useBoundTexts } from "./filters/use-bound-texts";
 import { useFieldStats } from "./filters/use-field-stats";
+import { useKnownFields } from "./filters/use-known-fields";
 import { keptValues } from "./filters/value-count";
 import { filterTally, filterWords } from "./style-panel/section-words";
 import styles from "./FilterSection.module.css";
@@ -76,6 +77,7 @@ export function FilterSection({
   onQueryPreviewEnd,
 }: Props) {
   const { stats, now, read } = useFieldStats(layer);
+  const known = useKnownFields(layer.id, fields);
   const filters = layer.filters;
   // Playback needs real features to window — aggregated cells have
   // none; their time filter keeps working without the dock.
@@ -128,7 +130,7 @@ export function FilterSection({
     >
 
       {filters.map((f, i) => {
-        const field = fields.find((x) => x.name === f.field);
+        const field = known(f.field);
         return (
           <div key={`${f.field}:${i}`} className={styles.filter}>
             <div className={styles.filterHead}>

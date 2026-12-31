@@ -71,6 +71,28 @@ describe("a filter on values", () => {
   });
 });
 
+it("a filter on whole numbers shows no decimals while its layer is saved and read again", async () => {
+  const riders = { name: "riders", type: "INTEGER", numeric: true, kind: "numeric" } as LayerField;
+  answer = async () => Response.json({ field: "riders", kind: "numeric", numeric: true, min: 1, max: 20, mean: 9, bins: [] });
+  // The choices are taken back with the save, and come anew after it.
+  const section = (min: number, fields: LayerField[], id = "a") =>
+    page.render(<FilterSection layer={aLayer({ id, filters: [{ field: "riders", kind: "range", min, max: 18 }] })} fields={fields} onFilters={async () => true} />);
+  const shown = () => [page.all("input").filter((box) => box.getAttribute("type") !== "range").map((box) => box.value), page.all("[data-kind]").length];
+  await section(11, [riders]);
+  await page.settle();
+  expect(shown()).toEqual([["11", "18"], 1]);
+  await section(12, []);
+  await page.settle();
+  expect(shown()).toEqual([["12", "18"], 1]);
+  await section(12, [{ ...riders }]);
+  await page.settle();
+  expect(shown()).toEqual([["12", "18"], 1]);
+  // Nothing is known of another layer's column by that name.
+  await section(12, [], "b");
+  await page.settle();
+  expect(shown()[1]).toBe(0);
+});
+
 /** A filter that keeps `a`, over data that changes under it. */
 describe("a filter whose data changed", () => {
   const values = (...of: string[]) => Response.json({ field: "type", kind: "text", numeric: false, values: of, truncated: false });
