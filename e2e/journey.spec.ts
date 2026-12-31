@@ -1247,7 +1247,19 @@ return fetch(`/api/layers/${layerId}`, { headers: { "X-Edit-Revision": shown.edi
         width: canvasBox!.width - MAP_SHOT_INSET * 2,
         height: canvasBox!.height - 182 - MAP_SHOT_INSET,
       });
-    const allVisible = await mapShot();
+    // The legend moves up as the timeline docks: a picture counts once the
+    // next one is the same.
+    const stillShot = async () => {
+      let last = await mapShot();
+      await expect(async () => {
+        const before = last;
+        await page.waitForTimeout(300);
+        last = await mapShot();
+        expect(last.equals(before)).toBe(true);
+      }).toPass({ timeout: 15_000 });
+      return last;
+    };
+    const allVisible = await stillShot();
     // The box writes a date like the rest of the app and takes it in both
     // forms.
     const minBound = page.getByRole("textbox", { name: "seen start" });
