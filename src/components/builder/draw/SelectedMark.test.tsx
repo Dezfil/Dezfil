@@ -82,7 +82,7 @@ async function select(kind: string, geometry: SketchGeometry) {
 describe("a shape that is not stored yet", () => {
   it.each(CASES)("stays on the map as a draft, with the dock closed: %s", async (kind, geometry) => {
     await act(async () => root.render(
-      <DrawOverlay camera={camera} commit={async () => {}} waiting={[{ kind, geometry }]} selectedGeometry={null} onMoveVertex={async () => {}} />,
+      <DrawOverlay camera={camera} commit={async () => {}} waiting={[{ id: "w1", kind, geometry }]} selectedGeometry={null} onMoveVertex={async () => {}} />,
     ));
     const [shape, ...others] = container.querySelectorAll("[data-waiting]");
     expect(others).toEqual([]);

@@ -41,7 +41,8 @@ const SNAP_PX = 10;
 /** Freehand sampling distance, in screen pixels. */
 const SAMPLE_PX = 3;
 
-const NONE: readonly UnsavedShape[] = [];
+type WaitingShape = Pick<UnsavedShape, "id" | "kind" | "geometry" | "refused">;
+const NONE: readonly WaitingShape[] = [];
 
 /** What hangs on the map itself, a pop-up or the marker of a search, is part
  * of the map and so lies under this overlay. It is still what the person sees
@@ -60,7 +61,7 @@ export function DrawOverlay({
   camera: CameraHandle | null;
   commit: (feature: SketchFeatureBody) => Promise<void>;
   /** Finished shapes that are not stored yet; they stay on the map. */
-  waiting?: readonly UnsavedShape[];
+  waiting?: readonly WaitingShape[];
   /** The selected feature's geometry, ground truth from the sketch
    * read, whatever its kind; null while nothing is selected. */
   selectedGeometry: SelectedSketchGeometry | null;
