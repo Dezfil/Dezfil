@@ -120,6 +120,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   the item's own name: the workspace's name goes first, then the project's, then the section's.
 - A project's buttons stand under its name where the row has no room for both, and a long name
   goes on in a second line. It was cut.
+- In the list view of **Projects**, **Workflows** and a project's page, and under Recent on
+  **Home**, the names stay to be read in a small window. The other columns leave one after the
+  other, and on a phone the time stands under the name. The columns pushed the names out.
 - The small pictures of the tables on the **Data** page are 360 and 720 pixels wide, for the
   wider cards. They were 272 and 544, and are made again after the update.
 - Compatibility: In the API, publishing a map uses the saved choices for what the call leaves

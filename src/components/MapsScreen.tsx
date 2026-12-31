@@ -597,7 +597,7 @@ export function MapsScreen({
       )}
 
       {shown && view === "list" && (
-        <div className={gallery.mapList}>
+        <div className={`${gallery.rowList} ${gallery.mapList}`}>
           <div className={gallery.listHead} aria-hidden>
             <span className={gallery.colThumb} />
             <span className={gallery.colName}>Map name</span>

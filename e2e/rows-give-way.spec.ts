@@ -6,7 +6,7 @@ import { phone } from "./small-screen-support";
 import { addLayer, createMap, seedCsv } from "./support";
 
 const PROJECT = "Cycling and safety in Vale Novo", LONG = "Cycling and safety in Vale Novo and in the villages along the river, 2021 to 2025", WORKFLOW = "Collisions per district and year";
-let at: { project: string; long: string; workflow: string; loose: string; map: string };
+let at: { project: string; long: string; full: string; workflow: string; loose: string; map: string };
 
 const open = (browser: Browser, baseURL: string, width: number, height: number) =>
   phone(browser, baseURL, { width, height }, { storageState: ".claude/browser-auth.json", extraHTTPHeaders: { origin: new URL(baseURL).origin }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 });
@@ -30,14 +30,19 @@ test.beforeAll(async ({ browser, baseURL }) => {
   const { context, page } = await open(browser, baseURL!, 1280, 800);
   await page.goto("/maps");
   const table = `rows_${Date.now().toString(36)}`;
-  await seedCsv(page, table, `station,riders,lon,lat\n${Array.from({ length: 60 }, (_, i) => `Station ${i},${i * 10},${(-8.7 + ((i * 0.618) % 1) * 0.1).toFixed(5)},${(38.5 + ((i * 0.381) % 1) * 0.05).toFixed(5)}`).join("\n")}\n`);
+  const dataset = (await seedCsv(page, table, `station,riders,lon,lat\n${Array.from({ length: 60 }, (_, i) => `Station ${i},${i * 10},${(-8.7 + ((i * 0.618) % 1) * 0.1).toFixed(5)},${(38.5 + ((i * 0.381) % 1) * 0.05).toFixed(5)}`).join("\n")}\n`)) as { name: string; id: string };
   const project = (await send<{ id: string }>(page, "POST", "/api/projects", { name: PROJECT, note: "Counting stations and lanes, for the yearly report." })).id;
   const long = (await send<{ id: string }>(page, "POST", "/api/projects", { name: LONG })).id;
   const workflow = (await send<{ recipe: { id: string; editRevision: number } }>(page, "POST", "/api/recipes", { name: WORKFLOW, projectId: project })).recipe.id;
   const loose = (await send<{ recipe: { id: string } }>(page, "POST", "/api/recipes", { name: WORKFLOW })).recipe.id;
   const map = await createMap(page, "Counters by lane");
   await addLayer(page, map, "Counters", `SELECT * FROM ${table}`);
-  at = { project, long, workflow, loose, map };
+  // One with something of each kind, and a dataset that is in another too.
+  const full = (await send<{ id: string }>(page, "POST", "/api/projects", { name: "Counting stations of the harbour" })).id;
+  await send(page, "POST", "/api/recipes", { name: "Stations beside a lane, by district", projectId: full });
+  await send(page, "POST", "/api/maps", { name: "Counting stations by lane and year", projectId: full });
+  for (const id of [full, project]) await send(page, "PATCH", `/api/projects/${id}/members`, { addTables: [dataset.id] });
+  at = { project, long, full, workflow, loose, map };
   await context.close();
 });
 
@@ -106,6 +111,34 @@ for (const [width, many] of [[768, 2], [1024, 3], [1440, 4]] as const) {
       expect(columns, list).toHaveLength(many);
       for (const column of columns) { expect(column, list).toBeGreaterThan(284); expect(column, list).toBeLessThanOrEqual(380); }
       expect(Math.abs(columns.reduce((sum, column) => sum + column, gap * (many - 1)) - room), list).toBeLessThan(1.5);
+    }
+    await context.close();
+  });
+}
+
+for (const [width, height, touch] of [[390, 844, true], [768, 1024, false], [1024, 768, false], [1280, 800, false]] as const) {
+  test(`a list drawn in rows shows every name at ${width}${touch ? " under a finger" : ""}`, async ({ browser, baseURL }) => {
+    test.setTimeout(120_000);
+    const { context, page } = await phone(browser, baseURL!, { width, height }, { storageState: ".claude/browser-auth.json", extraHTTPHeaders: { origin: new URL(baseURL!).origin }, isMobile: touch, hasTouch: touch, deviceScaleFactor: 1 });
+    // The choice of rows stays on this page and is not kept for the account.
+    await page.route("**/api/settings", (route) => (route.request().method() === "GET" ? route.fallback() : route.fulfill({ json: {} })));
+    for (const list of ["", "maps", "projects", "workflows", `projects/${at.full}`]) {
+      await page.goto(`/${list}`);
+      if (list) await page.getByRole("button", { name: "List view" }).click();
+      const read = () => page.evaluate(() => {
+        const seen = (el: Element) => { for (let up: Element | null = el; up; up = up.parentElement) { const { opacity, visibility } = getComputedStyle(up); if (opacity === "0" || visibility === "hidden") return false; } return el.getClientRects().length > 0; };
+        return [...document.querySelectorAll('main [class*="listRow"]:is(button), main [data-recent-row]')].map((row) => {
+          const name = row.querySelector('[data-recent-name], [class*="rowName"], [class*="datasetName"]')!, box = name.getBoundingClientRect();
+          const near = row.parentElement!.children.length === 2 ? row.parentElement! : row;
+          const over = [...near.querySelectorAll("*")].filter((el) => (el.matches("svg") || (el.children.length === 0 && !el.closest("svg"))) && !name.contains(el) && !el.contains(name) && seen(el)).filter((el) => {
+            const other = el.getBoundingClientRect();
+            return Math.min(box.right, other.right) - Math.max(box.left, other.left) > 1 && Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top) > 1;
+          });
+          return { name: name.textContent, readable: name.scrollWidth <= name.clientWidth + 1 || box.width >= 120, over: over.map((el) => el.textContent || el.tagName) };
+        });
+      });
+      await expect.poll(async () => (await read()).length, { message: list, timeout: 30_000 }).toBeGreaterThan(0);
+      for (const row of await read()) expect.soft(row, `/${list}`).toEqual({ ...row, readable: true, over: [] });
     }
     await context.close();
   });

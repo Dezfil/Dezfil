@@ -1036,17 +1036,19 @@
   width: 132px;
 }
 
-/* The Maps list: the shared columns with the map's project after its name, and
-   room for who changed it beside when. The width that counts is the card's
-   own, which the side bar changes and the window does not say. Where not every
-   column fits beside a name one can read, Project leaves first, then Layers,
-   then Status, then the room kept for the actions, which stand over the row:
-   not under a finger, for which they are always there. */
-.mapList {
+/* A list whose columns give way. The width that counts is the card's own, which
+   the side bar changes and the window does not say. Where not every column fits
+   beside a name one can read, what a row counts leaves first, then its status,
+   then the room kept for the actions, which stand over the row: not under a
+   finger, for which they are always there. A list with columns of its own says
+   beside them when they leave. */
+.rowList {
   composes: listCard;
   container-type: inline-size;
 }
 
+/* The Maps list, a row list too, has the map's project after its name, which
+   leaves before all others, and room for who changed it beside when. */
 .colProject {
   flex: 0 3 160px;
   min-width: 120px;
@@ -1068,48 +1070,64 @@
 }
 
 @container (max-width: 860px) {
-  .mapList .colMeta {
+  .rowList .colMeta {
     display: none;
   }
 }
 
 @container (max-width: 730px) {
-  .mapList .colState {
+  .rowList .colState {
     display: none;
   }
 }
 
 @media not (hover: none) {
   @container (max-width: 600px) {
-    .mapList .colActs {
+    .rowList .colActs {
       display: none;
     }
   }
 }
 
-/* On a phone the time stands under the name, which has the row's width. */
+/* On a phone the time stands under the name, which has the row's width and a
+   second line. */
 @container (max-width: 480px) {
-  .mapList .listHead .colWhen,
-  .mapList .colActs {
+  .rowList .listHead .colWhen,
+  .rowList .colActs {
     display: none;
   }
 
-  .mapList .listRow {
+  .rowList .listRow {
     display: grid;
     grid-template-columns: 64px minmax(0, 1fr);
     gap: 2px 12px;
   }
 
-  .mapList .listHead {
+  .rowList .listHead {
     gap: 12px;
   }
 
-  .mapList .colThumb {
+  .rowList .colThumb {
     grid-row: span 2;
     width: 64px;
   }
 
-  .mapList .listRow .colWhen {
+  .rowList .rowName {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .rowList .rowName > .cardName {
+    white-space: inherit;
+    text-overflow: clip;
+    overflow: visible;
+  }
+
+  .rowList .listRow .colWhen {
+    grid-column: 2;
     width: auto;
     text-align: left;
   }

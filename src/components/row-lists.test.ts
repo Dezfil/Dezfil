@@ -1,0 +1,70 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { parseRules } from "../../scripts/check-class-pairs.mjs";
+
+/**
+ * The lists drawn in rows: Maps, Workflows, Projects, and the three of a
+ * project's page. Beside the name every column has a width of its own, so in
+ * a narrow card the name was what was cut, down to nothing. The host has no
+ * layout, so the room of the name is worked out here from the stylesheets.
+ * What a browser draws of it `e2e/rows-give-way.spec.ts` holds.
+ */
+
+type Rule = { selectors: string[]; context: string; decls: { prop: string; value: string }[] };
+const sheet = (file: string): Rule[] => parseRules(readFileSync(`src/components/${file}.module.css`, "utf8"));
+const gallery = sheet("gallery"), projects = sheet("ProjectsScreen"), sections = sheet("projects/HomeSections");
+
+/** The column's width in a card this wide, for a mouse; 0 once it has left. */
+function widthOf(rules: Rule[], column: string, list: string, card: number): number {
+  let width = 0, there = true;
+  // A rule for the column in its list is stronger than the column's own.
+  for (const selector of [`.${column}`, `.rowList .${column}`, `.${list} .${column}`]) for (const rule of rules) {
+    const most = /@container \(max-width: (\d+)px\)$/.exec(rule.context);
+    if (!rule.selectors.includes(selector) || (rule.context && !(most && card <= Number(most[1])))) continue;
+    for (const { prop, value } of rule.decls) {
+      if (prop === "width" || prop === "min-width") width = parseFloat(value);
+      if (prop === "display") there = value !== "none";
+    }
+  }
+  return there ? width : 0;
+}
+
+const shared = (...names: string[]) => names.map((name) => [name, gallery] as const);
+const LISTS: [string, string, (readonly [string, Rule[]])[]][] = [
+  ["Maps", "mapList", shared("colThumb", "colProject", "colMeta", "colState", "colWhen", "colActs")],
+  ["Workflows", "rowList", shared("colThumb", "colMeta", "colState", "colWhen", "colActs")],
+  ["Projects", "rowList", [...shared("colThumb", "colWhen"), ...["colCounts", "colPub", "colSize", "colActs"].map((name) => [name, projects] as const)]],
+  ["a project's maps", "rowList", [...shared("colThumb", "colMeta", "colState", "colWhen"), ["colAct", sections]]],
+  ["a project's workflows", "rowList", [...shared("colThumb", "colMeta", "colState", "colWhen"), ["colRun", sections], ["colAct", sections]]],
+  ["a project's data", "rowList", [...shared("colThumb", "colWhen"), ...["colSrc", "colGeom", "colRows", "colSize", "colShared", "colAct"].map((name) => [name, sections] as const)]],
+];
+/** Between two columns, and at the two ends of a row. */
+const GAP = 16, ENDS = 28;
+
+describe.each(LISTS)("a row of %s", (_name, list, columns) => {
+  const nameIn = (card: number) => columns.reduce((room, [column, rules]) => {
+    const width = widthOf(rules, column, list, card);
+    return width > 0 ? room - width - GAP : room;
+  }, card - ENDS);
+
+  it("leaves its name room to be read in, however narrow the card", () => {
+    for (let card = 481; card <= 1400; card += 1) expect(nameIn(card), `a card ${card} wide`).toBeGreaterThanOrEqual(140);
+  });
+});
+
+describe("on a phone", () => {
+  const declared = (rules: Rule[], selector: string, prop: string) =>
+    rules.findLast((rule) => rule.context.endsWith("(max-width: 480px)") && rule.selectors.includes(selector))?.decls.find((decl) => decl.prop === prop)?.value;
+
+  it("the name has the row's width and a second line, over the time", () => {
+    expect(declared(gallery, ".rowList .listRow", "grid-template-columns")).toBe("64px minmax(0, 1fr)");
+    expect([declared(gallery, ".rowList .rowName", "white-space"), declared(gallery, ".rowList .rowName", "-webkit-line-clamp")]).toEqual(["normal", "2"]);
+    expect(declared(gallery, ".rowList .listRow .colWhen", "grid-column")).toBe("2");
+  });
+
+  it("a recent row gives its name the room of the word for its kind", () => {
+    const recent = sheet("projects/RecentList");
+    expect(declared(recent, ".kindWord", "display")).toBe("none");
+    expect(declared(recent, ".text b", "white-space")).toBe("normal");
+  });
+});

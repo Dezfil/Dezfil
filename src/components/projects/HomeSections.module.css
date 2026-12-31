@@ -79,7 +79,7 @@
 .rowPic {
   display: block;
   position: relative;
-  width: 96px;
+  width: 100%;
   aspect-ratio: 16 / 10;
   border-radius: var(--radius);
   border: 1px solid var(--border);
@@ -193,4 +193,59 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.colRun {
+  width: 88px;
+}
+
+/* Where the row is too narrow for them beside a name one can read, these leave
+   one after the other (the gallery's own columns: .rowList). The name and what
+   the row can do stay. */
+@container (max-width: 1110px) {
+  .colShared {
+    display: none;
+  }
+}
+
+@container (max-width: 890px) {
+  .colSize {
+    display: none;
+  }
+}
+
+@container (max-width: 800px) {
+  .colSrc {
+    display: none;
+  }
+}
+
+@container (max-width: 690px) {
+  .colGeom {
+    display: none;
+  }
+}
+
+@container (max-width: 600px) {
+  .colRows,
+  .colRun {
+    display: none;
+  }
+}
+
+/* On a phone what a row can do stands beside both its lines. */
+@container (max-width: 480px) {
+  .colAct {
+    grid-area: 1 / 3 / span 2;
+    width: 28px;
+  }
+
+  .rowAct {
+    flex-direction: column;
+  }
+
+  .datasetName {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }

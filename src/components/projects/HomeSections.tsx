@@ -180,7 +180,7 @@ export function HomeSections({
               ))}
             </div>
           ) : (
-            <div className={gallery.listCard}>
+            <div className={gallery.rowList}>
               <div className={gallery.listHead}>
                 <span className={gallery.colThumb} />
                 <span className={gallery.colName}>Name</span>
@@ -246,14 +246,14 @@ export function HomeSections({
               ))}
             </div>
           ) : (
-            <div className={gallery.listCard}>
+            <div className={gallery.rowList}>
               <div className={gallery.listHead}>
                 <span className={gallery.colThumb} />
                 <span className={gallery.colName}>Name</span>
                 <span className={gallery.colMeta}>Nodes</span>
                 <span className={gallery.colState}>Status</span>
                 <span className={gallery.colWhen}>Last changed</span>
-                <span className={gallery.colWhen}>Last run</span>
+                <span className={`${gallery.colWhen} ${styles.colRun}`}>Last run</span>
                 <span className={styles.colAct} />
               </div>
               {workflows.map((w) => {
@@ -281,7 +281,7 @@ export function HomeSections({
                       <WorkflowStatusChip summary={w.summary} />
                     </span>
                     <span className={gallery.colWhen}><LastChanged value={w} /></span>
-                    <span className={gallery.colWhen} title={cell.title} data-last-run>
+                    <span className={`${gallery.colWhen} ${styles.colRun}`} title={cell.title} data-last-run>
                       {cell.text}
                     </span>
                     <span className={styles.colAct} />
@@ -308,7 +308,7 @@ export function HomeSections({
               ))}
             </div>
           ) : (
-            <div className={gallery.listCard}>
+            <div className={gallery.rowList}>
               <div className={gallery.listHead}>
                 <span className={gallery.colThumb} />
                 <span className={gallery.colName}>Name</span>
