@@ -43,7 +43,7 @@ it.each([
     const rendersRef = useRef({});
     mutations = useBuilderMutations({ mapId: "m", map, setMap, rendersRef, replaceRenders: async () => null, setSelectedId() {}, refreshLayer: async () => {} });
     const notice = useTransientNotice();
-    session = useDrawSession({ request: mutations.drawRequest, shapes: mutations.shapes, mapId: "m", announce: notice.show,
+    session = useDrawSession({ turn: mutations.drawTurn, shapes: mutations.shapes, mapId: "m", announce: notice.show,
       onLayerMinted() {}, refreshTable() {}, reload() {}, reloadSketches: async () => {}, onSelectionGone() {} });
     const sequence = mutations.sequence;
     const server = mutations.serverMapRef;
@@ -71,6 +71,8 @@ it.each([
   const sketch = w.pending("POST", "/api/maps/m/sketches")[0];
   expect(sketch.headers.get("X-Edit-Revision")).toBe("renamed");
   await flush(() => sketch.refuse(status, code, code === "internal" ? "The name could not be filed." : sentence));
+  // The page asks for the newer map, which it is not given here.
+  await flush(() => w.pending("GET", "/api/maps/m").forEach((read) => read.refuse(404, "not_found", "Gone.")));
   await drawn;
   expect(card()!.textContent).toContain(`A drawn shape is not saved${sentence} The shape is still on this map.`);
   expect(mutations.sequence.stale).toBe(code === "stale_revision");

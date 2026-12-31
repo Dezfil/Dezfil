@@ -44,7 +44,7 @@ const ask = vi.fn((input: RequestInfo | URL, init?: RequestInit) => new Promise<
 let shapes: ShapeLane;
 function Stage() {
   const drawing = useDrawSession({
-    request: ask, shapes, mapId: "m", announce, onLayerMinted: quiet, refreshTable: quiet, reloadSketches: quiet, onSelectionGone: quiet,
+    shapes, mapId: "m", announce, onLayerMinted: quiet, refreshTable: quiet, reload: quiet, reloadSketches: quiet, onSelectionGone: quiet,
   });
   const pencil = useRef<HTMLButtonElement>(null);
   useEffect(() => { openDraw(); }, []);

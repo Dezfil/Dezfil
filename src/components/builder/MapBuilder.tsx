@@ -728,7 +728,7 @@ function BuilderEditor({
   // use-draw-integration; the builder carries wiring only. ----
   const draw = useDrawIntegration({
     mapId,
-    request: mutations.drawRequest, saves: mutations.sequence.saves, shapes: mutations.shapes, drew: mutations.drew, known: mutations.known,
+    turn: mutations.drawTurn, saves: mutations.sequence.saves, shapes: mutations.shapes, drew: mutations.drew, known: mutations.known,
     reloadKey, reload,
     reloadDrawn: mutations.reloadDrawn,
     selectLayer: setSelectedId,

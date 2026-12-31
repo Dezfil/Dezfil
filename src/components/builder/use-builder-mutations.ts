@@ -24,6 +24,7 @@ import { useOpenSaves } from "../auth/open-saves";
 import { useSignedInSqlName } from "../sharing/signed-in";
 import { goesOnWith } from "./newer-version";
 import { sendOnNewestMap } from "./draw/on-newest-map";
+import type { DrawTurn } from "./draw/unsaved-shapes";
 import { readAgain } from "../read-again";
 
 type StateSetter<T> = Dispatch<SetStateAction<T>>;
@@ -226,7 +227,8 @@ export function useBuilderMutations({
     return true;
   }, [drafts, sequence, goesOn, known, applyMapResponse, reload]);
 
-  const send = useCallback((kind: "edit" | "step", input: RequestInfo | URL, init?: RequestInit) => sequence.enqueue(async () => {
+  /** One request in a turn of the map's sequence. */
+  const send = useCallback(async (kind: "edit" | "step", input: RequestInfo | URL, init?: RequestInit) => {
     const response = await (kind === "step" ? sendOnNewestMap(sequence, mapId, drawnOn, input, init) : sequence.writeFetch(input, init));
     if (response.ok) {
       const body: unknown = await response.clone().json().catch(() => null);
@@ -236,11 +238,12 @@ export function useBuilderMutations({
       if ((init?.method ?? "GET") !== "GET" && kind === "edit") edited();
     }
     return response;
-  }, kind), [sequence, mapId, drawnOn, edited]);
-  const request = useCallback<typeof fetch>((input, init) => send("edit", input, init), [send]);
-  /** The same for the shape that makes a new drawing: an undo pressed
-   * meanwhile means that shape, and waits for it. */
-  const drawRequest = useCallback<typeof fetch>((input, init) => send("step", input, init), [send]);
+  }, [sequence, mapId, drawnOn, edited]);
+  const request = useCallback<typeof fetch>((input, init) => sequence.enqueue(() => send("edit", input, init)), [sequence, send]);
+  /** One turn for the shape that makes a new drawing, kept until the server
+   * has answered it: a change made meanwhile is sent on the map with that
+   * shape, and an undo pressed meanwhile means it. */
+  const drawTurn = useCallback<DrawTurn>((work) => sequence.enqueue(() => work((input, init) => send("step", input, init)), "step"), [sequence, send]);
 
   /** A shape drawn, moved or deleted here is stored, and this is its step:
    * the newest there is, unless the map was edited since the shape was sent. */
@@ -287,7 +290,7 @@ export function useBuilderMutations({
   });
 
   return {
-    stale, drafts, kept, dismissKept, savedMap, goesOn, turn, request, drawRequest, drew, shapes, known, sequence, settledLayer, keepsLayer, heldLayer, history, setHistory, edited, reloadKey, reload, reloadDrawn, drawnHereRef,
+    stale, drafts, kept, dismissKept, savedMap, goesOn, turn, request, drawTurn, drew, shapes, known, sequence, settledLayer, keepsLayer, heldLayer, history, setHistory, edited, reloadKey, reload, reloadDrawn, drawnHereRef,
     authoritativeLayersRef, truthSeqRef, layerConfirmedAtRef, layerRemovedAtRef,
     mapFieldEditedAtRef, mapAppliedAtRef, serverMapRef, reloadEpochRef,
     legendLive, onLegendLive, failures, failureTitles, fail, clearFailure, pendingSaves,

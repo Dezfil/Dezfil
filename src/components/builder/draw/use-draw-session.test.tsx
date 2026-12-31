@@ -37,7 +37,7 @@ const ask = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
 
 function Harness() {
   const drawn = useDrawSession({
-    request: ask, saves, shapes, mapId: "m1", announce, onLayerMinted: minted, refreshTable, reload: () => {}, reloadSketches, onSelectionGone,
+    saves, shapes, mapId: "m1", announce, onLayerMinted: minted, refreshTable, reload: () => {}, reloadSketches, onSelectionGone,
   });
   useEffect(() => { api = drawn; });
   return null;

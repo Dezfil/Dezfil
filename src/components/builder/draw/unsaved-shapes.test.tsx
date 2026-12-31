@@ -98,6 +98,24 @@ it("says beside the map which shapes were refused and why, until they are stored
   expect(await stored()).toEqual([10, 30, 40]);
 });
 
+describe("a first shape whose answer was lost", () => {
+  it("keeps its turn, so that a change made meanwhile comes after it", async () => {
+    page.lose(FIRST, "back"); page.answer(FIRST, busy);
+    await draw([20, 20]);
+    const saves = page.shown.mutations.sequence.saves;
+    // The next try is a while away; until then the page says that it waits.
+    await page.act(() => { void page.shown.mutations.patchMap({ name: "Mine" }); });
+    await page.settle();
+    expect(page.sent.some((line) => line.startsWith("PATCH /api/maps/"))).toBe(false);
+    expect([waiting(), saves.snapshot().since !== null, savesOpen()]).toEqual([[20], true, true]);
+    await inTime(() => expect(waiting()).toEqual([]));
+    await page.settle();
+    expect([page.shown.mutations.stale, page.shown.map!.name, page.shown.map!.layers.length, page.notSaved()]).toEqual([false, "Mine", 1, null]);
+    expect(await stored()).toEqual([20]);
+    expect((await on.call<{ name: string }>("ada", on.route.map, { id: on.mapId }, "GET")).body.name).toBe("Mine");
+  });
+});
+
 it("tells a page that is left that a shape is on its way", async () => {
   const way = page.hold(FIRST, "before");
   await page.act(() => { page.tool("point"); });

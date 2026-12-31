@@ -10,7 +10,7 @@ import { refusalReason, whyRefused } from "../unsaved/refused-save";
 import { registerDrawClose, type DrawSelection } from "./draw-mode";
 import { isDrawingGone, isShapeGone, sendShape, type ShapeAnswer } from "./send-shape";
 import type { ShapeLane } from "./shape-lane";
-import { shapeId, UnsavedShapes, UnsavedShapesContext, type DrawnSession, type Drawing, type UnsavedShape } from "./unsaved-shapes";
+import { shapeId, UnsavedShapes, UnsavedShapesContext, type DrawnSession, type Drawing, type DrawTurn, type UnsavedShape } from "./unsaved-shapes";
 
 /**
  * The draw session: dock open to dock close is one session — the first
@@ -80,19 +80,24 @@ interface Made extends Told {
 
 type ChangeDone<T> = (answer: Exclude<ShapeAnswer<T>, { kind: "over" }>, stored: (change: StoredChange) => void) => Promise<void>;
 
+/** How a change is sent until it is answered. */
+type How = Parameters<typeof sendShape>[1];
+const AT_ONCE: DrawTurn = (work) => work(fetch);
+
 /** Sends one change in its turn, while it is still wanted by then. */
-async function sendChange<T>(send: () => Promise<Response>, done: ChangeDone<T>, { wanted, sending, ...how }: Parameters<typeof sendShape>[1] & {
+async function sendChange<T>(send: (how: How) => Promise<ShapeAnswer<T>>, done: ChangeDone<T>, { wanted, sending, ...how }: How & {
   wanted?: () => boolean;
   sending?: () => (change: StoredChange) => void;
 }): Promise<void> {
   if (wanted && !wanted()) return;
   const stored = sending?.() ?? (() => {});
-  const answer = await sendShape<T>(send, how);
+  const answer = await send(how);
   if (answer.kind !== "over") await done(answer, stored);
 }
 
 export function useDrawSession(opts: {
-  request?: typeof fetch;
+  /** The turn of a shape that begins a drawing, which changes the map. */
+  turn?: DrawTurn;
   /** Says beside the map that a change waits for the server. */
   saves?: SaveWatch;
   /** The order of the changes, which Undo and Redo keep too. */
@@ -117,7 +122,7 @@ export function useDrawSession(opts: {
   onSelectionGone: () => void;
 }): DrawSessionApi {
   const {
-    request = fetch,
+    turn = AT_ONCE,
     saves,
     shapes,
     sending,
@@ -166,7 +171,7 @@ export function useDrawSession(opts: {
 
   /** One change after the other, each with who is told once it is stored. */
   const change = useCallback(
-    <T>(send: () => Promise<Response>, made: number, done: ChangeDone<T>, wanted?: () => boolean): Promise<void> =>
+    <T>(send: (how: How) => Promise<ShapeAnswer<T>>, made: number, done: ChangeDone<T>, wanted?: () => boolean): Promise<void> =>
       shapes.change(() => sendChange(send, done, { saves, sending, signal: lifeRef.current, made, wanted })),
     [saves, shapes, sending],
   );
@@ -190,15 +195,17 @@ export function useDrawSession(opts: {
       const { id, kind, geometry, drawing } = shape;
       const init = (layerId?: string) => ({ method: "POST", headers: JSON_BODY, body: JSON.stringify({ feature: { kind, geometry }, featureId: id, layerId }) });
       return change<Made>(
-        async () => {
-          if (drawing.stored) {
+        async (how) => {
+          const { stored } = drawing;
+          if (stored) {
             // It names the layer, which somebody else can delete alone: the
             // shape would be stored then where no map shows it.
-            const answer = await fetch(`/api/sketches/${drawing.stored.tableId}/features`, init(drawing.stored.layerId));
-            if (!(await isDrawingGone(answer))) return answer;
+            const answer = await sendShape<Made>(() => fetch(`/api/sketches/${stored.tableId}/features`, init(stored.layerId)), how);
+            if (answer.kind !== "refused" || !(await isDrawingGone(answer.response))) return answer;
             beginAnew(drawing);
           }
-          return request(`/api/maps/${mapId}/sketches`, init());
+          // The turn ends without it where the editor does.
+          return turn((request) => sendShape<Made>(() => request(`/api/maps/${mapId}/sketches`, init()), how)).catch(() => ({ kind: "over" }));
         },
         shape.made,
         async (answer, tell) => {
@@ -223,7 +230,7 @@ export function useDrawSession(opts: {
         () => unsaved.has(shape),
       );
     },
-    [beginAnew, change, keep, request, mapId, onLayerMinted, show, shapes, unsaved],
+    [beginAnew, change, keep, turn, mapId, onLayerMinted, show, shapes, unsaved],
   );
 
   const commit = useCallback(
@@ -288,7 +295,7 @@ export function useDrawSession(opts: {
     ({ layerId, table, tableId, featureId }: DrawSelection): Promise<void> => {
       const drawing = drawingRef.current;
       return change<Told>(
-        () => fetch(`/api/sketches/${tableId}/features/${featureId}?${new URLSearchParams({ layerId })}`, { method: "DELETE" }),
+        (how) => sendShape(() => fetch(`/api/sketches/${tableId}/features/${featureId}?${new URLSearchParams({ layerId })}`, { method: "DELETE" }), how),
         Date.now(),
         async (answer, tell) => {
           const layerGone = answer.kind === "refused" && await isDrawingGone(answer.response);
@@ -320,12 +327,12 @@ export function useDrawSession(opts: {
     ): Promise<void> => {
       const drawing = drawingRef.current;
       return change<Told>(
-        () =>
-          fetch(`/api/sketches/${tableId}/features/${featureId}`, {
+        (how) =>
+          sendShape(() => fetch(`/api/sketches/${tableId}/features/${featureId}`, {
             method: "PATCH",
             headers: JSON_BODY,
             body: JSON.stringify({ vertexIndex, position, layerId }),
-          }),
+          }), how),
         Date.now(),
         async (answer, tell) => {
           if (answer.kind === "refused") {

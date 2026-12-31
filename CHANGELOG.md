@@ -79,8 +79,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   is not sent, and the result names what is missing. It came back as a syntax error.
 - A drawn shape that could not be saved stays on the map, marked, with the reason and **Try
   again**. It was gone. Over a short loss of the connection it is sent again by itself, and
-  never stored twice. After its layer was deleted while you draw, by you or by somebody else,
-  the next shape begins a new layer.
+  never stored twice, and what you change meanwhile is saved after it. After its layer was
+  deleted while you draw, by you or by somebody else, the next shape begins a new layer.
 - **Sign out** first saves what is on its way, and asks before it drops text you typed, a
   change that is not saved, or an upload, also in another tab. It ended the session at once.
   Settings keeps its page when you choose to stay.

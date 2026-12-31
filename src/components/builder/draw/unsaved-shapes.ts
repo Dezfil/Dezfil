@@ -18,6 +18,10 @@ export interface DrawnSession {
   committed: { id: string; kind: string }[];
 }
 
+/** Gives the shape that begins a drawing its turn among the map's changes,
+ * and what to send it with. The turn ends with the work. */
+export type DrawTurn = <T>(work: (request: typeof fetch) => Promise<T>) => Promise<T>;
+
 /** A finished shape that the server does not have yet. */
 export interface UnsavedShape extends SketchFeatureBody {
   /** The name it is sent under, so that it is stored once. */

@@ -23,6 +23,7 @@ import {
 } from "./draw-mode";
 import { builderCanvasPick, type DrawnTable } from "./canvas-pick";
 import type { ReadStep, ShapeLane } from "./shape-lane";
+import type { DrawTurn } from "./unsaved-shapes";
 import { useDrawSession, type DrawSessionApi, type StoredChange } from "./use-draw-session";
 import { underPreview } from "../../map-preview/under-preview";
 import {
@@ -76,7 +77,7 @@ const readerOf = (table: string) => {
 };
 
 export function useDrawIntegration(opts: {
-  request?: typeof fetch;
+  turn?: DrawTurn;
   saves?: SaveWatch;
   /** The changes of shapes in their order, with the map's Undo among them. */
   shapes: ShapeLane;
@@ -173,7 +174,7 @@ export function useDrawIntegration(opts: {
   }, [known, drew, mapId, me]);
 
   const session = useDrawSession({
-    request: opts.request,
+    turn: opts.turn,
     saves: opts.saves,
     shapes,
     sending,
