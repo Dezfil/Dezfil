@@ -5,12 +5,12 @@ import type { LayerField } from "@/lib/layer-service";
 import type { ClassifyMethod } from "@/lib/style/classify";
 import { toHex } from "@/lib/style/color";
 import { paintLegend } from "@/lib/style/legend";
-import { sequentialColors } from "@/lib/style/palettes";
 import { PaletteControl } from "../PaletteControl";
 import { BreakBrush } from "./BreakBrush";
 import { ContinuousBrush } from "./ContinuousBrush";
 import { ClassRows } from "./ClassRows";
 import { isClassificationDistribution, useRampStats, type FetchStats } from "./use-ramp-stats";
+import type { Recolor } from "./use-style-channels";
 import { ColorRow, SelectRow, type Field } from "./rows";
 import styles from "../StylePanel.module.css";
 
@@ -101,6 +101,7 @@ export function PaintControls({
   channel,
   constantFallback,
   classify,
+  recolor,
   fetchStats,
   onPaint,
   onPaintPreview,
@@ -116,6 +117,7 @@ export function PaintControls({
   /** Color shown/kept when switching back to a single color. */
   constantFallback: RgbaColor;
   classify: (req: ClassifyRequest) => Promise<FillPaint | null>;
+  recolor: Recolor;
   /** The attribute's stats — extent, mean, distribution; with
    * "classification", the distribution its classification sees. A new
    * function whenever the values' source changes. */
@@ -262,35 +264,16 @@ export function PaintControls({
       });
       return;
     }
-    // A custom scale keeps its breaks through palette-level changes:
-    // recolor in place from the catalog, no reclassification round trip.
-    // Only a class-count change recomputes — from the base method, which
-    // also exits Custom.
+    // Categories keep their values and their order through another palette,
+    // and a custom scale its boundaries: only the colors are made anew. A
+    // class count recomputes them, from the base method, which also exits
+    // Custom.
     if (
-      paint.type === "quantile" &&
-      paint.method === "custom" &&
-      overrides.classes === undefined
+      overrides.classes === undefined &&
+      (paint.type === "categorical" || (paint.type === "quantile" && paint.method === "custom"))
     ) {
-      const nextReversed = overrides.reversed ?? reversed;
-      const nextName = overrides.palette ?? paint.palette;
-      if (nextName !== "custom") {
-        onPaint({
-          ...paint,
-          palette: nextName,
-          colors: sequentialColors(paint.colors.length, nextName, nextReversed),
-          ...(nextReversed ? { reversed: true } : { reversed: undefined }),
-        });
-      } else if (
-        overrides.reversed !== undefined &&
-        overrides.reversed !== reversed
-      ) {
-        // Hand-edited colors have no catalog entry: reversing flips them.
-        onPaint({
-          ...paint,
-          colors: [...paint.colors].reverse(),
-          ...(nextReversed ? { reversed: true } : { reversed: undefined }),
-        });
-      }
+      const { palette: name, reversed: turned } = overrides;
+      void recolor(paint, { palette: name, reversed: turned }).then((p) => p && onPaint(p));
       return;
     }
     apply({
@@ -299,8 +282,7 @@ export function PaintControls({
       palette:
         overrides.palette ??
         (palette === "custom" ? undefined : (palette ?? undefined)),
-      classes:
-        method === "categorical" ? undefined : (overrides.classes ?? classes),
+      classes: overrides.classes ?? classes,
       reversed: overrides.reversed ?? reversed,
     });
   };

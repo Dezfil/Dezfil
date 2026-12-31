@@ -4,26 +4,19 @@ import type { DatasetScope } from "@/lib/query/access";
 import { ApiError } from "@/lib/api/errors";
 import { boundedEvaluation, isOutOfMemory } from "@/lib/query/bounded";
 import { wrappable } from "@/lib/query/compile";
-import { cappedText, cappedValue } from "@/lib/query/value-ceiling";
 import { WHOLE_NUMBER_TYPE } from "./default-method";
 import { naturalBreakValues } from "./natural-breaks";
 import { niceBreaks } from "./nice-breaks";
 
 // Re-exported so break consumers (and tests) keep one import site.
 export { niceBreaks } from "./nice-breaks";
-import type { ContinuousFill, FillPaint, RgbaColor, SizeScale } from "./style";
+import type { ContinuousFill, FillPaint, SizeScale } from "./style";
 import { NO_DATA_COLOR } from "./style";
-import {
-  sequentialColors,
-  categoricalColors,
-  paletteByName,
-  continuousStops,
-  rampStopColor,
-  rampColors,
-  DEFAULT_SEQUENTIAL,
-  DEFAULT_CATEGORICAL,
-} from "./palettes";
-import { getCustomPalette } from "@/lib/metadata/palettes";
+import { categoricalColors } from "./palettes";
+import { categoryValues } from "./category-values";
+import { classRampColors, isDiverging, resolvePalette, resolveRamp, type RampSource } from "./paint-colors";
+
+export { paletteAvailable } from "./paint-colors";
 
 function ident(s: string): string {
   return `"${s.replace(/"/g, '""')}"`;
@@ -92,90 +85,7 @@ export interface ClassifyOptions {
   /** A numeric ramp's colors in place of its palette's, order and any
    * reversal already applied: a layer's own stored colors, classified with
    * when the palette it names no longer exists. The fill keeps the name. */
-  colors?: { stops: RgbaColor[]; positions?: number[] };
-}
-
-/** Whether a palette of this kind can be resolved now: the curated
- * catalogue, or (for numeric ramps) a saved custom palette. */
-export function paletteAvailable(name: string, kind: "sequential" | "categorical"): boolean {
-  if (paletteByName(name, kind)) return true;
-  return kind === "sequential" && getCustomPalette(name) !== null;
-}
-
-function resolvePalette(
-  name: string | undefined,
-  kind: "sequential" | "categorical",
-): string {
-  const fallback = kind === "sequential" ? DEFAULT_SEQUENTIAL : DEFAULT_CATEGORICAL;
-  if (name === undefined) return fallback;
-  if (!paletteByName(name, kind)) {
-    throw new ApiError(
-      "invalid_request",
-      `Unknown ${kind} palette "${name}".`,
-      400,
-    );
-  }
-  return name;
-}
-
-interface ResolvedRamp {
-  palette: string;
-  stops: RgbaColor[];
-  positions?: number[];
-}
-
-/**
- * A ramp for a numeric fill: the curated catalogue first, then the saved
- * custom palettes — unknown names stay rejected. Reversal is applied
- * here so every consumer bakes identical colors.
- */
-function resolveRamp(
-  name: string | undefined,
-  reversed: boolean,
-  colors?: ClassifyOptions["colors"],
-): ResolvedRamp {
-  if (colors) {
-    return { palette: name ?? DEFAULT_SEQUENTIAL, stops: colors.stops, positions: colors.positions };
-  }
-  if (name !== undefined && !paletteByName(name, "sequential")) {
-    const custom = getCustomPalette(name);
-    if (!custom) {
-      throw new ApiError(
-        "invalid_request",
-        `Unknown sequential palette "${name}".`,
-        400,
-      );
-    }
-    const ordered = reversed ? [...custom.stops].reverse() : custom.stops;
-    return {
-      palette: name,
-      stops: ordered.map((s) => rampStopColor(s.color)),
-      positions: ordered.map((s) =>
-        reversed ? 1 - s.position : s.position,
-      ),
-    };
-  }
-  const palette = resolvePalette(name, "sequential");
-  return { palette, stops: continuousStops(palette, reversed) };
-}
-
-/**
- * Class colors for a classed ramp: curated palettes keep their published
- * per-count sets (upstream-exact — no regression); custom palettes
- * sample their gradient evenly.
- */
-function classRampColors(
-  name: string | undefined,
-  count: number,
-  reversed: boolean,
-  colors?: ClassifyOptions["colors"],
-): { palette: string; colors: RgbaColor[] } {
-  if (colors || (name !== undefined && !paletteByName(name, "sequential"))) {
-    const { palette, stops, positions } = resolveRamp(name, reversed, colors);
-    return { palette, colors: rampColors(stops, positions, count) };
-  }
-  const palette = resolvePalette(name, "sequential");
-  return { palette, colors: sequentialColors(count, palette, reversed) };
+  colors?: RampSource;
 }
 
 function classCount(classes: number | undefined): number {
@@ -264,7 +174,7 @@ export async function classifyFill(
       // Diverging palettes start centered on the field's mean; the builder
       // reveals the center control for exactly these.
       if (
-        paletteByName(palette, "sequential")?.group === "diverging" &&
+        isDiverging(palette) &&
         Number.isFinite(mean)
       ) {
         paint.center = Math.min(hi, Math.max(lo, mean));
@@ -329,13 +239,7 @@ export async function classifyFill(
 
     // categorical
     const palette = resolvePalette(options.palette, "categorical");
-    const text = `${col}::VARCHAR`;
-    const reader = await conn.runAndReadAll(
-      `SELECT ${cappedText(text, "v")}, count(*) AS n FROM ${sub}
-       WHERE ${col} IS NOT NULL
-       GROUP BY ${text} ORDER BY n DESC LIMIT ${MAX_CATEGORIES}`,
-    );
-    const values = reader.getRowObjects().map((r) => cappedValue(r, "v"));
+    const values = await categoryValues(conn, sub, col, MAX_CATEGORIES);
     if (values.length === 0) {
       throw new ApiError(
         "invalid_request",

@@ -63,7 +63,7 @@ function mount(viz: LayerViz = { type: "points" }, fill?: FillPaint) {
       <>
         {e.channelError && <p>{e.channelError}</p>}
         <PaintControls paint={e.fill} fields={e.stylingFields} disabled={e.busy} channel="Fill"
-          constantFallback={{ r: 1, g: 1, b: 1, a: 1 }} classify={e.classify} fetchStats={e.fetchStats} onPaint={e.setFillPaint} />
+          constantFallback={{ r: 1, g: 1, b: 1, a: 1 }} classify={e.classify} recolor={e.recolor} fetchStats={e.fetchStats} onPaint={e.setFillPaint} />
       </>
     );
   }

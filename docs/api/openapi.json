@@ -58013,7 +58013,7 @@
     "/api/layers/{id}/fill": {
       "post": {
         "summary": "Compute a data-driven paint",
-        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Layers and widgets follow their map: everyone who reaches the map reads and evaluates them, and its owner, the project's owner and its editors change them. Layer SQL saved by anyone but the map's owner must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Unreached, missing or mismatched parent/child identities return not_found before query evaluation, artifact access or protected changes. New widget, timeline and layer-order references must belong to the exact map. Quantile, equal-interval, or natural (Fisher–Jenks, computed on a bounded sample) breaks for numeric attributes, distinct colors for categorical ones, or a `continuous` unclassed ramp: the attribute's domain resolved over the effective result with the palette's stops baked in (diverging palettes come back centered on the mean; clamp, log, and center are then style-level edits on the returned paint). Optional palette (curated or saved custom — see /api/palettes), class count, and reverse. Classification runs on the layer's effective result, so filters are respected and an aggregated layer classifies its `value` or `count`. A ramp carries `wholeNumbers` from the type of the column it classified there: `count` is whole, `value` is whole only for a count aggregate. Nothing is saved: returns a paint to merge into the style — `fill`, or `strokeBy` for a data-driven outline — or into the viz fill of an aggregated layer. A category longer than 2,097,152 bytes (2 MiB) as a JSON string refuses the paint with 422 query_result_too_large.",
+        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Layers and widgets follow their map: everyone who reaches the map reads and evaluates them, and its owner, the project's owner and its editors change them. Layer SQL saved by anyone but the map's owner must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Unreached, missing or mismatched parent/child identities return not_found before query evaluation, artifact access or protected changes. New widget, timeline and layer-order references must belong to the exact map. Quantile, equal-interval, or natural (Fisher–Jenks, computed on a bounded sample) breaks for numeric attributes, distinct colors for categorical ones (the ten most frequent values, those that occur equally often in the order of their names, numbers by size), or a `continuous` unclassed ramp: the attribute's domain resolved over the effective result with the palette's stops baked in (diverging palettes come back centered on the mean; clamp, log, and center are then style-level edits on the returned paint). Optional palette (curated or saved custom — see /api/palettes), class count, and reverse. Classification runs on the layer's effective result, so filters are respected and an aggregated layer classifies its `value` or `count`. A ramp carries `wholeNumbers` from the type of the column it classified there: `count` is whole, `value` is whole only for a count aggregate. Nothing is saved: returns a paint to merge into the style — `fill`, or `strokeBy` for a data-driven outline — or into the viz fill of an aggregated layer. To change only the palette of a paint, color it anew with /api/layers/{id}/recolor instead: computing it again reads the data again. A category longer than 2,097,152 bytes (2 MiB) as a JSON string refuses the paint with 422 query_result_too_large.",
         "tags": [
           "Layers"
         ],
@@ -58089,6 +58089,303 @@
               "example": {
                 "attribute": "population",
                 "method": "quantile"
+              }
+            }
+          },
+          "x-byte-error": "request_body_too_large"
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FillPaint"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "method_not_allowed: the method is unsupported for this path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "description": "Exactly the documented methods for this path.",
+                "schema": {
+                  "type": "string",
+                  "const": "OPTIONS, POST"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "CookieSession": []
+          },
+          {
+            "BearerToken": []
+          }
+        ]
+      },
+      "options": {
+        "summary": "Read allowed methods",
+        "description": "Automatic OPTIONS returns no body and the Allow header. Authentication is required.",
+        "tags": [
+          "System"
+        ],
+        "x-tool": false,
+        "x-effects": {
+          "readOnly": true,
+          "writes": []
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Layer id."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Allowed methods.",
+            "headers": {
+              "Allow": {
+                "description": "Exactly the documented methods for this path.",
+                "schema": {
+                  "type": "string",
+                  "const": "OPTIONS, POST"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "method_not_allowed: the method is unsupported for this path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "description": "Exactly the documented methods for this path.",
+                "schema": {
+                  "type": "string",
+                  "const": "OPTIONS, POST"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "CookieSession": []
+          },
+          {
+            "BearerToken": []
+          }
+        ]
+      }
+    },
+    "/api/layers/{id}/recolor": {
+      "post": {
+        "summary": "Color a paint anew",
+        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Layers and widgets follow their map: everyone who reaches the map reads and evaluates them, and its owner, the project's owner and its editors change them. Layer SQL saved by anyone but the map's owner must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Unreached, missing or mismatched parent/child identities return not_found before query evaluation, artifact access or protected changes. New widget, timeline and layer-order references must belong to the exact map. The same data-driven paint in another palette, or in the same one back to front. Nothing is read from the data: a categorical paint keeps its values, their order and what falls into `other`, a classed one its boundaries, a continuous one its domain, clamp and log. Colors set by hand are replaced. A center stays only with a diverging palette. Nothing is saved: returns the paint to merge back where it came from — `fill`, `strokeBy`, or the viz fill of an aggregated layer.",
+        "tags": [
+          "Layers"
+        ],
+        "x-tool": "recolor_fill",
+        "x-effects": {
+          "readOnly": true,
+          "writes": []
+        },
+        "x-mcp": {
+          "destructiveHint": false,
+          "openWorldHint": false,
+          "idempotentHint": true
+        },
+        "x-tool-output": {
+          "envelope": "result-history"
+        },
+        "x-display": {
+          "verb": "Colored a paint anew on the layer {subject}",
+          "subject": {
+            "resource": "layers",
+            "argument": "id"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Layer id."
+          }
+        ],
+        "requestBody": {
+          "x-byte-limit": 16777216,
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "paint": {
+                    "$ref": "#/components/schemas/FillPaint",
+                    "description": "The paint as the layer has it, not a single color."
+                  },
+                  "palette": {
+                    "type": "string",
+                    "description": "Palette name from the catalogue or, for a ramp, a saved custom palette; omitted, the paint's own."
+                  },
+                  "reversed": {
+                    "type": "boolean",
+                    "description": "The palette back to front; omitted, as the paint has it."
+                  }
+                },
+                "required": [
+                  "paint"
+                ]
+              },
+              "example": {
+                "paint": {
+                  "type": "categorical",
+                  "attribute": "kind",
+                  "palette": "bold",
+                  "map": [
+                    {
+                      "value": "park",
+                      "color": {
+                        "r": 127,
+                        "g": 60,
+                        "b": 141,
+                        "a": 1
+                      }
+                    }
+                  ],
+                  "other": {
+                    "r": 120,
+                    "g": 130,
+                    "b": 150,
+                    "a": 0.55
+                  }
+                },
+                "palette": "tab10"
               }
             }
           },

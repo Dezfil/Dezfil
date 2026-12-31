@@ -86,7 +86,7 @@ A new layer starts in one color, the next in your instance's color cycle. The pa
 | Section | What it changes |
 |---|---|
 | **Visualization** | How the layer draws (the types below), **Point size**, **Layer opacity**, and the height of areas and cells in 3D. |
-| **Fill** | The color of points and areas: one **Color**, or **Color by** a column, and **Fill opacity**. |
+| **Fill** | The color of points and areas: one **Color**, or **Color by** a column, and **Fill opacity**. Categories give the ten most frequent values a color each and draw the rest as **other**; values that occur equally often stand by name, numbers by size. Another palette, or **Reversed**, colors the same values again. |
 | **Outline** (**Stroke** on lines) | The color and **Width** of edges and lines, and **Stroke opacity**. |
 | **Label** | Text from a column on each feature: **Text**, **Size**, **Color** and a halo. **Automatic (follows the map)** starts on: dark text on light maps, light text on dark maps and imagery. Pick a color or a halo width to set your own, and turn **Automatic** back on to return. **More** holds the rest. |
 | **Filters** | **+ Add filter** keeps the features whose values fall in a range or a list. A list says **Keeps 11 of 12 values**. The layer's query stays as it is. |

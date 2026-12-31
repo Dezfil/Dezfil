@@ -143,7 +143,7 @@ export function StylePanel({
   onLivePreviewEnd,
 }: StylePanelProps) {
   const {
-    busy, channelError, dismissChannelError, classify, resolveScale, style, viz, kind,
+    busy, channelError, dismissChannelError, classify, recolor, resolveScale, style, viz, kind,
     patch, fill, setFillPaint, previewFillPaint, commitFillPaint, strokePartial,
     setStrokePaint, stylingFields, filterableFields, fieldsKnown, numericBase, numericStyling, od,
     odViz, odColumns, tiled, odOptions, fetchStats, switchViz, patchAggregation,
@@ -686,7 +686,7 @@ export function StylePanel({
             disabled={busy}
             channel="Fill"
             constantFallback={DEFAULT_FILL}
-            classify={classify}
+            classify={classify} recolor={recolor}
             fetchStats={fetchStats}
             onPaint={setFillPaint}
             onPaintPreview={previewFillPaint}
@@ -743,7 +743,7 @@ export function StylePanel({
               disabled={busy}
               channel="Outline"
               constantFallback={style.stroke}
-              classify={classify}
+              classify={classify} recolor={recolor}
               fetchStats={fetchStats}
               onPaint={setStrokePaint}
               onPaintPreview={(p) => onStylePreview?.(strokePartial(p))}

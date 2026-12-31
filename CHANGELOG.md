@@ -7,6 +7,20 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- In the API and for the assistant: `POST /api/layers/{id}/recolor`, the tool `recolor_fill`,
+  gives a paint the colors of another palette and reads no data. The values of a categorical
+  paint, their order and what falls into `other` stay, and so do class boundaries and a
+  continuous range. `POST /api/layers/{id}/fill` computes a paint from the data, as before.
+
+### Changed
+
+- Another palette for a layer colored by categories changes the colors alone. The values in
+  the legend and their order stay, and no place moves into or out of **other**.
+- Categories that occur equally often stand in the order of their names, numbers and dates by
+  size. They came in no order, also in the answer of `POST /api/layers/{id}/fill`.
+
 ### Fixed
 
 - On an instance opened over plain `http`, at any address but `localhost`, a change made with

@@ -9,7 +9,9 @@ paint into the layer style. `quantile`, `equal` and `natural` return a classed
 paint whose breaks are the actual stored boundaries. `continuous` returns a
 domain and color stops; a diverging continuous paint also has a center.
 `categorical` assigns distinct colors to the ten most frequent non-null values,
-with the fallback color for other values. Ties can change category order.
+with the fallback color for other values; values that occur equally often stand
+in the order of their names, numbers by size. To change only the palette, send
+the paint to `recolor_fill`: its values, order and boundaries stay.
 A classed paint also carries `wholeNumbers`, whether the classified result is a
 whole-number type; save the paint as returned, and the legend names the whole
 numbers each class holds.

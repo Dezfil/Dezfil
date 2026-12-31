@@ -429,7 +429,9 @@ export const LAYER_QUERY_PATHS = {
       description:
         "Quantile, equal-interval, or natural (Fisher–Jenks, computed " +
         "on a bounded sample) breaks for numeric attributes, distinct " +
-        "colors for categorical ones, or a " +
+        "colors for categorical ones (the ten most frequent values, those " +
+        "that occur equally often in the order of their names, numbers by " +
+        "size), or a " +
         "`continuous` unclassed ramp: the attribute's domain resolved " +
         "over the effective result with the palette's stops baked in " +
         "(diverging palettes come back centered on the mean; clamp, " +
@@ -443,7 +445,9 @@ export const LAYER_QUERY_PATHS = {
         "a count aggregate. Nothing is saved: returns a " +
         "paint to merge into the style — `fill`, or `strokeBy` for a " +
         "data-driven outline — or into the viz fill of an aggregated " +
-        "layer. A category longer than 2,097,152 bytes (2 MiB) as a " +
+        "layer. To change only the palette of a paint, color it anew " +
+        "with /api/layers/{id}/recolor instead: computing it again reads " +
+        "the data again. A category longer than 2,097,152 bytes (2 MiB) as a " +
         "JSON string refuses the paint with 422 query_result_too_large.",
       tag: "Layers",
       tool: "compute_fill", mcp: LOCAL_READ,
@@ -486,6 +490,64 @@ export const LAYER_QUERY_PATHS = {
               required: ["attribute", "method"],
             },
             example: { attribute: "population", method: "quantile" },
+          },
+        },
+      },
+      responses: { "200": jsonOk("#/components/schemas/FillPaint") },
+    })),
+  },
+  "/api/layers/{id}/recolor": {
+    post: op(layerAccess({
+      summary: "Color a paint anew",
+      description:
+        "The same data-driven paint in another palette, or in the same one " +
+        "back to front. Nothing is read from the data: a categorical " +
+        "paint keeps its values, their order and what falls into `other`, " +
+        "a classed one its boundaries, a continuous one its domain, clamp " +
+        "and log. Colors set by hand are replaced. A center stays only " +
+        "with a diverging palette. Nothing is saved: returns the paint to " +
+        "merge back where it came from — `fill`, `strokeBy`, or the viz " +
+        "fill of an aggregated layer.",
+      tag: "Layers",
+      tool: "recolor_fill", mcp: LOCAL_READ,
+      display: {"verb": "Colored a paint anew on the layer {subject}", "subject": {"resource": "layers", "argument": "id"}},
+      effects: READ_ONLY,
+      parameters: [pathParam("id", "Layer id.")],
+      requestBody: {
+        "x-byte-limit": 16_777_216,
+        required: true,
+        content: {
+          "application/json": {
+            schema: {
+              type: "object",
+              properties: {
+                paint: {
+                  $ref: "#/components/schemas/FillPaint",
+                  description: "The paint as the layer has it, not a single color.",
+                },
+                palette: {
+                  type: "string",
+                  description:
+                    "Palette name from the catalogue or, for a ramp, a " +
+                    "saved custom palette; omitted, the paint's own.",
+                },
+                reversed: {
+                  type: "boolean",
+                  description: "The palette back to front; omitted, as the paint has it.",
+                },
+              },
+              required: ["paint"],
+            },
+            example: {
+              paint: {
+                type: "categorical",
+                attribute: "kind",
+                palette: "bold",
+                map: [{ value: "park", color: { r: 127, g: 60, b: 141, a: 1 } }],
+                other: { r: 120, g: 130, b: 150, a: 0.55 },
+              },
+              palette: "tab10",
+            },
           },
         },
       },
