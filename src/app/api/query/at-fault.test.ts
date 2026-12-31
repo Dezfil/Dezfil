@@ -79,7 +79,7 @@ describe("a query whose text is wrong", () => {
   it("says so of a dataset the person may not read, with the same words as before", async () => {
     expect(await refusal("SELECT * FROM bob.private_rows")).toMatchObject({ message: "The query refers to an unknown table.", queryAtFault: true });
     expect(await refusal("SELECT * FROM bob.private_rows", "ada", "map")).toMatchObject({
-      message: 'The dataset "bob.private_rows" is not available to you.', queryAtFault: true,
+      message: 'The table "bob.private_rows" is not available to you.', queryAtFault: true,
     });
   });
 });

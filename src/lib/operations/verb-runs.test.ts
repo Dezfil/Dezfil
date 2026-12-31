@@ -675,8 +675,8 @@ describe("what a verb refuses, it refuses at admission", () => {
   it("says in words which column of a match is missing, unknown or already there", async () => {
     const join = { left: "points", right: "keys", left_key: "kind", right_key: "kind", name: "x" };
     const said = async (operation: string, params: Record<string, unknown>) => (await refusal(operation, params))?.message;
-    expect(await said("join_by_key", { ...join, left_key: "" })).toBe("Choose a column of the first dataset.");
-    expect(await said("join_by_key", { ...join, right_key: "" })).toBe("Choose a column of the second dataset.");
+    expect(await said("join_by_key", { ...join, left_key: "" })).toBe("Choose a column of the first table.");
+    expect(await said("join_by_key", { ...join, right_key: "" })).toBe("Choose a column of the second table.");
     expect(await said("join_by_key", { ...join, right_key: "colour" })).toBe('"keys" has no column called "colour" to match. Its columns are: kind, label.');
     expect(await said("join_by_key", { ...join, carry: ["colour"] })).toBe('"keys" has no column called "colour" to bring over. Its columns are: kind, label.');
     expect(await said("join_by_key", { ...join, carry: [7] })).toBe("Each column to bring over must be the name of a column.");

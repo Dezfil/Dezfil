@@ -78,7 +78,7 @@ export const HISTORY_PATHS = {
             "same editRevision can stand beside another undoTarget. A shape " +
             "changed by a drawer who may not change the map makes no step and " +
             "takes that shape's earlier steps out of the history. Deleting a " +
-            "drawn layer or its dataset takes its shapes' steps out of the " +
+            "drawn layer or its table takes its shapes' steps out of the " +
             "history. The images of shapes a map keeps for undo hold 8 MiB in all: " +
             "past that its oldest steps go.",
           tag: "Maps",

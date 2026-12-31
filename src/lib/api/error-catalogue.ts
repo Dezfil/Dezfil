@@ -4,8 +4,8 @@ import type { ErrorCode } from "./errors";
  * error's code appears in the API documentation). Single source, rendered
  * into the docs and the OpenAPI description. */
 export const ERROR_CATALOGUE: Record<ErrorCode, string> = {
-  storage_full: "This instance's storage is full: <free> free of <total>. Delete datasets or maps you no longer need, or ask an admin to free space.",
-  storage_exhausted: "This instance's storage is full: <free> free of <total>. Delete datasets or maps you no longer need, or ask an admin to free space.",
+  storage_full: "This instance's storage is full: <free> free of <total>. Delete tables or maps you no longer need, or ask an admin to free space.",
+  storage_exhausted: "This instance's storage is full: <free> free of <total>. Delete tables or maps you no longer need, or ask an admin to free space.",
   already_signed_in: "Sign out of the current account before signing in through the sign-in service.",
   account_not_invited: "There is no account for this email on this instance. Ask its admin for an invitation.",
   token_outdated: "This token was made before everyone was signed out and no longer works. Create a new one.",
@@ -39,7 +39,7 @@ export const ERROR_CATALOGUE: Record<ErrorCode, string> = {
   published_maps_busy: "Many published maps are being opened at once, and this one's turn did not come in time. Try again in a few seconds.",
   geometry_not_supported: "Set geometry is available only for file uploads and URL imports.",
   geometry_choice_invalid: "The geometry choice cannot be applied. The message explains the projection, source or validator issue.",
-  geometry_in_flight: "A geometry edit or refresh is already running for this dataset or URL import group.",
+  geometry_in_flight: "A geometry edit or refresh is already running for this table or URL import group.",
   unsupported_format:
     "The uploaded file type is not one of the supported formats.",
   unsupported_image: "The picture is not a still JPEG, PNG or WebP image: another kind, an animated image, or one that is damaged or incomplete. Nothing changed.",
@@ -68,7 +68,7 @@ export const ERROR_CATALOGUE: Record<ErrorCode, string> = {
     "The table has no re-runnable remote source, so it cannot be refreshed.",
   dependencies_unresolved:
     "A layer's or workflow step's statement could not be analyzed, or the " +
-    "check ran out of time, so the datasets a map or workflow reads, or " +
+    "check ran out of time, so the tables a map or workflow reads, or " +
     "what reads a table, cannot be listed completely. Fix the SQL and try " +
     "again.",
   export_failed:
@@ -170,7 +170,7 @@ export const ERROR_CATALOGUE: Record<ErrorCode, string> = {
   field_not_published:
     "The selection references a field the published surface does not declare: outside the layer's effective published field set and not a published widget's field.",
   catalogue_not_published:
-    "A published layer or widget whose SQL reads the instance's catalogue does not evaluate on the link while its owner holds datasets the map does not name: a published map reaches only the datasets its own layers name, and the link would otherwise disclose the others.",
+    "A published layer or widget whose SQL reads the instance's catalogue does not evaluate on the link while its owner holds tables the map does not name: a published map reaches only the tables its own layers name, and the link would otherwise disclose the others.",
   selection_incompatible:
     "The selection's values cannot be evaluated against its field's type (for example a time range on a non-time field); it was refused before evaluation.",
   rate_limited: "Too many requests or sign-in attempts; retry after the indicated delay.",
@@ -211,13 +211,13 @@ export const ERROR_CATALOGUE: Record<ErrorCode, string> = {
   invalid_sketch_feature:
     "The submitted sketch feature failed the structural gate: kind, geometry family, coordinate ranges, ring closure or the published vertex ceiling.",
   not_a_sketch:
-    "The named table is not a sketch dataset; sketch operations apply only to tables drawn on a map.",
+    "The named table was not drawn on a map; sketch operations apply only to tables that were.",
   feature_not_found:
-    "No drawn feature with the given id exists in the sketch dataset.",
+    "No drawn feature with the given id exists in the sketch table.",
   vertex_move_refused:
     "The vertex move was refused: only drawn polygons and freehand shapes offer vertex handles, and the index must name an existing vertex.",
   sketch_gone:
-    "The sketch dataset was deleted or replaced while the change was in flight; nothing was written.",
+    "The sketch table was deleted or replaced while the change was in flight; nothing was written.",
   map_not_found: "No map exists with the given id.",
   template_not_listed:
     "No template with that id is shipped with this instance, downloaded to it or listed by the catalogue list it last read.",
@@ -230,7 +230,7 @@ export const ERROR_CATALOGUE: Record<ErrorCode, string> = {
   template_unpacked_too_large:
     "A template's archive unpacks past this instance's upload cap; nothing was installed.",
   template_malformed:
-    "A template's archive is not one this server reads: not a readable ZIP holding one .dezfil folder, a document that is not JSON, or a dataset the upload's reader cannot read.",
+    "A template's archive is not one this server reads: not a readable ZIP holding one .dezfil folder, a document that is not JSON, or a table the upload's reader cannot read.",
   template_entry_escapes:
     "A member of a template's archive names a path outside its folder.",
   template_members_mismatch:
@@ -238,7 +238,7 @@ export const ERROR_CATALOGUE: Record<ErrorCode, string> = {
   template_format_unsupported:
     "A template is in a format version this server does not read.",
   template_invalid:
-    "A template's document fails the rules a client's document is held to, one of its layers or steps does not bind to the template's own data as a client's would or names one of its datasets other than as a plain table reference (inside a string or a table function's argument, or qualified by a schema), or a layer draws more than the default of the render cap or of Bytes drawn per layer.",
+    "A template's document fails the rules a client's document is held to, one of its layers or steps does not bind to the template's own data as a client's would or names one of its tables other than as a plain table reference (inside a string or a table function's argument, or qualified by a schema), or a layer draws more than the default of the render cap or of Bytes drawn per layer.",
   template_forbidden:
     "A template carries a publication, token, connection, service address or setting, which no template may.",
   template_picture_too_large:
@@ -248,13 +248,13 @@ export const ERROR_CATALOGUE: Record<ErrorCode, string> = {
   template_credit_missing:
     "A template's credit note does not name every source with its licence.",
   template_reference_outside:
-    "A template's layer or step names a dataset that is neither the template's own nor the result of an earlier step, such as a person's dataset or another template's.",
+    "A template's layer or step names a table that is neither the template's own nor the result of an earlier step, such as a person's table or another template's.",
   template_record_mismatch:
     "An installed template's files differ from the record written when it was installed, so it is refused rather than trusted.",
   template_not_installed:
     "That version of the template is listed by the catalogue but not on this server yet, so it cannot be copied; fetch it first (POST /api/templates/{id}/fetch), then copy. Nothing was created.",
   template_reference_unbound:
-    "A layer or step of the template names a dataset the copy could not bind to the datasets it makes, so the copy was refused whole and nothing was created.",
+    "A layer or step of the template names a table the copy could not bind to the tables it makes, so the copy was refused whole and nothing was created.",
   internal: "An unexpected server error occurred.",
 };
 

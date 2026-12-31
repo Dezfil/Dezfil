@@ -165,7 +165,7 @@ it("promises owner-only access nowhere a project grant reaches", () => {
   const texts = publishedTexts();
   expect(texts.length).toBeGreaterThan(1000);
   const retired = [
-    "Maps, datasets, workflows, connections, projects and retained work are private",
+    "Maps, tables, workflows, connections, projects and retained work are private",
     "resolve only within the authenticated account",
     "producers only the caller's own workflows",
     "never change what SQL sees",
@@ -210,7 +210,7 @@ it("reports one's own filing in a project one no longer reaches, by identity, an
   }
   const catalogue = (paths["/api/catalogue/tables"].get.parameters as unknown as { name: string; description: string }[]).find(p => p.name === "project")!;
   expect(catalogue.description).toContain("filed in no project at all");
-  expect(catalogue.description).toContain("unreached the caller's own datasets filed in at least one project the caller does not reach");
+  expect(catalogue.description).toContain("unreached the caller's own tables filed in at least one project the caller does not reach");
   for (const name of ["list_maps", "get_map", "list_recipes", "get_recipe", "list_tables", "inspect_table", "read_table_catalogue"]) {
     expect(JSON.stringify(tool(name).outputSchema), name).toMatch(own);
   }

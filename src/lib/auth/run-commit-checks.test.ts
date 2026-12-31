@@ -262,7 +262,7 @@ describe("an input withdrawn before the output commits", () => {
   ])("refuses the output when %s, though the step already read it", async (_label, change) => {
     const run = await heldRun(() => startSingleRun(scopes.bob, W, S, { expectedRevision: readEditRevision({ kind: "workflow", id: W })?.editRevision }), change);
     const job = getJob(member(readCascade(scopes.ada, run.id), S).jobId!)!;
-    expect(job).toMatchObject({ state: "failed", errorCode: "sql_error", errorMessage: 'The dataset "roads" is not available to you.' });
+    expect(job).toMatchObject({ state: "failed", errorCode: "sql_error", errorMessage: 'The table "roads" is not available to you.' });
     expect(owned("bob", "staged")).toBeUndefined();
     expect(runnerOutput(S, "bob")).toBeNull();
     expect(read(run.id).outcome).toBe("failed");
@@ -270,7 +270,7 @@ describe("an input withdrawn before the output commits", () => {
 
   it("refuses the output when the runner takes an input of their own out of the project", async () => {
     const run = await heldRun(() => startSingleRun(scopes.bob, V, VS, { expectedRevision: readEditRevision({ kind: "workflow", id: V })?.editRevision }), () => { unfileDataset("Q", mine); });
-    expect(getJob(member(readCascade(scopes.ada, run.id), VS).jobId!)).toMatchObject({ state: "failed", errorCode: "sql_error", errorMessage: 'The dataset "bob.mine" is not available to you.' });
+    expect(getJob(member(readCascade(scopes.ada, run.id), VS).jobId!)).toMatchObject({ state: "failed", errorCode: "sql_error", errorMessage: 'The table "bob.mine" is not available to you.' });
     expect(owned("bob", "copied")).toBeUndefined();
     expect(runnerOutput(VS, "bob")).toBeNull();
   }, 60_000);
@@ -280,7 +280,7 @@ describe("an input withdrawn before the output commits", () => {
     const job = await startRun(scopes.bob, { operation: "sql_step", parameters: { sql: "SELECT sentinel, 'held_marker' AS mark FROM ada.roads", name: "solo" } });
     try { await held.reached(); unfileDataset("P", roads); } finally { held.release(); }
     await laneSettled();
-    expect(getJob(job.id)).toMatchObject({ state: "failed", errorCode: "sql_error", errorMessage: 'The dataset "ada.roads" is not available to you.' });
+    expect(getJob(job.id)).toMatchObject({ state: "failed", errorCode: "sql_error", errorMessage: 'The table "ada.roads" is not available to you.' });
     expect(owned("bob", "solo")).toBeUndefined();
   }, 60_000);
 

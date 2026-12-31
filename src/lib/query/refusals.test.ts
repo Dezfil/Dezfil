@@ -47,7 +47,7 @@ it("does not expose internal artifact paths from a real engine read failure", as
  }, { scope: scope() }));
  expect(error).toMatchObject({ code: "sql_error", status: 400 });
  expect(error.message).not.toMatch(/\.parquet|read_parquet|\/Users\/|\/private\/|PAR1|magic bytes/);
- expect(error.message).toBe("The query's dataset could not be read.");
+ expect(error.message).toBe("The query's table could not be read.");
 });
 it("retains useful input diagnostics and source positions without binder suggestions", async () => {
  const error = await failure(() => executeQuery(scope(), "SELECT unknown_field FROM roads"));

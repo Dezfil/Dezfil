@@ -224,20 +224,20 @@ function factsStepsIssue(value: Record<string, unknown>, datasets: ReadonlySet<s
       return factsIssueAt(`${at}.operation`, `${at}.operation must be an operation's id.`);
     }
     if (typeof raw.output !== "string" || !STORED_NAME.test(raw.output)) {
-      return factsIssueAt(`${at}.output`, `${at}.output must be a dataset name as one is stored.`);
+      return factsIssueAt(`${at}.output`, `${at}.output must be a table name as one is stored.`);
     }
     if (datasets.has(raw.output) || outputs.has(raw.output)) {
-      return factsIssueAt(`${at}.output`, `${at}.output names "${raw.output}", which a dataset or an earlier step already has.`);
+      return factsIssueAt(`${at}.output`, `${at}.output names "${raw.output}", which a table or an earlier step already has.`);
     }
     const reads = factsListIssue(raw.reads, `${at}.reads`, 0, 2 * TEMPLATE_STEPS_MAX);
     if (reads) return reads;
     for (const read of raw.reads as unknown[]) {
       if (typeof read !== "string" || !STORED_NAME.test(read)) return factsIssueAt(`${at}.reads`, `${at}.reads must list names as they are stored.`);
       if (!datasets.has(read) && !outputs.has(read)) {
-        return factsIssueAt(`${at}.reads`, `${at}.reads names "${read}", which is neither a dataset of the template nor an earlier step's output.`);
+        return factsIssueAt(`${at}.reads`, `${at}.reads names "${read}", which is neither a table of the template nor an earlier step's output.`);
       }
     }
-    if (new Set(raw.reads as string[]).size !== (raw.reads as string[]).length) return factsIssueAt(`${at}.reads`, `${at}.reads names one dataset twice.`);
+    if (new Set(raw.reads as string[]).size !== (raw.reads as string[]).length) return factsIssueAt(`${at}.reads`, `${at}.reads names one table twice.`);
     ids.add(raw.id);
     outputs.add(raw.output);
   }

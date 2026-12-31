@@ -11,7 +11,7 @@ const NOT_NAMED = 'its coordinate system is a link, names a file, or is not clea
  * A Shapefile without its projection file is taken for WGS 84, which its owner
  * can change. */
 const NOT_CLEAR = "its coordinate system names a file, or is not clear. Export it again in a system with a code, such as EPSG:4326";
-export const notClear = (format: string) => new RefusedFile(format === "geojson" ? NOT_NAMED : format === "shapefile" ? `${NOT_CLEAR}, or take the .prj file out of the zip and choose the projection on the dataset's page` : NOT_CLEAR);
+export const notClear = (format: string) => new RefusedFile(format === "geojson" ? NOT_NAMED : format === "shapefile" ? `${NOT_CLEAR}, or take the .prj file out of the zip and choose the projection on the table's page` : NOT_CLEAR);
 
 /** Refuses a file by its columns' types, which say its systems. */
 export function requireNamedSystems(format: string, columns: { type: string }[]): void {

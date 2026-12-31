@@ -119,6 +119,6 @@ describe("an installed version and its record", () => {
       archive: { sha256: built.sha256, size: built.size },
       origin: { kind: "shipped" },
       measured: { "datasets/stations.parquet": FIXTURE_MEASUREMENTS["datasets/stations.parquet"] },
-    })).rejects.toThrow("A record measures every dataset and bundled result of the version, and nothing else.");
+    })).rejects.toThrow("A record measures every table and bundled result of the version, and nothing else.");
   });
 });

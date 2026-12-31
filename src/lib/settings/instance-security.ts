@@ -62,7 +62,7 @@ export const INSTANCE_SECURITY_SETTINGS = [
     "Whether every account or only admins may add a database connection. Connections made earlier keep working.",
     "everyone", choice("everyone", "admins")),
   row("imports.links", "signed-in", "Who may import from links",
-    "Whether every account or only admins may import from web addresses and cloud storage. Link datasets keep refreshing.",
+    "Whether every account or only admins may import from web addresses and cloud storage. Link tables keep refreshing.",
     "everyone", choice("everyone", "admins")),
 ] as const;
 

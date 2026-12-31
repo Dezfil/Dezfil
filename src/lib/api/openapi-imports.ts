@@ -23,7 +23,7 @@ export const IMPORT_PATHS = {
       display: {"verb": "Imported a file from a URL"},
       effects: toGivenAddress(writes(resource("tables", "", ["id", "tables.*.id"]), resource("projects")), "web", "url"), confirm: true,
       confirmation: {
-        target: "Import the file at {address} as a dataset?",
+        target: "Import the file at {address} as a table?",
         button: "Import file",
         consequence: "This server sends a request to {host}, and to any address it redirects to, and keeps a copy of the file.",
         subject: { path: null, argument: "url", name: "" },

@@ -111,7 +111,7 @@ export function outputNameRefusal(args: {
       ? null
       : new ApiError(
           "invalid_request",
-          `The dataset "${produced}" keeps its name after its first run.`,
+          `The table "${produced}" keeps its name after its first run.`,
           400,
         );
   }
@@ -123,7 +123,7 @@ export function outputNameRefusal(args: {
     if (registered !== produced.toLowerCase()) {
       return new ApiError(
         "invalid_request",
-        `The dataset "${produced}" keeps its name after its first run.`,
+        `The table "${produced}" keeps its name after its first run.`,
         400,
       );
     }

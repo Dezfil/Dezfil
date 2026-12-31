@@ -196,8 +196,8 @@ describe("Errors", () => {
       method_not_allowed: await call("DELETE", "/api/query"),
       invalid_request: await call("PATCH", `/api/maps/${map.id}`, { body: { name: "Again" } }),
       stale_revision: await call("PATCH", `/api/maps/${map.id}`, { body: { name: "Again" }, headers: { "x-edit-revision": map.editRevision } }),
-      sql_rejected: await call("POST", "/api/query", { body: { sql: "DELETE FROM no_such_dataset" } }),
-      sql_error: await call("POST", "/api/query", { body: { sql: "SELECT * FROM no_such_dataset" } }),
+      sql_rejected: await call("POST", "/api/query", { body: { sql: "DELETE FROM no_such_table" } }),
+      sql_error: await call("POST", "/api/query", { body: { sql: "SELECT * FROM no_such_table" } }),
     };
     for (const [code, answer] of Object.entries(happened)) expect([answer.code, answer.status], code).toEqual([code, status.get(code)]);
     expect(happened.method_not_allowed.allow, "the Allow header names the methods").toMatch(/POST/);

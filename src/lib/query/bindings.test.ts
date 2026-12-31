@@ -159,7 +159,7 @@ describe("the consumers bind by identity", () => {
     const { materialize } = await import("@/lib/operations/materialize");
     for (const sql of ["SELECT * FROM bob.roads", "SELECT * FROM zz.roads"]) {
       await expect(materialize(scopes.ada, { name: "copied", sql, operation: "sql_step" }))
-        .rejects.toMatchObject({ code: "sql_error", status: 400, message: `The dataset "${sql.slice(14)}" is not available to you.` });
+        .rejects.toMatchObject({ code: "sql_error", status: 400, message: `The table "${sql.slice(14)}" is not available to you.` });
     }
   });
 

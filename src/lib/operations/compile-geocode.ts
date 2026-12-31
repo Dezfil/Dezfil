@@ -49,7 +49,7 @@ function refuseGeometry(table: DataTable, label: string): void {
   // the registry cannot name. Both are worse than a refusal naming the column.
   refuseSetting("input",
     `"${table.name}" already carries geometry in "${table.geometryColumn}", ` +
-      `and ${label} writes a point onto every row. A dataset has one geometry ` +
+      `and ${label} writes a point onto every row. A table has one geometry ` +
       `column, so this would replace what is there. Geocode a table without ` +
       `geometry, or drop that column first.`,
   );

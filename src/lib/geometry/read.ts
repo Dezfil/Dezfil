@@ -12,7 +12,7 @@ import { trackInflight } from "@/lib/query/inflight";
 import { choosesGeometry } from "./sources";
 import type { GeometryChoice } from "./types";
 
-export const GEOMETRY_SOURCE_REFUSAL = "Set geometry is available for file uploads and URL imports. SQL and workflow datasets take geometry from their SQL; PostGIS tables bring their own.";
+export const GEOMETRY_SOURCE_REFUSAL = "Set geometry is available for file uploads and URL imports. A table that SQL or a workflow made takes geometry from its SQL; a table from PostGIS brings its own.";
 export function geometryRevision(table: DataTable): string {
   const hash = (value: string) => createHash("sha256").update(value).digest("hex");
   return `${hash(table.id)}.${hash(table.file)}`;
@@ -24,10 +24,10 @@ export function requireGeometryTable(scope: AccountScope, name: string, expected
   }
   const revision = geometryRevision(table);
   if (expectedRevision !== undefined && /^[a-f0-9]{64}\.[a-f0-9]{64}$/.test(expectedRevision) && expectedRevision.split(".")[0] !== revision.split(".")[0]) {
-    throw new ApiError("not_found", "That dataset was deleted. Its name now belongs to another dataset.", 404);
+    throw new ApiError("not_found", "That table was deleted. Its name now belongs to another table.", 404);
   }
   if (expectedRevision !== undefined && revision !== expectedRevision) {
-    throw new ApiError("input_changed", "The dataset changed. Inspect its geometry again before continuing.", 409);
+    throw new ApiError("input_changed", "The table changed. Inspect its geometry again before continuing.", 409);
   }
   return table;
 }

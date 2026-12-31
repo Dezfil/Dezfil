@@ -370,7 +370,7 @@ describe("a confirmation that depends on blast radius", () => {
     const asked = (await h.run("run it")).find((e) => e.type === "confirm_required");
     expect(asked).toMatchObject({ args: { members: ["first", "second"], stopped: ["second"] }, confirmation: {
       target: "Run Roads (r1)?", button: "Run workflow",
-      consequence: `1 node runs: "middles" (Centroid). It creates or replaces its output dataset. "middles" (Centroid) was changed and runs with the change. "rings" (Buffer) does not run: The distance is missing.`,
+      consequence: `1 node runs: "middles" (Centroid). It creates or replaces its output table. "middles" (Centroid) was changed and runs with the change. "rings" (Buffer) does not run: The distance is missing.`,
     } });
   });
 

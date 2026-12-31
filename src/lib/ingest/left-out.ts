@@ -56,7 +56,7 @@ async function unseen(conn: DuckDBConnection, artifact: string, column: string, 
     missing: [
       ...(without > said ? [shapes ? `${count(without)} of ${several(rows, "row")} ${without === 1 ? "has" : "have"} no geometry` : `none of its ${several(rows, "row")} has a geometry`] : []),
       ...(empty ? [`${several(empty, "geometry", "geometries")} ${empty === 1 ? "is" : "are"} empty${why}`] : []),
-      ...(misplaced ? ["its coordinates are not longitude and latitude, and it names no coordinate system: click WGS 84 assumed on the dataset's page and choose its projection"]
+      ...(misplaced ? ["its coordinates are not longitude and latitude, and it names no coordinate system: click WGS 84 assumed on the table's page and choose its projection"]
         : off ? [`${several(off, "geometry lies", "geometries lie")} outside the world, beyond longitude 180 or latitude 90`] : []),
     ],
   };

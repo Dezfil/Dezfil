@@ -11,7 +11,7 @@ it("publishes account-bound result lifetime and the commit-time reach checks in 
       expect(operation.description).toContain("initiating account through completion");
       expect(operation.description).toContain("even after the source or output is deleted");
       expect(operation.description).toContain("same refusal as an unknown identifier");
-      expect(operation.description).toContain("A prepared layer download is refused on the claim when its layer, on a map the claimant does not own, or a dataset it drew that someone else owns has left the claimant's reach since the ticket");
+      expect(operation.description).toContain("A prepared layer download is refused on the claim when its layer, on a map the claimant does not own, or a table it drew that someone else owns has left the claimant's reach since the ticket");
       expect(operation.description).toContain("A server render and a look check ask at every phase whether the caller still reaches the map");
       expect(operation.description).toContain("A project export checks every selected member against the caller's reach as the archive completes and fails with export_failed naming the first one withdrawn rather than delivering a thinner archive");
       expect(operation.description).toContain("Results already issued (a query download, a retained look image, a project archive, an assistant answer) remain the initiator's for their retention lifetime after reach is withdrawn");

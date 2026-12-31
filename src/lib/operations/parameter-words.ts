@@ -21,8 +21,8 @@ export interface SettingForms {
   several?: true;
 }
 
-const FIRST_COLUMN = { choose: "a column of the first dataset", named: "the column of the first dataset" };
-const SECOND_COLUMN = { choose: "a column of the second dataset", named: "the column of the second dataset" };
+const FIRST_COLUMN = { choose: "a column of the first table", named: "the column of the first table" };
+const SECOND_COLUMN = { choose: "a column of the second table", named: "the column of the second table" };
 const COLUMNS_OVER = { choose: "the columns to bring over", named: "the columns to bring over", several: true as const };
 
 const DISTANCE = { choose: "a distance", named: "the distance" };

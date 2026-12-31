@@ -52,7 +52,7 @@ export function parseCatalogueQuery(url: URL): CatalogueQuery {
  * not use artifactRelation's row probe or inspection's preview/healing path.
  */
 export async function readTableCatalogue(scope: AccountScope, query: CatalogueQuery, signal?: AbortSignal): Promise<TableCatalogue> {
-  return withTrustedOperation({ kind: "interactive-read", name: "Dataset catalogue", signal }, async operation => {
+  return withTrustedOperation({ kind: "interactive-read", name: "Table catalogue", signal }, async operation => {
     const { records, total, more } = catalogueRecords(scope, query);
     const memberships = reachedTableProjectIds(scope);
     return trackInflight(withConnection(async (conn) => {

@@ -16,12 +16,12 @@ export interface PermissionRow {
 export const PERMISSIONS: readonly PermissionRow[] = [
   { act: "Open and query what is in a project", viewer: true, editor: true, owner: true },
   { act: "Change its maps and workflows, run its workflows", viewer: false, editor: true, owner: true },
-  { act: "Change or refresh a dataset", viewer: false, editor: false, owner: true },
+  { act: "Change or refresh a table", viewer: false, editor: false, owner: true },
   { act: "Publish or delete", viewer: false, editor: false, owner: true },
 ];
 
 export const REFERENCE_EXCEPTIONS =
-  "“Owner” is whoever owns the map, workflow or dataset, whatever their role in the project. " +
+  "“Owner” is whoever owns the map, workflow or table, whatever their role in the project. " +
   "A project’s owner can also change and run the maps and workflows in it, and decides who is in the project. " +
   "What belongs to a deactivated account can be opened and run, but not changed. " +
   "Admins get no extra access to other people’s work. " +

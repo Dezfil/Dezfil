@@ -88,7 +88,7 @@ try {
       assert.equal(db.prepare('SELECT status FROM accounts WHERE id=?').get(fixture.target.id).status, 'deleted');
       assert.equal(existsSync(path.join(directory, 'account-deletions', `${accepted.id}.json`)), false);
       const missing = await keep('GET', `/api/layers/${fixture.layers.foreign}/render`);
-      assert.equal(missing.json.error?.message, `The dataset "${fixture.target.sqlName}.same" is not available to you.`, 'surviving map reports its missing input');
+      assert.equal(missing.json.error?.message, `The table "${fixture.target.sqlName}.same" is not available to you.`, 'surviving map reports its missing input');
       const workflow = good(await keep('GET', `/api/recipes/${fixture.survivorWorkflow.id}`));
       assert.ok(workflow.recipe.steps.some(step => step.missingInputs.some(input => input.tableId === `missing:${fixture.target.sqlName}.same` && input.tableName === `${fixture.target.sqlName}.same`)), 'surviving workflow reports its specific missing input');
       const query = await keep('POST', '/api/query', { body: { sql: `SELECT * FROM ${fixture.target.sqlName}.same` } });

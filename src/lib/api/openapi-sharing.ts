@@ -34,7 +34,7 @@ const TRANSFER_RULES =
   "Transfer is the only change of ownership any operation makes, and it is always the current owner's own " +
   "act. The new owner is named by their SQL name and must be an active account. The owner's authority, the " +
   "recipient, the ownership change and everything that moves with it commit together, or nothing changes. " +
-  "Datasets and connections have no transfer. ";
+  "Tables and connections have no transfer. ";
 /** A filed resource's transfer: to its project's owner or one of its people. */
 const filedTransfer = (noun: string, keeps: string) => TRANSFER_RULES +
   `Makes another active person who already reaches the ${noun} its owner: the owner of the project it is ` +
@@ -185,7 +185,7 @@ const TRANSFER_PATHS = {
     post: op(mapAccess({
       summary: "Transfer a map to someone who reaches it",
       description: filedTransfer("map", "it keeps its layers, history, card images and its publication, " +
-        "which becomes the new owner's and renders with the new owner's reach: a dataset the new owner cannot " +
+        "which becomes the new owner's and renders with the new owner's reach: a table the new owner cannot " +
         "reach fails on the link rather than drawing anything else") +
         " While it is published, every layer must read what the current owner reaches: one that does not is " +
         "refused, naming the layer.",

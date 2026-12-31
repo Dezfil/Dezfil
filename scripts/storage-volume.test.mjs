@@ -22,7 +22,7 @@ test('negative controls: a reported error without a full volume and a wrong HTTP
   assert.throws(() => fillVolume('/proof', 'hog', io), /no writable block left/);
   assert.throws(() => noSpace({ status: 500, json: { error: { code: 'internal' } } }));
   assert.throws(() => noSpace({ status: 507, json: { error: { code: 'internal' } } }));
-  noSpace({ status: 507, json: { error: { code: 'storage_exhausted', message: "This instance's storage is full: 0 MB free of 1536 MB. Delete datasets or maps you no longer need, or ask an admin to free space." } } });
+  noSpace({ status: 507, json: { error: { code: 'storage_exhausted', message: "This instance's storage is full: 0 MB free of 1536 MB. Delete tables or maps you no longer need, or ask an admin to free space." } } });
 });
 test('the driver refuses the maintainer port with one failed result and a nonzero exit', () => {
   fs.mkdirSync(path.join(process.cwd(), '.claude/test-data'), { recursive: true });

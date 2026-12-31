@@ -188,12 +188,12 @@ export async function DELETE(_request: Request, { params }: Params) {
     const message = recorded !== null && visible === null
       ? "The step was removed."
       : state === "exists"
-        ? `The step was removed. The dataset "${name}" it produced remains, and its run history is still readable.` +
+        ? `The step was removed. The table "${name}" it produced remains, and its run history is still readable.` +
           (readers.length ? ` ${readers.length === 1 ? "One node reads" : `${readers.length} nodes read`} it as a workspace table now.` : "")
         : state === "deleted"
-          ? `The step was removed. The dataset "${name}" it once produced had already been deleted.` +
+          ? `The step was removed. The table "${name}" it once produced had already been deleted.` +
             (readers.length ? ` ${readers.length === 1 ? "One node still reads" : `${readers.length} nodes still read`} that name, which nothing produces.` : "")
-          : "The step was removed. It had not produced a dataset." +
+          : "The step was removed. It had not produced a table." +
             (readers.length && name ? ` ${readers.length === 1 ? "One node reads" : `${readers.length} nodes read`} "${name}", which nothing produces now.` : "");
     return NextResponse.json({
       editRevision: facts.editRevision,

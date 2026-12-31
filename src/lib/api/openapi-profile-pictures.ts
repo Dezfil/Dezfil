@@ -166,7 +166,7 @@ export const PROFILE_PICTURE_SCHEMAS = {
       name: { type: "string" },
       sqlName: {
         type: "string",
-        description: "The person's SQL name, the qualifier other people's SQL uses for their datasets.",
+        description: "The person's SQL name, the qualifier other people's SQL uses for their tables.",
       },
       pictureVersion: PICTURE_VERSION_PROPERTY,
     },

@@ -91,7 +91,7 @@ it("declared native geometry explains replacement refusal without claiming sourc
   const t = await stored("SELECT ST_Point(10,20) geom, 'POINT (30 40)' payload", { geometryColumn: "geom", geometryType: "POINT", crsAssumed: false });
   const before = await inspectTable(testAccountScope(), t.name);
   const choice = { format: "wkt", columns: ["payload"] } as const;
-  const message = "This dataset's geometry has a declared CRS. It cannot be replaced here.";
+  const message = "This table's geometry has a declared CRS. It cannot be replaced here.";
   for (const operation of [previewGeometry, setGeometry]) {
     await expect(operation(testAccountScope(), t.name, geometryRevision(t), choice)).rejects.toMatchObject({ code: "geometry_choice_invalid", status: 422, message, extra: { issues: [{ code: "source_unavailable", message }] } });
     expect(await inspectTable(testAccountScope(), t.name)).toEqual(before);
@@ -106,7 +106,7 @@ it("consumed declared EWKT explains replacement refusal with neutral CRS copy", 
   expect(before.columns.map(column => column.name)).not.toContain("wkt");
   expect((await inspectGeometry(testAccountScope(), t.name)).currentChoice).toBeNull();
   const choice = { format: "wkt", columns: [t.geometryColumn!], epsg: 4326 } as const;
-  const message = "This dataset's geometry has a declared CRS. It cannot be replaced here.";
+  const message = "This table's geometry has a declared CRS. It cannot be replaced here.";
   for (const operation of [previewGeometry, setGeometry]) {
     await expect(operation(testAccountScope(), t.name, geometryRevision(t), choice)).rejects.toMatchObject({ code: "geometry_choice_invalid", status: 422, message, extra: { issues: [{ code: "source_unavailable", message }] } });
     expect(await inspectTable(testAccountScope(), t.name)).toEqual(before);

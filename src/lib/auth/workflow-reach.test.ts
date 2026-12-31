@@ -99,7 +99,7 @@ describe("a reached workflow's view", () => {
     const { step } = await read("bob");
     // The recorded edge naming Ada's parks is left out; the read names it as written.
     expect(step("copy")).toMatchObject({ reads: ["parks"], condition: "broken", inputs: [{ id: "missing:parks", name: "parks" }] });
-    expect(step("copy").missingInputs).toEqual([{ tableId: "missing:parks", tableName: "parks", message: 'The dataset "parks" is not available to you.' }]);
+    expect(step("copy").missingInputs).toEqual([{ tableId: "missing:parks", tableName: "parks", message: 'The table "parks" is not available to you.' }]);
     expect(JSON.stringify(step("copy"))).not.toContain(tables["ada.parks"].id);
     // Its owner reads the same step as she always has.
     const own = (await read("ada")).step("copy");
@@ -169,7 +169,7 @@ describe("a reached workflow's view", () => {
     const recipe = renamed.body.recipe as RecipeWire;
     expect(recipe).toMatchObject({ owner: { sqlName: "ada" }, home: "ada", projectId: "P" });
     expect(recipe.steps.find((s) => s.id === steps.copy)!.missingInputs).toEqual([
-      { tableId: "missing:parks", tableName: "parks", message: 'The dataset "parks" is not available to you.' },
+      { tableId: "missing:parks", tableName: "parks", message: 'The table "parks" is not available to you.' },
     ]);
     const edited = await call("edd", route.step, `/api/recipes/${steps.recipe}/steps/${steps.copy}`, { id: steps.recipe, stepId: steps.copy },
       "PATCH", { parameters: { sql: "SELECT * FROM roads", name: "park_copy" } }, readEditRevision({ kind: "workflow", id: steps.recipe })?.editRevision);

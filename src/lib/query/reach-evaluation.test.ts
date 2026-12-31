@@ -94,13 +94,13 @@ describe("the resource diagnostic", () => {
   it("names a reference the caller cannot reach in every resource evaluation, the same for a hidden and a nonexistent one", async () => {
     const hidden = await resourceFailures(scopes.bob, "SELECT * FROM parks");
     const missing = await resourceFailures(scopes.bob, "SELECT * FROM nothing");
-    expect(hidden).toEqual(everywhere('The dataset "parks" is not available to you.'));
-    expect(missing).toEqual(everywhere('The dataset "nothing" is not available to you.'));
-    expect(await resourceFailures(scopes.bob, "SELECT * FROM cyd.roads")).toEqual(everywhere('The dataset "cyd.roads" is not available to you.'));
-    expect(await resourceFailures(scopes.bob, "SELECT * FROM query_table('cyd.' || 'roads')")).toEqual(everywhere('The dataset "cyd.roads" is not available to you.'));
-    expect(await resourceFailures(scopes.cyd, "SELECT * FROM roads")).toEqual(everywhere('The dataset "roads" is not available to you.'));
+    expect(hidden).toEqual(everywhere('The table "parks" is not available to you.'));
+    expect(missing).toEqual(everywhere('The table "nothing" is not available to you.'));
+    expect(await resourceFailures(scopes.bob, "SELECT * FROM cyd.roads")).toEqual(everywhere('The table "cyd.roads" is not available to you.'));
+    expect(await resourceFailures(scopes.bob, "SELECT * FROM query_table('cyd.' || 'roads')")).toEqual(everywhere('The table "cyd.roads" is not available to you.'));
+    expect(await resourceFailures(scopes.cyd, "SELECT * FROM roads")).toEqual(everywhere('The table "roads" is not available to you.'));
     // A name that reads like a file word is still repeated as written.
-    expect(await resourceFailures(scopes.bob, "SELECT * FROM cyd.parquet")).toEqual(everywhere('The dataset "cyd.parquet" is not available to you.'));
+    expect(await resourceFailures(scopes.bob, "SELECT * FROM cyd.parquet")).toEqual(everywhere('The table "cyd.parquet" is not available to you.'));
     // Nothing about the name's owner, location or existence travels.
     for (const message of [...Object.values(hidden), ...Object.values(missing)]) expect(message).not.toMatch(/ada|project|exist|unknown|parquet|tables\//i);
   });
@@ -126,7 +126,7 @@ describe("the resource diagnostic", () => {
     expect(await renderLayer(scopes.bob, saved)).toMatchObject({ ok: true });
     await removeTable(scopes.ada, "roads");
     expect(await renderLayer(scopes.ada, saved)).toMatchObject({ ok: false, error: { code: "table_missing", message: 'The table "roads" does not exist.' } });
-    expect(await renderLayer(scopes.bob, saved)).toMatchObject({ ok: false, error: { code: "sql_error", message: 'The dataset "roads" is not available to you.' } });
+    expect(await renderLayer(scopes.bob, saved)).toMatchObject({ ok: false, error: { code: "sql_error", message: 'The table "roads" is not available to you.' } });
   });
 
   it("refuses a change that needs the columns of a missing table as before", async () => {
@@ -137,7 +137,7 @@ describe("the resource diagnostic", () => {
   it("keeps the engine's words where no table is missing, and names a qualified reference outside its reach", async () => {
     const render = async (sql: string) => renderLayer(scopes.ada, { ...layer, sql });
     expect(await render("SELECT * FROM parks")).toMatchObject({ ok: true });
-    expect(await render("SELECT * FROM cyd.roads")).toMatchObject({ ok: false, error: { code: "sql_error", message: 'The dataset "cyd.roads" is not available to you.' } });
+    expect(await render("SELECT * FROM cyd.roads")).toMatchObject({ ok: false, error: { code: "sql_error", message: 'The table "cyd.roads" is not available to you.' } });
     expect(await renderLayer(scopes.bob, layer)).toMatchObject({ ok: true, geojson: { features: [{ properties: { sentinel: "ada roads" } }] } });
   });
 
@@ -147,7 +147,7 @@ describe("the resource diagnostic", () => {
     const reader = addStep(recipe.id, { operation: "sql_step", parameters: { sql: "SELECT * FROM staged", name: "final" } });
     const job = await startStepRun(scopes.ada, reader.id);
     await laneSettled();
-    expect(getJob(job.id)).toMatchObject({ state: "failed", errorCode: "sql_error", errorMessage: 'The dataset "staged" is not available to you.' });
+    expect(getJob(job.id)).toMatchObject({ state: "failed", errorCode: "sql_error", errorMessage: 'The table "staged" is not available to you.' });
   });
 });
 
@@ -172,7 +172,7 @@ describe("the console under reach", () => {
       [() => roads(scopes.cyd, "SELECT sentinel FROM ada.roads"), "The query refers to an unknown table."],
       [() => roads(scopes.cyd, "SELECT sentinel FROM roads"), [{ sentinel: "cyd roads" }]],
       [() => drawn(scopes.bob), ["ada roads"]],
-      [() => drawn(scopes.cyd), 'The dataset "roads" is not available to you.'],
+      [() => drawn(scopes.cyd), 'The table "roads" is not available to you.'],
       [() => drawn(scopes.ada), ["ada roads"]],
       [() => roads(mapEvaluation(scopes.bob, map.id), "SELECT sentinel FROM bob.roads"), [{ sentinel: "bob roads" }]],
     ];

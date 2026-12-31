@@ -123,7 +123,7 @@ describe("addressing a dataset on REST", () => {
         ["change", "/geometry", "PUT", choice], ["change", "/geometry?expectedRevision=r", "DELETE"],
         ["change", "/geometry/preview", "POST", choice]] as [string, string, string, unknown?][]) {
         const refused = await rest("bob", `${at(address)}${suffix}`, method, body);
-        expect(refused, `${method} ${address}${suffix}`).toMatchObject({ status: 403, body: { error: { code: "forbidden", message: `Only ada can ${act} this dataset.` } } });
+        expect(refused, `${method} ${address}${suffix}`).toMatchObject({ status: 403, body: { error: { code: "forbidden", message: `Only ada can ${act} this table.` } } });
       }
     }
     const hidden = await rest("bob", at("ada.parks"), "DELETE"), missing = await rest("bob", at("ada.never_existed"), "DELETE");

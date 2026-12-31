@@ -110,7 +110,7 @@ export async function executeTool(
       tool.name === "export_map_image"
         ? "Reduce the image size (a smaller width preset)"
         : tool.name === "export_project"
-          ? "Export fewer members (deselect large datasets)"
+          ? "Export fewer members (deselect large tables)"
           : "Narrow the export (filter the layer)";
     const capError = (sizeText: string): ToolResult => ({
       status: 413,

@@ -56,7 +56,7 @@ const MAX_NESTING = 8;
 function notProduced(written: string): ApiError {
   return new ApiError(
     "sql_error",
-    `The dataset "${written}" is a workflow output you have not produced yet, so it cannot be carried over.`,
+    `The table "${written}" is a workflow output you have not produced yet, so it cannot be carried over.`,
     400,
   );
 }
@@ -66,7 +66,7 @@ function notProduced(written: string): ApiError {
 function notCarriable(written: string): ApiError {
   return new ApiError(
     "sql_error",
-    `The dataset reference "${written}" is computed, so it cannot be carried over. Name the dataset directly.`,
+    `The table reference "${written}" is computed, so it cannot be carried over. Name the table directly.`,
     400,
   );
 }

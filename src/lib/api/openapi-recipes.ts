@@ -25,7 +25,7 @@ export const RECIPE_PATHS = {
         "Every recipe the caller reaches (their own, and every one filed in a project they own or belong to), each with its steps and their " +
         "current conditions, what each step reads now, and a summary " +
         "of the whole (its status and counts). A recipe is a workspace " +
-        "object like a dataset — not owned by a map, and outliving the " +
+        "object like a table — not owned by a map, and outliving the " +
         "layer that prompted it. `origin` narrows the answer to the " +
         "workflows page's own (`workflow`) or the builder's one-step " +
         "recipes (`builder`); unfiltered, both answer.",
@@ -141,13 +141,13 @@ export const RECIPE_PATHS = {
       summary: "Delete a recipe",
       description:
         "Deletes the workflow, its steps, lineage and run records. " +
-        "**The datasets its steps produced remain in the workspace.** " +
+        "**The tables its steps produced remain in the workspace.** " +
         "A recipe records how they were made; it does not own them.",
       tag: "Recipes",
       storage: "recovery", tool: "delete_recipe", mcp: LOCAL_DELETE,
       display: {"verb": "Deleted the workflow {subject}", "subject": {"resource": "recipes", "argument": "id"}},
       effects: writes(resource("recipes", "id"), resource("projects")),
-      confirmation: {"target": "Delete {target}?", "button": "Delete workflow", "consequence": "This deletes the workflow and its run records. Its output datasets remain in the workspace.", "subject": workflowSubject},
+      confirmation: {"target": "Delete {target}?", "button": "Delete workflow", "consequence": "This deletes the workflow and its run records. Its output tables remain in the workspace.", "subject": workflowSubject},
       confirm: true,
       parameters: [editRevisionParam, pathParam("id", "Recipe id.")],
       responses: { ...editRevisionResponses,
@@ -166,8 +166,8 @@ export const RECIPE_PATHS = {
         "layer provenance; every output renamed to a free name; every " +
         "read of an original output redirected to the copy's, in named " +
         "inputs and in SQL table references alike, with literals and " +
-        "comments untouched. The original and its datasets are unchanged. " +
-        "Refused (400) if a step of someone else's workflow reads a dataset " +
+        "comments untouched. The original and its tables are unchanged. " +
+        "Refused (400) if a step of someone else's workflow reads a table " +
         "the caller reaches and that workflow's owner does not, " +
         "(409) if the recipe changes while the copy is prepared, " +
         "and (422) if a step's SQL cannot be rewritten to read the copy's " +
@@ -184,14 +184,14 @@ export const RECIPE_PATHS = {
   },
   "/api/recipes/{id}/dependencies": {
     get: op(workflowAccess({
-      summary: "The datasets a workflow reads and writes",
+      summary: "The tables a workflow reads and writes",
       description:
-        "Each step's references resolve to dataset identities in the workflow's SQL home within the caller's reach, the workflow's own outputs as the caller would run them, and each one is listed with its owner and the name the caller would type: a dataset the caller cannot reach is left out rather than named, and a same-named dataset of the caller's own never stands in for the home's. Memberships name the projects the caller reaches, and on the caller's own datasets every project they are in, one the caller no longer reaches included; producers only workflows the caller reaches, each marked with whether the caller owns it. " +
+        "Each step's references resolve to table identities in the workflow's SQL home within the caller's reach, the workflow's own outputs as the caller would run them, and each one is listed with its owner and the name the caller would type: a table the caller cannot reach is left out rather than named, and a same-named table of the caller's own never stands in for the home's. Memberships name the projects the caller reaches, and on the caller's own tables every project they are in, one the caller no longer reaches included; producers only workflows the caller reaches, each marked with whether the caller owns it. " +
         "The filing checklist's subject for a workflow: " +
-        "every registered dataset the workflow's current node " +
+        "every registered table the workflow's current node " +
         "definitions read (a pending edit over the active one) and " +
         "every runner's recorded output of the workflow that the caller reaches, exactly " +
-        "once — a dataset both read and written appears once — with " +
+        "once — a table both read and written appears once — with " +
         "the same facts as a map's dependencies: source, row count, " +
         "project memberships, the producing workflow, geometry column " +
         "and sampled geometry type. A node whose definition cannot be " +
@@ -200,7 +200,7 @@ export const RECIPE_PATHS = {
         "this read never answers partially.",
       tag: "Recipes",
       tool: "get_workflow_dependencies", mcp: LOCAL_READ,
-      display: {"verb": "Read the datasets of the workflow {subject}", "subject": {"resource": "recipes", "argument": "id"}},
+      display: {"verb": "Read the tables of the workflow {subject}", "subject": {"resource": "recipes", "argument": "id"}},
       effects: READ_ONLY,
       parameters: [pathParam("id", "Recipe id.")],
       responses: {
@@ -264,7 +264,7 @@ export const RECIPE_PATHS = {
       description:
         WORKFLOW_JSON_BODY_BOUND +
         "Appends a step naming an operation from the catalog, its " +
-        "parameters, and the dataset it will produce.\n\n" +
+        "parameters, and the table it will produce.\n\n" +
         "**The output's name**: stored in the registry's " +
         "form; a blank or letterless name is refused in its own words; " +
         "a name a registered table carries, or another step of this " +
@@ -285,7 +285,7 @@ export const RECIPE_PATHS = {
         "reach answers as a missing one.\n\n" +
         "Give `writtenIn` when the parameters were written elsewhere " +
         "(a node copied from another workflow, the caller's console, a " +
-        "map): their dataset inputs and SQL are carried into this " +
+        "map): their table inputs and SQL are carried into this " +
         "workflow's context, where this step's own output already takes " +
         "its name. " + CARRY_RULE + "\n\n" +
         "A step that would read its own output, or a later step's, is " +
@@ -434,10 +434,10 @@ export const RECIPE_PATHS = {
     delete: op(workflowAccess({
       summary: "Remove a step",
       description:
-        "The step detaches: **the dataset it produced and its run " +
-        "history both survive**, and a step that reads that dataset goes " +
+        "The step detaches: **the table it produced and its run " +
+        "history both survive**, and a step that reads that table goes " +
         "on reading it as an ordinary workspace table. The answer says " +
-        "what is true: whether that dataset `exists`, was " +
+        "what is true: whether that table `exists`, was " +
         "`deleted` since, or `never` was, and which steps read its name. " +
         "The workflow keeps a record of the step, which can be brought " +
         "back under the id it had.",
@@ -445,7 +445,7 @@ export const RECIPE_PATHS = {
       tool: "remove_recipe_step", mcp: LOCAL_DELETE,
       display: {"verb": "Removed a step from the workflow {subject}", "subject": {"resource": "recipes", "argument": "id", "name": ["recipe.name", "name"]}},
       effects: writes(resource("recipes", "id")),
-      confirmation: {"target": "Remove {target}?", "button": "Remove node", "consequence": "This removes the node from its workflow. Existing output datasets and run history remain.", "subject": nodeSubject},
+      confirmation: {"target": "Remove {target}?", "button": "Remove node", "consequence": "This removes the node from its workflow. Existing output tables and run history remain.", "subject": nodeSubject},
       confirm: true,
       parameters: [editRevisionParam,
         pathParam("id", "Recipe id."),
@@ -490,17 +490,17 @@ export const RECIPE_PATHS = {
         "Puts back the step that was removed under this id, from the " +
         "server's own record of the removal: its active definition and a " +
         "pending one, its place in the order, its position on the canvas " +
-        "and, for each person who had run it, the dataset it had made " +
+        "and, for each person who had run it, the table it had made " +
         "them. The request has no body.\n\n" +
         "**The step returns under a new id**, so a run of the removed one " +
         "that is still under way never publishes into it. Its settings " +
         "are the workflow's own and are not checked again; a run still " +
         "checks what the person who starts it may read. Whether the step " +
         "is up to date is judged by what its inputs hold now.\n\n" +
-        "**A dataset comes back only while it is still the step's to " +
-        "take**: the same dataset, under its recorded name and owner, and " +
+        "**A table comes back only while it is still the step's to " +
+        "take**: the same table, under its recorded name and owner, and " +
         "no other step's. Otherwise the step has not run. Where something " +
-        "else holds its name, the step takes a free one: no dataset and " +
+        "else holds its name, the step takes a free one: no table and " +
         "no other step changes, and `restored` gives the new name and the " +
         "steps that still read the old one.\n\n" +
         "**Only the person who removed the step and the workflow's owner " +
@@ -574,7 +574,7 @@ export const RECIPE_PATHS = {
         "the step and nothing else** — carrying its dependents is the " +
         "recipe-run endpoint's job.\n\n" +
         "A re-run replaces the same runner's earlier output of the step " +
-        "**in place**, keeping the dataset's id and name, so every layer " +
+        "**in place**, keeping the table's id and name, so every layer " +
         "built on it keeps pointing at fresh data with no re-wiring; " +
         "another runner's output is never touched. A failed re-run " +
         "leaves the previous output intact and queryable.\n\n" +
@@ -662,7 +662,7 @@ export const RECIPE_PATHS = {
         "listed, in order — starts exactly when the plan at start is " +
         "that set in that order, and answers **409 `plan_changed`** " +
         "otherwise, nothing started. `stopped` does the same for the " +
-        "members that the plan said do not run: a dataset that came back " +
+        "members that the plan said do not run: a table that came back " +
         "or was deleted since changes which of them can. This membership check accompanies the " +
         "start revision check. Each member is read when admitted. Each attempted member's record carries " +
         "its attempt — state, error, times, output — kept with the run " +
@@ -673,7 +673,7 @@ export const RECIPE_PATHS = {
       storage: "write", tool: "run_recipe", mcp: WORKFLOW_RUN,
       display: {"verb": "Ran the workflow {subject}", "planningVerb": "Planned the workflow {subject}", "subject": {"resource": "recipes", "argument": "id", "name": ["recipe.name", "name"]}},
       effects: planning("plan", writes(resource("recipes", "id"), resource("runs", "", "run.id"), resource("tables"))),
-      confirmation: {"target": "Run {target}?", "button": "Run workflow", "consequence": "This runs the listed nodes in order and creates or replaces their output datasets.", "subject": workflowSubject},
+      confirmation: {"target": "Run {target}?", "button": "Run workflow", "consequence": "This runs the listed nodes in order and creates or replaces their output tables.", "subject": workflowSubject},
       confirm: "when_wide",
       parameters: [{ ...editRevisionParam, required: false, description: editRevisionParam.description + " Required to start; plan: true is a read and requires none." },pathParam("id", "Recipe id.")],
       requestBody: {
@@ -750,7 +750,7 @@ export const RECIPE_PATHS = {
       description:
         "Its own outcome — completed, partly completed, failed, " +
         "cancelled or interrupted — every member with what became of it, " +
-        "and every dataset it produced. A member reported `not_run` " +
+        "and every table it produced. A member reported `not_run` " +
         "carries **no** run id, because nothing was minted for it.",
       tag: "Recipes",
       tool: "get_recipe_run", mcp: LOCAL_READ,

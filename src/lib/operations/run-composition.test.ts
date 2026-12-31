@@ -189,7 +189,7 @@ describe("a step that reads what the run makes and something else", () => {
     const query = sql("SELECT made.* FROM made, stations", "by_query"), alone = sql("SELECT * FROM stations", "alone");
     const [, joined, said] = await words({}, "ben");
     expect(joined).toEqual([query, false, said[2]]);
-    expect(said).toEqual([alone, false, `The dataset "stations" is not available to you.`]);
+    expect(said).toEqual([alone, false, `The table "stations" is not available to you.`]);
     expect((await words()).map(([, runs]) => runs)).toEqual([true, true, true]);
   }, 120_000);
 

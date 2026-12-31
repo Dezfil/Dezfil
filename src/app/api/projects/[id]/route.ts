@@ -67,7 +67,7 @@ export async function DELETE(_request: Request, { params }: Params) {
       deleted: true,
       contentsRemain: true,
       message:
-        "The project dissolved. Its maps, workflows and datasets remain, " +
+        "The project dissolved. Its maps, workflows and tables remain, " +
         "now unfiled unless another project holds them.",
     });
   } catch (error) {

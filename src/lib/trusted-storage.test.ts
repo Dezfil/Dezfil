@@ -36,7 +36,7 @@ it("uses the configured shared memory and isolated fourfold scratch budgets", as
 });
 
 it("answers a real non-spilling memory failure and recovers", async () => {
-  await expect(work("Dataset inspection", conn => conn.run("SELECT list(i) FROM range(10000000) t(i)"))).rejects.toMatchObject({
+  await expect(work("Table inspection", conn => conn.run("SELECT list(i) FROM range(10000000) t(i)"))).rejects.toMatchObject({
     status: 422, code: "engine_memory_exceeded", message: expect.stringContaining("32 MB memory budget shared by trusted data work"),
   });
   await control();

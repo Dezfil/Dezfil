@@ -286,6 +286,6 @@ describe("removal truth", () => {
     expect(never.output).toEqual({ name: "rm_d", state: "never" });
     expect(never.outputsRemain).toBe(false);
     expect((never.readers as Json[]).length).toBe(1);
-    expect(never.message).toMatch(/had not produced a dataset.*One node reads "rm_d", which nothing produces now/);
+    expect(never.message).toMatch(/had not produced a table.*One node reads "rm_d", which nothing produces now/);
   }, 120_000);
 });

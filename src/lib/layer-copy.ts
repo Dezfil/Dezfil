@@ -7,7 +7,7 @@
  */
 export const NOT_MAPPABLE_COPY =
   "A layer needs a geometry column. This result has none, so it cannot " +
-  "become a layer, but it can still be saved as a dataset. Add geometry " +
+  "become a layer, but it can still be saved as a table. Add geometry " +
   "with a spatial function (e.g. ST_Point) if you want it on the map.";
 
 /** The same of a layer that had one: its table was replaced by one without

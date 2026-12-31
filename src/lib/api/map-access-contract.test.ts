@@ -10,7 +10,7 @@ it("documents the map reach boundary on map operations and generated tools", () 
     for (const operation of resourceOperations(document.paths[path])) {
       expect(operation.description, path).toContain("A map is reached by its owner and, while it is filed in a project, by that project's owner and people.");
       expect(operation.description, path).toContain("name each map's owner and SQL home");
-      expect(operation.description, path).toContain("SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home");
+      expect(operation.description, path).toContain("SQL anyone but the owner saves, directly or by undo and redo, must name only tables within their own reach in the map's home");
       expect(operation.description, path).not.toContain("authenticated account's own maps");
       expect(operation.responses, path).toHaveProperty("404");
     }
@@ -62,12 +62,12 @@ it("names the publication settings the owner's alone wherever a write or replay 
 
 it("documents sketches as content with the drawer's own dataset, and deletion that never changes another person's map", () => {
   const tool = (name: string) => buildTools().find(entry => entry.name === name)!.description;
-  expect(tool("get_map")).toContain("Sketches drawn on the map are content, each sketch dataset its drawer's own");
-  expect(tool("create_sketch")).toContain("Anyone who may change the map's content draws on it: the dataset is the drawer's own");
+  expect(tool("get_map")).toContain("Sketches drawn on the map are content, each sketch table its drawer's own");
+  expect(tool("create_sketch")).toContain("Anyone who may change the map's content draws on it: the table is the drawer's own");
   expect(tool("create_sketch")).toContain("qualified with the drawer's SQL name when that home is someone else's");
   expect(tool("append_sketch_feature")).toContain("A sketch's features change only by its drawer, whatever the map's role grants");
   expect(tool("move_sketch_vertex")).toContain("Only the sketch's drawer moves a vertex.");
   expect(tool("delete_sketch_feature")).toContain("Only the sketch's drawer deletes a feature.");
-  expect(tool("delete_sketch")).toContain("on someone else's map the dataset goes and the layer stays, failing by name");
-  expect(tool("delete_layer")).toContain("removing a layer that draws someone else's sketch leaves their dataset");
+  expect(tool("delete_sketch")).toContain("on someone else's map the table goes and the layer stays, failing by name");
+  expect(tool("delete_layer")).toContain("removing a layer that draws someone else's sketch leaves their table");
 });

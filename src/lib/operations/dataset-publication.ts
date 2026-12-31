@@ -106,7 +106,7 @@ function requireInputsInReach(scope: AccountScope, bound: BoundInput[], db: Data
 function outputGone(name: string): ApiError {
   return new ApiError(
     "not_found",
-    `The dataset "${name}" this run was replacing no longer exists, or its ` +
+    `The table "${name}" this run was replacing no longer exists, or its ` +
       `name now belongs to a different table. Nothing was written.`,
     404,
   );

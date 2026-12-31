@@ -22,8 +22,8 @@ export const IMPORT_AREA_PATHS = {
       summary: "Read where an area to import starts",
       description:
         "One box around the caller's data, for the bbox of an Overture or OpenStreetMap import: " +
-        "the dataset changed last, joined with those that overlap it, not all of them. " +
-        "Null when no dataset has a place. It says nothing else of the datasets, and it can be larger than " +
+        "the table changed last, joined with those that overlap it, not all of them. " +
+        "Null when no table has a place. It says nothing else of the tables, and it can be larger than " +
         "one import may cover (importAreaKm2 in the runtime configuration).",
       tag: "Tables",
       tool: "read_import_start_area", mcp: LOCAL_READ,
@@ -31,7 +31,7 @@ export const IMPORT_AREA_PATHS = {
       effects: READ_ONLY,
       parameters: [{
         name: "project", in: "query", required: false, schema: { type: "string" },
-        description: "A project's id: its datasets, whoever owns them, instead of the caller's own.",
+        description: "A project's id: its tables, whoever owns them, instead of the caller's own.",
       }],
       responses: {
         "200": {

@@ -74,7 +74,7 @@ export const INSTANCE_SERVICES_PATHS = {
     description: "Requires a current admin through cookie or bearer authentication, rechecked on every call. " +
       "Cookie requests require the same trusted Origin; an admin bearer token calls directly. Responses, including refusals, are private, no-store. " +
       "Removes cached answers only: with service, that one cache (geocode for the address finder, isochrone for travel time, overpass for OpenStreetMap); " +
-      "without it, all three. Settings, datasets, runs and the Overture release list are unchanged. An answer whose request began before the Clear is not kept, " +
+      "without it, all three. Settings, tables, runs and the Overture release list are unchanged. An answer whose request began before the Clear is not kept, " +
       "and a write already landing is waited for and then removed. Clearing an empty cache answers the same. Answers with the caches cleared. " +
       "The embedded assistant asks for confirmation before calling on pages admitting writes; SQL and workflow assistants refuse this operation. " +
       "MCP advertises that policy and adds no confirmation step.",

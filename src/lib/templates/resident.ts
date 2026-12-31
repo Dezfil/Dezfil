@@ -140,7 +140,7 @@ function read(id: string, version: number, folder: string, shipped: boolean, rec
   const updatedAt = timeOf(isObject(mapRaw) ? mapRaw.updatedAt : null, createdAt);
 
   const datasets = entries("datasets").map((d) => {
-    if (typeof d.name !== "string" || typeof d.file !== "string") unread("A dataset entry does not read.");
+    if (typeof d.name !== "string" || typeof d.file !== "string") unread("A table entry does not read.");
     dataOf(folder, record, d.file);
     return { name: d.name, file: d.file };
   });

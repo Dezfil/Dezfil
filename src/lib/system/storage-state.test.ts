@@ -20,7 +20,7 @@ describe("storage state", () => {
   it("rounds disclosure without rounding the admission decision", () => {
     const state = readStorageState(() => ({ free: STORAGE_FULL_BYTES + 1, total: 2048 * STORAGE_MB + 1 }), { full: false });
     expect(roundedStorageState(state)).toEqual({ full: false, free: STORAGE_FULL_BYTES, total: 2048 * STORAGE_MB, threshold: STORAGE_FULL_BYTES });
-    expect(storageMessage(state)).toBe("This instance's storage is full: 512 MB free of 2048 MB. Delete datasets or maps you no longer need, or ask an admin to free space.");
+    expect(storageMessage(state)).toBe("This instance's storage is full: 512 MB free of 2048 MB. Delete tables or maps you no longer need, or ask an admin to free space.");
   });
   it("does not turn a failed reading into invented capacity", () => {
     expect(() => readStorageState(() => { throw new Error("unreadable"); })).toThrow("unreadable");

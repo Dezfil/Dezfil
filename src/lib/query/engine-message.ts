@@ -83,7 +83,7 @@ export class DatasetUnavailable extends ApiError {
   /** The reference as it was written. */
   readonly written: string;
   constructor(written: string, extra: Record<string, unknown> = {}) {
-    super("sql_error", `The dataset "${written}" is not available to you.`, 400, extra);
+    super("sql_error", `The table "${written}" is not available to you.`, 400, extra);
     this.written = written;
   }
 }
@@ -97,7 +97,7 @@ export class TableMissing extends ApiError {
 /** Whether the message is ours, with a name as it was written. */
 export const namesReference = (error: unknown): error is DatasetUnavailable | TableMissing =>
   error instanceof DatasetUnavailable || error instanceof TableMissing;
-export const DATASET_READ_MESSAGE = "The query's dataset could not be read.";
+export const DATASET_READ_MESSAGE = "The query's table could not be read.";
 const FAILED_QUERY_MESSAGE = "The query could not be completed.";
 /** The engine's word for it, and that of the readers here. */
 const TOO_DEEP = /Max expression depth limit of \d+ exceeded|Maximum call stack size exceeded/;

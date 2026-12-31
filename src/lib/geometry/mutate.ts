@@ -21,8 +21,8 @@ import type { GeometryExtent } from "./types";
 
 export function assertGeometryGeneration(scope: AccountScope, table: DataTable) {
   const live = getOwnedTableByName(scope, table.name);
-  if (!live || live.id !== table.id) throw new ApiError("not_found", "The dataset was deleted while geometry was being prepared.", 404);
-  if (live.file !== table.file) throw new ApiError("input_changed", "The dataset changed while geometry was being prepared. Inspect it again.", 409);
+  if (!live || live.id !== table.id) throw new ApiError("not_found", "The table was deleted while geometry was being prepared.", 404);
+  if (live.file !== table.file) throw new ApiError("input_changed", "The table changed while geometry was being prepared. Inspect it again.", 409);
 }
 export function geometryMutationResult(scope: AccountScope, table: DataTable, state: GeometryState | null, extent: GeometryExtent) {
   return { table: { ...table, projectIds: reachedTableProjectIds(scope).get(table.id) ?? [], ...datasetPresence(scope, requireReachedTable(scope, table.id)) },
@@ -33,7 +33,7 @@ export function publishGeometry(scope: AccountScope, table: DataTable, update: T
   const result = metadataDb().transaction(() => {
     assertGeometryGeneration(scope, table);
     currentTrustedOperation()?.assertCanCommit();
-    if (!updateOwnedTableData(scope, table, update)) throw new ApiError("input_changed", "The dataset changed. Inspect it again.", 409);
+    if (!updateOwnedTableData(scope, table, update)) throw new ApiError("input_changed", "The table changed. Inspect it again.", 409);
     const { geometryState, ...publicUpdate } = update;
     // Public readback is the committed result; internal ownership stays private.
     return geometryMutationResult(scope, { ...table, ...publicUpdate, ...geometryEvidence(update) }, geometryState ?? null, extent);
@@ -49,7 +49,7 @@ export async function withGeometryMutation<T>(scope: AccountScope, name: string,
     const unit = refreshUnit(scope, table);
     try { beginRefresh(unit, name); }
     catch (error) {
-      if (error instanceof ApiError && error.code === "refresh_in_flight") throw new ApiError("geometry_in_flight", "A geometry edit or refresh is already running for this dataset or import group.", 409);
+      if (error instanceof ApiError && error.code === "refresh_in_flight") throw new ApiError("geometry_in_flight", "A geometry edit or refresh is already running for this table or import group.", 409);
       throw error;
     }
     try { return await work(table, state); }

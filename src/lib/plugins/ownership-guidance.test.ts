@@ -15,10 +15,10 @@ it("carries the same ownership, sharing and SQL boundary into the assistant and 
   expect(section?.text).toContain("a project's owner gives people the viewer or editor role");
   expect(section?.text).toContain("connections are never shared");
   // Addressing: the SQL name, the qualified form and the SQL home.
-  expect(section?.text).toContain("<sql name>.<dataset>");
+  expect(section?.text).toContain("<sql name>.<table>");
   expect(section?.text).toContain("SQL home");
   expect(section?.text).not.toContain("private to the authenticated account");
-  expect(section?.text).not.toContain("account's own datasets");
+  expect(section?.text).not.toContain("account's own tables");
   // The file and PROJ policy is unchanged.
   expect(section?.text).toContain("File readers");
   expect(section?.text).toContain("PROJ");
@@ -36,7 +36,7 @@ it("tells the assistant how its page's SQL names each grounded table, and the pa
   // is held by the frozen package capture.
   const system = systemPrompt();
   expect(system).toContain("homeName: the name that page's own SQL uses for it");
-  expect(system).not.toContain("SQL names resolve only to that account's own datasets");
+  expect(system).not.toContain("SQL names resolve only to that account's own tables");
   expect(analysis()).not.toContain("homeName");
 });
 it("describes ownership and sharing in the published API introduction", () => {

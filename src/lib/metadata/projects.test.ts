@@ -185,7 +185,7 @@ describe("membership", () => {
     changeMembers(a.id, { addTables: ["t1"] }, db);
     expect(() =>
       changeMembers(a.id, { addMaps: ["m1"], addTables: ["t-none"] }, db),
-    ).toThrow(/No dataset/);
+    ).toThrow(/No table/);
     expect(mapProjectId("m1", db)).toBeNull();
     expect(tableProjectIds(db).get("t1")).toEqual([a.id]);
   });

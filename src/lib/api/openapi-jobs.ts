@@ -26,21 +26,21 @@ export const JOB_PATHS = {
         "Set dryRun to ask what the operation would produce without " +
         "writing anything; a dry run is synchronous and mints no " +
         "run.\n\n" +
-        "A parameter that names a dataset takes the caller's own " +
-        "dataset by its bare name, and another person's dataset the " +
+        "A parameter that names a table takes the caller's own " +
+        "table by its bare name, and another person's table the " +
         "caller reaches by its qualified name, <sql name>.<name>; a " +
-        "dataset out of reach is refused exactly as one that does not " +
+        "table out of reach is refused exactly as one that does not " +
         "exist.\n\n" +
         "Give `writtenIn` when the parameters were written in a map's " +
         "home or a workflow (a result previewed there and saved as a " +
-        "dataset, a tool previewing a layer's SQL): they are carried into " +
+        "table, a tool previewing a layer's SQL): they are carried into " +
         "the caller's own console, where a run reads its names, and the " +
-        "output is the caller's own dataset either way. " + CARRY_RULE + "\n\n" +
+        "output is the caller's own table either way. " + CARRY_RULE + "\n\n" +
         SQL_POLICY + " " +
         "**sql_step** keeps the result of a read-only SELECT as a " +
-        "dataset: the escape hatch inside any recipe, and the way to " +
+        "table: the escape hatch inside any recipe, and the way to " +
         "save a query you already trust. A result with no geometry is " +
-        "an ordinary dataset, not a failure.\n\n" +
+        "an ordinary table, not a failure.\n\n" +
         "**Measurements are ground metres.** A buffer's radius and a " +
         "measured length are metres on the earth, at the latitude the " +
         "data occupies, never degrees or metres on a map " +
@@ -162,7 +162,7 @@ export const JOB_PATHS = {
       summary: "Read an operation run",
       description:
         "What a caller polls after the run endpoint accepted their " +
-        "operation. A succeeded run names its output dataset; a " +
+        "operation. A succeeded run names its output table; a " +
         "failed one carries a coded error. There is no completion " +
         "percentage: a run reports when it started, and elapsed time " +
         "follows from that.",
@@ -183,7 +183,7 @@ export const JOB_PATHS = {
       description:
         "Stops a run for real: a queued one never starts, and a " +
         "running one is interrupted in the engine rather than only " +
-        "in the record. A cancelled run leaves no dataset and no " +
+        "in the record. A cancelled run leaves no table and no " +
         "stranded file behind. Cancelling a run that has already " +
         "finished is not an error. It answers the run unchanged, " +
         "because 'make sure this is not running' is already true.",

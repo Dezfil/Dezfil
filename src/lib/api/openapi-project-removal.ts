@@ -25,7 +25,7 @@ export const REMOVED_FILINGS_SCHEMA = {
     undo: {
       type: "array",
       description:
-        "One receipt for each map, workflow and dataset this change took " +
+        "One receipt for each map, workflow and table this change took " +
         "out of the project that the caller may put back: their own, while " +
         "they may add to the project. Send it to the undo operation. " +
         "What the caller may not put back has no entry, and a change that " +
@@ -47,9 +47,9 @@ export const PROJECT_REMOVAL_PATHS = {
     get: op(projectAccess({
       summary: "What taking something out of a project would do",
       description:
-        "Ask before taking a map, workflow or dataset out of the project. " +
+        "Ask before taking a map, workflow or table out of the project. " +
         "Whoever may take it out may ask: its owner, from any project it is " +
-        "in, and the project's owner. Nothing changes. For a dataset, " +
+        "in, and the project's owner. Nothing changes. For a table, " +
         "`readers` lists the maps and workflows that use it and that the " +
         "caller can open. Nothing is said of others, not even that there " +
         "are some, so always tell the person that people who rely on the " +
@@ -57,8 +57,8 @@ export const PROJECT_REMOVAL_PATHS = {
         "false where the check ran out of time, or a query in a map or " +
         "workflow the caller can open could not be read: the list may then " +
         "lack some. Taking out deletes nothing and " +
-        "changes no owner: a dataset stays in its other projects, the " +
-        "datasets of a map stay where they are, and the public link of a " +
+        "changes no owner: a table stays in its other projects, the " +
+        "tables of a map stay where they are, and the public link of a " +
         "published map keeps working.",
       tag: "Projects",
       tool: "preview_project_removal", mcp: LOCAL_READ,
@@ -76,7 +76,7 @@ export const PROJECT_REMOVAL_PATHS = {
     post: op(projectAccess({
       summary: "Undo a removal from a project",
       description:
-        "Puts a map, workflow or dataset back into the project it was taken " +
+        "Puts a map, workflow or table back into the project it was taken " +
         "out of, by the receipt the removal answered with. The right to add " +
         "it and the state of its place are checked in the same transaction " +
         "that puts it back. Editing the map or workflow in between does not " +
@@ -129,7 +129,7 @@ export const PROJECT_REMOVAL_SCHEMAS = {
       },
       readers: {
         type: "array",
-        description: "The maps and workflows that use the dataset and that the caller can open, maps first, each by name. Always empty for a map or workflow.",
+        description: "The maps and workflows that use the table and that the caller can open, maps first, each by name. Always empty for a map or workflow.",
         items: {
           type: "object",
           additionalProperties: false,

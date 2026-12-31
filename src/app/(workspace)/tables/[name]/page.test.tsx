@@ -50,6 +50,6 @@ describe("the dataset page's address", () => {
     page.scope = bo;
     await expect(open("T")).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
     page.scope = ada;
-    await expect(open("no_such_dataset")).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+    await expect(open("no_such_table")).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
   });
 });

@@ -83,7 +83,7 @@ function snapshot() {
   return ["maps", "layers", "map_history", "recipes", "recipe_steps", "data_tables", "project_datasets"]
     .map((name) => db().prepare(`SELECT * FROM ${name} ORDER BY 1`).all());
 }
-const unavailable = (name: string) => ({ status: 400, body: { error: { code: "sql_error", message: `The dataset "${name}" is not available to you.` } } });
+const unavailable = (name: string) => ({ status: 400, body: { error: { code: "sql_error", message: `The table "${name}" is not available to you.` } } });
 const addLayer = (account: string, sql: string, basis: string) =>
   call(account, route.layers, `/api/maps/${map.id}/layers`, { id: map.id }, "POST", { name: "Layer", sql }, basis);
 async function drawn(account: string, layerId: string): Promise<string[]> {
@@ -156,7 +156,7 @@ describe("a layer saved by someone other than the map's owner", () => {
 });
 
 describe("a dataset's name computed in SQL saved by someone other than the owner", () => {
-  const MOVING = /computes a dataset's name from something that changes/;
+  const MOVING = /computes a table's name from something that changes/;
   const clock = "query_table(CASE WHEN now() < TIMESTAMP '2100-01-01' THEN 'ada.roads' ELSE 'ada.roads' END)";
 
   it("is admitted when it comes out the same every time, and refused when it may not, with nothing written", async () => {
@@ -234,7 +234,7 @@ describe("a workflow step saved by someone other than the workflow's owner", () 
     for (const [operation, parameters] of [["sql_step", { sql: "SELECT * FROM bob.roads", name: "mine" }],
       ["buffer", { input: "bob.roads", distance: 10, unit: "m", name: "mine" }]] as const) {
       expect(await addStepAs("bob", operation, parameters)).toEqual({ status: 400, body: { error: { code: "sql_error",
-        message: 'The workflow\'s owner cannot read the dataset "bob.roads". Add it to the workflow\'s project first.' } } });
+        message: 'The workflow\'s owner cannot read the table "bob.roads". Add it to the workflow\'s project first.' } } });
     }
     expect(snapshot()).toEqual(before);
     fileDataset("P", tables["bob.roads"].id);

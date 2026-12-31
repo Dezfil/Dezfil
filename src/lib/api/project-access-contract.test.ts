@@ -54,7 +54,7 @@ it("states the filing rules on the project operations and wherever a project is 
   const document = buildOpenApiDocument() as unknown as { paths: Record<string, Record<string, Operation>> };
   for (const name of ["list_projects", "get_project", "update_project_members", "delete_project"]) {
     const tool = buildTools().find(entry => entry.name === name)!;
-    expect(tool.description, name).toContain("adding a map, workflow or dataset needs the destination's permission (the project's owner, or an editor filing their own resource)");
+    expect(tool.description, name).toContain("adding a map, workflow or table needs the destination's permission (the project's owner, or an editor filing their own resource)");
     expect(tool.description, name).toContain("the owner of a resource may always withdraw it from any project, member or not");
     expect(tool.description, name).not.toContain("Filing or unfiling requires ownership of the project");
   }

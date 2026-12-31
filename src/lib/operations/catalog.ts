@@ -84,7 +84,7 @@ const COMPARISON_WORDS = {
   is_null: "is empty",
   is_not_null: "is not empty",
 };
-const WHO_IS_WHO = "“It” is a feature of the first dataset, “the other” one of the second. ";
+const WHO_IS_WHO = "“It” is a feature of the first table, “the other” one of the second. ";
 
 /** A parameter's shape. `enum` and `field` are why the run path stops
  * flattening parameters to a string: neither survives that. */
@@ -259,7 +259,7 @@ export type ParameterUnit = "metres" | "minutes";
 export const GROUND_METRES_MAX = 20_003_932;
 
 const OUTPUT_NAME =
-  "Name for the new dataset. An existing name is refused rather than " +
+  "Name for the new table. An existing name is refused rather than " +
   "replaced or renamed around.";
 
 export const OPERATIONS: OperationDef[] = [
@@ -268,9 +268,9 @@ export const OPERATIONS: OperationDef[] = [
     group: "Data",
     label: "SQL step",
     symbol: "code",
-    blurb: "Keep the result of a query as a durable dataset",
+    blurb: "Keep the result of a query as a durable table",
     description:
-      "Keep the result of a read-only SELECT as a durable dataset. The " +
+      "Keep the result of a read-only SELECT as a durable table. The " +
       "escape hatch inside any recipe, and the way to save a query you " +
       "already trust — including one that returns no geometry.",
     // The SQL step's input is whatever its query names, so it declares none —
@@ -285,14 +285,14 @@ export const OPERATIONS: OperationDef[] = [
         name: "sql",
         type: "string",
         required: true,
-        description: "The read-only SELECT whose result becomes the dataset.",
+        description: "The read-only SELECT whose result becomes the table.",
       },
       {
         name: "name",
         type: "string",
         required: true,
         description:
-          "Name for the new dataset. An existing name is refused rather " +
+          "Name for the new table. An existing name is refused rather " +
           "than replaced or renamed around.",
       },
     ],
@@ -304,7 +304,7 @@ export const OPERATIONS: OperationDef[] = [
     symbol: "overlay",
     blurb: "Summarise one table into the shapes of another",
     description:
-      "Enrich one dataset with values from another wherever they meet in " +
+      "Enrich one table with values from another wherever they meet in " +
       "space. The result has one row per feature of the left input — never " +
       "more — with values aggregated from the right features that " +
       "satisfy the relationship. A left feature that matches nothing is " +
@@ -374,7 +374,7 @@ export const OPERATIONS: OperationDef[] = [
         type: "string",
         required: true,
         description:
-          "Name for the new dataset. An existing name is refused rather " +
+          "Name for the new table. An existing name is refused rather " +
           "than replaced or renamed around.",
       },
     ],
@@ -421,7 +421,7 @@ export const OPERATIONS: OperationDef[] = [
         type: "string",
         required: true,
         description:
-          "Name for the new dataset. An existing name is refused rather " +
+          "Name for the new table. An existing name is refused rather " +
           "than replaced or renamed around.",
       },
     ],
@@ -438,13 +438,13 @@ export const OPERATIONS: OperationDef[] = [
       "the ground; **x** and **y** are the stored longitude and latitude of " +
       "each feature's centre, which are coordinates rather than " +
       "measurements. Area and length take different halves of the projection " +
-      "strategy, so a dataset too wide for a local projection can still be " +
+      "strategy, so a table too wide for a local projection can still be " +
       "measured for area and is refused for length.",
     inputs: [
       {
         name: "input",
         label: "Features to measure",
-        description: "The dataset whose features are measured.",
+        description: "The table whose features are measured.",
         accepts: ["point", "line", "polygon"],
         required: true,
       },
@@ -736,8 +736,8 @@ export const OPERATIONS: OperationDef[] = [
     blurb: "Count, sum or average rows per group",
     description:
       "One row per group, with the aggregates asked for. **The result has no " +
-      "geometry** — it is a table you can join against, which is a dataset " +
-      "rather than a failure. Each aggregate is named for what it is, so a " +
+      "geometry** — it is a table you can join against. That is a " +
+      "result, not a failure. Each aggregate is named for what it is, so a " +
       "column called `sum_population` still says something a month later.",
     inputs: [
       {
@@ -893,7 +893,7 @@ export const OPERATIONS: OperationDef[] = [
       {
         name: "input",
         label: "Rows to filter",
-        description: "The dataset whose rows are kept or dropped.",
+        description: "The table whose rows are kept or dropped.",
         accepts: ["any"],
         required: true,
       },
@@ -948,7 +948,7 @@ export const OPERATIONS: OperationDef[] = [
     symbol: "key",
     blurb: "Match rows on a shared column",
     description:
-      "Bring values over from another dataset by matching a column, not by " +
+      "Bring values over from another table by matching a column, not by " +
       "geometry. One row out per left row — where a value matches several " +
       "rows on the right, the first is taken and the count of matches comes " +
       "with it, so a column that was not unique is visible rather than silent.",

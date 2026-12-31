@@ -1,3 +1,4 @@
+import { kindWord } from "@/lib/kind-word";
 import { ApiError } from "@/lib/api/errors";
 import { mapSubject, projectSubject, workflowSubject } from "@/lib/api/confirmation-subjects";
 import type { RemovalPreview } from "@/lib/project-removal";
@@ -52,7 +53,7 @@ export async function endingsOf(tool: ToolDef, args: Record<string, unknown>, ge
       const response = await get(pathOf(kind, id));
       if (response.status === 404) continue;
       // Not knowing where it is, nobody can say what the change ends.
-      if (!response.ok) throw new ApiError("internal", `Where this ${kind} is filed could not be read, so nothing was asked or started.`, 502);
+      if (!response.ok) throw new ApiError("internal", `Where this ${kindWord(kind)} is filed could not be read, so nothing was asked or started.`, 502);
       const now = valuesAt(await response.json(), place!)[0];
       if (typeof now === "string" && now !== into) found.push({ kind, id, projectId: now, moves: true });
     }

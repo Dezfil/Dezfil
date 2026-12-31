@@ -11,7 +11,7 @@ const DRAWN_LAYER_ID = {
   type: "string",
   description:
     "The layer the sketch was drawn with. Where that layer is gone from its " +
-    "map, as when somebody else deleted it and the dataset stayed, the " +
+    "map, as when somebody else deleted it and the table stayed, the " +
     "change is refused with `sketch_gone` and nothing is stored that no " +
     "map would show. Without it the change is stored all the same.",
 };
@@ -30,9 +30,9 @@ const SENT_SHAPE_ID = {
 export const SKETCH_PATHS = {
   "/api/maps/{id}/sketches": {
     get: op(datasetAccess({
-      summary: "List a map's sketch datasets",
+      summary: "List a map's sketch tables",
       description:
-        "The sketch datasets drawn on this map, each with its " +
+        "The sketch tables drawn on this map, each with its " +
         "table, owning layer and per-kind feature counts — what the " +
         "builder's card copy and cascade confirmation read.",
       tag: "Sketches",
@@ -73,7 +73,7 @@ export const SKETCH_PATHS = {
       summary: "Start a sketch with its first feature",
       description:
         "First commit of a draw session: mints the sketch " +
-        "dataset — named from the map's name plus _sketch, advancing " +
+        "table — named from the map's name plus _sketch, advancing " +
         "a visible numeric suffix on collision — and its owning layer " +
         "together, provenance recorded. The new layer gives the map a " +
         "new editRevision. The shape is a step of the " +
@@ -83,7 +83,7 @@ export const SKETCH_PATHS = {
         "one of point, line, polygon, rectangle, circle, freehand; " +
         "geometry the kind's GeoJSON family (polygon kinds are one " +
         "closed ring, no holes); at most 10,000 vertices. Anyone who " +
-        "may change the map's content draws on it: the dataset is " +
+        "may change the map's content draws on it: the table is " +
         "the drawer's own, filed into the map's project where the drawer " +
         "may file, and the layer names it in the map's SQL home, " +
         "qualified with the drawer's SQL name when that home is someone " +
@@ -191,9 +191,9 @@ export const SKETCH_PATHS = {
     post: op(datasetAccess({
       summary: "Append one drawn feature",
       description:
-        "Commits one more shape into the session's dataset, " +
+        "Commits one more shape into the session's table, " +
         "under the same structural gate and vertex ceiling as the " +
-        "first. The dataset's id and name never change; the artifact " +
+        "first. The table's id and name never change; the artifact " +
         "is rewritten and every dependent layer's render refreshes. " +
         "Each shape is a history step of its own, also within one " +
         "turn, and leaves the map's editRevision as it is. " +
@@ -296,8 +296,8 @@ export const SKETCH_PATHS = {
       summary: "Delete one drawn feature",
       description:
         "Removes exactly that row, as a step of the map's history: " +
-        "undoing it gives the same shape back. The dataset keeps its id " +
-        "and name; deleting the last row leaves the empty dataset " +
+        "undoing it gives the same shape back. The table keeps its id " +
+        "and name; deleting the last row leaves the empty table " +
         "and its layer in place. Only the sketch's drawer deletes a " +
         "feature.",
       tag: "Sketches",
@@ -322,9 +322,9 @@ export const SKETCH_PATHS = {
       description:
         "Only the sketch's drawer deletes it. On the drawer's own map " +
         "it deletes the provenance-named owning layer, its bound " +
-        "widgets, the dataset, the artifact and the tile artifacts " +
-        "together; on someone else's map the dataset goes and the " +
-        "layer stays, failing by name, since deleting a dataset never " +
+        "widgets, the table, the artifact and the tile artifacts " +
+        "together; on someone else's map the table goes and the " +
+        "layer stays, failing by name, since deleting a table never " +
         "changes another person's map. Deliberately not undoable: no history step " +
         "is written and steps targeting the owner leave the timeline. " +
         "Copies and other layers over the same table keep ordinary " +
@@ -335,11 +335,11 @@ export const SKETCH_PATHS = {
       effects: writes(resource("tables", "name"), resource("layers"), resource("maps")),
       parameters: [pathParam("name", "Sketch table name.")],
       responses: {
-        "200": { description: "Layer and dataset are gone. A changed surviving map carries its resulting editRevision.", content: { "application/json": { schema: {
+        "200": { description: "Layer and table are gone. A changed surviving map carries its resulting editRevision.", content: { "application/json": { schema: {
           type: "object", properties: { mapId: { type: ["string", "null"] }, layerId: { type: ["string", "null"] }, editRevision: DOCUMENT_FACT_PROPERTIES.editRevision }, required: ["mapId", "layerId"],
           anyOf: [{ properties: { mapId: { type: "string" } }, required: ["editRevision"] }, { properties: { mapId: { type: "null" } } }],
         } } } },
-        "404": { description: "Not a sketch dataset." },
+        "404": { description: "Not a sketch table." },
       },
     })),
   },

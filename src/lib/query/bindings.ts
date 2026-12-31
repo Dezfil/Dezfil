@@ -113,7 +113,7 @@ export function unavailableDataset(written: string): ApiError {
  * it answers the caller alone: a run's record, which the workflow's other
  * readers see, holds the refusal above. */
 export function unsharedDataset(written: string): ApiError {
-  return new ApiError("sql_error", `The workflow's owner cannot read the dataset "${written}". Add it to the workflow's project first.`, 400);
+  return new ApiError("sql_error", `The workflow's owner cannot read the table "${written}". Add it to the workflow's project first.`, 400);
 }
 
 export interface ResolvedRead {

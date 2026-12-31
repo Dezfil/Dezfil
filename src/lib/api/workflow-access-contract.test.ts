@@ -12,12 +12,12 @@ it("publishes workflow reach, the reader's view in its home, parent references a
   for (const path of paths) for (const operation of resourceOperations(document.paths[path])) {
     expect(operation.description).toContain("A workflow is reached by its owner and, while it is filed in a project, by that project's owner and people");
     expect(operation.description).toContain("read in that home within the caller's own reach");
-    expect(operation.description).toContain("anyone but the owner saves into a step must name only datasets within their own reach in the workflow's home, the workflow's declared outputs aside");
+    expect(operation.description).toContain("anyone but the owner saves into a step must name only tables within their own reach in the workflow's home, the workflow's declared outputs aside");
     expect(operation.description).not.toContain("private to the authenticated account");
     expect(operation.description).not.toContain("Every recipe in the workspace");
-    expect(operation.description).toContain("A step's declared output name is taken when a dataset of that name is in the workflow's SQL home or in the declaring person's own space");
-    expect(operation.description).toContain("duplicate-name allocation considers the duplicator's own datasets and workflows and the datasets of the SQL home the copy keeps");
-    expect(operation.description).not.toContain("consider only the caller's own datasets");
+    expect(operation.description).toContain("A step's declared output name is taken when a table of that name is in the workflow's SQL home or in the declaring person's own space");
+    expect(operation.description).toContain("duplicate-name allocation considers the duplicator's own tables and workflows and the tables of the SQL home the copy keeps");
+    expect(operation.description).not.toContain("consider only the caller's own tables");
     expect(operation.responses).toHaveProperty("404"); count++;
   }
   expect(count).toBe(15);
