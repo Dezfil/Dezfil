@@ -47,6 +47,13 @@ export async function consumeExpected(
   errors.splice(find(), 1);
 }
 
+/** The page has drawn two frames since it was asked: a change made just
+ * before is then on its way on the screen. A machine that draws few frames
+ * a second shows the old place through any short pause, and two reads of
+ * it alike then say "at rest" of something that has not started to move. */
+export const drawn = (page: Page) =>
+  page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+
 /** The workflow canvas at rest. It glides sideways to bring a chosen node
  * beside its panel and back when the panel closes, so a place read before a
  * raw pointer press is stale until it stands: two reads alike, 80 ms apart. */
@@ -57,6 +64,7 @@ export async function canvasAtRest(page: Page): Promise<void> {
   await expect
     .poll(
       async () => {
+        await drawn(page);
         const at = await page.locator(".react-flow__viewport").evaluate((el) => (el as HTMLElement).style.transform);
         const still = at === last;
         last = at;

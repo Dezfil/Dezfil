@@ -68,12 +68,15 @@ test("long text inspection opens with its excerpt; refused inspection shows the 
         const panel = page.locator("[data-set-geometry-panel]");
         const door = page.locator('[data-set-geometry-door="primary"]');
         if (fits) {
-          await expect(door).toBeVisible();
+          // The address that asks for the panel opens it by itself, and an
+          // open panel takes the place of its button.
           if (!suffix) {
+            await expect(door).toBeVisible();
             await expect(panel).toHaveCount(0);
             await door.click();
           }
           await expect(panel).toBeVisible();
+          await expect(door).toHaveCount(0);
         } else {
           const note = page.getByRole("main").getByRole("alert");
           await expect(note.getByText(sentence, { exact: true })).toBeVisible();
