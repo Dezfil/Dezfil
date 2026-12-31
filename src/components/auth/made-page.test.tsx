@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AddToMapDialog } from "../AddToMapDialog";
 import { NewWorkflowDialog } from "../NewWorkflowDialog";
 import { mountForm } from "../testing/field-host";
+import { takeTraversals } from "./kept-traversals";
 import { watchSaves } from "./open-saves";
 
 /**
@@ -61,6 +62,18 @@ describe.each(DOORS)("$what", ({ action, window: opened, made: all, opens }) => 
     expect([question(), made, page.button(action).disabled, page.button("Cancel").disabled]).toEqual([undefined, [], false, false]);
     await press("Cancel");
     expect(closed).toHaveBeenCalledOnce();
+  });
+
+  it("is not made before the question either while a change waits for a server that does not answer", async () => {
+    refused = false;
+    const answered = takeTraversals(() => true, vi.fn());
+    await press(action);
+    expect([question()?.textContent.includes("Your last change on this page is not saved yet."), made]).toEqual([true, []]);
+    await press("Keep editing");
+    expect([question(), made]).toEqual([undefined, []]);
+    answered();
+    await press(action);
+    expect([question(), made, router.push.mock.calls]).toEqual([undefined, all, [[opens]]]);
   });
 
   it("is made and opened, and asked about once, where the text may go", async () => {
