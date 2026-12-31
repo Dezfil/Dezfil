@@ -16,7 +16,6 @@ import type { FillPaint, LayerStyle } from "@/lib/style/style";
 import {
   isAggregated,
   vizAppearanceOnly,
-  type AggregatedViz,
   type CellElevation,
   type ClusterViz,
   type HeatmapViz,

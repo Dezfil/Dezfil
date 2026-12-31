@@ -787,6 +787,13 @@
     "count": 2
   },
   {
+    "file": "src/components/workflow-canvas/NoteNode.module.css",
+    "rule": "outline",
+    "value": "none",
+    "count": 1,
+    "exception": "Outline exception: the title and the text of a note, whose box draws the ring for both"
+  },
+  {
     "file": "src/components/workflow-canvas/WorkflowCanvas.module.css",
     "rule": "cursor",
     "value": "span.chip",
