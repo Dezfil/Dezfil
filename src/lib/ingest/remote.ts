@@ -18,6 +18,8 @@ import { pipeline } from "node:stream/promises";
 import { dataDir } from "@/lib/config";
 import { captureIngestBudget, type IngestBudget } from "./budget";
 import { ApiError } from "@/lib/api/errors";
+import { counted } from "@/lib/counted";
+import { noFileWords } from "@/lib/net/unreached";
 import { openRemote, type OpenRemoteOptions, type RemoteResponse } from "@/lib/net/remote-fetch";
 import type { DuckDBBlobValue } from "@duckdb/node-api";
 import { withConnection } from "@/lib/duckdb";
@@ -100,9 +102,7 @@ async function downloadHttp(url: string, tmpPath: string, budget: IngestBudget, 
       timeoutError: () =>
         new ApiError(
           "remote_timeout",
-          `The download from ${shown} exceeded the remote time bound of ${Math.round(
-            budget.remoteTimeoutMs / 1000,
-          )} s. ${settingRemedy("remoteTimeoutS")}`,
+          `The file at ${shown} took longer than ${counted(Math.round(budget.remoteTimeoutMs / 1000), "second")} to arrive. ${settingRemedy("remoteTimeoutS")}`,
           504,
         ),
     });
@@ -116,7 +116,7 @@ async function downloadHttp(url: string, tmpPath: string, budget: IngestBudget, 
     response.body.destroy();
     throw new ApiError(
       "remote_fetch_failed",
-      `The server responded ${response.statusCode} for ${shown}.`,
+      noFileWords(response.statusCode, shown),
       502,
     );
   }

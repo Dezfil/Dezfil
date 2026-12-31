@@ -25,3 +25,11 @@ export function unreachedWords(host: string, code: string | null): string {
         : `${host} could not be reached${code ? ` (${code})` : ""}.`;
   }
 }
+
+/** What an answer without a file means, for the person who gave the link. The
+ * number stays for whoever runs the server there. */
+export function noFileWords(status: number, link: string): string {
+  if (status === 404 || status === 410) return `There is no file at ${link} (HTTP ${status}). Check the link.`;
+  if (status === 401 || status === 403) return `The server does not give out the file at ${link} (HTTP ${status}). It may need a sign-in, or the link may have expired.`;
+  return `The server answered with an error for ${link} (HTTP ${status}). Try again later.`;
+}

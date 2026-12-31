@@ -370,7 +370,7 @@ describe("a refusal on the cloud-storage road", () => {
     use(address(), via);
     const error = await refusal("s3://bucket/missing.csv");
     expect(error).toMatchObject({ code: "remote_fetch_failed", status: 502 });
-    expect(error.message).toMatch(/^The server responded 404 for s3:\/\/bucket\/missing\.csv\./);
+    expect(error.message).toMatch(/^There is no file at s3:\/\/bucket\/missing\.csv \(HTTP 404\)\. Check the link\./);
     namesOnlyTheLink(error, "s3://bucket/missing.csv");
   });
 
@@ -388,6 +388,7 @@ describe("a refusal on the cloud-storage road", () => {
     use(address(), "variable");
     const error = await refusal("s3://bucket/hang.csv");
     expect(error).toMatchObject({ code: "remote_timeout", status: 504 });
+    expect(error.message).toBe('The file at s3://bucket/hang.csv took longer than 1 second to arrive. Change DEZFIL_REMOTE_TIMEOUT_S and restart to change "Link import time limit".');
     namesOnlyTheLink(error, "s3://bucket/hang.csv");
   });
 
@@ -401,6 +402,6 @@ describe("a refusal on the cloud-storage road", () => {
 
   it("still names a web address it was given, as given", async () => {
     const error = await refusal(`${origin}/${SEEDS}-PATH/elsewhere.csv`);
-    expect(error.message).toBe(`The server responded 404 for ${origin}/${SEEDS}-PATH/elsewhere.csv.`);
+    expect(error.message).toBe(`There is no file at ${origin}/${SEEDS}-PATH/elsewhere.csv (HTTP 404). Check the link.`);
   });
 });
