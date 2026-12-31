@@ -18,6 +18,12 @@ export async function isDrawingGone(answer: Response): Promise<boolean> {
   return code !== null && DRAWING_GONE.has(code);
 }
 
+/** Whether a change was refused because its shape is not there any more, as
+ * after another window deleted it. */
+export async function isShapeGone(answer: Response): Promise<boolean> {
+  return answer.status === 404 && (await readApiFailure(answer.clone())).code === "feature_not_found";
+}
+
 /**
  * Sends one change of a drawn shape until the server has answered it. A
  * change sent twice does what it does once: a new shape bears an id of its

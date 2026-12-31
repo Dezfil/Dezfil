@@ -8,7 +8,7 @@ import { useOpenSaves } from "../../auth/open-saves";
 import type { SaveWatch } from "../../save-again";
 import { refusalReason, whyRefused } from "../unsaved/refused-save";
 import { registerDrawClose, type DrawSelection } from "./draw-mode";
-import { isDrawingGone, sendShape, type ShapeAnswer } from "./send-shape";
+import { isDrawingGone, isShapeGone, sendShape, type ShapeAnswer } from "./send-shape";
 import type { ShapeLane } from "./shape-lane";
 import { shapeId, UnsavedShapes, UnsavedShapesContext, type DrawnSession, type Drawing, type UnsavedShape } from "./unsaved-shapes";
 
@@ -260,6 +260,19 @@ export function useDrawSession(opts: {
     [keep, show],
   );
 
+  /** Somebody else has deleted the shape: it goes from this map too, and the
+   * step that took it is read. */
+  const alreadyGone = useCallback(
+    async (words: string, drawing: Drawing, { table, featureId }: Pick<DrawSelection, "table" | "featureId">, tell: (change: StoredChange) => void) => {
+      shapes.refused();
+      announce(words);
+      tell({ op: "delete", featureId, table });
+      onSelectionGone();
+      await forget(drawing, table, featureId);
+    },
+    [announce, forget, onSelectionGone, shapes],
+  );
+
   const deleteFeature = useCallback(
     ({ table, featureId }: DrawSelection): Promise<void> => {
       const drawing = drawingRef.current;
@@ -267,6 +280,10 @@ export function useDrawSession(opts: {
         () => fetch(`/api/sketches/${table}/features/${featureId}`, { method: "DELETE" }),
         Date.now(),
         async (answer, tell) => {
+          if (answer.kind === "refused" && !answer.again && await isShapeGone(answer.response)) {
+            await alreadyGone("This shape was already deleted.", drawing, { table, featureId }, tell);
+            return;
+          }
           // An earlier try of this has deleted it: its answer was lost, and
           // with it the step it made, which is read then.
           const gone = answer.kind === "taken" ? answer.body : answer.again && answer.response.status === 404 ? {} : null;
@@ -280,7 +297,7 @@ export function useDrawSession(opts: {
         },
       );
     },
-    [change, forget, notDone, onSelectionGone],
+    [alreadyGone, change, forget, notDone, onSelectionGone],
   );
 
   const moveVertex = useCallback(
@@ -288,8 +305,9 @@ export function useDrawSession(opts: {
       { table, featureId }: DrawSelection,
       vertexIndex: number,
       position: [number, number],
-    ): Promise<void> =>
-      change<Told>(
+    ): Promise<void> => {
+      const drawing = drawingRef.current;
+      return change<Told>(
         () =>
           fetch(`/api/sketches/${table}/features/${featureId}`, {
             method: "PATCH",
@@ -299,14 +317,16 @@ export function useDrawSession(opts: {
         Date.now(),
         async (answer, tell) => {
           if (answer.kind === "refused") {
-            await notDone(answer);
+            if (await isShapeGone(answer.response)) await alreadyGone("This shape was deleted, so its corner did not move.", drawing, { table, featureId }, tell);
+            else await notDone(answer);
             return;
           }
           tell({ op: "update", featureId, table, historyStep: answer.body.historyStep, drawing: answer.body.drawing });
           await show(table);
         },
-      ),
-    [change, notDone, show],
+      );
+    },
+    [alreadyGone, change, notDone, show],
   );
 
   const replayed = useCallback((id: string, there: boolean) => {

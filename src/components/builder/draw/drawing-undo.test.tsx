@@ -239,6 +239,36 @@ it("lets go of a selected shape that an undo takes away, and keeps one that come
   expect(page.shown.draw.selectedRing!.geometry).toEqual(second.geometry);
 });
 
+describe("a shape that another window has deleted", () => {
+  const selection = (featureId: string, kind = "point") => ({ layerId: page.shown.map!.layers[0].id, table: table(), featureId, kind });
+
+  it("goes when it is deleted here as well, and a line says that it was", async () => {
+    await points([10, 10], [20, 20]);
+    const [first] = await on.shapes("ada", table());
+    await page.do(() => setDrawSelection(selection(first.id)));
+    await on.erase("ada", table(), first.id);
+    await page.do(() => { void page.shown.draw.session.deleteFeature(selection(first.id)); });
+    expect(page.said.at(-1)).toBe("This shape was already deleted.");
+    expect(drawState().selected).toBeNull();
+    expect(page.shown.draw.session.session!.committed).toHaveLength(1);
+    // What took it is known now, and an undo brings the shape back.
+    await page.do(() => page.press.key("undo"));
+    expect((await stored()).sort()).toEqual([10, 20]);
+  });
+
+  it("goes when a corner of it is moved here", async () => {
+    await points([10, 10]);
+    const { featureId } = (await on.add("ada", table(), { kind: "polygon", geometry: { type: "Polygon", coordinates: [[[1, 1], [2, 1], [2, 2], [1, 1]]] } })).body;
+    await page.do(() => page.shown.mutations.reload());
+    await page.do(() => setDrawSelection(selection(featureId, "polygon")));
+    await on.erase("ada", table(), featureId);
+    await page.do(() => { void page.shown.draw.moveVertex(selection(featureId, "polygon"), 0, [3, 3]); });
+    expect(page.said.at(-1)).toBe("This shape was deleted, so its corner did not move.");
+    expect(drawState().selected).toBeNull();
+    expect(await stored()).toEqual([10]);
+  });
+});
+
 it("says whose a shape is that only somebody else can take back, to a key as well, and does nothing", async () => {
   await on.draw("bob", point(10));
   await page.reload();
