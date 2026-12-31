@@ -65,6 +65,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A widget whose data is not available to you says so, and whom to ask. It said that the SQL
   had failed, and offered **Try again**. So does the note about a selection that was not
   applied.
+- Where two of your projects have one name, **Add to a project**, **Add items** and the question
+  before something is taken out say who is in each, or number them.
 
 ## [0.13.1]
 

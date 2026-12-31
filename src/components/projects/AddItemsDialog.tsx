@@ -12,7 +12,7 @@ import { ErrorNote } from "../ui/ErrorNote";
 import { Spinner } from "../Spinner";
 import { Tabs, type TabSpec } from "../ui/Tabs";
 import { useProjectPeopleNow } from "../sharing/use-project-people";
-import { useProjectFacts } from "../shell/use-project-name";
+import { useProjectFacts, type ProjectFact } from "../shell/use-project-name";
 import { leavingLine, othersMayBeIn, type Place } from "./access-model";
 import { AccessNote } from "./AccessNote";
 import { KindIcon } from "./ProjectPicture";
@@ -40,6 +40,7 @@ import {
 import { whereLine, whereNames } from "./recent-model";
 import { useSignedInSqlName } from "../sharing/signed-in";
 import { refusedFiling, type RefusedFiling } from "./refused-filing";
+import { nameWithMark, useToldApart } from "./told-apart";
 import styles from "./AddItemsDialog.module.css";
 
 /**
@@ -67,13 +68,12 @@ function readKey(kind: PickKind, id: string) {
  * of one's own alone: the people of anyone else's are not asked for. While it
  * is being read whose a project is, one the page has a name for is one the
  * reader is in, with people that are not known yet. */
-function usePlaces(projectId: string, others: readonly string[], nameOf: (id: string) => string | undefined): (id: string) => Place {
-  const facts = useProjectFacts(projectId);
+function usePlaces(projectId: string, facts: ReadonlyMap<string, ProjectFact> | null, others: readonly string[], nameOf: (id: string) => string | undefined): (id: string) => Place {
   const isOwn = (fact: { role?: string } | undefined) => fact !== undefined && (!fact.role || fact.role === "owner");
   const own = [projectId, ...others].filter((id) => isOwn(facts?.get(id))).sort().join("\n");
   const people = useProjectPeopleNow(useMemo(() => (own ? own.split("\n") : []), [own]));
   return (id) => {
-    const fact = facts?.get(id), name = fact?.name ?? nameOf(id);
+    const fact = facts?.get(id), name = nameOf(id) ?? fact?.name;
     if (name === undefined) return { kind: "not-in", id };
     return !fact || isOwn(fact)
       ? { kind: "own", id, name, people: people.get(id) ?? { status: "loading" } }
@@ -85,7 +85,7 @@ export function AddItemsDialog({
   projectId,
   projectName,
   catalogue,
-  names,
+  names: given,
   members,
   onRetryCatalogue,
   onClose,
@@ -113,6 +113,10 @@ export function AddItemsDialog({
 
   // A picker of one's own work: someone else's is not theirs to file.
   const me = useSignedInSqlName();
+  // Two projects of one name are told apart in every line that names one.
+  const facts = useProjectFacts(projectId);
+  const apart = useToldApart(useMemo(() => [...(facts ?? [])].map(([id, fact]) => ({ id, ...fact })), [facts]));
+  const names = useMemo(() => new Map([...given].map(([id, name]) => [id, nameWithMark(name, apart.get(id))])), [given, apart]);
   const lists = useMemo(
     () =>
       catalogue.status === "ready"
@@ -213,7 +217,7 @@ export function AddItemsDialog({
     const ids = [...addMaps.map((id) => maps.get(id)), ...addRecipes.map((id) => workflowProject.get(id))];
     return [...new Set(ids.filter((id) => id != null && id !== projectId))] as string[];
   }, [catalogue, composed, workflowProject, projectId]);
-  const placeOf = usePlaces(projectId, left, (id) => (id === projectId ? projectName : names.get(id)));
+  const placeOf = usePlaces(projectId, facts, left, (id) => (id === projectId ? projectName : names.get(id)));
   const here = placeOf(projectId);
   const leaving = leavingLine(left.map(placeOf), here);
   /** Known of one's own project alone. */

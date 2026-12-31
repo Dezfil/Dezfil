@@ -45,7 +45,8 @@ import {
   type FilingSubject,
 } from "./add-model";
 import { onlyTheyAdd } from "./not-yours";
-import { placeName, takeOutPlaces, type TakeOutPlace } from "./take-out-model";
+import { takeOutPlaces, type TakeOutPlace } from "./take-out-model";
+import { nameWithMark, reachedPlace, toldApart } from "./told-apart";
 import { KindIcon } from "./ProjectPicture";
 import styles from "./AddToProjectDialog.module.css";
 
@@ -223,10 +224,6 @@ export function AddToProjectDialog({
     () => (ready ? producersOf(subject, ready.deps) : []),
     [ready, subject],
   );
-  const names = useMemo(
-    () => new Map((ready?.projects ?? []).map((p) => [p.id, p.name])),
-    [ready],
-  );
   const selectable = useCallback(
     (id: string) => !currentIds.has(id) && !ready?.reached.get(id)?.ownerDeactivated,
     [currentIds, ready],
@@ -236,15 +233,18 @@ export function AddToProjectDialog({
   const people = useProjectPeopleNow(
     useMemo(() => [...(ready?.reached.values() ?? [])].filter(isOwn).map((p) => p.id), [ready]),
   );
+  // Two of one name are told apart wherever this window names one of them.
+  const apart = useMemo(() => toldApart([...(ready?.reached.values() ?? [])], people), [ready, people]);
+  const names = useMemo(
+    () => new Map([...(ready?.reached.values() ?? [])].map((p) => [p.id, nameWithMark(p.name, apart.get(p.id))])),
+    [ready, apart],
+  );
   const placeOf = useCallback(
     (id: string): Place => {
       const project = ready?.reached.get(id);
-      if (!project) return { kind: "not-in", id };
-      return isOwn(project)
-        ? { kind: "own", id, name: project.name, people: people.get(id) ?? { status: "loading" } }
-        : { kind: "theirs", id, name: project.name, owner: project.owner ?? null };
+      return project ? reachedPlace({ ...project, name: names.get(id) ?? project.name }, people.get(id)) : { kind: "not-in", id };
     },
-    [ready, people],
+    [ready, people, names],
   );
   const { shown, hits } = searchRows(
     ready?.projects ?? [],
@@ -405,7 +405,7 @@ export function AddToProjectDialog({
           )}
           {named.length > 0 && (
             <div className={styles.unreached} data-in-project>
-              <span>In <b>{listNames(named.map(placeName))}</b>.</span>
+              <span>In <b>{listNames(named.map((place) => names.get(place.id)!))}</b>.</span>
               <Button variant="quiet" onClick={() => onTakeOut(named)} disabled={submitting}>
                 Take it out
               </Button>
@@ -456,8 +456,8 @@ export function AddToProjectDialog({
                         setDestination({ kind: "existing", id: p.id })
                       }
                     />
-                    <span className={styles.pName} title={p.name}>
-                      {p.name}
+                    <span className={styles.pName} title={names.get(p.id)}>
+                      {apart.get(p.id) === who ? p.name : names.get(p.id)}
                     </span>
                     <span className={styles.pMeta} title={who || undefined} data-project-people>
                       {who}
@@ -540,9 +540,8 @@ export function AddToProjectDialog({
             <div className={styles.checkRows}>
               {ready.deps.map((d) => {
                 const others = d.projectIds
-                  .filter((id) => !currentIds.has(id))
-                  .map((id) => names.get(id))
-                  .filter((x): x is string => typeof x === "string")
+                  .filter((id) => !currentIds.has(id) && ready.projects.some((p) => p.id === id))
+                  .map((id) => names.get(id)!)
                   .sort((a, b) => a.localeCompare(b));
                 const mine = addable(d);
                 const missing =

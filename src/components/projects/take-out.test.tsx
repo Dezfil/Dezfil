@@ -235,6 +235,22 @@ describe("a thing that is not there to take out any more", () => {
   });
 });
 
+it("tells two projects of one name apart, in the choice, in the question and afterwards", async () => {
+  shareProject("ada", "Mine", [], [D]);
+  metadataDb().prepare("UPDATE projects SET name = 'Survey' WHERE id = 'Mine'").run();
+  const projects = [{ id: "Survey", name: "Survey", role: "editor" as const, owner: { name: "Pat Olsen", sqlName: "pat" } }, { id: "Mine", name: "Survey", role: "owner" as const }];
+  await ask("ada", "dataset", takeOutPlaces({ projectIds: ["Survey", "Mine"] }, null, projects));
+  expect(question()![0]).toBe("Take roads out of a project?");
+  expect(all("option").map(text)).toEqual(["Survey (Only you)", "Survey (Pat Olsen’s project)"]);
+  await click("Take it out");
+  expect([placed("dataset"), says()]).toEqual([["Survey"], ["roads taken out of Survey (Only you)."]]);
+  await click("Undo");
+  expect([placed("dataset").sort(), says()]).toEqual([["Mine", "Survey"], ["roads is back in Survey (Only you)."]]);
+  // In one of them alone, the question says which.
+  await ask("ada", "map", takeOutPlaces({ projectIds: ["Survey"] }, null, projects));
+  expect(question()![0]).toBe("Take Crossings out of Survey (Pat Olsen’s project)?");
+});
+
 it("goes on without a name for a project one is not in", async () => {
   metadataDb().prepare("DELETE FROM project_people WHERE account_id = 'ada'").run();
   await ask("ada", "map", [{ id: "Survey", name: null }]);
