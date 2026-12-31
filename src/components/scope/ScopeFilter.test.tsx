@@ -114,9 +114,9 @@ describe("projects of one name", () => {
   it("and so is the one that is picked, on the button and in its name", async () => {
     await draw({ kind: "project", id: "t2" });
     expect(page.one("button").getAttribute("aria-label")).toBe("Filter by project: Tram (Shared with Mara)");
-    expect(drawnAs("faceName")).toEqual(["Tram (Shared with Mara)"]);
+    expect([drawnAs("faceName"), drawnAs("faceMark")]).toEqual([["Tram"], ["(Shared with Mara)"]]);
     await draw({ kind: "project", id: "q" });
-    expect(drawnAs("faceName")).toEqual(["Quay"]);
+    expect([drawnAs("faceName"), drawnAs("faceMark")]).toEqual([["Quay"], []]);
   });
 });
 

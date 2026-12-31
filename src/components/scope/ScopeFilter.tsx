@@ -48,7 +48,7 @@ export function ScopeFilter({
 }) {
   const active = activeRow(rows, scope);
   const apart = useToldApart(useMemo(() => rows.filter(({ id }) => !NO_ONES.has(id)).map(asProject), [rows]));
-  const activeName = nameWithMark(active.name, apart.get(active.id ?? ""));
+  const mark = apart.get(active.id ?? "");
   const faceCount = printedCount(active);
   const scoped = scope.kind !== "all";
   const triggerClass = [
@@ -61,7 +61,7 @@ export function ScopeFilter({
   return (
     <Menu
       label="Filter by project"
-      triggerLabel={scoped ? `Filter by project: ${activeName}` : undefined}
+      triggerLabel={scoped ? `Filter by project: ${nameWithMark(active.name, mark)}` : undefined}
       className={styles.wrap}
       align="start"
       triggerClassName={triggerClass}
@@ -69,7 +69,8 @@ export function ScopeFilter({
       trigger={
         <span className={styles.face} data-on={scoped || undefined}>
           <IconFolder />
-          <span className={styles.faceName}>{activeName}</span>
+          <span className={styles.faceName}>{active.name}</span>
+          {mark && <span className={styles.faceMark}>({mark})</span>}
           {scoped && (
             <span className={styles.faceCount} data-scope-count={faceCount !== null || undefined}>
               {faceCount !== null && <>· {faceCount}</>}
