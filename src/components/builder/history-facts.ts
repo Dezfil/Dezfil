@@ -1,7 +1,7 @@
 import type { HistoryDirection } from "./history-words";
 import type { SharedHistory } from "./shared-history";
 import type { ReadStep } from "./draw/shape-lane";
-import { ShownDrawings, type PageShown, type ShownVersion } from "./shown-drawings";
+import { ShownDrawings, type NotShown, type PageShown, type ShownVersion } from "./shown-drawings";
 import type { Renders } from "./render-order";
 
 /** What a press of Undo or Redo stands on, noted when it is made. */
@@ -50,16 +50,16 @@ export class HistoryFacts {
   press(lost: number, renders: Readonly<Renders>): Press {
     return { round: this.round, lost, page: this.drawings.now(renders, this.facts) };
   }
-  /** The state of a step's drawing that the person had before them. */
+  /** The state of a step's drawing that the person had before them. Older
+   * tiles do not show it where the drawing is known to be another by now. */
   shown(step: ReadStep, { page }: Press): ShownVersion {
-    return this.drawings.version(step, page);
+    const shown = this.drawings.version(step, page);
+    return shown && "newer" in shown && shown.newer && shown.version !== step.drawing?.version ? { missing: shown.newer } : shown;
   }
   /** What keeps the next step from being taken as the page stands: its
    * drawing is on its way or could not be drawn, or null where nothing does. */
-  awaits(step: ReadStep, direction: HistoryDirection, press: Press): "coming" | "failed" | null {
+  awaits(step: ReadStep, direction: HistoryDirection, press: Press): NotShown | null {
     const shown = step.scope === "shape" && !this.mine(step, direction) ? this.shown(step, press) : null;
-    if (!shown) return null;
-    if ("missing" in shown) return shown.missing;
-    return shown.until && shown.version !== step.drawing?.version ? "coming" : null;
+    return shown && "missing" in shown ? shown.missing : null;
   }
 }

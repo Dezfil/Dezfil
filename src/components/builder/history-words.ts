@@ -127,7 +127,10 @@ export function drawingAwaited(direction: HistoryDirection): string {
   return `${nothing(direction)}, because the drawing is still being prepared. Press ${WORD[direction]} again once the map shows it.`;
 }
 
-/** Said when the layer of its drawing failed: the page draws it once more. */
-export function drawingMissing(direction: HistoryDirection, layer: string): string {
-  return `${nothing(direction)}, because “${layer}” could not be drawn. The map tries again now. Press ${WORD[direction]} again once it shows the drawing.`;
+/** Said when the layer of its drawing failed, or a tile of it. A press has the
+ * page draw it once more: this one did, or the next one will. */
+export function drawingMissing(direction: HistoryDirection, layer: string, tried: "now" | "next"): string {
+  const again = tried === "now" ? `The map tries again now. Press ${WORD[direction]} again once it shows the drawing.`
+    : `Press ${WORD[direction]} again and the map tries once more.`;
+  return `${nothing(direction)}, because “${layer}” could not be drawn. ${again}`;
 }

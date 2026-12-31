@@ -39,7 +39,7 @@ import { useBuilderWidgets } from "./use-builder-widgets";
 import { useCameraState } from "./use-camera-state";
 import { useLegendLayers } from "./use-legend-layers";
 import { draftedStyle } from "./style-draft";
-import { useDrawnTiles, useLayersLoading, useTilesNotComing, type TilesShown } from "./use-first-drawing";
+import { useDrawnTiles, useLayersLoading, useTilesNotComing, type TilesFailed, type TilesShown } from "./use-first-drawing";
 import { useLiveFilters } from "./use-live-filters";
 
 /**
@@ -153,6 +153,7 @@ export interface MapPresentationInput {
   onHeatmapPreviewSetter?: (set: HeatmapPreviewSetter) => void;
   /** Authoring: told which tiles are on the map, for Undo to go by. */
   onTilesShown?: TilesShown;
+  onTilesFailed?: TilesFailed;
 }
 
 export type MapPresentationState = ReturnType<typeof useMapPresentation>;
@@ -178,6 +179,7 @@ export function useMapPresentation({
   widenDashboard = false,
   onHeatmapPreviewSetter: hostHeatmapPreviewSetter,
   onTilesShown,
+  onTilesFailed,
 }: MapPresentationInput) {
   // Compass needle (integer degrees); right-drag rotation moves it, the
   // button eases the view back flat and north-up.
@@ -251,6 +253,8 @@ export function useMapPresentation({
               maxZoom: r.tiles?.maxZoom,
               onDrawn: () => onTilesDrawn(l.id),
               onShown: () => onTilesShown?.(l.id, url, r.drawings),
+              onFailed: () => onTilesFailed?.(r),
+              answer: r,
             }
           : null;
       return {
@@ -269,7 +273,7 @@ export function useMapPresentation({
         tiles,
       };
     });
-  }, [map, renders, sliderDrafts, appearanceDrafts, onTilesDrawn, onTilesShown]);
+  }, [map, renders, sliderDrafts, appearanceDrafts, onTilesDrawn, onTilesShown, onTilesFailed]);
   // A canvas that could not start draws nothing, and says so itself.
   const [canvasFailed, setCanvasFailed] = useState(false);
   const onCanvasFailed = useCallback(() => setCanvasFailed(true), []);

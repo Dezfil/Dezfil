@@ -106,14 +106,14 @@ it("gives a tile up that left the view", async () => {
 /** One tile of a real layer, over a server and a parser the test answers for. */
 function drawn(answer: (url: string) => Response | Promise<Response>, parse: (bytes: ArrayBuffer) => unknown = () => []) {
   const at: number[] = [], failed: unknown[] = [];
-  const onTiles = vi.fn(), onWhole = vi.fn();
+  const onTiles = vi.fn(), onWhole = vi.fn(), onFailed = vi.fn();
   vi.stubGlobal("fetch", async (url: string) => { at.push(Date.now()); return answer(url); });
   const view = (longitude: number, latitude = 10) => new WebMercatorViewport({ width: 200, height: 200, longitude, latitude, zoom: 3 });
   const manager = new LayerManager(null as never, { viewport: view(20) });
-  const drawAs = (id: string, from = "tiles") => manager.setLayers([new PatientMVTLayer({
+  const drawAs = (id: string, from = "tiles", answer: object | null = null) => manager.setLayers([new PatientMVTLayer({
     id, data: `http://app.example/${from}/{z}/{x}/{y}`, minZoom: 2, maxZoom: 2, binary: false,
     loaders: [{ id: "mvt", name: "Test", module: "test", version: "1", extensions: ["mvt"], mimeTypes: ["application/x-protobuf"], options: {}, parse: async (bytes: ArrayBuffer) => parse(bytes) }],
-    onTileError: (error: unknown) => { failed.push(error); }, onTiles, onWhole: () => onWhole(from),
+    onTileError: (error: unknown) => { failed.push(error); }, onTiles, onWhole: () => onWhole(from), onFailed: () => onFailed(from), answer,
   } as unknown as ConstructorParameters<typeof PatientMVTLayer>[0])]);
   drawAs("tiles:mvt");
   /** One picture of the map, as the drawing of it goes about it. */
@@ -122,7 +122,7 @@ function drawn(answer: (url: string) => Response | Promise<Response>, parse: (by
     manager.updateLayers(); await pass(0);
   };
   const onMap = () => tilesOnMap({ _deck: { layerManager: manager } } as never, "tiles").length;
-  return { at, failed, frame, onTiles, onWhole, drawAs, onMap, end: () => manager.finalize() };
+  return { at, failed, frame, onTiles, onWhole, onFailed, drawAs, onMap, end: () => manager.finalize() };
 }
 
 it("knows a connection that breaks in the middle of a tile from a parser that fails", async () => {
@@ -225,5 +225,36 @@ it("does not say so while one of them has failed", async () => {
   there = true;
   await c.frame(20.5); await c.frame(20.5);
   expect(c.onWhole).toHaveBeenCalled();
+  c.end();
+});
+
+it("says that a tile has failed for good, and asks for it again when its layer was answered anew", async () => {
+  let there = false;
+  const c = drawn(() => there ? new Response("bytes") : new Response("Gone.", { status: 404 }));
+  c.drawAs("tiles:mvt", "tiles", { of: "the first answer" });
+  await c.frame(); await c.frame();
+  expect(c.onFailed.mock.calls).toEqual([["tiles"]]);
+  expect(c.onWhole).not.toHaveBeenCalled();
+  // The view stands still, and nothing else about the layer asks again.
+  const asked = c.at.length, second = { of: "the second answer" };
+  await c.frame(); await pass(60 * MINUTE); await c.frame();
+  expect(c.at).toHaveLength(asked);
+  c.drawAs("tiles:mvt", "tiles", second);
+  await c.frame(); await c.frame();
+  expect(c.at).toHaveLength(asked + 1);
+  expect(c.onFailed, "it failed again").toHaveBeenCalledTimes(2);
+  there = true;
+  c.drawAs("tiles:mvt", "tiles", second);
+  await c.frame(); await c.frame();
+  expect(c.at, "the same answer").toHaveLength(asked + 1);
+  c.drawAs("tiles:mvt", "tiles", { of: "the third answer" });
+  await c.frame(); await c.frame();
+  expect(c.at).toHaveLength(asked + 2);
+  expect(c.onWhole.mock.calls).toEqual([["tiles"]]);
+  expect(c.onFailed).toHaveBeenCalledTimes(2);
+  // What is there is not asked for again.
+  c.drawAs("tiles:mvt", "tiles", { of: "the fourth answer" });
+  await c.frame(); await c.frame();
+  expect(c.at).toHaveLength(asked + 2);
   c.end();
 });

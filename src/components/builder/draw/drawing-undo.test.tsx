@@ -296,6 +296,18 @@ describe("only what the map shows is taken", () => {
     expect(page.warned()).toBe("");
   };
 
+  const tiles = () => (page.shown.renders[layer] as { tiles?: { state: string } }).tiles?.state;
+  /** The server has made the tiles, and the page knows where they are. */
+  const made = async () => {
+    await tileBuildsSettled();
+    for (let turns = 0; tiles() !== "ready"; turns += 1) {
+      if (turns > 60) throw new Error("The tiles never came.");
+      await page.act(() => {}); await new Promise((go) => setTimeout(go, 100));
+    }
+  };
+  const preparing = "Nothing was undone, because the drawing is still being prepared. Press Undo again once the map shows it.";
+  const failed = "Nothing was undone, because “Sketch” could not be drawn.";
+
   it("not a shape that was away while its layer was drawn, and is back by now", async () => {
     // Another window takes the newest shape back just before the layer is
     // read, and draws it again after. The history names it all along.
@@ -363,15 +375,6 @@ describe("only what the map shows is taken", () => {
 
   it("nor while the tiles of a large drawing are being made, or are not on the map yet", async () => {
     vi.stubEnv("DEZFIL_RENDER_CAP_FEATURES", "1");
-    const tiles = () => (page.shown.renders[layer] as { tiles?: { state: string } }).tiles?.state;
-    const preparing = "Nothing was undone, because the drawing is still being prepared. Press Undo again once the map shows it.";
-    const made = async () => {
-      await tileBuildsSettled();
-      for (let turns = 0; tiles() !== "ready"; turns += 1) {
-        if (turns > 60) throw new Error("The tiles never came.");
-        await page.act(() => {}); await new Promise((go) => setTimeout(go, 100));
-      }
-    };
     await on.add("ada", sketch, point(30));
     await page.reload();
     expect(tiles()).toBe("building");
@@ -401,6 +404,42 @@ describe("only what the map shows is taken", () => {
     await takes([10, 20]);
     await tileBuildsSettled(); resetTileBuilds(); resetTileArchives();
   }, 60_000);
+
+  it("nor where a tile of a large drawing has failed for good, which is asked for again", async () => {
+    vi.stubEnv("DEZFIL_RENDER_CAP_FEATURES", "1");
+    await page.reload();
+    await made(); await page.failTiles();
+    const asked = page.sent.length;
+    await refused("undo", `${failed} The map tries again now. Press Undo again once it shows the drawing.`);
+    expect(page.sent.slice(asked)).toContain(`GET /api/layers/${layer}/render`);
+    // Now they are on their way, until they have failed again.
+    await refused("undo", preparing);
+    await page.failTiles();
+    await refused("undo", failed);
+    await page.drawTiles();
+    await takes([10]);
+    await takes([10, 20], "redo");
+    // The same where older tiles are on the map and only the new ones fail.
+    await made(); await page.drawTiles();
+    await on.add("ada", sketch, point(99));
+    await refused("undo", preparing);
+    await made(); await page.failTiles();
+    await refused("undo", failed);
+    await page.drawTiles();
+    await takes([10, 20]);
+    await tileBuildsSettled(); resetTileBuilds(); resetTileArchives();
+  }, 60_000);
+
+  it("nor promises another try that nobody has asked for yet", async () => {
+    await on.add("ada", sketch, point(99));
+    const broken = () => page.answer("GET /api/layers/", () => Response.json({ error: { code: "query_timeout", message: "Too slow." } }, { status: 422 }));
+    broken();
+    await refused("undo", `${failed} Press Undo again and the map tries once more.`);
+    broken();
+    await refused("undo", `${failed} The map tries again now.`);
+    await refused("undo", `${failed} The map tries again now.`);
+    await takes([10, 20]);
+  });
 
   it("and all of it however long the history takes to read", async () => {
     page.slow(`GET /api/maps/${on.mapId}/history`, 1_500);

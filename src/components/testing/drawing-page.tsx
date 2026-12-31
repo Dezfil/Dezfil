@@ -165,6 +165,10 @@ export async function drawingPage(account: string, mapId: string) {
     drawTiles: () => act(async () => {
       for (const { layerId, tiles, drawings } of Object.values(shown.renders)) if (tiles?.url) shown.mutations.known.drawings.tilesShown(layerId, tiles.url, drawings);
     }),
+    /** One of them has failed for good. */
+    failTiles: () => act(async () => {
+      for (const render of Object.values(shown.renders)) if (render.tiles?.url) shown.mutations.known.drawings.tilesFailed(render);
+    }),
     /** The page opened anew, but for `held` answers that the test holds back. */
     async reload(held = 0) { leave(); await open(held); },
     close() {

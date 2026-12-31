@@ -118,12 +118,12 @@ describe("the sign", () => {
 
   it("tells the host which address the tiles on the map came from, and which drawings they show", () => {
     const drawings = [{ tableId: "t", version: "v" }];
-    const told = vi.fn(), out: { layers?: RenderedLayer[] } = {};
+    const told = vi.fn(), failed = vi.fn(), out: { layers?: RenderedLayer[] } = {};
     const renders = { quakes: answer({ mode: "tiled", drawings, tiles: { state: "ready", url: tiles.url } }), wells: answer({ layerId: "wells", mode: "tiled", tiles: { state: "building" } }) };
     const stored = (id: string) => ({ id, name: id, sql: "", style: defaultStyle("POINT"), visible: true, viz: { type: "points" }, filters: [], tooltip: null, popup: null });
     const map = { id: "m", name: "Map", viewport: { lng: 0, lat: 0, zoom: 2 }, widgets: [], layers: [stored("quakes"), stored("wells")] } as unknown as MapWithLayers;
     const Probe = () => {
-      out.layers = useMapPresentation({ map, renders, rendersRef: useRef(renders), mapRef: useRef<MapWithLayers | null>(map), onTilesShown: told,
+      out.layers = useMapPresentation({ map, renders, rendersRef: useRef(renders), mapRef: useRef<MapWithLayers | null>(map), onTilesShown: told, onTilesFailed: failed,
         endpoints: mapWidgetEndpoints("m", null), cameraRef: useRef<CameraHandle | null>(null), setFitBounds() {}, fail() {}, clearFailure() {} }).stagedLayers;
       return null;
     };
@@ -132,6 +132,11 @@ describe("the sign", () => {
     expect(told).not.toHaveBeenCalled();
     out.layers![0].tiles!.onShown!();
     expect(told.mock.calls).toEqual([["quakes", tiles.url, drawings]]);
+    // Tiles that failed are a matter of the answer that named them, and a new
+    // answer asks for them again, from the same address too.
+    out.layers![0].tiles!.onFailed!();
+    expect(failed.mock.calls).toEqual([[renders.quakes]]);
+    expect(out.layers![0].tiles!.answer).toBe(renders.quakes);
   });
 
   it("is not part of a page that does not ask for it", () => {

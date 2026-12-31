@@ -254,10 +254,10 @@ describe("createTiledLayer", () => {
     expect(drawn()).toEqual(Array(parts).fill(["old", "first", "last", "new", "undated"]));
   });
 
-  it("tells its host that every tile in view has drawn, and the canvas of every change of them", () => {
-    const told: string[] = [];
+  it("tells its host that every tile in view has drawn or that one has failed, and the canvas of every change of them", () => {
+    const told: string[] = [], answer = {};
     const result = createTiledLayer(
-      { ...tiled, tiles: { ...tiled.tiles!, onDrawn: () => told.push("host"), onShown: () => told.push("whole") } },
+      { ...tiled, tiles: { ...tiled.tiles!, onDrawn: () => told.push("host"), onShown: () => told.push("whole"), onFailed: () => told.push("failed"), answer } },
       { interactive: true, markScale: 1, labelTone: "light", onTiles: (id) => told.push(id) },
     ) as MVTLayer;
     result.props.onViewportLoad?.([]);
@@ -266,6 +266,10 @@ describe("createTiledLayer", () => {
     expect(told).toEqual(["host", "neighborhoods"]);
     (result.props as unknown as { onWhole: () => void }).onWhole();
     expect(told).toEqual(["host", "neighborhoods", "whole"]);
+    (result.props as unknown as { onFailed: () => void }).onFailed();
+    expect(told).toEqual(["host", "neighborhoods", "whole", "failed"]);
+    // The answer that named the tiles: with a new one the failed are asked for again.
+    expect((result.props as unknown as { answer: unknown }).answer).toBe(answer);
   });
 
   it("rejects construction without a usable tiled source", () => {

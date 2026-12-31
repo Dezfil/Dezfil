@@ -89,7 +89,7 @@ export function useMapHistory(opts: {
       unsaid.current = null;
       const target = nextOf(known.facts, direction), [step] = target?.eligible ? target.steps : [];
       const missing = step && known.awaits(step, direction, known.press(shapes.lost, rendersRef.current));
-      fail("history", missing === "failed" ? drawingMissing(direction, step.name) : missing ? drawingAwaited(direction)
+      fail("history", missing === "failed" ? drawingMissing(direction, step.name, "next") : missing ? drawingAwaited(direction)
         : nextAfterMove(direction, target, me));
     }, "step").catch(() => {});
   }, [sequence, shapes, known, me, rendersRef, fail]);
@@ -152,7 +152,7 @@ export function useMapHistory(opts: {
         const shown = known.shown(step, press);
         if (!shown) { catchUp(direction); return; }
         if ("missing" in shown) {
-          if (shown.missing === "failed") catchUp(direction, drawingMissing(direction, step.name));
+          if (shown.missing === "failed") catchUp(direction, drawingMissing(direction, step.name, "now"));
           else fail("history", drawingAwaited(direction));
           return;
         }

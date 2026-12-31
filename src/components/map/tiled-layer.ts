@@ -48,6 +48,11 @@ export interface TiledLayerDefinition {
     onDrawn?: () => void;
     /** Every tile in view is on the map, and none has failed. */
     onShown?: () => void;
+    /** Of the tiles in view one has failed for good. */
+    onFailed?: () => void;
+    /** The answer that named the tiles. With a new one, those that failed are
+     * asked for again, also from the same address. */
+    answer?: object;
     /** Only what lies in these ranges is drawn, chosen as each tile is
      * read and not on the graphics card: for the page that draws the
      * images, whose software drawing cannot be trusted with it. */
@@ -108,6 +113,8 @@ export function createTiledLayer(
     extent: WHOLE_MAP,
     onViewportLoad: tiles.onDrawn,
     onWhole: tiles.onShown,
+    onFailed: tiles.onFailed,
+    answer: tiles.answer,
     ...(onTiles ? { onTiles: () => onTiles(layer.id) } : null),
     // MVTLayer's default loader is the worker-only MVTWorkerLoader. Keep
     // worker use explicit while replacing its default unpkg URL locally.

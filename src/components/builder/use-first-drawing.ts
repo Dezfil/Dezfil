@@ -37,6 +37,8 @@ export function useDrawnTiles() {
 /** Told that a layer's tiles from this address are on the map, and which
  * drawings they were made from. */
 export type TilesShown = (layerId: string, url: string, drawings: LayerRenderData["drawings"]) => void;
+/** Told that a tile of those an answer named has failed for good. */
+export type TilesFailed = (render: LayerRenderData) => void;
 
 /** A hidden layer loads no tiles, and neither does a canvas that could not
  * start: nothing more of them will come, so the host is told at once. */
