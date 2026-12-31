@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SignedIn } from "../sharing/signed-in";
 import { installDomHost, type HostElement } from "../testing/dom-host";
+import { leftOutLine } from "./DataLeftOut";
 import { ExportProjectDialog } from "./ExportProjectDialog";
 
 /**
@@ -30,6 +31,9 @@ const ANSWERS: Record<string, unknown> = {
     { id: "r1", name: "Buffer", origin: "builder", projectId: null, steps: [step("t2")] },
   ] },
   "/api/projects": [{ id: "p1", name: "Kiezblocks" }],
+  "/api/maps/m1/dependencies": { datasets: [
+    { id: "t4", qualifiedName: "lanes" }, { id: "t3", qualifiedName: "jonas.counts" }, { id: "t9", qualifiedName: "jonas.gaps_sketch" },
+  ] },
 };
 
 let host: ReturnType<typeof installDomHost>;
@@ -84,5 +88,24 @@ describe("the export of a shared project", () => {
     await choose(all("select")[0], "geojson");
     expect(files().slice(2)).toEqual(["jonas.gaps.geojson", "gaps.geojson", "jonas.counts.csv", "lanes.geojson"]);
     expect(first()).toContain("The datasets, as GeoJSON or CSV, can be uploaded");
+  });
+
+  it("says which map reads a dataset that is not in the file", async () => {
+    const lines = () => all("[data-left-out]").map((line) => line.textContent);
+    await press("Next");
+    // Drawn by somebody else, and in no project.
+    expect(lines()).toEqual(["Bike lane gaps reads jonas.gaps_sketch, which is not included."]);
+    await press("Back");
+    // No dataset, but the map stays.
+    await act(async () => { all("button").filter((b) => b.textContent === "None")[2].click(); });
+    await press("Next");
+    expect(lines()).toEqual(["Bike lane gaps reads lanes, jonas.counts and jonas.gaps_sketch, which are not included."]);
+  });
+
+  it("names three datasets and counts the rest, and says where it cannot tell", () => {
+    const reads = new Map(["a", "b", "c", "d", "e"].map((name) => [name, name]));
+    expect(leftOutLine("Trees", reads, new Set())).toBe("Trees reads a, b, c and 2 more, which are not included.");
+    expect(leftOutLine("Trees", reads, new Set(reads.keys()))).toBeNull();
+    expect(leftOutLine("Trees", null, new Set())).toBe("Couldn’t check which datasets Trees reads.");
   });
 });
