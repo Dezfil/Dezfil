@@ -99,11 +99,9 @@ async function requireH3(scope: DatasetScope, label: string): Promise<void> {
 /** A geometry column, or the refusal that says which verb wanted one. */
 function geometryOf(table: DataTable, label: string): string {
   if (!table.geometryColumn) {
-    throw new ApiError(
-      "invalid_request",
+    refuseSetting("input",
       `"${table.name}" has no geometry column, so ${label} has nothing to ` +
         `place on the grid.`,
-      400,
     );
   }
   return table.geometryColumn;
@@ -127,11 +125,9 @@ async function refuseGeneratedCollisions(
   );
   const collides = generated.filter((name) => existing.has(name.toLowerCase()));
   if (collides.length > 0) {
-    throw new ApiError(
-      "invalid_request",
+    refuseSetting("input",
       `"${table.name}" already has a column called "${collides[0]}", and ` +
         `${label} writes one of that name. Rename or drop it first.`,
-      400,
     );
   }
 }
@@ -181,11 +177,9 @@ async function refuseFlatUniverse(
   }, { scope, again: true });
   const cells = Number(row?.cells ?? 0);
   if (cells === 0) {
-    throw new ApiError(
-      "invalid_request",
+    refuseSetting("resolution",
       `Nothing in "${table.name}" lands on the grid at this resolution, so ` +
         `${label} has no cells to score.`,
-      400,
     );
   }
   // **One cell is as flat as a hundred identical ones**, and it is the
@@ -193,8 +187,7 @@ async function refuseFlatUniverse(
   // one cell, whose score would be null because there is nothing to stand out
   // from. A run that publishes a single null score is not an answer.
   if (cells === 1 || Number(row?.distinct_values ?? 0) <= 1) {
-    throw new ApiError(
-      "invalid_request",
+    refuseSetting("resolution",
       cells === 1
         ? `Everything in "${table.name}" falls in one cell at this ` +
             `resolution, so there is nothing for it to stand out from and a ` +
@@ -202,7 +195,6 @@ async function refuseFlatUniverse(
         : `Every cell of "${table.name}" holds the same value at this ` +
             `resolution, so no cell stands out from the rest and a z-score ` +
             `does not exist. Try a finer resolution, or a value that varies.`,
-      400,
     );
   }
 }
@@ -235,12 +227,10 @@ export async function compileStatisticsVerb(
   const accepts = operation.inputs[0].accepts;
   const held = geometryClassOf(table);
   if (!table.geometryColumn || (held !== null && !accepts.includes(held))) {
-    throw new ApiError(
-      "invalid_request",
+    refuseSetting("input",
       !table.geometryColumn
         ? `"${table.name}" has no geometry, so it cannot be the input of ${label}. This input takes ${accepts.join(", ")}.`
         : `"${table.name}" holds ${held} geometry, and the input of ${label} takes ${accepts.join(", ")}.`,
-      400,
     );
   }
   const bindings = { [bindingKey(table)]: table.file };
@@ -282,27 +272,18 @@ export async function compileStatisticsVerb(
       );
       const mode = str(params, "value") || "count";
       if (mode !== "count" && mode !== "sum") {
-        throw new ApiError(
-          "invalid_request",
-          `"value" must be count or sum.`,
-          400,
-        );
+        refuseSetting("value", `"value" must be count or sum.`);
       }
       let field: string | null = null;
       if (mode === "sum") {
         const named = columnNamed(params.field);
         if (!named) required(operation, "field");
-        [field] = await fields(scope, table, named, "value column");
+        [field] = await fields(scope, table, named, "value column", "field");
         const column = (await columnsOf(scope, table)).find(
           (c) => c.name.toLowerCase() === field!.toLowerCase(),
         );
         if (!column || !isScalarNumeric(column.type)) {
-          throw new ApiError(
-            "invalid_request",
-            `"${field}" is not a numeric column, so it cannot be summed into ` +
-              `cell values. Score by count instead, or choose a number column.`,
-            400,
-          );
+          refuseSetting("field", `"${field}" is not a numeric column, so it cannot be summed into cell values. Score by count instead, or choose a number column.`);
         }
       }
       if (rows) await refuseFlatUniverse(scope, table, geometry, resolution, mode, field, label);
@@ -319,13 +300,11 @@ export async function compileStatisticsVerb(
       // clustered, and admission is not the place to spend a scan proving a
       // smaller number when the answer either way is a refusal.
       if ((table.rowCount ?? 0) > MAX_CLUSTER_ROWS) {
-        throw new ApiError(
-          "invalid_request",
+        refuseSetting("input",
           `"${table.name}" has ${table.rowCount!.toLocaleString("en-US")} rows, ` +
             `and clustering follows chains through at most ` +
             `${MAX_CLUSTER_ROWS.toLocaleString("en-US")}. Above that the run ` +
             `would not come back. Filter the points first, then cluster.`,
-          400,
         );
       }
       await refuseGeneratedCollisions(scope,

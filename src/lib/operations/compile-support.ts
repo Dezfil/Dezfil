@@ -118,12 +118,8 @@ export function carriedFields(value: unknown): CarriedField[] {
 /** The column a measured verb works on, or the refusal of a table without one. */
 export function geometryToMeasure(table: DataTable, verb: string): string {
   if (table.geometryColumn) return table.geometryColumn;
-  throw new ApiError(
-    "invalid_request",
-    `"${table.name}" has no geometry column, so ${verb} has nothing to ` +
-      `measure.`,
-    400,
-  );
+  // Of the tools with two tables, each has been held to its shapes by now.
+  refuseSetting("input", `"${table.name}" has no geometry column, so ${verb} has nothing to measure.`);
 }
 
 export async function extentOf(scope: DatasetScope, table: DataTable, verb: string): Promise<Extent> {
@@ -210,6 +206,8 @@ export async function fields(
   table: DataTable,
   value: unknown,
   role: string,
+  /** The setting that names them. */
+  parameter: string,
   { allowGeometry = true }: { allowGeometry?: boolean } = {},
 ): Promise<string[]> {
   if (value === undefined || value === null) return [];
@@ -217,13 +215,9 @@ export async function fields(
   const columns = (await columnsOf(scope, table)).map((c) => c.name);
   return list.map((entry) => {
     if (typeof entry !== "string") {
-      throw new ApiError(
-        "invalid_request",
-        `Each ${role} must be the name of a column.`,
-        400,
-      );
+      refuseSetting(parameter, `Each ${role} must be the name of a column.`);
     }
-    const column = requireColumn(table, columns, entry, role);
+    const column = requireColumn(table, columns, entry, role, parameter);
     if (
       !allowGeometry &&
       table.geometryColumn &&
@@ -233,12 +227,7 @@ export async function fields(
       // verb whose catalog entry declares it has none — and the drawer, which
       // reads that declaration, would have disabled *On the map* for a result
       // that then has a shape.
-      throw new ApiError(
-        "invalid_request",
-        `Grouping by "${column}" would group by geometry, and this operation ` +
-          `answers a table without any. Group by an attribute instead.`,
-        400,
-      );
+      refuseSetting(parameter, `Grouping by "${column}" would group by geometry, and this operation answers a table without any. Group by an attribute instead.`);
     }
     return column;
   });

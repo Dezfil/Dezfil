@@ -260,18 +260,10 @@ async function compileCatalogVerb(
     if (declared && !declared.accepts.includes("any")) {
       const held = geometryClassOf(table);
       if (!table.geometryColumn) {
-        throw new ApiError(
-          "invalid_request",
-          `"${table.name}" has no geometry, so it cannot be the ${declared.label.toLowerCase()} of ${label}. This input takes ${declared.accepts.join(", ")}.`,
-          400,
-        );
+        refuseSetting(key, `"${table.name}" has no geometry, so it cannot be the ${declared.label.toLowerCase()} of ${label}. This input takes ${declared.accepts.join(", ")}.`);
       }
       if (held !== null && !declared.accepts.includes(held)) {
-        throw new ApiError(
-          "invalid_request",
-          `"${table.name}" holds ${held} geometry, and the ${declared.label.toLowerCase()} of ${label} takes ${declared.accepts.join(", ")}.`,
-          400,
-        );
+        refuseSetting(key, `"${table.name}" holds ${held} geometry, and the ${declared.label.toLowerCase()} of ${label} takes ${declared.accepts.join(", ")}.`);
       }
     }
     return table;
@@ -287,7 +279,7 @@ async function compileCatalogVerb(
     }
     case "convex_hull": {
       const table = inputFor("input");
-      const groupBy = await fields(scope, table, params.group_by, "grouping column");
+      const groupBy = await fields(scope, table, params.group_by, "grouping column", "group_by");
       return {
         sql: convexHullSql(table, groupBy),
         name,
@@ -311,7 +303,7 @@ async function compileCatalogVerb(
     }
     case "dissolve": {
       const table = inputFor("input");
-      const groupBy = await fields(scope, table, params.group_by, "grouping column");
+      const groupBy = await fields(scope, table, params.group_by, "grouping column", "group_by");
       const geometry = table.geometryColumn;
       if (!geometry) {
         throw new ApiError(
@@ -329,7 +321,7 @@ async function compileCatalogVerb(
     }
     case "group_summarize": {
       const table = inputFor("input");
-      const groupBy = await fields(scope, table, params.group_by, "grouping column", {
+      const groupBy = await fields(scope, table, params.group_by, "grouping column", "group_by", {
         allowGeometry: false,
       });
       const aggregates = await parseAggregates(operation, table, params.aggregates, await columnsOf(scope, table));
@@ -343,14 +335,10 @@ async function compileCatalogVerb(
       const table = inputFor("input");
       const named = columnNamed(params.field);
       if (!named) required(operation, "field");
-      const [field] = await fields(scope, table, named, "filter column");
+      const [field] = await fields(scope, table, named, "filter column", "field");
       const comparison = (str(params, "comparison") || "equals") as Comparison;
       if (!COMPARISONS.includes(comparison)) {
-        throw new ApiError(
-          "invalid_request",
-          `"${comparison}" is not a comparison this operation offers.`,
-          400,
-        );
+        refuseSetting("comparison", `"${comparison}" is not a comparison this operation offers.`);
       }
       return {
         sql: filterRowsSql(table, field, comparison, comparedValue(operation, comparison, params.value)),
@@ -365,11 +353,11 @@ async function compileCatalogVerb(
         // Asked before the columns are read: no table has a column with no name.
         const named = columnNamed(params[key]);
         if (!named) required(operation, key);
-        return (await fields(scope, table, named, "column to match"))[0];
+        return (await fields(scope, table, named, "column to match", key))[0];
       };
       const leftKey = await matched(left, "left_key");
       const rightKey = await matched(right, "right_key");
-      const carry = await fields(scope, right, params.carry, "column to bring over");
+      const carry = await fields(scope, right, params.carry, "column to bring over", "carry");
       await refuseCarryCollisions(scope, left, carry, ["join_match_count"]);
       return {
         sql: joinByKeySql(left, right, leftKey, rightKey, carry),
@@ -399,7 +387,7 @@ async function compileCatalogVerb(
     case "nearest_join": {
       const left = inputFor("left");
       const right = inputFor("right");
-      const carry = await fields(scope, right, params.carry, "column to bring over");
+      const carry = await fields(scope, right, params.carry, "column to bring over", "carry");
       // **A collision is refused, not silently renamed.** A left table with
       // its own `name` column and a carried `name` produced two columns of
       // that name, and the engine handed back the carried one as `name_1` —
@@ -425,11 +413,7 @@ async function compileCatalogVerb(
       const mask = inputFor("mask");
       const relation = (str(params, "relation") || "intersects") as LocationRelation;
       if (!LOCATION_RELATIONS.includes(relation)) {
-        throw new ApiError(
-          "invalid_request",
-          `"${relation}" is not a relationship this operation offers.`,
-          400,
-        );
+        refuseSetting("relation", `"${relation}" is not a relationship this operation offers.`);
       }
       const needsDistance = relation === "within_distance";
       const distance = metres(params, "distance", operation, needsDistance);
@@ -485,26 +469,18 @@ async function parseAggregates(
   );
   return value.map((entry) => {
     if (typeof entry !== "object" || entry === null) {
-      throw new ApiError(
-        "invalid_request",
-        `Each aggregate must name an aggregate and, except for count, a column.`,
-        400,
-      );
+      refuseSetting("aggregates", `Each aggregate must name an aggregate and, except for count, a column.`);
     }
     const { aggregate, field } = entry as Record<string, unknown>;
     if (
       typeof aggregate !== "string" ||
       !SUMMARY_AGGREGATES.includes(aggregate as SummaryAggregate)
     ) {
-      throw new ApiError(
-        "invalid_request",
-        `"${String(aggregate)}" is not an aggregate this operation offers.`,
-        400,
-      );
+      refuseSetting("aggregates", `"${String(aggregate)}" is not an aggregate this operation offers.`);
     }
     if (aggregate === "count") return { aggregate: aggregate as SummaryAggregate };
     if (typeof field !== "string" || field === "") refuseSetting("aggregates", `Choose ${COLUMN_FOR_EACH}.`);
-    const column = requireColumn(table, columns, field, "aggregate column");
+    const column = requireColumn(table, columns, field, "aggregate column", "aggregates");
     // **Refused here, not by the binder.** `sum` over a VARCHAR compiles, mints
     // a job and fails inside the engine — which is the user finding out from a
     // failed run what admission could have told them.
@@ -512,12 +488,10 @@ async function parseAggregates(
       (aggregate === "sum" || aggregate === "mean") &&
       !numeric.has(column.toLowerCase())
     ) {
-      throw new ApiError(
-        "invalid_request",
+      refuseSetting("aggregates",
         `"${column}" is not a numeric column, so it cannot be ${
           aggregate === "sum" ? "summed" : "averaged"
         }. Use count, min or max instead.`,
-        400,
       );
     }
     return { aggregate: aggregate as SummaryAggregate, field: column };
@@ -546,12 +520,6 @@ async function refuseCarryCollisions(
   for (const name of reserved) existing.add(name.toLowerCase());
   const collides = carry.filter((column) => existing.has(column.toLowerCase()));
   if (collides.length > 0) {
-    throw new ApiError(
-      "invalid_request",
-      `"${collides[0]}" is already a column of "${left.name}", so bringing it ` +
-        `over would produce two columns of that name. Rename it on the way ` +
-        `in, or leave it out.`,
-      400,
-    );
+    refuseSetting("carry", `"${collides[0]}" is already a column of "${left.name}", so bringing it over would produce two columns of that name. Rename it on the way in, or leave it out.`);
   }
 }

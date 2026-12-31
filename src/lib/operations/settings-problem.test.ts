@@ -68,7 +68,7 @@ it("has settings for every tool of the catalog", () => {
 });
 
 const refusal = async (operation: string, params: Record<string, unknown>) => {
-  try { await compileOperation(testAccountScope(), operation, params, { rows: false }); return null; } catch (error) { return error as { code: string; message: string }; }
+  try { await compileOperation(testAccountScope(), operation, params, { rows: false }); return null; } catch (error) { return error as { code: string; message: string; extra: Record<string, unknown> }; }
 };
 
 it.each(TOOLS)("accepts what %s runs with, and misses what it cannot run without", async (operation) => {
@@ -131,6 +131,28 @@ it.each([...TOOLS.map((operation): [string, Record<string, unknown>] => [operati
       if (run && !alone && !NEEDS_THE_TABLE.test(run.message)) missed.push([name, value, run.message]);
     }
     expect({ stricter, missed }).toEqual({ stricter: [], missed: [] });
+  }, 60_000);
+
+/** Values that no setting takes, and tables that some inputs do not: one that
+ * is not there, one without shapes, and one whose shapes are areas. */
+const WRONG = [...EMPTY, "nowhere", -1, 1.5, 1e12, {}, ["nowhere"], [-1], [1, 2, 3, 4, 5], [{ aggregate: "nowhere" }], [{ aggregate: "sum" }], [{ aggregate: "sum", field: "nowhere" }], [{ aggregate: "sum", field: "town" }], ADDRESSES, AREAS];
+
+it.each([...TOOLS.map((operation): [string, Record<string, unknown>] => [operation, {}]), ...CHOSEN])(
+  "names the setting for a program wherever %s %j is refused for one", async (operation, choice) => {
+    const accepted: Record<string, unknown> = { ...ACCEPTED[operation], ...choice, name: "out" };
+    const { inputs, parameters } = findOperation(operation), others: unknown[] = [];
+    let refused = 0;
+    for (const { name } of [...inputs, ...parameters]) for (const value of [...WRONG, ...reshaped(accepted[name])]) {
+      const run = await refusal(operation, { ...accepted, [name]: value });
+      if (run === null) continue;
+      refused += 1;
+      // The text of a query is refused by what is wrong with it, not as a
+      // setting, and another table by the column that it does not have.
+      const said = String(run.extra.parameter), itsColumn = inputs.some((input) => input.name === name) && parameters.some((parameter) => parameter.name === said && parameter.ofInput === name);
+      if (said !== name && !itsColumn && name !== "sql") others.push([name, value, said, run.message]);
+    }
+    expect(refused).toBeGreaterThan(0);
+    expect(others).toEqual([]);
   }, 60_000);
 
 it("leaves a setting alone that is no part of the question", () => {

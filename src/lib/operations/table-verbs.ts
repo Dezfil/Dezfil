@@ -1,9 +1,8 @@
 import { tableRef } from "./input-ref";
-import { ApiError } from "@/lib/api/errors";
 import { ident } from "@/lib/ingest/ingest";
 import type { DataTable } from "@/lib/metadata/tables";
 import type { OperationDef } from "./catalog";
-import { required } from "./setting-refusal";
+import { refuseSetting, required } from "./setting-refusal";
 
 /**
  * The verbs that are about rows rather than about shapes: filter rows, join
@@ -61,6 +60,8 @@ export function requireColumn(
   columns: string[],
   field: string,
   role: string,
+  /** The setting that names it. */
+  parameter: string,
 ): string {
   const found = columns.find((c) => c.toLowerCase() === field.toLowerCase());
   if (!found) {
@@ -68,12 +69,7 @@ export function requireColumn(
     // sentence must not treat it as a verb. One that says its own use
     // ("column to match") is read out as that.
     const use = role.startsWith("column to ") ? role.slice("column ".length) : `to use as the ${role}`;
-    throw new ApiError(
-      "invalid_request",
-      `"${table.name}" has no column called "${field}" ${use}. ` +
-        `Its columns are: ${columns.join(", ")}.`,
-      400,
-    );
+    refuseSetting(parameter, `"${table.name}" has no column called "${field}" ${use}. Its columns are: ${columns.join(", ")}.`);
   }
   return found;
 }
