@@ -81,6 +81,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Buttons that are off while a map or a workflow waits for a reload look off:
   Remove and Add a value in a step's settings, and Draw over the map, which
   can be seen again.
+- The reason why a question about removing or running workflow steps can no
+  longer be answered stands in line with its text.
 
 ## [0.13.1]
 
