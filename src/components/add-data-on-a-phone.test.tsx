@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AddDataDialog } from "./AddDataDialog";
@@ -51,9 +52,21 @@ describe("Add data on a phone", () => {
     expect(inNav(closes()[0])).toBe(false);
   });
 
-  it("lays the sources out two by two under 700 px, with nothing to scroll sideways", () => {
-    const nav = cssRules("src/components/AddDataDialog.module.css").filter((rule) => rule.selector === ".nav").map((rule) => rule.body);
-    expect(nav.at(-1)).toMatch(/grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
-    expect(nav.join()).not.toContain("overflow-x");
+  // A phone on its side can be as narrow as 667 px. It has no height for the
+  // sources over the pane, and they stand beside it.
+  it.each([[390, 844, true], [667, 375, false], [740, 360, false], [844, 390, false], [1280, 720, false]])("has one of its two forms at %d by %d, and not half of each", async (width, height, over) => {
+    await show(width, height);
+    expect(form.one('[role="dialog"]').getAttribute("data-stacked") !== null).toBe(over);
+    expect(inNav(closes()[0])).toBe(over);
+    expect(closes()).toHaveLength(1);
+    // The one mark decides, and no width beside it.
+    const css = readFileSync("src/components/AddDataDialog.module.css", "utf8");
+    expect(css).not.toMatch(/@media[^{]*width/);
+  });
+
+  it("lays the sources out two by two over the pane, with nothing to scroll sideways", () => {
+    const nav = cssRules("src/components/AddDataDialog.module.css").filter((rule) => /\.nav$/.test(rule.selector));
+    expect(nav.find((rule) => rule.selector === ".dialog[data-stacked] .nav")?.body).toMatch(/grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
+    expect(nav.map((rule) => rule.body).join()).not.toContain("overflow-x");
   });
 });

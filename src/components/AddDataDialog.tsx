@@ -110,7 +110,8 @@ function AddDataDialogBody({
 }: Omit<Props, "open">) {
   const router = useRouter();
   // On a phone the sources stand over the pane, with the way out beside the
-  // window's name; on its side, a phone has room for both beside each other.
+  // window's name; on its side, a phone has room for both beside each other,
+  // and no height for one over the other. The styles go by the same mark.
   const phone = useBuilderPhone(), stacked = phone === "foot";
   // Read as the dialog opens, and again as a batch settles: what it wrote
   // or was refused moves the free space while the dialog stays open.
@@ -243,6 +244,7 @@ function AddDataDialogBody({
           : undefined
       }
       data-phone-page={phone ? "window" : undefined}
+      data-stacked={stacked || undefined}
     >
       <nav className={styles.nav} aria-label="Data sources">
         {stacked ? <div className={styles.navHead}>{title}{wayOut}</div> : title}

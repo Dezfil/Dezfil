@@ -376,8 +376,9 @@
 }
 
 /* On a phone the map stands over the form and the two scroll as one, the
-   buttons in reach. */
-@media (max-width: 700px) {
+   buttons in reach. On its side a phone has the sources beside them, and room
+   for both from 760 px on; the map is lower there, for the buttons to be seen. */
+@media (max-width: 700px), (max-width: 759px) and (max-height: 479px) {
   .split {
     flex-direction: column;
     overflow-y: auto;
@@ -385,7 +386,7 @@
 
   .mapside {
     flex: none;
-    height: 240px;
+    height: min(240px, 45vh);
   }
 
   .ctrl {
