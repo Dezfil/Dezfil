@@ -243,8 +243,9 @@ export function watchStepsAway({ go, over, say }: {
   const ask = (event: BeforeUnloadEvent, field: HTMLElement | null) => {
     event.preventDefault(); event.returnValue = "";
     if (field && "value" in field && field.tagName !== "BUTTON") void takenBy(field).then(() => {
-      const nowhere = !document.activeElement || document.activeElement === document.body;
-      if (nowhere && !waiting && !stopped && !over()) cursorInto(field);
+      // The page can be gone by then, and its document with it.
+      if (stopped || waiting || over()) return;
+      if (!document.activeElement || document.activeElement === document.body) cursorInto(field);
     });
   };
   // A reload, a closed tab, or a Back into another document cannot wait, also

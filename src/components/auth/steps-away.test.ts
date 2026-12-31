@@ -277,6 +277,18 @@ describe("a reload or a Back into another document", () => {
     expect(doc.activeElement).toBe(search);
   });
 
+  it("looks for no field once the page is gone", async () => {
+    const field = savingField(() => undefined);
+    field.setAttribute("aria-invalid", "true");
+    doc.activeElement = field;
+    expect(unload()).toBe(true);
+    dispose();
+    const looked = vi.fn(() => null);
+    Object.defineProperty(doc, "activeElement", { configurable: true, get: looked });
+    await after(100);
+    expect(looked).not.toHaveBeenCalled();
+  });
+
   it("sends what waits for a pause in the typing", () => {
     let out = false;
     letGo.push(watchSaves({ send: () => { out = true; }, open: () => out, refused: () => false }));
