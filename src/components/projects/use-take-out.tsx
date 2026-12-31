@@ -9,18 +9,19 @@ import { putBack } from "./take-out";
 import { putBackWords, takenOutWords, takeOutLabel, type PlaceChange, type TakeOutPlace, type TakeOutSubject } from "./take-out-model";
 import { TakeOutDialog } from "./TakeOutDialog";
 
-/** What a page tells of something taken out, and by what it is put back. */
+/** What a page tells last about a project, and by what something taken out is
+ * put back. */
 interface Told {
-  subject: TakeOutSubject;
   text: string;
-  undo: { projectId: string; projectName: string; receipt: string } | null;
+  undo: { subject: TakeOutSubject; projectId: string; projectName: string; receipt: string } | null;
   /** The page has read its list again since, so what it holds now is news. */
   reread: boolean;
 }
 
 /**
  * Taking something out of a project, as every page offers it: the question,
- * the note afterwards and its Undo. The page keeps its own list.
+ * the note afterwards and its Undo. The page keeps its own list, and tells in
+ * the same place what it put into a project: only the last of the two holds.
  *
  * Undo is offered while the server gave a receipt for it, and until the page,
  * read again, shows the thing in a project. The server has the last word on
@@ -38,6 +39,8 @@ export function useTakeOut({ landing, whereNow, onMoved }: {
   onMoved: (subject: TakeOutSubject, change: PlaceChange | null) => Promise<boolean>;
 }): {
   ask: (subject: TakeOutSubject, places: readonly TakeOutPlace[]) => void;
+  /** What else the page did with a project: it takes the note's place. */
+  tell: (text: string) => void;
   question: ReactNode;
   note: ReactNode;
 } {
@@ -56,9 +59,9 @@ export function useTakeOut({ landing, whereNow, onMoved }: {
     else if (landing.current) focusForNow(landing.current);
   }, [asking, told, refusal, landing]);
 
-  const where = told && whereNow(told.subject);
-  const moved = !!told?.undo && told.reread && !!where && (told.subject.kind === "dataset" ? where.includes(told.undo.projectId) : where.length > 0);
-  const undo = moved ? null : told?.undo ?? null;
+  const receipt = told?.undo ?? null, where = receipt && whereNow(receipt.subject);
+  const moved = !!receipt && !!told?.reread && !!where && (receipt.subject.kind === "dataset" ? where.includes(receipt.projectId) : where.length > 0);
+  const undo = moved ? null : receipt;
 
   const bringBack = async () => {
     if (!told || !undo || inFlight.current) return;
@@ -70,19 +73,23 @@ export function useTakeOut({ landing, whereNow, onMoved }: {
     focusNext.current = true;
     setBusy(false);
     if (refused === null) {
-      setTold({ ...told, text: putBackWords(told.subject.name, undo.projectName), undo: null });
-      void onMoved(told.subject, { back: undo.projectId });
+      setTold({ ...told, text: putBackWords(undo.subject.name, undo.projectName), undo: null });
+      void onMoved(undo.subject, { back: undo.projectId });
       return;
     }
     setRefusal(refused.refusal);
     if (!refused.over) return;
     setTold(null);
     // Where it is by now is not what the page shows.
-    void onMoved(told.subject, null);
+    void onMoved(undo.subject, null);
   };
 
   return {
     ask: (subject, places) => setAsking({ subject, places }),
+    tell: (text) => {
+      setRefusal(null);
+      setTold({ text, undo: null, reread: false });
+    },
     question: asking && (
       <TakeOutDialog
         subject={asking.subject}
@@ -91,6 +98,7 @@ export function useTakeOut({ landing, whereNow, onMoved }: {
           setAsking(null);
           if (!gone) return;
           focusNext.current = true;
+          setTold((now) => (now?.undo ? now : null));
           void onMoved(asking.subject, null);
         }}
         onDone={(place, receipt) => {
@@ -99,9 +107,8 @@ export function useTakeOut({ landing, whereNow, onMoved }: {
           setAsking(null);
           setRefusal(null);
           const note: Told = {
-            subject,
             text: takenOutWords(subject.name, place),
-            undo: receipt && place.name !== null ? { projectId: place.id, projectName: place.name, receipt } : null,
+            undo: receipt && place.name !== null ? { subject, projectId: place.id, projectName: place.name, receipt } : null,
             reread: false,
           };
           setTold(note);

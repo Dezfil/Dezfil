@@ -248,10 +248,13 @@
    beside the page, not over it, so every site that places content beside
    the rail moves right by what it adds to the collapsed 54 px. Icons
    only and Opens on hover add nothing. The rail's own behavior is the
-   shell's, keyed on the same attribute ---- */
+   shell's, keyed on the same attribute. A narrower window has no room
+   beside the open rail: there it opens over the page ---- */
 
-:root[data-look-rail="open"] {
-  --rail-shift: 156px;
+@media (min-width: 760px) {
+  :root[data-look-rail="open"] {
+    --rail-shift: 156px;
+  }
 }
 
 /* ---- Background: the texture behind the workspace and in the header

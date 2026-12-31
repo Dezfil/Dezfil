@@ -31,14 +31,25 @@ export function undoOf(change: AccessChange): AccessChange | null {
   return change.isAdmin === undefined ? null : { isAdmin: !change.isAdmin };
 }
 
-/** With a sign-in service there is no link to give. */
-export const invitedWords = ({ name }: Pick<Person, "name">, link: boolean): string =>
-  `${name} is invited.${link ? " Give them the link below." : ""}`;
-
-export const pictureWords = ({ name }: Pick<Person, "name">): string => `${name}’s picture is removed.`;
-
 /** What a new sign-in link ends, asked before it is made. Somebody who never
  * signed in has no password, session or key to lose. */
 export const newLinkWords = (person: Pick<Account, "lastSignInAt">): string => isInvitation(person)
   ? "The link you gave them before stops working."
   : "The current password, earlier links and browser sessions stop working, and any AI key of theirs is removed. When the link is used, API tokens and assistant work end too.";
+
+/** What a button that ends something asks first: the question names the
+ * person, the words under it say what follows. */
+export function questionOf(person: Pick<Account, "name" | "status" | "lastSignInAt">, act: "reset" | "deactivate"): { title: string; words: string } {
+  const { name, status } = person;
+  if (act === "deactivate") return { title: `Deactivate ${name}?`, words: "Browser sessions will end and API tokens will lose access. Their work stays here." };
+  return {
+    title: status === "invited" ? `Make a new sign-in link for ${name}?` : `Reset the password of ${name}?`,
+    words: newLinkWords(person),
+  };
+}
+
+/** With a sign-in service there is no link to give. */
+export const invitedWords = ({ name }: Pick<Person, "name">, link: boolean): string =>
+  `${name} is invited.${link ? " Give them the sign-in link." : ""}`;
+
+export const pictureWords = ({ name }: Pick<Person, "name">): string => `${name}’s picture is removed.`;

@@ -265,7 +265,7 @@ test("edges, states, the stage, the minimap, the pane, failures, emptiness and f
     await settled(page);
     const src = member(page, gone);
     await expect(src).toHaveAttribute("data-missing", "true");
-    await expect(src).toContainText("missing");
+    await expect(src).toContainText("no longer available");
     await expect(page.locator(".react-flow__edge g[data-broken]")).toHaveCount(1);
     // Drawn, not only counted: the broken link leaves the missing tile's
     // right side and reaches its reader's left. The missing tile's port is

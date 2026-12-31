@@ -32,7 +32,7 @@ it("does not say of somebody who signed in that they have not", () => {
 });
 
 it("points at the link only where there is one", () => {
-  expect(invitedWords(aylin, true)).toBe("Aylin Demir is invited. Give them the link below.");
+  expect(invitedWords(aylin, true)).toBe("Aylin Demir is invited. Give them the sign-in link.");
   expect(invitedWords(aylin, false)).toBe("Aylin Demir is invited.");
   expect(pictureWords(mara)).toBe("Mara Klein’s picture is removed.");
 });

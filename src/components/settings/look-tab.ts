@@ -19,6 +19,8 @@ export interface PictureRow {
   /** Where it shows and what it does while on, under the label, for a pick
    * that is about one screen. */
   readonly about?: string;
+  /** The same for a narrow window, where the pick does not show. */
+  readonly narrow?: string;
   /** The row's address inside the tab. */
   readonly id: string;
   /** Words the search also finds the row by. */
@@ -83,7 +85,9 @@ export const LOOK_CARDS: readonly LookCard[] = [
   ] },
   { id: "appearance-layout", title: "Layout", rows: [
     { key: "corners", label: "Corners", id: "set-corners", keys: "radius rounded soft edges" },
-    { key: "rail", label: "Side menu", id: "set-side-menu", keys: "rail sidebar navigation hover labels icons pin expanded open" },
+    { key: "rail", label: "Side menu", id: "set-side-menu",
+      narrow: "Always open is for wide windows. In a narrow one the menu opens over the page.",
+      keys: "rail sidebar navigation hover labels icons pin expanded open" },
   ] },
   { id: "appearance-extras", title: "Extras", rows: [
     { key: "layerPanel", label: "Short layer settings", id: "set-layer-panel",

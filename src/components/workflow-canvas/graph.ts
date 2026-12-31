@@ -56,6 +56,10 @@ export type StateWord =
 /** The badge the Badge tile wears for a state word (reference 12). */
 export type BadgeGlyph = "spinner" | "warn" | "rerun" | "edit" | "check" | null;
 
+/** Of a table a step reads that this reader does not have. It was deleted, or
+ * it is not shared with them, and nobody tells them which. */
+export const NOT_AVAILABLE = "no longer available";
+
 export interface NodePort {
   name: string;
   label: string;

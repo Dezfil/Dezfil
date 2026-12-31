@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { closePages, FRAMES, person } from "./phone-page-support";
 import { closeAll, createMapWithLayer, createProject, invitePerson, runTag, share, uploadSentinel, type Person } from "./sharing-support";
 
 // Taking something out of a project, by the person it belongs to and by the
@@ -79,3 +80,56 @@ test("a dataset and a map leave a project and come back, and nobody reads of wha
     await closeAll(people);
   }
 });
+
+// Under a finger nothing brings a card's buttons out, and a phone has no room
+// for every column of the list: the button is there from the start, beside the
+// name of what it takes out.
+for (const frame of FRAMES) {
+  test(`a dataset leaves a project under a finger at ${frame.width}`, async ({ browser, request, baseURL }) => {
+    const people: Person[] = [], tag = runTag();
+    try {
+      const owner = await invitePerson(browser, request, baseURL!, "Olga", tag);
+      people.push(owner);
+      const name = `Survey of the harbour roads ${tag}`, roads = await uploadSentinel(owner, `roads_${tag}`, "Olga's");
+      const project = await createProject(owner, name, { addTables: [roads.id] });
+      const page = await person(browser, baseURL!, frame, { storageState: await owner.context.storageState() });
+      await page.goto(`/projects/${project}`);
+      const button = page.getByRole("button", { name: `Take out of the project: ${roads.name}`, exact: true });
+      for (const view of ["Grid view", "List view"]) {
+        await page.getByRole("button", { name: view, exact: true }).tap({ timeout: 60_000 });
+        await button.scrollIntoViewIfNeeded();
+        await expect.poll(() => button.evaluate((el) => {
+          let seen = 1;
+          for (let up: Element | null = el; up; up = up.parentElement) seen *= Number(getComputedStyle(up).opacity);
+          return seen;
+        }), view).toBe(1);
+        const box = (await button.boundingBox())!, word = (await page.locator('[data-section="dataset"]').getByText(roads.name, { exact: true }).boundingBox())!;
+        expect(Math.min(box.width, box.height), view).toBeGreaterThanOrEqual(34);
+        expect(word.width, view).toBeGreaterThan(60);
+        // What stands in the row does not stand under the button.
+        const under = await button.evaluate((el) => {
+          const own = el.getBoundingClientRect(), row = (el.closest("article") ?? el.closest("div"))!;
+          return [...row.querySelectorAll("span")].filter((part) => !part.contains(el) && part.childElementCount === 0 && part.textContent !== "").filter((part) => {
+            const box = part.getBoundingClientRect();
+            return box.width > 0 && box.right > own.left && box.left < own.right && box.bottom > own.top && box.top < own.bottom;
+          }).map((part) => part.textContent);
+        });
+        expect(under, view).toEqual([]);
+      }
+      await button.tap();
+      const question = page.getByRole("dialog", { name: `Take ${roads.name} out of a project`, exact: true });
+      await expect(question.getByRole("button", { name: "Take it out", exact: true })).toBeInViewport({ ratio: 1 });
+      await question.getByRole("button", { name: "Take it out", exact: true }).tap();
+      const said = page.locator("[data-project-notice]"), undo = said.getByRole("button", { name: "Undo", exact: true });
+      await expect(said).toBeInViewport({ ratio: 1 });
+      await expect(undo).toBeFocused();
+      expect((await undo.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+      await undo.tap();
+      await expect(said).toContainText(`${roads.name} is back in ${name}.`);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    } finally {
+      await closePages();
+      await closeAll(people);
+    }
+  });
+}

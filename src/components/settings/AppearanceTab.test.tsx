@@ -424,6 +424,22 @@ describe("Panels, with Liquid in one recipe", () => {
 describe("Extras", () => {
   const ID = "set-layer-panel";
 
+  it("says of Always open that a narrow window has no room for it, and offers it all the same", async () => {
+    const SAYS = "Always open is for wide windows. In a narrow one the menu opens over the page.";
+    Object.assign(host.window, { matchMedia: (query: string) => ({ matches: query === "(max-width: 759px)", addEventListener() {}, removeEventListener() {} }) });
+    await open();
+    expect(row("set-side-menu").textContent).toContain(SAYS);
+    const group = row("set-side-menu").querySelector('[role="radiogroup"]')!;
+    expect(row("set-side-menu").querySelector(`[id="${group.getAttribute("aria-describedby")}"]`)!.textContent).toBe(SAYS);
+    await pick("set-side-menu", "Always open");
+    expect(writes()).toEqual([{ look: { rail: "open" } }]);
+  });
+
+  it("says nothing of it in a wide window", async () => {
+    await open();
+    expect(row("set-side-menu").textContent).not.toContain("wide windows");
+  });
+
   it("are off for an account that never picked, each choice a picture, and say under the label where they show and what they do", async () => {
     await open();
     for (const [id, about, off, on] of [

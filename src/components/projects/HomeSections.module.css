@@ -248,3 +248,26 @@
     overflow-wrap: anywhere;
   }
 }
+
+/* A finger needs larger ones, on a phone one under the other. */
+@media (hover: none) {
+  .rowAct a,
+  .rowAct button {
+    width: 36px;
+    height: 34px;
+  }
+
+  .colAct {
+    width: 72px;
+  }
+
+  @container (max-width: 480px) {
+    .colAct {
+      width: 36px;
+    }
+
+    .rowWrap:has(.rowAct > a) > button {
+      min-height: 76px;
+    }
+  }
+}

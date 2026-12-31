@@ -18,8 +18,8 @@ import styles from "./WorkflowCanvas.module.css";
  * columns, from the documented table read; the nodes reading it as
  * chips that select the reader; the Data Explorer; and *Remove from
  * canvas*, offered only for a loose source neither a present read nor a
- * recorded lineage requires. A missing table is said to be missing,
- * with no invented facts.
+ * recorded lineage requires. A table the reader does not have is
+ * said to be no longer available, with no invented facts.
  */
 export function SourcePanel({
   member,
@@ -76,7 +76,7 @@ export function SourcePanel({
       <div className={styles.inspBody}>
         {member.missing ? (
           <p className={styles.callout} data-tone="bad">
-            <b>This table no longer exists.</b> {readers.length === 0 ? "Nothing on this canvas reads it now." : `${readers.length} node${readers.length === 1 ? "" : "s"} reading it cannot run until it is back or they read something else.`}
+            <b>This table is no longer available.</b> {readers.length === 0 ? "Nothing on this canvas reads it now." : `${readers.length} node${readers.length === 1 ? "" : "s"} reading it cannot run until it is back or they read something else.`}
           </p>
         ) : null}
         {!member.missing ? (

@@ -39,7 +39,7 @@ There is no Save button: each pick is kept the moment you click it. Every row wo
 | | **Background** | **Atlantic chart**, **Plain**, **Graticule**, **Hex lattice** | The texture behind the workspace and in the header bar. **Plain** has none. |
 | **Text** | **Typeface** | **Inter**, **System** | The face of everything you read: Inter, or your computer's own. Identifiers and values keep the mono face. |
 | **Layout** | **Corners** | **Rounded**, **Soft** | The rounded edges of cards, fields, buttons and panels. **Soft** is tighter. |
-| | **Side menu** | **Opens on hover**, **Always open**, **Icons only** | How the side menu opens: when your pointer or focus rests on it, always open with labels, or icons only. |
+| | **Side menu** | **Opens on hover**, **Always open**, **Icons only** | How the side menu opens: when your pointer or focus rests on it, always open with labels, or icons only. In a window narrower than 760 pixels it always opens over the page, with the button at its top. |
 | **Extras** | **Short layer settings** | **Off**, **On** | [How much of a layer's settings](#show-less-of-a-layers-settings) the map builder shows at first. |
 | | **Small maps on data cards** | **Off**, **On** | Whether a dataset's card on **Data** [shows where its data lies](#see-where-your-data-lies). |
 

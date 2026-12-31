@@ -1006,6 +1006,16 @@
     ]
   },
   {
+    "layer": "mono",
+    "id": "src/components/workflow-canvas/WorkflowReading.module.css :: .page code",
+    "kind": "sql-name",
+    "elements": [
+      "src/components/workflow-canvas/WorkflowReading.tsx :: Source <code> {name}",
+      "src/components/workflow-canvas/WorkflowReading.tsx :: Step <code> {member.outputName}",
+      "src/components/workflow-canvas/WorkflowReading.tsx :: Step <code> {read.name}"
+    ]
+  },
+  {
     "layer": "mark",
     "id": "src/components/sql/ResultsPane.tsx :: ResultsPane <code> \"ST_Point(lon, lat)\"",
     "kind": "reached",
@@ -1438,13 +1448,13 @@
       "src/components/MapsScreen.tsx :: MapsScreen <span.colWhen> \"Last changed\"",
       "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <span.colWhen.num>",
       "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <span.colWhen> \"Last changed\"",
+      "src/components/projects/HomeSections.tsx :: HomeSections <span.colRun.colWhen> \"Last run\"",
+      "src/components/projects/HomeSections.tsx :: HomeSections <span.colRun.colWhen> {cell.text}",
       "src/components/projects/HomeSections.tsx :: HomeSections <span.colWhen>",
       "src/components/projects/HomeSections.tsx :: HomeSections <span.colWhen> \"Last changed\"",
       "src/components/projects/HomeSections.tsx :: HomeSections <span.colWhen> \"Last changed\" #2",
-      "src/components/projects/HomeSections.tsx :: HomeSections <span.colRun.colWhen> \"Last run\"",
       "src/components/projects/HomeSections.tsx :: HomeSections <span.colWhen> \"Last updated\"",
       "src/components/projects/HomeSections.tsx :: HomeSections <span.colWhen> #2",
-      "src/components/projects/HomeSections.tsx :: HomeSections <span.colRun.colWhen> {cell.text}",
       "src/components/projects/HomeSections.tsx :: HomeSections <span.colWhen> {formatRelativeTime(t.importedAt ?? t.cr",
       "src/components/projects/ProjectCollection.tsx :: ProjectRow <span.colWhen> {formatRelativeTime(p.updatedAt)}",
       "src/components/projects/ProjectCollection.tsx :: ProjectsListHead <span.colWhen> \"Last changed\""
@@ -1896,14 +1906,15 @@
     "layer": "digits",
     "id": "src/components/users/UsersScreen.module.css :: .facts b",
     "elements": [
-      "src/components/users/UserRow.tsx :: UserRow <b> {formatDay(account.createdAt)}"
+      "src/components/users/UserRow.tsx :: UserRow <b> {formatDay(account.createdAt)}",
+      "src/components/users/UserRow.tsx :: UserRow <b> {seen}"
     ]
   },
   {
     "layer": "digits",
     "id": "src/components/users/UsersScreen.module.css :: .seen",
     "elements": [
-      "src/components/users/UserRow.tsx :: UserRow <span.seen> {account.lastSignInAt ? formatDay(accoun"
+      "src/components/users/UserRow.tsx :: UserRow <span.seen> {seen}"
     ]
   },
   {
@@ -2032,13 +2043,15 @@
     "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .runDock",
     "elements": [
       "src/components/workflow-canvas/RunDock.tsx :: RunWords <span.runDock>",
+      "src/components/workflow-canvas/RunDock.tsx :: RunWords <span.runDock> #2",
       "src/components/workflow-canvas/RunDock.tsx :: RunWords <span.runDock> \"Cancelling…\"",
       "src/components/workflow-canvas/RunDock.tsx :: RunWords <span.runDock> {outcomeLine(active)}",
       "src/components/workflow-canvas/RunDock.tsx :: RunWords <span.runDock> {outcomeLine(ended)}"
     ],
     "inherits": [
       "src/components/workflow-canvas/RunDock.tsx :: RunWords <b> \"of\" {settledCount(active)} {active.memb",
-      "src/components/workflow-canvas/RunDock.tsx :: RunWords <span> \"Running ·\" \"done\""
+      "src/components/workflow-canvas/RunDock.tsx :: RunWords <span> \"Running ·\" \"done\"",
+      "src/components/workflow-canvas/RunDock.tsx :: RunWords <span> {RUN_WAITS_FOR}"
     ]
   },
   {
@@ -2046,6 +2059,18 @@
     "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .tOutCount",
     "elements": [
       "src/components/workflow-canvas/SourceNode.tsx :: SourceNode <span.tOut.tOutCount> {rows}"
+    ]
+  },
+  {
+    "layer": "digits",
+    "id": "src/components/workflow-canvas/WorkflowReading.module.css :: .end",
+    "elements": [
+      "src/components/workflow-canvas/WorkflowReading.tsx :: Source <span.end> {missing ? \"No longer available\" : table",
+      "src/components/workflow-canvas/WorkflowReading.tsx :: State <span.end>"
+    ],
+    "inherits": [
+      "src/components/workflow-canvas/WorkflowReading.tsx :: State <span.heard.word> {word}",
+      "src/components/workflow-canvas/WorkflowReading.tsx :: State <span> {counted(rows, \"row\")}"
     ]
   }
 ]

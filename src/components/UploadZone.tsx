@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { UploadQueue } from "./use-upload-queue";
 import { takeDroppedFiles } from "./dropped-files";
 import { attributedSkippedNotice } from "./skipped-members";
@@ -50,9 +50,16 @@ export function UploadZone({ queue }: Props) {
   const noted = queue.entries.filter(
     (e) => e.state === "failed" || e.state === "unconfirmed",
   );
+  // The notes stand under the zone. Where the window is too low for both, a
+  // new one would be told where nobody looks.
+  const wrap = useRef<HTMLDivElement>(null);
+  const notes = noted.length + (dropNote ? 1 : 0) + (queue.skips.length > 0 ? 1 : 0);
+  useEffect(() => {
+    if (notes > 0) [...(wrap.current?.children ?? [])].at(-1)?.scrollIntoView({ block: "nearest" });
+  }, [notes]);
 
   return (
-    <div className={styles.wrap}>
+    <div className={styles.wrap} ref={wrap}>
       <div
         className={styles.zone}
         data-drag={drag}

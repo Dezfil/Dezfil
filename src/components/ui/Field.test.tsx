@@ -173,3 +173,10 @@ describe("the red of an error", () => {
     expect(drawn("--danger")).toEqual(["border-color", "border-color", "color"]);
   });
 });
+
+describe("a field of many lines on a page with a phone's form", () => {
+  it("has a finger's height, however little it holds", () => {
+    const rule = /:global\(\[data-phone-page\]\) textarea\.field \{([^}]*)\}/.exec(readFileSync("src/components/ui/Field.module.css", "utf8"))?.[1];
+    expect(rule).toMatch(/min-height: 44px;/);
+  });
+});

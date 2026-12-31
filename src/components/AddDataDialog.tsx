@@ -12,11 +12,13 @@ import type { MiniViewport } from "./MiniMap";
 import type { UploadQueue } from "./use-upload-queue";
 import { IMPORT_SOURCES, SourceNavButton } from "./SourceNav";
 import { AddDataFilesPane, type FileTab } from "./AddDataFilesPane";
+import { NO_URL_IMPORT } from "./UrlImportPane";
 import { ColumnMatchingStep } from "./column-matching/ColumnMatchingStep";
 import type { MatchingStep, MatchingStepState, StepOutcome } from "./column-matching/matching-step";
 import { stepTable } from "./column-matching/needs-step";
 import { useMatchingStep } from "./column-matching/use-matching-step";
 import { useUrlHold } from "./column-matching/use-url-hold";
+import { useBuilderPhone } from "./builder/phone/builder-phone";
 import { useStorageFullLine } from "./use-instance-rules";
 import { Dialog } from "./ui/Dialog";
 import { IconButton } from "./ui/IconButton";
@@ -108,6 +110,10 @@ function AddDataDialogBody({
   projectName = null,
 }: Omit<Props, "open">) {
   const openPage = useOpenPage();
+  // On a phone the sources stand over the pane, with the way out beside the
+  // window's name; on its side, a phone has room for both beside each other,
+  // and no height for one over the other. The styles go by the same mark.
+  const phone = useBuilderPhone(), stacked = phone === "foot";
   // Read as the dialog opens, and again as a batch settles: what it wrote
   // or was refused moves the free space while the dialog stays open.
   const storageLine = useStorageFullLine(
@@ -138,6 +144,8 @@ function AddDataDialogBody({
     initialPostgisConnectionId ? "postgis" : "files",
   );
   const [tab, setTab] = useState<FileTab>("upload");
+  // Kept through a look at another source, as the chosen tab is.
+  const urlImport = useState(NO_URL_IMPORT);
   // The upload road's pending step is the engine's: the batch waits
   // behind it, and its end goes back to the engine. The gate is
   // registered for as long as this dialog is mounted, so only a landing
@@ -216,7 +224,7 @@ function AddDataDialogBody({
     onClose();
   };
 
-  const close = (
+  const wayOut = (
     <IconButton
       className={styles.close}
       tone="chrome"
@@ -225,6 +233,8 @@ function AddDataDialogBody({
       onClick={leave}
     />
   );
+  const close = stacked ? null : wayOut;
+  const title = <h2 className={styles.navTitle}>Add data</h2>;
 
   return (
     <Dialog
@@ -236,9 +246,11 @@ function AddDataDialogBody({
           ? true
           : undefined
       }
+      data-phone-page={phone ? "window" : undefined}
+      data-stacked={stacked || undefined}
     >
       <nav className={styles.nav} aria-label="Data sources">
-        <h2 className={styles.navTitle}>Add data</h2>
+        {stacked ? <div className={styles.navHead}>{title}{wayOut}</div> : title}
         {(["files", "overture", "osm", "postgis"] as const).map((key) => (
           <SourceNavButton
             key={key}
@@ -275,6 +287,7 @@ function AddDataDialogBody({
             onTableCreated={landedFromUrl}
             onSkipped={onSkipped}
             projectId={projectId}
+            urlImport={urlImport}
             importLine={importLine}
             uploadLine={uploadLine}
           />

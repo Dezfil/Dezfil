@@ -18,19 +18,24 @@ function onAPhone(file: string): Record<string, string> {
 const fixed = (file: string) => cssBlocks(readFileSync(file, "utf8")).filter(({ selector, body }) => /^\.(nav|ctrl)$/.test(selector) && /\bwidth: \d{3}px/.test(body)).map(({ selector }) => selector);
 
 describe("on a phone", () => {
-  it.each(["src/components/AddDataDialog.module.css", "src/components/builder/add-layer/AddLayerCatalog.module.css"])("%s puts the sources over the pane", (file) => {
+  it.each([
+    ["src/components/AddDataDialog.module.css", "grid-template-columns: repeat(2, minmax(0, 1fr))"],
+    ["src/components/builder/add-layer/AddLayerCatalog.module.css", "overflow-x: auto"],
+  ])("%s puts the sources over the pane", (file, reach) => {
     expect(fixed(file)).toEqual([".nav"]);
-    const rules = onAPhone(file);
+    // One window goes by its own width, the other by a mark that says it is upright.
+    const marked = Object.fromEntries(cssBlocks(readFileSync(file, "utf8")).map(({ selector, body }) => [selector, body.replace(/\s+/g, " ").trim()]));
+    const rules = marked[".dialog[data-stacked]"] ? { ".dialog": marked[".dialog[data-stacked]"], ".nav": marked[".dialog[data-stacked] .nav"] } : onAPhone(file);
     expect(rules[".dialog"]).toContain("flex-direction: column");
     expect(rules[".nav"]).toContain("width: auto");
-    expect(rules[".nav"], "every source can be reached").toContain("overflow-x: auto");
+    expect(rules[".nav"], "every source can be reached").toContain(reach);
   });
 
   it.each(["src/components/OverturePane.module.css", "src/components/OsmPane.module.css"])("%s puts the map over the form", (file) => {
     expect(fixed(file)).toEqual([".ctrl"]);
     const rules = onAPhone(file);
     expect(rules[".split"]).toContain("flex-direction: column");
-    expect(rules[".mapside"], "a map without a height is none").toMatch(/height: \d{3}px/);
+    expect(rules[".mapside"], "a map without a height is none").toMatch(/height: min\(\d{3}px, \d\dvh\)/);
     expect(rules[".ctrl"]).toContain("width: auto");
     expect(rules[".importBar"], "the buttons stay in reach").toContain("position: sticky");
   });

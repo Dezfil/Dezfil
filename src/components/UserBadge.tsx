@@ -53,7 +53,8 @@ export function UserBadge({ account }: { account: Account | null }) {
         <b>{account?.name ?? "…"}</b>
       </span>
     </Link>
-    <IconButton action="Sign out" tone="chrome" hint icon={<SignOutIcon />} className={styles.accountOut}
+    <IconButton action="Sign out" tone="chrome" hint className={styles.accountOut}
+      icon={<><SignOutIcon /><span className={styles.accountOutWord}>Sign out</span></>}
       disabled={busy} aria-busy={busy || undefined} onClick={signOut} />
     {question}
     {error && createPortal(<div className={styles.accountError}>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useState, type Dispatch, type SetStateAction } from "react";
 import type { DataTable } from "./api";
 import { readApiError } from "./api";
 import type { SkippedMember } from "./skipped-members";
@@ -10,6 +10,17 @@ import styles from "./UrlImportPane.module.css";
 import { serverUnreachable } from "./failure-copy";
 import { useRuleRefusal } from "./use-instance-rules";
 import { plainName } from "@/lib/plain-name";
+
+/** The form as it stands: what is typed, and what became of the import. */
+export interface UrlImport {
+  url: string;
+  name: string;
+  nameEdited: boolean;
+  busy: boolean;
+  error: string | null;
+}
+
+export const NO_URL_IMPORT: UrlImport = { url: "", name: "", nameEdited: false, busy: false, error: null };
 
 interface Props {
   /** Fires once per table the import created (container formats can land
@@ -22,6 +33,9 @@ interface Props {
    * passes its project so the created table files in the same act;
    * absent callers keep today's unfiled imports. */
   projectId?: string | null;
+  /** The form's state, where the host keeps it: this pane goes with every
+   * look at another source, and what is typed must not. */
+  kept?: readonly [UrlImport, Dispatch<SetStateAction<UrlImport>>];
 }
 
 /** Derive a table-name suggestion from the URL's file name (display only —
@@ -46,12 +60,11 @@ export function UrlImportPane({
   onTableCreated,
   onSkipped,
   projectId = null,
+  kept,
 }: Props) {
-  const [url, setUrl] = useState("");
-  const [name, setName] = useState("");
-  const [nameEdited, setNameEdited] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const own = useState(NO_URL_IMPORT);
+  const [{ url, name, nameEdited, busy, error }, setForm] = kept ?? own;
+  const change = useCallback((next: Partial<UrlImport>) => setForm((form) => ({ ...form, ...next })), [setForm]);
   // Who may import from links: when the instance's rule holds the person
   // back, the entry is drawn disabled with its sentence. Link datasets
   // already made keep refreshing elsewhere.
@@ -59,18 +72,15 @@ export function UrlImportPane({
 
   const created = useCallback(
     (table: DataTable) => {
-      setUrl("");
-      setName("");
-      setNameEdited(false);
+      change({ url: "", name: "", nameEdited: false });
       onTableCreated(table);
     },
-    [onTableCreated],
+    [change, onTableCreated],
   );
 
   const importUrl = useCallback(async () => {
     if (!url.trim() || busy || refusal) return;
-    setBusy(true);
-    setError(null);
+    change({ busy: true, error: null });
     try {
       const response = await fetch("/api/imports/url", {
         method: "POST",
@@ -82,7 +92,7 @@ export function UrlImportPane({
         }),
       });
       if (!response.ok) {
-        setError(await readApiError(response));
+        change({ error: await readApiError(response) });
         return;
       }
       // Container formats answer with every table they created; skips
@@ -94,11 +104,11 @@ export function UrlImportPane({
       onSkipped?.(answer.skipped ?? []);
       for (const table of answer.tables ?? [answer]) created(table);
     } catch {
-      setError(serverUnreachable("start the import"));
+      change({ error: serverUnreachable("start the import") });
     } finally {
-      setBusy(false);
+      change({ busy: false });
     }
-  }, [url, name, busy, refusal, created, onSkipped, projectId]);
+  }, [url, name, busy, refusal, change, created, onSkipped, projectId]);
 
   return (
     <div className={styles.pane}>
@@ -112,8 +122,7 @@ export function UrlImportPane({
           spellCheck={false}
           disabled={busy || !!refusal}
           onChange={(e) => {
-            setUrl(e.target.value);
-            if (!nameEdited) setName(suggestName(e.target.value));
+            change({ url: e.target.value, ...(nameEdited ? {} : { name: suggestName(e.target.value) }) });
           }}
           onKeyDown={(e) => {
             if (e.key === "Enter") void importUrl();
@@ -129,14 +138,8 @@ export function UrlImportPane({
           value={name}
           spellCheck={false}
           disabled={busy || !!refusal}
-          onChange={(e) => {
-            setName(e.target.value);
-            setNameEdited(true);
-          }}
-          onTakeBack={(old) => {
-            setName(old);
-            setNameEdited(old !== suggestName(url));
-          }}
+          onChange={(e) => change({ name: e.target.value, nameEdited: true })}
+          onTakeBack={(old) => change({ name: old, nameEdited: old !== suggestName(url) })}
         />
       </label>
       <div className={styles.urlRow}>
@@ -151,7 +154,7 @@ export function UrlImportPane({
       </div>
       {refusal && <p className={styles.hint}>{refusal}</p>}
       {error && (
-        <ErrorNote message={error} onDismiss={() => setError(null)} />
+        <ErrorNote message={error} onDismiss={() => change({ error: null })} />
       )}
       <p className={styles.hint}>
         Reads Parquet, CSV, GeoJSON, Shapefile zips, GeoPackage, and KML/KMZ

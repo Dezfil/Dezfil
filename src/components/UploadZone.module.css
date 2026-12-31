@@ -1,8 +1,9 @@
-/* The zone and its error note share a column that fills the host pane:
-   the zone grows, the note keeps its room below. */
+/* The zone and its error notes share a column that fills the host pane: the
+   zone grows, and every note has its own room below. Where the pane is too low
+   for all of it, the pane scrolls: a column that shrank would leave its notes
+   lying over what follows it. */
 .wrap {
-  flex: 1;
-  min-height: 0;
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -11,7 +12,7 @@
 /* A click opens the file picker whether or not a batch is running (a
    pick joins the batch), so the zone keeps the pointer while busy. */
 .zone {
-  flex: 1;
+  flex: 1 0 auto;
   min-height: 200px;
   display: flex;
   flex-direction: column;
@@ -33,6 +34,14 @@
     border-color 0.2s ease,
     background-color 0.2s ease,
     transform 0.15s ease;
+}
+
+/* A phone on its side: a note under the zone is in view with it. */
+@media (max-height: 479px) {
+  .zone {
+    min-height: 120px;
+    padding-block: 16px;
+  }
 }
 
 /* Hover answers like the gallery ghost card: accent

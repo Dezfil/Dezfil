@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { LogoMark } from "../LogoMark";
+import { Spinner } from "../Spinner";
+import { Button } from "../ui/Button";
 import { TechnicalDetail } from "../ui/ErrorNote";
 import { WarnIcon } from "../ui/icons";
 import styles from "./ResultsBlock.module.css";
@@ -13,6 +15,19 @@ export function RunningBlock() {
         <LogoMark size={36} motion="shimmer" />
       </span>
       <p className={styles.sentence}>Running your query…</p>
+    </div>
+  );
+}
+
+/** The line over the results on a phone, where the editor's bar is out of
+ * sight: that the query runs, with the way to stop it, and what came of it. */
+export function RunLine({ running, says, onCancel }: { running: boolean; says: string; onCancel: () => void }) {
+  return (
+    <div className={styles.line} data-on={running || says !== "" || undefined}>
+      <span className={styles.words} role="status">
+        {running ? <><Spinner /> Running…</> : says}
+      </span>
+      {running && <Button variant="danger" onClick={onCancel}>Cancel</Button>}
     </div>
   );
 }

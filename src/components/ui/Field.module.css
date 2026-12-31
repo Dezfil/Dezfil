@@ -393,3 +393,23 @@ textarea.field {
 :global(body[data-builder-phone]) .check {
   min-height: 44px;
 }
+
+/* On a page with a phone's form every control is a finger's size. Smaller
+   text in a field makes a phone zoom the page in as it is typed in. */
+:global([data-phone-page]) :is(.field, .dropdown)[data-size] {
+  height: 44px;
+  font-size: var(--text-touch-field);
+}
+
+:global([data-phone-page]) .box > :is(input, textarea) {
+  font-size: var(--text-touch-field);
+}
+
+:global([data-phone-page]) textarea.field {
+  height: auto;
+  min-height: 44px;
+}
+
+:global([data-phone-page]) .check {
+  min-height: 44px;
+}

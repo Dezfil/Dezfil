@@ -111,6 +111,7 @@
 .sheet[data-helper] .head,
 .sheet[data-helper] .body {
   visibility: hidden;
+  opacity: 0;
 }
 
 /* A phone's browser zooms in on a typed field with smaller letters. */
