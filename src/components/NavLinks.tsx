@@ -288,7 +288,7 @@ export function HeaderCrumbs() {
         </>
       )}
       {!openMap && (
-        <Link href={section.href} className={styles.crumbLink} data-section="" data-short={section.label.length <= SHORT || undefined}>
+        <Link href={section.href} className={styles.crumbLink} data-path-section="" data-short={section.label.length <= SHORT || undefined}>
           <span className={styles.crumbText}>{section.label}</span>
         </Link>
       )}

@@ -68,7 +68,7 @@ describe("the order in which the header over an open item gives way", () => {
 
   it("takes the workspace's name first, then the project's, then the section's, and the item's own last", () => {
     expect(shrink(`${card} .instChip`)).toBeGreaterThanOrEqual(FAR);
-    const project = shrink(`${path} .crumbLink`), section = shrink(`${path} .crumbLink[data-section]`);
+    const project = shrink(`${path} .crumbLink`), section = shrink(`${path} .crumbLink[data-path-section]`);
     expect(project / section).toBeGreaterThanOrEqual(FAR);
     expect(section).toBeGreaterThanOrEqual(FAR);
     // In a narrow row the workspace's name has left altogether.
@@ -79,7 +79,7 @@ describe("the order in which the header over an open item gives way", () => {
     expect(body(card)).toMatch(/(^|[\s;])width:\s*min-content/);
     expect(body(card)).toMatch(/max-width:\s*max-content/);
     expect(body(`${path} .crumbLink`)).toContain("minmax(var(--project-least), max-content)");
-    expect(body(`${path} .crumbLink[data-section]`)).toMatch(/minmax\(\d+px, max-content\)/);
+    expect(body(`${path} .crumbLink[data-path-section]`)).toMatch(/minmax\(\d+px, max-content\)/);
   });
 
   it("cuts the item's name for want of room alone, however long it is", () => {
