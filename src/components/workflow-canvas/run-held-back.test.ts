@@ -84,7 +84,7 @@ describe.each([["the form refuses", async () => typedWrong(), -5], ["the server 
     const confirming = flow.value.confirmRun(); await w.settle();
     const starts = w.pending("POST", RUNS);
     expect(starts).toHaveLength(1);
-    expect(starts[0].body).toEqual({ members: ["a", "b"], heldBack: ["a"] });
+    expect(starts[0].body).toEqual({ members: ["a", "b"], stopped: ["a"], heldBack: ["a"] });
     starts[0].ok(started("run_all"));
     await confirming; flow.render(); panel.render();
     expect([flow.value.confirm, flow.value.refusal]).toEqual([null, null]);
@@ -122,6 +122,22 @@ it("asks again when a value turns out wrong between the question and the start",
   again[0].ok({ plan: { kind: "run_all", wide: true, members: ["a", "b"] }, editRevision: "one" });
   await confirming; flow.render();
   expect(flow.value.confirm).toMatchObject({ notice: "The workflow changed while saving. Check the run again." });
+});
+
+it("starts exactly the steps the question said would run, and asks again when the server says they are others", async () => {
+  const wrong = { stepId: "a", runs: false, changed: false, stoppedBy: "table_not_found", stoppedReason: "No such table." }, fine = { ...wrong, runs: true, stoppedBy: null, stoppedReason: null };
+  const plan = (first: object) => ({ plan: { kind: "run_all", wide: true, members: ["a", "b"], steps: [first, { ...fine, stepId: "b" }], refusal: null }, editRevision: "one" });
+  const asking = flow.value.askRun(null); await w.settle();
+  w.pending("POST", RUNS)[0].ok(plan(wrong));
+  await asking; flow.render();
+  const confirming = flow.value.confirmRun(); await w.settle();
+  const [start] = w.pending("POST", RUNS);
+  expect(start.body).toEqual({ members: ["a", "b"], stopped: ["a"] });
+  start.refuse(409, "plan_changed", "What it would run changed.");
+  await w.settle();
+  w.pending("POST", RUNS)[0].ok(plan(fine));
+  await confirming; flow.render();
+  expect(flow.value.confirm).toMatchObject({ notice: "What it would run changed.", plan: { steps: [{ stepId: "a", runs: true }, { stepId: "b", runs: true }] } });
 });
 
 it.each([["a save the server never answered", 500, "internal"], ["a workflow this person may no longer change", 403, "forbidden"]])("still starts nothing over %s", async (_, status, code) => {

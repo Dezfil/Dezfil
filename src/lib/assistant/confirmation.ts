@@ -11,6 +11,9 @@ import { givesAddress, shownAddress } from "./given-address";
 import type { AssistantContext } from "./context";
 import { subjectName, type BareName } from "./subject-name";
 
+/** One step of a workflow's plan, as the recipe API answers it. */
+interface PlannedStep { stepId: string; runs: boolean }
+
 interface ConfirmationDeps { context?: AssistantContext; revisions?: AssistantRevisions; baseUrl: string; fetchImpl?: typeof fetch; signal?: AbortSignal }
 /** The recipe API owns membership. Bind its current ordered plan, never model-supplied membership. */
 export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: ConfirmationDeps): Promise<{ words: ResolvedConfirmation; subject?: unknown; bareNames?: BareName[]; runPlanRevision?: string } | undefined> {
@@ -18,7 +21,7 @@ export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: C
   let runPlanRevision: string | undefined;
   if (tool.confirmWhen === "when_wide" && call.args.plan !== true) {
     const probe = await executeTool(tool, { ...call.args, plan: true }, deps.baseUrl, deps.fetchImpl, undefined, deps.signal);
-    const body = probe.body as { editRevision?: string; plan?: { wide?: unknown; members?: unknown; refusal?: { message?: unknown } | null } } | null;
+    const body = probe.body as { editRevision?: string; plan?: { wide?: unknown; members?: unknown; steps?: unknown; refusal?: { message?: unknown } | null } } | null;
     const plan = body?.plan;
     if (!probe.ok || typeof body?.editRevision !== "string" || typeof plan?.wide !== "boolean" || !Array.isArray(plan.members) || !plan.members.every((id) => typeof id === "string" && id.length > 0)) {
       throw new ApiError("assistant_plan_unavailable", "The current workflow membership could not be established. No run was approved or started.", 409);
@@ -27,7 +30,10 @@ export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: C
     if (typeof plan.refusal?.message === "string") throw new ApiError("no_step_can_run", plan.refusal.message, 409);
     runPlanRevision = body.editRevision;
     deps.revisions?.observe(callPath(tool, call.args), probe.body);
-    call.args = { ...call.args, members: [...plan.members] };
+    // The run is the one the question describes: these steps, and of them
+    // only those that can run now.
+    const stopped = Array.isArray(plan.steps) ? (plan.steps as PlannedStep[]).filter((step) => step.runs === false).map((step) => step.stepId) : undefined;
+    call.args = { ...call.args, members: [...plan.members], ...(stopped ? { stopped } : {}) };
     required = plan.wide;
   }
   if (!required) return undefined;

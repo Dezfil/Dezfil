@@ -79,6 +79,15 @@ export async function POST(request: Request, { params }: Params) {
     }
     const members = Array.isArray(body.members) ? (body.members as string[]) : undefined;
 
+    // And those among them the confirmation said do not run.
+    if (
+      body.stopped !== undefined &&
+      (!Array.isArray(body.stopped) || body.stopped.some((id) => typeof id !== "string" || id === ""))
+    ) {
+      throw new ApiError("invalid_request", `"stopped" must be the ids of the steps the plan said do not run.`, 400);
+    }
+    const stopped = Array.isArray(body.stopped) ? (body.stopped as string[]) : undefined;
+
     // Steps the caller has a change for that it could not save. They do not
     // run with the settings from before, and stop only what needs them.
     if (
@@ -112,6 +121,7 @@ export async function POST(request: Request, { params }: Params) {
       expectedRevision: request.headers.get("X-Edit-Revision"),
       ...(fromStepId ? { fromStepId } : {}),
       ...(members ? { members } : {}),
+      ...(stopped ? { stopped } : {}),
       ...(heldBack ? { heldBack } : {}),
     });
     return NextResponse.json(

@@ -49,9 +49,10 @@ export interface PlannedStep {
   stoppedReason: string | null;
 }
 
-/** What a run is asked for. `heldBack` and `basis` are those of the plan it
- * was confirmed on, where there was one. */
-export interface RunAsk { fromStepId?: string; members?: string[]; editRevision?: string; preview?: boolean; heldBack?: string[]; basis?: string }
+/** What a run is asked for. Every member but the first and `preview` is that
+ * of the plan it was confirmed on, where there was one; `stopped` are the
+ * steps the plan said do not run. */
+export interface RunAsk { fromStepId?: string; members?: string[]; stopped?: string[]; editRevision?: string; preview?: boolean; heldBack?: string[]; basis?: string }
 
 /** Why a plan could not be made. Planning starts nothing. */
 export interface PlanRefusal { refused: string; code: string; retryable: boolean }

@@ -658,7 +658,9 @@ export const RECIPE_PATHS = {
         "A start that names `members` — the step ids a confirmation " +
         "listed, in order — starts exactly when the plan at start is " +
         "that set in that order, and answers **409 `plan_changed`** " +
-        "otherwise, nothing started. This membership check accompanies the " +
+        "otherwise, nothing started. `stopped` does the same for the " +
+        "members that the plan said do not run: a dataset that came back " +
+        "or was deleted since changes which of them can. This membership check accompanies the " +
         "start revision check. Each member is read when admitted. Each attempted member's record carries " +
         "its attempt — state, error, times, output — kept with the run " +
         "after the step's own history is pruned; a member never " +
@@ -699,6 +701,14 @@ export const RECIPE_PATHS = {
                     "the run starts only when the plan at start is exactly " +
                     "that set in that order; otherwise 409 `plan_changed`.",
                 },
+                stopped: {
+                  type: "array",
+                  items: { type: "string" },
+                  description:
+                    "The step ids the plan gave with `runs: false`. Given, " +
+                    "the run starts only when exactly these cannot run; " +
+                    "otherwise 409 `plan_changed`.",
+                },
                 heldBack: {
                   type: "array",
                   items: { type: "string" },
@@ -724,7 +734,7 @@ export const RECIPE_PATHS = {
         "409": {
           description:
             "The revision is stale (`stale_revision`), a run is already in flight (`run_in_flight`, naming it), or " +
-            "the plan no longer matches the confirmed `members` " +
+            "the plan no longer matches the confirmed `members` or `stopped` " +
             "(`plan_changed`), or no step can run (`no_step_can_run`, " +
             "naming the first and what is wrong with it); nothing started.",
         },

@@ -5,7 +5,7 @@ import { POST as runsRoute } from "@/app/api/recipes/[id]/runs/route";
 import { ApiError } from "@/lib/api/errors";
 import { resetQueryInstance } from "@/lib/duckdb";
 import { ingestFile } from "@/lib/ingest/ingest";
-import { closeMetadataDb } from "@/lib/metadata/db";
+import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
 import { readDocumentRevision } from "@/lib/metadata/revisions";
 import { addStep, createRecipe, editStep } from "@/lib/metadata/recipes";
 import { listCascades, type CascadeRun } from "@/lib/metadata/cascades";
@@ -129,6 +129,53 @@ describe("what the check does not know", () => {
     vi.spyOn(admission, "admitOwned").mockImplementationOnce(async () => { throw new ApiError("query_timeout", "Too slow.", 422); }).mockImplementation(real);
     expect((await plan()).steps).toEqual([expect.objectContaining({ stepId: step, runs: true, stoppedReason: null })]);
   }, 120_000);
+});
+
+describe("a run that was confirmed", () => {
+  /** The stops once more, under another name. */
+  const plant = (name: string) => {
+    const row = { ...metadataDb().prepare("SELECT * FROM data_tables WHERE name = 'stops'").get() as object, id: `t-${name}`, name };
+    metadataDb().prepare(`INSERT INTO data_tables (${Object.keys(row).join(", ")}) VALUES (${Object.keys(row).map(() => "?").join(", ")})`).run(...Object.values(row));
+  };
+  const drop = (name: string) => metadataDb().prepare("DELETE FROM data_tables WHERE id = ?").run(`t-${name}`);
+  const CHANGED = { status: 409, code: "plan_changed" };
+  const ask = async () => {
+    const { plan } = await (await post({ plan: true })).json() as { plan: { members: string[]; steps: { stepId: string; runs: boolean }[] } };
+    return { members: plan.members, stopped: plan.steps.filter((step) => !step.runs).map((step) => step.stepId) };
+  };
+  const answer = async (body: object) => { const response = await post(body); return { status: response.status, code: (await response.json()).error?.code }; };
+
+  it("does not start when a step that could not run now would", async () => {
+    const waits = buffer("roads", "waits"), free = buffer("stops", "free");
+    const asked = await ask();
+    expect(asked).toEqual({ members: [waits, free], stopped: [waits] });
+    // The dataset it lacked is there again: nobody was asked about this step.
+    plant("roads");
+    expect(await answer(asked)).toEqual(CHANGED);
+    expect([listCascades(id), listJobs()]).toEqual([[], []]);
+    expect((await post(await ask())).status).toBe(202);
+    await cascadeSettled(listCascades(id)[0].id);
+  }, 120_000);
+
+  it("does not start when a step that would run now cannot, and says why when no step can", async () => {
+    plant("roads");
+    const both = buffer("roads", "both"), free = buffer("stops", "free");
+    const asked = await ask(), alone = { fromStepId: both, members: [both], stopped: [] };
+    expect(asked).toEqual({ members: [both, free], stopped: [] });
+    drop("roads");
+    expect(await answer(asked)).toEqual(CHANGED);
+    expect(await answer(alone)).toEqual({ status: 409, code: "no_step_can_run" });
+    expect(listCascades(id)).toEqual([]);
+    // A caller who did not say which steps it expects to run is not asked.
+    expect((await post({ members: asked.members })).status).toBe(202);
+    await cascadeSettled(listCascades(id)[0].id);
+  }, 120_000);
+
+  it("names steps of this workflow", async () => {
+    buffer("stops", "free");
+    for (const [stopped, status] of [[["nobody"], 404], ["free", 400], [[1], 400]] as const) expect((await post({ stopped })).status).toBe(status);
+    expect(listCascades(id)).toEqual([]);
+  });
 });
 
 describe("a step with a waiting change", () => {

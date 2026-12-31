@@ -126,6 +126,9 @@ export interface CascadeRequest {
   /** The members a confirmation named, in order: the run starts
    * only when the plan at start is exactly that set in that order. */
   members?: string[];
+  /** The members the same confirmation said do not run: the run starts only
+   * when exactly these cannot. */
+  stopped?: string[];
   /** Steps the caller holds back, because it has a change for them that it
    * could not save: they do not run with the settings from before. */
   heldBack?: string[];
@@ -177,11 +180,16 @@ function identityOf(step: RecipeStep): MemberIdentity {
   };
 }
 
+const sameSteps = (a: readonly string[], b: readonly string[]) => {
+  const one = new Set(a), other = new Set(b);
+  return one.size === other.size && [...one].every((id) => other.has(id));
+};
+
 /** Resolve every referenced child before comparing the parent revision. */
 function authorizedSteps(scope: AccountScope, request: CascadeRequest): RecipeStep[] {
   requirePermitted(scope, "workflow", request.recipeId, "run");
   const steps = listSteps(scope, request.recipeId);
-  for (const id of [...(request.fromStepId ? [request.fromStepId] : []), ...(request.members ?? []), ...(request.heldBack ?? [])]) {
+  for (const id of [...(request.fromStepId ? [request.fromStepId] : []), ...(request.members ?? []), ...(request.stopped ?? []), ...(request.heldBack ?? [])]) {
     if (!steps.some(step => step.id === id)) throw resourceAbsent();
   }
   return steps;
@@ -293,6 +301,11 @@ export async function startCascade(scope: AccountScope, request: CascadeRequest)
       throw new ApiError("run_in_flight", `Another run of this workflow started while this one was being prepared, so this one did not start. That run is ${newest}. Run again if you still need to.`, 409);
     }
     if (plan.refusal) throw plan.refusal;
+    // What can run is not only the workflow's to change: a dataset that came
+    // back or went would make this another run than the one confirmed.
+    if (request.stopped && !sameSteps(request.stopped, [...plan.stops.keys()])) {
+      throw new ApiError("plan_changed", publishedMessage("plan_changed"), 409);
+    }
     return recordUnderLock(scope, request.recipeId, plan.kind, plan.members, request.expectedRevision, plan.stops);
   }).immediate();
   const { members, graph } = plan;

@@ -14,7 +14,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   steps removed from it.
 - `heldBack` in the body of `POST /api/recipes/{id}/runs` names steps that must not run this
   time. With `plan: true`, `steps` says of each step whether it runs, whether it runs with a
-  change, and otherwise what stops it.
+  change, and otherwise what stops it. `stopped` names the steps that did not run in the plan
+  you confirmed: if they are others by now, nothing starts and the answer is `plan_changed`.
 
 ### Changed
 
