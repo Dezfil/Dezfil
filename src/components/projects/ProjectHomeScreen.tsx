@@ -31,7 +31,8 @@ import { EmptyHome } from "./EmptyHome";
 import { EmptyProject } from "./EmptyProject";
 import { ExportProjectDialog } from "./ExportProjectDialog";
 import { ReadOnlyNote } from "./ReadOnlyNote";
-import { HomeSections, type HomeView } from "./HomeSections";
+import { HomeSections } from "./HomeSections";
+import { useHomeView } from "./use-home-view";
 import { KindIcon } from "./ProjectPicture";
 import { ProjectHeadActs } from "./ProjectHeadActs";
 import { ProjectCrumbTail } from "../shell/ProjectCrumbTail";
@@ -129,9 +130,8 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
       operations?.find((o) => o.id === operation)?.label ?? operation,
     [operations],
   );
-  // The page-wide switch: session state of this
-  // mounted home; every load starts in cards (owns persistence).
-  const [view, setView] = useState<HomeView>("cards");
+  // The page-wide switch, kept with the account.
+  const { view, settled, setView } = useHomeView();
   // The empty home's roads (behaviors 7 to 10).
   const [naming, setNaming] = useState(false);
   const [addingData, setAddingData] = useState(false);
@@ -590,7 +590,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
             followRuns
           />
         )}
-        {hasContent ? (
+        {hasContent && !settled ? null : hasContent ? (
           <HomeSections
             projectId={id}
             maps={maps}

@@ -76,7 +76,7 @@ describe("settings consumption inventory", () => {
   it("keeps catalogue and resolver imports inside the settings data boundary", () => {
     const outside = "../basemap-default-host";
     expect(readFileSync("src/lib/basemap-default-host.ts", "utf8")).not.toMatch(/^\s*import\b|\bfrom\s+["']|\bimport\s*\(/m);
-    const boundary = ["catalogue", "numeric", "instance-defaults", "instance-security", "types", "validation", "resolver", "state"];
+    const boundary = ["catalogue", "numeric", "instance-defaults", "instance-security", "types", "validation", "resolver", "state", "view-screens"];
     for (const name of boundary) {
       const source = readFileSync(`src/lib/settings/${name}.ts`, "utf8");
       for (const match of source.matchAll(/(?:from\s+|import\s*\()["']([^"']+)/g)) {

@@ -3,6 +3,7 @@ import { NUMERIC_SETTINGS } from "./numeric";
 import { INSTANCE_DEFAULT_SETTINGS } from "./instance-defaults";
 import { INSTANCE_SECURITY_SETTINGS } from "./instance-security";
 import type { SettingDefault, SettingDefinition, WriteConstraint } from "./types";
+import { isSorted, VIEW_SCREENS } from "./view-screens";
 
 /** Which settings are what new things start with, and which are the rules
  * every account follows, for a reader of the catalogue alone. */
@@ -154,11 +155,10 @@ export const SETTING_CATALOGUE: readonly SettingDefinition[] = [
     "Whether a map may take a style address the library does not offer. Off, such an address is refused on any map, for everyone, " +
     "admins included; a map that holds one keeps it."),
   catalogueSwitch(),
-  ...(["maps", "data", "workflows", "projects"] as const).flatMap(screen => [
-    stored(`${screen}.view`, `${screen} view`, "The account's list layout.", "grid", choice("grid", "list"), "account"),
+  ...VIEW_SCREENS.map(screen => stored(`${screen}.view`, `${screen} view`, "The account's list layout.", "grid", choice("grid", "list"), "account")),
+  ...VIEW_SCREENS.filter(isSorted).map(screen =>
     stored(`${screen}.sort`, `${screen} sort`, "The account's list ordering.", screen === "maps" || screen === "workflows" ? "edited" : "updated",
-      screen === "maps" || screen === "workflows" ? choice("edited", "created", "name") : screen === "data" ? choice("updated", "name", "rows", "size") : choice("updated", "name", "largest"), "account"),
-  ]),
+      screen === "maps" || screen === "workflows" ? choice("edited", "created", "name") : screen === "data" ? choice("updated", "name", "rows", "size") : choice("updated", "name", "largest"), "account")),
   stored("sourceGrouping", "SQL source grouping", "Group the account's SQL sources by person or project.", "person", choice("person", "project"), "account"),
   // The account's look: each pick's first choice is today's look, and the default.
   stored("look.color", "Color", "The interface's tint: accents, primary buttons, active marks, focus and the background's ink. Never a data color.",
