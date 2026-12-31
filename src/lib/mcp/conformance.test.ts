@@ -36,8 +36,9 @@ it('real publication, sketch and prepared/binary export branches conform to the 
   const sketch = await call('create_sketch', { id: map.id, expected_revision: publication.editRevision, feature: {
     kind: 'polygon', geometry: { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] },
   } });
-  expect(await call('move_sketch_vertex', { name: sketch.table, featureId: sketch.featureId, vertexIndex: 1, position: [0.5, 0] })).toEqual({ rowCount: 1, historyStep: { mapId: map.id, id: expect.any(String) } });
-  expect(await call('delete_sketch_feature', { name: sketch.table, featureId: sketch.featureId })).toEqual({ rowCount: 0, historyStep: { mapId: map.id, id: expect.any(String) } });
+  const drawing = { tableId: expect.any(String), version: expect.any(String), previous: expect.any(String) };
+  expect(await call('move_sketch_vertex', { name: sketch.table, featureId: sketch.featureId, vertexIndex: 1, position: [0.5, 0] })).toEqual({ rowCount: 1, historyStep: { mapId: map.id, id: expect.any(String) }, drawing });
+  expect(await call('delete_sketch_feature', { name: sketch.table, featureId: sketch.featureId })).toEqual({ rowCount: 0, historyStep: { mapId: map.id, id: expect.any(String) }, drawing });
   for (const [name, args] of [
     ['export_sql_result', { sql: 'SELECT 207 AS n', format: 'csv' }],
     ['export_project', { id: project.id, maps: [map.id] }],
