@@ -628,6 +628,19 @@ describe("a published map's choices in the Publish panel", () => {
     expect(alerts()).toEqual([]);
   });
 
+  it("say that they gave way also on a map that waits for a reload since, where none can be picked, until the panel closes", async () => {
+    const port = editor();
+    await live(port);
+    kept = { ...kept, viewerControls: { ...ON, coords: false }, revision: 7 };
+    await turn("3D tilt", false); await settle();
+    const sent = saves.length;
+    await act(async () => port.sequence.halt()); await settle();
+    expect([shown().off, alerts(), button("Try again")]).toEqual([["Cursor coordinates"], [expect.stringContaining(ELSEWHERE)], undefined]);
+    expect(CONTROLS.map((name) => box(name)!.disabled)).toEqual(Array(CONTROLS.length).fill(true));
+    await toggle(); await toggle();
+    expect([shown().off, alerts(), saves.length]).toEqual([["Cursor coordinates"], [], sent]);
+  });
+
   it("stay as picked where the save is refused, say why, can be sent again, and hold a step out of the page", async () => {
     notTaken = [() => Response.json({ error: { code: "forbidden", message: "Only its owner can." } }, { status: 403 })];
     const port = editor();
