@@ -19,9 +19,10 @@ let nth = 0;
  * typed over and not left. */
 async function typeTitle(page: Page, typed: string) {
   const name = `Back ${runId} ${++nth}`;
+  await page.goto("/maps");
   const mapId = await createMap(page, name);
   const layerId = await addLayer(page, mapId, "Stations", `SELECT * FROM ${table}`);
-  await page.goto("/maps");
+  await page.reload();
   await page.getByRole("link", { name: new RegExp(name) }).first().click();
   await expect(page).toHaveURL(new RegExp(`/maps/${mapId}`));
   await page.getByRole("tab", { name: "Legend" }).click();

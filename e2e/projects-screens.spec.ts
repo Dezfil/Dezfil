@@ -522,7 +522,7 @@ test("the Projects list and the project home", async ({
     await expect(pub).toHaveAttribute("href", /\/v\//);
   });
 
-  await test.step("the crumb rename lands everywhere; a refusal is said and keeps the name", async () => {
+  await test.step("the crumb rename lands everywhere; a name over the limit stays in its field", async () => {
     const crumbRename = page.locator('button[title^="Rename "]');
     await crumbRename.click();
     const input = page.getByLabel("Project name");
@@ -531,12 +531,19 @@ test("the Projects list and the project home", async ({
     await expect(page.getByRole("heading", { name: `${P1} R` })).toBeVisible();
     await expect(crumbRename).toHaveText(`${P1} R`);
     await expect.poll(() => page.title()).toBe(`${P1} R · Dezfil`);
-    // Refused: over the bound; the confirmed name stays, the refusal shows.
+    // Over the bound: the name stays in its field with the limit under it,
+    // after Enter and after leaving it, and Escape gives the old one back.
     await crumbRename.click();
-    await page.getByLabel("Project name").fill("x".repeat(121));
+    await input.fill("x".repeat(121));
+    await expect(input).toHaveAccessibleDescription("At most 120 characters.");
     await page.keyboard.press("Enter");
-    await expect(page.getByText(/at most 120/i)).toBeVisible();
+    await expect(input).toBeFocused();
+    await input.blur();
+    await expect(input).toHaveValue("x".repeat(121));
     await expect(page.getByRole("heading", { name: `${P1} R` })).toBeVisible();
+    await input.focus();
+    await page.keyboard.press("Escape");
+    await expect(crumbRename).toHaveText(`${P1} R`);
     // Back to the stable name for the later steps.
     await crumbRename.click();
     await page.getByLabel("Project name").fill(P1);
