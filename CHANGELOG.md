@@ -458,6 +458,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   what lay there, so a tap at the right of **New map** made a map.
 - On a low phone the head of **Maps**, **Data**, **Workflows**, **Projects** and **Templates**
   goes away as you push the list up. The cards had a strip lower than a card to themselves.
+- A page that scrolls as a whole, such as **Settings**, is still where you left it when you come
+  back to its window or tab. It had gone to its top.
 - The notice about an invitation says **Give them the sign-in link.** and goes with the link
   when you click **Done**. On a phone it pointed below, with the link over it.
 - A long SQL name on a person's card in **Users** breaks in a narrow window. Its end was cut
