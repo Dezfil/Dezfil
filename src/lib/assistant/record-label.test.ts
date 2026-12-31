@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { composeLabel, recordedSubject } from "./record-label";
+import { composeLabel, recordedSubject, toDo } from "./record-label";
 
 describe("the record's words", () => {
   it("names the subject by its display name from the response, else the arguments, else its identity", () => {
@@ -26,5 +26,9 @@ describe("the record's words", () => {
   it("declares no subject for an operation without one", () => {
     expect(recordedSubject({ verb: "Ran a query" }, { sql: "SELECT 1" }, [])).toBeUndefined();
     expect(composeLabel({ verb: "Ran a query" }, { sql: "SELECT 1" })).toBe("Ran a query");
+  });
+  it("tells of an action that was not done as of one to do, whatever its thing is called", () => {
+    expect(["Deleted the layer Parks", "Ran a query", "Left the project Ran", "Redid a change on the map Updated", "Read the map Read"].map(toDo))
+      .toEqual(["Delete the layer Parks", "Run a query", "Leave the project Ran", "Redo a change on the map Updated", "Read the map Read"]);
   });
 });

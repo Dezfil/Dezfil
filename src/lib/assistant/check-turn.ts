@@ -2,6 +2,7 @@ import { requireAccountScope } from "@/lib/auth/scope";
 import { randomUUID } from "node:crypto";
 import { executeTool } from "@/lib/tools/execute";
 import type { ActionContext } from "./action-execution";
+import { toDo } from "./record-label";
 import { actionOutcome, noEffects } from "./action-metadata";
 import type { ScheduledCheck } from "./auto-check";
 import type { AssistantEvent } from "./loop";
@@ -45,14 +46,15 @@ export async function* runAutomaticCheck(ctx: ActionContext, target: ScheduledCh
     result = await executeTool(tool, args, ctx.baseUrl, ctx.fetchImpl, ctx.headers, ctx.signal);
   } catch {
     const body = { error: { code: "assistant_action_interrupted", message: "The read was interrupted before completion." } };
-    yield { type: "tool_result", id, tool: LOOK_TOOL, ok: false, body, effects: noEffects, outcome: "refused", label: CHECK_LABEL, elapsedMs: Math.round(performance.now() - started), automatic: true };
+    yield { type: "tool_result", id, tool: LOOK_TOOL, ok: false, body, effects: noEffects, outcome: "refused", label: toDo(CHECK_LABEL), elapsedMs: Math.round(performance.now() - started), automatic: true };
     return null;
   }
   requireAccountScope(ctx.scope);
   const look = shapeLookOutcome(LOOK_TOOL, result.ok, result.body);
+  const ended = { ...actionOutcome(result, noEffects), ...(look.outcome ? { outcome: look.outcome } : {}) };
   yield {
     type: "tool_result", id, tool: LOOK_TOOL, ok: result.ok, body: look.render ? look.eventBody : result.body, effects: noEffects,
-    ...actionOutcome(result, noEffects), ...(look.outcome ? { outcome: look.outcome } : {}), label: CHECK_LABEL, elapsedMs: Math.round(performance.now() - started), automatic: true,
+    ...ended, label: ended.outcome === "succeeded" ? CHECK_LABEL : toDo(CHECK_LABEL), elapsedMs: Math.round(performance.now() - started), automatic: true,
     ...(look.render ? { render: look.render } : {}),
   };
   if (!look.render || !look.image || !ctx.exchange.continueWithImage) return null;

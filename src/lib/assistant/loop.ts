@@ -15,7 +15,7 @@ import { decideAutomaticCheck, emptyTurnFacts, noteTurnEvent, withContextualMap 
 import { runAutomaticCheck } from "./check-turn";
 import { LOOK_TOOL } from "./look-outcome";
 import { assistantRuns, type Decision, type HistoryAssociation } from "./runs";
-import type { RecordedSubject } from "./record-label";
+import { toDo, type RecordedSubject } from "./record-label";
 import type { AssistantContext } from "./context";
 import type { LookFacts } from "@/lib/export/map-look";
 import { splitObservation, type ObservationReason, type ObservationState } from "./observation";
@@ -218,7 +218,7 @@ async function* resumeAssistantWork(
       body: JSON.parse(body),
       args: recordedArguments(call.args, tool), effects: tool ? actionEffects(tool, call.args) : noEffects, outcome: "refused",
       // A declined call is recorded in the gate's own words: what was not done.
-      ...(tool ? { decision: "declined" as const, ...words(tool, call.args, undefined, (id) => ctx.revisions.nameOf(id)), ...answeredLine(parked.confirmation) } : {}),
+      ...(tool ? { decision: "declined" as const, ...undoneWords(ctx, tool, call), ...answeredLine(parked.confirmation) } : {}),
     };
     batch.outcomes.push({ toolCallId: call.id, body, isError: !tool });
   }
@@ -436,7 +436,13 @@ function refusedCall(ctx: ExecutionContext, batch: Batch, tool: ToolDef, call: T
   if (ctx.runId) assistantRuns.admit(ctx.scope, ctx.runId, call);
   batch.outcomes.push({ toolCallId: call.id, body: JSON.stringify(body), isError: true });
   batch.index += 1;
-  return { type: "tool_result", id: call.id, tool: call.name, ok: false, body, args: recordedArguments(call.args, tool), effects: actionEffects(tool, call.args), outcome: "refused", ...words(tool, call.args, undefined, (id) => ctx.revisions.nameOf(id)), ...(label === null ? {} : { label }) };
+  return { type: "tool_result", id: call.id, tool: call.name, ok: false, body, args: recordedArguments(call.args, tool), effects: actionEffects(tool, call.args), outcome: "refused", ...undoneWords(ctx, tool, call), ...(label === null ? {} : { label }) };
+}
+
+/** The line of a call that was not made: what was to be done. */
+function undoneWords(ctx: ExecutionContext, tool: ToolDef, call: ToolCall): ReturnType<typeof words> {
+  const said = words(tool, call.args, undefined, (id) => ctx.revisions.nameOf(id));
+  return { ...said, label: toDo(said.label) };
 }
 
 /** The observation a reply supplies for the check awaiting one: captured
