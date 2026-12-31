@@ -133,7 +133,7 @@ describe("the storage line", () => {
 describe("the Add data dialog's storage line", () => {
   const queue = (over: Partial<UploadQueue> = {}): UploadQueue => ({
     entries: [], projectId: null, active: null, settled: false, position: 1, skips: [], batch: 0, matching: null,
-    add: vi.fn(), dismiss: vi.fn(() => 0), reset: vi.fn(), current: vi.fn(), registerMatchingGate: vi.fn(() => () => {}), resolveMatching: vi.fn(),
+    add: vi.fn(), reserve: vi.fn(() => () => true), dismiss: vi.fn(() => 0), reset: vi.fn(), current: vi.fn(), registerMatchingGate: vi.fn(() => () => {}), resolveMatching: vi.fn(),
     ...over,
   });
   const dialog = (uploadQueue: UploadQueue) => act(async () => root.render(

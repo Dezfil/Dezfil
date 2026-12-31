@@ -11,10 +11,12 @@ import { HostEvent, installDomHost, type HostElement } from "./testing/dom-host"
  * handed and never answers, so the batch stays open to be counted.
  */
 
-const sent = vi.hoisted(() => ({ names: [] as string[] }));
+const sent = vi.hoisted(() => ({ names: [] as string[], into: [] as (string | null)[] }));
+const page = vi.hoisted(() => ({ scope: { kind: "all" } as { kind: "all" } | { kind: "project"; id: string } }));
 vi.mock("./upload-transport", () => ({
-  xhrTransport: (file: File) => {
+  xhrTransport: (file: File, _: unknown, { projectId }: { projectId: string | null }) => {
     sent.names.push(file.name);
+    sent.into.push(projectId);
   },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), usePathname: () => "/data" }));
@@ -22,7 +24,7 @@ vi.mock("./use-view-prefs", async (original) => ({
   ...(await original<typeof import("./use-view-prefs")>()),
   useViewPrefs: () => ({ view: "grid", sort: "updated", settled: true, setView: vi.fn(), setSort: vi.fn() }),
 }));
-vi.mock("./scope/use-scope", () => ({ useProjectScope: () => ({ scope: { kind: "all" }, setScope: vi.fn() }) }));
+vi.mock("./scope/use-scope", () => ({ useProjectScope: () => ({ scope: page.scope, setScope: vi.fn() }) }));
 vi.mock("./scope/use-scope-world", () => ({
   useScopeWorld: () => ({ state: { status: "ready", value: { projects: [], all: [], scoped: [] } }, known: { projects: [], all: [], scoped: [] }, retry: vi.fn(), mutate: vi.fn(), refresh: vi.fn() }),
 }));
@@ -50,18 +52,24 @@ let host: ReturnType<typeof installDomHost>;
 let container: HostElement;
 let root: ReturnType<typeof createRoot>;
 beforeEach(async () => {
-  sent.names = [];
+  Object.assign(sent, { names: [], into: [] });
+  page.scope = { kind: "all" };
   host = installDomHost();
   Object.assign(host.window, { setTimeout, clearTimeout });
   container = host.document.createElement("div");
   host.document.body.appendChild(container);
   root = createRoot(container as unknown as Element);
+  await look();
+});
+/** The page as its address says: under one project, or under all. */
+async function look(scope = page.scope) {
+  page.scope = scope;
   const { TablesScreen } = await import("./TablesScreen");
   await act(async () => {
-    root.render(<SignedIn account={{ name: "Ada Okafor", sqlName: "ada" }}><TablesScreen /></SignedIn>);
+    root.render(<SignedIn account={{ name: "Ada Okafor", sqlName: "ada" }}><TablesScreen key="page" /></SignedIn>);
     await new Promise((r) => setTimeout(r, 0));
   });
-});
+}
 afterEach(() => {
   act(() => root.unmount());
   host.uninstall();
@@ -131,4 +139,42 @@ it("says that a dropped folder has nothing in it", async () => {
   await drop(heading(), transfer([file("empty")], [folder("empty", [])]));
   expect(host.document.querySelector('[role="alert"]')?.textContent).toContain('The folder "empty" has no files to upload.');
   expect(host.document.querySelector('[aria-label="Upload data files"]')).toBeNull();
+});
+
+/** A folder the browser is still reading, and what ends the reading. */
+const slowFolder = (name: string, children: unknown[]) => {
+  const waiting: (() => void)[] = [];
+  const portions = [children, []];
+  const entry = {
+    isFile: false, isDirectory: true, name,
+    createReader: () => ({ readEntries: (answer: (entries: unknown[]) => void) => { waiting.push(() => answer(portions.shift() ?? [])); } }),
+  };
+  const read = () => act(async () => {
+    while (waiting.length > 0) {
+      waiting.shift()!();
+      await new Promise((r) => setTimeout(r, 5));
+    }
+  });
+  return { entry, read };
+};
+
+it.each([["the box", box], ["the page", heading]])("sends a folder dropped on %s to the project that was open at the drop", async (_, target) => {
+  await look({ kind: "project", id: "own" });
+  if (target === box) await openDialog();
+  const { entry, read } = slowFolder("survey", [inFolder("roads.csv")]);
+  await drop(target(), transfer([file("survey")], [entry]));
+  await look({ kind: "project", id: "shared" });
+  await read();
+  expect(sent).toEqual({ names: ["roads.csv"], into: ["own"] });
+});
+
+it("sends nothing of a folder that is still being read when the dialog is closed", async () => {
+  await openDialog();
+  const { entry, read } = slowFolder("survey", [inFolder("roads.csv")]);
+  await drop(box(), transfer([file("survey")], [entry]));
+  await act(async () => host.document.querySelector('[aria-label="Close"]')!.click());
+  await read();
+  expect(sent.names).toEqual([]);
+  expect(host.document.querySelector('[aria-label="Upload data files"]'), "the dialog stays closed").toBeNull();
+  expect(container.textContent).toContain("was not started");
 });

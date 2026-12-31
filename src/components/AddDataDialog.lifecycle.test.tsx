@@ -98,7 +98,7 @@ const files = (...names: string[]) => names.map((n) => new File(["content"], n))
  * use-upload-queue does with the XHR transport, here with a hand-settled one. */
 function Host({ engine, open, onClose, onTableCreated }: { engine: UploadQueueEngine; open: boolean; onClose: () => void; onTableCreated: (t: DataTable) => void }) {
   const snapshot = useSyncExternalStore(engine.subscribe, engine.getSnapshot, engine.getSnapshot);
-  const queue: UploadQueue = { ...snapshot, add: engine.add, dismiss: engine.dismiss, reset: engine.reset, current: engine.getSnapshot, registerMatchingGate: engine.registerMatchingGate, resolveMatching: engine.resolveMatching };
+  const queue: UploadQueue = { ...snapshot, add: engine.add, reserve: engine.reserve, dismiss: engine.dismiss, reset: engine.reset, current: engine.getSnapshot, registerMatchingGate: engine.registerMatchingGate, resolveMatching: engine.resolveMatching };
   return <AddDataDialog open={open} onClose={onClose} onTableCreated={onTableCreated} onPostgisTableCreated={() => {}} uploadQueue={queue} />;
 }
 

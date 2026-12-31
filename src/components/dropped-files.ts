@@ -1,3 +1,5 @@
+import type { UploadQueue } from "./use-upload-queue";
+
 /**
  * The files of one drop. A dropped folder stands for the files in it, at any
  * depth: a browser lists the folder itself as one more "file" that cannot be
@@ -45,15 +47,19 @@ function note(files: File[], folders: string[], unread: string[]): string | null
 }
 
 /**
- * Hand over what was dropped, each file once, in the order it was dropped and
- * by name inside a folder. A drop without a folder is handed over at once; one
- * with a folder after the folder has been read. The note says what a person
- * would otherwise miss: a folder with nothing in it, or a part of it the
- * browser could not read. A drop without any file hands over nothing.
+ * Put what was dropped into the queue, each file once, in the order it was
+ * dropped and by name inside a folder. A drop without a folder is added at
+ * once. One with a folder is added after the folder has been read, at the
+ * place the queue has kept for it since the drop, so that nothing a person
+ * opens or closes meanwhile sends the files elsewhere. The page then hears
+ * what was taken, with a note of what a person would otherwise miss: a folder
+ * with nothing in it, or a part of it the browser could not read. It hears
+ * nothing of a drop without any file, and of one that was stopped.
  */
 export function takeDroppedFiles(
   transfer: Pick<DataTransfer, "files" | "items">,
-  take: (files: File[], note: string | null) => void,
+  queue: Pick<UploadQueue, "add" | "reserve">,
+  taken: (files: File[], note: string | null) => void,
 ): void {
   // The entries can only be asked for while the drop is being handled.
   const dropped = Array.from(transfer.items ?? [])
@@ -62,9 +68,12 @@ export function takeDroppedFiles(
   const folders = dropped.flatMap(({ entry }) => (entry?.isDirectory ? [entry.name] : []));
   if (folders.length === 0) {
     const files = Array.from(transfer.files);
-    if (files.length > 0) take(files, null);
+    if (files.length === 0) return;
+    queue.add(files);
+    taken(files, null);
     return;
   }
+  const deliver = queue.reserve(folders.join(", "));
   void (async () => {
     const files: File[] = [];
     const unread: string[] = [];
@@ -72,6 +81,6 @@ export function takeDroppedFiles(
       if (entry?.isDirectory) await collect(entry, files, unread);
       else if (file) files.push(file);
     }
-    take(files, note(files, folders, unread));
+    if (deliver(files)) taken(files, note(files, folders, unread));
   })();
 }

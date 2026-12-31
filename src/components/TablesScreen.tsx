@@ -471,11 +471,10 @@ export function TablesScreen({
         if (e.dataTransfer.types.includes("Files")) e.preventDefault();
         // Drop-anywhere carries EVERY dropped file: the batch starts at
         // once and the dialog opens onto it.
-        takeDroppedFiles(e.dataTransfer, (files, note) => {
+        takeDroppedFiles(e.dataTransfer, uploadQueue, (files, note) => {
           setDropNote(note);
           if (files.length === 0) return;
           skipped.current = false;
-          uploadQueue.add(files);
           setPostgisDoor(null);
           setDialogOpen(true);
         });

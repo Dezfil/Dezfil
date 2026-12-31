@@ -26,7 +26,7 @@ vi.mock("./connections/PostgisPane", () => ({ PostgisPane: () => <div data-pane=
 export function fakeQueue(over: Partial<UploadQueue> = {}): UploadQueue {
   return {
     entries: [], projectId: null, active: null, settled: false, position: 1, skips: [], batch: 0, matching: null,
-    add: vi.fn(), dismiss: vi.fn(() => 0), reset: vi.fn(), current: vi.fn(), registerMatchingGate: vi.fn(() => () => {}), resolveMatching: vi.fn(),
+    add: vi.fn(), reserve: vi.fn(() => () => true), dismiss: vi.fn(() => 0), reset: vi.fn(), current: vi.fn(), registerMatchingGate: vi.fn(() => () => {}), resolveMatching: vi.fn(),
     ...over,
   };
 }
