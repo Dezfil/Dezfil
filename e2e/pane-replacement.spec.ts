@@ -22,7 +22,7 @@ import type { Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { isAllowedConsoleError } from "./console-allowlist";
-import { addLayer, createMap, seedFile, trackConsole } from "./support";
+import { addLayer, createMap, drawn, seedFile, trackConsole } from "./support";
 
 const FIXTURES_DIR = path.join(__dirname, "fixtures");
 const runId = Date.now().toString(36);
@@ -54,6 +54,7 @@ async function settledBox(page: Page, selector: string) {
   let last = "";
   await expect
     .poll(async () => {
+      await drawn(page);
       const box = await boxOf(page, selector);
       const now = `${Math.round(box.x)}:${Math.round(box.width)}`;
       const stable = now === last;

@@ -21,8 +21,6 @@ import { isAllowedConsoleError } from "./console-allowlist";
 const runId = Date.now().toString(36);
 const tableName = `fr_${runId}`;
 
-test.describe.configure({ mode: "serial" });
-
 test("field regressions — search sliver, icon keyboard door", async ({
   page,
 }) => {
@@ -203,10 +201,13 @@ test("field regressions — layer name width, widget types, title card, filter",
   await page.goto(`/maps/${mapId}`);
 
   // ── 3. The layer row: a longer name, three controls, one door ──────
-  const card = page.locator('ul[class*="LayerList"] li').first();
+  const card = page.locator("[data-layer-list] > li").first();
   const head = card.locator('[class*="head"]').first();
   const name = card.locator('[class*="name"]').first();
   await expect(name).toBeVisible();
+  // At rest is with the count under the name: the line that says a layer is
+  // loading is two pixels taller.
+  await expect(card).toContainText("3 features");
 
   const widthOf = async (l: typeof name) => (await l.boundingBox())!.width;
   const boxOf = async (l: typeof head) => {
@@ -351,14 +352,16 @@ test("field regressions — layer name width, widget types, title card, filter",
   const loHandle = page.getByRole("slider", { name: "Minimum" });
   await expect(loHandle).toBeVisible({ timeout: 15_000 });
   await loHandle.focus();
+  // Until the column's type has arrived the bound is shown as 12.0.
+  await expect(minBound).toHaveValue("12");
 
   // The readout follows the handle DURING the drag. The interaction is
   // held open deliberately: a key press commits on key-up, so a keyboard
   // check would pass even against the old behavior, which only wrote the
   // readout after the save landed.
   const before = await minBound.inputValue();
-  const dragTo = async (steps: number) =>
-    page.evaluate((n) => {
+  const dragTo = async (position: number) =>
+    page.evaluate((at) => {
       const input = document.querySelector<HTMLInputElement>(
         'input[type="range"][aria-label="Minimum"]',
       )!;
@@ -367,17 +370,18 @@ test("field regressions — layer name width, widget types, title card, filter",
         window.HTMLInputElement.prototype,
         "value",
       )!.set!;
-      setter.call(input, String(Number(input.value) + Number(input.step) * n));
+      setter.call(input, String(at));
       input.dispatchEvent(new Event("input", { bubbles: true }));
       input.dispatchEvent(new Event("change", { bubbles: true }));
-    }, steps);
+    }, position);
 
-  await dragTo(5);
+  await dragTo(17.4);
   // Still mid-drag — no pointerup, so nothing has been committed yet.
   await expect(minBound).not.toHaveValue(before);
   const during = await minBound.inputValue();
-  // A whole number, because the column is an integer — not 12.165.
-  expect(during).toMatch(/^-?\d+$/);
+  // A whole number, because the column is an integer: the handle itself
+  // takes any position on the track.
+  expect(during).toBe("17");
 
   // Releasing keeps what the drag showed while the save is IN FLIGHT — the
   // criterion is about the pending window, so the save is deliberately held
@@ -516,7 +520,7 @@ test("field regressions — layer name width, widget types, title card, filter",
     `SELECT name, ST_Point(lon, lat) AS geom FROM ${table}`,
   );
   await page.reload();
-  const panelCards = page.locator('ul[class*="LayerList"] li');
+  const panelCards = page.locator("[data-layer-list] > li");
   const panelNames = () =>
     panelCards.locator('span[class*="name"]').allTextContents();
   await expect.poll(panelNames, { timeout: 20_000 }).toEqual([

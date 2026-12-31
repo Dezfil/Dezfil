@@ -402,6 +402,8 @@ test("edges, states, the stage, the minimap, the pane, failures, emptiness and f
       const target = page.locator(".react-flow__node").filter({ hasText: text }).first();
       await target.focus();
       await page.keyboard.press("Enter");
+      // The canvas glides to bring the chosen node beside its panel.
+      await canvasAtRest(page);
       const before = (await target.boundingBox())!;
       await page.keyboard.press("ArrowRight");
       await page.keyboard.press("ArrowRight");

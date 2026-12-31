@@ -494,17 +494,17 @@ test.describe("download doors on the canvas", () => {
 });
 
 test.describe("the gutter capture", () => {
-  /** A crop spanning the band card's inside, its right border, the gap,
-   * the pane's left border and the pane's inside, decoded in the page at
-   * the card's middle row: the run of columns that match neither interior
-   * is border plus gap plus border, and the gap is that run less the two
-   * border widths read from computed style. The pane's shadow darkens the
-   * gap to within a few levels of the border colour, which is why the
-   * interiors, not the borders, are the landmarks. The crop is attached as
-   * the capture. Seeded red by restoring the touching edge (the layout
-   * surrendering the pane's width alone): the run is the two borders and
-   * the gap reads 0. */
-  async function gapColumns(page: Page): Promise<{ gap: number; run: number; borders: number; width: number }> {
+  /** A crop spanning the band card's inside, its right border, the gap
+   * and the pane's inside, decoded in the page at the card's middle row:
+   * the pane is a floating glass panel and draws no edge, so the run of
+   * columns that match neither interior is border plus gap, and the gap is
+   * that run less the border widths read from computed style. The pane's
+   * shadow darkens the gap to within a few levels of the border colour,
+   * which is why the interiors, not the border, are the landmarks. The
+   * crop is attached as the capture. Seeded red by restoring the touching
+   * edge (the layout surrendering the pane's width alone): the run is the
+   * border alone and the gap reads 0. */
+  async function gapColumns(page: Page): Promise<{ gap: number; run: number; borders: { band: number; pane: number }; width: number }> {
     const card = await box(page, page.locator("[data-band-card]"));
     const p = await box(page, pane(page));
     const x0 = Math.round(right(card)) - 8;
@@ -517,7 +517,7 @@ test.describe("the gutter capture", () => {
     const borders = await page.evaluate(() => {
       const card = getComputedStyle(document.querySelector("[data-band-card]")!);
       const pane = getComputedStyle(document.querySelector("[data-assistant-pane]")!);
-      return Math.round(parseFloat(card.borderRightWidth) + parseFloat(pane.borderLeftWidth));
+      return { band: Math.round(parseFloat(card.borderRightWidth)), pane: Math.round(parseFloat(pane.borderLeftWidth)) };
     });
     const measured = await page.evaluate(async ({ b64 }) => {
       const raw = atob(b64); const bytes = new Uint8Array(raw.length);
@@ -535,9 +535,9 @@ test.describe("the gutter capture", () => {
       let to = c.width - 1; while (to >= 0 && same(column(to), paneInside)) to -= 1;
       return { run: Math.round((to - from + 1) / scale), width: Math.round(c.width / scale) };
     }, { b64: png.toString("base64") });
-    return { gap: measured.run - borders, run: measured.run, borders, width: measured.width };
+    return { gap: measured.run - borders.band - borders.pane, run: measured.run, borders, width: measured.width };
   }
-  test("both facing borders and the gap between them hold the 12 px, in the light and the dark theme", async ({ page }) => {
+  test("the gap between the band's border and the glass pane holds the 12 px, in the light and the dark theme", async ({ page }) => {
     const { id } = await seedWorkflow(page);
     await openCanvas(page, id, 1440);
     await setView(page, "full");
@@ -550,9 +550,8 @@ test.describe("the gutter capture", () => {
         await page.waitForTimeout(350);
       }
       const measured = await gapColumns(page);
-      expect(measured.borders, `${theme}: two one-pixel borders face each other`).toBe(2);
-      expect(measured.run, `${theme}: the crop holds both borders and the gap`).toBeGreaterThanOrEqual(2);
-      expect(measured.gap, `${theme}: the gap between the two borders`).toBe(12);
+      expect(measured.borders, `${theme}: the band draws a one-pixel border, the glass pane none`).toEqual({ band: 1, pane: 0 });
+      expect(measured.gap, `${theme}: the gap between the band's border and the pane`).toBe(12);
     }
   });
 });

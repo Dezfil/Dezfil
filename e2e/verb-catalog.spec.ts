@@ -34,6 +34,16 @@ async function seedMap(page: Page): Promise<string> {
   return mapId;
 }
 
+/** How light a computed colour is, 0 to 255. A colour the page mixes
+ * computes as `color(srgb …)` with channels from 0 to 1, any other as
+ * `rgb(…)` with channels to 255: both are read on the one scale. */
+function luminance(color: string): number {
+  const mixed = color.startsWith("color(srgb ");
+  if (!mixed && !/^rgba?\(/.test(color)) throw new Error(`a colour this case cannot read: ${color}`);
+  const [r, g, b] = (color.match(/\d+(\.\d+)?(e-?\d+)?/g) ?? []).map((channel) => Number(channel) * (mixed ? 255 : 1));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
 test("every ratified verb is offered, and two new parameter shapes author end to end", async ({
   page,
   context,
@@ -83,33 +93,20 @@ test("every ratified verb is offered, and two new parameter shapes author end to
         "[data-operation-picker] button span span:nth-child(2)",
       );
       if (!heading || !blurb) return null;
-      const read = (el: HTMLElement) => getComputedStyle(el).color;
-      const luminance = (color: string) => {
-        const [r, g, b] = (color.match(/\d+(\.\d+)?/g) ?? ["0", "0", "0"]).map(
-          Number,
-        );
-        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-      };
       return {
-        heading: read(heading),
-        blurb: read(blurb),
-        headingLuminance: luminance(read(heading)),
-        blurbLuminance: luminance(read(blurb)),
+        heading: getComputedStyle(heading).color,
+        blurb: getComputedStyle(blurb).color,
+        body: getComputedStyle(document.body).backgroundColor,
       };
     });
     expect(tones).not.toBeNull();
     expect(tones!.heading).not.toBe(tones!.blurb);
     // Whichever way the theme runs, the heading is the stronger of the two
     // against its own background — never the fainter.
-    const towardsForeground = await page.evaluate(() => {
-      const body = getComputedStyle(document.body).backgroundColor;
-      const [r, g, b] = (body.match(/\d+(\.\d+)?/g) ?? ["255", "255", "255"]).map(
-        Number,
-      );
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b < 128 ? 1 : -1;
-    });
+    const towardsForeground = luminance(tones!.body) < 128 ? 1 : -1;
     expect(
-      (tones!.headingLuminance - tones!.blurbLuminance) * towardsForeground,
+      (luminance(tones!.heading) - luminance(tones!.blurb)) * towardsForeground,
+      `the heading ${tones!.heading} over the blurb ${tones!.blurb}`,
     ).toBeGreaterThan(4);
   });
 
