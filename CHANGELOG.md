@@ -48,6 +48,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- A map or workflow you have open goes on saving after somebody adds it to a project or takes it
+  out. It stopped, and said that whoever moved it had saved a newer version. In the API, a change
+  to its content goes through with the `editRevision` from before the move.
 - After somebody else saved a map first, a layer's settings keep what they showed. The lists
   of columns were empty, and **Color by** read **Single color** on a layer with a palette.
 

@@ -47,6 +47,8 @@ let directory: string, M: string, L: string, W: string, S: string;
 let host: ReturnType<typeof installDomHost>, page: HostElement, root: ReturnType<typeof createRoot>;
 const reload = vi.fn(), assign = vi.fn();
 
+/** Who has the page open. */
+let me: Person = "mara";
 const send = (person: Person, address: string, init?: RequestInit) =>
   dispatchAssistantTestRoute(testAccountRequest(new Request(origin + address, init), undefined, person));
 /** What somebody else does, on the version they have before them. */
@@ -76,12 +78,13 @@ beforeEach(async () => {
   S = addStep(W, { operation: "sql_step", parameters: { sql: "SELECT 1 AS n", name: "cleaned" } }).id;
   addStep(W, { operation: "sql_step", parameters: { sql: "SELECT 2 AS n", name: "kept" } });
 
+  me = "mara";
   reload.mockClear(); assign.mockClear();
   host = installDomHost();
   const location = { href: `${origin}/`, reload, assign };
   Object.assign(host.window, { location });
   vi.stubGlobal("location", location);
-  vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => send("mara", String(input), init));
+  vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => send(me, String(input), init));
   page = host.document.createElement("div");
   host.document.body.appendChild(page);
   root = createRoot(page as unknown as Element);
@@ -94,14 +97,14 @@ afterEach(async () => {
   await rm(directory, { recursive: true, force: true });
 });
 
-const mara = () => ({ name: PEOPLE.mara, sqlName: getAccount("mara")!.sqlName });
+const signedIn = () => ({ name: PEOPLE[me], sqlName: getAccount(me)!.sqlName });
 const settle = () => act(async () => { for (let i = 0; i < 20; i++) await new Promise((done) => setTimeout(done, 5)); });
-const show = async (node: ReactNode) => { await act(async () => root.render(<SignedIn account={mara()}>{node}</SignedIn>)); await settle(); };
+const show = async (node: ReactNode) => { await act(async () => root.render(<SignedIn account={signedIn()}>{node}</SignedIn>)); await settle(); };
 
-/** Each opens the thing as Mara does, and makes a change to one part of it. */
+/** Each opens the thing as that person does, and makes a change to one part of it. */
 const OPEN = {
   map: async () => {
-    const opened = await (await send("mara", `/api/maps/${M}`)).json() as MapWithLayers;
+    const opened = await (await send(me, `/api/maps/${M}`)).json() as MapWithLayers;
     let editor!: ReturnType<typeof useBuilderMutations>;
     function Builder() {
       const [map, setMap] = useState<MapWithLayers | null>(opened);
@@ -120,11 +123,11 @@ const OPEN = {
     };
   },
   workflow: async () => {
-    const opened = (await (await send("mara", `/api/recipes/${W}`)).json() as { recipe: WorkflowListing }).recipe;
-    const { operations } = await (await send("mara", "/api/operations")).json();
+    const opened = (await (await send(me, `/api/recipes/${W}`)).json() as { recipe: WorkflowListing }).recipe;
+    const { operations } = await (await send(me, "/api/operations")).json();
     const document = new WorkflowDocument(W);
     document.recipe = opened; document.accept(opened);
-    const reader = mara().sqlName;
+    const reader = signedIn().sqlName;
     function Canvas() {
       const stale = useSyncExternalStore(document.subscribe, document.snapshot, document.snapshot);
       const { later, askLater } = useLaterWorkflow(document, { id: W, stale, reader, operations });
@@ -154,8 +157,8 @@ const ACTS = {
   "changed it": (noun: Noun) => does("jonas", "PATCH", address(noun), { name: "Renamed" }, on(noun)),
   "removed a part of it": (noun: Noun) => does("jonas", "DELETE", part(noun), undefined, on(noun)),
   "deleted it": (noun: Noun) => does("ada", "DELETE", address(noun), undefined, on(noun)),
-  "removed me from the project": () => does("pat", "DELETE", `/api/projects/P/people/${mara().sqlName}`),
-  "made me a Viewer": () => does("pat", "PUT", `/api/projects/P/people/${mara().sqlName}`, { role: "viewer" }),
+  "removed me from the project": () => does("pat", "DELETE", `/api/projects/P/people/${getAccount("mara")!.sqlName}`),
+  "made me a Viewer": () => does("pat", "PUT", `/api/projects/P/people/${getAccount("mara")!.sqlName}`, { role: "viewer" }),
 };
 const SAYS: Record<Noun, Record<keyof typeof ACTS, { says: string; offers: string }>> = {
   map: {
@@ -194,6 +197,25 @@ it("names nobody for a removal that the map's record no longer shows last, least
   expect(page.textContent).not.toMatch(/Ilse|Jonas/);
 });
 
+it("names nobody for a removal that somebody else took back and did again", async () => {
+  // Jonas removed it first, Ilse last: the record keeps the first of the two.
+  const change = await OPEN.map();
+  await does("jonas", "DELETE", part("map"), undefined, on("map"));
+  for (const way of ["undo", "redo"]) await does("ilse", "POST", `${address("map")}/${way}`, {}, on("map"));
+  await change();
+  expect(card()).toEqual({ says: ["The layer “Hotspots” was removed", NOT_SAVED], offers: ["Reload"] });
+});
+
+it("names nobody for a removal after which its author changed something the record does not keep", async () => {
+  const change = await OPEN.map();
+  await does("ada", "DELETE", part("map"), undefined, on("map"));
+  for (const way of ["undo", "redo"]) await does("ilse", "POST", `${address("map")}/${way}`, {}, on("map"));
+  await new Promise((done) => setTimeout(done, 5));
+  await does("ada", "POST", `${address("map")}/publish`, {}, on("map"));
+  await change();
+  expect(card().says[0]).toBe("The layer “Hotspots” was removed");
+});
+
 it("says so where the reader removed the layer in another window", async () => {
   const change = await OPEN.map();
   await does("mara", "DELETE", part("map"), undefined, on("map"));
@@ -208,4 +230,36 @@ it.each([["map", "/maps", "Go to Maps"], ["workflow", "/workflows", "Go to Workf
   await press(way);
   expect(assign.mock.calls).toEqual([[href]]);
   expect(reload).not.toHaveBeenCalled();
+});
+
+describe.each(NOUNS)("a %s its owner has open", (noun) => {
+  const saved = (): string => noun === "map" ? String((metadataDb().prepare("SELECT visible FROM layers WHERE id = ?").get(L) as { visible: number }).visible)
+    : (metadataDb().prepare("SELECT parameters FROM recipe_steps WHERE id = ?").get(S) as { parameters: string }).parameters;
+  const members = (person: Person, remove: boolean) => {
+    const { id } = on(noun), key = `${remove ? "remove" : "add"}${noun === "map" ? "Maps" : "Recipes"}`;
+    return does(person, "PATCH", "/api/projects/P/members", { [key]: [id], expectedRevisions: { [`${noun}:${id}`]: readDocumentRevision(on(noun))!.editRevision } });
+  };
+
+  it("saves its next change after the project's owner took it out, and after it was put back", async () => {
+    me = "ada";
+    const change = await OPEN[noun]();
+    const before = saved();
+    await members("pat", true);
+    await change();
+    expect([card(), saved() === before]).toEqual([{ says: [], offers: [] }, false]);
+    // The same to herself, from another window.
+    await members("ada", false);
+    await change();
+    expect(card()).toEqual({ says: [], offers: [] });
+  });
+
+  it("does not call whoever took it out the one who saved a newer version", async () => {
+    me = "ada";
+    const change = await OPEN[noun]();
+    await does("jonas", "PATCH", address(noun), { name: "Renamed" }, on(noun));
+    await members("pat", true);
+    await change();
+    expect(card()).toEqual({ says: [`A newer version of this ${noun} was saved`, NOT_SAVED], offers: ["Reload"] });
+    expect(page.textContent).not.toMatch(/Pat|Jonas/);
+  });
 });
