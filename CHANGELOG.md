@@ -237,7 +237,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   addresses that give no answer or no file, are private or were mistyped. For a misspelled column
   in a query, in a tool's preview or in a changed query of a layer, the message names the
   closest one that you can see. A layer or a run that failed before says that the column is not
-  there, without a name to choose.
+  there, without a name to choose. On the **SQL** page there is no **Technical detail** where it
+  would only say the message again.
 - Compatibility: In the API, the `message` of many refusals reads differently: of a tool's
   settings, of layers and tables that are too large to draw, of an address that the server does
   not open or that gives no answer, of a basemap style that is added, of a legend text that is

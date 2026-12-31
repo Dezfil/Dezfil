@@ -48,8 +48,8 @@ test("a table that is not there: its name, the likely one, and one button that w
   await expect(note).toContainText(`There is no table called harbor_trips_${runId} in your Sources. Did you mean ${table}?`);
   await expect(page.locator(".cm-sqlError")).toHaveText(`harbor_trips_${runId}`);
   await consumeExpected(errors, /\/api\/query/);
-  await note.getByText("Technical detail").click();
-  await expect(note).toContainText("sql_error: The query refers to an unknown table.");
+  // The note says all there is to say.
+  await expect(note.getByText("Technical detail")).toHaveCount(0);
 
   await button(page, "Use that name").click();
   await expect(editor(page)).toHaveText(`SELECT ${table}.dayFROM ${table}`);

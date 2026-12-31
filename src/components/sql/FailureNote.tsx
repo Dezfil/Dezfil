@@ -65,17 +65,19 @@ function OpenWords({ names }: { names: string[] }) {
 }
 
 /** Why there is no result. A missing table is named, with the name that was
- * likely meant and a button that writes it; everything else has its sentence,
- * and the code with the server's words behind it. `onUseName` is absent once
- * the query was changed. */
+ * likely meant and a button that writes it; everything else has its sentence.
+ * The database's own words stand behind it with the code. A sentence of the
+ * app's own has nothing behind it: it would only stand there again.
+ * `onUseName` is absent once the query was changed. */
 export function FailureNote({ failure, onUseName, onDismiss }: { failure: RunFailure; onUseName?: () => void; onDismiss: () => void }) {
   const { missing, open } = failure;
   if (open) return <ErrorNote message={<OpenWords names={open} />} onDismiss={onDismiss} />;
   if (missing)
     return (
-      <ErrorNote message={<MissingWords missing={missing} />} detail={technicalDetail(failure)} onDismiss={onDismiss}>
+      <ErrorNote message={<MissingWords missing={missing} />} onDismiss={onDismiss}>
         {onUseName && nameToUse(missing) !== null && <Button onClick={onUseName}>Use that name</Button>}
       </ErrorNote>
     );
-  return <ErrorNote message={saidOf(failure.message).message} detail={technicalDetail(failure)} onDismiss={onDismiss} />;
+  const said = saidOf(failure.message);
+  return <ErrorNote message={said.message} detail={said.detail && technicalDetail(failure)} onDismiss={onDismiss} />;
 }
