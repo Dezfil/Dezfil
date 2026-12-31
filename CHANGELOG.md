@@ -30,8 +30,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   out (`theme`, `viewerControls`), and unpublishing keeps them. A map that was unpublished
   and is published again without them was dark with every control on. State both for a
   result that does not depend on what was chosen before.
-- Escape in a field takes back what you typed and closes nothing else. The next Escape closes
-  the panel or the window around it. In a search it empties the field first.
+- Escape in a field takes back what you typed since the last save and closes nothing else. The
+  next Escape closes the panel or the window around it. In a search it empties the field first.
 - Deleting asks the same way on **Data**, **Maps**, **Workflows** and **Projects**: in a window
   that says what goes and what stays. Escape takes it back. On the last three the button on
   the card turned into the one that deletes.

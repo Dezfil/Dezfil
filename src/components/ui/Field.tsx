@@ -41,11 +41,11 @@ type InputProps = InputHTMLAttributes<HTMLInputElement> & Held & TakesBack & {
   tier?: FieldSize;
 };
 
-export function TextInput({ tier = "compact", className, accepted, onTakeBack, onCancel, ...rest }: InputProps) {
+export function TextInput({ tier = "compact", className, accepted, whole, onTakeBack, onCancel, ...rest }: InputProps) {
   return (
     <input
       {...rest}
-      {...takesBack(rest, { accepted, onTakeBack, onCancel })}
+      {...takesBack(rest, { accepted, whole, onTakeBack, onCancel })}
       type={rest.type ?? "text"}
       data-size={tier}
       className={withField(className)}
@@ -57,6 +57,7 @@ export function NumberInput({
   tier = "compact",
   className,
   accepted,
+  whole,
   onTakeBack,
   onCancel,
   ...rest
@@ -64,7 +65,7 @@ export function NumberInput({
   return (
     <input
       {...rest}
-      {...takesBack(rest, { accepted, onTakeBack, onCancel })}
+      {...takesBack(rest, { accepted, whole, onTakeBack, onCancel })}
       type="number"
       inputMode="decimal"
       data-size={tier}
@@ -76,10 +77,10 @@ export function NumberInput({
 /** The field in a box of its own look: a `FieldBox`, a list that opens, the
  * search on the map. It draws nothing, and takes a typed change back on
  * Escape like every field of the kit. */
-export function BoxInput({ accepted, onTakeBack, onCancel, ...rest }: InputHTMLAttributes<HTMLInputElement> & TakesBack & {
+export function BoxInput({ accepted, whole, onTakeBack, onCancel, ...rest }: InputHTMLAttributes<HTMLInputElement> & TakesBack & {
   ref?: Ref<HTMLInputElement>;
 }) {
-  return <input {...rest} {...takesBack(rest, { accepted, onTakeBack, onCancel })} />;
+  return <input {...rest} {...takesBack(rest, { accepted, whole, onTakeBack, onCancel })} />;
 }
 
 /** The one dropdown: a real `<select>` in a frame with a drawn caret. The
@@ -114,13 +115,14 @@ export function Select({
 export function Textarea({
   className,
   accepted,
+  whole,
   onTakeBack,
   onCancel,
   ...rest
 }: TextareaHTMLAttributes<HTMLTextAreaElement> & TakesBack & {
   ref?: Ref<HTMLTextAreaElement>;
 }) {
-  return <textarea {...rest} {...takesBack(rest, { accepted, onTakeBack, onCancel })} className={withField(className)} />;
+  return <textarea {...rest} {...takesBack(rest, { accepted, whole, onTakeBack, onCancel })} className={withField(className)} />;
 }
 
 /** The frame around a sign, a field and perhaps a key hint: a search, a

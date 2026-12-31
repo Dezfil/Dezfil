@@ -66,6 +66,7 @@ export function BreakInput({
       tier="place"
       className={styles.breakInput}
       value={text}
+      accepted={shown}
       inputMode="decimal"
       disabled={disabled}
       aria-label={name}

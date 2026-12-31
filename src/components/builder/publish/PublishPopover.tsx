@@ -547,7 +547,7 @@ export function PublishPopover({
         <>
           <div className={styles.head}>
             {draft.note && <ErrorNote message={draft.note} onDismiss={() => draft.tell({ note: null })} />}
-            {asksName && !refusal && <MapNameField value={name} disabled={draft.publishing} onChange={setTyped} onEnter={() => void keepName(name)} />}
+            {asksName && !refusal && <MapNameField value={name} accepted={map.name} disabled={draft.publishing} onChange={setTyped} onEnter={() => void keepName(name)} />}
             <div className={styles.unpub}>
               <Button
                 variant="primary"

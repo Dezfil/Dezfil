@@ -15,6 +15,9 @@ export interface TextField {
   readonly tag: string;
   /** What the code says Escape does to it. */
   readonly escape: Escape;
+  /** The place says which value was accepted last, by itself or as a part of a
+   * range or a list. */
+  readonly saysAccepted: boolean;
 }
 
 /**
@@ -74,7 +77,7 @@ export function textFields(root: string): TextField[] {
           const place = `${file} :: ${componentOf(node)}`;
           const nth = (seen.get(place) ?? 0) + 1;
           seen.set(place, nth);
-          found.push({ id: nth === 1 ? place : `${place} #${nth}`, file, tag, escape: escapeOf(tag, given) });
+          found.push({ id: nth === 1 ? place : `${place} #${nth}`, file, tag, escape: escapeOf(tag, given), saysAccepted: given.has("accepted") || given.has("whole") });
         }
       }
       ts.forEachChild(node, visit);

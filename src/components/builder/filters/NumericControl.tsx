@@ -256,6 +256,7 @@ export function NumericControl({
           className={styles.bound}
           type="number"
           value={minText}
+          accepted={boundText(filter.min)}
           placeholder={from !== null ? exactText(from, res) : "min"}
           aria-label={`${filter.field} minimum`}
           onChange={(e) => {
@@ -271,6 +272,7 @@ export function NumericControl({
           className={styles.bound}
           type="number"
           value={maxText}
+          accepted={boundText(filter.max)}
           placeholder={to !== null ? exactText(to, res) : "max"}
           aria-label={`${filter.field} maximum`}
           onChange={(e) => {

@@ -503,6 +503,7 @@ function TimeControl({
           className={styles.bound}
           type="text"
           value={minText}
+          accepted={filter.min ?? ""}
           placeholder={extent?.min ?? "from"}
           aria-label={`${filter.field} start`}
           onChange={(e) => {
@@ -518,6 +519,7 @@ function TimeControl({
           className={styles.bound}
           type="text"
           value={maxText}
+          accepted={filter.max ?? ""}
           placeholder={extent?.max ?? "to"}
           aria-label={`${filter.field} end`}
           onChange={(e) => {

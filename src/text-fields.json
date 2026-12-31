@@ -4,7 +4,7 @@
   {"id":"src/components/NameField.tsx :: NameField","field":"Name of a new map, workflow, project, table or copy","kept":"button","escape":"old value"},
   {"id":"src/components/OsmNameField.tsx :: OsmNameField","field":"Name of the tables of an OpenStreetMap import","kept":"button","escape":"old value"},
   {"id":"src/components/OsmPane.tsx :: OsmPane","field":"Query of an OpenStreetMap import","kept":"button","escape":"keeps the text"},
-  {"id":"src/components/OsmPane.tsx :: OsmPane #2","field":"Tag of an OpenStreetMap import","kept":"left","escape":"old value"},
+  {"id":"src/components/OsmPane.tsx :: OsmPane #2","field":"Tag of an OpenStreetMap import","kept":"left","escape":"empties"},
   {"id":"src/components/OverturePane.tsx :: OverturePane","field":"Query of an Overture import","kept":"button","escape":"keeps the text"},
   {"id":"src/components/OverturePane.tsx :: OverturePane #2","field":"City of an Overture import","kept":"search","escape":"empties"},
   {"id":"src/components/OverturePane.tsx :: OverturePane #3","field":"Table name of an Overture import","kept":"button","escape":"old value"},
