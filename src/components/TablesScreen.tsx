@@ -231,7 +231,7 @@ export function TablesScreen({
     whereNow: ({ id }) => world?.all.find((t) => t.id === id)?.projectIds,
     onMoved: ({ id }, change) => {
       setFiledNote(null);
-      mutate((w) => ({
+      if (change) mutate((w) => ({
         ...w,
         all: afterChange(w.all, id, change, me),
         scoped: afterChange(w.scoped, id, change, me).filter((t) => inScope(scope, t.projectIds, w.projects)),
@@ -240,7 +240,7 @@ export function TablesScreen({
     },
   });
   // A page that shows one project takes out of that one.
-  const placesOf = (t: TableListing) => takeOutPlaces(t, me, world?.projects ?? [], scopeProjectId ?? undefined);
+  const placesOf = (t: TableListing) => takeOutPlaces(t, me, world?.projects ?? null, scopeProjectId ?? undefined);
   const subjectOf = (t: TableListing) => ({ kind: "dataset", id: t.id, name: t.name, owner: othersOwner(t) }) as const;
 
   useEffect(() => {

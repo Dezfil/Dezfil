@@ -64,18 +64,20 @@ function readKey(kind: PickKind, id: string) {
 }
 
 /** The projects named, as far as the reader may know who is in each. Known
- * of one's own alone: the people of anyone else's are not asked for. */
-function usePlaces(projectId: string, others: readonly string[]): (id: string) => Place {
+ * of one's own alone: the people of anyone else's are not asked for. While it
+ * is being read whose a project is, one the page has a name for is one the
+ * reader is in, with people that are not known yet. */
+function usePlaces(projectId: string, others: readonly string[], nameOf: (id: string) => string | undefined): (id: string) => Place {
   const facts = useProjectFacts(projectId);
   const isOwn = (fact: { role?: string } | undefined) => fact !== undefined && (!fact.role || fact.role === "owner");
   const own = [projectId, ...others].filter((id) => isOwn(facts?.get(id))).sort().join("\n");
   const people = useProjectPeopleNow(useMemo(() => (own ? own.split("\n") : []), [own]));
   return (id) => {
-    const fact = facts?.get(id);
-    if (!fact) return { kind: "not-in" };
-    return isOwn(fact)
-      ? { kind: "own", name: fact.name, people: people.get(id) ?? { status: "loading" } }
-      : { kind: "theirs", name: fact.name, owner: fact.owner ?? null };
+    const fact = facts?.get(id), name = fact?.name ?? nameOf(id);
+    if (name === undefined) return { kind: "not-in", id };
+    return !fact || isOwn(fact)
+      ? { kind: "own", id, name, people: people.get(id) ?? { status: "loading" } }
+      : { kind: "theirs", id, name, owner: fact.owner ?? null };
   };
 }
 
@@ -211,7 +213,7 @@ export function AddItemsDialog({
     const ids = [...addMaps.map((id) => maps.get(id)), ...addRecipes.map((id) => workflowProject.get(id))];
     return [...new Set(ids.filter((id) => id != null && id !== projectId))] as string[];
   }, [catalogue, composed, workflowProject, projectId]);
-  const placeOf = usePlaces(projectId, left);
+  const placeOf = usePlaces(projectId, left, (id) => (id === projectId ? projectName : names.get(id)));
   const here = placeOf(projectId);
   const leaving = leavingLine(left.map(placeOf), here);
   /** Known of one's own project alone. */

@@ -149,7 +149,7 @@ export function WorkflowsScreen() {
     },
     onMoved: ({ id }, change) => {
       setFiledNote(null);
-      mutate((w) => ({
+      if (change) mutate((w) => ({
         ...w,
         all: afterChange(w.all, id, change, me),
         scoped: afterChange(w.scoped, id, change, me).filter((x) => inScope(scope, projectsOf(x), w.projects)),
@@ -157,7 +157,7 @@ export function WorkflowsScreen() {
       return reload().then(() => true, () => false);
     },
   });
-  const placesOf = (w: WorkflowListing) => takeOutPlaces({ owner: w.owner, projectIds: projectsOf(w) }, me, known.projects ?? []);
+  const placesOf = (w: WorkflowListing) => takeOutPlaces({ owner: w.owner, projectIds: projectsOf(w) }, me, known.projects);
   const subjectOf = (w: WorkflowListing) => ({ kind: "workflow", id: w.id, name: w.name, owner: othersOwner(w) }) as const;
 
   const duplicateWorkflow = useCallback(

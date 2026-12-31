@@ -239,10 +239,10 @@ export function AddToProjectDialog({
   const placeOf = useCallback(
     (id: string): Place => {
       const project = ready?.reached.get(id);
-      if (!project) return { kind: "not-in" };
+      if (!project) return { kind: "not-in", id };
       return isOwn(project)
-        ? { kind: "own", name: project.name, people: people.get(id) ?? { status: "loading" } }
-        : { kind: "theirs", name: project.name, owner: project.owner ?? null };
+        ? { kind: "own", id, name: project.name, people: people.get(id) ?? { status: "loading" } }
+        : { kind: "theirs", id, name: project.name, owner: project.owner ?? null };
     },
     [ready, people],
   );

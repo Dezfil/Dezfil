@@ -67,15 +67,15 @@ describe("the question before a workflow is deleted", () => {
 
 describe("what deleting a shared workflow asks", () => {
   const person = (name: string, over: object = {}) => ({ name, sqlName: name.toLowerCase(), role: "viewer", deactivated: false, ...over }) as never;
-  const own = (...people: never[]): Place => ({ kind: "own", name: "Survey", people: { status: "ready", people: [person("Lena Vogt", { role: "owner" }), ...people] } });
+  const own = (...people: never[]): Place => ({ kind: "own", id: "s", name: "Survey", people: { status: "ready", people: [person("Lena Vogt", { role: "owner" }), ...people] } });
   const JONAS = person("Jonas Weber"), MARA = person("Mara Lindt"), KIM = person("Kim Falk", { deactivated: true });
 
   it.each<[string, Place, string, string]>([
     ["one other person", own(JONAS, KIM), "Delete? 1 person loses it too", "Jonas loses it too."],
     ["two", own(JONAS, MARA), "Delete? 2 people lose it too", "Jonas and Mara lose it too."],
-    ["people who cannot be read", { kind: "own", name: "Survey", people: { status: "failed" } }, "Delete? Others may lose it too", "Everyone in Survey loses it too."],
-    ["somebody else's project", { kind: "theirs", name: "Harbor", owner: null }, "Delete? Others lose it too", "Everyone in Harbor loses it too."],
-    ["a project one is not in", { kind: "not-in" }, "Delete? Others lose it too", "The people of a project you’re not in lose it too."],
+    ["people who cannot be read", { kind: "own", id: "s", name: "Survey", people: { status: "failed" } }, "Delete? Others may lose it too", "Everyone in Survey loses it too."],
+    ["somebody else's project", { kind: "theirs", id: "h", name: "Harbor", owner: null }, "Delete? Others lose it too", "Everyone in Harbor loses it too."],
+    ["a project one is not in", { kind: "not-in", id: "x" }, "Delete? Others lose it too", "The people of a project you’re not in lose it too."],
   ])("says who loses it: %s", (_who, place, question, line) => {
     expect(deleteWords(2, place)).toEqual({ question, loses: line, hint: `Click again to delete. ${line} Its 2 datasets stay in Data.` });
     expect(deleteWords(0, place).hint).toBe(`Click again to delete. ${line} It has no datasets that would stay.`);

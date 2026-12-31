@@ -38,10 +38,10 @@ export function placeIn(
 ): Place | null {
   if (projectId === null) return null;
   const project = projects.find((p) => p.id === projectId);
-  if (!project) return { kind: "not-in" };
+  if (!project) return { kind: "not-in", id: projectId };
   return isOwn(project)
-    ? { kind: "own", name: project.name, people: peopleOf(projectId) }
-    : { kind: "theirs", name: project.name, owner: project.owner ?? null };
+    ? { kind: "own", id: projectId, name: project.name, people: peopleOf(projectId) }
+    : { kind: "theirs", id: projectId, name: project.name, owner: project.owner ?? null };
 }
 
 /** Only a project's owner may know who is in it. */

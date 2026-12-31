@@ -10,8 +10,8 @@ import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { ErrorNote } from "../ui/ErrorNote";
 import { Select } from "../ui/Field";
-import { readRemoval, takeOut, type TakenOut } from "./take-out";
-import { incompleteWords, placeName, takeOutLines, type TakeOutPlace, type TakeOutSubject } from "./take-out-model";
+import { readRemoval, takeOut } from "./take-out";
+import { goneWords, incompleteWords, placeName, placeOptions, takeOutLines, type TakeOutPlace, type TakeOutSubject } from "./take-out-model";
 import home from "./ProjectHome.module.css";
 import styles from "./TakeOutDialog.module.css";
 
@@ -19,18 +19,19 @@ import styles from "./TakeOutDialog.module.css";
  * The question before a map, a workflow or a dataset is taken out of a
  * project: what ends, what stays, and for a dataset what uses it, as far as
  * this person can open it. A thing that is in several projects says which one
- * first.
+ * first, and goes out of that one alone.
  *
  * Take it out waits for what the server says of it. A refusal keeps the
  * question and says why, and the server is asked again for a press that
- * follows.
+ * follows. Where it is not there any more, the only way is back to the page,
+ * which reads its list again.
  */
 export function TakeOutDialog({ subject, places, onClose, onDone }: {
   subject: TakeOutSubject;
   /** Where it can be taken out, one or more. */
   places: readonly TakeOutPlace[];
-  onClose: () => void;
-  onDone: (place: TakeOutPlace, outcome: TakenOut) => void;
+  onClose: (gone: boolean) => void;
+  onDone: (place: TakeOutPlace, receipt: string | null) => void;
 }) {
   const said = useId();
   const [picked, setPicked] = useState(0);
@@ -39,10 +40,12 @@ export function TakeOutDialog({ subject, places, onClose, onDone }: {
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef(false);
   const { state, retry } = useAsync<RemovalPreview>(
-    useCallback(() => readRemoval(subject, place.ids[0]), [subject, place]),
-    `${subject.kind}|${subject.id}|${place.ids[0]}`,
+    useCallback(() => readRemoval(subject, place.id), [subject, place]),
+    `${subject.kind}|${subject.id}|${place.id}`,
   );
   const preview = state.status === "ready" ? state.value : null;
+  const gone = state.status === "failed" && state.error === goneWords(subject.kind);
+  const close = () => { if (!inFlight.current) onClose(gone); };
 
   const confirm = async () => {
     if (inFlight.current || !preview) return;
@@ -50,7 +53,7 @@ export function TakeOutDialog({ subject, places, onClose, onDone }: {
     setBusy(true);
     setError(null);
     const outcome = await takeOut(subject, place, preview);
-    if (outcome.projectIds.length > 0) return onDone(place, outcome);
+    if (outcome.out) return onDone(place, outcome.receipt);
     setError(outcome.refusal);
     inFlight.current = false;
     setBusy(false);
@@ -63,9 +66,7 @@ export function TakeOutDialog({ subject, places, onClose, onDone }: {
       describedBy={said}
       className={home.dialog}
       data-take-out={subject.id}
-      onClose={() => {
-        if (!inFlight.current) onClose();
-      }}
+      onClose={close}
     >
       <div className={home.dialogHead}>
         <strong>Take {subject.name} out of {places.length > 1 ? "a project" : placeName(place)}?</strong>
@@ -74,19 +75,21 @@ export function TakeOutDialog({ subject, places, onClose, onDone }: {
         {places.length > 1 && (
           <Select className={styles.pick} value={picked} disabled={busy} aria-label="Project"
             onChange={(e) => { setPicked(Number(e.target.value)); setError(null); }}>
-            {places.map((one, i) => <option key={one.ids[0]} value={i}>{placeName(one)}</option>)}
+            {placeOptions(places).map((words, i) => <option key={places[i].id} value={i}>{words}</option>)}
           </Select>
         )}
-        <p id={said}>{takeOutLines(subject, place, preview).join(" ")}</p>
+        {gone ? <div id={said}><ErrorNote message={state.error} /></div> : <p id={said}>{takeOutLines(subject, preview).join(" ")}</p>}
         {subject.kind === "dataset" && state.status !== "failed" && (preview === null
           ? <p role="status">Checking what uses it…</p>
           : <Uses readers={preview.readers} complete={preview.complete} />)}
-        {error && <ErrorNote message={error} />}
-        {!error && state.status === "failed" && <ErrorNote message={state.error} onRetry={retry} />}
+        {error && !gone && <ErrorNote message={error} />}
+        {!error && !gone && state.status === "failed" && <ErrorNote message={state.error} onRetry={retry} />}
       </div>
       <div className={home.dialogFoot}>
-        <Button variant="quiet" onClick={onClose} disabled={busy}>Cancel</Button>
-        <Button variant="danger" onClick={() => void confirm()} busy={busy} disabled={preview === null}>Take it out</Button>
+        {gone ? <Button onClick={close}>Close</Button> : <>
+          <Button variant="quiet" onClick={close} disabled={busy}>Cancel</Button>
+          <Button variant="danger" onClick={() => void confirm()} busy={busy} disabled={preview === null}>Take it out</Button>
+        </>}
       </div>
     </Dialog>
   );

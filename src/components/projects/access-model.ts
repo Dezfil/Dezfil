@@ -12,14 +12,15 @@ import type { SubjectKind } from "./add-model";
  * are never said to gain or lose anything.
  */
 
-/** A project, as far as the reader may know who is in it. */
+/** A project, as far as the reader may know who is in it. Two are the same by
+ * their id alone, which is never shown: two of one owner can have one name. */
 export type Place =
   /** One's own: its people, once they are read. */
-  | { kind: "own"; name: string; people: PeopleRead }
+  | { kind: "own"; id: string; name: string; people: PeopleRead }
   /** Somebody else's: its owner, and nobody besides. */
-  | { kind: "theirs"; name: string; owner: PersonLabel | null }
+  | { kind: "theirs"; id: string; name: string; owner: PersonLabel | null }
   /** One the reader has left or was taken out of: not even its name. */
-  | { kind: "not-in" }
+  | { kind: "not-in"; id: string }
   /** One that is made with the change: only the reader is in it. */
   | { kind: "new" };
 
@@ -100,24 +101,32 @@ function losers(from: Place, to: Place): PersonLabel[] | null {
   // Some of them may be in the picked project too, which the reader cannot know.
   return losing.length === 0 || to.kind === "new" || known(to) !== null ? losing : null;
 }
-const nameOf = (place: Exclude<Place, { kind: "new" }>) => (place.kind === "not-in" ? unreachedProjects(1) : place.name);
+type Filed = Exclude<Place, { kind: "new" }>;
+const filed = (places: readonly Place[]) => places.filter((place): place is Filed => place.kind !== "new");
 
 /** One sentence each for the places something leaves: the subject's own, and
- * those of the workflows ticked to go along. */
+ * those of the workflows ticked to go along. Those the reader is not in share
+ * one, since nothing tells them apart. */
 function losses(noun: SubjectKind, from: readonly Place[], workflows: readonly Place[], to: Place): Phrase[] {
-  const key = (place: Place) => JSON.stringify(place);
-  const places = new Map([...from, ...workflows].map((place) => [key(place), place]));
-  // A workflow that is in the picked project already leaves nothing.
-  places.delete(key(to));
-  return [...places].flatMap(([id, place]) => {
-    const losing = losers(place, to);
-    if (place.kind === "new" || losing?.length === 0) return [];
-    const along = workflows.filter((other) => key(other) === id).length, named = losing ? nameOf(place) : "it";
+  // What is in the picked project already leaves nothing.
+  const leaves = (places: readonly Place[]) => filed(places).filter((place) => to.kind === "new" || place.id !== to.id);
+  const [ofSubject, along] = [leaves(from), leaves(workflows)];
+  const groups = new Map<string, Filed[]>();
+  for (const place of new Map([...ofSubject, ...along].map((one) => [one.id, one])).values()) {
+    const group = place.kind === "not-in" ? "" : place.id;
+    groups.set(group, [...groups.get(group) ?? [], place]);
+  }
+  return [...groups.values()].flatMap((group) => {
+    const [place] = group, losing = losers(place, to);
+    if (losing?.length === 0) return [];
+    const name = place.kind === "not-in" ? unreachedProjects(group.length) : place.name;
+    const isHere = ({ id }: Filed) => group.some((one) => one.id === id);
+    const flows = along.filter(isHere).length, named = losing ? name : group.length === 1 ? "it" : "them";
     const what = [
-      from.some((other) => key(other) === id) ? `the ${noun}` : null,
-      along ? (along === 1 ? `the workflow that leaves ${named}` : `the workflows that leave ${named}`) : null,
+      ofSubject.some(isHere) ? `the ${noun}` : null,
+      flows ? (flows === 1 ? `the workflow that leaves ${named}` : `the workflows that leave ${named}`) : null,
     ].filter((part) => part !== null).join(" and ");
-    const who = losing ? [strong(namesWithMore(losing.map((p) => p.name)))] : [{ text: "People who are only in " }, strong(nameOf(place))];
+    const who = losing ? [strong(namesWithMore(losing.map((p) => p.name)))] : [{ text: "People who are only in " }, strong(name)];
     return [{ text: " " }, ...who, { text: ` will no longer see ${what}.` }];
   }).slice(1);
 }
@@ -125,10 +134,10 @@ function losses(noun: SubjectKind, from: readonly Place[], workflows: readonly P
 /** The line where several things are added at once: who will no longer see
  * what leaves the projects it was in, in one sentence for all of them. */
 export function leavingLine(from: readonly Place[], to: Place): Phrase[] {
-  const left = from.map((place) => ({ place, losing: losers(place, to) })).filter(({ losing }) => losing?.length !== 0);
+  const left = filed(from).map((place) => ({ place, losing: losers(place, to) })).filter(({ losing }) => losing?.length !== 0);
   if (left.length === 0) return [];
   const unnamed = left.filter(({ place }) => place.kind === "not-in").length;
-  const names = [...left.flatMap(({ place }) => (place.kind === "own" || place.kind === "theirs" ? [place.name] : [])), ...(unnamed ? [unreachedProjects(unnamed)] : [])];
+  const names = [...left.flatMap(({ place }) => (place.kind === "not-in" ? [] : [place.name])), ...(unnamed ? [unreachedProjects(unnamed)] : [])];
   if (left.every(({ losing }) => losing !== null)) {
     const people = new Map(left.flatMap(({ losing }) => losing!).map((p) => [p.sqlName, p.name]));
     return [strong(namesWithMore([...people.values()])), { text: ` will no longer see what moves out of ${listNames(names)}.` }];

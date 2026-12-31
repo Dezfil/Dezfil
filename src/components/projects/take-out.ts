@@ -2,11 +2,9 @@ import type { RemovalPreview } from "@/lib/project-removal";
 import { readApiError, readApiFailure } from "../api";
 import { serverUnreachable } from "../failure-copy";
 import { membershipBody } from "./filing-intent";
-import type { TakeOutPlace, TakeOutSubject } from "./take-out-model";
+import { changedWords, goneWords, TOO_LATE, type TakeOutPlace, type TakeOutSubject } from "./take-out-model";
 
 /** The requests behind taking something out of a project, and back in. */
-
-const NOT_THERE = "It isn’t in this project any more. Nothing was changed.";
 
 async function send(path: string, doing: string, init?: RequestInit): Promise<Response> {
   const response = await fetch(path, init).catch(() => { throw new Error(serverUnreachable(doing)); });
@@ -23,49 +21,32 @@ export async function readRemoval(subject: TakeOutSubject, projectId: string): P
     return await (await send(`/api/projects/${encodeURIComponent(projectId)}/members/removal?${asked}`, "check what uses it", { cache: "no-store" })).json() as RemovalPreview;
   } catch (refused) {
     if (!(refused instanceof Response)) throw refused;
-    throw new Error(refused.status === 404 ? NOT_THERE : await readApiError(refused));
+    throw new Error(refused.status === 404 ? goneWords(subject.kind) : await readApiError(refused));
   }
 }
 
 const REMOVE = { map: "removeMaps", workflow: "removeRecipes", dataset: "removeTables" } as const;
 
-export interface TakenOut {
-  /** The projects it is out of now. */
-  projectIds: string[];
-  /** The receipt that puts it back, where this person may. */
-  receipt: string | null;
-  /** Why it is still in the others. */
-  refusal: string | null;
-}
+/** It is out, with the receipt that puts it back where this person may; or
+ * why it did not go. */
+export type TakenOut = { out: true; receipt: string | null } | { out: false; refusal: string };
 
-/** An edit since the question was asked stops the change, though it is not
- * what was asked about: the next press goes out with the version there is. */
-async function stillThere(refused: Response, { kind }: TakeOutSubject): Promise<string> {
-  if (refused.status === 404) return NOT_THERE;
-  const { code, message } = await readApiFailure(refused);
-  return code === "stale_revision" ? `The ${kind} was changed a moment ago and is still in the project. Try again.` : message;
-}
-
-/** Takes it out of each project of the place. The version is the one the
- * question was asked about. */
+/** Takes it out of the one project that was asked about. The version is the
+ * one the question was asked about too: an edit since then stops the change,
+ * and the next press goes out with the version there is. */
 export async function takeOut(subject: TakeOutSubject, place: TakeOutPlace, { item }: RemovalPreview): Promise<TakenOut> {
-  const done: string[] = [];
-  let receipt: string | null = null;
   const bases: Record<string, string> = item.kind !== "dataset" && item.editRevision ? { [`${item.kind}:${item.id}`]: item.editRevision } : {};
-  for (const projectId of place.ids) {
-    try {
-      const answer = await send(`/api/projects/${encodeURIComponent(projectId)}/members`, "take it out",
-        post("PATCH", membershipBody({ members: { [REMOVE[subject.kind]]: [subject.id] }, bases })));
-      const { undo = [] } = await answer.json().catch(() => ({})) as { undo?: { id: string; receipt: string }[] };
-      receipt = undo.find((entry) => entry.id === subject.id)?.receipt ?? null;
-      done.push(projectId);
-    } catch (refused) {
-      const refusal = refused instanceof Response ? await stillThere(refused, subject)
-        : refused instanceof Error ? refused.message : serverUnreachable("take it out");
-      return { projectIds: done, receipt: null, refusal };
-    }
+  try {
+    const answer = await send(`/api/projects/${encodeURIComponent(place.id)}/members`, "take it out",
+      post("PATCH", membershipBody({ members: { [REMOVE[subject.kind]]: [subject.id] }, bases })));
+    const { undo = [] } = await answer.json().catch(() => ({})) as { undo?: { id: string; receipt: string }[] };
+    return { out: true, receipt: undo.find((entry) => entry.id === subject.id)?.receipt ?? null };
+  } catch (refused) {
+    if (!(refused instanceof Response)) return { out: false, refusal: refused instanceof Error ? refused.message : serverUnreachable("take it out") };
+    if (refused.status === 404) return { out: false, refusal: goneWords(subject.kind) };
+    const { code, message } = await readApiFailure(refused);
+    return { out: false, refusal: code === "stale_revision" ? changedWords(subject.kind) : message };
   }
-  return { projectIds: done, receipt: place.ids.length === 1 ? receipt : null, refusal: null };
 }
 
 /** Puts it back by its receipt. Answers why it is not back, or null. */
@@ -75,8 +56,8 @@ export async function putBack(projectId: string, receipt: string): Promise<{ ref
     return null;
   } catch (refused) {
     if (!(refused instanceof Response)) return { refusal: refused instanceof Error ? refused.message : serverUnreachable("put it back"), over: false };
-    // Moved since, not theirs to add any more, or gone: another press changes nothing.
-    const over = refused.status === 409 || refused.status === 403 || refused.status === 404;
-    return { refusal: (await readApiFailure(refused)).message, over };
+    // Moved since, not theirs to add any more, or gone: another press changes
+    // nothing, and which of these it was is not for the page to tell.
+    return [403, 404, 409].includes(refused.status) ? { refusal: TOO_LATE, over: true } : { refusal: (await readApiFailure(refused)).message, over: false };
   }
 }

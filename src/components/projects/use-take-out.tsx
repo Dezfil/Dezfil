@@ -32,9 +32,10 @@ export function useTakeOut({ landing, whereNow, onMoved }: {
   /** The projects a thing is in as this page has it now; undefined where the
    * page does not hold it. */
   whereNow: (subject: TakeOutSubject) => readonly string[] | undefined;
-  /** It left these projects, or came back to this one: the page changes what
-   * it holds and reads it again, and answers whether that worked. */
-  onMoved: (subject: TakeOutSubject, change: PlaceChange) => Promise<boolean>;
+  /** It left this project, or came back to it: the page changes what it holds
+   * and reads it again, and answers whether that worked. Null where the page
+   * only reads again: what it holds is not there as it shows it. */
+  onMoved: (subject: TakeOutSubject, change: PlaceChange | null) => Promise<boolean>;
 }): {
   ask: (subject: TakeOutSubject, places: readonly TakeOutPlace[]) => void;
   question: ReactNode;
@@ -83,21 +84,26 @@ export function useTakeOut({ landing, whereNow, onMoved }: {
       <TakeOutDialog
         subject={asking.subject}
         places={asking.places}
-        onClose={() => setAsking(null)}
-        onDone={(place, { projectIds, receipt, refusal: rest }) => {
+        onClose={(gone) => {
+          setAsking(null);
+          if (!gone) return;
+          focusNext.current = true;
+          void onMoved(asking.subject, null);
+        }}
+        onDone={(place, receipt) => {
           const { subject } = asking;
           focusNext.current = true;
           setAsking(null);
-          setRefusal(rest);
-          const note: Told | null = rest ? null : {
+          setRefusal(null);
+          const note: Told = {
             subject,
             text: takenOutWords(subject.name, place),
-            undo: receipt && place.name !== null ? { projectId: place.ids[0], projectName: place.name, receipt } : null,
+            undo: receipt && place.name !== null ? { projectId: place.id, projectName: place.name, receipt } : null,
             reread: false,
           };
           setTold(note);
-          void onMoved(subject, { left: projectIds }).then((read) => {
-            if (read) setTold((now) => (now === note && now ? { ...now, reread: true } : now));
+          void onMoved(subject, { left: place.id }).then((read) => {
+            if (read) setTold((now) => (now === note ? { ...now, reread: true } : now));
           });
         }}
       />

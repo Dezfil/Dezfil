@@ -146,7 +146,7 @@ export function MapsScreen({
     },
     onMoved: ({ id }, change) => {
       setFiledNote(null);
-      mutate((w) => ({
+      if (change) mutate((w) => ({
         ...w,
         all: afterChange(w.all, id, change, me),
         scoped: afterChange(w.scoped, id, change, me).filter((x) => inScope(scope, projectsOf(x), w.projects)),
@@ -155,7 +155,7 @@ export function MapsScreen({
     },
   });
   const placesOf = (m: MapOverview) =>
-    takeOutPlaces({ owner: m.owner, projectIds: projectsOf(m) }, me, world?.projects ?? NO_PROJECTS);
+    takeOutPlaces({ owner: m.owner, projectIds: projectsOf(m) }, me, world?.projects ?? null);
   const subjectOf = (m: MapOverview) =>
     ({ kind: "map", id: m.id, name: m.name, owner: othersOwner(m), published: m.published }) as const;
 

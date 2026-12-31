@@ -26,7 +26,7 @@ Nobody else sees the button, an admin included.
 ## Take something out
 
 1. Point at the card on the project's page, or in **Maps**, **Workflows** or **Data**.
-2. Click **Take out of the project**, the folder with a minus sign. If a dataset of yours is in several projects, choose which one.
+2. Click **Take out of the project**, the folder with a minus sign. If a dataset of yours is in several projects, choose which one. It leaves that one alone.
 3. Read the question. For a dataset, it lists the maps and workflows you can open that use it.
 4. Click **Take it out**. You should see a note that says it is out.
 
@@ -53,9 +53,11 @@ Click **Undo** in the note. The thing is in the project again, as before.
 
 ## Troubleshooting
 
-**Undo says "This can no longer be undone".** The thing was moved in the meantime, by you or somebody else, even if it was moved back since. Nothing changed. Open **Add to a project** to file it where you want it.
+**Undo says "It can't be put back any more".** The thing was moved in the meantime, even if it was moved back since, or you may not add to that project any more. Nothing changed. Open **Add to a project** to file it where you want it.
 
-**The question says that the map was changed a moment ago.** Somebody saved it while the question was open. It is still in the project. Click **Take it out** again.
+**The question says that the map is no longer available here.** It was taken out, moved or deleted, or you can't open it or the project any more. Click **Close**: the page reads its list again.
+
+**The question says that the map was changed a moment ago.** Somebody saved it while the question was open. Click **Take it out** again.
 
 **A step or layer says that a dataset is not available to you.** Its owner, or the owner of the project, may have taken it out. Ask them to add it again.
 

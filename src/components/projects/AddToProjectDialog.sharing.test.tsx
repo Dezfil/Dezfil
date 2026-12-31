@@ -18,7 +18,7 @@ import type { DependencyWire, FilingSubject } from "./add-model";
  * his own work and brings only what is his.
  */
 
-vi.mock("../shell/use-project-name", () => ({ invalidateProjects: vi.fn(), useProjectFacts: () => new Map(PROJECTS.map((project) => [project.id, project])) }));
+vi.mock("../shell/use-project-name", () => ({ invalidateProjects: vi.fn(), useProjectFacts: () => (factsRead ? new Map(PROJECTS.map((project) => [project.id, project])) : null) }));
 
 const ada = { name: "Ada Okafor", sqlName: "ada" };
 const bo = { name: "Bo Lindqvist", sqlName: "bo" };
@@ -47,6 +47,8 @@ let people: Person[] | "failed" | "pending";
 /** The workflow-origin listing: Berlin holds one workflow, Quay survey none. */
 const WORKFLOWS = [{ id: "w-bo", name: "Station catchments", projectId: "berlin" }];
 
+/** Whether the page has read which projects Bo is in. */
+let factsRead = true;
 let calls: { url: string; method: string; body: unknown }[];
 let refuse: string | null;
 let host: ReturnType<typeof installDomHost>;
@@ -55,6 +57,7 @@ let done: unknown;
 beforeEach(() => {
   calls = [];
   refuse = null;
+  factsRead = true;
   done = null;
   people = [member(bo, "owner"), member(cy, "editor"), member(dee)];
   // No answer of the test before stands.
@@ -276,6 +279,18 @@ describe("who will see it, said before it is put in", () => {
     expect(seen()).toBe(`Ada Okafor and Dee Marsh will no longer see the map.${FLOW_LEAVES}`);
   });
 
+  it("says who loses it where the two projects have one name and one owner", async () => {
+    PROJECTS.push({ id: "other-berlin", name: "Berlin housing study", mapCount: 0, tableCount: 0, role: "editor", owner: ada });
+    try {
+      await openMap("berlin");
+      const [current, other] = all("label").filter((l) => l.textContent.includes("Berlin housing study"));
+      expect(current.textContent).toContain("current project");
+      await toggle(other.querySelector('input[type="radio"]')!);
+      expect(seen()).toBe("Everyone in Berlin housing study will see the map and the data and workflows you tick. " +
+        "People who are only in Berlin housing study will no longer see the map and the workflow that leaves it.");
+    } finally { PROJECTS.pop(); }
+  });
+
   it("says what the people will miss of a dataset that stays behind", async () => {
     await openMap();
     const missing = (name: string) => row(name).querySelector("[data-missing-layer]")?.textContent ?? null;
@@ -424,6 +439,13 @@ describe("what moves along, and who loses it, in the project-first picker", () =
     expect(seen()).toBe("People who are only in Quay survey will no longer see what moves out of it.");
   });
 
+  it("calls no project of Bo's one Bo is not in while the projects are being read", async () => {
+    factsRead = false;
+    await open(flow("mine"));
+    expect(seen()).toBe("People who are only in Quay survey will no longer see what moves out of it.");
+    expect(sub()).toContain("moves the workflow Station catchments out of Quay survey");
+  });
+
   it("says the same of somebody else's project it leaves", async () => {
     await open(flow("port"), "mine");
     expect(seen()).toBe("People who are only in Port traffic will no longer see what moves out of it.");
@@ -469,7 +491,7 @@ describe("the projects one's own work is in", () => {
     await open({ kind: "dataset", id: "customers", name: "customers", projectIds: ["gone"] });
     expect([says(NOT_IN), says(IN)]).toEqual(["In a project you’re not in. Its people still see this dataset.", null]);
     await click(takeOut(NOT_IN));
-    expect(asked).toEqual([{ ids: ["gone"], name: null }]);
+    expect(asked).toEqual([{ id: "gone", name: null }]);
     expect(calls.filter((c) => c.method !== "GET")).toEqual([]);
     expect(done).toBeNull();
   });
@@ -481,16 +503,16 @@ describe("the projects one's own work is in", () => {
     await open(subject);
     expect([says(NOT_IN), says(IN)]).toEqual([words, null]);
     await click(takeOut(NOT_IN));
-    expect(asked).toEqual([{ ids: ["gone"], name: null }]);
+    expect(asked).toEqual([{ id: "gone", name: null }]);
   });
 
   it("names those that one is in, a Viewer's project included, apart from the others", async () => {
     await open({ kind: "dataset", id: "stations", name: "stations", projectIds: ["port", "gone", "mine", "other"] });
     expect([says(NOT_IN), says(IN)]).toEqual(["In 2 projects you’re not in. Their people still see this dataset.", "In Port traffic and Quay survey."]);
     await click(takeOut(IN));
-    expect(asked).toEqual([{ ids: ["port"], name: "Port traffic" }, { ids: ["mine"], name: "Quay survey" }]);
+    expect(asked).toEqual([{ id: "port", name: "Port traffic" }, { id: "mine", name: "Quay survey" }]);
     await click(takeOut(NOT_IN));
-    expect(asked).toEqual([{ ids: ["gone", "other"], name: null }]);
+    expect(asked).toEqual([{ id: "gone", name: null }, { id: "other", name: null }]);
   });
 
   it("says nothing for work that is in no project", async () => {

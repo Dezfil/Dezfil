@@ -1,5 +1,6 @@
 import { firstName } from "@/lib/first-name";
 import type { RemovalPreview } from "@/lib/project-removal";
+import { noLongerAvailable } from "../document-states/no-longer-available";
 import { unreachedProjects, type ScopeProject } from "../scope/model";
 import { ownedByOther, type PersonLabel } from "../sharing/people";
 
@@ -21,42 +22,50 @@ export interface TakeOutSubject {
   published?: boolean;
 }
 
-/** Where it can be taken out: one project, or together all those the reader
- * is not in, which have no names. */
+/** One project it can be taken out of; without a name where the reader is
+ * not in it. */
 export interface TakeOutPlace {
-  ids: string[];
+  id: string;
   name: string | null;
 }
 
 /** The projects a thing can be taken out of by this person: any it is in
- * where it is their own, and their own projects where it is not. */
+ * where it is their own, and their own projects where it is not. None while
+ * it is not known which projects they are in. */
 export function takeOutPlaces(
   item: { owner?: PersonLabel | null; projectIds: readonly string[] },
   me: string | null,
-  projects: readonly ScopeProject[],
+  projects: readonly ScopeProject[] | null,
   /** Only this one, on a page that shows one project. */
   only?: string,
 ): TakeOutPlace[] {
+  if (!projects) return [];
   const mine = !ownedByOther(item.owner, me);
   const known = new Map(projects.map((p) => [p.id, p]));
   const ids = item.projectIds.filter((id) => only === undefined || id === only);
   const named = ids.flatMap((id) => {
     const project = known.get(id);
-    return project && (mine || project.role === undefined || project.role === "owner") ? [{ ids: [id], name: project.name }] : [];
+    return project && (mine || project.role === undefined || project.role === "owner") ? [{ id, name: project.name }] : [];
   }).sort((a, b) => a.name.localeCompare(b.name));
-  const unnamed = mine ? ids.filter((id) => !known.has(id)) : [];
-  return unnamed.length ? [...named, { ids: unnamed, name: null }] : named;
+  return mine ? [...named, ...ids.filter((id) => !known.has(id)).map((id) => ({ id, name: null }))] : named;
 }
 
-export const placeName = (place: TakeOutPlace): string => place.name ?? unreachedProjects(place.ids.length);
+export const placeName = (place: TakeOutPlace): string => place.name ?? unreachedProjects(1);
+
+/** The projects to choose from. Those the reader is not in are told apart by
+ * a number: that is all there is to say of them. */
+export function placeOptions(places: readonly TakeOutPlace[]): string[] {
+  const unnamed = places.filter((place) => place.name === null), one = unreachedProjects(1), words = `${one[0].toUpperCase()}${one.slice(1)}`;
+  return places.map((place) => place.name ?? (unnamed.length > 1 ? `${words} (${unnamed.indexOf(place) + 1} of ${unnamed.length})` : words));
+}
 
 /** What the action is called: its button's hint, and before the thing's name. */
 export const takeOutLabel = (places: readonly TakeOutPlace[]): string =>
-  places.length > 1 || places[0]?.ids.length > 1 ? "Take out of a project" : "Take out of the project";
+  places.length > 1 ? "Take out of a project" : "Take out of the project";
 
 /** What the question says once it is known where: what ends, what stays, and
  * whether it can be put back. A sentence each. */
-export function takeOutLines(subject: TakeOutSubject, place: TakeOutPlace, preview: RemovalPreview | null): string[] {
+export function takeOutLines(subject: TakeOutSubject, preview: RemovalPreview | null): string[] {
   const { kind } = subject, published = preview?.item.published ?? subject.published;
   const whose = subject.owner ? `${firstName(subject.owner.name)}’s` : "yours";
   const rest = kind === "dataset" ? ", and stays in any other project it is in"
@@ -64,11 +73,19 @@ export function takeOutLines(subject: TakeOutSubject, place: TakeOutPlace, previ
       : published ? ", its datasets stay where they are, and its public link keeps working"
         : ", and its datasets stay where they are";
   return [
-    `People who rely on ${place.ids.length > 1 ? "these projects" : "this project"} may no longer be able to open it.`,
+    "People who rely on this project may no longer be able to open it.",
     `Nothing is deleted: the ${kind} stays ${whose}${rest}.`,
     ...(preview && !preview.canPutBack ? ["You can’t put it back yourself."] : []),
   ];
 }
+
+/** The thing, the project or the right to it is not there for this person any
+ * more. The server answers all of these the same, and a press before may have
+ * gone through without an answer, so neither where the thing is nor that
+ * nothing changed is said. */
+export const goneWords = (kind: TakeOutSubject["kind"]): string => `${noLongerAvailable(kind)} here.`;
+export const changedWords = (kind: TakeOutSubject["kind"]): string => `The ${kind} was changed a moment ago. Try again.`;
+export const TOO_LATE = "It can’t be put back any more. Nothing changed.";
 
 /** What is said of the list of what uses a dataset where it may lack some. */
 export const incompleteWords = (listed: number): string =>
@@ -77,8 +94,8 @@ export const incompleteWords = (listed: number): string =>
 export const takenOutWords = (name: string, place: TakeOutPlace): string => `${name} taken out of ${placeName(place)}.`;
 export const putBackWords = (name: string, projectName: string): string => `${name} is back in ${projectName}.`;
 
-/** It left these projects, or came back to this one. */
-export type PlaceChange = { left: readonly string[] } | { back: string };
+/** It left this project, or came back to it. */
+export type PlaceChange = { left: string } | { back: string };
 
 type Filed = { id: string; owner?: PersonLabel | null } & ({ projectId: string | null } | { projectIds: string[] });
 export const projectsOf = (item: Filed): readonly string[] =>
@@ -90,7 +107,7 @@ export function afterChange<T extends Filed>(items: readonly T[], id: string, ch
   return items.flatMap((item) => {
     if (item.id !== id) return [item];
     const before = projectsOf(item);
-    const ids = "back" in change ? [...before.filter((one) => one !== change.back), change.back] : before.filter((one) => !change.left.includes(one));
+    const ids = "back" in change ? [...before.filter((one) => one !== change.back), change.back] : before.filter((one) => one !== change.left);
     if (ids.length === 0 && ownedByOther(item.owner, me)) return [];
     return [{ ...item, ...("projectIds" in item ? { projectIds: ids } : { projectId: ids.at(-1) ?? null }) }];
   });
