@@ -71,16 +71,18 @@ async function settledDialogBox(
   // transitions, and a transition only starts moving on the page's next
   // rendered frame. While a pane mounts its map the page can render no
   // frame for longer than the poll below waits between reads, so two
-  // reads of the old size looked settled. Wait for the dialog's
-  // transitions to end first: reading them flushes the style, so one the
-  // view change has just created is counted, moving or not.
+  // reads of the old size looked settled. The same goes for the entrance
+  // of a dialog that has just opened, which starts at 0.99 of its size.
+  // Wait for the dialog's transitions and its entrance to end first:
+  // reading them flushes the style, so one the view change has just
+  // created is counted, moving or not.
   await expect
     .poll(() =>
       dialog.evaluate(
         (el) =>
           el
             .getAnimations()
-            .filter((a) => a instanceof CSSTransition && a.playState === "running")
+            .filter((a) => a.playState === "running")
             .length,
       ),
     )
