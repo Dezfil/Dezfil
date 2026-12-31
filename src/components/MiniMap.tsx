@@ -20,6 +20,7 @@ import type { DataTable } from "./api";
 import styles from "./MiniMap.module.css";
 import attribution from "./map/maplibre-attribution.module.css";
 import previewMap from "./map/FeaturePreviewMap.module.css";
+import { startCreditFolded } from "./map/folded-credit";
 import { attemptTablePreviewWebGLMap } from "./map/table-preview-webgl";
 import { attachPreviewStyle, previewStyle, usePreviewGround, type PreviewGround } from "./map/preview-basemap";
 import { ZOOM_FIRST } from "./area-line";
@@ -463,22 +464,9 @@ export function MiniMap({
     // An area is drawn on a loaded map, and a map whose style never loads
     // never is: a failed one gives way to the plain background.
     showGroundRef.current = attachPreviewStyle(map, ground);
-    // The compact attribution starts expanded and only collapses on the
-    // first interaction — start it collapsed; the ⓘ toggle keeps it
-    // reachable.
-    const collapseAttribution = () => {
-      map
-        .getContainer()
-        .querySelectorAll(".maplibregl-ctrl-attrib")
-        .forEach((el) => {
-          el.classList.remove("maplibregl-compact-show");
-          el.removeAttribute("open");
-        });
-    };
-    collapseAttribution();
+    startCreditFolded(map);
     map.on("load", () => {
       setReady(true);
-      collapseAttribution();
       emit();
       syncLayers();
     });
