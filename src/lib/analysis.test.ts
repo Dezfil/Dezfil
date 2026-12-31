@@ -513,6 +513,20 @@ describe("filters", () => {
     expect(riders.bins[riders.bins.length - 1]).toBeGreaterThan(0); // 900
   });
 
+  it("counts neither a time difference nor a list of numbers among the numbers", async () => {
+    const map = createMap(testAccountScope(), "w");
+    const layer = await createLayer(testAccountScope(), map.id, {
+      name: "Waits",
+      sql: `SELECT riders, riders::DECIMAL(9,2) AS exact, to_minutes(riders) AS waited, [to_minutes(riders)] AS waits,
+              [riders] AS counts, ST_Point(lon, lat) AS geometry FROM stations`,
+    }, { expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision });
+    const { styling } = await layerFields(testAccountScope(), layer);
+    expect(styling.map(({ name, numeric, kind }) => [name, numeric, kind])).toEqual([
+      ["riders", true, "numeric"], ["exact", true, "numeric"], ["waited", false, "text"], ["waits", false, "text"], ["counts", false, "text"]]);
+    // It is filtered by its values, as a text is.
+    expect(await layerFieldStats(testAccountScope(), layer, "waited")).toMatchObject({ kind: "text", truncated: false });
+  });
+
   it("time fields get time kind, ISO extent, and a distribution", async () => {
     const src = path.join(dir, "pings.csv");
     await writeFile(

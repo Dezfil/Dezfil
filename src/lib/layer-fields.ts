@@ -3,6 +3,7 @@ import type { DatasetScope } from "@/lib/query/access";
 import { ApiError, isSqlFailure } from "@/lib/api/errors";
 import { isGeometryColumn } from "@/lib/geometry-column";
 import { boundedEvaluation, EvaluationCancelled } from "@/lib/query/bounded";
+import { isScalarNumeric } from "@/lib/operations/column-types";
 import { effectiveSql, wrappable } from "@/lib/query/compile";
 import { inspectLayerGeometry } from "@/lib/layer-geometry";
 import type { Layer } from "@/lib/metadata/maps";
@@ -26,11 +27,12 @@ export interface LayerField {
   kind: FieldKind;
 }
 
-const NUMERIC_TYPE = /^(DOUBLE|FLOAT|REAL|DECIMAL|(U?(TINY|SMALL|BIG|HUGE)?INT))/;
 const TIME_TYPE = /^(DATE|TIMESTAMP)/;
 
 export function fieldKind(columnType: string): FieldKind {
-  if (NUMERIC_TYPE.test(columnType)) return "numeric";
+  // By the whole name: a time difference is an INTERVAL, and a list of numbers
+  // an INTEGER[]. Neither can be summed, scaled or drawn as a size.
+  if (isScalarNumeric(columnType)) return "numeric";
   if (TIME_TYPE.test(columnType)) return "time";
   return "text";
 }
@@ -126,7 +128,7 @@ async function describeBase(
         .map((c) => ({
           name: c.name,
           type: c.type,
-          numeric: NUMERIC_TYPE.test(c.type),
+          numeric: fieldKind(c.type) === "numeric",
           kind: fieldKind(c.type),
         })),
       geometryColumns: columns

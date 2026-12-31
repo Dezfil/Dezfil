@@ -141,6 +141,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The range of a **Histogram** over whole numbers, such as hours of the day, has whole ends.
   It read 10.4 to 23.
 - A widget's editor says when a layer has no column that fits, where its list was empty.
+- Settings and widgets that need numbers, such as **Scale by** for a size, do not offer time
+  differences and lists any more. They offered them and refused them once chosen. A filter
+  on a time difference lists its values.
 - **Preview** of a map without a name shows the name typed in the publish panel. It said
   **Untitled map**.
 - When satellite images cannot be loaded, a line on the map says so, in the builder and on
