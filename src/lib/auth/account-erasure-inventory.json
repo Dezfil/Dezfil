@@ -227,6 +227,11 @@
       "action": "retain",
       "rule": "Keep immutable schema, policy, format and presentation configuration; no account-derived entries."
     },
+    "memory:src/lib/assistant/edit-revisions.ts#AssistantRevisions.names": {
+      "action": "erase",
+      "rule": "Erase target conversations, receipts, confirmations, turn buffers, provider exchanges and revision trackers after in-flight work settles. Preserve other accounts retained work.",
+      "fixture": "memory:src/lib/assistant/edit-revisions.ts#AssistantRevisions.names"
+    },
     "memory:src/lib/assistant/edit-revisions.ts#AssistantRevisions.parents": {
       "action": "erase",
       "rule": "Erase target conversations, receipts, confirmations, turn buffers, provider exchanges and revision trackers after in-flight work settles. Preserve other accounts retained work.",
@@ -3377,6 +3382,11 @@
     "memory:src/lib/assistant/action-metadata.ts#noEffects": {
       "stores": [
         "memory:immutable-configuration"
+      ]
+    },
+    "memory:src/lib/assistant/edit-revisions.ts#AssistantRevisions.names": {
+      "stores": [
+        "memory:src/lib/assistant/edit-revisions.ts#AssistantRevisions.names"
       ]
     },
     "memory:src/lib/assistant/edit-revisions.ts#AssistantRevisions.parents": {
@@ -8025,6 +8035,16 @@
         "memory:immutable-configuration"
       ]
     },
+    "memory:src/lib/api/openapi-instance-basemaps.ts#SUBJECT": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
+    "memory:src/lib/api/openapi-users.ts#subject": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
     "memory:src/lib/assistant/retained-work.ts#retainAssistantCleanup.entry": {
       "stores": [
         "memory:assistant-cleanups"
@@ -8595,6 +8615,21 @@
     "memory:src/lib/query/bounded.ts#open": {
       "stores": [
         "memory:provider-scheduling"
+      ]
+    },
+    "memory:src/lib/query/column-hint.ts#QUALIFIED": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
+    "memory:src/lib/query/plain-engine.ts#DIAGNOSES": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
+    "memory:src/lib/query/plain-engine.ts#MISSING": {
+      "stores": [
+        "memory:immutable-configuration"
       ]
     },
     "memory:src/lib/tiles/build.ts#start.stop": {

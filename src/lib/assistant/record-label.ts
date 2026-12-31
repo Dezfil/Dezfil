@@ -6,9 +6,11 @@ import { valuesAt } from "./action-metadata";
  * action happens from the operation's declared display, so no pane
  * keeps a list of operations and a later rename or deletion cannot
  * change what was recorded. `{subject}` takes the subject's display
- * name when the call or its response carried one, its identity
- * otherwise; `{arg.key}` takes an argument's value; a placeholder
- * nothing fills leaves the sentence without it.
+ * name when the call, its response or an earlier read carried one, its
+ * identity otherwise, where a person can read that: a dataset's name, a
+ * template's. A made-up id says nothing to anybody and is left out; the
+ * action's inputs keep it. `{arg.key}` takes an argument's value; a
+ * placeholder nothing fills leaves the sentence without it.
  */
 
 export interface RecordedSubject { resource: ProductResource; id?: string; name?: string }
@@ -30,9 +32,12 @@ export function recordedSubject(display: OperationDisplay, args: Record<string, 
   return { resource: declared.resource, ...(id !== undefined ? { id } : {}), ...(name !== undefined ? { name } : {}) };
 }
 
+const MADE_UP = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const readable = (id: string | undefined) => (id !== undefined && !MADE_UP.test(id) ? id : undefined);
+
 export function composeLabel(display: OperationDisplay, args: Record<string, unknown>, subject?: RecordedSubject, verb: string = display.verb): string {
   const filled = verb
-    .replace(/\{subject\}/g, () => subject?.name ?? subject?.id ?? "")
+    .replace(/\{subject\}/g, () => subject?.name ?? readable(subject?.id) ?? "")
     .replace(/\{arg\.([A-Za-z0-9_]+)\}/g, (_, key: string) => text(args[key]) ?? "");
   return filled.replace(/\s{2,}/g, " ").trim();
 }

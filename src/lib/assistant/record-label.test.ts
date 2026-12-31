@@ -12,6 +12,8 @@ describe("the record's words", () => {
     const identity = recordedSubject(display, { id: "l1" }, null);
     expect(identity).toEqual({ resource: "layers", id: "l1" });
     expect(composeLabel(display, {}, identity)).toBe("Updated the layer l1");
+    // One that no person can read is left to the action's inputs.
+    expect(composeLabel(display, {}, recordedSubject(display, { id: "36394cb1-79ca-45c5-99cf-a5193d115778" }))).toBe("Updated the layer");
   });
   it("takes a created subject's identity from the response and fills argument placeholders", () => {
     const created = { verb: "Created the map {subject}", subject: { resource: "maps" as const, result: "id", name: ["name"] } };

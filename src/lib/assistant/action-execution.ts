@@ -77,7 +77,7 @@ export async function* execAndRecord(
   settled: SettledGate = {},
 ): AsyncGenerator<AssistantEvent> {
   requireAccountScope(ctx.scope);
-  const line = (body?: unknown) => ({ ...words(tool, call.args, body), ...answeredLine(settled.question) });
+  const line = (body?: unknown) => ({ ...words(tool, call.args, body, (id) => ctx.revisions.nameOf(id)), ...answeredLine(settled.question) });
   yield { type: "tool_call", id: call.id, tool: call.name, args: recordedArguments(call.args, tool), effects: actionEffects(tool, call.args), ...line() };
   let result;
   let dispatched = false;
@@ -147,11 +147,14 @@ export async function* execAndRecord(
 
 /** The record's line and subject for a call, from the operation's
  * declaration; the response refines the subject's name once the action
- * happened. The arguments are read as recorded: an address as scheme and
- * host. */
-export function words(tool: ToolDef, given: Record<string, unknown>, body?: unknown): { label: string; subject?: RecordedSubject } {
+ * happened, and what the turn has read before names one that neither the
+ * call nor the response does. The arguments are read as recorded: an address
+ * as scheme and host. */
+export function words(tool: ToolDef, given: Record<string, unknown>, body?: unknown, known?: (id: string) => string | undefined): { label: string; subject?: RecordedSubject } {
   const args = recordedArguments(given, tool);
-  const subject = recordedSubject(tool.display, args, body);
+  const said = recordedSubject(tool.display, args, body);
+  const name = said?.name ?? (said?.id === undefined ? undefined : known?.(said.id));
+  const subject = said && name !== undefined ? { ...said, name } : said;
   // A planning call starts nothing and says so.
   const planned = tool.effects.planningArgument !== undefined && args[tool.effects.planningArgument] === true;
   const verb = planned ? tool.display.planningVerb ?? tool.display.verb : tool.display.verb;

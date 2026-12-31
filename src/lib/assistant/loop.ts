@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/api/errors";
 import { prepareConfirmation } from "./confirmation";
 import { requireSameNames } from "./subject-name";
 import { requireSameEndings } from "./removal-question";
+import { SubjectNotThere } from "./subject-not-there";
 import { AddressRefusal } from "./given-address";
 import { actionEffects, noEffects, subjectFacts, type ActionEffects, type ResolvedConfirmation } from "./action-metadata";
 import { answeredLine, execAndRecord, words, type ActionBatch as Batch } from "./action-execution";
@@ -217,7 +218,7 @@ async function* resumeAssistantWork(
       body: JSON.parse(body),
       args: recordedArguments(call.args, tool), effects: tool ? actionEffects(tool, call.args) : noEffects, outcome: "refused",
       // A declined call is recorded in the gate's own words: what was not done.
-      ...(tool ? { decision: "declined" as const, ...words(tool, call.args), ...answeredLine(parked.confirmation) } : {}),
+      ...(tool ? { decision: "declined" as const, ...words(tool, call.args, undefined, (id) => ctx.revisions.nameOf(id)), ...answeredLine(parked.confirmation) } : {}),
     };
     batch.outcomes.push({ toolCallId: call.id, body, isError: !tool });
   }
@@ -380,7 +381,7 @@ async function* processCalls(
     let confirmation: Awaited<ReturnType<typeof prepareConfirmation>>;
     try { confirmation = await prepareConfirmation(tool, call, ctx); }
     catch (error) {
-      if (error instanceof AddressRefusal && !ctx.signal?.aborted) {
+      if ((error instanceof AddressRefusal || error instanceof SubjectNotThere) && !ctx.signal?.aborted) {
         yield refusedCall(ctx, batch, tool, call, { error: { code: error.code, message: error.message } });
         continue;
       }
@@ -434,7 +435,7 @@ function refusedCall(ctx: ExecutionContext, batch: Batch, tool: ToolDef, call: T
   if (ctx.runId) assistantRuns.admit(ctx.scope, ctx.runId, call);
   batch.outcomes.push({ toolCallId: call.id, body: JSON.stringify(body), isError: true });
   batch.index += 1;
-  return { type: "tool_result", id: call.id, tool: call.name, ok: false, body, args: recordedArguments(call.args, tool), effects: actionEffects(tool, call.args), outcome: "refused", ...words(tool, call.args) };
+  return { type: "tool_result", id: call.id, tool: call.name, ok: false, body, args: recordedArguments(call.args, tool), effects: actionEffects(tool, call.args), outcome: "refused", ...words(tool, call.args, undefined, (id) => ctx.revisions.nameOf(id)) };
 }
 
 /** The observation a reply supplies for the check awaiting one: captured

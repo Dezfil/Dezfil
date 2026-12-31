@@ -63,6 +63,8 @@ export interface SubjectPeers {
   /** Where the list is in it; empty when the response itself is the list.
    * Its entries carry `id` and `name`. */
   collection: string;
+  /** Where an entry has its name, when that is not `name`. */
+  entry?: string;
   /** The thing that holds the subject and its others: its id in the subject,
    * its name in the read above, and the list of its own others. */
   of?: { id: string; name: string; peers: Omit<SubjectPeers, "of"> };

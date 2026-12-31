@@ -12,6 +12,7 @@ import type { AssistantContext } from "./context";
 import { runQuestion, type PlannedStep } from "./run-question";
 import { subjectName, type BareName } from "./subject-name";
 import { endingsOf, removalQuestion, type Ending } from "./removal-question";
+import { SubjectNotThere } from "./subject-not-there";
 
 interface ConfirmationDeps { context?: AssistantContext; revisions?: AssistantRevisions; baseUrl: string; fetchImpl?: typeof fetch; signal?: AbortSignal }
 /** The recipe API owns membership. Bind its current ordered plan, never model-supplied membership. */
@@ -26,10 +27,11 @@ export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: C
   let planned: PlannedStep[] | undefined;
   if (tool.confirmWhen === "when_wide" && call.args.plan !== true) {
     const probe = await executeTool(tool, { ...call.args, plan: true }, deps.baseUrl, deps.fetchImpl, undefined, deps.signal);
+    if (probe.status === 404) throw new SubjectNotThere(tool, call.args.fromStepId !== undefined);
     const body = probe.body as { editRevision?: string; plan?: { wide?: unknown; members?: unknown; steps?: unknown; refusal?: { message?: unknown } | null } } | null;
     const plan = body?.plan;
     if (!probe.ok || typeof body?.editRevision !== "string" || typeof plan?.wide !== "boolean" || !Array.isArray(plan.members) || !plan.members.every((id) => typeof id === "string" && id.length > 0)) {
-      throw new ApiError("assistant_plan_unavailable", "The current workflow membership could not be established. No run was approved or started.", 409);
+      throw new ApiError("assistant_plan_unavailable", ERROR_CATALOGUE.assistant_plan_unavailable, 409);
     }
     // Nobody is asked to approve a run that cannot start: the reason is the answer.
     if (typeof plan.refusal?.message === "string") throw new ApiError("no_step_can_run", plan.refusal.message, 409);
@@ -50,6 +52,7 @@ export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: C
   let name: string | undefined;
   let read: unknown;
   let refused: ApiError | undefined;
+  let gone = false;
   // One pass over the declared words: what a call gives is never read as a
   // placeholder of its own. An address that cannot be shown refuses here.
   const wordsWith = (filled: Record<string, string>, saved?: unknown): ResolvedConfirmation => {
@@ -69,16 +72,22 @@ export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: C
     if (response.ok) {
       let subject: unknown = await response.json();
       if (words.subject.collection !== undefined) {
-        const collection = valuesAt(subject, words.subject.collection)[0];
-        subject = Array.isArray(collection) ? collection.find((item) => valuesAt(item, words.subject.identity ?? "id")[0] === identity) : undefined;
+        const collection = valuesAt(subject, words.subject.collection)[0], key = words.subject.identity ?? "id";
+        subject = Array.isArray(collection) ? collection.find((item) => valuesAt(item, key)[0] === identity) : undefined;
+        // A name can be written in more than one way, so only an empty answer
+        // says that nothing has it; an id has one spelling.
+        gone = subject === undefined && Array.isArray(collection) && (key === "id" || collection.length === 0);
       }
       const resolved = valuesAt(subject, words.subject.name)[0];
       if (typeof resolved === "string" && resolved) name = resolved;
       read = subject;
     } else {
       refused = await readRefusal(response);
+      gone = response.status === 404;
     }
   } catch { /* Identity remains exact if the optional display name cannot be read. */ }
+  // Nobody is asked about a thing that is not there.
+  if (gone) throw new SubjectNotThere(tool);
   const { text: target, bare } = name && name !== identity
     ? await subjectName(words.subject, { id: shown, name, path: pathname, read }, deps.context?.page === "builder" ? deps.context.mapId : null, async (path) => {
       try { const response = await get(path); return response.ok ? await response.json() : undefined; }

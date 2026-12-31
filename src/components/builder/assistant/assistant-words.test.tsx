@@ -113,7 +113,7 @@ describe("the catalogue's texts are unchanged", () => {
       assistant_run_state: "This operation is not available in the current run state.",
       assistant_submission_too_large: "The assistant submission exceeds 128 KiB.",
       assistant_recovery_limit: "Further work stopped before the live recovery bound could be exceeded.",
-      assistant_plan_unavailable: "The current workflow membership could not be established. No run was approved or started.",
+      assistant_plan_unavailable: "What this run would do could not be read, so nothing started. Send a new message.",
       assistant_action_uncertain: "The action outcome could not be established. Its declared resources may have changed.",
       assistant_action_interrupted: "The read was interrupted before completion.",
       assistant_context_invalid: "The submitted page context is malformed or refers to an incompatible object.",

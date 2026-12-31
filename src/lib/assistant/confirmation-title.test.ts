@@ -7,12 +7,14 @@ import { createLayer } from "@/lib/layer-service";
 import { createMap } from "@/lib/map-service";
 import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
 import { createProject } from "@/lib/metadata/projects";
+import { insertConnection } from "@/lib/metadata/connections";
 import { addStep, createRecipe } from "@/lib/metadata/recipes";
 import { readDocumentRevision } from "@/lib/metadata/revisions";
 import { shareProject } from "@/lib/test-support/sharing";
 import type { AssistantContext } from "./context";
 import { pendingActions } from "./pending";
 import type { ModelProvider } from "./provider";
+import { stubProvider } from "./providers/stub";
 import { assistantRuns } from "./runs";
 import { askingPerson, callsTools, onMap, says } from "./testing/asking-person";
 import { dispatchAssistantTestRoute } from "./testing/route-dispatch";
@@ -110,13 +112,74 @@ it("a project is named alone, and with its id beside a second one of the name", 
   expect(await title(who, "delete_project", { id: project.id })).toBe(`Delete Field work (${project.id})?`);
 });
 
-it("a workflow is named alone, and with its id beside a second one of the name; a node of it keeps its id", async () => {
+it("a workflow is named alone, and with its id beside a second one of the name, and a node names its workflow", async () => {
   const who = ada(), workflow = createRecipe(who.scope, "Nightly");
   const step = addStep(workflow.id, { operation: "sql_step", parameters: { sql: "SELECT 1 AS v", name: "one" } });
   expect(await title(who, "delete_recipe", { id: workflow.id })).toBe("Delete Nightly?");
-  expect(await title(who, "remove_recipe_step", { id: workflow.id, stepId: step.id })).toBe(`Remove one (${step.id})?`);
+  const node = () => title(who, "remove_recipe_step", { id: workflow.id, stepId: step.id });
+  expect(await node()).toBe("Remove one in Nightly?");
   createRecipe(who.scope, "Nightly");
   expect(await title(who, "delete_recipe", { id: workflow.id })).toBe(`Delete Nightly (${workflow.id})?`);
+});
+
+it("a connection is named alone: an account has no two of one name", async () => {
+  const who = ada(), db = { name: "City data", host: "db.example.test", port: 5432, database: "gis", username: "reader", password: "fixture", ssl: true, sslVerify: true };
+  const first = insertConnection(who.scope, { id: "c1", ...db });
+  expect(await title(who, "delete_postgis_connection", { id: first.id })).toBe("Delete City data?");
+});
+
+describe("something that is not there", () => {
+  const SAID = (noun: string) => `There is no such ${noun}, or you cannot open it. It may have been deleted already. Nothing was changed.`;
+  const NOWHERE = "36394cb1-79ca-45c5-99cf-a5193d115778";
+  /** The one action of the request, and what the model was told of it. */
+  async function answered(who: Person, tool: string, args: Record<string, unknown>) {
+    factory.provider = stubProvider([callsTools([tool, args]), says("It is gone already.")]);
+    const { id: runId } = await (await who.call("/api/assistant/runs", {})).json() as { id: string };
+    const stream = await (await who.call("/api/assistant/messages", { runId, message: "Do it", history: [] })).text();
+    const events = stream.trim().split("\n").map((line) => JSON.parse(line) as { type: string; outcome?: string; label?: string; body?: { error?: { message: string } } });
+    expect(events.map(({ type }) => type)).not.toContain("confirm_required");
+    expect(await who.waiting()).toEqual([]);
+    expect(await who.record(runId)).toMatchObject({ state: "completed", text: "It is gone already." });
+    const { outcome, label, body } = events.find(({ type }) => type === "tool_result")!;
+    return { outcome, label, said: body?.error?.message };
+  }
+  it.each([
+    ["layer", "delete_layer", { id: NOWHERE }], ["map", "delete_map", { id: NOWHERE }], ["map", "publish_map", { id: NOWHERE }],
+    ["project", "delete_project", { id: NOWHERE }], ["workflow", "delete_recipe", { id: NOWHERE }], ["workflow", "run_recipe", { id: NOWHERE }],
+    ["connection", "delete_postgis_connection", { id: NOWHERE }], ["table", "delete_table", { name: "nowhere" }],
+  ])("is not asked about: a %s, by %s", async (noun, tool, args) => {
+    const { outcome, label, said } = await answered(ada(), tool, args);
+    expect([outcome, said]).toEqual(["refused", SAID(noun)]);
+    expect(label).not.toContain(NOWHERE);
+  });
+  it("is told of a workflow or its node where a run was to begin at one", async () => {
+    const who = ada(), workflow = createRecipe(who.scope, "Nightly");
+    addStep(workflow.id, { operation: "sql_step", parameters: { sql: "SELECT 1 AS v", name: "one" } });
+    expect((await answered(who, "run_recipe", { id: workflow.id, fromStepId: NOWHERE })).said).toBe(SAID("workflow or node"));
+  });
+  it("is not asked about when it was deleted a moment ago, and its name still stands in the record", async () => {
+    const who = ada(); await facts(who);
+    const here = createMap(who.scope, "Here"), roads = await layerOn(who, here.id, "Roads");
+    const runId = await who.ask("Delete it", [callsTools(["delete_layer", { id: roads.id }]), callsTools(["delete_layer", { id: roads.id }]), says("Gone.")], onMap(here.id));
+    await who.answer((await who.waiting())[0].id, true);
+    const { actions } = await who.record(runId);
+    expect(actions.slice(0, 2).map(({ label, status }) => [label, status])).toEqual([["Delete Roads", "succeeded"], ["Deleted the layer Roads", "refused"]]);
+  });
+  it("is told in the same words to somebody it is hidden from", async () => {
+    const who = ada(), theirs = createMap(askingPerson("bea", origin, () => {}).scope, "Payroll");
+    expect((await answered(who, "delete_map", { id: theirs.id })).said).toBe(SAID("map"));
+  });
+});
+
+describe("the record of what was read", () => {
+  const line = async (who: Person, calls: Parameters<typeof callsTools>, context?: AssistantContext) =>
+    (await who.record(await who.ask("Look", [callsTools(...calls), says("There.")], context))).actions.map(({ label }) => label);
+  it("names a map that the page is about, or that an answer named before, and never by a made-up id", async () => {
+    const who = ada(), map = createMap(who.scope, "Trams");
+    expect(await line(who, [["list_layers", { id: map.id }]], onMap(map.id))).toEqual(["Listed the layers of the map Trams"]);
+    expect(await line(who, [["get_map", { id: map.id }], ["list_layers", { id: map.id }]])).toEqual(["Read the map Trams", "Listed the layers of the map Trams"]);
+    expect(await line(who, [["list_layers", { id: map.id }]])).toEqual(["Listed the layers of the map"]);
+  });
 });
 
 describe("a layer", () => {

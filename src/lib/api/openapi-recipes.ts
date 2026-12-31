@@ -1,4 +1,4 @@
-import { workflowSubject } from "./confirmation-subjects";
+import { nodeSubject, workflowSubject } from "./confirmation-subjects";
 import { editRevisionParam, editRevisionResponses } from "./openapi-document-facts";
 import { CARRY_RULE, WRITTEN_IN_REF } from "./openapi-written-in";
 import { FILING_DESTINATION } from "./openapi-project-access";
@@ -445,7 +445,7 @@ export const RECIPE_PATHS = {
       tool: "remove_recipe_step", mcp: LOCAL_DELETE,
       display: {"verb": "Removed a step from the workflow {subject}", "subject": {"resource": "recipes", "argument": "id", "name": ["recipe.name", "name"]}},
       effects: writes(resource("recipes", "id")),
-      confirmation: {"target": "Remove {target}?", "button": "Remove node", "consequence": "This removes the node from its workflow. Existing output datasets and run history remain.", "subject": {"path": "/api/recipes/{id}/steps/{stepId}", "argument": "stepId", "name": "step.parameters.name"}},
+      confirmation: {"target": "Remove {target}?", "button": "Remove node", "consequence": "This removes the node from its workflow. Existing output datasets and run history remain.", "subject": nodeSubject},
       confirm: true,
       parameters: [editRevisionParam,
         pathParam("id", "Recipe id."),
