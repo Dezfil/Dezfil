@@ -1125,6 +1125,49 @@ test("recipe steps, removals: a never-run node back in its place with its reader
   expect(unexpected).toEqual([]);
 });
 
+test("a removed node whose name something else holds by now: back under a free name, the notice long enough to read, the other dataset and the reader as they were", async ({ page }) => {
+  const consoleErrors = trackConsole(page);
+  const w = await seedWorkflow(page, "held");
+  await runAndWait(page, w.id, w.buf);
+  await page.goto(`/workflows/${w.id}`);
+  await settled(page);
+  const before = stepById(await readRecipe(page, w.id), w.buf)!;
+  const reader = stepById(await readRecipe(page, w.id), w.filt)!;
+  const rowsOf = async () => (await api(page, "POST", "/api/query", { sql: `SELECT * FROM ${w.bufName}` })).rows;
+
+  await selectTile(page, w.bufName);
+  await panel(page).getByRole("button", { name: "Remove node" }).click();
+  await page.locator("[data-removal-dialog]").getByRole("button", { name: "Remove" }).click();
+  await expect.poll(async () => (await readRecipe(page, w.id)).steps.map((s) => s.id)).toEqual([w.filt]);
+  await api(page, "DELETE", `/api/tables/${w.bufName}`);
+  await seedCsv(page, w.bufName, "name,value\nother,7\n");
+  const held = await rowsOf();
+
+  await undo(page);
+  const free = `${w.bufName}_2`;
+  await expect(notice(page)).toHaveText(
+    `Undone: Buffer removed. The step is back as "${free}", because "${w.bufName}" is no longer available in this workflow. It has not run yet. ` +
+      `One step still reads "${w.bufName}": Filter rows (${w.filtName}). To read this step instead, change it to "${free}" there.`,
+  );
+  // A short notice is gone after three seconds, and this one takes longer to read.
+  await page.waitForTimeout(6_000);
+  await expect(notice(page)).toContainText(`change it to "${free}" there`);
+
+  const { steps } = await readRecipe(page, w.id);
+  expect(steps).toHaveLength(2);
+  const back = steps.find((s) => s.id !== w.filt)!;
+  expect(back).toMatchObject({ operation: "buffer", ordinal: 0, output: null, parameters: { ...before.parameters, name: free } });
+  expect(stepById({ steps } as Recipe, w.filt)!.parameters).toEqual(reader.parameters);
+  expect(await rowsOf()).toEqual(held);
+  // The reader still reads the name, so nothing is drawn from the node that came back.
+  await expect(member(page, free)).toBeVisible();
+  await expect(page.locator(`.react-flow__edge[data-id^="${back.id}->"]`)).toHaveCount(0);
+
+  // The filter's dry run is refused while no dataset has the name it reads.
+  const induced = (e: { text: string; url?: string }) => /status of 400/.test(e.text) && /\/api\/operations\/run$/.test(e.url ?? "");
+  expect(consoleErrors.filter((e) => !isAllowedConsoleError(e.text, e.url) && !induced(e))).toEqual([]);
+});
+
 test("pending work, runs and refusals: an unsent value, an invalid one, a save on the wire; the run boundary member by member; an unsettled member; a node run since; the cut routes and Retry; stale undo and Reload", async ({ page }) => {
   const consoleErrors = trackConsole(page);
   await page.goto("/workflows");
