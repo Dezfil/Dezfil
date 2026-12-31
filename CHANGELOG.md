@@ -393,6 +393,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A new widget that is still being written when its map gets its twelfth is not added, says why
   in its editor and in its row, and keeps its text until there is room. Adding it failed to
   save.
+- A tool's search, a tool's result and the tables in **Add layer** say "1 feature" and "1 row".
+  They said "1 features" and "1 rows".
 
 ## [0.13.1]
 

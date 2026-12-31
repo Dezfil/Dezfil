@@ -33,3 +33,15 @@ it("hands on the one that was pressed, by the name that reaches it", async () =>
   await show("jonas.harbour_sketch");
   expect(page.one("[data-input-locked]").textContent).toBe("jonas.harbour_sketch7 features · PointsChange");
 });
+
+it("counts one feature as one, in the row, in its name and once it is chosen", async () => {
+  const alone = [table({ rowCount: 1 }), { ...theirs, rowCount: 1 }];
+  const of = (value: string | null) => page.render(<TablePicker tables={alone} recipes={[]} accepts={["point"]} value={value} onPick={picked} label="Table" />);
+  await of(null);
+  await page.type(page.one("input"), "harbour");
+  const rows = page.all("[data-table-row]");
+  expect(rows.map((row) => row.textContent)).toEqual(["harbour_sketch1 feature", "harbour_sketch1 feature · by Jonas Weber"]);
+  expect(rows.map((row) => row.getAttribute("aria-label"))).toEqual(["harbour_sketch, 1 feature, Points", "harbour_sketch by Jonas Weber, 1 feature, Points"]);
+  await of("harbour_sketch");
+  expect(page.one("[data-input-locked]").textContent).toBe("harbour_sketch1 feature · PointsChange");
+});
