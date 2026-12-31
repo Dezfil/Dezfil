@@ -44,6 +44,15 @@ describe("no transport guidance reaches the pane", () => {
   });
 });
 
+it("says of what a page does not let it do that nothing was changed, and where it only reads", () => {
+  const html = renderToStaticMarkup(<AssistantRecord layerDataDownloads={port} failureWords={failureWords} entries={[
+    { id: "a", tool: "delete_layer", label: "Deleted the layer Parks", status: "refused", inputs: [], omitted: false,
+      failure: { code: "assistant_action_not_admitted", message: ERROR_CATALOGUE.assistant_action_not_admitted } },
+  ]} />);
+  expect(visible(html)).toContain("The assistant cannot do this here. Nothing was changed. On the SQL page and in workflows it can only read.");
+  expect(visible(html)).not.toMatch(/context|admit|operation/);
+});
+
 describe("a SQL error's own text survives", () => {
   it("keeps its numbers and identifiers", () => {
     const message = 'Binder Error: Referenced column "area_m2" not found in FROM clause! Candidate bindings: "area_ha" LINE 1: SELECT area_m2 FROM parks';
