@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, expect, it } from "vitest";
+import { buildOpenApiDocument } from "@/lib/api/openapi";
+import { metadataDb } from "@/lib/metadata/db";
 import { drawnMap, point, type Answer, type Drawn, type DrawnMap } from "@/lib/test-support/drawn-map";
 
 /**
@@ -51,6 +53,22 @@ it("adds a further shape once, and names the step it made", async () => {
   expect(two.body).toMatchObject({ featureId: SECOND, rowCount: 2, historyStep: one.body.historyStep, drawing: { version: one.body.drawing.version } });
   expect(await on.shapes("ada", table)).toHaveLength(2);
   expect(on.steps()).toHaveLength(2);
+});
+
+it("knows a shape again whose id comes back in capital letters", async () => {
+  const before = on.revision(), drawn = (await begin("ada", FIRST.toUpperCase(), 13, before)).body;
+  expect(drawn.featureId).toBe(FIRST);
+  expect((await begin("ada", FIRST, 13, before)).body).toEqual(drawn);
+  await add("ada", drawn.table, SECOND, 14);
+  await add("ada", drawn.table, SECOND.toUpperCase(), 14);
+  expect((await on.shapes("ada", drawn.table)).map(({ id }) => id)).toEqual([FIRST, SECOND]);
+});
+
+it("is described to programs with everything the drawing's record holds of it", async () => {
+  await begin("ada", FIRST, 13);
+  const [{ params }] = metadataDb().prepare("SELECT source_params AS params FROM data_tables").all() as { params: string }[];
+  const { Table } = buildOpenApiDocument().components.schemas as unknown as { Table: { properties: { sourceParams: { description: string } } } };
+  for (const name of Object.keys(JSON.parse(params))) expect(Table.properties.sourceParams.description).toContain(`\`${name}\``);
 });
 
 it("keeps one person's shape from standing for another's", async () => {

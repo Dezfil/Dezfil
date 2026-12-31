@@ -19,10 +19,11 @@ import { drawingVersion, type DrawingChange } from "./version";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** The id a shape was sent with, or null where the server is to give it one. */
+/** The id a shape was sent with, or null where the server is to give it one.
+ * Capital letters make no other id. */
 export function sentShapeId(value: unknown): string | null {
   if (value === undefined || value === null) return null;
-  if (typeof value === "string" && UUID.test(value)) return value;
+  if (typeof value === "string" && UUID.test(value)) return value.toLowerCase();
   throw new ApiError("invalid_request", "featureId must be a UUID.", 400);
 }
 

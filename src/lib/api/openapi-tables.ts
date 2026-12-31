@@ -561,6 +561,11 @@ export const TABLE_SCHEMAS = {
           "A step's result that could not be added to its workflow's " +
           "project, as while the project's owner is deactivated, records " +
           "`waitsForProject: true`, and the step's next run adds it. " +
+          "A table drawn on a map records the map (`mapId`, and its name " +
+          "at the time as `mapName`) and the layer its first shape made " +
+          "(`layerId`). Where that shape was sent with an id, `begun` " +
+          "holds it as `featureId`, with the map's `editRevision` that the " +
+          "new layer left: the same shape sent again is answered from it. " +
           "Container-format tables " +
           "also record { layer, group? } — the source layer and, " +
           "for multi-layer imports, the shared group id; for " +
