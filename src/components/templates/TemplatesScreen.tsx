@@ -17,7 +17,7 @@ import { InfoIcon, TemplateIcon } from "../ui/icons";
 import { ListArea } from "../ui/ListArea";
 import { listShown } from "../list-states";
 import { holdPicturesWhenIdle } from "../held-pictures";
-import { filterLeft, forgetFilter, rememberedTemplates, rememberFilter, rememberTemplates, standingTemplates } from "./list-memory";
+import { filterLeft, rememberedTemplates, rememberFilter, rememberTemplates, standingTemplates } from "./list-memory";
 import { TemplateCard } from "./TemplateCard";
 import { TemplateCopyDialog } from "./TemplateCopyDialog";
 import styles from "./Templates.module.css";
@@ -70,7 +70,7 @@ export function TemplatesScreen() {
   // Back from a template, the list is as narrow as it was.
   const [query, setQuery] = useState(() => filterLeft().query);
   const [picked, setPicked] = useState<TagPick>(() => filterLeft().picked);
-  useEffect(forgetFilter, []);
+  useEffect(() => rememberFilter({ query, picked }), [query, picked]);
   const [copying, setCopying] = useState<string | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -233,7 +233,6 @@ export function TemplatesScreen() {
                     groupOf={groupOf}
                     labelOf={labelOf}
                     onOpen={() => {
-                      rememberFilter({ query, picked });
                       router.push(templateAddress(card.id));
                     }}
                     onCopy={() => setCopying(card.id)}

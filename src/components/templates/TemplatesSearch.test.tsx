@@ -60,6 +60,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   act(() => root.unmount());
+  forgetTemplatesForTests();
   host.uninstall();
   vi.unstubAllGlobals();
 });
@@ -114,17 +115,35 @@ describe("the way back from a template", () => {
     const face = container.querySelector('[data-template="trees"]')!.querySelector("[tabindex]") ?? container.querySelector('[data-template="trees"]')!.querySelector("button")!;
     await act(async () => { face.click(); });
   };
-  afterEach(() => { at.path = "/templates"; forgetTemplatesForTests(); });
+  afterEach(() => { at.path = "/templates"; });
 
-  it("finds the list as narrow as it was, once", async () => {
+  const narrow = () => [shown(), box().value, chips().find((chip) => chip.hasAttribute("data-on"))?.textContent.split(" ·")[0]];
+
+  it("finds the list as narrow as it was, each time", async () => {
+    await openTrees();
+    for (let time = 0; time < 2; time += 1) {
+      await visit("/templates/trees");
+      await again();
+      expect(narrow()).toEqual([["trees"], "berlin", "3D"]);
+    }
+  });
+
+  it("finds it also where the browser's Back loads the page anew, and whole once it was cleared", async () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("sessionStorage", { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => store.set(key, value), removeItem: (key: string) => store.delete(key) });
     await openTrees();
     await visit("/templates/trees");
-    await again();
-    expect(shown()).toEqual(["trees"]);
-    expect(box().value).toBe("berlin");
-    expect(chips().find((chip) => chip.hasAttribute("data-on"))?.textContent).toContain("3D");
-    await again();
-    expect(shown()).toHaveLength(LIST.length);
+    leave();
+    vi.resetModules();
+    const { TemplatesScreen: Anew } = await import("./TemplatesScreen");
+    const openAnew = async () => { await act(async () => root.render(<Anew />)); await settle(); };
+    await openAnew();
+    expect(narrow()).toEqual([["trees"], "berlin", "3D"]);
+    await search("");
+    await pick("All");
+    leave();
+    await openAnew();
+    expect(narrow()).toEqual([LIST.map(({ id }) => id), "", "All"]);
   });
 
   it.each(["/maps", "/", "/templates-of-mine"])("finds the list whole where %s was opened in between", async (path) => {

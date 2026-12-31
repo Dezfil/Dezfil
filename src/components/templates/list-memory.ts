@@ -1,4 +1,5 @@
 import type { TemplateList } from "@/lib/templates/card";
+import { privateStateOpen } from "../auth/private-state";
 import type { TagPick } from "./template-model";
 
 /**
@@ -16,7 +17,7 @@ export function rememberTemplates(list: TemplateList): void {
 
 export function forgetTemplatesForTests(): void {
   last = null;
-  left = null;
+  forgetFilter();
 }
 
 export function rememberedTemplates(): TemplateList | null {
@@ -45,18 +46,35 @@ export interface TemplateFilter {
   picked: TagPick;
 }
 
-/** The filter as a template was opened from the list, for the way back. */
+/**
+ * The filter as it stands, for the way back from a template. The browser's
+ * Back loads the page anew (auth/kept-traversals.ts), so this is kept in the
+ * tab's own store as well, under the account's private prefix; a store that
+ * refuses leaves the way back by the page's own links.
+ */
 let left: TemplateFilter | null = null;
+const LEFT_KEY = "dezfil:templates:filter";
 
 export function rememberFilter(filter: TemplateFilter): void {
   left = filter;
+  if (!privateStateOpen()) return;
+  try { globalThis.sessionStorage?.setItem(LEFT_KEY, JSON.stringify(filter)); } catch { /* the page still has it */ }
+}
+
+function kept(): TemplateFilter | null {
+  if (!privateStateOpen()) return null;
+  try {
+    const { query, picked } = JSON.parse(globalThis.sessionStorage?.getItem(LEFT_KEY) ?? "{}") as Partial<TemplateFilter>;
+    return typeof query === "string" && typeof picked === "string" ? { query, picked } : null;
+  } catch { return null; }
 }
 
 export function filterLeft(): TemplateFilter {
-  return left ?? { query: "", picked: "all" };
+  return left ?? kept() ?? { query: "", picked: "all" };
 }
 
-/** The page has it now, and going elsewhere from there starts it anew. */
+/** Another page was opened, and the list starts whole again. */
 export function forgetFilter(): void {
   left = null;
+  try { globalThis.sessionStorage?.removeItem(LEFT_KEY); } catch { /* nothing was kept */ }
 }
