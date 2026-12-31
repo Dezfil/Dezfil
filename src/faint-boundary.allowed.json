@@ -99,6 +99,15 @@
   },
   {
     "layer": "ink",
+    "id": "src/components/builder/draw/draw.module.css :: .pillDelete:disabled",
+    "kind": "disabled",
+    "elements": [
+      "src/components/builder/draw/DrawHintLine.tsx :: DrawHintLine <button.pillDelete> \"Delete\"",
+      "src/components/builder/draw/DrawPill.tsx :: DrawPill <button.pillDelete> \"Done\""
+    ]
+  },
+  {
+    "layer": "ink",
     "id": "src/components/builder/drawer/FaceHeader.module.css :: .mark",
     "kind": "non-text",
     "elements": [
