@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as maplibregl from "@/lib/maplibre";
 import { formatCoords, formatReaderPlace } from "@/lib/map-status";
-import { HostElement } from "../testing/dom-host";
+import { HostElement, HostEvent } from "../testing/dom-host";
 import { mountForm } from "../testing/field-host";
 import { useCoordinatesMenu, type WritePlace } from "./coordinates-menu";
 
@@ -58,6 +58,21 @@ describe("the menu of a place", () => {
     handlers.movestart();
     await page.settle();
     expect(menu()).toBeUndefined();
+  });
+
+  it("goes with Tab, which leaves it, and with Escape, and with no other key", async () => {
+    await page.render(<Canvas writePlace={formatCoords} />);
+    const press = async (key: string) => {
+      page.button("Copy coordinates").dispatchEvent(Object.assign(new HostEvent("keydown", { bubbles: true, cancelable: true }), { key }));
+      await page.settle();
+    };
+    for (const key of ["Tab", "Escape"]) {
+      await ask();
+      await press("ArrowDown");
+      expect(menu()).toBeDefined();
+      await press(key);
+      expect(menu()).toBeUndefined();
+    }
   });
 
   it("asks the browser once more over plain http, and else leaves the numbers selected", async () => {

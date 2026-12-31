@@ -67,6 +67,47 @@ test("a right-click in the builder offers the place's coordinates, longitude fir
   await expect(row(page)).toHaveCount(0);
 });
 
+test("a right-click offers them too while a shape is drawn, and leaves the drawing as it is", async ({ context, page }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto(`/maps/${map}`);
+  const pencil = page.getByRole("button", { name: "Draw", exact: true });
+  await expect(pencil).toBeEnabled({ timeout: 20_000 });
+  await pencil.click();
+  await page.getByRole("toolbar", { name: "Draw tools" }).getByRole("button", { name: "Draw a polygon" }).click();
+  const over = page.locator("svg[data-armed]");
+  await expect(over).toBeVisible();
+  await page.waitForTimeout(800);
+  const stage = (await over.boundingBox())!;
+  const at = (right: number, down: number) => [stage.x + stage.width / 2 + right, stage.y + stage.height / 2 + down] as const;
+  const placed = over.locator("circle");
+  await page.mouse.click(...at(-80, -60));
+  await page.mouse.click(...at(40, -60));
+  await expect(placed).toHaveCount(2);
+
+  await page.mouse.click(...at(100, 80), { button: "right" });
+  await expect(row(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(row(page)).toHaveCount(0);
+  await expect(placed).toHaveCount(2);
+  // A press elsewhere closes the menu and places no corner.
+  await page.mouse.click(...at(100, 80), { button: "right" });
+  await expect(row(page)).toBeVisible();
+  await page.mouse.click(...at(-100, 90));
+  await expect(row(page)).toHaveCount(0);
+  await expect(placed).toHaveCount(2);
+
+  await page.mouse.click(...at(100, 80), { button: "right" });
+  await row(page).click();
+  await expect(page.getByRole("menu", { name: "This place" })).toContainText("Copied");
+  const spot = ground(100, -80);
+  const [lng, lat] = numbers(await copied(page));
+  expect([Math.abs(lng - spot.lng) < 0.0002, Math.abs(lat - spot.lat) < 0.0002]).toEqual([true, true]);
+  await expect(page.getByRole("menu", { name: "This place" })).toHaveCount(0);
+  // And the next press draws again.
+  await page.mouse.click(...at(-20, 60));
+  await expect(placed).toHaveCount(3);
+});
+
 test("a long press on a published page offers them, latitude first", async ({ browser, baseURL }) => {
   const phone = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, permissions: ["clipboard-read", "clipboard-write"] });
   await routeHouse(phone, { basemapStyleStub: true });

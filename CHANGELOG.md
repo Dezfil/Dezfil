@@ -66,6 +66,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   minimum above its maximum, is refused in its box with the reason. The map and the legend
   stay as they were. The boundary was drawn and then failed to save, the size moved the other
   end along, and the filter emptied the map.
+- While the drawing tools are open, Escape closes an open menu first. It took back the
+  unfinished shape, and the menu stayed.
 
 ## [0.13.1]
 

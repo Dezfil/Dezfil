@@ -22,6 +22,8 @@ interface Asked { x: number; y: number; text: string; into: Element }
  * press, offers its coordinates to copy. The status bar gives those under the
  * pointer, which moves on the way to it and which a touch screen has none of.
  * The map library tells of both gestures as one, and of neither after a drag.
+ * While a shape is drawn the drawing lies over the map and takes the pointer,
+ * so the gesture is heard there.
  */
 export function useCoordinatesMenu(mapRef: RefObject<maplibregl.Map | null>, write: WritePlace | undefined): ReactNode {
   const [asked, setAsked] = useState<Asked | null>(null);
@@ -32,20 +34,30 @@ export function useCoordinatesMenu(mapRef: RefObject<maplibregl.Map | null>, wri
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !offered) return;
-    const onAsk = (event: maplibregl.MapMouseEvent) => {
+    const ask = ({ clientX: x, clientY: y }: MouseEvent, place: { lng: number; lat: number }) => {
       const canvas = map.getContainer();
-      const { clientX: x, clientY: y } = event.originalEvent;
       setAsked({
-        x, y, text: writeRef.current!(event.lngLat),
+        x, y, text: writeRef.current!(place),
         // A published page has a tone of its own, which the document has not.
         into: canvas.closest("[data-viewer-small]") ?? canvas.closest("[data-published-view]") ?? document.body,
       });
-      swallowTheLift(canvas);
+    };
+    const onAsk = (event: maplibregl.MapMouseEvent) => {
+      ask(event.originalEvent, event.lngLat);
+      swallowTheLift(map.getContainer());
+    };
+    const onDrawing = (event: MouseEvent) => {
+      if (!drawingAt(event)) return;
+      event.preventDefault();
+      const { left, top } = map.getContainer().getBoundingClientRect();
+      ask(event, map.unproject([event.clientX - left, event.clientY - top]));
     };
     const close = () => setAsked(null);
+    document.addEventListener("contextmenu", onDrawing);
     map.on("contextmenu", onAsk);
     map.on("movestart", close);
     return () => {
+      document.removeEventListener("contextmenu", onDrawing);
       map.off("contextmenu", onAsk);
       map.off("movestart", close);
       close();
@@ -58,11 +70,14 @@ export function useCoordinatesMenu(mapRef: RefObject<maplibregl.Map | null>, wri
   return createPortal(<PlaceMenu key={`${place.x} ${place.y} ${place.text}`} {...place} onClose={close} />, into);
 }
 
+/** The drawing the pointer is on, while a tool that draws is on. */
+const drawingAt = (event: Event) => (event.target as Element | null)?.closest?.<SVGElement>("svg[data-armed]") ?? null;
+
 /** The finger that lifts after a long press is not a tap on what lies there. */
-function swallowTheLift(canvas: HTMLElement): void {
+function swallowTheLift(surface: HTMLElement | SVGElement): void {
   const swallow = (event: Event) => event.stopPropagation();
-  canvas.addEventListener("click", swallow, { capture: true, once: true });
-  canvas.ownerDocument.addEventListener("pointerdown", () => canvas.removeEventListener("click", swallow, true), { capture: true, once: true });
+  surface.addEventListener("click", swallow, { capture: true, once: true });
+  surface.ownerDocument.addEventListener("pointerdown", () => surface.removeEventListener("click", swallow, true), { capture: true, once: true });
 }
 
 export function PlaceMenu({ x, y, text, onClose }: Omit<Asked, "into"> & { onClose: () => void }) {
@@ -83,19 +98,30 @@ export function PlaceMenu({ x, y, text, onClose }: Omit<Asked, "into"> & { onClo
   }, [x, y]);
 
   useEffect(() => {
-    const elsewhere = (event: Event) => { if (!menu.current?.contains(event.target as Node)) onClose(); };
+    const elsewhere = (event: Event) => {
+      if (menu.current?.contains(event.target as Node)) return;
+      const drawing = drawingAt(event);
+      if (drawing) {
+        // The press closes the menu and draws nothing.
+        event.stopPropagation();
+        swallowTheLift(drawing);
+      }
+      onClose();
+    };
     const onKey = (event: KeyboardEvent) => {
+      // The focus goes on to the page, and the menu does not stay behind.
+      if (event.key === "Tab") onClose();
       if (event.key !== "Escape") return;
       // It closes this menu and nothing around it.
       event.preventDefault();
       event.stopPropagation();
       onClose();
     };
-    document.addEventListener("pointerdown", elsewhere);
+    document.addEventListener("pointerdown", elsewhere, true);
     document.addEventListener("keydown", onKey, true);
     window.addEventListener("resize", onClose);
     return () => {
-      document.removeEventListener("pointerdown", elsewhere);
+      document.removeEventListener("pointerdown", elsewhere, true);
       document.removeEventListener("keydown", onKey, true);
       window.removeEventListener("resize", onClose);
     };

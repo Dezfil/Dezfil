@@ -110,6 +110,8 @@ function onKeydown(e: KeyboardEvent) {
     // With no tool armed (so no draft) and nothing selected, a pinned map
     // pop-up closes before the dock does: the press goes on to the canvas.
     if (state.tool === null && state.selected === null && pinnedPopupOpen()) return;
+    // An open menu closes first, by its own handler.
+    if (document.querySelector('[role="menu"]')) return;
     e.preventDefault();
     e.stopPropagation();
     if (theDraft()) {
