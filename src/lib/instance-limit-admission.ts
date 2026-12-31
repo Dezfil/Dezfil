@@ -5,6 +5,9 @@ import { countLimitValues } from "./settings/instance-limit-values";
 import { serverAdvice, settingRemedy } from "./settings/remedy";
 
 const KEYS = { maps: "mapsLimit", projects: "projectsLimit", people: "peopleLimit" } as const;
+/** What makes room, where the person who runs the server is told. An account
+ * is deleted from its row only once it is deactivated. */
+const ROOM = { maps: "Delete one", projects: "Delete one", people: "Deactivate an account that is no longer needed and delete it" } as const;
 const SINGULAR = { maps: "map", projects: "project", people: "person" } as const;
 
 /** The immediate outer transaction must hold admission through the insert.
@@ -24,6 +27,6 @@ export function checkInstanceCreationLimit(kind: keyof InstanceCounts, db: Datab
   const key = KEYS[kind];
   const noun = limit === 1 ? SINGULAR[kind] : kind;
   throw new ApiError("instance_limit_reached",
-    `This instance holds its limit of ${limit} ${noun}. ${serverAdvice("Delete one, or raise the limit. ", "")}${settingRemedy(key)}`,
+    `This instance holds its limit of ${limit} ${noun}. ${serverAdvice(`${ROOM[kind]}, or raise the limit. `, "")}${settingRemedy(key)}`,
     409, { key, limit, count });
 }

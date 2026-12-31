@@ -47,7 +47,7 @@ vi.mock("./projects/read", () => ({
 const bo = { name: "Bo Lindqvist", sqlName: "bo" };
 const base = { sqlName: "x", isAdmin: false, isOriginal: false, createdAt: "2026-01-01", updatedAt: "2026-01-01", lastSignInAt: null };
 const ME: Account = { ...base, id: "me", name: "Me Self", email: "me@example.test", status: "active", isAdmin: true };
-const REFUSED = "This instance holds its limit of 20 people. Delete one, or raise the limit.";
+const REFUSED = "This instance holds its limit of 20 people. Deactivate an account that is no longer needed and delete it, or raise the limit.";
 const reading = (limit: number, count: number) => ({ limit, count });
 
 let limits: Record<string, { limit: number; count: number }> | null;
