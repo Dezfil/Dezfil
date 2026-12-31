@@ -45,6 +45,10 @@ export function missingTable(failure: LayerFailure | null): string | null {
   return failure?.code === "table_missing" ? /^The table "([^"\n]+)" does not exist\.$/.exec(failure.message)?.[1] ?? null : null;
 }
 
+/** What a layer says for itself where it cannot be drawn as it is set up. Such
+ * a refusal is the product's own, and to an author it says what to do. */
+const SET_UP = "This layer cannot be drawn as it is set up.";
+
 const FOR_WANT_OF_ROOM = new Set(["tile_build_too_large", "storage_full", "storage_exhausted"]);
 /** Whether the layer is as it should be and only lacks room on the server. */
 export const lacksRoom = (failure: LayerFailure | null): boolean => failure !== null && FOR_WANT_OF_ROOM.has(failure.code);
@@ -60,6 +64,7 @@ export function layerFailureCopy(
     const help = audience === "author" ? " Import it again under this name, or change the layer’s query." : "";
     return { message: `The table “${gone}” is gone.${help}`, detail: null };
   }
+  if (failure?.code === "invalid_request") return { message: (audience === "author" && failure.message) || SET_UP, detail: null };
   if (failure && audience === "author" && lacksRoom(failure)) return { message: failure.message, detail: null };
   return {
     message: failureProse(failure, "reader"),

@@ -34,7 +34,7 @@ While the editor is open, the widget on the map follows your changes. Nothing is
 | Kind | What you set | What it shows |
 |---|---|---|
 | **Number** | **Aggregate**: **count** of rows, or **sum**, **avg**, **min** or **max** of a number **Field**. **Unit**, **Format** and **Note** change how the number reads | One number. While another widget filters its layer, the unfiltered number shows under it, after **filtered from** |
-| **Categories** | **Group by** any column except a time column, and **Rank by** **count**, **sum of…** or **avg of…** a number column, chosen in **Over field** | The top five values, each with a bar, and **Other** for the rest together |
+| **Categories** | **Group by** any column except one of times, lists or rows, and **Rank by** **count**, **sum of…** or **avg of…** a number column, chosen in **Over field** | The top five values, each with a bar, and **Other** for the rest together |
 | **Histogram** | **Field**: a number column | 24 bars, from the column's smallest value to its largest |
 | **Note** | **Title** and **Text**. The text takes `**bold**`, `*italic*`, `[links](https://…)` and lines starting with `- ` as a list | Your text, such as the credits for the map's data |
 
@@ -65,7 +65,7 @@ Widgets and the filters they set have these limits:
 | Widget | To filter | What it filters |
 |---|---|---|
 | **Categories** | Click a value to leave it out, and again to bring it back. **Other** always stays in | The widget's layer on the map, and every other widget that reads that layer |
-| **Histogram** | Drag the handle at either end of the bars, or focus a handle and press the arrow keys. The range shows beside the title, and the bars outside it fade | The same |
+| **Histogram** | Drag the handle at either end of the bars, or focus a handle and press the arrow keys. A range over whole numbers, such as hours, stays whole. It shows beside the title, and the bars outside it fade | The same |
 
 A **Number** or a **Note** has nothing to click. A widget never filters itself, and never a layer other than its own.
 

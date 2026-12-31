@@ -11,6 +11,7 @@ import {
   windowToRange,
   type TimeWindowMs,
 } from "@/lib/time";
+import { wholeDays } from "@/lib/whole-days";
 
 /**
  * Timeline orchestration for the builder — kept beside MapBuilder instead
@@ -27,6 +28,8 @@ import {
 export interface TimelineBarState {
   title: string;
   extent: [number, number];
+  /** The field holds plain days: the window's ends are its first and last. */
+  days: boolean;
   bins: number[];
   window: TimeWindowMs;
   speed: number;
@@ -96,6 +99,7 @@ export function useTimeline({
   const [stats, setStats] = useState<{
     key: string;
     extent: [number, number];
+    days: boolean;
     bins: number[];
   } | null>(null);
   useEffect(() => {
@@ -115,6 +119,7 @@ export function useTimeline({
       setStats({
         key: statsKey,
         extent: [timeToMs(s.min), timeToMs(s.max)],
+        days: s.wholeDays === true,
         bins: s.bins,
       });
     })();
@@ -150,10 +155,15 @@ export function useTimeline({
   const bar = useMemo<TimelineBarState | null>(() => {
     if (!resolved || !stats || stats.key !== statsKey) return null;
     const { layer, dock: d, filter, index } = resolved;
-    const [lo0, hi0] = stats.extent;
+    const { extent: [lo0, hi0], days } = stats;
+    // The first and the last day of the stored window, where it is of days.
+    const { min: from, max: to } = wholeDays(filter, days);
+    const held = [from === null ? lo0 : timeToMs(from), to === null ? hi0 : timeToMs(to)];
+    const bound = (ms: number) => (days ? msToBound(ms).slice(0, 10) : msToBound(ms));
     return {
       title: `${layer.name} · ${columnWords(d.field)}`,
       extent: stats.extent,
+      days,
       bins: stats.bins,
       window,
       speed: d.speed,
@@ -162,8 +172,11 @@ export function useTimeline({
       // like the rail brush. The refetch is skipped — the docked layer's
       // data does not depend on its window.
       onSettle: (win) => {
-        const min = win[0] <= lo0 ? null : msToBound(win[0]);
-        const max = win[1] >= hi0 ? null : msToBound(win[1]);
+        // The strip holds a window inside the extent, and an end nobody moved
+        // keeps the bound it has, to its last digit.
+        const stays = (end: 0 | 1) => win[end] === Math.min(Math.max(held[end], lo0), hi0);
+        const min = stays(0) ? filter.min : win[0] <= lo0 ? null : bound(win[0]);
+        const max = stays(1) ? filter.max : win[1] >= hi0 ? null : bound(win[1]);
         if (min === filter.min && max === filter.max) {
           return Promise.resolve(true);
         }

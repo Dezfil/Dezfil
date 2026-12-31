@@ -29,9 +29,16 @@ const COLUMNS = ["kind", "line", "riders", "trips", "floors", "stop", "rank"];
 describe("the style of a published layer", () => {
   it("is a valid style to start from", () => expect(isValidStyle(painted)).toBe(true));
 
-  it.each(["heatmap", "cluster", "points", "icon"] as const)("names the columns a %s layer reads and no other", (type) => {
+  it.each(["heatmap", "cluster", "points", "icon", "arc", "line"] as const)("names the columns a %s layer reads and no other", (type) => {
     const viz = defaultViz(type), sent = JSON.stringify(publishedStyle(painted, viz));
     expect(COLUMNS.filter((c) => sent.includes(`"${c}"`))).toEqual(COLUMNS.filter((c) => read(viz).has(c)));
+  });
+
+  it.each(["hexbin", "grid"] as const)("names no column of a %s layer that its points are drawn or labeled by", (type) => {
+    const viz = { ...defaultViz(type), fill: { type: "constant", color: RED } } as LayerViz;
+    const sent = publishedStyle(painted, viz);
+    expect(COLUMNS.filter((c) => JSON.stringify(sent).includes(`"${c}"`) || read(viz).has(c))).toEqual([]);
+    expect(sent.label, "the cells' own values").toMatchObject({ size: 12 });
   });
 
   it.each(["heatmap", "cluster"] as const)("keeps what a %s layer draws with", (type) => {
@@ -42,7 +49,16 @@ describe("the style of a published layer", () => {
     expect(JSON.stringify(sent)).not.toContain("tram");
   });
 
-  it.each(["points", "icon", "hexbin", "grid", "line", "arc"] as const)("is the builder's own on a %s layer", (type) => {
-    expect(publishedStyle(painted, defaultViz(type))).toEqual(effectiveStyle(painted, defaultViz(type)));
+  const LINE = ["stroke", "strokeBy", "strokeOpacity", "strokeWidth", "strokeWidthBy", "opacity", "label"];
+  it.each<[LayerViz["type"], string[]]>([
+    ["points", Object.keys(painted)],
+    ["icon", ["fill", "fillOpacity", "opacity", "pointRadius", "pointRadiusBy", "label"]],
+    ["line", LINE], ["arc", LINE],
+    ["hexbin", ["fill", "fillOpacity", "opacity", "stroke", "strokeOpacity", "strokeWidth"]],
+    ["grid", ["fill", "fillOpacity", "opacity", "stroke", "strokeOpacity", "strokeWidth"]],
+  ])("is the builder's own in all that a %s layer draws with", (type, settings) => {
+    const sent = publishedStyle(painted, defaultViz(type)) as unknown as Record<string, unknown>, own = effectiveStyle(painted, defaultViz(type)) as unknown as Record<string, unknown>;
+    expect(isValidStyle(sent)).toBe(true);
+    for (const setting of settings) expect(sent[setting], setting).toEqual(own[setting]);
   });
 });

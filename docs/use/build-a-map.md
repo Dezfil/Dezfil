@@ -29,7 +29,7 @@ A layer draws one dataset, or the result of one SQL query, on the map. In the **
 
 1. Under **Sources**, click **Tables**.
 2. Click a dataset in the list. Type in the search box above it to narrow the list. On a map in a project, the list starts on that project: pick **All projects** for the rest.
-3. Click **Add layer**. **Layer name** is filled in from the dataset's: `world_cities` gives **World cities**.
+3. Click **Add layer**. **Layer name** is filled in from the dataset's: `world_cities` gives **World cities**, and **World cities 2** the second time.
 
 You should see a new card at the top of the layer list, with its style panel open.
 
@@ -47,7 +47,7 @@ You should see a new card at the top of the layer list, with its style panel ope
 3. Click **Run preview**, or press ⌘Enter (Ctrl+Enter). You should see the result's rows beside the query.
 4. Type a **Layer name** and click **Add layer**. Without a name, the layer is called **Untitled layer**.
 
-You should see the new layer at the top of the list. See [Query with SQL](sql.md). An unfinished query is kept when you close the dialog.
+You should see the new layer at the top of the list. See [Query with SQL](sql.md). The dialog keeps an unfinished query.
 
 :::
 
@@ -75,7 +75,7 @@ The list shows the layers in drawing order: the top card draws over the ones bel
 | Change its query | **More actions** › **Edit source** shows the query and its rows. Edit the SQL and click **Update layer**. |
 | Copy a layer | **More actions** › **Duplicate** › **Create a copy**. |
 | Download its data | **More actions** › **Export data** › **GeoParquet**, **GeoJSON** or **CSV**. |
-| Delete a layer | **More actions** › **Delete layer** › **Confirm delete**. Its dataset stays under **Data**. |
+| Delete a layer | **More actions** › **Delete layer** › **Confirm delete**. The menu names the widgets that go with it. Its dataset stays under **Data**. |
 
 ## 3. Style a layer
 
@@ -86,11 +86,11 @@ A new layer starts in one color, the next in your instance's color cycle. The pa
 | Section | What it changes |
 |---|---|
 | **Visualization** | How the layer draws (the types below), **Point size**, **Layer opacity**, and the height of areas and cells in 3D. |
-| **Fill** | The color of points and areas: one **Color**, or **Color by** a column, and **Fill opacity**. |
+| **Fill** | The color of points and areas: one **Color**, or **Color by** a column, and **Fill opacity**. Categories give the ten most frequent values a color each and draw the rest as **other**; values that occur equally often stand by name, numbers by size. Another palette, or **Reversed**, changes the colors alone: values, class boundaries and the ends of a continuous scale stay. |
 | **Outline** (**Stroke** on lines) | The color and **Width** of edges and lines, and **Stroke opacity**. |
 | **Label** | Text from a column on each feature: **Text**, **Size**, **Color** and a halo. **Automatic (follows the map)** starts on: dark text on light maps, light text on dark maps and imagery. Pick a color or a halo width to set your own, and turn **Automatic** back on to return. **More** holds the rest. |
-| **Filters** | **+ Add filter** keeps the features whose values fall in a range or a list. A list says **Keeps 11 of 12 values**. The layer's query stays as it is. |
-| **Tooltip** | The fields shown when you point at a feature. **Automatic (first fields)** shows the first eight. **Show tooltip** turns it off for everybody. |
+| **Filters** | **+ Add filter** keeps the features whose values fall in a range or a list. A list says **Keeps 11 of 12 values**. Dates can be typed as 15 Jun 2025, 08:30, as 15.06.25 or as 2025-06-15T08:30; a day as the end is all of it. A filter on a time column opens a timeline on the map. Closed, it still filters: a line on the map names the dates that show, with **Open timeline** and **Show all dates**. The layer's query stays as it is. |
+| **Tooltip** | The fields shown when you point at a feature. **Automatic (first fields)** shows the first eight. **Show tooltip** turns it off for everybody. Areas drawn as outlines alone answer on their lines, for tooltips and pop-ups. Inside them, the layer below answers. A drawn shape shows its kind. |
 | **Pop-up** | The fields shown when you click a feature. The pop-up's title is the text the layer's labels show, or else the first text among these fields that is no id or code. |
 
 [Your first map](../start/first-map.md) walks through **Color by**, with its classes and palettes.
@@ -120,7 +120,7 @@ To bin points into hexagons:
 
 ![A layer of the earthquakes around Japan drawn as hex bins: the Visualization section with Hex bins selected, Show set to Count of points and the cell size, and the map of Japan with the earthquakes counted in colored hexagons](../images/use/build-a-map-hex-bins.webp)
 
-To raise the cells, turn on **Extrude cells (3D)** and choose **Height by**. Then tilt the map with **Pitch**. You should see the cells stand at their heights.
+To raise the cells, turn on **Extrude cells (3D)** and choose **Height by**. Then click **Tilt the map**, or set **Pitch**. You should see the cells stand at their heights.
 
 ## 4. Choose the basemap
 
@@ -150,16 +150,16 @@ To go back, click **Remove** on that card.
 
 Under **Map layers**, an eye hides or shows the basemap's **Labels**, **Roads**, **Borders**, **Buildings**, **Water** or **Land**. The published map keeps the choice.
 
-**Status bar**, under **Overlays**, hides the coordinates and zoom bar at the bottom of the map. It changes only your own view, in this browser.
+**Status bar**, under **Overlays**, hides the coordinates and zoom bar under the map, in this browser alone. A right-click on the map, or a long press, offers **Copy coordinates**.
 
 ## 5. Edit the legend
 
-The legend lists each visible layer, with what its colors and sizes mean. It starts in the bottom left corner, unless an admin chose another.
+The legend lists each visible layer, with what the colors, sizes and heights on the map mean. It starts in the bottom left corner, unless an admin chose another. Without room it steps aside or scrolls.
 
 On the map:
 
 - Drag the legend to move it to another corner.
-- Click a class label to rename it in place. Press Enter to keep it, Escape to cancel. An empty label returns to the automatic text.
+- Click a class label to rename it in place. Enter keeps it, Escape cancels, and an empty label returns to the automatic text.
 - Click a layer's title or a column's name to edit it in the **Legend** tab.
 
 To edit every text in one place:
@@ -167,12 +167,12 @@ To edit every text in one place:
 1. Click the **Legend** tab. You should see a row for each layer.
 2. Type a title in the first field. Left empty, the legend shows the layer's name.
 3. Name the column in the **variable** field, or click its eye to hide the name. You should see the legend change as you type. Left empty, the legend writes `depth_class` as **Depth class**, and so do pop-ups and the timeline.
-4. Type over any class label in the fields below.
-5. Clear a layer's checkbox to leave it out of the legend. You should see it leave the map's legend.
+4. Type over any class label below.
+5. Clear a layer's checkbox. You should see it leave the legend.
 
 **Reset to automatic** clears a layer's own texts, and **Corner** moves the legend.
 
-Drag the rows to change the legend's order. **Reset order** returns it to the layer list's.
+Drag the rows to reorder the legend. **Reset order** returns to the layer list's order.
 
 ## 6. Draw on the map
 
@@ -214,7 +214,7 @@ Only the person who drew a shape can change it or take it back. On a shared map,
 
 **A visualization type is grayed out.** The layer cannot use it. Point at it to read why, or see [Visualization types](#visualization-types).
 
-**Arc, Line, Icon and Cluster are grayed out on a big layer.** Its card reads **tiled**. Filter it or bin it first.
+**Arc, Line, Icon, Cluster and Heatmap are grayed out on a big layer.** Its card reads **tiled**. Filter it or bin it first.
 
 **Bands of color cross the whole map with Hex bins or Grid.** A cell on the 180° meridian, in the Pacific, is drawn the long way round the world. Leave the points next to that meridian out of the layer's query with **More actions** › **Edit source**. A margin of 2° holds for cells up to 100 km, as here on `earthquakes`:
 
@@ -222,7 +222,7 @@ Only the person who drew a shape can change it or take it back. On a shared map,
 SELECT * FROM earthquakes WHERE ST_X(geometry) BETWEEN -178 AND 178
 ```
 
-**Add layer or Update layer is grayed out.** The dialog says why: there is no geometry column, or the query has a mistake. If it offers **Set geometry**, click it to give the dataset one on its page. Then add it again.
+**Add layer or Update layer is grayed out.** The dialog says why: there is no geometry column, or the query has a mistake. If it offers **Set geometry**, click it, then add the dataset again.
 
 **A layer's card says error, or that a table is gone.** Click the card to read why. Import the dataset again, or fix the query with **More actions** › **Edit source**.
 

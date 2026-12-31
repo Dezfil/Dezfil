@@ -23,7 +23,7 @@ export async function tiledRender(
   nonGeometryColumns: string[],
   featureCount: number,
   geometryType: LayerRenderGeometryType,
-  opts: { liveFiltered?: boolean; published?: boolean; intervals?: readonly string[]; tileAccess?: TileAccess; inputs?: ArtifactInputs; overBytes?: number } = {},
+  opts: { liveFiltered?: boolean; published?: boolean; intervals?: readonly string[]; nested?: Readonly<Record<string, string>>; tileAccess?: TileAccess; inputs?: ArtifactInputs; overBytes?: number } = {},
 ): Promise<LayerRenderData> {
   requireTileAccess(opts.tileAccess, layer.id);
   if (!(await tilerAvailable())) {
@@ -75,6 +75,7 @@ export async function tiledRender(
     ...(opts.liveFiltered ? { liveFiltered: true } : null),
     ...(opts.published ? { publishedFields: archiveColumns } : null),
     ...intervalFieldsAmong(opts.intervals ?? [], archiveColumns),
+    ...nestedFieldsAmong(opts.nested ?? {}, archiveColumns),
   };
   if (status.state === "building") {
     return { ...base, tiles: { state: "building" } };
@@ -100,6 +101,13 @@ export async function tiledRender(
 export function intervalFieldsAmong(intervals: readonly string[], carried: readonly string[]): { intervalFields: string[] } | null {
   const names = carried.filter((name) => intervals.includes(name));
   return names.length ? { intervalFields: names } : null;
+}
+
+/** The same of the fields that hold lists, rows, maps and documents, each
+ * with its type, which says how its values are read. */
+export function nestedFieldsAmong(nested: Readonly<Record<string, string>>, carried: readonly string[]): { nestedFields: Record<string, string> } | null {
+  const held = carried.filter((name) => Object.hasOwn(nested, name)).map((name) => [name, nested[name]]);
+  return held.length ? { nestedFields: Object.fromEntries(held) } : null;
 }
 
 export function errored(

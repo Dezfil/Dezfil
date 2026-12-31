@@ -90,6 +90,7 @@
   --border: #e2e7e1;
   --border-strong: #c9d2ca;
   --divider: color-mix(in srgb, #93a19c 45%, transparent);
+  --veil: color-mix(in srgb, var(--fg) 32%, transparent);
   --fg: #243230;
   --fg-muted: #5f6f6b;
   --fg-faint: #93a19c;
@@ -185,6 +186,7 @@
   --border: #222a3b;
   --border-strong: #2e3950;
   --divider: color-mix(in srgb, #5d6880 50%, transparent);
+  --veil: color-mix(in srgb, #000 45%, transparent);
   --fg: #e9ecf3;
   --fg-muted: #98a3b8;
   --fg-faint: #5d6880;
@@ -239,6 +241,7 @@
     --border: #222a3b;
     --border-strong: #2e3950;
     --divider: color-mix(in srgb, #5d6880 50%, transparent);
+    --veil: color-mix(in srgb, #000 45%, transparent);
     --fg: #e9ecf3;
     --fg-muted: #98a3b8;
     --fg-faint: #5d6880;
@@ -301,7 +304,7 @@
   --fill-glass: color-mix(in srgb, var(--bg-panel) 93%, transparent);
   --fill-glass-raised: color-mix(in srgb, var(--bg-raised) 93%, transparent);
   --fill-wash: color-mix(in srgb, var(--bg-raised) 70%, transparent);
-  --fill-veil: color-mix(in srgb, var(--fg) 32%, transparent);
+  --fill-veil: var(--veil);
 
   /* The hairline edge */
   --edge-hairline: 1px solid var(--border);
@@ -2225,6 +2228,8 @@ textarea.kit-field-field {
     --chip-out: calc(var(--dur-panel) + var(--dur-micro));
     pointer-events: auto;
     display: flex;
+    /* The cards over it scroll where the corner is low; it stands whole. */
+    flex: none;
     flex-direction: column;
     align-items: flex-start;
     box-sizing: border-box;
@@ -3957,7 +3962,7 @@ document.querySelectorAll('.cat .dots i[data-hex]').forEach(function(c){
 var SURFACE_STEPS = {
   shadow: [{"nm":"hairline","v":"0 1px 4px color-mix(in srgb, var(--shadow) 60%, transparent)"}, {"nm":"float","v":"0 3px 12px var(--shadow)"}, {"nm":"overlay","v":"0 8px 26px var(--shadow)"}, {"nm":"lift","v":"0 10px 30px var(--shadow)"}, {"nm":"deep","v":"0 14px 40px var(--shadow)"}, {"nm":"dialog","v":"0 30px 80px var(--shadow)"}],
   blur: [{"nm":"glass","v":"blur(18px)"}, {"nm":"overlay","v":"blur(8px)"}, {"nm":"veil","v":"blur(4px)"}],
-  fill: [{"nm":"glass","v":"color-mix(in srgb, var(--bg-panel) 93%, transparent)"}, {"nm":"glass-raised","v":"color-mix(in srgb, var(--bg-raised) 93%, transparent)"}, {"nm":"wash","v":"color-mix(in srgb, var(--bg-raised) 70%, transparent)"}, {"nm":"veil","v":"color-mix(in srgb, var(--fg) 32%, transparent)"}],
+  fill: [{"nm":"glass","v":"color-mix(in srgb, var(--bg-panel) 93%, transparent)"}, {"nm":"glass-raised","v":"color-mix(in srgb, var(--bg-raised) 93%, transparent)"}, {"nm":"wash","v":"color-mix(in srgb, var(--bg-raised) 70%, transparent)"}, {"nm":"veil","v":"var(--veil)"}],
   edge: [{"nm":"hairline","v":"1px solid var(--border)"}],
 };
 var SURFACE_ROLES = [

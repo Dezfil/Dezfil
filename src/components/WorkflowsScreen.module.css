@@ -8,22 +8,13 @@
   min-height: 460px;
 }
 
-/* List rows are buttons; the quick actions live beside them (buttons can't
-   nest), floated over the row's right edge — the Maps screen's arrangement. */
+/* The rows of the Maps list, and where their actions stand. */
 .listRowWrap {
-  position: relative;
+  composes: listRowWrap from "./MapsScreen.module.css";
 }
 
 .listRowActs {
-  position: absolute;
-  right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-}
-
-.listRowWrap:hover .listRowActs > span,
-.listRowWrap:focus-within .listRowActs > span {
-  opacity: 1;
+  composes: listRowActs from "./MapsScreen.module.css";
 }
 
 /* The New workflow dialog: the kit dialog, the add-to-map dialog's field. */

@@ -1,0 +1,8 @@
+/* An icon in a legend: the size of the swatch it stands for, and a little
+   more, since an icon fills less of its box than a square does. */
+.icon {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  margin: -1px;
+}

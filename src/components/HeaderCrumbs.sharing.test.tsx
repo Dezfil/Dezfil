@@ -86,7 +86,7 @@ describe("the path over an open map", () => {
     expect(html).toContain('title="Berlin cycling safety"');
     expect(html).toContain('title="by Ada · Editor"');
     expect(html).toContain("<nav");
-    expect(html).toMatch(/<nav[^>]*data-open-map/);
+    expect(html).toMatch(/<nav[^>]*data-open-item/);
   });
 
   it("is the map's name alone in no project: no section and no separator before it", () => {
@@ -100,7 +100,8 @@ describe("the path over an open map", () => {
   ])("leaves %s with its section", (_page, address, object, words) => {
     const shown = path(address, object);
     expect(shown.words).toBe(words);
-    expect(shown.html).not.toContain("data-open-map");
+    // Only over an item that is open does the path give way to a name.
+    expect(shown.html.includes("data-open-item")).toBe(object !== null);
   });
 
   it("marks a project's name of a few letters, which is not cut", () => {

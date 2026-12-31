@@ -8,7 +8,7 @@ import {
   PlusIcon,
   TiltIcon,
 } from "../ui/icons";
-import type { CameraHandle } from "./camera-handle";
+import { TILTED_PITCH, type CameraHandle } from "./camera-handle";
 import styles from "./StageStack.module.css";
 
 /**
@@ -94,7 +94,7 @@ export function StageStack({
           icon={<TiltIcon />}
           aria-pressed={pitch > 0}
           data-active={pitch > 0 || undefined}
-          onClick={() => cameraRef.current?.setPitch(pitch > 0 ? 0 : 55)}
+          onClick={() => cameraRef.current?.setPitch(pitch > 0 ? 0 : TILTED_PITCH)}
         />
       )}
       {children}

@@ -350,7 +350,7 @@
 /* ---- The default scope. What an image is made of keeps Dezfil's
    default look whatever the person picked: an element carrying
    data-look-default restates, at its theme's default, every token a
-   rule above sets, so the export composition the download rasterizes
+   rule above sets, and the veil that is mixed from one, so the export composition the download rasterizes
    (and its preview) reads today's tokens while the card's own controls
    outside it take the person's look. It also restates the text the page
    sets on its body: the body computes its colour and face from the
@@ -373,6 +373,7 @@
   --border: #e2e7e1;
   --border-strong: #c9d2ca;
   --divider: color-mix(in srgb, #93a19c 45%, transparent);
+  --veil: color-mix(in srgb, var(--fg) 32%, transparent);
   --fg: #243230;
   --fg-muted: #5f6f6b;
   --fg-faint: #93a19c;
@@ -416,6 +417,7 @@
   --border: #222a3b;
   --border-strong: #2e3950;
   --divider: color-mix(in srgb, #5d6880 50%, transparent);
+  --veil: color-mix(in srgb, #000 45%, transparent);
   --fg: #e9ecf3;
   --fg-muted: #98a3b8;
   --fg-faint: #5d6880;

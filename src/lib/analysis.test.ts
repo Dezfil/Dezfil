@@ -24,6 +24,7 @@ import {
   type AggregatedViz,
   type HexbinViz,
   type LayerFilter,
+  effectiveStyle,
 } from "@/lib/viz";
 import { classifyFill } from "@/lib/style/classify";
 import { createCustomPalette, deleteCustomPalette } from "@/lib/metadata/palettes";
@@ -194,16 +195,24 @@ describe("aggregated rendering", () => {
     }, { expectedRevision: readEditRevision({ kind: "map", id: (readEditLayer(layer.id)?.mapId ?? "missing") })?.editRevision });
     expect(labeled.style.label?.attribute).toBe("name");
 
-    // Points → hexbin: cells label themselves; the stale attribute drops
-    // (it would otherwise leave every cell silently unlabeled).
-    const asHex = await updateLayer(testAccountScope(), layer.id, { viz: defaultViz("hexbin") }, { expectedRevision: readEditRevision({ kind: "map", id: (readEditLayer(layer.id)?.mapId ?? "missing") })?.editRevision });
-    expect(asHex.style.label).toBeDefined();
-    expect(asHex.style.label?.attribute).toBeUndefined();
+    // Points → hexbin: cells label themselves, whatever column the points are
+    // labeled by. That one stays for the points, as their colors do.
+    const change = (fields: Parameters<typeof updateLayer>[2]) => updateLayer(testAccountScope(), layer.id, fields,
+      { expectedRevision: readEditRevision({ kind: "map", id: (readEditLayer(layer.id)?.mapId ?? "missing") })?.editRevision });
+    const asHex = await change({ viz: defaultViz("hexbin") });
+    expect(asHex.style.label?.attribute).toBe("name");
+    expect(effectiveStyle(asHex.style, asHex.viz).label).toEqual({ ...asHex.style.label, attribute: undefined });
+    await change({ style: { ...asHex.style, label: { ...asHex.style.label!, size: 20 } } });
+    await change({ viz: defaultViz("grid") });
+    const back = await change({ viz: { type: "points" } });
+    expect(back.style.label).toMatchObject({ attribute: "name", size: 20 });
 
-    // Hexbin → points: an attribute-less label has nothing to say on
-    // simple features — the dead config drops entirely.
-    const back = await updateLayer(testAccountScope(), layer.id, { viz: { type: "points" } }, { expectedRevision: readEditRevision({ kind: "map", id: (readEditLayer(layer.id)?.mapId ?? "missing") })?.editRevision });
-    expect(back.style.label).toBeUndefined();
+    // An attribute-less label, given to the cells, has nothing to say on
+    // simple features: the dead config drops entirely.
+    await change({ style: { ...back.style, label: undefined } });
+    const cells = await change({ viz: defaultViz("hexbin") });
+    await change({ style: { ...cells.style, label: { ...label, attribute: undefined } } });
+    expect((await change({ viz: { type: "points" } })).style.label).toBeUndefined();
   });
 
   it("changing the aggregate reclassifies but keeps ramp choices", async () => {
@@ -511,6 +520,20 @@ describe("filters", () => {
     expect(riders.bins.reduce((s, n) => s + n, 0)).toBe(4);
     expect(riders.bins[0]).toBeGreaterThan(0); // 120
     expect(riders.bins[riders.bins.length - 1]).toBeGreaterThan(0); // 900
+  });
+
+  it("counts neither a time difference nor a list of numbers among the numbers", async () => {
+    const map = createMap(testAccountScope(), "w");
+    const layer = await createLayer(testAccountScope(), map.id, {
+      name: "Waits",
+      sql: `SELECT riders, riders::DECIMAL(9,2) AS exact, to_minutes(riders) AS waited, [to_minutes(riders)] AS waits,
+              [riders] AS counts, ST_Point(lon, lat) AS geometry FROM stations`,
+    }, { expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision });
+    const { styling } = await layerFields(testAccountScope(), layer);
+    expect(styling.map(({ name, numeric, kind }) => [name, numeric, kind])).toEqual([
+      ["riders", true, "numeric"], ["exact", true, "numeric"], ["waited", false, "text"], ["waits", false, "text"], ["counts", false, "text"]]);
+    // It is filtered by its values, as a text is.
+    expect(await layerFieldStats(testAccountScope(), layer, "waited")).toMatchObject({ kind: "text", truncated: false });
   });
 
   it("time fields get time kind, ISO extent, and a distribution", async () => {

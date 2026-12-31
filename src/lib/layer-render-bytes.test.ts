@@ -65,6 +65,8 @@ describe("Bytes drawn per layer", () => {
         code: "render_bytes_exceeded",
         message: `This layer's answer is larger than ${(bytes - 1).toLocaleString("en-US")} bytes, the limit for one layer drawn in the map. Filter or aggregate it, or raise DEZFIL_RENDER_CAP_BYTES and restart.`,
       },
+      // The types this layer cannot be drawn as, its own among them.
+      tooLargeFor: ["arc", "line", "cluster", "icon", "heatmap"],
     });
   });
 

@@ -97,7 +97,7 @@ const LAYER: [string, Record<string, unknown>, string][] = [
   ["style", style({ opacity: 0.4 }), "Your changes to Collisions are still here, but only on this page."],
   ["query", { sql: "SELECT 1" }, "Your SQL is still here, but only on this page."],
   ["legend title", { legendTitle: "Collisions per 100k" }, "The new legend title is still here, but only on this page."],
-  ["legend labels", { legendLabels: ["Few", "Many"] }, "The new legend labels are still here, but only on this page."],
+  ["legend labels", { legendLabelsByKey: { "fill:n:1/2": "Few", "fill:n:2/2": "Many" } }, "The new legend labels are still here, but only on this page."],
   ["name", { name: "Crashes" }, "The new layer name is still here, but only on this page."],
   ["filters", { filters: [{ field: "n", kind: "range", min: 1, max: null }] }, "Your changes to Collisions are still here, but only on this page."],
 ];

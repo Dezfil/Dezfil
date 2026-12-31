@@ -28,7 +28,7 @@
 }
 
 /* Where the row keeps no column for them, the actions stand on the row. */
-@container (max-width: 600px) {
+@container (max-width: 630px) {
   .listRowActs > span {
     padding: 2px;
     border-radius: var(--radius);
@@ -36,14 +36,14 @@
   }
 }
 
-/* A finger has no hover to bring them out: they are there, and on a phone they
-   have a line of their own under the name and the time. */
+/* A finger has no hover to bring them out: they are there, and without a column
+   they have a line of their own under the name. */
 @media (hover: none) {
   .listRowActs > span {
     opacity: 1;
   }
 
-  @container (max-width: 480px) {
+  @container (max-width: 630px) {
     .listRowWrap > button {
       padding-bottom: 44px;
     }
@@ -52,11 +52,12 @@
       top: auto;
       right: auto;
       bottom: 6px;
-      left: 77px;
+      left: 113px;
       transform: none;
     }
 
     .listRowActs > span {
+      gap: 0;
       padding: 0;
       background: none;
     }
@@ -64,6 +65,12 @@
     .listRowActs > span > button {
       min-width: 36px;
       height: 34px;
+    }
+  }
+
+  @container (max-width: 480px) {
+    .listRowActs {
+      left: 77px;
     }
   }
 }

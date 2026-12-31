@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useHeaderMin } from "./header-min";
 import { affordableReach, measureRow, rowItems } from "./affordable-reach";
-import { useOpenMap } from "./open-map";
+import { useOpenItem } from "./open-map";
 
 /**
  * The shell's header card: sized by its content, as before,
@@ -15,7 +15,7 @@ import { useOpenMap } from "./open-map";
  * shrink, so the floor gives way before they would leave the viewport,
  * re-measured as the row, its items and their contents change. A sibling
  * that yields (the builder's search field) narrows for the reach first,
- * by no more than the card needs. Over an open map the stylesheet has an
+ * by no more than the card needs. Over an open item the stylesheet has an
  * order of its own for what is cut when the row is short.
  */
 export function HeadCard({
@@ -26,7 +26,7 @@ export function HeadCard({
   children: ReactNode;
 }) {
   const paneRight = useHeaderMin();
-  const openMap = useOpenMap(usePathname());
+  const openItem = useOpenItem(usePathname());
   const ref = useRef<HTMLDivElement>(null);
   const [minWidth, setMinWidth] = useState<number | null>(null);
   useLayoutEffect(() => {
@@ -62,12 +62,12 @@ export function HeadCard({
       sizes.disconnect();
       contents?.disconnect();
     };
-  }, [paneRight, openMap]);
+  }, [paneRight, openItem]);
   return (
     <div
       ref={ref}
       className={className}
-      data-open-map={openMap || undefined}
+      data-open-item={openItem || undefined}
       style={minWidth !== null ? { minWidth } : undefined}
     >
       {children}

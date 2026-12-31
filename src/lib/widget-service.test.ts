@@ -183,6 +183,36 @@ describe("widget values", () => {
     ]);
   });
 
+  it("says a time difference and a list in words beside the value a selection names", async () => {
+    const { map } = await dashboard();
+    const revision = () => ({ expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision });
+    const layer = await createLayer(testAccountScope(), map.id, {
+      name: "Waits",
+      sql: "SELECT name, to_minutes(val) AS waited, [to_minutes(val), INTERVAL 1 DAY] AS waits, {'primary': cat, 'other': NULL} AS names, '02:00' AS opens, geometry FROM trips WHERE val <= 20",
+    }, revision());
+    const by = async (field: string) => {
+      const { widgets } = await computeWidgetValues(testAccountScope(), map, [...map.layers, layer], [], { ...map.widgets.find((w) => w.id === "wc")!, id: "by", layerId: layer.id, field });
+      const answer = widgets.find((w) => w.id === "by");
+      if (!answer || !("categories" in answer)) throw new Error("no category");
+      return answer.categories.map(({ value, label }) => [value, label]);
+    };
+    expect(await by("waited")).toEqual([["00:10:00", "10 minutes"], ["00:20:00", "20 minutes"]]);
+    expect(await by("waits")).toEqual([["['00:10:00', 1 day]", "10 minutes, 1 day"], ["['00:20:00', 1 day]", "20 minutes, 1 day"]]);
+    expect(await by("names")).toEqual([["{'primary': A, 'other': NULL}", "primary: A"]]);
+    expect(await by("opens")).toEqual([["02:00", undefined]]);
+  });
+
+  it("says whether a range is one of whole numbers, by the values and not by their type", async () => {
+    const { map } = await dashboard();
+    const revision = () => ({ expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision });
+    const layer = await createLayer(testAccountScope(), map.id, { name: "Hours", sql: "SELECT val, val::DOUBLE AS hour, val + 0.5 AS half, 7 AS same, geometry FROM trips" }, revision());
+    const whole = async (field: string) => {
+      const { widgets } = await computeWidgetValues(testAccountScope(), map, [...map.layers, layer], [], { ...map.widgets.find((w) => w.id === "wh")!, id: "of", layerId: layer.id, field });
+      return (widgets.find((w) => w.id === "of") as { whole?: boolean }).whole;
+    };
+    expect([await whole("val"), await whole("hour"), await whole("half"), await whole("same")]).toEqual([true, true, false, undefined]);
+  });
+
   it("draws the bars of a layer whose column is called as one of the answer", async () => {
     const { map } = await dashboard();
     const layer = await createLayer(testAccountScope(), map.id, { name: "B", sql: "SELECT val, name AS b, 1 AS n, geometry FROM trips" },

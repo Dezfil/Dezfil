@@ -106,13 +106,14 @@ export function CrumbName({
   const renaming = usePlaceEdit(async (value) => {
     const next = value.trim();
     // One that is not taken is told, and kept, by the page's own card.
-    if (next && next !== name) await onRename(next);
+    if (next) await onRename(next);
     return null;
   }, NAME_LIMIT);
+  const shown = renaming.shown(name);
   if (readOnly) {
     return (
       <span className={styles.crumbTail}>
-        <span className={styles.crumbSep}>/</span>
+        <span className={styles.crumbSep} data-path-stroke="">/</span>
         <span className={styles.plainName}>{name}</span>
         <PathOwnerMark owner={owner} />
       <HeadAttribution value={facts} />
@@ -121,17 +122,17 @@ export function CrumbName({
   }
   return (
     <span className={styles.crumbTail}>
-      <span className={styles.crumbSep}>/</span>
+      <span className={styles.crumbSep} data-path-stroke="">/</span>
       {renaming.edit ? (
         <PlaceName label="Workflow name" part="name" edit={renaming} className={styles.nameInput} />
       ) : (
         <button
           className={styles.name}
-          title={waits ? `${name}. ${waits}` : `Rename ${name}`}
+          title={waits ? `${shown}. ${waits}` : `Rename ${shown}`}
           disabled={waits !== null}
           onClick={() => renaming.open(name)}
         >
-          {name}
+          {shown}
         </button>
       )}
       <PathOwnerMark owner={owner} />

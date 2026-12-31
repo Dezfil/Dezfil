@@ -14,6 +14,8 @@ import { hasFinePointer } from "@/lib/pointer";
 import styles from "./CursorReadout.module.css";
 
 const FLASH_MS = 1400;
+/** No place reads longer than this. */
+const WIDEST = formatReaderCoords({ lng: -179.88888, lat: -88.88888 }, 24);
 
 /**
  * The published view's cursor readout: "lat, lng" in the attribution
@@ -50,32 +52,40 @@ export function CursorReadout({ channel }: { channel: StatusChannel }) {
     flashTimer.current = window.setTimeout(() => setFlash(null), FLASH_MS);
   }, []);
 
-  if (!fine || !status?.cursor) return null;
+  if (!fine) return null;
+  // Nobody sees this one: the credit's place is reckoned with its width
+  // (use-stage-room), so that nothing moves when the coordinates come.
+  const room = <span className={styles.room} data-cursor-room={WIDEST} aria-hidden />;
+  if (!status?.cursor) return room;
   const text = formatReaderCoords(status.cursor, status.zoom);
 
   return (
-    <button
-      className={styles.readout}
-      title="Copy coordinates"
-      onPointerEnter={() => store.setHovered(true)}
-      onPointerLeave={() => store.setHovered(false)}
-      onClick={(event) => {
-        // The strip sits above the canvas; stopping propagation keeps
-        // the copy click from reaching anything underneath regardless.
-        event.stopPropagation();
-        void copy(text);
-      }}
-    >
-      {flash ? (
-        <span
-          className={styles.flash}
-          data-ok={flash === "ok" ? "" : undefined}
-        >
-          {flash === "ok" ? "copied" : "couldn't copy"}
-        </span>
-      ) : (
-        text
-      )}
-    </button>
+    <>
+      {room}
+      <button
+        className={styles.readout}
+        data-cursor-readout
+        title="Copy coordinates"
+        onPointerEnter={() => store.setHovered(true)}
+        onPointerLeave={() => store.setHovered(false)}
+        onClick={(event) => {
+          // The strip sits above the canvas; stopping propagation keeps
+          // the copy click from reaching anything underneath regardless.
+          event.stopPropagation();
+          void copy(text);
+        }}
+      >
+        {flash ? (
+          <span
+            className={styles.flash}
+            data-ok={flash === "ok" ? "" : undefined}
+          >
+            {flash === "ok" ? "copied" : "couldn't copy"}
+          </span>
+        ) : (
+          text
+        )}
+      </button>
+    </>
   );
 }

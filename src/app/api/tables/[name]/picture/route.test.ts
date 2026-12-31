@@ -34,7 +34,7 @@ it("says that a picture is being made, then answers it, to be asked for again at
   expect(answer.status).toBe(200);
   expect(Object.fromEntries(["content-type", "cache-control", "vary"].map((name) => [name, answer.headers.get(name)])))
     .toEqual({ "content-type": "image/webp", "cache-control": "private, no-cache", vary: "Cookie" });
-  expect(new Uint8Array(await answer.arrayBuffer())).toEqual(webpOf(272, tablePictureHeight(272)));
+  expect(new Uint8Array(await answer.arrayBuffer())).toEqual(webpOf(360, tablePictureHeight(360)));
   const again = await get(undefined, { headers: { "if-none-match": answer.headers.get("etag")! } });
   expect([again.status, await again.text()]).toEqual([304, ""]);
   // The door leaves the caching to it, as for a map's picture.
@@ -44,7 +44,7 @@ it("says that a picture is being made, then answers it, to be asked for again at
 
 it("answers the kept width that fills the pixels asked for", async () => {
   await made();
-  for (const [query, width] of [["", 272], ["?width=1", 272], ["?width=272", 272], ["?width=273", 544], ["?width=4000", 544]] as const) {
+  for (const [query, width] of [["", 360], ["?width=1", 360], ["?width=360", 360], ["?width=361", 720], ["?width=4000", 720]] as const) {
     expect(new Uint8Array(await (await get(undefined, { query })).arrayBuffer()), query).toEqual(webpOf(width, tablePictureHeight(width)));
   }
 });

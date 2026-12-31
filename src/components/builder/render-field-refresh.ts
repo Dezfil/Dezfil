@@ -1,4 +1,4 @@
-import { liveFilters } from "@/lib/live-filters";
+import { isLiveKind, liveFilters } from "@/lib/live-filters";
 import {
   dockedTimelineField,
   privateFieldNeeds,
@@ -43,16 +43,26 @@ function inline(render: LayerRenderData | undefined): boolean {
   return render !== undefined && render.tiles === undefined;
 }
 
+/** Whether a render stands for the layer under any date or number filter: all
+ * its features are there for the canvas to filter, and few enough for every
+ * type. Any other was made, measured or refused under the bounds of its time. */
+function holdsAnyBounds(render: LayerRenderData, before: Layer): boolean {
+  return render.ok && inline(render) && !render.tooLargeFor &&
+    (render.liveFiltered === true || !before.filters.some((filter) => isLiveKind(filter) && (filter.min !== null || filter.max !== null)));
+}
+
 /** Whether a layer edit makes an inline layer read a field its last render
  * may lack (a style channel, a label or its priority, an interaction field
  * or automatic interactions, a filter the canvas applies), or changes what
- * its automatic interactions show. */
+ * its automatic interactions show. So does an edit of the filters where the
+ * last render says how the layer can be drawn only as they were. */
 export function layerEditNeedsRender(
   before: Layer,
   after: Layer,
   map: PrivateMapContext | null,
   render: LayerRenderData | undefined,
 ): boolean {
+  if (render && after.filters !== before.filters && !holdsAnyBounds(render, before)) return true;
   if (!inline(render)) return false;
   const context = map ?? NO_MAP;
   return outdated(

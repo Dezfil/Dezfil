@@ -13,8 +13,10 @@ import { inputsKey, type ArtifactInputs } from "@/lib/query/evaluation-inputs";
  * read for: the layer, its effective query (filters included), the fields
  * it carries, its envelope, the data its evaluation read (keyed as the
  * tile archive keys its freshness) and the limit. Anything that could
- * change the answer is a different key, read afresh. Only refusals are
- * remembered; an answer that fits is read every time, as it is drawn.
+ * change the answer is a different key, read afresh. An answer that fits is
+ * read every time, as it is drawn. Where it was read only to learn whether it
+ * would fit, for the types a tiled layer can be changed to, that is
+ * remembered as well.
  *
  * A query can also change its answer with none of that changing: one that
  * reads the clock (now(), a time window) or draws random rows returns
@@ -25,13 +27,13 @@ import { inputsKey, type ArtifactInputs } from "@/lib/query/evaluation-inputs";
  * come to fit is drawn again within half a minute.
  */
 
-/** The most answers remembered; the oldest read is forgotten first. */
+/** The most outcomes remembered; the oldest read is forgotten first. */
 const CAPACITY = 256;
-/** How long a refusal is remembered from the read that found it. */
+/** How long an outcome is remembered from the read that found it. */
 const LIFETIME_MS = 30_000;
 
-/** Each remembered refusal, by its key, with when it was read. */
-const remembered = new Map<string, number>();
+/** Each remembered outcome, by its key, with when it was read. */
+const remembered = new Map<string, { read: number; over: boolean }>();
 
 export interface OverLimitAnswer {
   layerId: string;
@@ -52,22 +54,35 @@ function keyOf(answer: OverLimitAnswer): string {
   return `${answer.layerId}\u0000${digest}`;
 }
 
-/** Whether this answer was read and refused at this limit within the
- * lifetime. A clock that went back counts as the lifetime passed. */
-export function knownOverLimit(answer: OverLimitAnswer): boolean {
+/** Whether this answer was over this limit when it was read within the
+ * lifetime, or undefined where nobody read it. A clock that went back counts
+ * as the lifetime passed. */
+export function knownOutcome(answer: OverLimitAnswer): { over: boolean } | undefined {
   const key = keyOf(answer);
-  const read = remembered.get(key);
-  if (read === undefined) return false;
-  const age = Date.now() - read;
-  if (age >= 0 && age < LIFETIME_MS) return true;
+  const outcome = remembered.get(key);
+  if (outcome === undefined) return undefined;
+  const age = Date.now() - outcome.read;
+  if (age >= 0 && age < LIFETIME_MS) return outcome;
   remembered.delete(key);
-  return false;
+  return undefined;
 }
 
+/** Whether this answer was read and refused at this limit. */
+export const knownOverLimit = (answer: OverLimitAnswer): boolean => knownOutcome(answer)?.over === true;
+
 export function rememberOverLimit(answer: OverLimitAnswer): void {
+  remember(answer, true);
+}
+
+/** Remembers an answer that was read for its size alone, and fits. */
+export function rememberFit(answer: OverLimitAnswer): void {
+  remember(answer, false);
+}
+
+function remember(answer: OverLimitAnswer, over: boolean): void {
   const key = keyOf(answer);
   remembered.delete(key);
-  remembered.set(key, Date.now());
+  remembered.set(key, { read: Date.now(), over });
   while (remembered.size > CAPACITY) remembered.delete(remembered.keys().next().value!);
 }
 
@@ -75,5 +90,5 @@ registerQueryStore({ drain: async () => {}, busy: () => false, clear: () => reme
 
 /** The layers with a remembered refusal, one entry per answer. */
 export function overLimitLayersForTests(): string[] {
-  return [...remembered.keys()].map((key) => key.split("\u0000")[0]);
+  return [...remembered].filter(([, { over }]) => over).map(([key]) => key.split("\u0000")[0]);
 }

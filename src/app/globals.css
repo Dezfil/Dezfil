@@ -62,6 +62,10 @@
   --border-strong: #c9d2ca;
   /* Section separators inside the layer panel */
   --divider: color-mix(in srgb, #93a19c 45%, transparent);
+  /* What a dialog lays over the page behind it: it makes the page darker in
+     both themes, so it is mixed from the ink here and from black at night,
+     where the ink is light. */
+  --veil: color-mix(in srgb, var(--fg) 32%, transparent);
 
   /* Text scale */
   --fg: #243230;
@@ -215,6 +219,7 @@
   --border: #222a3b;
   --border-strong: #2e3950;
   --divider: color-mix(in srgb, #5d6880 50%, transparent);
+  --veil: color-mix(in srgb, #000 45%, transparent);
 
   --fg: #e9ecf3;
   --fg-muted: #98a3b8;
@@ -497,7 +502,7 @@ button:disabled {
   --fill-glass: color-mix(in srgb, var(--bg-panel) 93%, transparent);
   --fill-glass-raised: color-mix(in srgb, var(--bg-raised) 93%, transparent);
   --fill-wash: color-mix(in srgb, var(--bg-raised) 70%, transparent);
-  --fill-veil: color-mix(in srgb, var(--fg) 32%, transparent);
+  --fill-veil: var(--veil);
 
   /* The hairline edge */
   --edge-hairline: 1px solid var(--border);

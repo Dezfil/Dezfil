@@ -17,6 +17,7 @@ import { SearchControl } from "../builder/search/SearchControl";
 import { WidgetRowMenu } from "../builder/widget-row/WidgetRowMenu";
 import { ConnectionMenu } from "../connections/ConnectionMenu";
 import { ExportMenu } from "../ExportMenu";
+import { PlaceMenu } from "../map/coordinates-menu";
 import type { ProjectRecordWire } from "../projects/home-read";
 import { ProjectHeadActs } from "../projects/ProjectHeadActs";
 import { ProjectHomeScreen } from "../projects/ProjectHomeScreen";
@@ -185,7 +186,7 @@ const picker = (
   }} />
 );
 
-/* ---- the fourteen, each state with the way into it ---- */
+/* ---- the fifteen, each state with the way into it ---- */
 
 type State = {
   /** What stands on the page. */
@@ -226,6 +227,8 @@ const MENUS: Record<string, Record<string, State>> = {
     "its formats open, one on its way": { draw: () => layerMenu({ layerDataDownloads: busyWith("stops") }), press: ["Export data"] },
     "asked again before a copy": { draw: () => layerMenu(), press: ["Duplicate"] },
     "asked again before a delete": { draw: () => layerMenu(), press: ["Delete layer"] },
+    "asked again, with widgets on it": { draw: () => layerMenu({ widgets: ["Racks", "Hour of day"] }), press: ["Delete layer"] },
+    "a drawn layer, asked again, with a widget on it": { draw: () => layerMenu({ cascade: true, cascadeDataset: "sketch_1", widgets: ["Racks"] }), press: ["Delete layer + dataset"] },
     "a drawn layer": { draw: () => layerMenu({ cascade: true, cascadeDataset: "sketch_1" }) },
     "a drawn layer, asked again": { draw: () => layerMenu({ cascade: true, cascadeDataset: "sketch_1" }), press: ["Delete layer + dataset"] },
     "on a phone": { draw: () => layerMenu(), phone: true },
@@ -268,6 +271,9 @@ const MENUS: Record<string, Record<string, State>> = {
   "Workflow input picker": {
     "an input that is set": { draw: () => picker },
     "nothing matches": { draw: () => picker, type: "zzz" },
+  },
+  "A place on the map": {
+    "asked for": { draw: () => <PlaceMenu x={40} y={60} text="13.40495, 52.52001" onClose={nothing} /> },
   },
 };
 
@@ -372,8 +378,8 @@ function lines(drawn: HostElement): string[] {
 }
 
 describe("the menus, drawn", () => {
-  it("are fourteen", () => {
-    expect(Object.keys(MENUS)).toHaveLength(14);
+  it("are fifteen", () => {
+    expect(Object.keys(MENUS)).toHaveLength(15);
     // Menu by menu, no state is written down that is not drawn, and none is drawn that is not written down.
     const states = (of: Record<string, object>) => Object.entries(of).map(([menu, held]) => [menu, Object.keys(held)]);
     expect(states(RECORD)).toEqual(states(MENUS));
@@ -545,7 +551,7 @@ describe("one sheet and one row", () => {
 /* ---- where they are ---- */
 
 /** Every file that opens a menu or a list, with how many it opens. The
- * fourteen, and the list that answers a form's field and is none of them. */
+ * fifteen, and the list that answers a form's field and is none of them. */
 const OPENERS: Record<string, { opens: number; menu: string }> = {
   "ExportMenu.tsx": { opens: 1, menu: "Dataset Export" },
   "builder/export/ExportControl.tsx": { opens: 1, menu: "Builder Export" },
@@ -561,12 +567,13 @@ const OPENERS: Record<string, { opens: number; menu: string }> = {
   "sql/ResultsPane.tsx": { opens: 1, menu: "SQL results, Download" },
   "builder/search/SearchControl.tsx": { opens: 1, menu: "Map search" },
   "workflow-canvas/InputPicker.tsx": { opens: 1, menu: "Workflow input picker" },
+  "map/coordinates-menu.tsx": { opens: 1, menu: "A place on the map" },
 };
 
 /** How many menus and lists a file's text opens. */
 const opensIn = (text: string) => text.match(/<Menu(?=[\s>])|role=(\{\s*)?["'`](menu|listbox)["'`]/g)?.length ?? 0;
 
-it("no menu stands outside the fourteen", () => {
+it("no menu stands outside the fifteen", () => {
   const found: Record<string, number> = {};
   const walk = (dir: string) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {

@@ -1,7 +1,9 @@
 import { MapLibreOverlay } from "@deck.gl/maplibre";
+import { readAsOutlines } from "@/lib/style/drawn";
 import { pointerHandlers, type PointerContext } from "./canvas-pointer";
 import { wireCaptureHandles } from "./capture";
 import { endHoverOnLeaving } from "./hover-wash";
+import { pickWholeShape } from "./shape-layer";
 
 type CaptureOptions = Omit<Parameters<typeof wireCaptureHandles>[0], "instance" | "overlay">;
 
@@ -9,10 +11,16 @@ type CaptureOptions = Omit<Parameters<typeof wireCaptureHandles>[0], "instance" 
  * the control itself and finalizes it when the map is removed. Dispose
  * these consumers first so none can read a canvas during teardown. */
 export function attachCanvasOverlay(pointer: PointerContext, capture: CaptureOptions) {
-  const overlay = new MapLibreOverlay({
+  const overlay: MapLibreOverlay = new MapLibreOverlay({
     interleaved: false,
     layers: [],
-    ...pointerHandlers(pointer),
+    ...pointerHandlers({
+      ...pointer,
+      // Outlines answer near their lines; only a click that may choose one asks
+      // a second time, for the shape it lies in.
+      chosenAt: (info) => (pointer.layersRef.current.some((layer) => layer.visible && readAsOutlines(layer.style, layer.viz))
+        ? pickWholeShape(overlay, info) : info),
+    }),
     // The canvas is already in the page when the map mounts, so the device
     // need not wait for the document's load: a font file that never answers
     // would hold that load, and with it every mark and label on the map,

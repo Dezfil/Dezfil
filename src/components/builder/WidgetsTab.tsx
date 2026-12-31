@@ -9,6 +9,7 @@ import {
 } from "react";
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import type { LayerField } from "@/lib/layer-service";
+import { isNestedType } from "@/lib/nested-text";
 import { MAX_WIDGETS, WIDGET_KINDS, widgetWords, type MapWidget } from "@/lib/widgets";
 import { randomId } from "@/lib/random-id";
 import { SortableCards } from "../widgets/SortableCards";
@@ -121,10 +122,12 @@ export function WidgetsTab({
   );
   const categoryFields = useMemo(
     // Any non-time field can group; text is the common case, and low-
-    // cardinality numerics group fine through the VARCHAR cast.
-    () => fields.filter((f) => f.kind !== "time"),
-    [fields],
+    // cardinality numerics group fine through the VARCHAR cast. A list or a
+    // row makes no category a person reads; a widget that has one keeps it.
+    () => fields.filter((f) => f.kind !== "time" && (f.name === draft?.field || !isNestedType(f.type))),
+    [fields, draft?.field],
   );
+  const fieldsKnown = draftLayer !== null && fieldsByLayer[draftLayer] !== undefined;
 
   const patchDraft = useCallback(
     (patch: Partial<Draft>) =>
@@ -194,6 +197,7 @@ export function WidgetsTab({
       layers={map.layers}
       categoryFields={categoryFields}
       numericFields={numericFields}
+      fieldsKnown={fieldsKnown}
       patchDraft={patchDraft}
       onCancel={() => setDraft(null)}
       save={save}
@@ -204,6 +208,7 @@ export function WidgetsTab({
     map.layers,
     categoryFields,
     numericFields,
+    fieldsKnown,
     patchDraft,
     save,
   ]);

@@ -1,19 +1,24 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { Layer } from "@/lib/metadata/maps";
 import type { FieldStats, LayerField } from "@/lib/layer-service";
 import { isAggregated, type LayerFilter } from "@/lib/viz";
 import type { MapTimeline } from "@/lib/timeline";
+import { readsIntervals } from "@/lib/interval-text";
 import { windowToRange } from "@/lib/time";
+import { boundFromWords, boundInWords, endFromWords, endInWords } from "@/lib/time-bound";
+import { DAY_MS, daySpan, holdsDaysOnly, nearestMidnight, wholeDays } from "@/lib/whole-days";
 import { BoxInput, FieldBox, TextInput } from "../ui/Field";
 import { SearchIcon, TimelineIcon, TrashIcon } from "../ui/icons";
 import { IconButton } from "../ui/IconButton";
 import { popoverTriggerProps, usePopoverDismiss } from "../ui/Popover";
 import { CollapsibleSection } from "./CollapsibleSection";
+import { BoundBoxes, outOfOrder, type Side } from "./filters/BoundBoxes";
 import { NumericControl } from "./filters/NumericControl";
 import { RangeBrush } from "./filters/RangeBrush";
-import { useAcceptedFilter } from "./filters/use-accepted-filter";
+import { useSentFilter } from "./filters/use-sent-filter";
+import { useBoundTexts } from "./filters/use-bound-texts";
 import { useFieldStats } from "./filters/use-field-stats";
 import { keptValues } from "./filters/value-count";
 import { filterTally, filterWords } from "./style-panel/section-words";
@@ -190,6 +195,7 @@ export function FilterSection({
               <TimeControl
                 filter={f}
                 stats={stats(f.field)}
+                columnType={field?.type}
                 docked={
                   timeline?.layerId === layer.id && timeline.field === f.field
                 }
@@ -205,6 +211,7 @@ export function FilterSection({
               <ValuesControl
                 filter={f}
                 stats={stats(f.field)}
+                columnType={field?.type}
                 now={now(f.field)}
                 onChange={(next) => void update(i, next)}
               />
@@ -314,9 +321,27 @@ function msToIso(ms: number): string {
   return new Date(ms).toISOString().slice(0, 19);
 }
 
+/** A column's type, kept while the layer's columns are read again. */
+function useKnownType(columnType: string | undefined): string | undefined {
+  const [type, setType] = useState(columnType);
+  if (columnType !== undefined && columnType !== type) setType(columnType);
+  return type;
+}
+
+type Bounds = { min: string | null; max: string | null };
+
+/** The brush of a column of days after one of its handles was moved from
+ * where they stood: at the nearest midnight, with a day between them. */
+function onDays([low, high]: [number, number], [from]: [number, number]): [number, number] {
+  const [first, end] = [nearestMidnight(low), nearestMidnight(high)];
+  if (end > first) return [first, end];
+  return low === from ? [first, first + DAY_MS] : [end - DAY_MS, end];
+}
+
 function TimeControl({
   filter,
   stats,
+  columnType,
   docked = false,
   onChange,
   onLive,
@@ -328,6 +353,8 @@ function TimeControl({
 }: {
   filter: Extract<LayerFilter, { kind: "timerange" }>;
   stats?: FieldStats;
+  /** The column's type, which is unknown while the layer is being read. */
+  columnType?: string;
   /** Docked to the map timeline: the widget is the brush,
    * so the row keeps only its precise bound inputs. */
   docked?: boolean;
@@ -340,25 +367,41 @@ function TimeControl({
   onFilterPreviewStart?: () => void;
   onFilterPreviewEnd?: (accepted: boolean) => void;
 }) {
-  const stored = useAcceptedFilter(filter), part = useLayerPart("filters");
+  const sent = useSentFilter(filter), part = useLayerPart("filters");
+  const type = useKnownType(columnType);
+  // A column of plain days is filtered by whole days. On its brush they reach
+  // from the midnight the first one begins at to the one the last one ends at.
+  const whole = holdsDaysOnly(type), unit = whole ? DAY_MS : 0;
+  /** Stored bounds as the boxes show them; an open end's box is empty. */
+  const shown = useCallback((stored: Bounds): readonly [string, string] => {
+    const { min, max } = wholeDays(stored, whole);
+    return [min === null ? "" : boundInWords(min), max === null ? "" : endInWords(max, type)];
+  }, [type, whole]);
   const extent = stats?.kind === "time" ? stats : null;
+  const edges = shown({ min: extent?.min ?? null, max: extent?.max ?? null });
+  // Two whole days take in all the data as well as its two times do, and fit
+  // their boxes. Within one day only the times say anything.
+  const days = [extent?.min, extent?.max].map((edge) => (edge ? boundInWords(edge.slice(0, 10)) : ""));
+  const hints = days[0] === days[1] ? edges : days;
   const from = extent?.min != null ? isoToMs(extent.min) : null;
-  const to = extent?.max != null ? isoToMs(extent.max) : null;
+  const last = extent?.max != null ? isoToMs(extent.max) : null;
+  const to = last === null ? null : last + unit;
   const brushable =
-    from !== null && to !== null && Number.isFinite(from) && Number.isFinite(to) && from < to;
-  const [sel, setSel] = useState<[number, number]>([
-    filter.min !== null ? isoToMs(filter.min) : (from ?? 0),
-    filter.max !== null ? isoToMs(filter.max) : (to ?? 0),
-  ]);
+    from !== null && last !== null && to !== null && Number.isFinite(from) && Number.isFinite(last) && from < last;
+  /** Where the brush stands for stored bounds. */
+  const seat = useCallback((stored: Bounds): [number, number] => {
+    const { min, max } = wholeDays(stored, whole);
+    const at: [number, number] = [min !== null ? isoToMs(min) : (from ?? 0), max !== null ? isoToMs(max) : (last ?? 0)];
+    return whole ? daySpan(at) : at;
+  }, [whole, from, last]);
+  const [sel, setSel] = useState<[number, number]>(() => seat(filter));
   const selRef = useRef(sel);
-  const [minText, setMinText] = useState(filter.min ?? "");
-  const [maxText, setMaxText] = useState(filter.max ?? "");
-  const minTextRef = useRef(minText);
-  const maxTextRef = useRef(maxText);
+  const { texts, refused, now, show, release, refuse, enter, type: write, takeBack, leave } = useBoundTexts(shown(filter));
   const authoritativeRef = useRef(filter);
   const localRef = useRef(false);
   const pendingRef = useRef(0);
   const generationRef = useRef(0);
+  const typedSavesRef = useRef(0);
 
   useEffect(() => { authoritativeRef.current = filter; }, [filter]);
   // By the bounds, as the numeric control does: what is being typed stays
@@ -366,44 +409,42 @@ function TimeControl({
   const { min: storedMin, max: storedMax } = filter;
   useEffect(() => {
     if (localRef.current || pendingRef.current > 0) return;
-    const next: [number, number] = [
-      storedMin !== null ? isoToMs(storedMin) : (from ?? 0),
-      storedMax !== null ? isoToMs(storedMax) : (to ?? 0),
-    ];
+    const stored = { min: storedMin, max: storedMax };
+    const next = seat(stored);
     selRef.current = next;
     setSel(next);
-    const nextMinText = storedMin ?? "";
-    const nextMaxText = storedMax ?? "";
-    minTextRef.current = nextMinText;
-    maxTextRef.current = nextMaxText;
-    setMinText(nextMinText);
-    setMaxText(nextMaxText);
-  }, [storedMin, storedMax, from, to]);
+    show(shown(stored));
+  }, [storedMin, storedMax, seat, show, shown]);
 
   if (!stats) return <span className={styles.loading}>Loading…</span>;
 
   const beginInteraction = () => {
     localRef.current = true;
     generationRef.current += 1;
+    release();
     onLiveStart?.();
     onFilterPreviewStart?.();
   };
 
   const resetToAuthoritative = () => {
     const current = authoritativeRef.current;
-    const next: [number, number] = [
-      current.min !== null ? isoToMs(current.min) : (from ?? 0),
-      current.max !== null ? isoToMs(current.max) : (to ?? 0),
-    ];
+    const next = seat(current);
     selRef.current = next;
     setSel(next);
-    const nextMinText = current.min ?? "";
-    const nextMaxText = current.max ?? "";
-    minTextRef.current = nextMinText;
-    maxTextRef.current = nextMaxText;
-    setMinText(nextMinText);
-    setMaxText(nextMaxText);
-    onLive?.(next);
+    show(shown(current));
+    onLive?.([next[0], next[1] - unit]);
+  };
+
+  /** Where the brush stands, as bounds: an end at the extent's edge is open,
+   * and one nobody moved keeps the bound it has, to its last digit. */
+  const bounds = ([low, end]: [number, number]): Bounds => {
+    const high = end - unit, held = wholeDays(filter, whole);
+    const stays = (at: number, bound: string | null, edge: number | null) => at === (bound === null ? edge : isoToMs(bound));
+    const stored = (ms: number) => (whole ? msToIso(ms).slice(0, 10) : msToIso(ms));
+    return {
+      min: stays(low, held.min, from) ? filter.min : low <= from! ? null : stored(low),
+      max: stays(high, held.max, last) ? filter.max : high >= last! ? null : stored(high),
+    };
   };
 
   const commitSel = async () => {
@@ -411,8 +452,7 @@ function TimeControl({
     const generation = generationRef.current;
     localRef.current = false;
     pendingRef.current += 1;
-    const min = selRef.current[0] <= from ? null : msToIso(selRef.current[0]);
-    const max = selRef.current[1] >= to ? null : msToIso(selRef.current[1]);
+    const { min, max } = bounds(selRef.current);
     let accepted = false;
     try {
       accepted =
@@ -426,12 +466,7 @@ function TimeControl({
     }
     if (generation !== generationRef.current || localRef.current) return;
     if (accepted) {
-      const nextMinText = min ?? "";
-      const nextMaxText = max ?? "";
-      minTextRef.current = nextMinText;
-      maxTextRef.current = nextMaxText;
-      setMinText(nextMinText);
-      setMaxText(nextMaxText);
+      show(shown({ min, max }));
     } else {
       resetToAuthoritative();
     }
@@ -439,23 +474,44 @@ function TimeControl({
     onFilterPreviewEnd?.(accepted);
   };
 
-  const commitText = async () => {
-    const parse = (s: string) => {
-      const t = s.trim();
-      return t !== "" && Number.isFinite(isoToMs(t)) ? t : null;
-    };
-    const min = parse(minTextRef.current);
-    const max = parse(maxTextRef.current);
+  const commitText = async (side: Side) => {
+    if (!leave(side)) return show(shown(filter));
+    // A box that still shows its bound holds exactly that bound. `undefined`
+    // is a text that names no date.
+    const parse = (s: string, shows: string, stored: string | null, named: (text: string) => string | null) =>
+      s === shows ? stored : s.trim() === "" ? null : (named(s) ?? undefined);
+    const held = wholeDays(filter, whole);
+    // A clock time that is typed says nothing on a column of days.
+    const typed = (bound: string | null) => (whole && bound ? bound.slice(0, 10) : bound);
+    const min = parse(now.current[0], shown(filter)[0], held.min, (text) => typed(boundFromWords(text)));
+    const max = parse(now.current[1], shown(filter)[1], held.max, (text) => typed(endFromWords(text, type)));
+    if (min === undefined || max === undefined) {
+      return refuse({
+        side: min === undefined && (side === 0 || max !== undefined) ? 0 : 1,
+        words: "This date cannot be read. Type it like 15 Jun 2025 or 2025-06-15.",
+      });
+    }
+    if (min === held.min && max === held.max) {
+      release();
+      return show(shown({ min, max }));
+    }
+    const start = min ?? extent?.min ?? null, end = max ?? extent?.max ?? null;
+    const wrong = start === null || end === null ? null : outOfOrder(isoToMs(start), isoToMs(end), side, {
+      low: `The start is after the end, ${endInWords(end, type)}. Type an earlier date.`,
+      high: `The end is before the start, ${boundInWords(start)}. Type a later date.`,
+    });
+    if (wrong) return refuse(wrong);
+    release();
+    const [generation, save] = [generationRef.current, (typedSavesRef.current += 1)];
     const accepted = await onChange({
       ...filter,
       min,
       max,
     });
+    // A later save or a drag has the bounds now.
+    if (save !== typedSavesRef.current || generation !== generationRef.current) return;
     if (accepted) {
-      const next: [number, number] = [
-        min !== null ? isoToMs(min) : (from ?? 0),
-        max !== null ? isoToMs(max) : (to ?? 0),
-      ];
+      const next = seat({ min, max });
       selRef.current = next;
       setSel(next);
     } else {
@@ -463,29 +519,22 @@ function TimeControl({
     }
   };
 
-  const blurOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") e.currentTarget.blur();
-  };
-
   // Mid-drag: the map windows live; extent-edge bounds preview as open,
   // matching what the commit stores (see NumericControl).
-  const livePreview = (next: [number, number]) => {
+  const livePreview = (moved: [number, number]) => {
+    const next = whole ? onDays(moved, selRef.current) : moved;
     selRef.current = next;
     setSel(next);
     if (onLive && from !== null && to !== null) {
       onLive(
         windowToRange([
           next[0] <= from ? null : next[0],
-          next[1] >= to ? null : next[1],
+          next[1] >= to ? null : next[1] - unit,
         ]),
       );
     }
     if (onFilterPreview && from !== null && to !== null) {
-      onFilterPreview({
-        ...filter,
-        min: next[0] <= from ? null : msToIso(next[0]),
-        max: next[1] >= to ? null : msToIso(next[1]),
-      });
+      onFilterPreview({ ...filter, ...bounds(next) });
     }
   };
 
@@ -496,48 +545,27 @@ function TimeControl({
           from={from}
           to={to}
           sel={sel}
-          step={(to - from || 1) / 200}
+          step={whole ? Math.max(nearestMidnight((to - from) / 200), DAY_MS) : (to - from || 1) / 200}
           bins={extent?.bins ?? []}
           onPreview={livePreview}
           onStart={beginInteraction}
           onCommit={commitSel}
         />
       )}
-      <div className={styles.range}>
-        <TextInput
-          tier="place"
-          className={styles.bound}
-          type="text"
-          value={minText}
-          accepted={stored.min ?? ""}
-          placeholder={extent?.min ?? "from"}
-          aria-label={`${filter.field} start`}
-          part={part}
-          onChange={(e) => {
-            minTextRef.current = e.target.value;
-            setMinText(e.target.value);
-          }}
-          onBlur={() => void commitText()}
-          onKeyDown={blurOnEnter}
-        />
-        <span className={styles.to}>–</span>
-        <TextInput
-          tier="place"
-          className={styles.bound}
-          type="text"
-          value={maxText}
-          accepted={stored.max ?? ""}
-          placeholder={extent?.max ?? "to"}
-          aria-label={`${filter.field} end`}
-          part={part}
-          onChange={(e) => {
-            maxTextRef.current = e.target.value;
-            setMaxText(e.target.value);
-          }}
-          onBlur={() => void commitText()}
-          onKeyDown={blurOnEnter}
-        />
-      </div>
+      <BoundBoxes
+        type="text"
+        part={part}
+        texts={texts}
+        accepted={shown(sent)}
+        hints={[hints[0] || "from", hints[1] || "to"]}
+        inFull={edges.map((edge) => (edge.includes(":") ? edge : undefined))}
+        names={[`${filter.field} start`, `${filter.field} end`]}
+        refused={refused}
+        onEnter={enter}
+        onText={write}
+        onTakeBack={(side, old) => takeBack(side, old, old === shown(filter)[side])}
+        onCommit={(side) => void commitText(side)}
+      />
     </>
   );
 }
@@ -545,16 +573,22 @@ function TimeControl({
 function ValuesControl({
   filter,
   stats,
+  columnType,
   now,
   onChange,
 }: {
   filter: Extract<LayerFilter, { kind: "values" }>;
   stats?: FieldStats;
+  /** The column's type, which is unknown while the layer is being read. */
+  columnType?: string;
   /** Whether those are the values the data has now, to count by. */
   now: boolean;
   onChange: (f: LayerFilter) => void;
 }) {
   const [query, setQuery] = useState("");
+  // A value is stored as the engine writes it, and read as the map says it.
+  const intervals = useKnownType(columnType) === "INTERVAL";
+  const words = (value: string) => (intervals ? readsIntervals(value) : value);
   // Options: the field's actual values, plus any selected value the bounded
   // list no longer contains (so it stays visible and un-checkable).
   const listed = stats?.kind === "text" ? stats.values : [];
@@ -562,7 +596,7 @@ function ValuesControl({
   const selected = new Set(filter.values);
   const long = options.length > LONG_VALUE_LIST;
   const q = query.trim().toLowerCase();
-  const shown = q ? options.filter((v) => v.toLowerCase().includes(q)) : options;
+  const shown = q ? options.filter((v) => [v, words(v)].some((text) => text.toLowerCase().includes(q))) : options;
   const kept = keptValues(filter, now ? stats : undefined);
 
   const toggle = (value: string) => {
@@ -619,7 +653,7 @@ function ValuesControl({
               checked={selected.has(v)}
               onChange={() => toggle(v)}
             />
-            <span className={styles.valueText}>{v}</span>
+            <span className={styles.valueText}>{words(v)}</span>
           </label>
         ))}
         {shown.length === 0 && (

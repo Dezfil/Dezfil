@@ -51,15 +51,15 @@ export function SettingRow({ id, label, meta, after, stack, mark, children }: {
  * is reported as typing and kept on Enter or on leaving the field. A
  * browser marks a typed change with its input type and a step without one.
  */
-export function NumberField({ label, unitKey, value, kept, prefix, unit, min, max, step = 1, error, errorId, onStep, onType, onCommit }: {
+export function NumberField({ label, unitKey, value, sent, prefix, unit, min, max, step = 1, error, errorId, onStep, onType, onCommit }: {
   /** The field's accessible name: the row's label, or its own where the
    * row holds several. */
   label: string;
   /** The save unit's key, when a unit moves focus to it. */
   unitKey: string;
   value: string;
-  /** What is kept, which Escape brings back. */
-  kept: string;
+  /** What was sent last, which Escape brings back. */
+  sent: string;
   /** The field's own name, shown before it. */
   prefix?: string;
   unit?: string;
@@ -78,7 +78,7 @@ export function NumberField({ label, unitKey, value, kept, prefix, unit, min, ma
   const steppedAt = useRef(0);
   return <span className={styles.withUnit}>
     {prefix}
-    <NumberInput className={styles.number} aria-label={label} data-unit-key={unitKey} value={value} accepted={kept} min={min} max={max} step={step}
+    <NumberInput className={styles.number} aria-label={label} data-unit-key={unitKey} value={value} accepted={sent} min={min} max={max} step={step}
       {...fieldError(error, errorId)}
       onKeyDown={event => {
         if (STEP_KEYS.test(event.key)) steppedAt.current = Date.now();

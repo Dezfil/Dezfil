@@ -58,6 +58,7 @@ import { LAYER_RESOURCE_PATHS, LAYER_QUERY_PATHS, LAYER_SCHEMAS } from "./openap
 import { STYLE_SCHEMAS } from "./openapi-style";
 import { RECIPE_DEPENDENCY_SCHEMAS, RECIPE_SCHEMAS } from "./openapi-recipe-schemas";
 import { VIEWER_CONTROLS_SCHEMAS } from "./openapi-viewer-controls";
+import { DRAWS_EVERY_FEATURE } from "@/lib/viz-limits";
 
 /**
  * The OpenAPI description of Dezfil's API — the single source of truth for
@@ -2129,9 +2130,9 @@ export function buildOpenApiDocument() {
           description:
             "Batched widget values. Each entry answers for one visible " +
             "widget: formula {value, baseline} (baseline = the " +
-            "selection-free value), category {categories: [{value, n}], " +
+            "selection-free value), category {categories: [{value, n, label}], " +
             "other} (top 5; other is the rollup or null), histogram " +
-            "{domain, bins} (domain from the selection-free query so bars " +
+            "{domain, whole, bins} (domain from the selection-free query so bars " +
             "shrink in place). A widget whose layer is gone or whose query " +
             "failed answers {id, error, errorCode} — the rest keep " +
             "working, and truth surfaces key their prose on errorCode " +
@@ -2156,8 +2157,17 @@ export function buildOpenApiDocument() {
                     items: {
                       type: "object",
                       properties: {
-                        value: { type: "string" },
+                        value: {
+                          type: "string",
+                          description: "The value as the engine spells it, which a selection names.",
+                        },
                         n: { type: "number" },
+                        label: {
+                          type: "string",
+                          description:
+                            "How the value reads, where that is not the value itself: a time " +
+                            "difference in words, a list or a row as text.",
+                        },
                       },
                     },
                   },
@@ -2168,6 +2178,11 @@ export function buildOpenApiDocument() {
                       min: { type: "number" },
                       max: { type: "number" },
                     },
+                  },
+                  whole: {
+                    type: "boolean",
+                    description:
+                      "With a domain: every value of the column is a whole number, so a range over them has whole ends.",
                   },
                   bins: { type: "array", items: { type: "integer" } },
                   error: { type: "string" },
@@ -2231,7 +2246,7 @@ export function buildOpenApiDocument() {
             "3, > 3); otherwise classes read ≤ b, shared-boundary ranges " +
             "and > b. A value equal to a break belongs to the lower class. " +
             "Edits that keep the classes keep wholeNumbers; a layer write " +
-            "that changes sql or the aggregation without sending a paint " +
+            "that changes sql without sending a paint " +
             "removes it from the stored ramps the server does not " +
             "recompute.",
           properties: { type: { type: "string" } },
@@ -2479,7 +2494,10 @@ export function buildOpenApiDocument() {
             "aggregation. Range: {field, kind: 'range', min, max} (numbers; " +
             "a null bound is open-ended). Time range: {field, kind: " +
             "'timerange', min, max} (ISO-8601 strings, e.g. '2021-03-01' or " +
-            "'2021-03-01T08:30:00'; for date/timestamp fields). Value set: " +
+            "'2021-03-01T08:30:00'; for date/timestamp fields; a date alone " +
+            "is its midnight, so a max that takes in a whole day of a " +
+            "timestamp field is '2021-03-31T23:59:59.999999'; a time that " +
+            "does not exist, as on 31 February, is refused). Value set: " +
             "{field, kind: 'values', values} (an empty set matches " +
             "nothing); with exclude: true the set inverts — keep everything " +
             "EXCEPT these values (NULL rows drop, as SQL's NOT IN decides).",
@@ -2536,6 +2554,13 @@ export function buildOpenApiDocument() {
                 "the extent is missing or a single value. With the " +
                 "classification distribution, bins are equal on `axis` " +
                 "and bounded by `edges`.",
+            },
+            wholeDays: {
+              type: "boolean",
+              description:
+                "Time fields only: whether the column holds plain days, " +
+                "with no time of day. A window on it is whole days, from " +
+                "`min` to `max` with both days in it.",
             },
             values: { type: "array", items: { type: "string" } },
             truncated: { type: "boolean" },
@@ -2720,6 +2745,26 @@ export function buildOpenApiDocument() {
                 "(INTERVAL): their names. Their values are text such as " +
                 "`1 day 02:00:00`, inline and in tiles; a short one, " +
                 "`02:00:00`, reads like a time of day.",
+            },
+            nestedFields: {
+              type: "object",
+              additionalProperties: { type: "string" },
+              description:
+                "Present when any feature property holds lists, rows, maps " +
+                "or JSON documents: the type of each one's column, such as " +
+                "`VARCHAR[]`. Inline their values are nested; in tiles they " +
+                "are the text of their JSON.",
+            },
+            tooLargeFor: {
+              type: "array",
+              items: { type: "string", enum: [...DRAWS_EVERY_FEATURE] },
+              description:
+                "Present on a builder render when the layer, with all its " +
+                "filters, is past the render cap or Bytes drawn per layer: " +
+                "the visualization types that draw every feature in the " +
+                "browser and would be refused. It speaks for the layer's " +
+                "features whatever type it is drawn as now, also for the " +
+                "points behind hex bins and a grid.",
             },
             error: {
               type: "object",

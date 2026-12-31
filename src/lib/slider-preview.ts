@@ -5,7 +5,7 @@ import {
   mercator,
   unmercator,
 } from "@/lib/hex-bin";
-import { timeToMs } from "@/lib/time";
+import { clockToMs, timeToMs } from "@/lib/time";
 import { AGG_ELEV } from "@/lib/viz";
 import type {
   Aggregate,
@@ -83,7 +83,7 @@ export function passesSliderFilters(
       if (filter.min !== null && value < filter.min) return false;
       if (filter.max !== null && value > filter.max) return false;
     } else {
-      const value = timeToMs(properties[filter.field]);
+      const value = clockToMs(properties[filter.field]);
       if (value === timeToMs(null)) return false;
       const min = filter.min === null ? null : timeToMs(filter.min);
       const max = filter.max === null ? null : timeToMs(filter.max);

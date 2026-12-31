@@ -3,6 +3,7 @@
 import { useCallback, type ReactNode, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { StageButton } from "../../map/StageStack";
+import { useStageRoom } from "../../map/use-stage-room";
 import { Button } from "../../ui/Button";
 import { handFocusBack } from "../../ui/focus-for-now";
 import {
@@ -75,14 +76,19 @@ export function DrawDock({
   pencilRef?: RefObject<HTMLButtonElement | null>;
 }) {
   const mode = useDrawMode(), waits = useWaits();
+  const hold = useStageRoom().hold("draw");
   const measure = useCallback(
     (el: HTMLDivElement | null) => {
-      if (!el || !onHeight || typeof ResizeObserver === "undefined") return;
-      const observer = new ResizeObserver(() => onHeight(el.offsetHeight));
-      observer.observe(el);
-      return () => observer.disconnect();
+      if (!el) return;
+      const letGo = hold(el);
+      const observer = !onHeight || typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => onHeight(el.offsetHeight));
+      observer?.observe(el);
+      return () => {
+        observer?.disconnect();
+        if (letGo) letGo();
+      };
     },
-    [onHeight],
+    [hold, onHeight],
   );
   if (!mode.open) return null;
   const group = (from: number, to?: number) =>

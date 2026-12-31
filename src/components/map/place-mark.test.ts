@@ -138,11 +138,10 @@ describe("a place in the ranges of the moment", () => {
     expect(staysInRange(year(1), [], [])).toBe(true);
   });
 
-  it("agrees with the graphics card, which sees no difference of a moment", () => {
-    const noon = Date.UTC(2024, 0, 1, 12);
-    const time = [{ field: "at", kind: "timerange" as const, range: [noon - 1000, noon - 1] as [number, number] }];
-    expect(staysInRange(at(spot, { at: new Date(noon).toISOString() }), time, undefined)).toBe(true);
-    expect(staysInRange(at(spot, { at: new Date(noon + 864e5).toISOString() }), time, undefined)).toBe(false);
+  it("agrees with the graphics card, which tells the end of a day from the start of the next", () => {
+    const midnight = Date.UTC(2024, 0, 2);
+    const time = [{ field: "at", kind: "timerange" as const, range: [midnight - 864e5, midnight - 1] as [number, number] }];
+    expect([-60_000, -1, 0].map((from) => staysInRange(at(spot, { at: new Date(midnight + from).toISOString() }), time, undefined))).toEqual([true, true, false]);
   });
 });
 

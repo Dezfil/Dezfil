@@ -18,6 +18,7 @@ import {
 } from "../../SourceNav";
 import type {
   CatalogRequest,
+  CreateLayerHow,
   CreateLayerOutcome,
   PostgisLayerOutcome,
   UploadSoftNote,
@@ -28,6 +29,7 @@ import { CatalogTablesView } from "./CatalogTablesView";
 import { CatalogWorkbench } from "./CatalogWorkbench";
 import { followName, followSeed, homeLine, impliedQuery, nameBefore, typedInHome, typeName } from "./catalog-state";
 import { useQueryDraft } from "./query-draft";
+import { distinctName } from "@/lib/distinct-name";
 import { layerNameFor } from "../../layer-name";
 import { useSignedInSqlName } from "../../sharing/signed-in";
 import type { PersonLabel } from "../../sharing/people";
@@ -101,6 +103,8 @@ const SOURCE_TITLES: Record<Source, { title: string; sub: string }> = {
   },
 };
 
+const NO_LAYERS: readonly string[] = [];
+
 interface Props {
   request: CatalogRequest;
   onClose: () => void;
@@ -108,10 +112,8 @@ interface Props {
    * (decision 11 allows dismissal mid-flight) surfaces here instead of
    * vanishing with the unmount — the builder's notice channel. */
   onDismissedOutcome?: (message: string) => void;
-  /** Coordinator-backed create; durable work survives the dialog. SQL
-   * written in the console (a picked dataset) says so and is carried into
-   * the map's home. */
-  createLayer: (name: string, sql: string, writtenIn?: { kind: "console" }) => Promise<CreateLayerOutcome>;
+  /** Coordinator-backed create; durable work survives the dialog. */
+  createLayer: (name: string, sql: string, how?: CreateLayerHow) => Promise<CreateLayerOutcome>;
   /** Edit mode: persist SQL through the existing reconciling save lane.
    * Resolves true when the save was accepted. */
   updateLayer?: (sql: string) => Promise<boolean>;
@@ -141,6 +143,8 @@ interface Props {
   projectId?: string | null;
   /** The map being added to: the SQL view previews in its home. */
   mapId?: string;
+  /** What its layers are called: a name that is filled in is none of them. */
+  layerNames?: readonly string[];
   /** The SQL name of the map's SQL home: the catalogue names datasets as
    * the map's SQL types them. */
   mapHome?: string | null;
@@ -172,6 +176,7 @@ export function AddLayerCatalog({
   initialViewport = null,
   projectId = null,
   mapId,
+  layerNames = NO_LAYERS,
   mapHome = null,
   mapOwner = null,
 }: Props) {
@@ -279,12 +284,14 @@ export function AddLayerCatalog({
       : scope.kind === "project" && scope.id === projectId
         ? `Imported datasets join ${projectName}.`
         : `Imported datasets join ${projectName}, this map's project.`;
+  // What a dataset's layer is called where nobody types a name.
+  const nameOf = useCallback((t: TableListing) => distinctName(layerNameFor(t.name), layerNames), [layerNames]);
   const nameTyped = useCallback((written: string) => draft.change({ name: typeName(written) }), [draft]);
-  const nameTakenBack = useCallback((old: string) => draft.change({ name: nameBefore(old, picked && layerNameFor(picked.name)) }), [draft, picked]);
+  const nameTakenBack = useCallback((old: string) => draft.change({ name: nameBefore(old, picked && nameOf(picked)) }), [draft, picked, nameOf]);
   const pick = useCallback((t: TableListing) => {
-    draft.change((now) => ({ name: followName(now.name, layerNameFor(t.name)) }));
+    draft.change((now) => ({ name: followName(now.name, nameOf(t)) }));
     setPickedName(t.qualifiedName);
-  }, [draft]);
+  }, [draft, nameOf]);
 
   // The table-to-SQL carry: seeding follows the same ownership rule as the
   // name — never over the user's own SQL.
@@ -329,16 +336,16 @@ export function AddLayerCatalog({
     // The pick names the dataset as the console does, and that is where
     // the server carries it from: another person's map gets its identity.
     const outcome = await createLayer(
-      name.text.trim() || layerNameFor(picked.name),
+      name.text.trim() || nameOf(picked),
       impliedQuery(picked.qualifiedName),
-      { kind: "console" },
+      { writtenIn: { kind: "console" }, distinctName: !name.typed },
     );
     if (outcome.kind === "created") draft.added(); else settleFailure(outcome);
-  }, [busy, picked, name, draft, createLayer, settleFailure]);
+  }, [busy, picked, name, nameOf, draft, createLayer, settleFailure]);
   const submitSql = useCallback(async () => {
     if (busy || sql.trim() === "") return;
     draft.change({ busy: true, error: null });
-    const outcome = await createLayer(name.text, sql);
+    const outcome = await createLayer(name.text, sql, { distinctName: !name.typed });
     if (outcome.kind === "created") draft.done(); else settleFailure(outcome);
   }, [busy, sql, name, draft, createLayer, settleFailure]);
   const submitUpdate = useCallback(async () => {

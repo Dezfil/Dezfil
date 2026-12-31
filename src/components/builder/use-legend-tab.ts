@@ -3,6 +3,7 @@
 import { useCallback, useMemo, type Dispatch, type RefObject, type SetStateAction } from "react";
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import type { Corner } from "@/lib/corners";
+import type { LegendLabels } from "@/lib/style/legend-keys";
 import type { LegendAttrs } from "@/lib/viz";
 import { randomId } from "@/lib/random-id";
 
@@ -58,8 +59,8 @@ export function useLegendTab({
         void patchLayer(id, { inLegend }),
       onTitle: (id: string, legendTitle: string | null) =>
         void patchLayer(id, { legendTitle }),
-      onLabels: (id: string, legendLabels: (string | null)[] | null) =>
-        void patchLayer(id, { legendLabels }),
+      onLabels: (id: string, legendLabelsByKey: LegendLabels | null) =>
+        void patchLayer(id, { legendLabelsByKey }),
       onAttrs: (id: string, legendAttrs: LegendAttrs | null) =>
         void patchLayer(id, { legendAttrs }),
       /** The arrangement, top first — the tab's display order. */

@@ -120,7 +120,8 @@ describe("a dataset's \"Add to a map\"", () => {
     }
     // His own roads, opened from his own page, lands as his in Ada's map.
     const mine = await addLayer("bob", landingRequest(tableSubject("roads")!, ""), map.id, readEditRevision({ kind: "map", id: map.id })!.editRevision!);
-    expect(mine.body).toMatchObject({ name: "Roads", sql: "SELECT * FROM bob.roads" });
+    // The map has a layer called Roads by now: this one has a number.
+    expect(mine.body).toMatchObject({ name: "Roads 2", sql: "SELECT * FROM bob.roads" });
     expect(await drawn("bob", String(mine.body?.sql))).toEqual(["bob roads"]);
   });
 });

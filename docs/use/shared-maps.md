@@ -56,7 +56,7 @@ You can look at a map's public page before the map is public.
 A preview makes nothing public. It shows the map as it is saved:
 
 - Where you have changes that are not saved, a card beside the map's name says so.
-- On your own map that is not public yet, the page has what you chose in the panel under **Opens in**, **Tooltips** and **Readers can**. On someone else's, it opens in the mode you work in, with every control.
+- On your own map that is not public yet, the page has what you chose in the panel under **Opens in**, **Tooltips** and **Readers can**, and the **Name** you typed there. On someone else's, it opens in the mode you work in, with every control.
 - You see only what is available to you. The card names a layer that is missing for you, since readers may see it.
 
 On your own published map the panel has **Open** instead, which leads to the page itself. While published maps are paused it has **Preview**.

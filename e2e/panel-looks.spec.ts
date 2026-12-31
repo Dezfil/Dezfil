@@ -111,7 +111,7 @@ import { readThenWriteBrowserSetup } from "./edit-basis";
 import { delayLook, describeEvidence, frameEvidence, frameProblems, installFrameRecorder, rootLook, setLook, type LookAttributes } from "./look-evidence";
 import { closeAll, invitePerson, runTag, type Person } from "./sharing-support";
 import {
-  colour, fmt, layers, maxStep, oklabToRgb, paintersAcross, range, rgbToOklab, rowLuma, sameColour, STRIPES_STYLE, stripesGeoJson,
+  colour, fmt, layers, maxStep, oklabToRgb, paintersAcross, range, rgbToOklab, rowLuma, sameColour, STRIPES_STYLE, stripesGeoJson, VEIL,
   type Layer, type RGBA,
 } from "./surface-reads";
 import { addLayer, consumeExpected, FIXTURES_DIR, patchLayer, patchMap, pickBasemap, publishMap, routeHouse, seedCsv, seedFile, trackConsole, type ConsoleError } from "./support";
@@ -1630,9 +1630,15 @@ for (const theme of THEMES) {
         await test.step(`${name}: the veil, the rail opened by pointer and by key, the wash, an entry screen, the status and data colours (${theme})`, async () => {
           const seen: Record<string, string> = {};
           await openExportCard(page);
-          const veil = await readEl(page.getByRole("dialog", { name: "Export image" }).locator("xpath=.."));
-          expect(problems(veil, { fill: thin(TONES[theme].ink, 0.32), blur: "blur(4px)", edge: null, shadows: [] }), "the veil").toEqual([]);
-          seen.veil = JSON.stringify([veil.fill, veil.blur]);
+          for (const feature of [null, ...REQUESTS]) {
+            await request_(feature);
+            const veil = await readEl(page.getByRole("dialog", { name: "Export image" }).locator("xpath=.."));
+            expect(problems(veil, { ...VEIL[theme], edge: null, shadows: [] }), `the veil, ${feature ?? "no request"}`).toEqual([]);
+            const said = JSON.stringify([veil.fill, veil.blur]);
+            seen.veil ??= said;
+            expect(said, `the veil under ${feature} as without`).toBe(seen.veil);
+          }
+          await request_(null);
           await closeExportCard(page);
           const swatches = await page.locator("xpath=//*[@data-map-legend][not(ancestor::*[@data-look-default])]").first()
             .locator("li span:first-child").evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor));

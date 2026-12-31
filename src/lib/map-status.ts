@@ -120,6 +120,12 @@ export function formatReaderCoords(
   return `${fixed(clampLat(cursor.lat), d)}, ${fixedLng(cursor.lng, d)}`;
 }
 
+/** "lat, lng" of one chosen place, as exact as the builder writes it (~1 m),
+ * however far out the map is. */
+export function formatReaderPlace({ lng, lat }: { lng: number; lat: number }): string {
+  return `${fixed(clampLat(lat), 5)}, ${fixedLng(lng, 5)}`;
+}
+
 /** Zoom to 2 decimals. */
 export function formatZoom(zoom: number): string {
   return fixed(zoom, 2);

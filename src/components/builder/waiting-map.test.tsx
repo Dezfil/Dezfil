@@ -2,6 +2,7 @@ import { act, useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MapWithLayers } from "@/lib/metadata/maps";
+import { HEATMAP_KEY } from "@/lib/style/legend-keys";
 import { BASEMAPS } from "@/lib/test-support/basemaps";
 import { DocumentEditorContext } from "../document-editor-context";
 import { DocumentSequence, STALE_MESSAGE } from "../document-sequence";
@@ -49,7 +50,7 @@ beforeEach(() => {
   proto.blur = function (this: HostElement) { leave.call(this); this.dispatchEvent(new HostEvent("focusout", { bubbles: true })); };
   proto.getBoundingClientRect = () => ({ top: 0, left: 0, width: 0, height: 0, bottom: 0, right: 0 });
   host = installDomHost();
-  Object.assign(host.window, { location: { origin: "https://maps.example.test" }, getComputedStyle: () => ({ transform: "", transformOrigin: "" }),
+  Object.assign(host.window, { location: { origin: "https://maps.example.test" }, getComputedStyle: () => ({ transform: "", transformOrigin: "", getPropertyValue: () => "" }),
     setTimeout, clearTimeout, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
     Document: class {}, HTMLElement: class {}, SVGElement: class {} });
   vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} });
@@ -311,6 +312,7 @@ describe("the map's stage", () => {
   const ROADS = aLayer({ id: "roads", name: "Roads", filters: [{ kind: "timerange", field: "at", min: null, max: null }] });
   const TIMED = aMap({ timeline: { layerId: "roads", field: "at", speed: 1 }, layers: [ROADS] });
   const patchMap = vi.fn(async () => true), patchLayer = vi.fn(async () => ({}));
+  const timeFilters = { onOpen: vi.fn(), onFilters: vi.fn() };
   const legend: LegendEditing = { dragPreview: null, onPreview: nothing, onDrop: vi.fn(), onTextClick: nothing, onLabelEdit: vi.fn() };
   let shown: ReturnType<typeof useMapStates>;
   /** The builder's stage and its strip, over the page's own hooks. */
@@ -327,7 +329,7 @@ describe("the map's stage", () => {
     const timeline = useTimeline({ map: states.timed, patchMap, patchLayer, preview: stage.live.preview });
     useEffect(() => { shown = states; });
     return <DocumentEditorContext.Provider value={mutations}><UnsavedMapProvider value={{ ...NOTHING_UNSAVED, saver: { kind: "other", name: "Jonas" } }}>
-      <MapPresentation stage={stage} map={map!} theme="light" stageEdges={{ left: 0, right: 0 }} fitBounds={null} timeline={states.strip(timeline.bar)} audience="author" legend={legend}
+      <MapPresentation stage={stage} map={map!} theme="light" stageEdges={{ left: 0, right: 0 }} fitBounds={null} timeline={states.strip(timeline.bar)} timeFilters={timeFilters} audience="author" legend={legend}
         basemap={builderBasemap(map!, { theme: "light", basemapUrl: null, basemapOverrideUrl: null, basemapOverrideAttribution: [], basemaps: BASEMAPS })} />
     </UnsavedMapProvider></DocumentEditorContext.Provider>;
   }
@@ -372,6 +374,18 @@ describe("the map's stage", () => {
     expect(shown.drawn!.layers[0].filters).toEqual([{ ...whole, min: "2026-01-01T02:24:00.000" }]);
   });
 
+  it("still says which dates a closed timeline shows, and neither opens it nor gives the others back", async () => {
+    const held = { kind: "timerange" as const, field: "at", min: "2026-01-03T00:00:00", max: null };
+    const answers = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) => (String(input) === "/api/maps/map" ? Response.json(TIMED) : answers(input, init)));
+    await show(<Stage of={{ ...TIMED, timeline: null, layers: [{ ...ROADS, filters: [held] }] }} />);
+    const ways = () => ["Open timeline", "Show all dates"].map((words) => all("button").find((one) => one.textContent.trim() === words)!).map((one) => [one.hasAttribute("disabled"), one.getAttribute("data-hint")]);
+    expect(ways()).toEqual([[false, null], [false, null]]);
+    await halt();
+    expect(all('[data-testid="closed-timeline"]')[0].textContent).toContain("Roads shows only dates from 3 Jan 2026.");
+    expect(ways()).toEqual([[true, WAITS], [true, WAITS]]);
+  });
+
   it("takes in a legend label that is being typed on the map, and then only shows the legend", async () => {
     await show(<Stage of={aMap({ layers: [aLayer({ id: "roads", name: "Roads", viz: { type: "heatmap", radiusPx: 30, intensity: 1, weightField: null } as never })] })} />);
     await act(async () => all("button").find((one) => one.getAttribute("aria-label")?.startsWith("Edit label"))!.click());
@@ -380,7 +394,7 @@ describe("the map's stage", () => {
     await type(field()[0], "Main roads");
     expect(legend.onLabelEdit).not.toHaveBeenCalled();
     await halt();
-    expect(legend.onLabelEdit).toHaveBeenCalledExactlyOnceWith("roads", 0, "Main roads");
+    expect(legend.onLabelEdit).toHaveBeenCalledExactlyOnceWith("roads", HEATMAP_KEY, "Main roads");
     expect(field().length).toBe(0);
     expect(all("button").filter((one) => one.getAttribute("aria-label")?.startsWith("Edit label")).length).toBe(0);
   });
@@ -396,7 +410,7 @@ describe("the map's stage", () => {
     await show(both(false));
     expect(field().map((one) => (one as unknown as HTMLInputElement).value)).toEqual(["Main roads"]);
     await halt();
-    expect(legend.onLabelEdit).toHaveBeenCalledExactlyOnceWith("roads", 0, "Main roads");
+    expect(legend.onLabelEdit).toHaveBeenCalledExactlyOnceWith("roads", HEATMAP_KEY, "Main roads");
   });
 });
 

@@ -47,13 +47,14 @@ import { labelBasemapTone } from "@/lib/basemap-effective";
 import { useSyncViewTheme } from "./use-view-theme";
 import { viewTheme } from "./view-theme";
 import { BasemapCredit } from "../map/BasemapCredit";
+import { drawnTogether } from "../map/drawn-ends";
 import { BasemapPicker } from "../map/BasemapPicker";
 import { StageButton, StageStack } from "../map/StageStack";
 import { TooltipButton, TooltipsShown, useCanPoint } from "../map/tooltips";
 import { FitIcon } from "../ui/icons";
 import type { CameraHandle } from "../map/camera-handle";
 import { timeToMs, windowToRange, type TimeWindowMs } from "@/lib/time";
-import { createStatusChannel } from "@/lib/map-status";
+import { createStatusChannel, formatReaderPlace } from "@/lib/map-status";
 import { CursorReadout } from "./CursorReadout";
 import { PublishedNotFound } from "./PublishedNotFound";
 import { FailedLayers } from "./FailedLayers";
@@ -62,6 +63,7 @@ import { layerTrouble } from "./layer-trouble";
 import { focusMap } from "./focus-map";
 import { useMoveFocusOn } from "./gone-with-focus";
 import { OPEN, READING, afterFailedRead, type MapRead } from "./map-read";
+import { createStageRoom, StageRoomContext } from "../map/use-stage-room";
 import { DesktopLayout } from "./DesktopLayout";
 import { ViewerTimeline } from "./ViewerTimeline";
 import { SmallLayout } from "./small/SmallLayout";
@@ -118,13 +120,14 @@ function readerExtentLayers(
 const opensFramed = (framing: boolean | ((opening: Viewport) => boolean), opening: Viewport) =>
   typeof framing === "function" ? framing(opening) : framing;
 
-export function PublishedView({
+export const PublishedView = drawnTogether(function PublishedView({
   addresses,
   basemapUrl,
   basemaps,
   embedded = false,
   framed: framing = false,
   operatorPage = null,
+  name = null,
   card,
   gone = <PublishedNotFound />,
 }: {
@@ -147,6 +150,8 @@ export function PublishedView({
   /** The page of whoever runs this instance, linked beside the credit;
    * null where the instance names none. */
   operatorPage?: string | null;
+  /** The name a preview shows in the place of the map's own. */
+  name?: string | null;
   /** What a preview says beside the map's name, and before there is a map. */
   card?: (view: ViewData | null) => ReactNode;
   /** What stands where there is no such map. */
@@ -159,6 +164,18 @@ export function PublishedView({
   // pattern, so cursor motion re-renders only the readout.
   const [statusChannel] = useState(createStatusChannel);
   const viewerRootRef = useRef<HTMLDivElement | null>(null);
+  // What stands over the map takes its place from one room; on a small page
+  // the layout there places its own.
+  const [room] = useState(createStageRoom);
+  const holdStage = room.hold("stage");
+  const holdViewer = useCallback((el: HTMLDivElement) => {
+    viewerRootRef.current = el;
+    const letGo = holdStage(el);
+    return () => {
+      if (letGo) letGo();
+      viewerRootRef.current = null;
+    };
+  }, [holdStage]);
   // The reader's basemap, and with it the page's tone: nothing is remembered,
   // so every fresh load opens the way the author currently publishes.
   // `undefined` means untouched — distinct from an explicit Auto, which is a
@@ -335,6 +352,7 @@ export function PublishedView({
         tooltip: l.tooltip,
         popup: l.popup,
         intervals: l.render.intervalFields,
+        nested: l.render.nestedFields,
         viz: l.viz,
         geojson: l.render.ok ? l.render.geojson : null,
         tiles:
@@ -387,6 +405,7 @@ export function PublishedView({
         successfulLegendLayers(view?.layers ?? [], (l) => l.render.ok),
         view?.legendOrder,
       ).map((l) => ({
+          id: l.id,
           name: l.name,
           style: l.style,
           visible: l.visible,
@@ -395,6 +414,7 @@ export function PublishedView({
           geometryType: l.render.ok ? (l.render.geometryType ?? null) : null,
           legendTitle: l.legendTitle,
           legendLabels: l.legendLabels,
+          legendLabelsByKey: l.legendLabelsByKey,
           legendAttrs: l.legendAttrs,
         })),
     [view],
@@ -573,7 +593,7 @@ export function PublishedView({
   };
 
   const parts: ViewerParts = {
-    name: view.name,
+    name: name ?? view.name,
     card: card?.(view),
     preparing: preparing.length > 0,
     troubles: (
@@ -630,7 +650,7 @@ export function PublishedView({
         : null,
     notices: (
       <>
-        {dash.hint && <div className={widgetStyles.hint}>{dash.hint}</div>}
+        {dash.hint && <div className={widgetStyles.hint} ref={room.hold("hint")}>{dash.hint}</div>}
         <SettleStatus
           states={dash.settleStates}
           layerNames={Object.fromEntries(
@@ -678,7 +698,8 @@ export function PublishedView({
   };
 
   return (
-    <div className={styles.viewer} ref={viewerRootRef} data-viewer-small={small ?? undefined}>
+    <StageRoomContext value={room}>
+    <div className={styles.viewer} ref={holdViewer} data-viewer-small={small ?? undefined}>
       {/* The shared tooltip, scoped to the page's tone (the Menu
           precedent — a body portal would strand it unthemed). */}
       <HintLayer scope={viewerRootRef} />
@@ -710,6 +731,7 @@ export function PublishedView({
             onBearingChange={setBearing}
             onPitchChange={setPitch}
             onStatus={statusChannel.emit}
+            writePlace={showCoords ? formatReaderPlace : undefined}
             // Labels match the published chrome's face, embeds included.
             labels={{ face: "archivo", tone: labelTone, theme: effTheme }}
           />
@@ -722,5 +744,6 @@ export function PublishedView({
         <DesktopLayout {...parts} />
       )}
     </div>
+    </StageRoomContext>
   );
-}
+});

@@ -38,6 +38,7 @@ import { PanelFailureNotes } from "./style-panel/PanelFailureNotes";
 import { useStyleEditing, endpointKey, endpointFromKey, endpointLabel } from "./style-panel/use-style-editing";
 import { PaintControls } from "./style-panel/PaintControls";
 import { SizeControl } from "./style-panel/SizeControl";
+import { TiltOffer } from "./style-panel/TiltOffer";
 import { CellSizeRow } from "./style-panel/size-rows";
 import { ColorRow, SelectRow, SliderRow } from "./style-panel/rows";
 import { VizTypes } from "./style-panel/VizTypes";
@@ -87,7 +88,7 @@ export interface StylePanelProps {
   /** Current camera tilt in degrees — the fine pitch
    * control renders and writes through onPitch. */
   pitch?: number;
-  onPitch?: (deg: number) => void;
+  onPitch?: (deg: number, animate?: boolean) => void;
   timeline?: MapTimeline | null;
   onDock?: (field: string) => void;
   onUndock?: () => void;
@@ -143,7 +144,7 @@ export function StylePanel({
   onLivePreviewEnd, onRetry,
 }: StylePanelProps) {
   const {
-    busy, channelError, dismissChannelError, classify, resolveScale, style, viz, kind,
+    busy, channelError, dismissChannelError, classify, recolor, resolveScale, style, viz, kind,
     patch, fill, setFillPaint, previewFillPaint, commitFillPaint, strokePartial,
     setStrokePaint, stylingFields, filterableFields, fieldsKnown, numericBase, numericStyling, od,
     odViz, odColumns, tiled, odOptions, fetchStats, switchViz, patchAggregation,
@@ -181,7 +182,7 @@ export function StylePanel({
       {/* Visualization (type grid on every layer); opacity stays last. */}
       <CollapsibleSection layerId={layer.id} name="viz" label="Visualization" owns={sections.viz} set={typeWords(viz.type, kind)}>
         <VizTypes
-          source={`${layer.id}\n${layer.sql}`} type={viz.type} kind={kind} tiled={tiled}
+          source={`${layer.id}\n${layer.sql}`} type={viz.type} kind={kind} tooLarge={render ? render.tooLargeFor !== undefined : null}
           odPossible={odPossible(odColumns)} fieldsKnown={fieldsKnown} short={short} onType={switchViz}
         />
 
@@ -383,14 +384,10 @@ export function StylePanel({
         {/* Fine pitch control — lives with the elevation settings; the
             stage-stack tilt button is the coarse toggle. */}
         {extrudes && onPitch && (
-          <SliderRow
-            label="Pitch"
-            min={0}
-            max={60}
-            step={1}
-            value={pitch}
-            onChange={onPitch}
-          />
+          <>
+            <SliderRow label="Pitch" min={0} max={60} step={1} value={pitch} onChange={(degrees) => onPitch(degrees)} />
+            <TiltOffer pitch={pitch} onPitch={onPitch} />
+          </>
         )}
 
         {odViz && (
@@ -672,11 +669,11 @@ export function StylePanel({
         <CollapsibleSection layerId={layer.id} name="fill" label="Fill" owns={sections.fill} set={fillWords(fill, viz)}>
           <PaintControls
             paint={fill} field={aggregated ? "viz.fill" : "style.fill"}
-            fields={stylingFields}
+            fields={stylingFields} viz={viz}
             disabled={busy}
             channel="Fill"
             constantFallback={DEFAULT_FILL}
-            classify={classify}
+            classify={classify} recolor={recolor}
             fetchStats={fetchStats}
             onPaint={setFillPaint}
             onPaintPreview={previewFillPaint}
@@ -729,11 +726,11 @@ export function StylePanel({
           ) : (
             <PaintControls
               paint={style.strokeBy ?? { type: "constant", color: style.stroke }} field={["style.stroke", "style.strokeBy"]}
-              fields={stylingFields}
+              fields={stylingFields} viz={viz}
               disabled={busy}
               channel="Outline"
               constantFallback={style.stroke}
-              classify={classify}
+              classify={classify} recolor={recolor}
               fetchStats={fetchStats}
               onPaint={setStrokePaint}
               onPaintPreview={(p) => onStylePreview?.(strokePartial(p))}

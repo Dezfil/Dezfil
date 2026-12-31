@@ -76,10 +76,12 @@ import {
   type LegendFocus,
 } from "./LegendTab";
 import type { LegendTextTarget } from "../map/LegendPanel";
+import { legendLabelsOf, withShownLabels } from "@/lib/style/legend-keys";
 import { useTimeline } from "./use-timeline";
 import { WidgetsTab, type WidgetFocus } from "./WidgetsTab";
 import type { MapWidget } from "@/lib/widgets";
 import { MapPresentation } from "./MapPresentation";
+import { PreviewBadge } from "./PreviewBadge";
 import {
   mapWidgetEndpoints,
   useMapPresentation,
@@ -634,7 +636,7 @@ function BuilderEditor({
     fullscreen: mapFull,
     sliderDrafts: querySliderDrafts,
     appearanceDrafts,
-    legendLive,
+    legendLive, sent: mutations.sentMap,
     widgetDraft: widgetPreview,
     widenDashboard: !!exportCard.seed,
     onHeatmapPreviewSetter,
@@ -702,20 +704,14 @@ function BuilderEditor({
     [authoritativeLayersRef, patchLayer, live, timelineDock],
   );
 
-  // In-place label edit on the canvas legend: merge the one slot into the
-  // layer's positional overrides and save through the same PATCH the rail
-  // uses. Null returns the slot to its automatic label.
+  // In-place label edit on the canvas legend: the one line's label over the
+  // layer's others, saved through the same PATCH the rail uses. Null returns
+  // the line to its automatic label.
   const onLegendLabelEdit = useCallback(
-    (layerId: string, slot: number, value: string | null) => {
+    (layerId: string, line: string, value: string | null) => {
       const layer = map?.layers.find((l) => l.id === layerId);
       if (!layer) return;
-      const labels: (string | null)[] = layer.legendLabels
-        ? [...layer.legendLabels]
-        : [];
-      while (labels.length <= slot) labels.push(null);
-      labels[slot] = value;
-      const next = labels.every((v) => v === null) ? null : labels;
-      void patchLayer(layerId, { legendLabels: next });
+      void patchLayer(layerId, { legendLabelsByKey: withShownLabels(legendLabelsOf(layer), new Map([[line, value]])) });
     },
     [map, patchLayer],
   );
@@ -799,7 +795,7 @@ function BuilderEditor({
                   onSelect={setSelectedId}
                   onToggle={(id, visible) => void patchLayer(id, { visible })}
                   onDelete={(id) => void deleteLayer(id)}
-                  sketchByLayer={draw.cardLines}
+                  sketchByLayer={draw.cardLines} widgets={map.widgets}
                   onDuplicate={(id) => void duplicateLayer(id)}
                   onRename={(id, name) => void patchLayer(id, { name })}
                   onFit={fitLayer}
@@ -818,7 +814,7 @@ function BuilderEditor({
                       pitch={presentation.pitch}
                       /* Where the server lacked room for the layer. */
                       onRetry={() => refreshLayer(layer.id)}
-                      onPitch={(deg) => zoomHandleRef.current?.setPitch(deg, false)}
+                      onPitch={(deg, animate = false) => zoomHandleRef.current?.setPitch(deg, animate)}
                       onStyle={(style) => void patchLayer(layer.id, { style })}
                       onStylePreview={(partial) =>
                         previewStyleAppearance(layer.id, partial)
@@ -921,6 +917,7 @@ function BuilderEditor({
             {tab === "legend" && (
               <LegendTab
                 layers={map.layers}
+                drawn={presentation.legendLayers}
                 corner={map.legendCorner}
                 legendOrder={map.legendOrder}
                 focus={legendFocus}
@@ -940,15 +937,12 @@ function BuilderEditor({
         theme={theme}
         stageEdges={stageEdges}
         fitBounds={fitBounds}
-        timeline={states.strip(timeline.bar)}
+        timeline={states.strip(timeline.bar)} timeFilters={{ onOpen: timeline.dock, onFilters: editFilters }}
         audience="author"
+        panes={helpers.slot}
         phone={sheet}
         windowRef={mapLayerRef}
-        overlay={
-          querySliderApproximate && (
-            <div className={styles.previewBadge}>Approximate preview</div>
-          )
-        }
+        overlay={querySliderApproximate && <PreviewBadge />}
         legend={{
           dragPreview,
           onPreview: setDragPreview,

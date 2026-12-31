@@ -191,7 +191,7 @@ export function HomeSections({
               ))}
             </div>
           ) : (
-            <div className={styles.list}>
+            <div className={gallery.rowList}>
               <div className={gallery.listHead}>
                 <span className={gallery.colThumb} />
                 <span className={gallery.colName}>Name</span>
@@ -257,7 +257,7 @@ export function HomeSections({
               ))}
             </div>
           ) : (
-            <div className={styles.list}>
+            <div className={gallery.rowList}>
               <div className={gallery.listHead}>
                 <span className={gallery.colThumb} />
                 <span className={gallery.colName}>Name</span>
@@ -322,7 +322,7 @@ export function HomeSections({
               ))}
             </div>
           ) : (
-            <div className={styles.list}>
+            <div className={gallery.rowList}>
               <div className={gallery.listHead}>
                 <span className={gallery.colThumb} />
                 <span className={gallery.colName}>Name</span>

@@ -24,7 +24,7 @@ the installed package.
 | Read the selected map, layer SQL and fields | `get_map`, `get_layer`, `list_layer_fields`, `get_field_stats` |
 | Answer a spatial question with read-only SQL | `run_sql` |
 | Create a map and add or refine a SQL layer | `create_map`, `create_layer`, `update_layer`, `update_map` |
-| Compute classification, size and legend text | `compute_fill`, `compute_scale`, `update_layer` |
+| Compute classification, size and legend text | `compute_fill`, `recolor_fill`, `compute_scale`, `update_layer` |
 | Inspect history and undo or redo the latest step | `get_history`, `undo_change`, `redo_change` |
 | Observe a rendered map and open its retained image | `look_at_map`, `read_map_look_image` |
 | Preview, publish, read or revoke a view | `preview_map`, `publish_map`, `view_published_map`, `unpublish_map` |

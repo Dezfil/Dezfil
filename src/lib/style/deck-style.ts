@@ -7,7 +7,9 @@ import type {
   LabelStyle,
 } from "./style";
 import { NO_DATA_COLOR } from "./style";
-import { AGG_ELEV, type LayerViz, type OdViz } from "../viz";
+import { plainValue } from "../nested-text";
+import type { LayerViz, OdViz } from "../viz";
+import { endColors, hasWidth, raisedBy } from "./drawn";
 import { formatCompact } from "./legend";
 import { sampleRamp } from "./palettes";
 import { LABEL_ATLAS, labelOutlineWidth } from "./label-halo";
@@ -208,9 +210,6 @@ export interface GeoJsonFeature {
  * channels to their share of the image, so a floor that stayed at 1
  * device pixel would thin the smallest marks only there. */
 export function deckLayerProps(style: LayerStyle, pixelScale = 1) {
-  const strokeVisible = style.strokeWidthBy
-    ? style.strokeWidthBy.range[1] > 0
-    : style.strokeWidth > 0;
   return {
     getFillColor: fillAccessor(style.fill, style.fillOpacity),
     getLineColor: style.strokeBy
@@ -228,7 +227,7 @@ export function deckLayerProps(style: LayerStyle, pixelScale = 1) {
     pointRadiusUnits: "pixels" as const,
     lineWidthUnits: "pixels" as const,
     pointRadiusMinPixels: 1 * pixelScale,
-    lineWidthMinPixels: strokeVisible ? 0.5 * pixelScale : 0,
+    lineWidthMinPixels: hasWidth(style) ? 0.5 * pixelScale : 0,
   };
 }
 
@@ -239,12 +238,9 @@ export function deckLayerProps(style: LayerStyle, pixelScale = 1) {
  * what gives it the same source→target gradient.
  */
 export function odLayerProps(style: LayerStyle, viz: OdViz, pixelScale = 1) {
-  const source = style.strokeBy
-    ? fillAccessor(style.strokeBy, style.strokeOpacity)
-    : toDeck(style.stroke, style.strokeOpacity);
-  const target = viz.targetColor
-    ? toDeck(viz.targetColor, style.strokeOpacity)
-    : source;
+  const { from, to } = endColors(style, viz);
+  const source = fillAccessor(from, style.strokeOpacity);
+  const target = to ? toDeck(to, style.strokeOpacity) : source;
   return {
     getSourceColor: source,
     getTargetColor: target,
@@ -296,17 +292,7 @@ export function extrusionScale(
   style: LayerStyle,
   viz?: LayerViz,
 ): SizeScale | null {
-  if (viz && (viz.type === "hexbin" || viz.type === "grid")) {
-    const elevation = viz.elevation;
-    if (!elevation) return null;
-    return {
-      attribute: AGG_ELEV,
-      domain: elevation.domain ?? [0, 1],
-      range: [0, elevation.height],
-    };
-  }
-  if (viz && viz.type !== "points") return null;
-  return style.heightBy ?? null;
+  return raisedBy(style, viz);
 }
 
 /** Extra GeoJsonLayer props when a layer extrudes; spread after
@@ -320,20 +306,25 @@ export function extrusionProps(scale: SizeScale) {
   };
 }
 
+/** A label with what its text has to know of the layer: the type of its
+ * column, where a value is not simply its own text (see nested-text.ts). */
+export type ReadLabel = LabelStyle & { holds?: string };
+
 export interface LabeledFeature extends GeoJsonFeature {
   geometry?: { type?: string; coordinates?: unknown } | null;
 }
 
 /**
  * Per-feature label text. With an attribute, the text is that property's
- * value — numbers compactly formatted, same as the legend. With no
+ * value — numbers compactly formatted, same as the legend, a time
+ * difference or a list in the words of the pop-up. With no
  * attribute (aggregated layers), the cell labels itself with `value`. Null
  * means "no label for this feature" and the feature is filtered out: so
  * does a value that is only blank space, which would draw nothing yet
  * still take up a label's room on the map.
  */
 export function labelText(
-  label: LabelStyle,
+  label: ReadLabel,
 ): (f: LabeledFeature) => string | null {
   const source = label.attribute;
   // Case before truncation; truncation counts Unicode code points and
@@ -351,7 +342,7 @@ export function labelText(
     return points.length <= max ? t : `${points.slice(0, max).join("")}…`;
   };
   return (f) => {
-    const raw = source ? f.properties?.[source] : f.properties?.value;
+    const raw = plainValue(source ? f.properties?.[source] : f.properties?.value, label.holds);
     if (raw === null || raw === undefined || raw === "") return null;
     const base = typeof raw === "number" ? formatCompact(raw) : String(raw);
     // Checked before truncation, which would leave a long blank its ellipsis.
@@ -410,7 +401,7 @@ export function labelPosition(f: LabeledFeature): [number, number] | null {
  * properties — all fixed values (L4), so every accessor here is a
  * constant per layer.
  */
-export function deckLabelProps(label: LabelStyle) {
+export function deckLabelProps(label: ReadLabel) {
   const text = labelText(label);
   return {
     // Data is pre-filtered to labeled features; "" covers the impossible.
@@ -444,9 +435,9 @@ export function deckLabelProps(label: LabelStyle) {
  * getText; appearance-only inputs key their own accessors — cached
  * label DATA identity is deliberately untouched by either (the fix:
  * appearance edits never rebuild label data). */
-export function deckLabelTriggers(label: LabelStyle) {
+export function deckLabelTriggers(label: ReadLabel) {
   return {
-    getText: [label.attribute ?? null, label.textCase ?? null, label.maxChars ?? null],
+    getText: [label.attribute ?? null, label.textCase ?? null, label.maxChars ?? null, label.holds ?? null],
     getSize: [label.size],
     getColor: [label.color],
     getPixelOffset: [label.offsetX ?? 0, label.offsetY ?? 0],

@@ -36,7 +36,8 @@ import { resolvePublishedAnswer, viewIn, type PublishedAnswer } from "./publicat
 import type { Outcome } from "./shared-drawing";
 import { dockedWindow } from "./reader-window";
 import type { Holds } from "./publication-tag";
-import { publishedStyle } from "./published-style";
+import { publishedLegendText, publishedStyle } from "./published-style";
+import type { LegendLabels } from "@/lib/style/legend-keys";
 export { invalidatePublishedToken, resetPublishCache } from "./publication-resolution";
 export { getPublicationState, publishMap, unpublishMap, assertNotUsingPublishTokenAsAuth,
   type PublishState, type PublicationState, type PublishSettings } from "./publication-state";
@@ -55,6 +56,9 @@ export interface PublishedLayer {
   viz: LayerViz;
   legendTitle: string | null;
   legendLabels: (string | null)[] | null;
+  /** The labels of the lines the page's legend shows, by their keys; absent
+   * where there are none. */
+  legendLabelsByKey?: LegendLabels;
   legendAttrs: LegendAttrs | null;
   render: LayerRenderData;
   /** The layer's live filters, resolved: the render ships
@@ -73,6 +77,8 @@ export interface PublishedTimeline {
   window: { min: string | null; max: string | null };
   /** Full extent of the field (ISO-8601, as stored). */
   extent: { min: string; max: string };
+  /** The field holds days with no time of day: the window is whole days. */
+  wholeDays?: boolean;
   /** Row counts over equal-width bins across the extent — the histogram. */
   bins: number[];
 }
@@ -236,18 +242,18 @@ export async function assembleView(
         const publishedViz = isOdViz(l.viz)
           ? { ...l.viz, origin: null, dest: null }
           : l.viz;
+        const style = publishedStyle(withLabelFallbacks(l.style, labelTone), l.viz);
         return {
           id: l.id,
           name: l.name,
-          style: publishedStyle(withLabelFallbacks(l.style, labelTone), l.viz),
+          style,
           visible: l.visible,
           tooltip: shipped(l.tooltip),
           popup: shipped(l.popup),
           inLegend: l.inLegend,
           viz: publishedViz,
           legendTitle: l.legendTitle,
-          legendLabels: l.legendLabels,
-          legendAttrs: l.legendAttrs,
+          ...publishedLegendText(l, { style, viz: publishedViz, geometryType: render.geometryType }),
           render,
           liveFilters: live,
         };
@@ -292,6 +298,7 @@ async function publishedTimeline(
       speed: timeline.speed,
       window: { min: filter.min, max: filter.max },
       extent: { min: stats.min, max: stats.max },
+      wholeDays: stats.wholeDays,
       bins: stats.bins,
     };
   } catch (error) {

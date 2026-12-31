@@ -210,6 +210,26 @@ describe("the preview over the builder", () => {
     expect(b.host.document.activeElement?.textContent).toBe("Back to editing");
   });
 
+  it("shows the name that is typed for a map nobody has named, and the stored one once the field is empty", async () => {
+    const b = await builder({ shown: map({ name: "Untitled map" }) });
+    const type = async (text: string) => {
+      const field = [...b.page.querySelectorAll("input")].find((el) => el.getAttribute("aria-describedby")?.endsWith("-why"))!;
+      const props = Object.entries(field).find(([name]) => name.startsWith("__reactProps$"))![1] as { onChange: (event: unknown) => void };
+      await b.step(() => props.onChange({ target: { value: text }, currentTarget: { value: text } }));
+    };
+    const shown = async () => {
+      await b.press();
+      await b.answer({ ...view(), name: "Untitled map" });
+      const said = [b.over()!.querySelector("h1")?.textContent, b.over()!.querySelector('[role="dialog"]')?.getAttribute("aria-label")];
+      await b.click("Back to editing"); await b.land();
+      return said;
+    };
+    await type("  Harbour by night ");
+    expect(await shown()).toEqual(["Harbour by night", "Preview of Harbour by night"]);
+    await type(" ");
+    expect(await shown()).toEqual(["Untitled map", "Preview of Untitled map"]);
+  });
+
   it("shows a draft with what is chosen for its readers, also when the panel is closed and opened again", async () => {
     const b = await builder();
     const trigger = () => b.page.querySelector('[aria-controls="publish-popover"]')!;

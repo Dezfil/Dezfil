@@ -14,11 +14,11 @@ import { HostElement, installDomHost } from "@/components/testing/dom-host";
 import { journeyClient } from "../../scripts/mcp-journey-core.mjs";
 
 /**
- * Typed class labels across the two automatic forms. Overrides are
- * positional, so a change between the whole-number form and the boundary
- * form, which keeps the number of classes, keeps them; clearing one returns
- * that slot to the automatic text; and a change in the number of classes
- * resets them, as it always has. Read as the legend draws them.
+ * Typed class labels across the two automatic forms. A label belongs to its
+ * class among how many, so a change between the whole-number form and the
+ * boundary form, which keeps the number of classes, keeps it; clearing one
+ * returns that line to the automatic text; and with another number of classes
+ * no label is shown. Read as the legend draws them.
  */
 
 // The legend's width fit measures laid-out text, which the node host has none of.
@@ -104,7 +104,7 @@ describe("typed class labels", () => {
     expect(drawn(await read(l))).toEqual(["≤ 1", "2", "3", "> 3"]);
   });
 
-  it("reset when the number of classes changes", async () => {
+  it("are not shown with another number of classes", async () => {
     const l = await typed();
     const paint: QuantileFill = await journey.call("compute_fill", { id: l.id, attribute: "n", method: "natural", classes: 3 });
     expect(paint.colors).toHaveLength(3);
@@ -120,11 +120,11 @@ describe("typed class labels", () => {
     const container = host.document.createElement("div");
     host.document.body.appendChild(container);
     const root = createRoot(container as unknown as Element);
-    const edits: [number, string | null][] = [];
+    const edits: [string, string | null][] = [];
     try {
       act(() => root.render(createElement(LegendPanel, {
         layers: [{ id: l.id, name: l.name, style: effectiveStyle(l.style, l.viz), visible: true, viz: l.viz, legendLabels: l.legendLabels }],
-        onLabelEdit: (_id: string, slot: number, value: string | null) => { edits.push([slot, value]); },
+        onLabelEdit: (_id: string, line: string, value: string | null) => { edits.push([line, value]); },
       })));
       const button = container.querySelectorAll("button").find((b) => b.textContent === "pairs")!;
       act(() => button.click());
@@ -133,7 +133,7 @@ describe("typed class labels", () => {
       const props = (input as unknown as Record<string, Record<string, (e: unknown) => void>>)[key];
       act(() => props.onChange({ target: { value: "  " } }));
       act(() => (input as unknown as Record<string, Record<string, (e: unknown) => void>>)[key].onBlur({}));
-      expect(edits).toEqual([[1, null]]);
+      expect(edits).toEqual([["fill:n:2/4", null]]);
     } finally {
       act(() => root.unmount());
       host.uninstall();

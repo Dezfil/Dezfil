@@ -235,7 +235,8 @@ describe("the look stylesheet", () => {
 
   it("restates in the default scope every token a pick sets, at the theme's default value", () => {
     const light = LOOK.find(rule => rule.selector === DEFAULT_LIGHT)!, dark = LOOK.find(rule => rule.selector === DEFAULT_DARK)!;
-    const set = [...new Set(pickRules.flatMap(rule => names(rule)))].sort();
+    // No pick sets the veil, but it is mixed from an ink that one sets.
+    const set = [...new Set([...pickRules.flatMap(rule => names(rule)), "--veil"])].sort();
     expect(set.length).toBeGreaterThan(20);
     expect(names(light)).toEqual(set);
     // The dark scope restates what the dark theme gives another value.

@@ -1,9 +1,13 @@
-import type { LayerStyle, RgbaColor, FillPaint, SizeScale } from "./style";
-import { isAggregated, isOdViz, type LayerViz } from "../viz";
+import { representativeColor, type LayerStyle, type RgbaColor, type FillPaint, type SizeScale } from "./style";
+import { AGG_VALUE, isAggregated, isOdViz, type ClusterViz, type LayerViz, type LegendChannelKey } from "../viz";
 import { classLabels } from "./class-labels";
+import { CLUSTER_COLORS, clusterColors, drawnChannels, endColors, raisedBy, type ClusterEnds, type DrawnChannel } from "./drawn";
 import { cellCounts, wordsTogether } from "./field-name";
+import { cellHeightKey, CLUSTER_COUNT_KEY, DESTINATION_KEY, HEATMAP_KEY, ORIGIN_KEY, paintKeys, sizeKey } from "./legend-keys";
 
 export interface LegendEntry {
+  /** What the line stands for: a label somebody typed belongs to it. */
+  key: string;
   label: string;
   color: RgbaColor;
 }
@@ -20,11 +24,16 @@ export interface LegendRamp {
   labels: [string, string];
   /** Formatted center value when a diverging split is set. */
   center?: string;
+  /** The colors are drawn as steps of equal width, none between two. */
+  stepped?: true;
 }
 
-/** One data-driven color channel: the fill, or the outline. */
+/** One data-driven color channel: the fill, the outline or the stroke, or the
+ * colors of clusters, which are the app's own and no setting of the fill. */
 export interface LegendChannel {
-  channel: "fill" | "stroke";
+  channel: "fill" | "stroke" | "color";
+  /** What the block is called: the word the style panel has for the part. */
+  heading: string;
   /** What drives the channel, by its own name: a name typed in the legend is
    * kept or dropped by it. */
   attribute: string;
@@ -40,9 +49,14 @@ export interface LegendChannel {
 /** One data-driven size channel: point radius, line width, or
  * extrusion height. */
 export interface SizeChannel {
+  /** What the line stands for, as for an entry. */
+  key: string;
   channel: "radius" | "width" | "height";
+  heading: string;
   attribute: string;
   words: string;
+  /** The color of the marks whose size it is, where all have one. */
+  color?: RgbaColor;
   /** Formatted domain ends (low, high) — the automatic label text. */
   labels: [string, string];
   /** Output pixel range, for drawing the size glyphs. */
@@ -55,8 +69,17 @@ export interface Legend {
   sizes: SizeChannel[];
 }
 
-/** A channel before the whole legend is known, which its words depend on. */
-type Unworded<Channel> = Omit<Channel, "words">;
+/** What only the map and the layer's data know of how a layer is drawn.
+ * Without it the legend has a line for all that may be drawn. */
+export interface Seen {
+  geometryType?: string | null;
+  /** The numbers between which the clusters on the map take their colors. */
+  ends?: ClusterEnds | null;
+}
+
+/** A channel before the whole legend is known, which its words and its
+ * heading depend on. */
+type Unworded<Channel> = Omit<Channel, "words" | "heading">;
 
 /** Class boundaries display exactly: the class-label module's formatter,
  * re-exported so boundary consumers keep one import site. */
@@ -80,12 +103,14 @@ export function formatCompact(n: number): string {
 function paintChannel(
   channel: "fill" | "stroke",
   paint: FillPaint,
+  viz?: LayerViz,
 ): Unworded<LegendChannel> | null {
   if (paint.type === "constant") return null;
+  const keys = paintKeys(channel, paint, viz);
 
   if (paint.type === "categorical") {
-    const entries = paint.map.map((e) => ({ label: e.value, color: e.color }));
-    entries.push({ label: "other", color: paint.other });
+    const entries = [...paint.map, { value: "other", color: paint.other }]
+      .map((e, i) => ({ key: keys[i], label: e.value, color: e.color }));
     return { channel, attribute: paint.attribute, kind: "categorical", entries };
   }
 
@@ -117,6 +142,7 @@ function paintChannel(
   // what it holds
   const labels = classLabels(paint);
   const entries: LegendEntry[] = paint.colors.map((color, i) => ({
+    key: keys[i],
     label: labels[i].text,
     color,
   }));
@@ -128,6 +154,7 @@ function sizeChannel(
   scale: SizeScale,
 ): Unworded<SizeChannel> {
   return {
+    key: sizeKey(channel, scale.attribute),
     channel,
     attribute: scale.attribute,
     labels: [formatCompact(scale.domain[0]), formatCompact(scale.domain[1])],
@@ -135,44 +162,22 @@ function sizeChannel(
   };
 }
 
-/**
- * The extrusion's legend row: cells rise by the viz elevation, simple
- * polygons by the style's height channel. Shown only when height encodes
- * something color does not — same source, one explanation.
- */
+/** The height's row: cells rise by the viz elevation, shapes by the style's
+ * height channel. It shows whenever something is raised, also by the column
+ * that colors it: a height is seen on the map and wants its key. */
 function heightChannel(style: LayerStyle, viz?: LayerViz): Unworded<SizeChannel> | null {
-  if (viz && (viz.type === "hexbin" || viz.type === "grid")) {
-    const elevation = viz.elevation;
-    if (!elevation) return null;
-    if (
-      JSON.stringify(elevation.aggregate) === JSON.stringify(viz.aggregate)
-    ) {
-      return null;
-    }
-    const attribute =
-      elevation.aggregate.fn === "count"
-        ? "count"
-        : `${elevation.aggregate.fn} ${elevation.aggregate.attribute}`;
-    return {
-      channel: "height",
-      attribute,
-      labels: elevation.domain
-        ? [
-            formatCompact(elevation.domain[0]),
-            formatCompact(elevation.domain[1]),
-          ]
-        : ["low", "high"],
-      range: [0, elevation.height],
-    };
-  }
-  if (viz && viz.type !== "points") return null;
-  const heightBy = style.heightBy;
-  if (!heightBy) return null;
-  const fill = style.fill;
-  if (fill.type !== "constant" && fill.attribute === heightBy.attribute) {
-    return null;
-  }
-  return sizeChannel("height", heightBy);
+  const raised = raisedBy(style, viz);
+  if (!raised) return null;
+  const elevation = viz && isAggregated(viz) ? viz.elevation : undefined;
+  if (!elevation) return sizeChannel("height", raised);
+  const { aggregate, domain } = elevation;
+  return {
+    key: cellHeightKey(aggregate),
+    channel: "height",
+    attribute: aggregate.fn === "count" ? "count" : `${aggregate.fn} ${aggregate.attribute}`,
+    labels: domain ? [formatCompact(domain[0]), formatCompact(domain[1])] : ["low", "high"],
+    range: [0, elevation.height],
+  };
 }
 
 /** The class entries one paint produces — the builder's channel previews. */
@@ -180,73 +185,109 @@ export function paintLegend(paint: FillPaint): Unworded<LegendChannel> | null {
   return paintChannel("fill", paint);
 }
 
-/** The source and target block an O→D gradient shows: two color
- * rows a reader can decode, riding the stroke channel's override slots. */
-function odChannel(style: LayerStyle, viz: LayerViz): Unworded<LegendChannel> | null {
-  if (!isOdViz(viz) || !viz.targetColor) return null;
+/** An arc or a line has one color rule: its class colors or its one color,
+ * and the color it blends toward where it has one. */
+function endsChannel(style: LayerStyle, viz: LayerViz): Unworded<LegendChannel> | null {
+  if (!isOdViz(viz)) return null;
+  const { from, to } = endColors(style, viz);
+  const destination: LegendEntry[] = to ? [{ key: DESTINATION_KEY, label: "destination", color: to }] : [];
+  const classed = paintChannel("stroke", from, viz);
+  if (classed) return { ...classed, entries: [...classed.entries, ...destination] };
+  if (from.type !== "constant" || !to) return null;
   return {
     channel: "stroke",
     attribute: "Origin to destination",
     kind: "categorical",
-    entries: [
-      { label: "origin", color: style.stroke },
-      { label: "destination", color: viz.targetColor },
-    ],
+    entries: [{ key: ORIGIN_KEY, label: "origin", color: from.color }, ...destination],
   };
 }
 
+const POINT_COUNT = "Point count";
+
+/** Clusters say their count by size, and what they are colored by in the
+ * steps of the colors that the map draws them in. */
+function clusterLegend(style: LayerStyle, viz: ClusterViz, ends: ClusterEnds | null): Legend {
+  const colored = viz.color === "fixed" ? null : viz.color;
+  const attribute = !colored || colored.fn === "count" ? POINT_COUNT : `${colored.fn} ${colored.attribute}`;
+  return {
+    paints: colored
+      ? [{
+          channel: "color",
+          heading: "color",
+          attribute,
+          words: colored.fn === "count" ? POINT_COUNT : wordsTogether([{ name: attribute, counts: colored }])(attribute),
+          kind: "continuous",
+          entries: [],
+          ramp: {
+            colors: [...(ends ? clusterColors(ends) : CLUSTER_COLORS)],
+            labels: ends ? [formatCompact(ends[0]), formatCompact(ends[1])] : ["fewer", "more"],
+            stepped: true,
+          },
+        }]
+      : [],
+    sizes: [{
+      key: CLUSTER_COUNT_KEY,
+      channel: "radius",
+      heading: "size",
+      attribute: POINT_COUNT,
+      words: POINT_COUNT,
+      labels: ["fewer", "more"],
+      range: [8, 28],
+      ...(colored ? null : { color: representativeColor(style) }),
+    }],
+  };
+}
+
+/** The one color of a layer's marks, where they have one. */
+const oneColor = (style: LayerStyle) => (style.fill.type === "constant" ? { color: style.fill.color } : null);
+
+/** What each part is called in the style panel. */
+const heading = (channel: LegendChannel["channel"] | SizeChannel["channel"], stroked: boolean): string =>
+  channel === "stroke" ? (stroked ? "stroke" : "outline") : channel === "radius" ? "size" : channel;
+
 /**
- * Derive a legend from a style: every data-driven channel contributes a
- * block — fill and outline their classes, sizes a min→max row, and an O→D
- * gradient its source→target rows. Shared by builder and viewer so they
- * never disagree. Returns null when nothing is data-driven (an all-constant
- * style shows no legend).
+ * The legend of a layer's style: a block for every part of the marks that is
+ * drawn and follows a column, and none for a setting that this map type does
+ * not draw. Shared by builder and viewer so they never disagree. Null when
+ * nothing follows a column (such a layer shows its one color).
  */
-export function legendFor(style: LayerStyle, viz?: LayerViz): Legend | null {
-  // Cluster bubbles encode count as size: the legend is that size
-  // encoding; the layer's paint channels do not render.
-  if (viz?.type === "cluster") {
-    return {
-      paints: [],
-      sizes: [
-        {
-          channel: "radius",
-          attribute: "Point count",
-          words: "Point count",
-          labels: ["fewer", "more"],
-          range: [8, 28],
-        },
-      ],
-    };
-  }
-  const od = viz && isOdViz(viz);
+export function legendFor(style: LayerStyle, viz?: LayerViz, { geometryType, ends = null }: Seen = {}): Legend | null {
+  if (viz?.type === "cluster") return clusterLegend(style, viz, ends);
+  const drawn = drawnChannels(style, viz, geometryType);
+  const draws = <Part>(channel: DrawnChannel, part: Part | null | undefined | false) => (drawn.has(channel) && part ? part : null);
+  const ofEnds = viz && isOdViz(viz) ? viz : null;
   const paints = [
-    od ? null : paintChannel("fill", style.fill),
-    viz ? odChannel(style, viz) : null,
-    style.strokeBy ? paintChannel("stroke", style.strokeBy) : null,
+    draws("fill", paintChannel("fill", style.fill, viz)),
+    draws("stroke", ofEnds ? endsChannel(style, ofEnds) : style.strokeBy && paintChannel("stroke", style.strokeBy, viz)),
   ].filter((p) => p !== null);
   const sizes = [
-    style.pointRadiusBy ? sizeChannel("radius", style.pointRadiusBy) : null,
-    style.strokeWidthBy ? sizeChannel("width", style.strokeWidthBy) : null,
-    heightChannel(style, viz),
+    draws("radius", style.pointRadiusBy && { ...sizeChannel("radius", style.pointRadiusBy), ...(drawn.has("fill") ? oneColor(style) : null) }),
+    draws("width", style.strokeWidthBy && sizeChannel("width", style.strokeWidthBy)),
+    draws("height", heightChannel(style, viz)),
   ].filter((s) => s !== null);
   if (paints.length === 0 && sizes.length === 0) return null;
-  // Cells rise by an aggregate of their own, whatever their colour shows.
-  const height = viz && isAggregated(viz) ? viz.elevation?.aggregate : undefined;
-  const words = wordsTogether([...paints, ...sizes].map(({ channel, attribute }) => ({
-    name: attribute,
-    counts: channel === "height" ? height : cellCounts(viz, attribute),
+  // Cells rise by an aggregate of their own. Where it is the one that colors
+  // them, both go by one name, which otherwise would stand there twice for two.
+  const counts = viz && isAggregated(viz) ? viz.elevation?.aggregate : undefined;
+  const asColored = counts && viz && isAggregated(viz) && JSON.stringify(counts) === JSON.stringify(viz.aggregate)
+    && paints.some((paint) => paint.attribute === AGG_VALUE);
+  const nameOf = ({ channel, attribute }: { channel: string; attribute: string }) => (channel === "height" && asColored ? AGG_VALUE : attribute);
+  const words = wordsTogether([...paints, ...sizes].map((one) => ({
+    name: nameOf(one),
+    counts: one.channel === "height" ? counts : cellCounts(viz, one.attribute),
   })));
-  const worded = <Channel extends { attribute: string }>(channel: Channel) => ({ ...channel, words: words(channel.attribute) });
+  const stroked = ofEnds !== null || geometryType === "LINESTRING";
+  const worded = <Channel extends { channel: LegendChannel["channel"] | SizeChannel["channel"]; attribute: string }>(one: Channel) =>
+    ({ ...one, heading: heading(one.channel, stroked), words: words(nameOf(one)) });
   return { paints: paints.map(worded), sizes: sizes.map(worded) };
 }
 
 /**
  * The one colour an all-constant layer draws: the stroke where the
- * geometry is stroked — line features, O→D paths — and the fill
- * elsewhere. Null when the style has data-driven channels (the legend
- * shows those instead) or the visualization owns its own presentation
- * (heatmap density, cluster counts).
+ * geometry is stroked — line features, O→D paths — and where nothing is
+ * filled, the fill elsewhere. Null when the style has data-driven channels
+ * (the legend shows those instead), when nothing is drawn, or when the
+ * visualization owns its own presentation (heatmap density, cluster counts).
  */
 export function constantSwatch(
   style: LayerStyle,
@@ -254,23 +295,19 @@ export function constantSwatch(
   geometryType?: string | null,
 ): RgbaColor | null {
   if (viz?.type === "heatmap" || viz?.type === "cluster") return null;
-  if (legendFor(style, viz) !== null) return null;
-  const stroked =
-    (viz ? isOdViz(viz) : false) || geometryType === "LINESTRING";
-  if (stroked) return style.stroke;
-  return style.fill.type === "constant" ? style.fill.color : style.stroke;
+  if (legendFor(style, viz, { geometryType }) !== null) return null;
+  const drawn = drawnChannels(style, viz, geometryType);
+  if (drawn.has("fill")) return style.fill.type === "constant" ? style.fill.color : style.stroke;
+  return drawn.has("stroke") ? style.stroke : null;
 }
 
-/**
- * How many label slots a style's legend exposes — paint entries plus one per
- * size row, in display order. Label overrides are positional; when this
- * count changes they stop matching and callers reset them.
- */
-export function legendSlotCount(style: LayerStyle, viz?: LayerViz): number {
-  const legend = legendFor(style, viz);
-  if (!legend) return 0;
-  return (
-    legend.paints.reduce((n, p) => n + p.entries.length, 0) +
-    legend.sizes.length
-  );
+/** What a layer's legend shows that somebody can name: the keys of its lines,
+ * and the parts of the marks whose column or count stands over them. */
+export function shownParts(style: LayerStyle, viz?: LayerViz, geometryType?: string | null): { lines: string[]; channels: LegendChannelKey[] } {
+  if (viz?.type === "heatmap") return { lines: [HEATMAP_KEY], channels: [] };
+  const { paints = [], sizes = [] } = legendFor(style, viz, { geometryType }) ?? {};
+  return {
+    lines: [...paints.flatMap((paint) => paint.entries), ...sizes].map((line) => line.key),
+    channels: [...paints, ...sizes].map(({ channel }) => channel),
+  };
 }

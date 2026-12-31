@@ -728,6 +728,11 @@
   display: grid;
   gap: 6px;
   justify-items: center;
+  /* One column, or as many as end above the results band, which leaves the
+     canvas little height when it is pulled up. */
+  grid-auto-flow: column;
+  grid-template-rows: repeat(auto-fit, 38px);
+  max-height: max(calc(100% - var(--canvas-overlay-top) - var(--band-h, 0px) - 8px), 2 * 38px + 6px);
 }
 
 /* ---- the pane (reference 13): Sources and Tools, the same fixed card

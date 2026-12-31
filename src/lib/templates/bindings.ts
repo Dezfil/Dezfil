@@ -141,8 +141,8 @@ async function admitLayers(scope: AccountScope, admitted: AdmittedTemplate, home
         ? [{ family: "filterable" as const, needs: "time" as const, name: map.timeline.field, channel: "timeline" }]
         : []),
     ];
-    // An aggregated layer's label attribute is dropped by the write, never
-    // stored, so it is not a reference, as the layer write reads it.
+    // An aggregated layer's cells are not labeled by a column. One that is
+    // kept for its features is not a reference, as the layer write reads it.
     const read = isAggregated(layer.viz) ? refs.filter((ref) => ref.channel !== "label") : refs;
     await underRoad(where, () => assertWritableRefs(evaluation, read, [], layer.sql, layer.viz, signal));
     const cap = templateRenderCap();

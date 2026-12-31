@@ -229,6 +229,13 @@
   padding: 0 10px;
 }
 
+/* In the place of a list that would be empty. */
+.noColumn {
+  color: var(--fg-muted);
+  font-size: var(--text-label);
+  line-height: 1.45;
+}
+
 /* A note's text can be drawn taller. */
 .field .noteText {
   padding: 8px 10px;

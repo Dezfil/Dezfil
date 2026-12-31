@@ -33,7 +33,9 @@ import {
 } from "../../map/LegendPanel";
 import { useLegendPlacement } from "../../map/use-legend-placement";
 import { BasemapCredit } from "../../map/BasemapCredit";
+import { drawnTogether } from "../../map/drawn-ends";
 import { WidgetRail } from "../../widgets/WidgetRail";
+import { usePictureFaults } from "./picture-faults";
 import styles from "./ExportComposition.module.css";
 
 const MapCanvas = dynamic(
@@ -43,9 +45,10 @@ const MapCanvas = dynamic(
 
 /**
  * The export composition: one component renders what an exported image
- * contains — the map surface, the corner-snapped step-scaled legend, the
- * clipped widget rail, the title chip, the always-burned attribution,
- * and the failure surface — hosted by BOTH the card's preview
+ * contains — the map surface, and over it, in the order they are painted,
+ * the clipped widget rail, the title chip, the corner-snapped step-scaled
+ * legend, the failure surface and the always-burned attribution, which
+ * nothing covers — hosted by BOTH the card's preview
  * (interactive, displayed scaled to fit the card) and the bare render
  * route (static, the browser screenshot IS the image).
  *
@@ -88,10 +91,9 @@ export interface CompositionMapInputs {
   camera: Viewport;
 }
 
-export function ExportComposition({
+export const ExportComposition = drawnTogether(function ExportComposition({
   frameRef,
   chromeRef,
-  legendScaleRef,
   width,
   height,
   map,
@@ -102,6 +104,7 @@ export function ExportComposition({
   onReadiness,
   onLegendPlacementReadiness,
   onInitialWebGLFailure,
+  onFaults,
   legend,
   legendLayers,
   outputWidth,
@@ -118,10 +121,9 @@ export function ExportComposition({
   busy,
 }: {
   frameRef?: Ref<HTMLDivElement>;
-  /** The card's download rasterizes these nodes; the route never needs
-   * them. */
+  /** Everything the image holds over its map. The card's download
+   * rasterizes this node; the route never needs it. */
   chromeRef?: Ref<HTMLDivElement>;
-  legendScaleRef?: Ref<HTMLDivElement>;
   width: number;
   height: number;
   map: CompositionMapInputs;
@@ -138,6 +140,9 @@ export function ExportComposition({
   onLegendPlacementReadiness?: (ready: boolean) => void;
   /** Initial MapLibre WebGL failure, kept separate from general readiness. */
   onInitialWebGLFailure?: (message: string) => void;
+  /** What a reader of the image would miss, a sentence for each two parts
+   * that lie on each other. The route passes none. */
+  onFaults?: (faults: string[]) => void;
   legend: ExportImageDefinition["legend"];
   legendLayers: NamedStyle[];
   /** The output's width in pixels — the credit's floor is stated in
@@ -191,15 +196,15 @@ export function ExportComposition({
     `${width}:${height}:${widgetSize}:${legend.size}`,
   );
   const legendDocked = legendPresent && legendPlacement.docked;
-  const setLegendScaleEl = useCallback(
+  const [chromeEl, setChromeEl] = useState<HTMLDivElement | null>(null);
+  const setChrome = useCallback(
     (node: HTMLDivElement | null) => {
-      setLegendCandidateEl(
-        legend.corner === "bottom-right" ? node : null,
-      );
-      assignRef(legendScaleRef, legendDocked ? null : node);
+      setChromeEl(node);
+      assignRef(chromeRef, node);
     },
-    [legend.corner, legendDocked, legendScaleRef],
+    [chromeRef],
   );
+  usePictureFaults(chromeEl, onFaults);
   const placementReady = !legendPresent || legendPlacement.measured;
 
   useEffect(() => {
@@ -235,9 +240,9 @@ export function ExportComposition({
     >
       {/* An image keeps Dezfil's default look whatever the person picked:
           the look's default scope puts every token a pick sets back at its
-          theme's default, here on everything the frame holds and on the two
-          nodes the download rasterizes below, so the preview, the file and
-          the render route agree. The frame around it is the card's preview,
+          theme's default, here on everything the frame holds and on the node
+          the download rasterizes below, so the preview, the file and the
+          render route agree. The frame around it is the card's preview,
           which takes the person's look like the card's other surfaces. */}
       <div className={styles.composition} data-look-default="">
         <MapCanvas
@@ -261,9 +266,9 @@ export function ExportComposition({
           labels={{ face: "inter", tone: map.labelTone, theme: map.appearance }}
         />
         {/* Overlays are real DOM — the exact nodes the card's download
-            rasterizes and the route's screenshot captures. The rail carries
-            a docked legend; only a standalone legend leaves this layer. */}
-        <div ref={chromeRef} className={styles.chromeLayer} data-look-default="">
+            rasterizes and the route's screenshot captures, in one layer and
+            one order, so both images are painted as the preview is. */}
+        <div ref={setChrome} className={styles.chromeLayer} data-look-default="">
           {widgets.length > 0 && (
             <div inert className={styles.railHost}>
               <div
@@ -278,9 +283,12 @@ export function ExportComposition({
                   selections={selections}
                   onToggleCategory={noop}
                   onBrush={noop}
+                  still
+                  childrenAt={legend.corner === "top-right" ? "head" : "foot"}
                 >
                   {legendDocked && (
-                    <div data-export-docked-legend>
+                    // As wide as the widgets, and drawn at its own step in them.
+                    <div data-export-docked-legend data-picture-part="legend" style={{ zoom: legendScale / railScale }}>
                       <LegendPanel
                         layers={legendLayers}
                         docked={legendPlacement.width === "rail"}
@@ -294,13 +302,50 @@ export function ExportComposition({
           {title && (
             <div
               className={styles.titleChip}
+              data-picture-part="title"
               style={{ "--title-scale": titleScale } as CSSProperties}
             >
               {title.text}
             </div>
           )}
-          {/* Attribution is always burned in (D4): plain small text on
-              the map, no card, with the quiet mark. It takes a corner and
+          {/* The legend sits where the builder put it:
+              the in-preview corner drag retired — position is decided in the
+              builder, not at export time. */}
+          {legendPresent &&
+            (!legendDocked || legend.corner === "bottom-right") && (
+              <div
+                className={styles.legendCorner}
+                data-corner={legend.corner}
+                data-legend-placement-probe={legendDocked || undefined}
+                aria-hidden={legendDocked || undefined}
+                inert={legendDocked || undefined}
+                style={legendDocked ? { visibility: "hidden" } : undefined}
+              >
+                <div
+                  ref={
+                    legend.corner === "bottom-right"
+                      ? setLegendCandidateEl
+                      : undefined
+                  }
+                  className={styles.legendScale}
+                  style={{ "--legend-scale": legendScale } as CSSProperties}
+                  data-corner={legend.corner}
+                  data-picture-part={legendDocked ? undefined : "legend"}
+                >
+                  <LegendPanel layers={legendLayers} />
+                </div>
+              </div>
+            )}
+          {failures && failures.length > 0 && (
+            <div className={styles.failures} role="note">
+              {failures.map((f) => (
+                <p key={f}>{f}</p>
+              ))}
+            </div>
+          )}
+          {/* Attribution is always burned in (D4), and last, so that no part
+              lies on it: plain small text on the map, no card, with the
+              quiet mark. It takes a corner and
               a step — and a floor, which is the one place an element
               leaves the share rule, and only upward. Having no card, it
               takes the default look of the basemap's tone rather than the
@@ -309,6 +354,7 @@ export function ExportComposition({
             <div
               className={styles.credit}
               data-corner={creditCorner}
+              data-picture-part="credit"
               style={
                 {
                   "--credit-scale": creditScale(
@@ -325,39 +371,8 @@ export function ExportComposition({
               <span className={styles.creditMark}>Made with Dezfil</span>
             </div>
           </div>}
-          {failures && failures.length > 0 && (
-            <div className={styles.failures} role="note">
-              {failures.map((f) => (
-                <p key={f}>{f}</p>
-              ))}
-            </div>
-          )}
         </div>
-        {/* The legend sits where the builder put it:
-            the in-preview corner drag retired — position is decided in the
-            builder, not at export time. */}
-        {legendPresent &&
-          (!legendDocked || legend.corner === "bottom-right") && (
-          <div
-            className={styles.legendCorner}
-            data-corner={legend.corner}
-            data-legend-placement-probe={legendDocked || undefined}
-            aria-hidden={legendDocked || undefined}
-            inert={legendDocked || undefined}
-            style={legendDocked ? { visibility: "hidden" } : undefined}
-          >
-            <div
-              ref={setLegendScaleEl}
-              className={styles.legendScale}
-              data-look-default=""
-              style={{ "--legend-scale": legendScale } as CSSProperties}
-              data-corner={legend.corner}
-            >
-              <LegendPanel layers={legendLayers} />
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );
-}
+});

@@ -127,6 +127,11 @@
   border-radius: var(--radius-spine);
 }
 
+/* A number with its unit, "8.87 km" the longest. */
+.num[data-unit] {
+  width: 68px;
+}
+
 .rangeSep {
   color: var(--fg-faint);
   font-size: 12px;
@@ -257,6 +262,15 @@
   color: var(--fg-muted);
   margin: 0;
   padding: 2px 0;
+}
+
+/* Why a height is hard to see, with the way to see it. */
+.tiltOffer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
 }
 
 /* On a phone each control is a finger's size. */

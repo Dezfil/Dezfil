@@ -13,7 +13,9 @@ import { NARROW_WINDOW } from "./use-narrow-window";
  * The head of a project's page and of a dataset's, in a window as narrow as a
  * phone's: a long name breaks after a sign, and Export project stands in the
  * menu instead of beside it. The width itself is a browser's to measure; here
- * it is what is drawn, and that the stylesheets change at the same width.
+ * it is what is drawn, and that the stylesheets change at the same width. The
+ * head of a project goes by the room of its own row instead, all of it, since a
+ * side menu that stands open takes as much of that row as a smaller window.
  */
 
 describe("where a name may be broken", () => {
@@ -136,17 +138,40 @@ describe("what one can do with a project", () => {
   });
 });
 
+type Rule = { selectors: string[]; context: string; decls: { prop: string; value: string }[] };
+const rulesOf = (file: string, selector: string): Rule[] =>
+  parseRules(readFileSync(`src/components/${file}.module.css`, "utf8")).filter((rule: Rule) => rule.selectors.includes(selector));
+const said = (rules: Rule[]) => rules.flatMap((rule) => rule.decls.map((d) => `${d.prop}: ${d.value}`));
 /** The declarations of a rule in the narrow window. */
-const inNarrow = (file: string, selector: string) =>
-  parseRules(readFileSync(`src/components/${file}.module.css`, "utf8"))
-    .filter((rule: { selectors: string[]; context: string }) => rule.context === `@media ${NARROW_WINDOW}` && rule.selectors.includes(selector))
-    .flatMap((rule: { decls: { prop: string; value: string }[] }) => rule.decls.map((d) => `${d.prop}: ${d.value}`));
+const inNarrow = (file: string, selector: string) => said(rulesOf(file, selector).filter((rule) => rule.context === `@media ${NARROW_WINDOW}`));
+
+describe("a project's head goes by the room of its own row", () => {
+  // The name's block asks for enough for a name in two lines, and the buttons
+  // go under it where the row has not both. On a phone it stays by its arrow.
+  it.each([
+    [".heading", ["flex-wrap: wrap"]],
+    [".headLeft", ["flex: 1 1 min(320px, 100% - 60px)", "min-width: 0"]],
+    [".heading h1", ["overflow-wrap: anywhere"]],
+    [".noteLine > span", ["min-width: 0", "overflow-wrap: anywhere"]],
+    [".stats", ["flex-wrap: wrap"]],
+    [".factWrap", ["min-width: 0"]],
+    [".headActs", ["flex: 0 1 auto", "flex-wrap: wrap"]],
+  ])("%s", (selector, declarations) => {
+    const rules = rulesOf("projects/ProjectHome", selector);
+    expect(said(rules)).toEqual(expect.arrayContaining(declarations));
+    // In one place: a window's width changes none of it, and nothing cuts a word.
+    expect(rules.map((rule) => rule.context).filter(Boolean)).toEqual([]);
+    expect(said(rules).filter((one) => /nowrap$|ellipsis|overflow: hidden/.test(one) && one !== "flex-wrap: wrap")).toEqual([]);
+  });
+
+  it("sets the facts apart by a gap: a dot between two would begin the next line", () => {
+    expect(rulesOf("projects/ProjectHome", ".stats i")).toEqual([]);
+    expect(readFileSync("src/components/projects/ProjectHomeScreen.tsx", "utf8")).not.toMatch(/<i \/>/);
+  });
+});
 
 describe("the stylesheets change at the same width", () => {
   it.each([
-    ["projects/ProjectHome", ".heading h1", ["overflow: visible", "white-space: normal", "overflow-wrap: anywhere"]],
-    ["projects/ProjectHome", ".stats i", ["display: none"]],
-    ["projects/ProjectHome", ".headActs", ["flex: 1 1 100%"]],
     ["TableDetailScreen", ".title h1", ["overflow: visible", "overflow-wrap: anywhere"]],
     ["TableDetailScreen", ".side", ["flex: 1 1 100%"]],
     ["gallery", ".tip", ["max-width: min(260px, 100%)"]],

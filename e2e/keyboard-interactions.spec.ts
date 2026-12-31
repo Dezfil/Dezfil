@@ -10,7 +10,7 @@
 // Environment: the documented verification gate — run via
 // `npm run e2e:keyboard` with DEZFIL_BASE_URL at the server.
 import { test, expect } from "@playwright/test";
-import type { Locator, Page } from "@playwright/test";
+import type { Locator, Page, Request } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { isAllowedConsoleError } from "./console-allowlist";
@@ -259,6 +259,7 @@ test.describe("keyboard interactions", () => {
       widgetsPublished: true,
     });
 
+    /** Drives the brush and gives the choice it asked the numbers with. */
     const drive = async (root: Page, valuesPath: RegExp) => {
       const lo = root.getByRole("slider", { name: "Riders range start" });
       await expect(lo).toBeVisible({ timeout: 30_000 });
@@ -274,15 +275,20 @@ test.describe("keyboard interactions", () => {
 
       // A three-tap burst previews immediately and settles exactly once.
       let recomputes = 0;
-      const counter = (r: { url(): string; method(): string }) => {
-        if (r.method() === "POST" && valuesPath.test(r.url())) recomputes += 1;
+      let asked: unknown = null;
+      const counter = (r: Request) => {
+        if (r.method() !== "POST" || !valuesPath.test(r.url())) return;
+        recomputes += 1;
+        asked = (r.postDataJSON() as { selections: unknown }).selections;
       };
       root.on("request", counter);
       const before = Number(await lo.getAttribute("aria-valuenow"));
       await root.keyboard.press("ArrowRight");
       await root.keyboard.press("ArrowRight");
       await root.keyboard.press("ArrowUp");
-      const step = (max - min) / 100;
+      // A hundredth of the range, to a whole number of riders.
+      const step = Math.round((max - min) / 100);
+      expect(step).toBeGreaterThan(1);
       await expect
         .poll(async () => Number(await lo.getAttribute("aria-valuenow")))
         .toBeCloseTo(before + 3 * step, 5);
@@ -291,6 +297,7 @@ test.describe("keyboard interactions", () => {
       await root.waitForTimeout(800);
       expect(recomputes).toBe(1);
       root.off("request", counter);
+      expect(asked).toEqual([{ widgetId: "w-hist", kind: "range", min: before + 3 * step, max }]);
 
       // Down/Left decrease; the handle never crosses its partner.
       await root.keyboard.press("ArrowDown");
@@ -304,17 +311,20 @@ test.describe("keyboard interactions", () => {
       );
       // The value is announced as text, not just a number.
       expect(await lo.getAttribute("aria-valuetext")).not.toBeNull();
+      return asked;
     };
 
+    let author: unknown;
     await test.step("author: the builder rail histogram", async () => {
       await page.goto(`/maps/${mapId}`);
-      await drive(page, /\/api\/maps\/[^/]+\/widget-values$/);
+      author = await drive(page, /\/api\/maps\/[^/]+\/widget-values$/);
     });
 
     await test.step("reader: the published rail histogram", async () => {
       const token = await publishMap(page, mapId);
       await page.goto(`/v/${token}`);
-      await drive(page, /\/api\/published\/[^/]+\/widget-values$/);
+      const reader = await drive(page, /\/api\/published\/[^/]+\/widget-values$/);
+      expect(reader).toEqual(author);
     });
 
     const unexpected = consoleErrors.filter(

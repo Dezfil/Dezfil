@@ -5,6 +5,7 @@ import {
   AGG_VALUE,
   AGG_COUNT,
   AGG_ELEV,
+  LACKS_ENDS,
   type LayerFilter,
   type LayerViz,
   type Aggregate,
@@ -322,9 +323,7 @@ function endpointPresent(endpoint: OdEndpoint): string {
  */
 export function odExportSql(source: string, viz: OdViz): string {
   if (!viz.origin || !viz.dest) {
-    throw new Error(
-      "Choose the origin and destination fields for this visualization.",
-    );
+    throw new Error(LACKS_ENDS);
   }
   return `SELECT ST_MakeLine(${endpointExpression(viz.origin)}, ${endpointExpression(viz.dest)}) AS ${ident(OD_GEOMETRY)}, *
 FROM (${source}) AS "__pts"
@@ -333,9 +332,7 @@ WHERE ${endpointPresent(viz.origin)} AND ${endpointPresent(viz.dest)}`;
 
 function odSql(source: string, viz: OdViz): string {
   if (!viz.origin || !viz.dest) {
-    throw new Error(
-      "Choose the origin and destination fields for this visualization.",
-    );
+    throw new Error(LACKS_ENDS);
   }
   // Mapped geometry endpoints leave the result so downstream consumers see
   // one geometry; other columns pass through for styling and tooltips.

@@ -454,7 +454,7 @@ function Canvas({
         tables={tables}
         operations={operations}
         runner={runner}
-        hostHeight={hostHeight}
+        view={view} hostHeight={hostHeight}
         onHeight={setBandHeight}
         onSelectNode={selectMember}
         onListingStale={onListingStale}

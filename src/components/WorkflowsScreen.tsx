@@ -544,7 +544,7 @@ export function WorkflowsScreen() {
               )}
 
               {shown && view === "list" && (
-                <div className={gallery.listCard}>
+                <div className={gallery.rowList}>
                   <div className={gallery.listHead} aria-hidden>
                     <span className={gallery.colThumb} />
                     <span className={gallery.colName}>Workflow</span>

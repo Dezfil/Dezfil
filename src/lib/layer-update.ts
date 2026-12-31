@@ -27,24 +27,25 @@ import {
   updateLayerFields,
   type Layer,
 } from "@/lib/metadata/maps";
+import { storedLegendLabels } from "@/lib/metadata/map-queries";
 import { metadataDb } from "@/lib/metadata/db";
 import {
   recordStep,
   diffImages,
   stableJson,
 } from "@/lib/metadata/history";
+import { instanceDefaults, newLayerLook } from "@/lib/settings/defaults";
 import { computeSizeScale } from "@/lib/style/classify";
+import { styleForType } from "@/lib/style/starting-sizes";
 import {
   AGG_ELEV,
   isAggregated,
   isOdViz,
-  effectiveStyle,
   type LayerFilter,
   type AggregatedViz,
   type CellElevation,
 } from "@/lib/viz";
-import { legendSlotCount } from "@/lib/style/legend";
-import { namesAfter } from "@/lib/style/typed-names";
+import { recordedLayer, withLegendText } from "./layer-legend-text";
 
 export async function deriveAndCommitUpdate(
   scope: AccountScope,
@@ -194,19 +195,25 @@ export async function deriveAndCommitUpdate(
   }
 
   // A stored paint the write keeps loses its whole-number fact when the
-  // SQL or the aggregation behind it changes.
+  // SQL behind it changes.
   fields = { ...fields, ...clearedPaintFacts(layer, fields, sent) };
 
   // A label's source must match the visualization: aggregated cells label
-  // themselves with their value (no attribute), simple features need one. A
-  // viz switch would otherwise leave a stale attribute (cells silently
-  // unlabeled) or a dead attribute-less label — normalize here so the UI,
-  // the API, and the assistant all get the same rule.
+  // themselves with their value, simple features need a column. The one the
+  // features are labeled by stays while cells are drawn, as their colors do,
+  // and nothing reads it there (effectiveStyle). One sent along with cells was
+  // not checked, and is not stored. A label without a column has nothing to say
+  // on features. Normalized here so the UI, the API, and the assistant all get
+  // the same rule.
   {
     const nextViz = fields.viz ?? layer.viz;
     const nextStyle = fields.style ?? layer.style;
     if (nextStyle.label) {
-      if (isAggregated(nextViz) && nextStyle.label.attribute !== undefined) {
+      if (
+        isAggregated(nextViz) &&
+        nextStyle.label.attribute !== undefined &&
+        nextStyle.label.attribute !== layer.style.label?.attribute
+      ) {
         const label = { ...nextStyle.label };
         delete label.attribute;
         fields = { ...fields, style: { ...nextStyle, label } };
@@ -221,50 +228,35 @@ export async function deriveAndCommitUpdate(
     }
   }
 
-  // Label overrides are per slot; when the legend's structure changes they
-  // stop matching and would make the legend lie — reset to automatic.
-  const before = legendSlotCount(
-    effectiveStyle(layer.style, layer.viz),
-    layer.viz,
-  );
-  const after = legendSlotCount(
-    effectiveStyle(fields.style ?? layer.style, fields.viz ?? layer.viz),
-    fields.viz ?? layer.viz,
-  );
-  if (
-    fields.legendLabels === undefined &&
-    layer.legendLabels !== null &&
-    after !== before
-  ) {
-    fields = { ...fields, legendLabels: null };
+  // A type that the size of the layer's marks would not show starts with its
+  // own, for the UI, the API and the assistant alike. Sizes sent along stay.
+  if (fields.viz !== undefined && fields.viz.type !== layer.viz.type && !sent.style) {
+    const look = newLayerLook(instanceDefaults());
+    // Only arcs and lines have a width that a path has too.
+    const path = isOdViz(layer.viz) !== isOdViz(fields.viz) &&
+      /LINE/.test((await inspectLayerGeometry(evaluation, fields.sql ?? layer.sql, opts.signal)).geometryType ?? "");
+    const style = styleForType(fields.style ?? layer.style, layer.viz, fields.viz, look, path);
+    if (style) fields = { ...fields, style };
   }
 
-  // A name typed for a channel would name the wrong thing once the channel
-  // shows another column or count: that one goes, and no other.
-  if (fields.legendAttrs === undefined && layer.legendAttrs !== null) {
-    const names = namesAfter(layer.legendAttrs, layer, {
-      style: fields.style ?? layer.style,
-      viz: fields.viz ?? layer.viz,
-    });
-    if (names !== undefined) fields = { ...fields, legendAttrs: names };
-  }
+  const stored = withLegendText(layer, storedLegendLabels(id), fields);
 
   const committed = metadataDb().transaction(() => {
     // The accepted basis must still be the one used for validation and
     // derivation. Permission and SQL admission are rechecked first.
     const prior = admitLayerCommit(scope, id, layer, fields, opts.expectedRevision);
-    updateLayerFields(id, fields);
+    const before = recordedLayer(prior, storedLegendLabels(id));
+    updateLayerFields(id, stored);
     const fresh = requireLayerFor(scope, id, "edit");
     // Record what actually changed, as stored — post-normalization, so a
     // redo re-applies exactly what this write produced. The keys cover
-    // the request plus the coupled adjustments folded into `fields`
-    // above; a write that changes nothing records nothing.
-    const keys = Object.keys(fields).filter(
-      (k) => (fields as Record<string, unknown>)[k] !== undefined,
+    // the request plus the coupled adjustments folded into it above; a write that changes nothing records nothing.
+    const keys = Object.keys(stored).filter(
+      (k) => (stored as Record<string, unknown>)[k] !== undefined,
     );
     const diff = diffImages(
-      prior as unknown as Record<string, unknown>,
-      fresh as unknown as Record<string, unknown>,
+      before,
+      recordedLayer(fresh, storedLegendLabels(id)),
       keys,
     );
     if (diff) {

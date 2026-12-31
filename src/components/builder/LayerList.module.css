@@ -226,14 +226,27 @@
   display: inline-flex;
 }
 
+/* A name can be as long as a file's, and the menu says it: it breaks there and
+   does not widen the menu over the map. */
 .menu {
   min-width: 210px;
+  max-width: min(300px, calc(100vw - 16px));
 }
 
 /* The body is one element so a state swap has something to move focus
    into; it must not become a box of its own. */
 .menuBody {
   display: contents;
+}
+
+/* What goes with the layer, over the row that deletes it. */
+.menuWords {
+  padding: 7px 9px;
+  max-width: 260px;
+  color: var(--fg-muted);
+  font-size: var(--text-label);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 /* Why the lines that would change the map are off, once for all of them. */
@@ -243,6 +256,7 @@
   color: var(--fg-muted);
   font-size: var(--text-label);
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 /* The Export row expands rather than acts; the chevron says so, and

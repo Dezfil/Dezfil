@@ -337,6 +337,7 @@ describe("legendFor", () => {
     const style: LayerStyle = {
       ...defaultStyle("POINT"),
       strokeBy,
+      strokeWidth: 1,
       pointRadiusBy: { attribute: "pop", domain: [120, 9000000], range: [4, 28] },
     };
     const legend = legendFor(style);
@@ -344,10 +345,9 @@ describe("legendFor", () => {
     expect(legend?.paints.map((p) => p.channel)).toEqual(["stroke"]);
     expect(legend?.sizes.map((s) => s.channel)).toEqual(["radius"]);
     expect(legend?.sizes[0].labels).toEqual(["120", "9,000,000"]);
-    // Slot count spans all channels: 3 regions + other + one size row.
-    const { legendSlotCount } = await import("./legend");
-    expect(legendSlotCount(style)).toBe(5);
-    expect(legendSlotCount(defaultStyle("POINT"))).toBe(0);
+    // A key for every line: 3 regions, other and one size.
+    expect([...legend!.paints[0].entries, ...legend!.sizes].map((line) => line.key)).toEqual([
+      ...strokeBy.type === "categorical" ? strokeBy.map.map((entry) => `stroke:region:=${entry.value}`) : [], "stroke:region:other", "radius:pop"]);
   });
 });
 

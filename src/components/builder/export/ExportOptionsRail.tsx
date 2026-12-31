@@ -21,6 +21,7 @@ import { ChoiceGroup } from "../../ui/ChoiceGroup";
 import { CornerPicker } from "../../ui/CornerPicker";
 import { SwitchRow } from "../../ui/Switch";
 import { ASPECT_PRESETS, type AspectKey } from "./aspect";
+import { clearCredit, takenCorners } from "./picture-credit";
 import { SizeRow } from "./SizeRow";
 import styles from "./ExportImageCard.module.css";
 
@@ -40,7 +41,6 @@ export function ExportOptionsRail({
   aspect,
   onAspect,
   onWidth,
-  onLegendCorner,
   aspectLabel,
   mapStep,
   onMapStep,
@@ -56,12 +56,6 @@ export function ExportOptionsRail({
   /** The card owns the size, so it can keep the composition on whole
    * pixels rather than letting each control round. */
   onWidth: (width: number) => void;
-  /** The card owns the no-overlap rule, because every corner change must
-   * pass through it — the control, the drag, and the seed alike. */
-  onLegendCorner: (
-    d: ExportImageDefinition,
-    corner: Corner,
-  ) => ExportImageDefinition;
   /** What the current shape is called — a preset's name, or the custom
    * ratio the drag produced. */
   aspectLabel: string;
@@ -190,12 +184,18 @@ export function ExportOptionsRail({
           value={def.title?.text ?? ""}
           onChange={(e) => {
             const text = e.target.value;
-            setDef((d) => ({
-              ...d,
-              // A title typed into a fresh card starts at S, like every
-              // other element's opening step (field round).
-              title: text ? { text, size: d.title?.size ?? "s" } : null,
-            }));
+            // A title takes the top left corner, and the credit leaves it.
+            setDef((d) =>
+              clearCredit(
+                {
+                  ...d,
+                  // A title typed into a fresh card starts at S, like every
+                  // other element's opening step.
+                  title: text ? { text, size: d.title?.size ?? "s" } : null,
+                },
+                legendPresent,
+              ),
+            );
           }}
         />
         {def.title && (
@@ -221,17 +221,12 @@ export function ExportOptionsRail({
           checked={def.legend.visible}
           disabled={!legendPresent}
           onChange={(e) =>
-            // Through the same invariant as a drag: hiding the legend,
-            // moving the credit into its corner and re-enabling it
-            // would otherwise stack both there and obscure a required
-            // attribution.
+            // The credit may have taken the corner while the legend was off.
             setDef((d) =>
-              e.target.checked
-                ? onLegendCorner(
-                    { ...d, legend: { ...d.legend, visible: true } },
-                    d.legend.corner,
-                  )
-                : { ...d, legend: { ...d.legend, visible: false } },
+              clearCredit(
+                { ...d, legend: { ...d.legend, visible: e.target.checked } },
+                legendPresent,
+              ),
             )
           }
           label="Include the legend"
@@ -368,13 +363,10 @@ export function ExportOptionsRail({
                 credit: { corner, size: d.credit?.size ?? "m" },
               }))
             }
-            // The legend's corner is not offered: two stacked overlays
-            // in one corner is not a placement, it is a collision.
-            disabledCorners={
-              def.legend.visible && legendPresent
-                ? { [def.legend.corner]: "The legend is in this corner" }
-                : undefined
-            }
+            // The legend's corner and the title's are not offered: two
+            // stacked overlays in one corner is not a placement, it is a
+            // collision.
+            disabledCorners={takenCorners(def, legendPresent)}
           />
         </div>
       </section>

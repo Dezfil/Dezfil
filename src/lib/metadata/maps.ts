@@ -5,6 +5,7 @@ import type { Database } from "better-sqlite3";
 import { metadataDb } from "./db";
 import { getMapByToken, listLayers } from "./map-queries";
 export { listMaps, getMap, getMapByToken, listLayers, getLayer } from "./map-queries";
+import type { LegendLabels, StoredLabels } from "@/lib/style/legend-keys";
 import type { LayerStyle } from "@/lib/style/style";
 import {
   type LayerFilter,
@@ -62,6 +63,10 @@ export interface Layer {
   legendTitle: string | null;
   /** Per-entry legend label overrides; null = all automatic. */
   legendLabels: (string | null)[] | null;
+  /** The same labels, and those of lines the legend does not show at present,
+   * by the key of what each one names (see style/legend-keys). A layer read
+   * from the store always has it. */
+  legendLabelsByKey?: LegendLabels | null;
   /** Per-channel legend attribute-name overrides; null = all automatic. */
   legendAttrs: LegendAttrs | null;
   ordinal: number;
@@ -441,6 +446,8 @@ export function deleteMap(id: string, db: Database = metadataDb()): boolean {
 
 // ---- layers ----
 
+const storedText = (labels: StoredLabels) => (labels ? JSON.stringify(labels) : null);
+
 export function insertLayer(layer: Layer, db: Database = metadataDb()): void {
   db.prepare(
     `INSERT INTO layers
@@ -463,7 +470,8 @@ export function insertLayer(layer: Layer, db: Database = metadataDb()): void {
     layer.viz.type === "points" ? null : JSON.stringify(layer.viz),
     layer.filters.length ? JSON.stringify(layer.filters) : null,
     layer.legendTitle,
-    layer.legendLabels ? JSON.stringify(layer.legendLabels) : null,
+    // A step an earlier version recorded has the list alone.
+    storedText(layer.legendLabelsByKey ?? layer.legendLabels),
     layer.legendAttrs ? JSON.stringify(layer.legendAttrs) : null,
     layer.ordinal,
     layer.createdAt,
@@ -492,7 +500,7 @@ export function updateLayerFields(
     viz: LayerViz;
     filters: LayerFilter[];
     legendTitle: string | null;
-    legendLabels: (string | null)[] | null;
+    legendLabels: StoredLabels;
     legendAttrs: LegendAttrs | null;
     ordinal: number;
   }>,
@@ -548,7 +556,7 @@ export function updateLayerFields(
   }
   if (fields.legendLabels !== undefined) {
     sets.push("legend_labels = ?");
-    values.push(fields.legendLabels ? JSON.stringify(fields.legendLabels) : null);
+    values.push(storedText(fields.legendLabels));
   }
   if (fields.legendAttrs !== undefined) {
     sets.push("legend_attrs = ?");

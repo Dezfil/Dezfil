@@ -9,7 +9,9 @@ paint into the layer style. `quantile`, `equal` and `natural` return a classed
 paint whose breaks are the actual stored boundaries. `continuous` returns a
 domain and color stops; a diverging continuous paint also has a center.
 `categorical` assigns distinct colors to the ten most frequent non-null values,
-with the fallback color for other values. Ties can change category order.
+with the fallback color for other values; values that occur equally often stand
+in the order of their names, numbers by size. To change only the palette, send
+the paint to `recolor_fill`: its values, order and boundaries stay.
 A classed paint also carries `wholeNumbers`, whether the classified result is a
 whole-number type; save the paint as returned, and the legend names the whole
 numbers each class holds.
@@ -39,7 +41,9 @@ WHERE j <= 12 - i
 ```
 
 Legend controls are layer `inLegend`, `legendTitle`, `legendLabels` and
-`legendAttrs`. The `inLegend` switch controls inclusion. For `legendAttrs`,
+`legendAttrs`. `legendLabelsByKey` holds the same labels by what each line
+stands for, such as `fill:kind:=bus`, and keeps them there when lines change.
+The `inLegend` switch controls inclusion. For `legendAttrs`,
 a string channel value supplies an explicit attribute label;
 a null channel value hides that attribute line;
 an omitted channel key or a null whole object restores automatic attribute names. At map level, `legendCorner` and `legendOrder` control position and arrangement. A hidden layer contributes no

@@ -30,7 +30,7 @@ export async function POST(request: Request, { params }: Params) {
     const { id } = await params;
     requireMapFor(scope, id, "edit");
     requireDocumentRevision(scope, { kind: "map", id, expectedRevision: request.headers.get("X-Edit-Revision") });
-    let body: { name?: unknown; sql?: unknown; style?: unknown; writtenIn?: unknown };
+    let body: { name?: unknown; sql?: unknown; style?: unknown; writtenIn?: unknown; distinctName?: unknown };
     try {
       body = (await largeJsonValue(request)) as typeof body;
     } catch (error) {
@@ -43,6 +43,9 @@ export async function POST(request: Request, { params }: Params) {
         "sql must be a non-empty string.",
         400,
       );
+    }
+    if (body.distinctName !== undefined && typeof body.distinctName !== "boolean") {
+      throw new ApiError("invalid_request", "distinctName must be true or false.", 400);
     }
     const name =
       typeof body.name === "string" && body.name.trim()
@@ -61,6 +64,7 @@ export async function POST(request: Request, { params }: Params) {
         name,
         sql,
         style: body.style as LayerStyle | undefined,
+        distinctName: body.distinctName,
       },
       { expectedRevision: request.headers.get("X-Edit-Revision"), groupId: changeGroupOf(request), signal: request.signal },
     );

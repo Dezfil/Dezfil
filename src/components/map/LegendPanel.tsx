@@ -6,6 +6,7 @@ import { layerPart } from "../ui/typed-parts";
 import {
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -18,12 +19,17 @@ import {
   type LegendRamp,
   type SizeChannel,
 } from "@/lib/style/legend";
+import { HEATMAP_KEY, legendLabelsOf, type LegendLabels } from "@/lib/style/legend-keys";
 import { legendName } from "@/lib/style/legend-order";
 import { sequentialColors, DEFAULT_SEQUENTIAL } from "@/lib/style/palettes";
 import type { LayerViz, LegendAttrs } from "@/lib/viz";
 import type { LayerRenderGeometryType } from "@/lib/layer-service";
 import { GradientRamp } from "../GradientRamp";
+import type { ClusterEnds } from "@/lib/style/drawn";
+import { useDrawnEnds } from "./drawn-ends";
+import { IconSign, legendIcon, LegendSign } from "./LegendSign";
 import { fitLegendWidth } from "./legend-fit";
+import { useScrollByKeyboard } from "./scroll-by-keyboard";
 import styles from "./LegendPanel.module.css";
 
 /** The horizontal rows the width rule measures, and the fluid pieces
@@ -48,14 +54,17 @@ function rgba(c: { r: number; g: number; b: number; a: number }): string {
 
 /** The panel's own contribution rule, callable without rendering: which
  * layers actually put an entry in the legend. The export card asks this
- * to decide legend presence — one predicate, no drift. */
-export function legendItems(layers: NamedStyle[]) {
+ * to decide legend presence — one predicate, no drift. `drawn` is what the
+ * map beside the legend tells of its clusters. */
+export function legendItems(layers: NamedStyle[], drawn?: ReadonlyMap<string, ClusterEnds>) {
   return layers
     .filter((l) => l.visible && l.inLegend !== false)
     .map((l) => {
       const unavailable = l.unavailable === true;
       const heatmap = !unavailable && l.viz?.type === "heatmap";
-      const legend = heatmap || unavailable ? null : legendFor(l.style, l.viz);
+      const legend = heatmap || unavailable
+        ? null
+        : legendFor(l.style, l.viz, { geometryType: l.geometryType, ends: (l.id && drawn?.get(l.id)) || null });
       return {
         unavailable,
         id: l.id,
@@ -69,7 +78,9 @@ export function legendItems(layers: NamedStyle[]) {
           heatmap || unavailable || legend !== null
             ? null
             : constantSwatch(l.style, l.viz, l.geometryType),
-        labels: l.legendLabels ?? null,
+        icon: legendIcon(l.viz),
+        labels: legendLabelsOf(l),
+        sentLabels: l.sentLabels,
         attrs: l.legendAttrs ?? null,
       };
     })
@@ -95,6 +106,9 @@ export interface NamedStyle {
   /** Legend text overrides; absent/null = automatic. */
   legendTitle?: string | null;
   legendLabels?: (string | null)[] | null;
+  legendLabelsByKey?: LegendLabels | null;
+  /** Where labels are edited: the same as they were sent last. */
+  sentLabels?: LegendLabels | null;
   /** Per-channel attribute-name overrides; null = automatic. */
   legendAttrs?: LegendAttrs | null;
 }
@@ -107,23 +121,14 @@ const HEAT_RAMP_CSS = `linear-gradient(90deg, ${sequentialColors(
   .map(rgba)
   .join(", ")})`;
 
-/** What a color channel is called when a block shows more than one. */
-const CHANNEL_NAME = {
-  fill: "fill",
-  stroke: "outline",
-  radius: "size",
-  width: "width",
-  height: "height",
-} as const;
-
 /** A piece of legend text the builder can click to edit. */
 export interface LegendTextTarget {
   layerId: string;
   field: "title" | "attr" | "label";
   /** For attr clicks: which channel's variable name. */
   channel?: keyof LegendAttrs;
-  /** For label clicks: the slot index in display order. */
-  slot?: number;
+  /** For label clicks: the key of the line. */
+  line?: string;
 }
 
 /**
@@ -134,12 +139,15 @@ export interface LegendTextTarget {
 function InlineLabel({
   auto,
   override,
+  sent,
   onCommit,
   context,
   part,
 }: {
   auto: string;
   override: string | null;
+  /** The override as it was sent last. */
+  sent: string | null;
   onCommit: ((value: string | null) => void) | null;
   /** Names the edit affordance for assistive tech — the layer's
    *  name, so labels in different layers tell apart even when legend
@@ -186,6 +194,7 @@ function InlineLabel({
       className={styles.labelInput}
       data-legend-label
       value={draft}
+      accepted={sent?.trim() || auto}
       autoFocus
       aria-label={`Legend label${context ? `, ${context}` : ""}`}
       size={Math.max(draft.length, 4)}
@@ -213,6 +222,7 @@ function InlineLabel({
         restoreFocus.current = true;
         setDraft(null); // cancel — nothing commits
       }}
+      onTakeBack={(old) => onCommit(old === auto ? null : old)}
       onKeyUp={(e) => {
         // Commit on a release whose press STARTED here: a keydown-blur
         // let the same press's keyup re-activate the restored button
@@ -234,9 +244,15 @@ function sizeRowText(s: SizeChannel): string {
 }
 
 /** The continuous ramp as a CSS gradient — stop positions
- * honored so custom palettes read exactly as they map. */
+ * honored so custom palettes read exactly as they map, and colors that are
+ * drawn as steps shown as steps. */
 function rampCss(ramp: LegendRamp): string {
   const n = ramp.colors.length;
+  if (ramp.stepped) {
+    return `linear-gradient(90deg, ${ramp.colors
+      .map((c, i) => `${rgba(c)} ${((i / n) * 100).toFixed(1)}% ${(((i + 1) / n) * 100).toFixed(1)}%`)
+      .join(", ")})`;
+  }
   const at = (i: number) =>
     ramp.positions ? ramp.positions[i] : n === 1 ? 0 : i / (n - 1);
   return `linear-gradient(90deg, ${ramp.colors
@@ -259,12 +275,13 @@ export function LegendPanel({
   layers: NamedStyle[];
   onTextClick?: (target: LegendTextTarget) => void;
   /** Builder only: labels edit in place. */
-  onLabelEdit?: (layerId: string, slot: number, value: string | null) => void;
+  onLabelEdit?: (layerId: string, line: string, value: string | null) => void;
   /** A rail child fills the widget-card column instead of applying the
    * standalone variant-D content fit. */
   docked?: boolean;
 }) {
-  const items = legendItems(layers);
+  const drawn = useDrawnEnds();
+  const items = useMemo(() => legendItems(layers, drawn), [layers, drawn]);
   const cardRef = useRef<HTMLDivElement | null>(null);
 
   // The width rule (legend-fit): refit whenever content changes, and
@@ -284,7 +301,8 @@ export function LegendPanel({
     return () => {
       stale = true;
     };
-  }, [layers, docked]);
+  }, [items, docked]);
+  useScrollByKeyboard(cardRef, items);
 
   if (items.length === 0) return null;
 
@@ -297,7 +315,7 @@ export function LegendPanel({
     >
       {items.map(
         (
-          { id, title, layerName, unavailable, heatmap, legend, constant, labels, attrs },
+          { id, title, layerName, unavailable, heatmap, legend, constant, icon, labels, sentLabels, attrs },
           block,
         ) => (
         // By layer, so that a label being typed outlives a change above it.
@@ -309,7 +327,9 @@ export function LegendPanel({
             heatmap={heatmap}
             legend={legend}
             constant={constant}
+            icon={icon}
             labels={labels}
+            sentLabels={sentLabels}
             attrs={attrs}
             onText={
               onTextClick && id
@@ -318,10 +338,10 @@ export function LegendPanel({
             }
             onLabel={
               onLabelEdit && id
-                ? (slot, value) => onLabelEdit(id, slot, value)
+                ? (line, value) => onLabelEdit(id, line, value)
                 : undefined
             }
-            partOf={(slot) => (id ? layerPart(id, `legendLabels.${slot}`) : undefined)}
+            partOf={(line) => (id ? layerPart(id, `legendLabelsByKey.${line}`) : undefined)}
           />
         </div>
         ),
@@ -337,7 +357,9 @@ function LegendBlock({
   heatmap,
   legend,
   constant,
+  icon,
   labels,
+  sentLabels = labels,
   attrs,
   onText,
   onLabel,
@@ -352,12 +374,15 @@ function LegendBlock({
   legend: Legend | null;
   /** The all-constant swatch; null when channels exist. */
   constant: RgbaColor | null;
-  labels: (string | null)[] | null;
+  /** The image of a layer's icons, which stand here for its colors. */
+  icon: string | null;
+  labels: LegendLabels | null;
+  sentLabels?: LegendLabels | null;
   attrs: LegendAttrs | null;
   onText?: (target: Omit<LegendTextTarget, "layerId">) => void;
-  onLabel?: (slot: number, value: string | null) => void;
-  /** Which part of the map a label is. */
-  partOf: (slot: number) => string | undefined;
+  onLabel?: (line: string, value: string | null) => void;
+  /** Which part of the map the label of a line is. */
+  partOf: (line: string) => string | undefined;
 }) {
   const clickable = onText !== undefined;
   /** Builder-only: the text is a real edit control — focusable,
@@ -400,10 +425,7 @@ function LegendBlock({
   if (constant) {
     return (
       <div className={styles.constantRow}>
-        <span
-          className={styles.swatch}
-          style={{ background: rgba(constant) }}
-        />
+        <LegendSign color={constant} icon={icon} swatch={styles.swatch} />
         <span className={styles.constantTitle}>
           {editText(
             { field: "title" },
@@ -430,10 +452,11 @@ function LegendBlock({
           <span className={styles.label}>
             <InlineLabel
               auto="Density"
-              override={labels?.[0] ?? null}
-              onCommit={onLabel ? (v) => onLabel(0, v) : null}
+              override={labels?.[HEATMAP_KEY] ?? null}
+              sent={sentLabels?.[HEATMAP_KEY] ?? null}
+              onCommit={onLabel ? (v) => onLabel(HEATMAP_KEY, v) : null}
               context={layerName}
-              part={partOf(0)}
+              part={partOf(HEATMAP_KEY)}
             />
           </span>
         </div>
@@ -442,58 +465,43 @@ function LegendBlock({
   }
 
   // One color channel and nothing else keeps the compact layout; more
-  // channels get labelled sub-blocks. Label overrides are positional across
-  // all slots in display order (paint entries, then size rows); attribute
-  // names are overridable per channel and hideable — an explicit null
-  // renders no attribute line at all.
+  // channels get labelled sub-blocks. A label belongs to the key of its line;
+  // attribute names are overridable per channel and hideable — an explicit
+  // null renders no attribute line at all.
   const attrName = (channel: keyof LegendAttrs, auto: string): string | null => {
     const v = attrs?.[channel];
     if (v === null) return null;
     return v?.trim() || auto;
   };
-  const attrSpan = (channel: keyof LegendAttrs, auto: string) => {
-    const name = attrName(channel, auto);
+  const attrSpan = ({ channel, heading, words }: { channel: keyof LegendAttrs; heading: string; words: string }) => {
+    const name = attrName(channel, words);
     return name === null ? null : (
       <span className={styles.attr} title={clickable ? undefined : name}>
         {editText(
           { field: "attr", channel },
-          `Edit ${CHANNEL_NAME[channel] ?? channel} variable name, ${layerName}`,
+          `Edit ${heading} variable name, ${layerName}`,
           name,
         )}
       </span>
     );
   };
   const multi = legend.paints.length + legend.sizes.length > 1;
-  const paintBase: number[] = [];
-  let slots = 0;
-  for (const p of legend.paints) {
-    paintBase.push(slots);
-    slots += p.entries.length;
-  }
-  const sizeBase = legend.sizes.map((_, i) => slots + i);
   return (
     <>
       <div className={styles.title}>
         {editText({ field: "title" }, `Edit legend title, ${layerName}`, title)}
-        {!multi &&
-          legend.paints[0] &&
-          attrSpan(legend.paints[0].channel, legend.paints[0].words)}
-        {!multi &&
-          legend.sizes[0] &&
-          !legend.paints[0] &&
-          attrSpan(legend.sizes[0].channel, legend.sizes[0].words)}
+        {!multi && attrSpan(legend.paints[0] ?? legend.sizes[0])}
       </div>
-      {legend.paints.map((p, pi) => {
-        const base = paintBase[pi];
+      {legend.paints.map((p) => {
         return (
           <div key={p.channel} className={styles.channel}>
             {multi && (
               <div className={styles.channelHead}>
-                {CHANNEL_NAME[p.channel]}
-                {attrSpan(p.channel, p.words)}
+                {p.heading}
+                {attrSpan(p)}
               </div>
             )}
-            {p.kind === "continuous" && p.ramp ? (
+            {p.ramp && (
               <div className={styles.rampRow}>
                 <GradientRamp
                   className={styles.rampBar}
@@ -507,24 +515,23 @@ function LegendBlock({
                       ◦ {p.ramp.center}
                     </span>
                   )}
-                  <span>{p.ramp.labels[1]}</span>
+                  {p.ramp.labels[1] !== p.ramp.labels[0] && <span>{p.ramp.labels[1]}</span>}
                 </div>
               </div>
-            ) : (
+            )}
+            {p.entries.length > 0 && (
               <ul className={styles.entries}>
-                {p.entries.map((e, i) => (
-                  <li key={i} className={styles.entry}>
-                    <span
-                      className={styles.swatch}
-                      style={{ background: rgba(e.color) }}
-                    />
+                {p.entries.map((e) => (
+                  <li key={e.key} className={styles.entry}>
+                    <LegendSign color={e.color} icon={icon} swatch={styles.swatch} />
                     <span className={styles.label}>
                       <InlineLabel
                         auto={e.label}
-                        override={labels?.[base + i] ?? null}
-                        onCommit={onLabel ? (v) => onLabel(base + i, v) : null}
+                        override={labels?.[e.key] ?? null}
+                        sent={sentLabels?.[e.key] ?? null}
+                        onCommit={onLabel ? (v) => onLabel(e.key, v) : null}
                         context={layerName}
-                        part={partOf(base + i)}
+                        part={partOf(e.key)}
                       />
                     </span>
                   </li>
@@ -534,14 +541,13 @@ function LegendBlock({
           </div>
         );
       })}
-      {legend.sizes.map((s, si) => {
-        const mySlot = sizeBase[si];
+      {legend.sizes.map((s) => {
         return (
           <div key={s.channel} className={styles.channel}>
             {multi && (
               <div className={styles.channelHead}>
-                {CHANNEL_NAME[s.channel]}
-                {attrSpan(s.channel, s.words)}
+                {s.heading}
+                {attrSpan(s)}
               </div>
             )}
             <div className={styles.sizeRow}>
@@ -551,20 +557,26 @@ function LegendBlock({
                     <i className={styles.barSmall} />
                     <i className={styles.barLarge} />
                   </>
+                ) : icon && s.channel === "radius" ? (
+                  <>
+                    <IconSign icon={icon} color={s.color} className={styles.iconSmall} />
+                    <IconSign icon={icon} color={s.color} className={styles.iconLarge} />
+                  </>
                 ) : (
                   <>
-                    <i className={styles.dotSmall} />
-                    <i className={styles.dotLarge} />
+                    <i className={styles.dotSmall} style={{ background: s.color && rgba(s.color) }} data-of-color={s.color ? "" : undefined} />
+                    <i className={styles.dotLarge} style={{ background: s.color && rgba(s.color) }} data-of-color={s.color ? "" : undefined} />
                   </>
                 )}
               </span>
               <span className={styles.label}>
                 <InlineLabel
                   auto={sizeRowText(s)}
-                  override={labels?.[mySlot] ?? null}
-                  onCommit={onLabel ? (v) => onLabel(mySlot, v) : null}
+                  override={labels?.[s.key] ?? null}
+                  sent={sentLabels?.[s.key] ?? null}
+                  onCommit={onLabel ? (v) => onLabel(s.key, v) : null}
                   context={layerName}
-                  part={partOf(mySlot)}
+                  part={partOf(s.key)}
                 />
               </span>
             </div>

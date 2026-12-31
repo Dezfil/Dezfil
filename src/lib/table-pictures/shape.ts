@@ -1,10 +1,11 @@
 /**
  * A table's small picture: one frame, drawn at the size of a table page's own
- * map and kept as small as a card on the Data page shows it, for a plain and
- * for a dense screen. Pure: the card and the server both read it.
+ * map and kept as small as a card on the Data page shows it, which is up to
+ * 360 pixels wide in most windows, for a plain and for a dense screen. Pure:
+ * the card and the server both read it.
  */
 export const TABLE_PICTURE_FRAME = { width: 720, height: 290 } as const;
-export const TABLE_PICTURE_WIDTHS = [272, 544] as const;
+export const TABLE_PICTURE_WIDTHS = [360, 720] as const;
 export const TABLE_PICTURE_THEMES = ["light", "dark"] as const;
 export type TablePictureTheme = (typeof TABLE_PICTURE_THEMES)[number];
 export type TablePictureWidth = (typeof TABLE_PICTURE_WIDTHS)[number];
@@ -43,9 +44,9 @@ export function tableFileKey(file: string): string {
   return name.endsWith(TABLE_FILE) ? name.slice(0, -TABLE_FILE.length) : name;
 }
 
-/** The table and the name of the table's file that a kept picture is of, or
- * null for any other file. */
-export function picturedTable(name: string): { id: string; file: string } | null {
+/** The table and the name of the table's file that a kept picture is of, and
+ * its width, or null for any other file. */
+export function picturedTable(name: string): { id: string; file: string; width: number } | null {
   const parts = name.split(".");
-  return parts.length === 6 && parts[5] === "webp" ? { id: parts[0], file: parts[1] + TABLE_FILE } : null;
+  return parts.length === 6 && parts[5] === "webp" ? { id: parts[0], file: parts[1] + TABLE_FILE, width: Number(parts[4]) } : null;
 }

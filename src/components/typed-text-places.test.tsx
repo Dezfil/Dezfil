@@ -65,9 +65,10 @@ const next = () => page.pressKey("Escape");
 
 describe("Escape in the builder's fields", () => {
   it("a class boundary", async () => {
-    await page.render(<BreakInput value={1200.5} disabled={false} name="Boundary 1" onCommit={saved} />);
+    await page.render(<BreakInput value={1200.5} disabled={false} name="Boundary 1" refusalId="why" onCommit={saved} />);
     expect(await takeBack(() => fieldNamed("Boundary 1"), "6")).toBe("1,200.5");
-    expect(saved).not.toHaveBeenCalled();
+    // Its row hears the stored boundary, which it does not save, and drops a reason.
+    expect(new Set(saved.mock.calls.flat())).toEqual(new Set([1200.5]));
   });
 
   it("the cell size", async () => {
@@ -76,38 +77,38 @@ describe("Escape in the builder's fields", () => {
     expect(saved).not.toHaveBeenCalled();
   });
 
+  /** A size as the panel has it: drawn while it is typed, saved when left. */
+  function Sizes({ drawn }: { drawn: (range: [number, number]) => void }) {
+    const [scale, setScale] = useState({ attribute: "pop", domain: [1, 100] as [number, number], range: [4, 20] as [number, number] });
+    return <SizeControl label="Size" field={["style.pointRadius", "style.pointRadiusBy"]} fixed={4} fixedMin={1} fixedMax={50} fixedStep={1} rangeCap={60} scale={scale} fields={[]} disabled={false}
+      defaultRange={[4, 20]} resolveScale={async () => null} onFixed={() => {}} onScale={(given) => { saved(given.range); }}
+      onScalePreview={(given) => drawn(given.range)} onScaleCommit={async (given) => { saved(given.range); setScale(given as typeof scale); return true; }} />;
+  }
+  const ends = () => [fieldNamed("Size minimum").value, fieldNamed("Size maximum").value];
+
   it("a size by data, which the map draws while it is typed", async () => {
-    function Sizes() {
-      const [scale, setScale] = useState({ attribute: "pop", domain: [1, 100] as [number, number], range: [4, 20] as [number, number] });
-      return <SizeControl label="Size" field={["style.pointRadius", "style.pointRadiusBy"]} fixed={4} fixedMin={1} fixedMax={50} fixedStep={1} rangeCap={60} scale={scale} fields={[]} disabled={false}
-        defaultRange={[4, 20]} resolveScale={async () => null} onFixed={() => {}} onScale={(given) => { saved(given?.range); setScale(given as typeof scale); }} />;
-    }
-    await page.render(<Sizes />);
+    const drawn = vi.fn();
+    await page.render(<Sizes drawn={drawn} />);
     expect(await takeBack(() => fieldNamed("Size maximum"), "45")).toBe("20");
-    expect(saved.mock.calls.at(-1)).toEqual([[4, 20]]);
+    expect(drawn.mock.calls).toEqual([[[4, 45]], [[4, 20]]]);
+    expect(saved).not.toHaveBeenCalled();
   });
 
-  it("a size by data gives both ends back, where one was typed past the other", async () => {
-    const both = () => [fieldNamed("Size minimum").value, fieldNamed("Size maximum").value];
-    function Sizes() {
-      const [scale, setScale] = useState({ attribute: "pop", domain: [1, 100] as [number, number], range: [4, 20] as [number, number] });
-      return <SizeControl label="Size" field={["style.pointRadius", "style.pointRadiusBy"]} fixed={4} fixedMin={1} fixedMax={50} fixedStep={1} rangeCap={60} scale={scale} fields={[]} disabled={false}
-        defaultRange={[4, 20]} resolveScale={async () => null} onFixed={() => {}} onScale={(given) => { saved(given?.range); setScale(given as typeof scale); }} />;
-    }
-    await page.render(<Sizes />);
+  it("a size typed past the other end, which moves neither", async () => {
+    const drawn = vi.fn();
+    await page.render(<Sizes drawn={drawn} />);
     await page.typeIn(fieldNamed("Size minimum"), "30");
-    expect(both()).toEqual(["30", "30"]);
-    // Typed back by hand, the other end still stands where it was pushed.
-    await page.typeIn(fieldNamed("Size minimum"), "4");
-    expect(both()).toEqual(["4", "30"]);
-    expect(await next()).toBe(true);
-    expect([both(), saved.mock.calls.at(-1)]).toEqual([["4", "20"], [[4, 20]]]);
+    expect(ends()).toEqual(["30", "20"]);
+    expect(await next(), "the refused text went on to the window").toBe(true);
+    expect(ends()).toEqual(["4", "20"]);
     expect(await next(), "nothing is typed any more").toBe(false);
+    await page.leave(fieldNamed("Size minimum"), page.document.body);
+    expect([drawn.mock.calls, saved.mock.calls]).toEqual([[], []]);
   });
 
   it.each([
     ["number", { name: "depth", type: "BIGINT", numeric: true, kind: "number" }, { field: "depth", kind: "range", min: 10, max: null }, "depth minimum", "10", { min: 25 }, "25", "40"],
-    ["date", { name: "opened", type: "DATE", numeric: false, kind: "time" }, { field: "opened", kind: "timerange", min: "2024-03-01", max: null }, "opened start", "2024-03-01", { min: "2024-05-01" }, "2024-05-01", "2024-06-01"],
+    ["date", { name: "opened", type: "DATE", numeric: false, kind: "time" }, { field: "opened", kind: "timerange", min: "2024-03-01", max: null }, "opened start", "1 Mar 2024", { min: "2024-05-01" }, "1 May 2024", "2024-06-01"],
   ])("a filter's %s goes back to the one that was saved last, wherever that was changed", async (kind, field, first, label, before, change, after, typed) => {
     if (kind === "number") vi.stubGlobal("fetch", vi.fn(async () => Response.json({ field: "depth", kind: "numeric", numeric: true, min: 0, max: 100, bins: [] })));
     let elsewhere: () => void = () => {};
@@ -120,12 +121,14 @@ describe("Escape in the builder's fields", () => {
     await page.settle();
     expect(fieldNamed(label).value).toBe(before);
     await page.typeIn(fieldNamed(label), typed);
-    // An undo, the assistant or another window: what is typed gives way.
+    // An undo, the assistant or another window: what is typed stays, and
+    // Escape gives the bound that is stored by now.
     await act(async () => elsewhere());
     await page.settle();
+    expect(fieldNamed(label).value).toBe(typed);
+    expect(await next()).toBe(true);
     expect(fieldNamed(label).value).toBe(after);
     expect(await next(), "nothing is typed any more").toBe(false);
-    expect(fieldNamed(label).value).toBe(after);
     expect(await takeBack(() => fieldNamed(label), typed)).toBe(after);
   });
 
@@ -138,7 +141,7 @@ describe("Escape in the builder's fields", () => {
     }
     await page.render(<Section />);
     await page.settle();
-    expect(await takeBack(() => fieldNamed("opened start"), "2024-06-01")).toBe("2024-03-01");
+    expect(await takeBack(() => fieldNamed("opened start"), "2024-06-01")).toBe("1 Mar 2024");
     expect(await takeBack(() => fieldNamed("opened end"), "2024-09-01")).toBe("");
     for (const [filter] of saved.mock.calls) expect(filter).toEqual(first);
   });
@@ -168,7 +171,7 @@ describe("Escape in the builder's fields", () => {
     function Editor() {
       const [draft, setDraft] = useState<Draft>(nextDraft(emptyDraft(), { type: "formula" }, "a"));
       now = draft;
-      return <WidgetDraftEditor draft={draft} valid layers={[]} categoryFields={[]} numericFields={[]} onCancel={() => {}} save={saved}
+      return <WidgetDraftEditor draft={draft} valid layers={[]} categoryFields={[]} numericFields={[]} fieldsKnown onCancel={() => {}} save={saved}
         patchDraft={(patch) => setDraft((d) => nextDraft(d, patch, "a"))} />;
     }
     await page.render(<Editor />);
@@ -183,7 +186,7 @@ describe("Escape in the builder's fields", () => {
   it("the title of an exported image", async () => {
     function Rail() {
       const [def, setDef] = useState<ExportImageDefinition>({ size: { width: 1920, height: 1440 }, title: null, legend: { visible: false, corner: "bottom-left", size: "m" }, widgets: [] } as unknown as ExportImageDefinition);
-      const props = { def, setDef, aspect: "4:3", onAspect() {}, onWidth() {}, onLegendCorner: (d: ExportImageDefinition) => d, aspectLabel: "4:3", mapStep: "m", onMapStep() {}, mapStepReasons: {}, legendPresent: false, widgets: [], basemapKind: "vector" };
+      const props = { def, setDef, aspect: "4:3", onAspect() {}, onWidth() {}, aspectLabel: "4:3", mapStep: "m", onMapStep() {}, mapStepReasons: {}, legendPresent: false, widgets: [], basemapKind: "vector" };
       return <ExportOptionsRail {...(props as unknown as Parameters<typeof ExportOptionsRail>[0])} />;
     }
     await page.render(<Rail />);

@@ -205,8 +205,8 @@ function CategoryCard({
             data-active={excluded.has(row.value) ? undefined : ""}
             onClick={() => onToggle(row.value)}
           >
-            <span className={styles.cname} title={row.value}>
-              {row.value}
+            <span className={styles.cname} title={row.label ?? row.value}>
+              {row.label ?? row.value}
             </span>
             <span className={styles.cbar}>
               <i style={{ width: `${Math.max(2, (row.n / max) * 100)}%` }} />
@@ -238,15 +238,19 @@ function HistogramCard({
   value,
   selection,
   onBrush,
+  still,
   menu,
 }: {
   widget: MapWidget;
   value: HistogramValue | null;
   selection: WidgetSelection | undefined;
   onBrush: (min: number | null, max: number | null) => void;
+  still: boolean;
   menu: ReactNode;
 }) {
   const domain = value?.domain ?? null;
+  // A range over whole numbers, hours of the day or years, has whole ends.
+  const whole = value?.whole === true;
   const settled: [number | null, number | null] =
     selection?.kind === "range" ? [selection.min, selection.max] : [null, null];
   // The card brushes its own display instantly; the selection commits on
@@ -271,9 +275,10 @@ function HistogramCard({
       if (!el || !domain || span <= 0) return domain?.min ?? 0;
       const rect = el.getBoundingClientRect();
       const t = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
-      return domain.min + t * span;
+      const at = domain.min + t * span;
+      return whole ? Math.round(at) : at;
     },
-    [domain, span],
+    [domain, span, whole],
   );
 
   // Gestures always release: the window listeners come off on release, on
@@ -284,8 +289,8 @@ function HistogramCard({
   const teardown = useRef<(() => void) | null>(null);
   useEffect(() => () => teardown.current?.(), []);
 
-  // Keyboard nudges: arrows move a handle by 1% of the domain and the
-  // selection settles once, trailing the last tap or the handle's blur —
+  // Keyboard nudges: arrows move a handle by 1% of the domain, or by a
+  // whole number near it, and the selection settles once, trailing the last tap or the handle's blur —
   // the timeline's idiom, through the same commit path as the pointer,
   // in the builder and the published rail alike.
   const keySettle = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -320,7 +325,7 @@ function HistogramCard({
             : 0;
       if (!dir) return;
       e.preventDefault();
-      const step = (dir * span) / 100;
+      const step = dir * (whole ? Math.max(1, Math.round(span / 100)) : span / 100);
       const next: [number, number] =
         edge === "lo"
           ? [Math.min(Math.max(domain.min, lo + step), hi), hi]
@@ -330,7 +335,7 @@ function HistogramCard({
       if (keySettle.current) clearTimeout(keySettle.current);
       keySettle.current = setTimeout(settleKey, 600);
     },
-    [domain, span, lo, hi, settleKey],
+    [domain, span, whole, lo, hi, settleKey],
   );
   const flushKeySettle = useCallback(() => {
     if (!keySettle.current) return;
@@ -425,7 +430,7 @@ function HistogramCard({
           })}
           {bins.length === 0 && <div className={styles.sub}>No spread.</div>}
         </div>
-        {domain && bins.length > 0 && (
+        {domain && bins.length > 0 && !still && (
           <>
             <button
               className={styles.brushHandle}
@@ -484,7 +489,9 @@ export function WidgetRail({
   onReorder,
   widgetsOnlyRef,
   railRef,
+  still = false,
   children,
+  childrenAt = "foot",
 }: {
   widgets: MapWidget[];
   values: WidgetValues | null;
@@ -514,8 +521,12 @@ export function WidgetRail({
   widgetsOnlyRef?: Ref<HTMLDivElement>;
   /** The whole column, what docks under the widgets included. */
   railRef?: Ref<HTMLElement>;
-  /** Cards docked into the rail (the legend) render after the widgets. */
+  /** Drawn into an image, where nothing can be taken hold of: a histogram
+   * shows the range it is narrowed to without the handles that change it. */
+  still?: boolean;
+  /** Cards docked into the rail (the legend), at its head or at its foot. */
   children?: ReactNode;
+  childrenAt?: "head" | "foot";
 }) {
   const valueById = useMemo(() => {
     const out = new Map<string, WidgetValue>();
@@ -628,6 +639,7 @@ export function WidgetRail({
           value={ok?.type === "histogram" ? ok : null}
           selection={selection}
           onBrush={(min, max) => onBrush(w.id, min, max)}
+          still={still}
           menu={menu}
         />
       );
@@ -644,6 +656,7 @@ export function WidgetRail({
       onOptions,
       onDelete,
       onRetryValues,
+      still,
     ],
   );
 
@@ -661,6 +674,7 @@ export function WidgetRail({
       data-values-state={valuesState.status}
       data-draggable={onReorder ? "" : undefined}
     >
+      {childrenAt === "head" && children}
       <div
         className={styles.widgetStack}
         data-widget-stack
@@ -690,7 +704,7 @@ export function WidgetRail({
           ids.map((id) => <div key={id}>{card(id, false)}</div>)
         )}
       </div>
-      {children}
+      {childrenAt === "foot" && children}
     </aside>
   );
 }

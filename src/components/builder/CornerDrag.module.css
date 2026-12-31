@@ -3,14 +3,16 @@
 .wrap {
   cursor: grab;
   touch-action: none;
+  /* A pull that began by selecting words would go on through the parts it
+     passes. */
+  user-select: none;
+  -webkit-user-select: none;
   position: relative;
   border-radius: var(--radius-lg);
 }
 
 .wrap[data-dragging="true"] {
   cursor: grabbing;
-  user-select: none;
-  -webkit-user-select: none;
   z-index: 10;
   opacity: 0.88;
 }

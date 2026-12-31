@@ -1,5 +1,6 @@
 import type { LayerRenderData } from "@/lib/layer-service";
-import type { FillPaint, LayerStyle, RgbaColor } from "@/lib/style/style";
+import { CLUSTER_COLORS, drawnChannels } from "@/lib/style/drawn";
+import { representativeColor, type FillPaint, type LayerStyle, type RgbaColor } from "@/lib/style/style";
 import { effectiveStyle, isAggregated, type LayerViz } from "@/lib/viz";
 
 /**
@@ -86,9 +87,10 @@ function paintColors(paint: FillPaint, fallback: RgbaColor): string[] {
  *
  * The channel is the drawn one: lines and arcs take their visible color
  * from the stroke (a fill-only swatch showed a stale color once the
- * stroke was styled independently), everything else from the effective
- * fill. Every class color is returned, in order; callers render them as
- * stacked segments, exactly the spine. */
+ * stroke was styled independently), and so do marks that are drawn without a
+ * fill; everything else from the effective fill. Clusters and a heatmap have
+ * the app's own ramp, or clusters one color of the layer's. Every class color is returned, in order;
+ * callers render them as stacked segments, exactly the spine. */
 export function layerSwatch(
   style: LayerStyle,
   viz: LayerViz | null | undefined,
@@ -97,10 +99,15 @@ export function layerSwatch(
   colors: string[];
   ramp: boolean;
 } {
+  if (viz?.type === "cluster" || viz?.type === "heatmap") {
+    const own = viz.type === "cluster" && viz.color === "fixed" ? [representativeColor(style)] : CLUSTER_COLORS;
+    return { colors: own.map(css), ramp: own.length > 1 };
+  }
   const effective = viz ? effectiveStyle(style, viz) : style;
   const kind = layerKind(viz, render);
+  const drawn = drawnChannels(effective, viz ?? undefined, render?.ok ? render.geometryType : null);
   const colors =
-    kind === "Lines" || kind === "Arcs"
+    kind === "Lines" || kind === "Arcs" || (drawn.has("stroke") && !drawn.has("fill"))
       ? paintColors(
           effective.strokeBy ?? { type: "constant", color: effective.stroke },
           effective.stroke,

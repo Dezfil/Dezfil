@@ -13,8 +13,8 @@ import { journeyClient } from "../../scripts/mcp-journey-core.mjs";
  * A classed paint's whole-number fact, end to end through the MCP tools
  * an agent calls and the HTTP read beside them: computing classes returns
  * it and saves nothing; saving carries it at every paint location; a write
- * that changes the SQL or the aggregation clears it from every stored
- * paint it keeps, while a paint the caller sends, or the server
+ * that changes the SQL clears it from every stored
+ * paint it keeps, and one that changes what the cells count does not, while a paint the caller sends, or the server
  * recomputes, carries its own. Each clearing case seeds the fact first, so
  * its absence afterwards is the write's doing. Seeded defects, each shown
  * failing before the rule it guards existed: a classification that
@@ -173,10 +173,6 @@ describe("a write that changes what the paints classified", () => {
   async function seededCells(): Promise<Stored> {
     const l = await seededPoints();
     await update(l, { viz: { type: "hexbin", cellKm: 2, aggregate: { fn: "count" } } });
-    const seeded = await read(l);
-    // The fill and outline are dormant under the cells, and kept whole for
-    // this check: the aggregation change cleared them, so seed them again.
-    await update(l, { style: { ...seeded.style, fill: { ...seeded.style.fill, wholeNumbers: true } as FillPaint } });
     const cells = await read(l);
     expect([fact(cells.style.fill), fact(cellsFill(cells))]).toEqual([true, true]);
     return cells;
@@ -214,22 +210,21 @@ describe("a write that changes what the paints classified", () => {
     expect([fact(after.style.fill), fact(cellsFill(after))]).toEqual([undefined, undefined]);
   });
 
-  it("gives the recomputed cells a fresh fact and clears the dormant fill on an aggregation change", async () => {
+  it("gives the recomputed cells a fresh fact on an aggregation change, and leaves the dormant fill its own", async () => {
     const l = await seededCells();
     await update(l, { viz: { type: "hexbin", cellKm: 2, aggregate: { fn: "avg", attribute: "n" } } });
     const after = await read(l);
-    expect(fact(cellsFill(after))).toBe(false);
-    expect(fact(after.style.fill)).toBeUndefined();
+    expect([fact(cellsFill(after)), fact(after.style.fill)]).toEqual([false, true]);
   });
 
-  it("clears the fill on entering and on leaving the cells", async () => {
-    const entering = await seededPoints();
-    await update(entering, { viz: { type: "grid", cellKm: 5, aggregate: { fn: "count" } } });
-    const cells = await read(entering);
-    expect([fact(cells.style.fill), fact(cells.style.strokeBy), fact(cellsFill(cells))]).toEqual([undefined, undefined, true]);
-    const leaving = await seededCells();
-    await update(leaving, { viz: { type: "points" } });
-    expect(fact((await read(leaving)).style.fill)).toBeUndefined();
+  it.each(["hexbin", "grid"])("names whole numbers in the legend as before, after %s and back", async (type) => {
+    const l = await seededPoints();
+    const labels = ({ style }: Stored) => legendFor(style)?.paints.map((paint) => paint.entries.map((entry) => entry.label));
+    await update(l, { viz: { type, cellKm: 5, aggregate: { fn: "count" } } });
+    const cells = await read(l);
+    expect([fact(cells.style.fill), fact(cells.style.strokeBy), fact(cellsFill(cells))]).toEqual([true, true, true]);
+    await update(l, { viz: { type: "points" } });
+    expect(labels(await read(l))).toEqual(labels(l));
   });
 
   it("gives the cells a fresh fact when filters or the cell size reclassify them", async () => {
