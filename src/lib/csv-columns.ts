@@ -13,12 +13,19 @@ export interface CsvRecord {
   unsettled: string[];
   /** Those that were text when they came first. */
   texts: string[];
+  /** What stands first in a column of dates, between slashes or dashes: a
+   * file with short years need not say it again. */
+  dates: Record<string, DateReading>;
   /** Those that held numbers before and are text in the last file. */
   asText: AsText[];
 }
 /** A column that is text for this time, and the value that is no number like
  * the others; null where every one is, and they can be read in two ways. */
 export interface AsText { column: string; value: string | null }
+
+/** Which number of a date stands first. */
+export type DateReading = "day" | "month" | "year";
+const isReading = (value: unknown): value is DateReading => value === "day" || value === "month" || value === "year";
 
 /** Its name in the parameters of a dataset's import. */
 export const CSV_RECORD = "csvColumns";
@@ -33,6 +40,7 @@ export function csvRecord(sourceParams: Record<string, unknown> | null | undefin
     commaNumbers: strings(kept.commaNumbers),
     unsettled: strings(kept.unsettled),
     texts: strings(kept.texts),
+    dates: Object.fromEntries(Object.entries(kept.dates ?? {}).filter((one): one is [string, DateReading] => isReading(one[1]))),
     asText: (Array.isArray(kept.asText) ? kept.asText : []).filter((one) => typeof one?.column === "string"),
   };
 }

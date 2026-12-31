@@ -12,7 +12,7 @@ import { ident, lit } from "./sql";
  * 31.12.25 is the last day of 2025, and never a day in December 2031. A
  * column that holds something else besides such dates is text, and one with
  * the year in front is the date it always was. With a slash or a dash the
- * month can come first as well, so there a number above 12 has to say it.
+ * column has to say what stands in front, and is text where it does not.
  */
 
 let dir: string;
@@ -72,38 +72,46 @@ describe("a date with a short year", () => {
   });
 });
 
+/** What a column says with all its values together. */
 describe("a date with a short year between slashes or dashes", () => {
   it.each([
-    ["with slashes", ["31/12/25", "15/02/26"], ["2025-12-31", "2026-02-15"]],
-    ["with dashes", ["31-12-25", "15-02-26"], ["2025-12-31", "2026-02-15"]],
-    ["with one day above 12 among smaller ones", ["01/02/25", "", "31/12/25"], ["2025-02-01", null, "2025-12-31"]],
-    ["beside dates with the whole year", ["31/12/2025", "15/02/26"], ["2025-12-31", "2026-02-15"]],
-    ["where a date with the whole year has the day above 12", ["01/02/25", "31/12/2025"], ["2025-02-01", "2025-12-31"]],
-  ])("is day, month and year where a first number is above 12, %s", async (_, values, days) => {
+    ["the day, as no month is above 12", ["31/12/25", "15/02/26"], ["2025-12-31", "2026-02-15"]],
+    ["the day, where one is above 12 among smaller ones", ["01/02/25", "", "31/12/25"], ["2025-02-01", null, "2025-12-31"]],
+    ["the day, beside dates with the whole year", ["31/12/2025", "15/02/26"], ["2025-12-31", "2026-02-15"]],
+    ["the day, where only a date with the whole year says it", ["01/02/25", "31/12/2025"], ["2025-02-01", "2025-12-31"]],
+    ["the month, where a second number is above 12", ["12/31/25", "01/02/25"], ["2025-12-31", "2025-01-02"]],
+    ["the year, as no day can be 99", ["99/12/31", "25/02/26"], ["1999-12-31", "2025-02-26"]],
+    ["the day after dashes, as no day can be 95", ["31-12-95", "15-02-26"], ["1995-12-31", "2026-02-15"]],
+    ["the day after dashes, beside dates with the whole year", ["31-12-2025", "15-02-26"], ["2025-12-31", "2026-02-15"]],
+    ["the month after dashes", ["12-31-25", "01-02-25"], ["2025-12-31", "2025-01-02"]],
+    ["the year after dashes, as no day can be 99", ["99-12-31", "25-02-26"], ["1999-12-31", "2025-02-26"]],
+    ["the year after dashes, beside dates with the whole year", ["2025-12-31", "26-01-15"], ["2025-12-31", "2026-01-15"]],
+  ])("has in front %s", async (_, values, days) => {
     expect(await column(values)).toEqual(["DATE", ...days]);
   });
 
   it("keeps its time of the day", async () => {
     expect(await column(["31/12/25 14:30:10", "15/02/26 08:05:11"])).toEqual(["TIMESTAMP", "2025-12-31 14:30:10", "2026-02-15 08:05:11"]);
-    expect(await column(["31-12-25 14:30", "15-02-26 08:05"])).toEqual(["TIMESTAMP", "2025-12-31 14:30:00", "2026-02-15 08:05:00"]);
-  });
-
-  it("has the month in front where a second number is above 12", async () => {
-    expect(await column(["12/31/25", "01/02/25"])).toEqual(["DATE", "2025-12-31", "2025-01-02"]);
+    expect(await column(["31/12/25 14:30", "15/02/26 08:05"])).toEqual(["TIMESTAMP", "2025-12-31 14:30:00", "2026-02-15 08:05:00"]);
     expect(await column(["12/31/25 02:30:10 PM", "01/02/25 08:05:11 AM"])).toEqual(["TIMESTAMP", "2025-12-31 14:30:10", "2025-01-02 08:05:11"]);
   });
 
   it.each([
-    ["where every number can be a month", ["01/02/25", "03/04/25"]],
-    ["the same with dashes", ["01-02-25", "03-04-25"]],
-    ["with a day that no month has", ["31/02/25", "15/02/26"]],
-  ])("stays text %s", async (_, values) => {
+    ["every number can be a month", ["01/02/25", "03/04/25"]],
+    ["every number can be a month, with dashes", ["01-02-25", "03-04-25"]],
+    ["no month has such a day", ["31/02/25", "15/02/26"]],
+    // The last days of three years, and no three days of December 2031.
+    ["the first number can be the day or the year", ["31-12-20", "31-12-21", "31-12-22"]],
+    ["the last number can be the day or the year", ["25-12-31", "25-11-30"]],
+    ["its values contradict each other", ["99/12/31", "31/12/99"]],
+  ])("stays text where %s", async (_, values) => {
     expect(await column(values)).toEqual(["VARCHAR", ...values]);
   });
 
-  it("is the date it was where the year is in front, as no day can be 99", async () => {
-    expect(await column(["99/12/31", "25/02/26"])).toEqual(["DATE", "1999-12-31", "2025-02-26"]);
-    expect(await column(["99-12-31", "25-02-26"])).toEqual(["DATE", "1999-12-31", "2025-02-26"]);
+  it("is looked at beside dates that have points", async () => {
+    const text = "Tag;Zeit\n31/12/25;31.12.25 14:30:10\n15/02/26;15.02.26 08:05:11\n";
+    expect(await read("Tag", text)).toEqual(["DATE", "2025-12-31", "2026-02-15"]);
+    expect(await read("Zeit", text)).toEqual(["TIMESTAMP", "2025-12-31 14:30:10", "2026-02-15 08:05:11"]);
   });
 });
 

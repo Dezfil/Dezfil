@@ -22,7 +22,7 @@ Open **Add data** on the **Data** page or on **Home**. In a map, **Add layer** h
 ## Upload files
 
 1. Open **Data** in the side menu and click **Add data**. You should see the dialog on **Files**, with **Upload file** selected.
-2. Drop files or a folder on **Drop files. Each becomes a queryable table**, or anywhere on the **Data** page, or click to choose files. You should see each file's progress.
+2. Drop files or a folder on **Drop files. Each becomes a queryable table**, or anywhere on the **Data** page, or click to choose. You should see each file's progress.
 
 When every file has landed, the dialog closes, unless a CSV stops at [Column matching](#csv-columns). You should see a notice such as **world_cities is ready.** and a card for each new dataset.
 
@@ -55,16 +55,16 @@ Dezfil first looks for geometry in a CSV's column names, in this order, in any c
 | `longitude` and `latitude`, `lon` and `lat`, `lng` and `lat`, `long` and `lat`, or `Längengrad` and `Breitengrad`, both numeric | A point for each row; the two columns stay |
 | Numeric pairs that share a start, such as `pickup_lon` and `pickup_lat` | A point for each row from the origin pair, or from the only pair; the columns stay |
 
-In a file separated by semicolons or tabs, `52,5` is a number. A column of values like `1,234` alone stays text, unless named longitude or latitude. Excel's first line `sep=;` sets the separator. `31.12.25` and `31/12/25` are 31 December 2025.
+In a file separated by semicolons or tabs, `52,5` is a number. A column of values like `1,234` alone stays text, unless named longitude or latitude. Excel's first line `sep=;` sets the separator. `31.12.25` and `31/12/25` are 31 December 2025. `31-12-25` stays text unless another date in the column shows which number is the year.
 
 Then it reads the values. A column whose sampled values all read as WKT, GeoJSON geometry, WKB hex or H3 cells becomes the geometry, and stays.
 
-With no sure match, as with columns `x` and `y` or a longitude beyond ±180, **Add data** stops at **Column matching**:
+With no sure match, as with `x` and `y` or a longitude beyond ±180, **Add data** stops at **Column matching**:
 
 ![The Column matching step for a CSV: Coordinate pair selected under Format, the x and y columns chosen under Longitude · x and Latitude · y, the Projection field, the count of sampled rows that read, and a preview of the first rows with the chosen columns tagged](../images/use/import-data-column-matching.webp)
 
 1. Under **Format**, check the kind of geometry: **Coordinate pair**, **WKT text**, **GeoJSON**, **WKB hex** or **H3 cell**.
-2. Check or choose the column, for a pair under **Longitude · x** and **Latitude · y**. Fields are empty when no column fits.
+2. Check or choose the column, for a pair under **Longitude · x** and **Latitude · y**.
 3. If **Projection** is empty, choose the system the numbers are in.
 4. Check the preview and the count of rows that read, then click **Set geometry**. You should see the dataset on the **Data** page.
 
@@ -74,7 +74,7 @@ With no sure match, as with columns `x` and `y` or a longitude beyond ±180, **A
 
 1. In **Add data**, click **Files**, then **From URL**.
 2. Paste the file's address into **File URL**. Change the **Table name** if you want.
-3. Click **Import as table**. You should see that the dataset is ready.
+3. Click **Import as table**. You should see the new dataset.
 
 The address starts with `https://`, `http://`, `s3://`, `gs://` or `az://` and ends in a file name whose extension is in [Formats](#formats).
 
@@ -107,7 +107,7 @@ Under **Area rule**, **Entirely inside** leaves out features that cross the area
 4. Under **Quick queries**, click **Buildings**, **Roads**, **Amenities** or **Landuse**, or type a tag such as `shop=bakery` in **Tags** and press Enter. Every tag listed is imported together.
 5. Click **Import as table**. You should see the dialog close and up to three new datasets.
 
-**Table names start with** names them, as shown under it: `<name>_points`, `<name>_lines` and `<name>_polygons`. Empty ones are skipped. Each has a `name` column, one for each tag key you asked for, and `tags` with all tags.
+**Table names start with** names them, as shown under it: `<name>_points`, `<name>_lines` and `<name>_polygons`. Empty ones are skipped. Each has the columns `name`, one per tag key you asked for, and `tags` with all tags.
 
 To write the request yourself, click **Edit query**, change the Overpass QL and click **Use query**. In it, `{{bbox}}` stands for your area.
 
@@ -141,7 +141,7 @@ Datasets imported from a link, Overture Maps, OpenStreetMap or PostGIS can be fe
 
 A CSV's number column becomes text when a value in it is no number, and the page names it. Correct the file, then refresh again.
 
-When a newer Overture Maps release is out, the page says so: click **Update to it**.
+When a newer Overture Maps release is out, click **Update to it**.
 
 A connection's page refreshes its snapshots one by one or with **Refresh all**.
 
@@ -155,7 +155,7 @@ An upload cannot be refreshed: a new version becomes a new dataset.
 
 **The map is empty or wrong, and the dataset says WGS 84 assumed.** The file declared no coordinate system. On its page, click **WGS 84 assumed**, choose the file's projection and click **Apply**.
 
-**A CSV came as one column, or its dataset says Header looks broken.** Look for a missing header row, rows of different lengths or an open quote, then upload it again.
+**A CSV came as one column, or its dataset says Header looks broken.** Look for a missing header row, rows of different lengths or an open quote, then upload again.
 
 **The import says the file or area is too large.** Choose a smaller one, or ask an admin to raise the limit the message names: see [Limits](../api/limits.md).
 

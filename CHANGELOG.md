@@ -60,12 +60,16 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   alone. One undo takes it out.
 - Compatibility: A date with points and a short year, such as `31.12.25`, is read as day,
   month, year. It was read with the year in front, as 25 December 2031. Between slashes or
-  dashes, a number above 12 in the column says which one is the day: `31/12/25` is read as day,
-  month, year, and `12/31/25` as month, day, year. Without such a number the column is text.
-  The year comes first only where a first number is above 31, so `25-12-31` is a day in 2031
-  now. Datasets you have keep their dates until they are refreshed from their link: the column
-  then has other dates, or becomes text where a value is no such date. Import an uploaded file
-  again to correct it.
+  dashes, the numbers in the column have to say how it is read. A second number above 12 means
+  month, day, year (`12/31/25`), and a first number above 31 means that the year comes first.
+  With slashes, a first number above 12 means day, month, year (`31/12/25`). With dashes, only a
+  last number above 31 means that, because `31-12-25` can begin with the day or with the year. A
+  column whose numbers say nothing, or contradict each other, is text.
+- Compatibility: Datasets you have keep their dates until they are refreshed from their link.
+  A column of dates between slashes or dashes whose new file says nothing stays one: it is
+  read as it was read last, and in a dataset imported before 0.14.0 with the year in front.
+  Other columns then have the dates of the rule above, or become text where a value is no such
+  date. Import an uploaded file again to correct it.
 - Compatibility: When a CSV is refreshed from its link, a column of numbers with a decimal
   comma is tried as one again every time. If a value does not fit, the column is text this
   time only, and the dataset's page names the column and the value. In such a column a point

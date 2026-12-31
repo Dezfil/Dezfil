@@ -1,5 +1,5 @@
 import type { DuckDBConnection } from "@duckdb/node-api";
-import type { AsText, CsvRecord } from "@/lib/csv-columns";
+import type { AsText, CsvRecord, DateReading } from "@/lib/csv-columns";
 import { filledSql, isCommaNumberSql, isText, type Column } from "./comma-numbers";
 import { isNumericCsvType } from "./csv-geometry";
 import { asTexts } from "./sql";
@@ -19,6 +19,10 @@ export interface HeldColumns {
   decimals: string[];
   /** Columns of numbers of any kind. */
   numbers: string[];
+  /** Columns of dates and times. */
+  dates: string[];
+  /** What stands first in them, where that is remembered. */
+  readings: Record<string, DateReading>;
 }
 
 const LONGEST = 40;
@@ -29,7 +33,8 @@ export function heldBy(columns: readonly Column[] | null, record: CsvRecord | nu
   if (!columns && !record) return undefined;
   const all = columns ?? [], numbers = all.filter(({ type }) => isNumericCsvType(type)).map(({ name }) => name);
   const names = (chosen: (column: Column) => boolean) => all.filter(chosen).map(({ name }) => name);
-  if (!record) return { names: names(() => true), texts: names(isText), commas: [], unsettled: [], decimals: names(({ type }) => type === "DOUBLE"), numbers };
+  const dates = names(({ type }) => type === "DATE" || type === "TIMESTAMP");
+  if (!record) return { names: names(() => true), texts: names(isText), commas: [], unsettled: [], decimals: names(({ type }) => type === "DOUBLE"), numbers, dates, readings: {} };
   const decimals = [...record.commaNumbers, ...record.unsettled];
   return {
     names: [...new Set([...names(() => true), ...record.texts, ...decimals])],
@@ -38,18 +43,21 @@ export function heldBy(columns: readonly Column[] | null, record: CsvRecord | nu
     unsettled: record.unsettled,
     decimals,
     numbers: [...new Set([...numbers, ...decimals, ...record.asText.map(({ column }) => column)])],
+    dates,
+    readings: record.dates,
   };
 }
 
 /** The record after a file was read: what is new in it is remembered as it
  * came, and everything else as it was. */
-export function recordAfter({ columns, commas, unsettled, asText }: { columns: readonly Column[]; commas: readonly string[]; unsettled: readonly string[]; asText: AsText[] }, held: HeldColumns | undefined): CsvRecord {
+export function recordAfter({ columns, commas, unsettled, readings, asText }: { columns: readonly Column[]; commas: readonly string[]; unsettled: readonly string[]; readings: Record<string, DateReading>; asText: AsText[] }, held: HeldColumns | undefined): CsvRecord {
   const settled = [...new Set([...(held?.commas ?? []), ...commas.filter((name) => !unsettled.includes(name))])];
   const cameAsText = columns.filter((column) => isText(column) && !held?.names.includes(column.name)).map(({ name }) => name);
   return {
     commaNumbers: settled,
     unsettled: [...new Set([...(held?.unsettled ?? []), ...unsettled])].filter((name) => !settled.includes(name)),
     texts: [...new Set([...(held?.texts ?? []), ...cameAsText])],
+    dates: { ...held?.readings, ...readings },
     asText,
   };
 }

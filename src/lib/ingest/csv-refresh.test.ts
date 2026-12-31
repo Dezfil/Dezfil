@@ -214,14 +214,42 @@ it("reads the short dates of a dataset right that has them wrong", async () => {
   expect((await held(await refreshTable(scope(), table.name))).rows).toEqual([["Zoo", "2025-12-31"], ["Mitte", "2026-02-15"]]);
 });
 
-it("reads short dates between slashes in a refresh by the rule of an import", async () => {
-  const table = await fromLink("ort;tag\nZoo;31/12/25\nMitte;01/02/26\n");
-  const right = { kinds: { ort: "VARCHAR", tag: "DATE" }, rows: [["Zoo", "2025-12-31"], ["Mitte", "2026-02-01"]] };
-  expect(await held(table)).toEqual(right);
-  expect(await held(await refreshTable(scope(), table.name))).toEqual(right);
-  // Nothing says any more which number is the day.
-  remote = "ort;tag\nZoo;03/04/26\nMitte;01/02/26\n";
-  expect(await held(await refreshTable(scope(), table.name))).toEqual({ kinds: { ort: "VARCHAR", tag: "VARCHAR" }, rows: [["Zoo", "03/04/26"], ["Mitte", "01/02/26"]] });
+describe("a column of dates with a short year stays one", () => {
+  const file = (...days: string[]) => `ort;tag\n${days.map((day) => `Zoo;${day}\n`).join("")}`;
+  const days = async (table: DataTable) => { const { kinds, rows } = await held(table); return [kinds.tag, ...rows.map(([, day]) => day)]; };
+  const refreshed = async (table: DataTable, ...of: string[]) => { remote = file(...of); return days(await refreshTable(scope(), table.name)); };
+
+  it.each([
+    ["the day in front", ["31/12/25", "01/02/26"], "2026-04-03"],
+    ["the day in front of whole years", ["31/12/2025", "01/02/2026"], "2026-04-03"],
+    ["the month in front", ["12/31/25", "01/02/26"], "2026-03-04"],
+  ])("with %s, also after a file that does not say it", async (_, first, then) => {
+    const table = await fromLink(file(...first));
+    for (let turn = 0; turn < 2; turn += 1) expect(await refreshed(table, "03/04/26")).toEqual(["DATE", then]);
+  });
+
+  it("as a file that says otherwise has it", async () => {
+    const table = await fromLink(file("31/12/25"));
+    expect(await refreshed(table, "12/31/25", "01/02/26")).toEqual(["DATE", "2025-12-31", "2026-01-02"]);
+  });
+
+  it("with the year in front, where that is how it was read before", async () => {
+    const table = await fromLink(file("2025-12-31", "2026-02-15"));
+    forgetCsvRecord(table);
+    for (let turn = 0; turn < 2; turn += 1) expect(await refreshed(table, "25-12-31", "25-11-30")).toEqual(["DATE", "2025-12-31", "2025-11-30"]);
+  });
+
+  it("and is right now where it was wrong before and the file says it", async () => {
+    const table = await fromLink(file("2031-12-25"));
+    forgetCsvRecord(table);
+    expect(await refreshed(table, "31/12/25", "15/02/26")).toEqual(["DATE", "2025-12-31", "2026-02-15"]);
+  });
+
+  it("while a column that is no date yet waits for a file that says it", async () => {
+    const table = await fromLink(file("25-12-31"));
+    expect(await days(table)).toEqual(["VARCHAR", "25-12-31"]);
+    expect(await refreshed(table, "25-12-31", "99-12-31")).toEqual(["DATE", "2025-12-31", "1999-12-31"]);
+  });
 });
 
 it("reads a file again though the dataset's own is lost", async () => {
