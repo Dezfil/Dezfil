@@ -146,6 +146,7 @@ interface Ports {
 }
 
 const POLL_MS = 1000;
+const CHANGED_MEANWHILE = "The workflow changed just now, so nothing started. Run it again.";
 
 const terminal = (run: WorkflowRun) => run.outcome !== null;
 
@@ -233,7 +234,8 @@ class Runner implements WorkflowRunner {
     private readonly id: string,
     private ports: Ports,
     /** The document of the workflow's own page. A row of a list has none: no
-     * page waits there, and what is not there now can be back at the next press. */
+     * page waits there, so no refusal stands, and the next press asks about the
+     * workflow as it is then. */
     private readonly page?: WorkflowDocument,
   ) {
     this.document = page ?? new WorkflowDocument(id);
@@ -453,7 +455,7 @@ class Runner implements WorkflowRunner {
    * person's. What was not found is asked for afterwards. */
   private watched: typeof fetch = async (path, init) => {
     const response = await fetch(path, init);
-    return this.page && response.status !== 404 ? this.page.observe(response, "POST", String(path), undefined, "run") : this.document.observe(response);
+    return this.page && response.status !== 404 ? this.page.observe(response, "POST", String(path), undefined, "run") : response;
   };
   /** The same for a start, which a halted workflow no longer sends. */
   private asks: typeof fetch = (path, init) =>
@@ -486,7 +488,10 @@ class Runner implements WorkflowRunner {
       const refusal = refusalOf(result);
       await this.lookFor(refusal, from);
       this.set({ phase: this.state.active ? "running" : "idle" });
-      return this.closedStart(lifetime) ?? { kind: "refused", ...refusal };
+      // Where no page waits there is nothing to reload: the run is asked for
+      // again, on the workflow as it is then.
+      const anew = !this.page && refusal.code === "stale_revision" ? { code: "plan_changed", message: CHANGED_MEANWHILE } : {};
+      return this.closedStart(lifetime) ?? { kind: "refused", ...refusal, ...anew };
     }
     const run = (result.body as { run: WorkflowRun }).run;
     this.adopt(run);

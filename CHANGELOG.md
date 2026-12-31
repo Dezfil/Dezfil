@@ -252,6 +252,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   **Workflows**, and are off from then on. They said "This is no longer available." and could
   be pressed again. A run that does not start because the workflow or your role in it changed
   is told once, without the sentence that your last change is not saved.
+- **Run again** in a row of a project can be pressed again after somebody else changed the
+  workflow: it says that it changed, and the next press runs it as it is now. Every later press
+  said "Couldn't save the change".
 
 ## [0.13.1]
 
