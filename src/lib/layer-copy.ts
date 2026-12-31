@@ -6,9 +6,8 @@
  * the sentence without reaching for the engine.
  */
 export const NOT_MAPPABLE_COPY =
-  "A layer needs a geometry column. This result has none, so it cannot " +
-  "become a layer, but it can still be saved as a table. Add geometry " +
-  "with a spatial function (e.g. ST_Point) if you want it on the map.";
+  "To become a layer, a result needs a geometry column with points, lines or " +
+  "polygons. This one has none. A function such as ST_Point makes one.";
 
 /** The same of a layer that had one: its table was replaced by one without
  * shapes, or its query was changed under it. `mayChoose`: the reader can give
