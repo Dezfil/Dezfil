@@ -1710,6 +1710,12 @@ span.chip {
   line-height: 1.5;
 }
 
+/* Why it cannot be answered any more, under the text. */
+.confirm > .problem {
+  margin: 0;
+  padding: 0 18px 8px;
+}
+
 .confirmFoot {
   display: flex;
   justify-content: flex-end;

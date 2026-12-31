@@ -23,8 +23,13 @@ export interface UnsavedOnMap {
   ask: string | null;
   /** The open widget editor says what stands in it. */
   onOpenWidget: (widget: MapWidget | null) => void;
+  /** What stands in the Publish panel's name field, for the losses and for
+   * the panel itself, which goes with every closing; null while nobody has
+   * typed there. */
+  typedName: string | null;
+  onTypeName: (name: string) => void;
 }
-export const NOTHING_UNSAVED: UnsavedOnMap = { changes: [], layers: new Map(), saver: undefined, ask: null, onOpenWidget: () => {} };
+export const NOTHING_UNSAVED: UnsavedOnMap = { changes: [], layers: new Map(), saver: undefined, ask: null, onOpenWidget: () => {}, typedName: null, onTypeName: () => {} };
 
 const Unsaved = createContext<UnsavedOnMap>(NOTHING_UNSAVED);
 export const UnsavedMapProvider = Unsaved.Provider;

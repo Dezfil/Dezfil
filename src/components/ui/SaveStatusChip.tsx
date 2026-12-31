@@ -85,6 +85,7 @@ export function SaveStatusChip({
     <div
       className={styles.chip}
       data-on={on || undefined}
+      data-empty={channels.every((channel) => channel.message === null) || undefined}
       data-save-status-chip
       {...rest}
     >
@@ -94,6 +95,7 @@ export function SaveStatusChip({
           className={styles.line}
           data-save-status={key}
           data-on={(live ?? message !== null) || undefined}
+          data-empty={message === null || undefined}
           data-tone={message?.tone}
           aria-live={announce ? "polite" : undefined}
         >

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, type RefObject } from "react";
+import { useRef, type Ref, type RefObject } from "react";
 import { focusForNow } from "../ui/focus-for-now";
 import { IconButton } from "../ui/IconButton";
 import { XIcon } from "../ui/icons";
@@ -10,8 +10,12 @@ import styles from "./ProjectNotice.module.css";
 
 /** How something about a project went: the host's account of what a closed
  * dialog or the page before can no longer say. */
-export function ProjectNotice({ note, landing, onDismiss }: {
+export function ProjectNotice({ note, act, actRef, landing, onDismiss }: {
   note: ProjectNote;
+  /** What can still be done about it here. */
+  act?: { label: string; busy: boolean; onClick: () => void };
+  /** Its button, for a page that puts the focus there. */
+  actRef?: Ref<HTMLButtonElement>;
   /** Where the focus goes on to when the cross that held it is gone. */
   landing: RefObject<HTMLElement | null>;
   onDismiss: () => void;
@@ -26,6 +30,11 @@ export function ProjectNotice({ note, landing, onDismiss }: {
         <Link href={note.open.href} className={styles.open}>
           {note.open.label}
         </Link>
+      )}
+      {act && (
+        <button ref={actRef} type="button" className={styles.open} disabled={act.busy} onClick={act.onClick}>
+          {act.label}
+        </button>
       )}
       <IconButton
         className={styles.dismiss}

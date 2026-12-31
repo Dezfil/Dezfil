@@ -1,0 +1,8 @@
+/* The settings inside stand in the panel's own layout. */
+.region {
+  display: contents;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

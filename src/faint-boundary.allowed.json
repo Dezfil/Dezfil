@@ -99,6 +99,15 @@
   },
   {
     "layer": "ink",
+    "id": "src/components/builder/draw/draw.module.css :: .pillDelete:disabled",
+    "kind": "disabled",
+    "elements": [
+      "src/components/builder/draw/DrawHintLine.tsx :: DrawHintLine <button.pillDelete> \"Delete\"",
+      "src/components/builder/draw/DrawPill.tsx :: DrawPill <button.pillDelete> \"Done\""
+    ]
+  },
+  {
+    "layer": "ink",
     "id": "src/components/builder/drawer/FaceHeader.module.css :: .mark",
     "kind": "non-text",
     "elements": [
@@ -334,10 +343,14 @@
   },
   {
     "layer": "ink",
-    "id": "src/components/map/StageStack.module.css :: :global([data-builder-phone]) .stageBtn:disabled",
+    "id": "src/components/map/StageStack.module.css :: button.stageBtn:disabled",
     "kind": "disabled",
     "elements": [
+      "src/components/builder/BuilderStageControls.tsx :: BuilderStageControls <StageButton.fullscreenBtn.hint.iconBtn.stageBtn>",
+      "src/components/builder/draw/DrawDock.tsx :: DrawDock <StageButton.dockBtn.hint.iconBtn.stageBtn>",
+      "src/components/builder/phone/PhoneChrome.tsx :: PhoneChrome <StageButton.hint.iconBtn.onStage.stageBtn>",
       "src/components/map/StageStack.tsx :: StageButton <IconButton.hint.iconBtn.stageBtn>",
+      "src/components/map/StageStack.tsx :: StageStack <StageButton.compassBtn.hint.iconBtn.stageBtn>",
       "src/components/workflow-canvas/CanvasStage.tsx :: CanvasStage <StageButton.hint.iconBtn.lockBtn.stageBtn>"
     ]
   },
@@ -407,7 +420,7 @@
   },
   {
     "layer": "ink",
-    "id": "src/components/projects/HomeSections.module.css :: .rowAct a",
+    "id": "src/components/projects/HomeSections.module.css :: .rowAct a, .rowAct button",
     "kind": "non-text",
     "elements": [
       "src/components/projects/ItemCards.tsx :: PublishedLink <a.pubAct>"
@@ -1074,6 +1087,15 @@
   },
   {
     "layer": "opacity",
+    "id": "src/components/builder/drawer/ParameterForm.module.css :: .addRow:disabled, .dropRow:disabled",
+    "kind": "disabled",
+    "elements": [
+      "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <button.addRow> \"Add a value\"",
+      "src/components/builder/drawer/parameter-controls.tsx :: CarriedValues <button.dropRow> \"Remove\""
+    ]
+  },
+  {
+    "layer": "opacity",
     "id": "src/components/builder/drawer/ParameterForm.module.css :: .tableRow:disabled",
     "kind": "disabled",
     "elements": [
@@ -1130,6 +1152,7 @@
       "src/components/builder/ExceptionStrip.tsx :: ExceptionStrip <button.ignore> \"×\"",
       "src/components/builder/ExceptionStrip.tsx :: ExceptionStrip <button.rerun> \"Re-run\"",
       "src/components/builder/ExceptionStrip.tsx :: ExceptionStrip <span.copy> {running ? \"re-running…\" : (failure ?? c",
+      "src/components/builder/LayerList.tsx :: LayerList <HeldSettings> {stylePanel(layer)}",
       "src/components/builder/LayerList.tsx :: SortableCard <div.expanded> {expanded}",
       "src/components/builder/LayerList.tsx :: SortableCard <div.head> {head({ ref: setActivatorNodeRef, attrib"
     ]
@@ -1152,6 +1175,7 @@
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> {cascade ? \"Delete layer + dataset…\" : \"",
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> {cascade ? `Delete “${layerName}” and ${",
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> {f.label}",
+      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <span.menuWhy> {waits}",
       "src/components/ui/Menu.tsx :: Menu <Own> {trigger}",
       "src/components/ui/Menu.tsx :: Menu <button.trigger> {trigger}",
       "src/components/ui/Menu.tsx :: MenuRow <span.description> {description}",
@@ -1590,6 +1614,16 @@
     "inside": [
       "src/components/ui/ChoiceGroup.tsx :: ChoiceGroup <button> {choice.label}",
       "src/components/ui/ChoiceGroup.tsx :: ChoiceGroup <span> {choice.title}"
+    ]
+  },
+  {
+    "layer": "opacity",
+    "id": "src/components/ui/Slider.module.css :: .slider:disabled",
+    "kind": "disabled",
+    "elements": [
+      "src/components/builder/style-panel/ContinuousBrush.tsx :: ContinuousBrush <input.slider>",
+      "src/components/builder/style-panel/rows.tsx :: SliderRow <input.slider>",
+      "src/components/builder/style-panel/size-rows.tsx :: CellSizeRow <input.slider>"
     ]
   },
   {

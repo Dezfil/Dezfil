@@ -107,6 +107,7 @@ describe("the Viewer's reader", () => {
   it("says calmly which layer is not this reader's to see, and whom to ask", () => {
     const html = stood();
     expect(html).toContain("Roads is not available to you. Ask Lena, who owns this map.");
+    expect(presented.props!.ask).toBe("Ask Lena, who owns this map.");
     // No fault, no red, and nothing of what the layer reads.
     expect(html).not.toContain("data-reader-layer-failed");
     expect(html).not.toContain("The dataset");

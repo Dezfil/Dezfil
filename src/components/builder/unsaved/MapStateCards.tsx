@@ -27,8 +27,8 @@ export function MapStateCards({ mapId, mutations, states, onRecovered }: {
 } & Pick<BuilderRecoveryProps, "onRecovered">) {
   const { stale, sequence, drafts, kept, dismissKept, failures, failureTitles, clearFailure } = mutations;
   const { unsaved, askLater } = states;
-  // A map can go out of reach after it was refused, by the reload itself.
-  const ended = useSyncExternalStore(sequence.subscribe, sequence.lost, sequence.lost);
+  // Why it halted is learned after it did, and by the reload itself.
+  const halt = useSyncExternalStore(sequence.subscribe, sequence.why, sequence.why);
   const reload = async () => {
     try {
       const seed = await readBuilderRecovery(mapId);
@@ -38,7 +38,7 @@ export function MapStateCards({ mapId, mutations, states, onRecovered }: {
       // The map is out of reach by now: that is no matter of the connection,
       // and the card goes on to say what it is.
       if (!(cause instanceof BuilderGone)) throw cause;
-      sequence.halt(true);
+      sequence.halt({ kind: "gone" });
     }
   };
   // Once somebody else was faster nothing more can be sent, and the first
@@ -53,8 +53,8 @@ export function MapStateCards({ mapId, mutations, states, onRecovered }: {
     .sort((a, b) => b.nth - a.nth);
   return (
     <>
-      {stale && (
-        <StaleDocumentCard noun="map" stale={stale} ended={ended} saver={unsaved.saver} changes={unsaved.changes}
+      {stale && halt && (
+        <StaleDocumentCard noun="map" halt={halt} saver={unsaved.saver} changes={unsaved.changes}
           told={sequence.haltedStep && unsaved.changes.length === 0 ? `${nothing(sequence.haltedStep)}.` : refusedWords(unsaved.changes)} onAsk={askLater} onReload={reload} />
       )}
       <StateNews of={refused.length ? `${refused[0].nth}` : null} urgent words={refused.length ? `${refused[0].title}. ${refused[0].text}` : ""} />

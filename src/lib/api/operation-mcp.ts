@@ -12,6 +12,8 @@ export const LOCAL_READ: McpConsequences = { destructiveHint: false, openWorldHi
 export const REMOTE_READ: McpConsequences = { destructiveHint: false, openWorldHint: true, repeatability: 'External entities and retained provider state may change between identical calls.' };
 export const LOCAL_ADD: McpConsequences = { destructiveHint: false, openWorldHint: false, idempotentHint: false };
 export const REMOTE_ADD: McpConsequences = { destructiveHint: false, openWorldHint: true, idempotentHint: false };
+/** Adds something new, and can take what goes into it from where it was. */
+export const LOCAL_MOVE: McpConsequences = { destructiveHint: true, openWorldHint: false, idempotentHint: false };
 export const LOCAL_REPLACE: McpConsequences = { destructiveHint: true, openWorldHint: false, repeatability: 'Identical calls may update retained working state.' };
 export const REMOTE_REPLACE: McpConsequences = { destructiveHint: true, openWorldHint: true, repeatability: 'Identical calls may update retained working state and interact with external entities.' };
 export const LOCAL_DELETE: McpConsequences = { destructiveHint: true, openWorldHint: false, idempotentHint: true };

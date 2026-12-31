@@ -1,5 +1,6 @@
 "use client";
 
+import { offWords, type HistoryDirection } from "../builder/history-words";
 import { IconButton } from "../ui/IconButton";
 import { RedoIcon, UndoIcon } from "../ui/icons";
 import type { HistoryChrome } from "./use-canvas-editing";
@@ -28,30 +29,32 @@ export function HeaderHistory({
       </span>
     );
   }
+  const off = history.off !== null || history.reason !== null;
+  const says = (direction: HistoryDirection, word: string) => history.off ? offWords(direction, history.off) : history.reason ? `${word}: ${history.reason}` : word;
   return (
     <span className={styles.history} data-history-chrome>
       <IconButton
         className={styles.histBtn}
         tone="chrome"
         hint
-        action={history.reason ? `Undo: ${history.reason}` : "Undo"}
-        shortcut="⌘Z / Ctrl+Z"
+        action={says("undo", "Undo")}
+        shortcut={history.off ? undefined : "⌘Z / Ctrl+Z"}
         icon={<UndoIcon />}
         onPointerDown={() => history.seal()}
         onClick={() => history.press("undo")}
-        disabled={!history.canUndo || history.reason !== null}
+        disabled={!history.canUndo || off}
         data-undo
       />
       <IconButton
         className={styles.histBtn}
         tone="chrome"
         hint
-        action={history.reason ? `Redo: ${history.reason}` : "Redo"}
-        shortcut="⇧⌘Z / Ctrl+Y"
+        action={says("redo", "Redo")}
+        shortcut={history.off ? undefined : "⇧⌘Z / Ctrl+Y"}
         icon={<RedoIcon />}
         onPointerDown={() => history.seal()}
         onClick={() => history.press("redo")}
-        disabled={!history.canRedo || history.reason !== null}
+        disabled={!history.canRedo || off}
         data-redo
       />
       <WorkflowAssistantDoor assistant={assistant} />

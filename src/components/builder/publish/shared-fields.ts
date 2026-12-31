@@ -11,6 +11,9 @@ export interface LayerFieldsStatement {
   layerId: string;
   name: string;
   hidden?: boolean;
+  /** Why readers will not see it, where that is known. What is not available
+   * is so to whoever asks. */
+  unseen?: "hidden" | "unavailable" | "failed";
   mode?: "derived" | "list";
   fields?: { name: string; required: boolean }[];
   available?: string[];

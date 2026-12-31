@@ -37,11 +37,13 @@ Your last changes are then not saved. They stay on the page, and each setting, l
 
 **Not now** closes the question and keeps everything on the page.
 
+Until you reload, the map takes no change. Its settings stay readable and are off, and so are **Add layer**, the drawing tools, **Publish** and the layer's **Rename**, **Duplicate** and **Delete layer**. A shape you were drawing stays on the map, and is one of the changes you would lose. You can still move the timeline, copy the link and export.
+
 ## When you don't see a layer
 
 A layer reads a dataset, and that dataset may not be shared with you. The layer is then not drawn, and the map says that it is not available to you. Everybody the dataset is shared with sees the layer.
 
-Ask the map's owner to add the dataset to the project. An Editor can change the colors and sizes of such a layer all the same.
+Ask the map's owner to add the dataset to the project. Somebody may have [taken it out](take-out-of-a-project.md). An Editor can change the colors and sizes of such a layer all the same.
 
 ## Preview the page readers would get
 
@@ -65,7 +67,11 @@ On your own published map the panel has **Open** instead, which leads to the pag
 
 **The map says "Read-only for now".** The account of the map's owner is deactivated, so nobody can change the map. An admin can turn the account back on.
 
-**The map says "You can no longer edit this map".** You were made a **Viewer**, or taken out of the project. Click **Reload…** and copy what you want to keep.
+**The map says that a layer was removed.** You changed a layer that somebody took off the map. Click **Reload…** to get the map without it. The card names the person only while that is the last change in the map's history.
+
+**The map says "This map is no longer available".** It was deleted, or you were taken out of its project. The card does not say which. Click **Go to Maps…** and copy what you want to keep.
+
+**The map says "You can no longer edit this map".** You were made a **Viewer**. Click **Reload…** and copy what you want to keep.
 
 **The map says that you saved a newer version somewhere else.** You changed the map in another window, or through the assistant or a script. Click **Reload…** to continue from that version.
 

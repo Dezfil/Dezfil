@@ -118,7 +118,8 @@ Agents can read the same list from the [API description](openapi.json):
 |---|---|---|---|
 | `invalid_request` | 400, in a few cases 404, 409, 410 or 422 | The request is malformed, or a field fails validation. A change to a map or workflow that sends no edit revision, or a malformed one, answers this too. | Fix what the message names. Read a map or workflow before you change it, and send its `editRevision` in the `X-Edit-Revision` header, or over MCP as the `expected_revision` argument. |
 | `method_not_allowed` | 405 | The path exists, but not with this method. | Use a method from the `Allow` header. |
-| `stale_revision` | 409 | Someone changed the item after you read it. Your change was not applied. | Read the item again, then redo your change on what you find. |
+| `stale_revision` | 409 | Someone changed the item after you read it. Your change was not applied. Where someone only put it into a project or took it out, a change to its content still goes through; moving, transferring and deleting it do not. | Read the item again, then redo your change on what you find. |
+| `undo_unavailable` | 409 | What a removal took out of a project was moved since, to another project or there and back. Nothing changed. | Read which project it is in, and add it again if that is what you want. See [Take something out of a project](../use/take-out-of-a-project.md#with-the-api). |
 | `history_changed` | 409 | The step you named in an undo or redo is not the next one any more, or its drawing is not in the version you sent. Nothing changed. | Read the map's history again, and send the step it names if you still mean that one. |
 | `input_changed` | 409 | A dataset or a PostGIS connection was changed while your change to it ran. Nothing was saved. | Read the item again, then redo your change on what you find. |
 | `instance_limit_reached` | 409 | The instance holds its limit of maps, projects or people. Nothing is created. | Delete an item or raise the setting named by `key`. A locked setting needs its variable changed and a restart. See [Limits](limits.md#maps-projects-and-people). |
@@ -155,7 +156,7 @@ Agents can read the same list from the [API description](openapi.json):
 | `assistant_disabled` | 404 | You have no usable key and the instance has none. | Save yours with `PUT /api/account/assistant-key`. |
 | `assistant_auth` | 401 or an event | The provider refused the key that paid. | The message says whose. Replace your own, or tell an admin. |
 | `assistant_key_changed` | 409 | Your key was replaced or removed after this turn began, so the turn ended. | Send a new message. |
-| `assistant_target_renamed` | an event | What the question named was renamed after it was asked, so nothing ran. The message says which name. | Send a new message. |
+| `assistant_target_renamed` | an event | What the question named was renamed or moved after it was asked, so nothing ran. The message says which. | Send a new message. |
 | `assistant_reservation_limit` | 409 | You hold two reservations you have not sent. | Send on one, or release one with `DELETE /api/assistant/runs/{id}`. They expire after five minutes. |
 | `assistant_capacity` | 409 | All eight runs are taken, or your four are. Your reservation stays. | Abandon a waiting turn, or retry once one finishes. |
 

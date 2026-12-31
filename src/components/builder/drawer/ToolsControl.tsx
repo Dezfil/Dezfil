@@ -6,6 +6,7 @@ import chrome from "../MapBuilder.module.css";
 import styles from "./ToolsControl.module.css";
 import { ToolsIcon } from "../../ui/operation-icons";
 import { useBuilderPhone } from "../phone/builder-phone";
+import { useWaits } from "../unsaved/use-waits";
 import type { RecipeDrawerState } from "./use-recipe-drawer";
 
 const subscribeNever = () => () => {};
@@ -67,7 +68,7 @@ export function ToolsControlPortal(props: ToolsDoorState) {
 }
 
 function ToolsControl(props: ToolsDoorState) {
-  const { shown, press } = toolsDoor(props);
+  const { shown, press } = toolsDoor(props), waits = useWaits(), off = waits !== null && !shown;
   return (
     <button
       type="button"
@@ -76,7 +77,9 @@ function ToolsControl(props: ToolsDoorState) {
       className={`${chrome.chromeBtn} ${styles.trigger}`}
       data-tools-control
       aria-label="Tools"
-      data-hint="Tools"
+      disabled={off}
+      data-hint={off ? waits : "Tools"}
+      data-hint-always={off ? "" : undefined}
       aria-pressed={shown}
       onClick={press}
     >

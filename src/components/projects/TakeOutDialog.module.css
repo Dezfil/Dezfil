@@ -1,0 +1,7 @@
+/* The question before something is taken out of a project. Its text and its
+   list are those of the question before a table is deleted. */
+
+.pick {
+  align-self: flex-start;
+  max-width: 100%;
+}

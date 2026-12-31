@@ -51,11 +51,14 @@ const KIND_NAMES: Record<string, string> = {
   freehand: "Freehand shape",
 };
 
-/** A selected shape: its kind, and how to move it where it has handles. */
-export function selectedHint(selected: DrawSelection): DrawHint {
+/** A selected shape: its kind, and how to move it where it has handles. On a
+ * map that takes no changes it is only selected. */
+export function selectedHint(selected: DrawSelection, waits: string | null = null): DrawHint {
   const movable = selected.kind === "polygon" || selected.kind === "freehand";
+  const name = KIND_NAMES[selected.kind] ?? "Shape";
+  if (waits !== null) return { name, text: "selected", selected };
   return {
-    name: KIND_NAMES[selected.kind] ?? "Shape",
+    name,
     text: movable ? "drag a handle to move a vertex" : "selected",
     extra: "or press ⌫",
     selected,

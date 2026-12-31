@@ -4,8 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { HistoryOp } from "@/lib/metadata/history";
 import type { DrawingChange } from "@/lib/sketch/version";
 import { readApiError } from "../../api";
+import type { DocumentSequence } from "../../document-sequence";
 import type { SaveWatch } from "../../save-again";
 import { sendUntilTaken } from "../../send-again";
+import { keepShape } from "./draft";
 import { registerDrawClose, type DrawSelection } from "./draw-mode";
 import type { ShapeLane } from "./shape-lane";
 
@@ -107,6 +109,9 @@ export function useDrawSession(opts: {
   request?: typeof fetch;
   /** Says beside the map that a change waits for the server. */
   saves?: SaveWatch;
+  /** The map's own order of changes. Shapes are sent past it, but not once
+   * the map takes no more changes. */
+  sequence?: Pick<DocumentSequence, "saves" | "stale" | "refusal">;
   /** The order of the changes, which Undo and Redo keep too. */
   shapes: ShapeLane;
   /** Tells the map's history of each stored change. Asked before a change is
@@ -128,7 +133,8 @@ export function useDrawSession(opts: {
 }): DrawSessionApi {
   const {
     request = fetch,
-    saves,
+    sequence,
+    saves = sequence?.saves,
     shapes,
     sending,
     mapId,
@@ -161,21 +167,26 @@ export function useDrawSession(opts: {
     if (drawing === drawingRef.current) setSession(stored);
   }, []);
 
-  /** One change after the other. */
+  /** One change after the other. What is `drawn` stays on the page where the
+   * map takes no more changes, whose own words name it then. */
   const change = useCallback(
     (
       failed: string,
       send: () => Promise<Response>,
       done: ChangeDone,
+      drawn?: SketchFeatureBody,
     ): Promise<void> =>
       shapes.change(() => {
         const refused = (message: string) => {
           shapes.refused();
-          announce(message);
+          if (drawn && sequence?.stale) keepShape(drawn);
+          else announce(message);
         };
-        return sendChange(send, done, { failed, refused, saves, sending, signal: lifeRef.current });
+        // Asked before each try: one that a busy server put off may come late.
+        const inTime = async () => (sequence?.stale ? sequence.refusal() : send());
+        return sendChange(inTime, done, { failed, refused, saves, sending, signal: lifeRef.current });
       }),
-    [announce, saves, shapes, sending],
+    [announce, saves, sequence, shapes, sending],
   );
 
   const commit = useCallback(
@@ -215,6 +226,7 @@ export function useDrawSession(opts: {
           }
           await reloadSketches();
         },
+        feature,
       ).finally(() =>
         setWaiting((shapes) => shapes.filter((shape) => shape !== feature)),
       );

@@ -7,6 +7,7 @@ import { Button } from "../../ui/Button";
 import { ErrorNote } from "../../ui/ErrorNote";
 import { FieldLabel, TextInput } from "../../ui/Field";
 import { canSetGeometry } from "../../set-geometry/eligibility";
+import { useWaits } from "../unsaved/use-waits";
 import styles from "./AddLayerCatalog.module.css";
 
 interface Props {
@@ -52,6 +53,7 @@ export function CatalogTablesView({
   onUpload,
 }: Props) {
   const spatial = picked !== null && picked.geometryColumn !== null;
+  const waits = useWaits();
   const none = listing.world?.all.length === 0;
 
   return (
@@ -94,14 +96,14 @@ export function CatalogTablesView({
           variant="primary"
           className={styles.primaryBtn}
           busy={busy}
-          disabled={picked === null || !spatial}
+          disabled={picked === null || !spatial || waits !== null}
           onClick={onCreate}
         >
           {busy ? "Adding…" : "Add layer"}
         </Button>
       </footer>}
-      {error !== null && (
-        <ErrorNote message={error} onDismiss={onDismissError} />
+      {(waits ?? error) !== null && (
+        <ErrorNote message={waits ?? error} onDismiss={waits ? undefined : onDismissError} />
       )}
     </div>
   );

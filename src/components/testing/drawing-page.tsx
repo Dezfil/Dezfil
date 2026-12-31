@@ -8,11 +8,15 @@ import { testAccountRequest } from "@/lib/test-support/accounts";
 import { DrawDock } from "../builder/draw/DrawDock";
 import { armDrawTool, drawState, openDraw, resetDraw, type DrawTool } from "../builder/draw/draw-mode";
 import { DrawOverlay } from "../builder/draw/DrawOverlay";
+import { DrawPill } from "../builder/draw/DrawPill";
 import { useDrawIntegration } from "../builder/draw/use-draw-integration";
 import { useDrawing } from "../builder/draw/use-drawing";
 import { SharedHistoryControls } from "../builder/SharedHistoryControls";
+import { UnsavedMapProvider } from "../builder/unsaved/marks";
+import { useMapStates } from "../builder/unsaved/use-map-states";
 import { useBuilderMutations, useBuilderReload } from "../builder/use-builder-mutations";
 import { useLayerRenders } from "../builder/use-layer-renders";
+import { DocumentEditorContext } from "../document-editor-context";
 import type { CameraHandle } from "../map/camera-handle";
 import { SignedIn } from "../sharing/signed-in";
 import { HostElement, HostEvent, installDomHost } from "./dom-host";
@@ -72,10 +76,11 @@ export async function drawingPage(account: string, mapId: string) {
   vi.stubGlobal("HTMLElement", HostElement);
   for (const field of ["HTMLInputElement", "HTMLTextAreaElement"]) vi.stubGlobal(field, class {});
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
-  Object.defineProperty(HostElement.prototype, "getBoundingClientRect", { configurable: true, value: () => ({ left: 0, top: 0 }) });
+  for (const [name, value] of Object.entries({ getBoundingClientRect: () => ({ left: 0, top: 0 }), setPointerCapture() {}, releasePointerCapture() {} }))
+    Object.defineProperty(HostElement.prototype, name, { configurable: true, value });
 
   type Mutations = ReturnType<typeof useBuilderMutations>;
-  let shown!: { map: MapWithLayers | null; mutations: Mutations; draw: ReturnType<typeof useDrawIntegration>; renders: ReturnType<typeof useLayerRenders>["renders"]; selectedId: string | null };
+  let shown!: { map: MapWithLayers | null; mutations: Mutations; draw: ReturnType<typeof useDrawIntegration>; unsaved: ReturnType<typeof useMapStates>["unsaved"]; renders: ReturnType<typeof useLayerRenders>["renders"]; selectedId: string | null };
   const setMapProjectId = () => {}, announce = (words: string) => { said.push(words); };
   const setFitBounds: Dispatch<SetStateAction<Bounds | null>> = (next) => { if (next && typeof next !== "function") fits.push(next); };
   function Page() {
@@ -88,20 +93,22 @@ export async function drawingPage(account: string, mapId: string) {
       setFitBounds, whenPlaced, cameraRef });
     const draw = useDrawIntegration({
       mapId,
-      request: mutations.drawRequest, saves: mutations.sequence.saves, shapes: mutations.shapes, drew: mutations.drew, known: mutations.known,
+      request: mutations.drawRequest, sequence: mutations.sequence, shapes: mutations.shapes, drew: mutations.drew, known: mutations.known,
       reloadKey: mutations.reloadKey, reloadDrawn: mutations.reloadDrawn, selectLayer: setSelectedId, refreshLayer: rereadRows,
       layers: map?.layers ?? NO_LAYERS, announce, offerPickedLayer: () => false,
     });
     const drawing = useDrawing(mutations.shapes);
-    useEffect(() => { shown = { map, mutations, draw, renders, selectedId }; });
-    return <>
-      <SharedHistoryControls history={mutations.history} saving={mutations.sequence.editing} drawing={drawing}
+    const { unsaved, off } = useMapStates(mapId, mutations, map);
+    const erase = (selection: Parameters<typeof draw.session.deleteFeature>[0]) => void draw.session.deleteFeature(selection);
+    useEffect(() => { shown = { map, mutations, draw, unsaved, renders, selectedId }; });
+    return <DocumentEditorContext.Provider value={mutations}><UnsavedMapProvider value={unsaved}>
+      <SharedHistoryControls history={mutations.history} saving={mutations.sequence.editing} drawing={drawing} off={off}
         onUndo={() => void mutations.applyHistory("undo")} onRedo={() => void mutations.applyHistory("redo")} />
       <DrawOverlay camera={camera} commit={draw.session.commit} waiting={draw.session.waiting} selectedGeometry={draw.selectedRing} onMoveVertex={draw.moveVertex} />
-      <DrawDock committedCount={draw.session.session?.committed.length ?? 0} layerName={draw.session.session?.layerName ?? null}
-        onDeleteSelected={(selection) => void draw.session.deleteFeature(selection)} />
+      <DrawDock committedCount={draw.session.session?.committed.length ?? 0} layerName={draw.session.session?.layerName ?? null} onDeleteSelected={erase} />
+      <DrawPill onDeleteSelected={erase} />
       <p data-said="">{mutations.failures.history}</p>
-    </>;
+    </UnsavedMapProvider></DocumentEditorContext.Provider>;
   }
 
   let root: Root, page: HostElement;
@@ -131,6 +138,7 @@ export async function drawingPage(account: string, mapId: string) {
     button: (way: "undo" | "redo") => { historyButton(way).click(); },
     key: (way: "undo" | "redo") => { down(way === "undo" ? "z" : "y", { ctrlKey: true }); },
   };
+  const overlay = () => page.querySelectorAll("svg").find((svg) => !svg.closest("button"));
   /** The two history buttons are the first of the page. */
   const historyButton = (way: "undo" | "redo") => page.querySelectorAll("button")[way === "undo" ? 0 : 1];
   return {
@@ -139,6 +147,12 @@ export async function drawingPage(account: string, mapId: string) {
     /** What the page says of a press that took nothing. */
     warned: () => page.querySelector("[data-said]")!.textContent,
     words: (way: "undo" | "redo") => historyButton(way).getAttribute("aria-label"),
+    all: (selector: string) => page.querySelectorAll(selector),
+    /** What is drawn over the map; undefined where nothing is. */
+    overlay,
+    pointer: (type: string, clientX: number, clientY: number) => {
+      overlay()!.dispatchEvent(Object.assign(new HostEvent(type, { bubbles: true, cancelable: true }), { clientX, clientY, button: 0, pointerId: 1 }));
+    },
     /** Without waiting for what it sets going. */
     act: (work: () => void) => act(async () => { work(); }),
     async do(work: () => void) { await act(async () => { work(); }); await settle(); },
@@ -173,7 +187,7 @@ export async function drawingPage(account: string, mapId: string) {
     async reload(held = 0) { leave(); await open(held); },
     close() {
       leave();
-      delete (HostElement.prototype as unknown as Record<string, unknown>).getBoundingClientRect;
+      for (const name of ["getBoundingClientRect", "setPointerCapture", "releasePointerCapture"]) delete (HostElement.prototype as unknown as Record<string, unknown>)[name];
       host.uninstall();
     },
   };

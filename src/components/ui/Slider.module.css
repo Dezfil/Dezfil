@@ -48,8 +48,14 @@
   transition: transform 0.12s ease;
 }
 
-.slider:hover::-webkit-slider-thumb {
+.slider:hover:not(:disabled)::-webkit-slider-thumb {
   transform: scale(1.12);
+}
+
+/* Held, as while a map waits for its reload: the value stays readable. */
+.slider:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 .slider::-moz-range-track {

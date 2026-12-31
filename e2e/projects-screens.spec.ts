@@ -700,7 +700,7 @@ test("the Projects list and the project home", async ({
     // Not the missing state (the not-found sentence a missing project
     // answers with), and no stale content around it.
     await expect(
-      page.getByText("The requested resource was not found.", { exact: true }),
+      page.getByText("This is no longer available.", { exact: true }),
     ).toHaveCount(0);
     failing = false;
     await retry.click();
@@ -1167,7 +1167,7 @@ test("the project home: facts that drop zeros, only the sections with something,
       await expect(page.locator("[data-section]")).toHaveCount(2);
     });
 
-    await test.step("the dataset card: the home's metric, the facts, also in, no tray, time stays on hover", async () => {
+    await test.step("the dataset card: the home's metric, the facts, also in, the one way out, time stays on hover", async () => {
       const mapCard = page.locator('[data-sec-card="map"]').first();
       const dataCard = page.locator('[data-sec-card="dataset"]').filter({ hasText: `hm_a_${run}` });
       const mb = (await mapCard.boundingBox())!;
@@ -1181,7 +1181,7 @@ test("the project home: facts that drop zeros, only the sections with something,
       await expect(dataCard.locator("[data-also-in]")).toHaveText(`also in ${P("Other shelf")}`);
       await expect(page.locator('[data-sec-card="dataset"]').filter({ hasText: `hm_c_${run}` })).toContainText("No geometry");
       await dataCard.hover();
-      await expect(dataCard.locator("[class*='acts']")).toHaveCount(0);
+      await expect(dataCard.locator("[class*='acts'] > *")).toHaveAttribute("aria-label", `Take out of the project: hm_a_${run}`);
       const when = dataCard.locator("[data-card-when]");
       // The name has its line to itself, the time the one under it.
       const nameBox = (await dataCard.getByText(`hm_a_${run}`, { exact: true }).boundingBox())!;

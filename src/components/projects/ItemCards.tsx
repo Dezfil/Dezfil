@@ -92,12 +92,15 @@ export function MapCard({
   owner,
   stripHeight = STRIP_HEIGHT,
   onProject,
+  act,
 }: {
   map: MapOverview;
   owner: PersonLabel | null;
   stripHeight?: number;
   /** Whether the card stands on a project's page. */
   onProject?: boolean;
+  /** What the page can do with it, beside its published view. */
+  act?: React.ReactNode;
 }) {
   return (
     <CardFrame kind="map">
@@ -116,9 +119,10 @@ export function MapCard({
         </div>
       </CardLink>
       {owner && <OwnerPill owner={owner} placement="corner" />}
-      {m.publishToken && (
+      {(act || m.publishToken) && (
         <div className={gallery.acts}>
-          <PublishedLink map={m} />
+          {act}
+          {m.publishToken && <PublishedLink map={m} />}
         </div>
       )}
     </CardFrame>
@@ -151,6 +155,7 @@ export function WorkflowCard({
   owner,
   stripHeight = STRIP_HEIGHT,
   onProject,
+  act,
 }: {
   owner: PersonLabel | null;
   workflow: WorkflowListing;
@@ -162,6 +167,8 @@ export function WorkflowCard({
   stripHeight?: number;
   /** Whether the card stands on a project's page. */
   onProject?: boolean;
+  /** What the page can do with it. */
+  act?: React.ReactNode;
 }) {
   return (
     <CardFrame kind="workflow">
@@ -207,6 +214,7 @@ export function WorkflowCard({
         </div>
       </CardLink>
       {owner && <OwnerPill owner={owner} placement="corner" />}
+      {act && <div className={gallery.acts}>{act}</div>}
     </CardFrame>
   );
 }

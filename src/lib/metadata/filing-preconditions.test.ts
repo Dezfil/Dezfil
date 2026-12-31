@@ -1,8 +1,9 @@
 import type { Database } from "better-sqlite3";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as metadata from "./db";
-import { createMap } from "@/lib/map-service";
+import { createMap, removeMap, updateMap } from "@/lib/map-service";
 import { createRecipe } from "./recipes";
+import { deleteRecipe, renameRecipe } from "./owned-recipes";
 import * as raw from "./projects";
 import { createProject, changeMembers, fileMap, fileRecipe, deleteProject } from "./owned-projects";
 import { transferMap, transferWorkflow } from "./transfers";
@@ -101,4 +102,62 @@ it("rolls back every membership, clock and revision after a late write failure",
   const before = snapshot();
   expect(() => changeMembers(scope(), project, { removeMaps: [map], removeRecipes: [workflow], expectedRevisions: bases() }, db)).toThrow("injected filing failure");
   expect(snapshot()).toEqual(before);
+});
+
+describe("a change based on the version before the thing was moved", () => {
+  const stale = expect.objectContaining({ code: "stale_revision" });
+  const name = (table: "maps" | "recipes", id: string) => (db.prepare(`SELECT name FROM ${table} WHERE id = ?`).get(id) as { name: string }).name;
+  const move = () => {
+    for (const to of [null, project]) {
+      fileMap(scope(), map, to, db, { expectedRevision: revision("map", map) });
+      fileRecipe(scope(), workflow, to, db, { expectedRevision: revision("workflow", workflow) });
+    }
+  };
+
+  it("goes through, for nothing of what it is made on is another", () => {
+    const seen = bases();
+    changeMembers(scope("ada"), project, { removeMaps: [map], removeRecipes: [workflow], expectedRevisions: seen }, db);
+    expect(revision("map", map)).not.toBe(seen[`map:${map}`]);
+    updateMap(scope(), map, { name: "Survey" }, { expectedRevision: seen[`map:${map}`] });
+    renameRecipe(scope(), workflow, "Cleaning", db, { expectedRevision: seen[`workflow:${workflow}`] });
+    expect([name("maps", map), name("recipes", workflow)]).toEqual(["Survey", "Cleaning"]);
+    // Each answers with a version of its own, and the one before it is over.
+    const next = bases();
+    expect(next).not.toEqual(seen);
+    move(); move();
+    updateMap(scope(), map, { name: "Survey 2" }, { expectedRevision: next[`map:${map}`] });
+    expect(() => updateMap(scope(), map, { name: "Lost" }, { expectedRevision: next[`map:${map}`] })).toThrow(stale);
+    expect(name("maps", map)).toBe("Survey 2");
+  });
+
+  it("is refused where somebody changed the thing too, before the move or after it", () => {
+    const seen = bases();
+    updateMap(scope("eli"), map, { name: "Eli's" }, { expectedRevision: seen[`map:${map}`] });
+    move();
+    expect(() => updateMap(scope(), map, { name: "Lost" }, { expectedRevision: seen[`map:${map}`] })).toThrow(stale);
+    const moved = bases();
+    move();
+    renameRecipe(scope("eli"), workflow, "Eli's", db, { expectedRevision: moved[`workflow:${workflow}`] });
+    expect(() => renameRecipe(scope(), workflow, "Lost", db, { expectedRevision: moved[`workflow:${workflow}`] })).toThrow(stale);
+    expect([name("maps", map), name("recipes", workflow)]).toEqual(["Eli's", "Eli's"]);
+  });
+
+  it("is refused where the place is what it is about: moving, handing over and deleting", async () => {
+    const seen = bases();
+    move();
+    const before = snapshot();
+    expect(() => changeMembers(scope(), project, { removeMaps: [map], expectedRevisions: seen }, db)).toThrow(stale);
+    expect(() => transferMap(scope(), map, "eli", db, { expectedRevision: seen[`map:${map}`] })).toThrow(stale);
+    expect(() => transferWorkflow(scope(), workflow, "eli", db, { expectedRevision: seen[`workflow:${workflow}`] })).toThrow(stale);
+    await expect(removeMap(scope(), map, { expectedRevision: seen[`map:${map}`] })).rejects.toEqual(stale);
+    expect(() => deleteRecipe(scope(), workflow, db, { expectedRevision: seen[`workflow:${workflow}`] })).toThrow(stale);
+    expect(snapshot()).toEqual(before);
+  });
+
+  it("is refused to whoever cannot change the thing where it is now", () => {
+    const seen = revision("map", map);
+    changeMembers(scope("ada"), project, { removeMaps: [map], expectedRevisions: { [`map:${map}`]: seen } }, db);
+    expect(() => updateMap(scope("eli"), map, { name: "Lost" }, { expectedRevision: seen })).toThrow(expect.objectContaining({ status: 404 }));
+    expect(name("maps", map)).toBe("Map");
+  });
 });

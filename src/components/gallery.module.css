@@ -816,6 +816,14 @@
   transform: none;
 }
 
+/* A finger has no hover to bring them out, and pressed them unseen. */
+@media (hover: none) {
+  .acts {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .acts button {
   min-width: 27px;
   height: 27px;
@@ -1037,7 +1045,7 @@
 
 .colActs {
   flex: none;
-  width: 132px;
+  width: 162px;
 }
 
 /* The Maps list: the shared columns with the map's project after its name, and

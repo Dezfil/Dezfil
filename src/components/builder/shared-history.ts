@@ -1,7 +1,8 @@
 import type { HistoryAvailability } from "@/lib/metadata/history";
 import type { HistoryTarget } from "@/lib/history-targets";
 import type { DocumentSequence } from "../document-sequence";
-import type { Saver } from "../document-states/saver";
+import { haltWords } from "../document-states/halt-words";
+import type { DocumentNoun, Saver } from "../document-states/saver";
 import { blockedWords, offWords, stepWords, type HistoryDirection, type HistoryOff } from "./history-words";
 
 export type { HistoryDirection, HistoryOff } from "./history-words";
@@ -28,9 +29,13 @@ export function awaitingHistory(known: SharedHistory): SharedHistory {
 /** Why the page's document stopped taking changes, as far as its sequence of
  * writes knows. Who saved the newer version is not in a refusal: a host that
  * asked for it gives it. */
-export function historyOff(sequence: Pick<DocumentSequence, "stale" | "accessLost"> | undefined, saver?: Saver): HistoryOff | null {
-  if (!sequence?.stale) return null;
-  if (sequence.accessLost) return { kind: "ended" };
+export function historyOff(sequence: Pick<DocumentSequence, "halted"> | undefined, saver?: Saver, noun: DocumentNoun = "map"): HistoryOff | null {
+  const halted = sequence?.halted;
+  if (!halted) return null;
+  if (halted.kind !== "changed") {
+    const { title, way } = haltWords(halted, saver, noun);
+    return { kind: way === "here" ? "missing" : "ended", said: title };
+  }
   return saver?.kind === "reader" ? { kind: "stale-own" } : { kind: "stale", saver: saver?.kind === "other" ? saver.name : null };
 }
 
@@ -46,7 +51,7 @@ export function historyControl(history: SharedHistory, direction: HistoryDirecti
 } = {}): { action: string; disabled: boolean; offered: boolean } {
   const drawn = (undo: string) => direction === "undo" ? { action: undo, disabled: false, offered: true }
     : { action: "Nothing to redo", disabled: true, offered: false };
-  if (drawing === "point") return drawn("Undo the last point");
+  if (drawing === "point" && !off) return drawn("Undo the last point");
   if (off) return { action: offWords(direction, off), disabled: true, offered: false };
   if (drawing === "shape" && !saving && !history.waiting) return drawn("Undo your last change to the drawing");
   const target = history[direction === "undo" ? "undoTarget" : "redoTarget"];

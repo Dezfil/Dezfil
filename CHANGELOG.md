@@ -7,6 +7,88 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- **Take out of the project** ends what people open through a project, and deletes nothing. It
+  is on the cards and rows in **Maps**, **Workflows** and **Data**, on the project's page and in
+  **Add to a project**. You can take your own work out of any project, and anything out of a
+  project you own. The question says what ends and what stays, and for a dataset which maps and
+  workflows you can open use it. **Undo** puts your own work back while nobody has moved it
+  since.
+- In the API, a change that takes something out of a project answers with a receipt in
+  `undo` for each thing you may put back, and `POST /api/projects/{id}/members/undo` puts it
+  back while nobody has moved it since. After that it answers `409 undo_unavailable`.
+- In the API, `GET /api/projects/{id}/members/removal` tells what taking something out would do
+  before you do it: for a dataset, the maps and workflows that use it and that you can open.
+- The publish panel names the layers that readers will not see, and why: a layer is hidden, it
+  reads a dataset that is not available to you, or its query fails. In the API, each layer of
+  `GET /api/maps/{id}/published-fields` says so in `unseen`. The panel also names a layer that
+  the open map could not draw, which readers may not see either.
+
+### Changed
+
+- **Add to a project** names the projects a dataset, map or workflow of yours is in. Taking it
+  out of a project you are not in asks first. It happened on the first click.
+- **Add items** on a project's page names the workflows that move with a map, the project
+  each one leaves, and who will no longer see what moves. It named the datasets alone.
+- **Add to a project** says who loses a workflow that moves along out of another project.
+- Deleting a workflow that other people can open says who loses it.
+- The assistant asks before it takes something out of a project, also where adding a map or
+  workflow to another project, or to a new one, takes it out of the one it is in. The question
+  names the maps and workflows you can open that use it. Over MCP, `update_project_members` and
+  `create_project` say so with the confirmation policy `when_removing`.
+- A map or workflow you have open says what happened to it: that somebody removed the layer
+  or step you changed, or that it is no longer available, with the way back to the list. It
+  said "You can no longer edit this map" for each of these.
+- While a map or workflow waits for a reload, everything that would change it is off and says
+  why: a layer's settings and menu, **Add layer**, drawing, **Publish** and its open panel, the
+  name, the canvas and **Run all**. Some of these did nothing when clicked, and others failed
+  one by one.
+- The timeline of a map that waits for a reload goes on moving, in your browser alone.
+- What was deleted or is no longer shared with you is "no longer available", without which
+  of the two, when you add to a project, make a copy, upload into a project or open a
+  connection. It was "The requested resource was not found.", often with **Try again**.
+
+### Fixed
+
+- Drawn shapes could still be deleted, moved and added on a map that was waiting for a reload,
+  and by somebody whom the map had just told that they can no longer edit it. What you have
+  drawn by then stays on the map, and the list of what you lose names it. A legend label you
+  were typing on the map is kept the same way. It was gone.
+- A map or workflow you have open goes on saving after somebody adds it to a project or takes it
+  out. It stopped, and said that whoever moved it had saved a newer version. In the API, a change
+  to its content goes through with the `editRevision` from before the move.
+- After somebody else saved a map first, a layer's settings keep what they showed. The lists
+  of columns were empty, and **Color by** read **Single color** on a layer with a palette.
+- In a workflow that somebody shares with you, your own result stays yours to see on its node
+  after it was taken out of the project. The node said that it was not shared with you.
+- A widget whose data is not available to you says so, and whom to ask. It said that the SQL
+  had failed, and offered **Try again**. So does the note about a selection that was not
+  applied.
+- Where two of your projects have one name, **Add to a project**, **Add items** and the question
+  before something is taken out say who is in each, or number them.
+- The assistant's question before it moves something tells two projects of one
+  name apart, also the one it moves to.
+- When Undo of a removal comes too late, the list shows where the item is by
+  then.
+- A map that waits for a reload no longer sends the view somebody moves it to.
+  That view is where the map opens for everybody.
+- A name typed in the Publish panel and not saved yet is on the list of what a
+  reload drops, with a button to copy it. It also stands in the panel again
+  after the panel was closed.
+- Undo and Redo on a workflow that waits for a reload say why in the same words
+  as on a map, with who saved the newer version.
+- Buttons that are off while a map or a workflow waits for a reload look off:
+  Remove and Add a value in a step's settings, and Draw over the map, which
+  can be seen again.
+- The reason why a question about removing or running workflow steps can no
+  longer be answered stands in line with its text.
+- On a touch screen the buttons on a card can be seen, such as the one that
+  takes something out of a project.
+- The Add window says that there is no project to add to yet, in place of "No
+  project named .".
+- The box around "Saved" goes together with its word.
+
 ## [0.13.1]
 
 ### Added

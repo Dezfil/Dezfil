@@ -1,7 +1,7 @@
 "use client";
 
 import { LastChanged } from "../sharing/LastChanged";
-import { useCallback } from "react";
+import { useCallback, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { MapOverview, TableListing } from "../api";
 import { formatBytes, formatCompactCount } from "../api";
@@ -89,10 +89,13 @@ function DatasetCard({
   table: t,
   others,
   owner,
+  act,
 }: {
   table: TableListing;
   others: string[];
   owner: PersonLabel | null;
+  /** What the page can do with it. */
+  act?: ReactNode;
 }) {
   return (
     <CardFrame kind="dataset">
@@ -126,9 +129,13 @@ function DatasetCard({
         </div>
       </CardLink>
       {owner && <OwnerPill owner={owner} placement="corner" />}
+      {act && <div className={gallery.acts}>{act}</div>}
     </CardFrame>
   );
 }
+
+/** What a row of a list can do, at its end and apart from what opens it. */
+const RowActs = ({ children }: { children: ReactNode }) => <span className={styles.rowAct}>{children}</span>;
 
 export function HomeSections({
   projectId,
@@ -140,6 +147,7 @@ export function HomeSections({
   view,
   groupOf,
   pictureBasemaps,
+  actFor,
 }: {
   projectId: string;
   maps: MapOverview[];
@@ -153,6 +161,9 @@ export function HomeSections({
   /** The instance's basemaps, which the line for the map pictures
    * credits. */
   pictureBasemaps: PictureBasemaps;
+  /** The button that takes an item out of the project; null where this
+   * person may not. */
+  actFor?: (kind: "map" | "workflow" | "dataset", item: MapOverview | WorkflowListing | TableListing) => ReactNode;
 }) {
   const router = useRouter();
   // Someone else's item in the project is marked with its owner.
@@ -176,7 +187,7 @@ export function HomeSections({
           {view === "cards" ? (
             <div className={styles.grid}>
               {maps.map((m) => (
-                <MapCard key={m.id} map={m} owner={ownerOf(m)} onProject />
+                <MapCard key={m.id} map={m} owner={ownerOf(m)} onProject act={actFor?.("map", m)} />
               ))}
             </div>
           ) : (
@@ -216,11 +227,10 @@ export function HomeSections({
                     </span>
                     <span className={styles.colAct} />
                   </button>
-                  {m.publishToken && (
-                    <span className={styles.rowAct}>
-                      <PublishedLink map={m} />
-                    </span>
-                  )}
+                  <RowActs>
+                    {actFor?.("map", m)}
+                    {m.publishToken && <PublishedLink map={m} />}
+                  </RowActs>
                 </div>
               ))}
               <PictureCredit maps={maps} basemaps={pictureBasemaps} placement="foot" />
@@ -242,6 +252,7 @@ export function HomeSections({
                   groupOf={groupOf}
                   owner={ownerOf(w)}
                   onProject
+                  act={actFor?.("workflow", w)}
                 />
               ))}
             </div>
@@ -259,8 +270,8 @@ export function HomeSections({
               {workflows.map((w) => {
                 const cell = lastRunCell(lastRuns.get(w.id) ?? null, formatRelativeTime);
                 return (
+                  <div key={w.id} className={styles.rowWrap}>
                   <button
-                    key={w.id}
                     className={gallery.listRow}
                     onClick={() => router.push(`/workflows/${w.id}`)}
                     aria-label={`Open ${w.name}`}
@@ -286,6 +297,8 @@ export function HomeSections({
                     </span>
                     <span className={styles.colAct} />
                   </button>
+                  <RowActs>{actFor?.("workflow", w)}</RowActs>
+                  </div>
                 );
               })}
             </div>
@@ -304,6 +317,7 @@ export function HomeSections({
                   table={t}
                   others={otherMembershipNames(t, projectId, names)}
                   owner={ownerOf(t)}
+                  act={actFor?.("dataset", t)}
                 />
               ))}
             </div>
@@ -323,8 +337,8 @@ export function HomeSections({
               {tables.map((t) => {
                 const others = otherMembershipNames(t, projectId, names);
                 return (
+                  <div key={t.id} className={styles.rowWrap}>
                   <button
-                    key={t.id}
                     className={gallery.listRow}
                     onClick={() => router.push(datasetPageHref(t))}
                     aria-label={`Open ${t.name}`}
@@ -363,6 +377,8 @@ export function HomeSections({
                     </span>
                     <span className={styles.colAct} />
                   </button>
+                  <RowActs>{actFor?.("dataset", t)}</RowActs>
+                  </div>
                 );
               })}
             </div>

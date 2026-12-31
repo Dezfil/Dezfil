@@ -92,6 +92,15 @@ function noteFacts(before: LayoutNote | undefined, after: LayoutNote): string[] 
   ];
 }
 
+/** What a step is called in a sentence. Two steps of one kind are told apart
+ * by what they make. */
+export function stepTitle(step: WorkflowStep, steps: readonly WorkflowStep[], operations: readonly OperationDef[]): string {
+  const label = operations.find((o) => o.id === step.operation)?.label ?? step.operation;
+  const twin = steps.some((other) => other.id !== step.id && other.operation === step.operation);
+  const makes = step.output?.name ?? effectiveParameters(step).name;
+  return twin && typeof makes === "string" && makes ? `${label} (${makes})` : label;
+}
+
 export function unsavedChanges({ nodes, layout, steps, operations, drafts, newName }: UnsavedInput): UnsavedChange[] {
   const changes: Record<"steps" | "sources" | "notes", UnsavedChange[]> = { steps: [], sources: [], notes: [] };
   const movedSteps = new Set<string>(), shown = new Set<string>(), sources = new Set<string>();
@@ -116,15 +125,11 @@ export function unsavedChanges({ nodes, layout, steps, operations, drafts, newNa
     if (layout && !saved) changes.sources.push({ id: member.id, kind: "source", name: member.name, facts: ["Added."] });
     else if (moved) changes.sources.push({ id: member.id, kind: "source", name: member.name, facts: ["Moved."] });
   }
-  const label = (step: WorkflowStep) => operations.find((o) => o.id === step.operation)?.label ?? step.operation;
   for (const step of steps) {
     const { facts, copy } = stepSettings(step, operations.find((o) => o.id === step.operation), drafts);
     const all = [...(movedSteps.has(step.id) ? ["Moved."] : []), ...facts];
     if (!all.length) continue;
-    // Two steps of one kind are told apart by what they make.
-    const twin = steps.some((other) => other.id !== step.id && other.operation === step.operation);
-    const makes = step.output?.name ?? effectiveParameters(step).name;
-    changes.steps.push({ id: step.id, kind: "step", name: twin && typeof makes === "string" && makes ? `${label(step)} (${makes})` : label(step), facts: all, ...(copy ? { copy } : {}) });
+    changes.steps.push({ id: step.id, kind: "step", name: stepTitle(step, steps, operations), facts: all, ...(copy ? { copy } : {}) });
   }
   for (const name of Object.keys(layout?.sources ?? {}))
     if (!sources.has(name) && !steps.some((step) => step.reads.includes(name))) changes.sources.push({ id: `src:${name}`, kind: "source", name, facts: ["Removed."] });

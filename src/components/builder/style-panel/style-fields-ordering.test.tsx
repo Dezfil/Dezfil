@@ -136,18 +136,25 @@ it("keeps cached point fields unavailable through earlier map saves and its own 
   expect(switches().map(input => input.disabled)).toEqual([false, false, false]);
 });
 
-it.each(["refused", "body failure"] as const)("keeps fields unavailable after a visualization save is %s", async outcome => {
+it.each([
+  // The map takes no more changes: the fields stay to be read, and the panel around them is held.
+  ["refused for a newer version", [false, false, false]],
+  ["body failure", [true, true, true]],
+] as const)("asks for no fields again after a visualization save is %s", async (outcome, off) => {
   const w = wire(); vi.stubGlobal("fetch", w.fetch);
   const panel = mountFields();
   await panel.mount();
   await flush(() => w.pending("GET", "/api/layers/layer/fields")[0].ok(fields("value", "count")));
   await panel.choose("Points");
   const save = w.pending("PATCH", "/api/layers/layer")[0];
-  await flush(() => outcome === "refused"
+  await flush(() => outcome !== "body failure"
     ? save.refuse(409, "stale_revision", "This item has changed. Reload it before trying again.")
     : save.bodyFailure());
+  // The refusal counts once the stored map shows that it is not this page's own save.
+  await flush(() => w.pending("GET", "/api/maps/map").forEach(read => read.ok(panel.initial)));
+  expect(panel.editor.stale).toBe(outcome !== "body failure");
   expect(w.pending("GET", "/api/layers/layer/fields")).toHaveLength(0);
-  expect(panel.switches().map(input => input.disabled)).toEqual([true, true, true]);
+  expect(panel.switches().map(input => input.disabled)).toEqual(off);
 });
 
 /** The switches of the tooltip section and of the pop-up's, by their names. */

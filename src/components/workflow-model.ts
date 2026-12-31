@@ -1,6 +1,9 @@
 import type { AccountActor } from "@/lib/account-actor";
 import type { RecipeOrigin } from "@/lib/metadata/recipes";
 import type { RecipeSummary, WorkflowStatus } from "@/lib/operations/recipe-summary";
+import { whoLosesIt } from "./map-deletion";
+import type { Place } from "./projects/access-model";
+import { activeMembers } from "./sharing/share-model";
 
 /**
  * What the workflows list reads and how it words it.
@@ -157,10 +160,15 @@ export function sortWorkflows(list: WorkflowListing[], sort: WorkflowsSort): Wor
 export const nodeWord = (n: number) => (n === 1 ? "node" : "nodes");
 export const sourceWord = (n: number) => (n === 1 ? "source" : "sources");
 
-/** What a workflow's armed delete asks and its hint: how many datasets its
- * nodes have made, which the deletion leaves in Data. */
-export function deleteWords(datasets: number): { question: string; hint: string } {
-  if (datasets === 0) return { question: "Delete?", hint: "Click again to delete. It has no datasets that would stay." };
+/** What a workflow's armed delete asks and its hint: who loses the workflow
+ * besides its owner, and how many datasets its nodes have made, which the
+ * deletion leaves in Data. The button has room for one of them. */
+export function deleteWords(datasets: number, place: Place | null = null): { question: string; loses: string | null; hint: string } {
   const stay = datasets === 1 ? "1 dataset stays" : `${datasets} datasets stay`;
-  return { question: `Delete? ${stay}`, hint: `Click again to delete. Its ${stay} in Data.` };
+  const stays = datasets === 0 ? "It has no datasets that would stay." : `Its ${stay} in Data.`;
+  const loses = place && whoLosesIt(place);
+  if (loses === null) return { question: datasets === 0 ? "Delete?" : `Delete? ${stay}`, loses, hint: `Click again to delete. ${stays}` };
+  const count = place?.kind === "own" ? (place.people.status === "ready" ? activeMembers(place.people.people).length : null) : undefined;
+  const others = count === undefined ? "Others lose" : count === null ? "Others may lose" : count === 1 ? "1 person loses" : `${count} people lose`;
+  return { question: `Delete? ${others} it too`, loses, hint: `Click again to delete. ${loses} ${stays}` };
 }
