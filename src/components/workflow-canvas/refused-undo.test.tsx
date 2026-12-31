@@ -91,12 +91,13 @@ async function edited() {
   return recipe("two", [near, STEPS[1]]);
 }
 const LENA = { lastChangedAt: "2026-12-30T10:00:00Z", lastChangedBy: { name: "Lena Roth", sqlName: "lena_roth" } };
-const GONE = [404, "not_found", "The requested resource was not found."] as const;
-const REFUSED = [
+type Refusal = [status: number, code: string, message: string];
+const GONE: Refusal = [404, "not_found", "The requested resource was not found."];
+const REFUSED: [string, Refusal, (now: PageRead["recipe"]) => Promise<void>, string, string][] = [
   ["a newer version", [409, "stale_revision", "This item has changed. Reload it before trying again."], (now: PageRead["recipe"]) => readAgain({ ...now, ...LENA, editRevision: "theirs" }), "Lena saved a newer version of this workflow", "Reload"],
   ["a workflow that is gone", GONE, () => flush(() => w.pending("GET", WORKFLOW)[0].refuse(...GONE)), "This workflow is no longer available", "Go to Workflows"],
   ["a role that only looks", [403, "forbidden", "You are a Viewer here, so you can look but not change it."], async () => {}, "You can no longer edit this workflow", "Reload"],
-] as const;
+];
 
 it.each(REFUSED)("an undo refused for %s says that nothing was undone, and leaves nothing unsaved", async (_, refusal, asked, title, way) => {
   const now = await edited();
