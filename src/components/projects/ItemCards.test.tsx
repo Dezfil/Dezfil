@@ -1,8 +1,9 @@
+import { readFileSync } from "node:fs";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { MapOverview } from "../api";
-import { cssRules, outranks, reachesInState, specificity } from "../testing/css-rules";
+import { cssBlocks, cssRules, outranks, reachesInState, specificity } from "../testing/css-rules";
 import { installDomHost, type HostElement } from "../testing/dom-host";
 import { SignedIn } from "../sharing/signed-in";
 import type { WorkflowListing } from "../workflow-model";
@@ -110,4 +111,10 @@ it.each([
   const strip = container.querySelectorAll("div").find((d) => d.className.includes("strip"))!;
   expect(strip.querySelectorAll("[data-placeholder]").length, "the placeholder").toBe(drawn === "placeholder" ? 1 : 0);
   expect(strip.querySelectorAll("[data-graph]").length, "the graph").toBe(drawn === "graph" ? 1 : 0);
+});
+
+it("shows what can be done with a card where nothing can point at it", () => {
+  const css = readFileSync("src/components/gallery.module.css", "utf8");
+  const touch = cssBlocks([...css.matchAll(/@media \(hover: none\) \{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g)].map(([, inside]) => inside).join("\n"));
+  expect(touch.filter(({ selector }) => selector === ".acts").map(({ body }) => body.replace(/\s+/g, " ").trim())).toEqual(["opacity: 1; transform: none;"]);
 });

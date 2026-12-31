@@ -83,6 +83,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   can be seen again.
 - The reason why a question about removing or running workflow steps can no
   longer be answered stands in line with its text.
+- On a touch screen the buttons on a card can be seen, such as the one that
+  takes something out of a project.
 
 ## [0.13.1]
 
