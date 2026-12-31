@@ -6,6 +6,7 @@ import { workflowEvaluation } from "@/lib/query/context";
 import type { MemberIdentity } from "@/lib/metadata/owned-cascades";
 import type { RecipeStep } from "@/lib/metadata/recipes";
 import { findOperation } from "./catalog";
+import { HELD_BACK, HELD_REASON } from "./held-back";
 import { bindStatement } from "./materialize";
 import { admitOwned, refuseTakenName } from "./run-admission";
 import { checkOtherReads } from "./run-reads";
@@ -37,10 +38,6 @@ import { planPublication } from "./step-run";
  * code, and then `reason` says in words what is wrong. */
 export interface Stop { by: string; reason: string | null }
 
-/** Held back by whoever asks for the run: they have a change for the step that
- * could not be saved, and running it would use the settings from before. */
-export const HELD_BACK = "held_back";
-const HELD_REASON = "A value typed for this step is wrong and is not saved. Correct it, then run again.";
 
 /** How many steps are checked at once: each check opens a connection. */
 const AT_ONCE = 4;

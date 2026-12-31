@@ -84,6 +84,7 @@ export async function loadGrounding(context: AssistantContext | undefined, baseU
     const steps = recipe.steps.map(record);
     if (context.selectedStepId !== null && !steps.some((step) => step.id === context.selectedStepId && step.recipeId === context.recipeId)) invalid();
     if (steps.some((step) => step.recipeId !== context.recipeId)) invalid();
+    const held = new Set(context.heldBackStepIds);
     ground.recipe = { ...pick(recipe, ["id", "name", "home"]), steps: collection(steps.length, recipePath) };
     home = typeof recipe.home === "string" ? recipe.home : undefined;
     for (const step of steps) {
@@ -91,7 +92,7 @@ export async function loadGrounding(context: AssistantContext | undefined, baseU
         if (typeof value === "string" && value !== "") declared.add(value.toLowerCase());
       }
     }
-    add(ground.recipe.steps, steps.sort(order("id", context.selectedStepId)).map(projectStep), 64, "id", (step) => recipePath + `/steps/${encodeURIComponent(String(step.id))}`);
+    add(ground.recipe.steps, steps.sort(order("id", context.selectedStepId)).map((step) => projectStep(step, held.has(String(step.id)))), 64, "id", (step) => recipePath + `/steps/${encodeURIComponent(String(step.id))}`);
     if (context.lastRunId !== null) {
       const runPath = recipePath + `/runs/${encodeURIComponent(context.lastRunId)}`;
       const run = record((await read(runPath, true)).run);

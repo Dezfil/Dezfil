@@ -360,6 +360,20 @@ describe("a confirmation that depends on blast radius", () => {
     expect(h.calls.map((c) => c.method)).toEqual(["POST", "GET"]);
   });
 
+  it("asks with what then happens: which nodes run, and which do not and why", async () => {
+    const steps = [{ stepId: "first", runs: true, changed: true, stoppedBy: null, stoppedReason: null }, { stepId: "second", runs: false, changed: false, stoppedBy: "invalid_request", stoppedReason: "The distance is missing." }];
+    const h = harness(call({ id: "r1" }), {
+      "/api/recipes/r1/runs": { status: 200, body: { editRevision: "planned", plan: { wide: true, members: ["first", "second"], steps } } },
+      "/api/recipes/r1": { status: 200, body: { recipe: { id: "r1", name: "Roads", steps: [
+        { id: "first", operation: "centroid", parameters: { name: "middles" } }, { id: "second", operation: "buffer", parameters: { name: "rings" } }] } } },
+    });
+    const asked = (await h.run("run it")).find((e) => e.type === "confirm_required");
+    expect(asked).toMatchObject({ args: { members: ["first", "second"], stopped: ["second"] }, confirmation: {
+      target: "Run Roads (r1)?", button: "Run workflow",
+      consequence: `1 node runs: "middles" (Centroid). It creates or replaces its output dataset. "middles" (Centroid) was changed and runs with the change. "rings" (Buffer) does not run: The distance is missing.`,
+    } });
+  });
+
   it("does not park the same control aimed at a leaf", async () => {
     // The spec's fourth case, and the one an unconditional gate gets wrong:
     // prompting here trains a user to dismiss the prompt that matters.

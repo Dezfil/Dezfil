@@ -95173,6 +95173,12 @@
           {
             "type": "object",
             "additionalProperties": false,
+            "required": [
+              "page",
+              "recipeId",
+              "selectedStepId",
+              "lastRunId"
+            ],
             "properties": {
               "page": {
                 "const": "workflow"
@@ -95194,14 +95200,16 @@
                   "null"
                 ],
                 "minLength": 1
+              },
+              "heldBackStepIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "The steps for which the page holds a value that could not be saved, so their stored settings are not what the person sees."
               }
-            },
-            "required": [
-              "page",
-              "recipeId",
-              "selectedStepId",
-              "lastRunId"
-            ]
+            }
           }
         ]
       },

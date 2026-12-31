@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("react", async (original) => ({ ...await original<object>(), ...(await import("./hook-harness")).hookReact }));
 vi.mock("../server-wait", async (original) => ({ ...await original<typeof import("../server-wait")>(), pause: async () => {} }));
 vi.mock("./edits-context", () => ({ useEdits: () => context.edits }));
+vi.mock("./workflow-facts", () => ({ useWorkflowFacts: () => ({ drafts: (context.edits as RecipeEditor).drafts }) }));
 vi.mock("./run-context", () => ({ useRunner: () => context.runner }));
 const context = vi.hoisted(() => ({ edits: null as unknown, runner: null as unknown }));
 import { HookHarness } from "./hook-harness";
@@ -9,6 +10,7 @@ import { RecipeEditor, savesForRun } from "./use-recipe-edits";
 import { useWorkflowRun } from "./use-workflow-run";
 import { usePanelDraft } from "./use-panel-draft";
 import { useRunConfirm } from "./use-run-confirm";
+import { useHeldBackSteps } from "./use-unsaved-changes";
 import { wire } from "./fetch-wire";
 import type { WorkflowStep } from "../workflow-model";
 
@@ -99,6 +101,17 @@ describe.each([["the form refuses", async () => typedWrong(), -5], ["the server 
     w.pending("POST", RUNS)[0].ok(started("run_all")); await running;
     expect(panelOf().value.values.distance).toBe(typed);
   });
+});
+
+it("is known to the assistant as long as it is not saved", async () => {
+  const held = new HookHarness(() => useHeldBackSteps()); cleanups.push(() => held.unmount());
+  expect(held.value).toEqual([]);
+  const panel = typedWrong(); held.render();
+  expect(held.value).toEqual(["a"]);
+  panel.value.set("distance", 20, true); panel.render(); panel.value.setInvalid(null); panel.render();
+  const saved = runner.value.flushPanel(); await w.settle();
+  w.pending("PATCH", "/api/recipes/w/steps/a")[0].ok({ step: stepOf("a", { distance: 20 }), applied: "active" }); await saved; held.render();
+  expect(held.value).toEqual([]);
 });
 
 it("runs everything again once the value is right", async () => {

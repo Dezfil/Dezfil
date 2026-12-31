@@ -22,7 +22,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - **Run all** in a workflow runs what can run. A step with a wrong or missing value stops only
   itself and the steps that need its result. Before, one such step refused the whole run. The
   question before the run names the steps that were changed and those that cannot run, and
-  says why.
+  says why, also when the assistant asks it.
 - In the API, a run in which some steps cannot run starts, and lists those steps as `not_run`
   with `stoppedReason`. When no step can run it answers `no_step_can_run`. A run no longer
   changes the workflow's `editRevision`, `lastChangedAt` or `lastChangedBy`. Discarding a

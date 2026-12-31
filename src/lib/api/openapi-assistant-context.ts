@@ -32,7 +32,14 @@ export const ASSISTANT_CONTEXT_SCHEMAS = {
           ],
         },
       }),
-      object({ page: { const: "workflow" }, recipeId: id, selectedStepId: optionalId, lastRunId: optionalId }),
+      {
+        type: "object", additionalProperties: false,
+        required: ["page", "recipeId", "selectedStepId", "lastRunId"],
+        properties: {
+          page: { const: "workflow" }, recipeId: id, selectedStepId: optionalId, lastRunId: optionalId,
+          heldBackStepIds: { type: "array", items: id, description: "The steps for which the page holds a value that could not be saved, so their stored settings are not what the person sees." },
+        },
+      },
     ],
   },
   AssistantSqlResultSummary: {

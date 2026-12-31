@@ -9,16 +9,15 @@ import { valuesAt, type ResolvedConfirmation } from "./action-metadata";
 import { recordedArguments } from "./recorded-arguments";
 import { givesAddress, shownAddress } from "./given-address";
 import type { AssistantContext } from "./context";
+import { runQuestion, type PlannedStep } from "./run-question";
 import { subjectName, type BareName } from "./subject-name";
-
-/** One step of a workflow's plan, as the recipe API answers it. */
-interface PlannedStep { stepId: string; runs: boolean }
 
 interface ConfirmationDeps { context?: AssistantContext; revisions?: AssistantRevisions; baseUrl: string; fetchImpl?: typeof fetch; signal?: AbortSignal }
 /** The recipe API owns membership. Bind its current ordered plan, never model-supplied membership. */
 export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: ConfirmationDeps): Promise<{ words: ResolvedConfirmation; subject?: unknown; bareNames?: BareName[]; runPlanRevision?: string } | undefined> {
   let required = tool.confirm || (tool.confirmWhen === "when_address" && givesAddress(tool, call.args));
   let runPlanRevision: string | undefined;
+  let planned: PlannedStep[] | undefined;
   if (tool.confirmWhen === "when_wide" && call.args.plan !== true) {
     const probe = await executeTool(tool, { ...call.args, plan: true }, deps.baseUrl, deps.fetchImpl, undefined, deps.signal);
     const body = probe.body as { editRevision?: string; plan?: { wide?: unknown; members?: unknown; steps?: unknown; refusal?: { message?: unknown } | null } } | null;
@@ -32,8 +31,8 @@ export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: C
     deps.revisions?.observe(callPath(tool, call.args), probe.body);
     // The run is the one the question describes: these steps, and of them
     // only those that can run now.
-    const stopped = Array.isArray(plan.steps) ? (plan.steps as PlannedStep[]).filter((step) => step.runs === false).map((step) => step.stepId) : undefined;
-    call.args = { ...call.args, members: [...plan.members], ...(stopped ? { stopped } : {}) };
+    planned = Array.isArray(plan.steps) ? plan.steps as PlannedStep[] : undefined;
+    call.args = { ...call.args, members: [...plan.members], ...(planned ? { stopped: planned.filter((step) => !step.runs).map((step) => step.stepId) } : {}) };
     required = plan.wide;
   }
   if (!required) return undefined;
@@ -54,7 +53,8 @@ export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: C
       filled = { ...filled, address, host };
     }
     const render = (text: string) => text.replace(/\{([A-Za-z][A-Za-z0-9_]*)\}/g, (whole, key: string) => Object.hasOwn(filled, key) ? filled[key] : whole);
-    return { target: render(words.target), button: words.button, consequence: render(words.consequence) };
+    // A run's own plan says more than the words declared for every run.
+    return { target: render(words.target), button: words.button, consequence: planned ? runQuestion(planned, saved) : render(words.consequence) };
   };
   if (words.subject.path === null) return { runPlanRevision, words: wordsWith({ target: shown }) };
   const pathname = words.subject.path.replace(/\{([^}]+)\}/g, (_, key: string) => encodeURIComponent(String(call.args[key] ?? "")));
