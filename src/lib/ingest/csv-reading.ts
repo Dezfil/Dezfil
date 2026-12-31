@@ -1,5 +1,7 @@
 import { open } from "node:fs/promises";
 import type { DuckDBConnection } from "@duckdb/node-api";
+import { rethrowStorageFailure } from "@/lib/system/storage-errors";
+import { isTrustedOperationRefusal } from "@/lib/trusted-operation";
 import { ident, lit } from "./sql";
 
 /**
@@ -11,6 +13,9 @@ import { ident, lit } from "./sql";
  * the engine leaves as text is a number when all of it can be one and at
  * least one value cannot be anything else. `1,234` can: it is also how
  * others write 1234, so a column of such values alone stays text.
+ *
+ * All of this is a guess about a file the engine reads already. Where the
+ * guess fails, the file is what the engine made of it.
  */
 
 interface Column { name: string; type: string }
@@ -88,48 +93,74 @@ export async function firstLines(sourcePath: string): Promise<string[]> {
   } finally { await file.close(); }
 }
 
-/** What the engine finds out about a file before it reads it. */
-async function sniffed(conn: DuckDBConnection, file: string): Promise<{ separator: string; header: boolean; leftOut: number }> {
-  const [row] = (await conn.runAndReadAll(`SELECT Delimiter, HasHeader, SkipRows FROM sniff_csv(${file})`)).getRowObjects();
-  return { separator: String(row.Delimiter), header: row.HasHeader === true, leftOut: Number(row.SkipRows) };
+/** The answer of a guess, or nothing where the engine fails on it. A full
+ * disk and a limit of the import's own are no wrong guess. */
+async function unlessWrong<T>(guess: () => Promise<T>): Promise<T | null> {
+  try { return await guess(); } catch (error) {
+    rethrowStorageFailure(error);
+    if (isTrustedOperationRefusal(error)) throw error;
+    return null;
+  }
 }
 
-/** The separator the header names, where no comma stands in it. */
-async function separatorOfHeader(sourcePath: string): Promise<string | null> {
-  const [line] = await firstLines(sourcePath);
-  const found = OTHER_SEPARATORS.filter((separator) => line.includes(separator));
-  return found.length === 1 && !line.includes(",") ? found[0] : null;
+/** What the engine finds out about a file before it reads it. */
+async function sniffed(conn: DuckDBConnection, file: string): Promise<{ separator: string; leftOut: number }> {
+  const [row] = (await conn.runAndReadAll(`SELECT Delimiter, SkipRows FROM sniff_csv(${file})`)).getRowObjects();
+  return { separator: String(row.Delimiter), leftOut: Number(row.SkipRows) };
+}
+
+/** Without a letter, as `52` or `01.02.2024`: rather a value than a name. A
+ * year can be both, and stands above a column more often than alone in it. */
+const isValue = (name: string) => /\d/.test(name) && !/\p{L}/u.test(name) && !/^(?:1[89]|20)\d\d$/.test(name);
+
+/** What the first line that is not empty separates its names by, where that
+ * is no comma and no comma stands in it. */
+function headerOf(lines: readonly string[]): { separator: string; above: number } | null {
+  const above = lines.findIndex((line) => line.trim() !== "");
+  const line = above === -1 ? "" : lines[above].replace(/^\ufeff/, "");
+  const [separator, other] = OTHER_SEPARATORS.filter((one) => line.includes(one));
+  if (separator === undefined || other !== undefined || line.includes(",")) return null;
+  return line.split(separator).some((name) => isValue(name.replaceAll('"', "").trim())) ? null : { separator, above };
 }
 
 /**
- * Where every cell has a decimal comma, each line has one comma more than it
- * has separators, and the engine takes the commas for the separators: it cuts
- * the numbers in two and loses the header. The header says it better. It is
- * believed only where every column under it then holds such numbers.
+ * Where every line has the same number of decimal commas, the engine can take
+ * them for the separators: it cuts the numbers in two and leaves out the
+ * header, which has none. The header says it better. It is believed where the
+ * whole file can be read by it, no row is lost, and one of its columns at
+ * least holds nothing but numbers and has commas in them; the other columns
+ * are then what they are, under their own names.
  */
-async function cutAtItsCommas(conn: DuckDBConnection, sourcePath: string): Promise<CsvReading | null> {
-  const separator = await separatorOfHeader(sourcePath);
-  if (separator === null) return null;
-  const file = `${lit(sourcePath)}, delim = ${lit(separator)}, header = true`, from = `read_csv(${file})`;
-  const columns = await describe(conn, from);
-  // A first line of numbers is no header.
-  if (columns.length < 2 || !columns.every((column) => isText(column) && !/^\s*[+-]?\d/.test(column.name))) return null;
-  const numbers = await commaNumbers(conn, from, columns);
-  if (numbers.length < columns.length) return null;
-  return withNumbers({ from, columns, leftOut: (await sniffed(conn, file)).leftOut }, numbers);
+async function byItsHeader(conn: DuckDBConnection, sourcePath: string, plain: CsvReading, held?: HeldColumns): Promise<CsvReading | null> {
+  const header = headerOf(await firstLines(sourcePath));
+  if (header === null) return null;
+  const file = `${lit(sourcePath)}, delim = ${lit(header.separator)}, header = true`, from = `read_csv(${file})`;
+  const columns = await describe(conn, from), { leftOut } = await sniffed(conn, file);
+  if (columns.length < 2 || leftOut !== header.above) return null;
+  // One that was imported with its numbers cut stays so.
+  const has = (column: Column) => held?.names.includes(column.name) === true;
+  if (plain.columns.some(has) && !columns.some(has)) return null;
+  const decimals = columns.filter(isText).map(({ name }) => {
+    const value = `trim(${ident(name)})`;
+    return `(bool_and(regexp_full_match(${value}, ${lit(NUMBER)})) AND bool_or(contains(${value}, ',')))`;
+  });
+  if (!decimals.length) return null;
+  // Counting every column's values reads each of them, to the last line.
+  const [[rows, found]] = (await conn.runAndReadAll(`SELECT count(*) >= (SELECT count(*) FROM ${plain.from}),
+    coalesce(${decimals.join(" OR ")}, false), ${columns.map(({ name }) => `count(${ident(name)})`).join(", ")} FROM ${from}`)).getRows();
+  return rows === true && found === true ? { from, columns, leftOut } : null;
 }
 
 export async function readCsv(conn: DuckDBConnection, sourcePath: string, held?: HeldColumns): Promise<CsvReading> {
   const from = `read_csv(${lit(sourcePath)})`;
   const columns = await describe(conn, from);
-  const { separator, header, leftOut } = await sniffed(conn, lit(sourcePath));
-  const reading = { from, columns, leftOut };
-  const texts = columns.filter((column) => isText(column) && !held?.asText.includes(column.name));
-  if (!texts.length) return reading;
-  if (separator !== ",") return withNumbers(reading, await commaNumbers(conn, from, texts));
-  // One that was imported with its numbers cut stays so.
-  const wasCut = held !== undefined && columns.every((column) => held.names.includes(column.name));
-  return (!header && !wasCut ? await cutAtItsCommas(conn, sourcePath) : null) ?? reading;
+  const { separator, leftOut } = await unlessWrong(() => sniffed(conn, lit(sourcePath))) ?? { separator: ",", leftOut: 0 };
+  const plain = { from, columns, leftOut };
+  return await unlessWrong(async () => {
+    const reading = separator !== "," ? plain : leftOut > 0 ? await byItsHeader(conn, sourcePath, plain, held) : null;
+    if (reading === null) return null;
+    return withNumbers(reading, await commaNumbers(conn, reading.from, reading.columns.filter((column) => !held?.asText.includes(column.name))));
+  }) ?? plain;
 }
 
 /** What a dataset's own file holds, for the refresh of a CSV. */
