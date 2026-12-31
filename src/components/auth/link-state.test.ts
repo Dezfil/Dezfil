@@ -54,9 +54,16 @@ describe("the question", () => {
 
   it("sends the secret in the body, once, and never in the address", async () => {
     const fetcher = vi.fn<typeof fetch>(async () => Response.json({ usable: true }));
-    expect(await askWhetherItWorks("dz_link_once", new AbortController(), fetcher)).toBe("works");
+    expect(await askWhetherItWorks("dz_link_once", new AbortController(), fetcher)).toEqual({ answer: "works" });
     expect(fetcher.mock.calls.map(([url, init]) => [url, init?.method, init?.body, init?.cache])).toEqual([["/api/auth/link", "POST", '{"secret":"dz_link_once"}', "no-store"]]);
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("knows whose account a working link opens, and nothing of whose a dead one was", async () => {
+    const found = (body: object) => askWhetherItWorks("once", new AbortController(), async () => Response.json(body));
+    expect(await found({ usable: true, email: "ada@example.test" })).toEqual({ answer: "works", email: "ada@example.test" });
+    expect(await found({ usable: true, email: null })).toEqual({ answer: "works" });
+    expect(await found({ usable: false, email: "ada@example.test" })).toEqual({ answer: "dead" });
   });
 
   it.each<[string, () => Promise<Response>, string]>([
@@ -71,7 +78,7 @@ describe("the question", () => {
     ["an answer that is nothing", async () => Response.json(null), "unknown"],
     ["a no that is no truth value", async () => Response.json({ usable: 0 }), "unknown"],
   ])("takes %s for what it is", async (_what, answer, says) => {
-    expect(await askWhetherItWorks("once", new AbortController(), answer)).toBe(says);
+    expect(await askWhetherItWorks("once", new AbortController(), answer)).toEqual({ answer: says });
   });
 
   it.each<[string, () => Promise<Response>]>([
@@ -83,7 +90,7 @@ describe("the question", () => {
     await vi.advanceTimersByTimeAsync(ASKING_MS - 1);
     expect(ended).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
-    expect(ended).toHaveBeenCalledExactlyOnceWith("unknown");
+    expect(ended).toHaveBeenCalledExactlyOnceWith({ answer: "unknown" });
     expect(asking.signal.aborted).toBe(true);
   });
 

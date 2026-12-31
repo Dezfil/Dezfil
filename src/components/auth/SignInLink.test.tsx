@@ -101,6 +101,16 @@ it("shows the form of a link that works, says so in the same place, and spends t
   expect(replaced).toEqual(["https://dezfil.example/maps"]);
 });
 
+it("says whose account the password is for, by the address to sign in with, and forgets it with the link", async () => {
+  await open();
+  await held[0].answer(Response.json({ usable: true, email: "ada@example.test" }));
+  expect(said()).toBe("Choose your passwordThis is the account of ada@example.test. Sign in with this address later.");
+  await paste("#secret=second");
+  expect(said()).toBe(CHECKING_LINK);
+  await held[1].answer(usable(true));
+  expect(said()).toBe("Choose your password");
+});
+
 it("says that a dead link does not work, in the place that a screen reader follows", async () => {
   await open();
   const place = container.querySelector('[role="status"]');

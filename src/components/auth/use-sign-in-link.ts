@@ -17,7 +17,7 @@ export function useSignInLink(opened: boolean) {
       tell({ happened: "opened", round, secret });
       if (!secret) return;
       asking = new AbortController();
-      void askWhetherItWorks(secret, asking).then(answer => { if (!left) tell({ happened: "answered", round, answer }); });
+      void askWhetherItWorks(secret, asking).then(found => { if (!left) tell({ happened: "answered", round, ...found }); });
     };
     open();
     window.addEventListener("hashchange", open);

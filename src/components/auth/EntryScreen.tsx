@@ -7,7 +7,7 @@ import styles from "./EntryScreen.module.css";
 import { DeadLink } from "./DeadLink";
 import { EntryForm, type Entry } from "./EntryForm";
 import { EntryStage } from "./EntryStage";
-import { CHECKING_LINK, DEAD_LINK, deadLinkText } from "./link-state";
+import { CHECKING_LINK, DEAD_LINK, deadLinkText, linkAccountText } from "./link-state";
 import { StartSignIn } from "./StartSignIn";
 import { useSignInLink } from "./use-sign-in-link";
 
@@ -43,6 +43,7 @@ export function EntryScreen({ mode, linkOpened = false }: { mode: Mode; linkOpen
         <h1 data-asking={asking || undefined}>{asking ? CHECKING_LINK : dead ? DEAD_LINK : HEADINGS[mode]}</h1>
         {setup && <p className={styles.help}>It becomes this instance&apos;s admin.</p>}
         {message && <p className={`${styles.help} ${styles.message}`}>{message}</p>}
+        {redeem && link.shows === "form" && link.email && <p className={`${styles.help} ${styles.message}`}>{linkAccountText(link.email)}</p>}
         {dead && <p className={`${styles.help} ${styles.message}`}>{deadLinkText(entry ? entry.lostPasswordContact ?? null : unread ? null : undefined)}</p>}
       </div>
       {external && unread && <ErrorNote message={unread} />}
