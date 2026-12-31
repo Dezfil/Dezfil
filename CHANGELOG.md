@@ -254,6 +254,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   published maps. The map was black and said nothing.
 - While the drawing tools are open, Escape closes an open menu first. It took back the
   unfinished shape, and the menu stayed.
+- A long name breaks in the menu of a layer. The question before a layer is deleted could be as
+  wide as the window.
 - The results band of a workflow stops where the panel of a node still shows its fields.
 - In the dark theme the page behind a dialog gets darker. It turned grey.
 - The box of a cell size is wide enough for "8.87 km".
