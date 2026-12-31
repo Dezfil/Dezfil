@@ -217,6 +217,23 @@ describe("widget draft: the widget changed under it", () => {
     expect(on({ unit: "m/s" }, { unit: "mph" }).unit).toBe("m/s");
   });
 
+  it("decides for the column and for what is counted of it one by one, on the same layer and in the same kind", () => {
+    expect(on({ agg: "max" }, { field: "pace" })).toMatchObject({ agg: "max", field: "pace" });
+    expect(on({ field: "length" }, { agg: "max" })).toMatchObject({ agg: "max", field: "length" });
+    const list: MapWidget = { ...was, type: "category", field: "line", agg: "sum", aggField: "riders", unit: null };
+    const onList = (typedIn: Partial<Draft>, now: Partial<MapWidget>) => materialize(draftOn({ ...draftOf(list), ...typedIn }, list, { ...list, ...now }), "w", true);
+    expect(onList({ field: "city" }, { agg: "avg", aggField: "seats" })).toMatchObject({ field: "city", agg: "avg", aggField: "seats" });
+    expect(onList({ aggField: "seats" }, { field: "city", agg: "max" })).toMatchObject({ field: "city", agg: "max", aggField: "seats" });
+  });
+
+  it("leaves no number without its column, and no column that was chosen here without its use", () => {
+    // The other side went over to counting rows, which reads no column.
+    expect(on({ agg: "max" }, { agg: "count", field: null })).toMatchObject({ agg: "max", field: "speed" });
+    expect(on({ field: "length" }, { agg: "count", field: null })).toMatchObject({ agg: "avg", field: "length" });
+    expect(on({ title: "Rows" }, { agg: "count", field: null })).toMatchObject({ agg: "count", field: null, title: "Rows" });
+    expect(on({ agg: "count" }, { field: "pace" })).toMatchObject({ agg: "count", field: null });
+  });
+
   it("takes a column only together with its layer and its kind", () => {
     expect(on({ field: "length", agg: "sum" }, { layerId: "layer-2", field: "riders" })).toMatchObject({ layerId: LAYER, field: "length", agg: "sum" });
     expect(on({ title: "Lines" }, { type: "category", field: "line", agg: "count", unit: null })).toMatchObject({ type: "category", field: "line", agg: "count", title: "Lines" });
