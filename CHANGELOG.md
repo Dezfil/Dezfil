@@ -69,6 +69,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   before something is taken out say who is in each, or number them.
 - The assistant's question before it moves something tells two projects of one
   name apart, also the one it moves to.
+- When Undo of a removal comes too late, the list shows where the item is by
+  then.
 
 ## [0.13.1]
 

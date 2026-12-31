@@ -162,6 +162,16 @@ describe("Undo", () => {
     await click("Undo");
     expect(alerts()).toEqual(["It can’t be put back any more. Nothing changed."]);
     expect([says(), button("Undo"), placed("map")]).toEqual([[], undefined, [null]]);
+    // Where it is now is news to the page, which reads its list again.
+    expect(moved).toEqual([[M, { left: "Survey" }], [M, null]]);
+  });
+
+  it("reads nothing again where it was only the server that did not answer", async () => {
+    await ask("ada", "map");
+    await click("Take it out");
+    vi.stubGlobal("fetch", async () => { throw new TypeError("Failed to fetch"); });
+    await click("Undo");
+    expect([moved, !!button("Undo")]).toEqual([[[M, { left: "Survey" }]], true]);
   });
 
   it("is withdrawn as soon as the page sees the thing in a project again", async () => {
