@@ -31,7 +31,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   or a whole number, and at least one, such as `52,5`, cannot mean thousands. Coordinates
   written so are found and drawn, also under the names `Längengrad` and `Breitengrad`.
   Datasets you have keep their columns, also when they are refreshed. Import the file again to
-  get the numbers. A column that holds only values such as `1,234` stays text.
+  get the numbers. A column that holds only values such as `1,234` stays text, unless its
+  name says longitude or latitude and every value is one: `13,401` is then 13.401.
+- **Set geometry** and **Column matching** read a coordinate pair from texts with decimal
+  commas, also in datasets you have, and the texts stay. If rows cannot be read, a line says
+  why, with one of the values. The API's preview has it as `unreadableReason`.
 - Compatibility: A large layer whose preparation takes more than 10,240 MB of disk space is
   refused the next time it is prepared: after its data is refreshed or its query changes.
   Until then it draws from the tiles it has. Raise **Disk space to prepare a layer**, or set

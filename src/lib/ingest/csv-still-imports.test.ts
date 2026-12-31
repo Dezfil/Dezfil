@@ -133,14 +133,14 @@ describe("a CSV the engine reads by itself is imported, with the same rows and v
 
 describe("a file whose decimal commas were taken for separators", () => {
   it.each<[string, string, [string, (string | number)[]][]]>([
-    ["a column that can also mean thousands", "lat;lon\n52,500;13,4\n51,250;7,5\n", [["lat", ["52,500", "51,250"]], ["lon", [13.4, 7.5]]]],
-    ["three decimals everywhere", "lat;lon\n52,500;13,400\n51,250;7,500\n", [["lat", ["52,500", "51,250"]], ["lon", ["13,400", "7,500"]]]],
+    ["a column that can also mean thousands", "hoch;breit\n52,500;13,4\n51,250;7,5\n", [["hoch", ["52,500", "51,250"]], ["breit", [13.4, 7.5]]]],
+    ["three decimals everywhere", "hoch;breit\n52,500;13,400\n51,250;7,500\n", [["hoch", ["52,500", "51,250"]], ["breit", ["13,400", "7,500"]]]],
     ["a header of years", "2019;2020\n1,5;2,5\n3,5;4,5\n", [["2019", [1.5, 3.5]], ["2020", [2.5, 4.5]]]],
     ["years beside words", "Quote;2020\n1,5;2,5\n3,5;4,5\n", [["Quote", [1.5, 3.5]], ["2020", [2.5, 4.5]]]],
     ["a header that begins with a number", "1. Quartal;2. Quartal\n1,5;2,5\n3,5;4,5\n", [["1. Quartal", [1.5, 3.5]], ["2. Quartal", [2.5, 4.5]]]],
     ["an empty line above the header", "\nlat;lon\n52,5;13,4\n51,25;7,5\n", [["lat", [52.5, 51.25]], ["lon", [13.4, 7.5]]]],
     ["tabs, and one column of thousands", "a\tb\tc\n1,234\t2,5\t3,5\n4,567\t5,5\t6,5\n", [["a", ["1,234", "4,567"]], ["b", [2.5, 5.5]], ["c", [3.5, 6.5]]]],
-    ["a mark at the start and line ends of Windows", "\ufefflat;lon\r\n52,500;13,4\r\n51,250;7,5\r\n", [["lat", ["52,500", "51,250"]], ["lon", [13.4, 7.5]]]],
+    ["a mark at the start and line ends of Windows", "\ufeffhoch;breit\r\n52,500;13,4\r\n51,250;7,5\r\n", [["hoch", ["52,500", "51,250"]], ["breit", [13.4, 7.5]]]],
   ])("has the columns its first line names, with %s", async (_, text, columns) => {
     const { names, rows } = await stored(await ingestFile(testAccountScope(), await written(text), "file.csv"));
     expect(names).toEqual(columns.map(([name]) => name));

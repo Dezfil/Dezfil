@@ -9,6 +9,9 @@ const CURATED = [4326, 3857, 25832, 25833, 3035, 27700, 4269];
 const DEGREES = [4326, 4269];
 /** The listed projections whose numbers are not degrees. */
 export const IN_METRES: readonly number[] = CURATED.filter(epsg => !DEGREES.includes(epsg));
+/** Whether a choice says that its numbers are degrees, as one without a
+ * projection does. */
+export const inDegrees = (epsg: number | undefined): boolean => epsg === undefined || DEGREES.includes(epsg);
 function entry(epsg: number) {
   return {
     epsg, name: GEOMETRY_PROJECTION_NAMES[epsg] ?? `EPSG:${epsg}`,

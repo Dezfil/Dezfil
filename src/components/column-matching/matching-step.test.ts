@@ -60,7 +60,7 @@ const inspection = (candidates: GeometryCandidate[], revision = "r1"): GeometryI
 });
 const answer = (choice: GeometryChoice, revision = "r1"): GeometryPreview => ({
   tableId: "t1", revision, choice, canApply: true, issues: [], rowCount: 3, unreadableCount: 0, geometryType: "POINT",
-  extent: [8, 50, 9, 51], degreeCompatible: true, projectionSuggestion: null,
+  extent: [8, 50, 9, 51], degreeCompatible: true, projectionSuggestion: null, unreadableReason: null,
   sample: { rows: [{ index: 0, values: { id: 1 }, status: "readable" }], features: { type: "FeatureCollection", features: [] } },
 });
 const setResult = (choice: GeometryChoice): GeometrySetResult => ({

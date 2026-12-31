@@ -2,6 +2,8 @@ import { open } from "node:fs/promises";
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { rethrowStorageFailure } from "@/lib/system/storage-errors";
 import { isTrustedOperationRefusal } from "@/lib/trusted-operation";
+import { namedDegrees } from "@/lib/coordinate-names";
+import { commaNumberSql, commaNumbers, isCommaNumberSql, isText, type Column } from "./comma-numbers";
 import { ident, lit } from "./sql";
 
 /**
@@ -9,16 +11,13 @@ import { ident, lit } from "./sql";
  * refresh, and a refresh under a geometry chosen by hand. The engine finds
  * the separator, the header and each column's kind, and knows numbers with a
  * decimal point alone. Files from places that write a decimal comma separate
- * their columns by something else, a semicolon or a tab, and there a column
- * the engine leaves as text is a number when all of it can be one and at
- * least one value cannot be anything else. `1,234` can: it is also how
- * others write 1234, so a column of such values alone stays text.
+ * their columns by something else, a semicolon or a tab, and there the
+ * columns the engine leaves as text are looked at for such numbers.
  *
  * All of this is a guess about a file the engine reads already. Where the
  * guess fails, the file is what the engine made of it.
  */
 
-interface Column { name: string; type: string }
 export interface CsvReading {
   /** A relation to select from. */
   from: string;
@@ -39,49 +38,25 @@ export interface HeldColumns {
   asText: string[];
 }
 
-/** Whole, with points before each three digits or with none. A leading zero
- * belongs to a code, and more than fifteen digits to no number that is kept
- * exactly. */
-const WHOLE = String.raw`(?:0|[1-9]\d{0,14}|[1-9]\d{0,2}(?:\.\d{3}){1,4})`;
-const NUMBER = String.raw`[+-]?(?:${WHOLE}|${WHOLE}?,\d+(?:[eE][+-]?\d{1,2})?)`;
-/** A comma that can also stand before thousands. */
-const THOUSANDS = String.raw`[+-]?[1-9]\d{0,2},\d{3}`;
-
-/** The rows that rule a column out before the whole file is read for it. */
-const FIRST_ROWS = 2_000;
 const OTHER_SEPARATORS = [";", "\t", "|"];
 /** Enough of a file to hold its first lines. */
 const FIRST_BYTES = 64 * 1024;
-
-const isText = (column: Column) => column.type.startsWith("VARCHAR");
 
 async function describe(conn: DuckDBConnection, from: string): Promise<Column[]> {
   return (await conn.runAndReadAll(`DESCRIBE SELECT * FROM ${from}`)).getRowObjects()
     .map((column) => ({ name: String(column.column_name), type: String(column.column_type) }));
 }
 
-/** Of these columns, the texts that hold nothing but such numbers. */
-async function commaNumbers(conn: DuckDBConnection, from: string, columns: readonly Column[]): Promise<string[]> {
-  const holding = async (names: string[], relation: string, settled: boolean) => {
-    if (!names.length) return [];
-    const facts = names.map((name) => {
-      const value = `trim(${ident(name)})`, numbers = `bool_and(regexp_full_match(${value}, ${lit(NUMBER)}))`;
-      return settled ? `${numbers} AND bool_or(contains(${value}, ',') AND NOT regexp_full_match(${value}, ${lit(THOUSANDS)}))` : numbers;
-    });
-    const [row] = (await conn.runAndReadAll(`SELECT ${facts.join(", ")} FROM ${relation}`)).getRows();
-    // Null where every value is empty, which among the first rows says
-    // nothing yet, and of the whole file that it is no number.
-    return names.filter((_, i) => row[i] === true || (!settled && row[i] === null));
-  };
-  const texts = columns.filter(isText).map((column) => column.name);
-  return holding(await holding(texts, `(SELECT * FROM ${from} LIMIT ${FIRST_ROWS})`, false), from, true);
-}
+/** The columns of texts that are numbers, by their values and their names,
+ * but for those that a dataset has as texts. */
+const numbersIn = (conn: DuckDBConnection, from: string, columns: readonly Column[], held?: HeldColumns) =>
+  commaNumbers(conn, from, columns.filter(({ name }) => !held?.asText.includes(name)), namedDegrees(columns.map(({ name }) => name)));
 
 /** The relation with these columns as the numbers they are. */
 function withNumbers(reading: CsvReading, names: readonly string[]): CsvReading {
   if (!names.length) return reading;
   const { from, columns } = reading;
-  const numbers = names.map((name) => `CAST(replace(replace(trim(${ident(name)}), '.', ''), ',', '.') AS DOUBLE) AS ${ident(name)}`);
+  const numbers = names.map((name) => `${commaNumberSql(name)} AS ${ident(name)}`);
   return {
     ...reading,
     from: `(SELECT * REPLACE (${numbers.join(", ")}) FROM ${from})`,
@@ -148,7 +123,7 @@ async function byItsHeader(conn: DuckDBConnection, sourcePath: string, plain: Cs
   if (plain.columns.some(has) && !columns.some(has)) return null;
   const decimals = columns.filter(isText).map(({ name }) => {
     const value = `trim(${ident(name)})`;
-    return `(bool_and(regexp_full_match(${value}, ${lit(NUMBER)})) AND bool_or(contains(${value}, ',')))`;
+    return `(bool_and(${isCommaNumberSql(value)}) AND bool_or(contains(${value}, ',')))`;
   });
   if (!decimals.length) return null;
   // Counting every column's values reads each of them, to the last line.
@@ -165,7 +140,7 @@ export async function readCsv(conn: DuckDBConnection, sourcePath: string, held?:
   return await unlessWrong(async () => {
     const reading = separator !== "," ? plain : plain.leftOut > 0 ? await byItsHeader(conn, sourcePath, plain, held) : null;
     if (reading === null) return null;
-    return withNumbers(reading, await commaNumbers(conn, reading.from, reading.columns.filter((column) => !held?.asText.includes(column.name))));
+    return withNumbers(reading, await numbersIn(conn, reading.from, reading.columns, held));
   }) ?? plain;
 }
 
@@ -173,5 +148,5 @@ export async function readCsv(conn: DuckDBConnection, sourcePath: string, held?:
 export async function heldColumns(conn: DuckDBConnection, artifact: string): Promise<HeldColumns> {
   const from = `read_parquet(${lit(artifact)})`;
   const columns = await describe(conn, from);
-  return { names: columns.map((column) => column.name), asText: await commaNumbers(conn, from, columns) };
+  return { names: columns.map((column) => column.name), asText: await numbersIn(conn, from, columns) };
 }

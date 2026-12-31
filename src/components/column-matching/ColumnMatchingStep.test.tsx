@@ -32,7 +32,7 @@ const inspection: GeometryInspection = {
 };
 const answer: GeometryPreview = {
   tableId: "t", revision: "r1", choice: { format: "pair", columns: ["lon", "lat"] }, canApply: true, issues: [], rowCount: 3, unreadableCount: 1, geometryType: "POINT",
-  extent: [8, 50, 9, 51], degreeCompatible: true, projectionSuggestion: null,
+  extent: [8, 50, 9, 51], degreeCompatible: true, projectionSuggestion: null, unreadableReason: null,
   sample: {
     rows: [
       { index: 0, values: { id: 1, lon: 8.57, lat: 50.05 }, status: "readable" },

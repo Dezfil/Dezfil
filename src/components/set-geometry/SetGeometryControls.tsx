@@ -188,6 +188,7 @@ export function SetGeometryControls({ state, controller, hasMap = true }: { stat
           )}
         </p>
       )}
+      {count && preview.answer?.unreadableReason && <p className={styles.hint} data-unreadable-reason="">{preview.answer.unreadableReason}</p>}
     </div>
   );
 }

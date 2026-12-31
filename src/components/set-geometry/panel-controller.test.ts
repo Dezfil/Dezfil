@@ -28,7 +28,7 @@ const inspection = (over: Partial<GeometryInspection> = {}): GeometryInspection 
 function answer(choice: GeometryChoice, over: Partial<GeometryPreview> = {}, statuses: GeometryPreview["sample"]["rows"][number]["status"][] = ["readable", "unreadable", "missing"]): GeometryPreview {
   return {
     tableId: "t", revision: "r1", choice, canApply: true, issues: [], rowCount: 3, unreadableCount: 1, geometryType: "POINT",
-    extent: [10, 20, 10, 20], degreeCompatible: true, projectionSuggestion: null,
+    extent: [10, 20, 10, 20], degreeCompatible: true, projectionSuggestion: null, unreadableReason: null,
     sample: { rows: statuses.map((status, index) => ({ index, values: { payload: "POINT(10 20)" }, status })),
       features: { type: "FeatureCollection", features: statuses.map((s, id) => ({ type: "Feature", id, geometry: s === "readable" ? { type: "Point", coordinates: [10, 20] } : null, properties: {} })) } },
     ...over,

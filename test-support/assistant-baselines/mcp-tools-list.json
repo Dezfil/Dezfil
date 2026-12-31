@@ -1,6 +1,6 @@
 {
   "count": 168,
-  "overall": "b512b3db13cba38f1942ae6533c775e5449c69d2b1b6a7c9d154998fa2cfc30b",
+  "overall": "2a11da5a3ed3e81aa440f401537eaa2c867219297bca8f62f42882e86f03c332",
   "tools": {
     "sign_everyone_out": "7db70a18e4ace6ac263fc0ff09448e2ebd66c180cc3db145c4bbbe15a60f132a",
     "get_account": "bdb509f7c0b7dd82b52b9cdd2aa6604f0c178f38eb22d8277fbab536ce86eb52",
@@ -35,10 +35,10 @@
     "get_template": "d7ee62b900ed8c5df570ad30bffd602a5c749ddd2e41a48014d284aae6b316a6",
     "fetch_template": "5d220ed916cfc3d74c2b8793f8d8d5f1ed5925d35cf5639e9492e6deafd31ee8",
     "copy_template": "5052774bac61ea2e55ca5f0203cddf55d4ed06609566536a9cc615b9046f1c8d",
-    "inspect_table_geometry": "50b44ed9b748ce58124e837fb33b380ff8056cf1f966c51e782ea269e426ec84",
-    "set_table_geometry": "2845294d851fec5cfbd027c87e76ced51c08674fce21691f4e723b09edd93824",
-    "clear_table_geometry": "d90246b18f6394c34a4d1c8d820156072d5a587eebb5dad602ac1632cefa7445",
-    "preview_table_geometry": "ec8cd5d9869a956afacda794a2068fb98e7a19f35d39fc9d91fa691fd33a9698",
+    "inspect_table_geometry": "6d7ce9d14051b58ac934320b3b30402926ac4fc84227cb773e574642d3193c99",
+    "set_table_geometry": "ecf25cba2de768f2966e1400daffc3e7af4e2ca0b889e82e6a5d86e11ce4f439",
+    "clear_table_geometry": "e9956bfd47dbb903947f4252f7d1432283f65bc934d8891319b4eadd5ec44e19",
+    "preview_table_geometry": "94b334c44cb9f8d1904f52b7fc44d1ab092b32c2b884dcff7e7b0224994a20a3",
     "list_geometry_projections": "cdf11f09286d9af09753a8dc36588275c8f3475412ba4aeddd98227a909ccd25",
     "check_health": "0cf0f533e5e09dd52b8d45e2873a1f291ab335ade4e3d471424c5a1ad795d58a",
     "get_config": "ea3a6a436de3de1565139642fdf35ea6e594586c2353724f3d93f27e6244e81a",

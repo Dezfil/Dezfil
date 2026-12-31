@@ -55,7 +55,7 @@ Dezfil first looks for geometry in a CSV's column names, in this order, in any c
 | `longitude` and `latitude`, `lon` and `lat`, `lng` and `lat`, `long` and `lat`, or `Längengrad` and `Breitengrad`, both numeric | A point for each row; the two columns stay |
 | Numeric pairs that share a start, such as `pickup_lon` and `pickup_lat` | A point for each row from the origin pair, or from the only pair; the columns stay |
 
-In a file separated by semicolons or tabs, decimal commas are read: `52,5` is a number. A column with only values such as `1,234` stays text: that can also mean 1234.
+In a file separated by semicolons or tabs, decimal commas are read: `52,5` is a number. A column with only values such as `1,234` stays text, unless named longitude or latitude.
 
 Then it reads the values. A column whose sampled values all read as WKT, GeoJSON geometry, WKB hex or H3 cells becomes the geometry, and stays.
 
