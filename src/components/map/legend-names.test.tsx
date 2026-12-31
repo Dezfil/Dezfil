@@ -76,6 +76,10 @@ describe("the legend's signs and headings", () => {
   });
 });
 
+it("the middle of a scale and its sign stay on one line, also where another face draws the sign", () => {
+  expect(cssRules("src/components/map/LegendPanel.module.css").find(({ selector }) => selector === ".rampCenter")!.body).toMatch(/white-space: nowrap/);
+});
+
 describe("the legend's names", () => {
   it("are words beside the title, whole on pointing at them, and the values stay", () => {
     expect(words(legend())).toEqual(["Quakes", "Depth class", "deep_sea", "other"]);

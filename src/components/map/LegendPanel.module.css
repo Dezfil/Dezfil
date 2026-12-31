@@ -307,6 +307,8 @@
 
 .rampCenter {
   color: var(--fg-muted);
+  /* The sign is not in every face, and is wider in some. */
+  white-space: nowrap;
 }
 
 /* Extrusion height glyph: two rising bars beside the range. */
