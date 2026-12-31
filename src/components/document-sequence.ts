@@ -72,7 +72,8 @@ export class DocumentSequence {
    * nothing, so no change of the person's is left unsaved by it. */
   haltedStep: "undo" | "redo" | "run" | null = null;
   /** The undo or redo whose turn it is, where that is made of ordinary
-   * changes: a halt met in this turn is that step's. */
+   * changes: a halt met in this turn is that step's, and one that comes
+   * later is not. */
   private taking: "undo" | "redo" | null = null;
   /** Nothing more is sent. What is learned of the reason afterwards replaces
    * it where it says more. */
@@ -123,7 +124,7 @@ export class DocumentSequence {
     const edits = kind === "edit" ? 1 : 0;
     this.waiting++; this.edits += edits;
     const result = this.tail ? this.tail.then(execute) : execute();
-    const settled = result.finally(() => { this.waiting--; this.edits -= edits; if (this.tail === tail) this.tail = null; });
+    const settled = result.finally(() => { this.waiting--; this.edits -= edits; this.taking = null; if (this.tail === tail) this.tail = null; });
     const tail = settled.catch(() => undefined);
     this.tail = tail;
     return settled;
