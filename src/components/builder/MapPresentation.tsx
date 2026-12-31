@@ -16,9 +16,11 @@ import type { Bounds } from "@/lib/geo-bounds";
 import type { Corner } from "@/lib/corners";
 import type { EffectiveBasemap } from "@/lib/basemap-effective";
 import { BASEMAP_FALLBACKS } from "@/lib/basemap";
+import { timeFilterLines } from "@/lib/closed-timeline";
 import type { Theme } from "@/components/theme";
 import type { MapCanvas as MapCanvasComponent } from "../map/MapCanvas";
 import { BasemapCredit } from "../map/BasemapCredit";
+import { ClosedTimeline, tellHeight, type TimeFilterActions } from "../map/ClosedTimeline";
 import { drawnTogether } from "../map/drawn-ends";
 import { LegendPanel, type LegendTextTarget } from "../map/LegendPanel";
 import { TimelineBar } from "../map/TimelineBar";
@@ -97,6 +99,7 @@ export const MapPresentation = drawnTogether(function MapPresentation({
   stageEdges,
   fitBounds,
   timeline,
+  timeFilters,
   audience,
   windowRef,
   overlay,
@@ -118,6 +121,9 @@ export const MapPresentation = drawnTogether(function MapPresentation({
   fitBounds: Bounds | null;
   /** The docked timeline's bar, or null when nothing is docked. */
   timeline: ComponentProps<typeof TimelineBar> | null;
+  /** The author's ways back from a closed timeline. With them the map says
+   * which dates show while a time filter holds others back. */
+  timeFilters?: TimeFilterActions;
   /** Authors keep raw failure detail; readers get the catalogue prose. */
   audience: "author" | "reader";
   /** The map window, the box the host measures as the current view. */
@@ -147,10 +153,18 @@ export const MapPresentation = drawnTogether(function MapPresentation({
   // The strip stands over the status pill, or where that is hidden at the
   // foot: a fit measures it.
   const timelineDock = useRef<HTMLDivElement | null>(null);
+  const lines = timeFilters ? timeFilterLines(map) : [];
+  const docked = timeline !== null || lines.length > 0;
   const [tooltips] = useTooltipChoice();
-  const holdTimelineDock = useCallback((el: HTMLDivElement | null) => {
+  const holdTimelineDock = useCallback((el: HTMLDivElement) => {
     timelineDock.current = el;
     setTimelineDockEl(el);
+    const release = tellHeight(el);
+    return () => {
+      release();
+      timelineDock.current = null;
+      setTimelineDockEl(null);
+    };
   }, [setTimelineDockEl]);
   return (
     <>
@@ -183,7 +197,7 @@ export const MapPresentation = drawnTogether(function MapPresentation({
             liveFilters={stage.canvasDims}
             onLiveRangeSetter={stage.live.onLiveRangeSetter}
             onHeatmapPreviewSetter={stage.onHeatmapPreviewSetter}
-            timelineOpen={timeline !== null && !(phone && coversTimeline(phone))}
+            timelineOpen={docked && !(phone && coversTimeline(phone))}
             timelineDock={timelineDock}
             onZoomHandle={(handle) => {
               stage.onCameraHandle(handle);
@@ -204,7 +218,7 @@ export const MapPresentation = drawnTogether(function MapPresentation({
       <div
         className={styles.canvasCol}
         data-cards={(stage.railVisible && !phone) || undefined}
-        data-docked={timeline !== null || undefined}
+        data-docked={docked || undefined}
         style={stage.dockStart === null ? undefined : ({ "--foot-start": `${stage.dockStart}px` } as CSSProperties)}
       >
         {/* The export card's "current view" measures THIS box — the map
@@ -213,10 +227,12 @@ export const MapPresentation = drawnTogether(function MapPresentation({
         <div className={styles.canvas} data-drag-canvas ref={windowRef}>
           {overlay}
           {/* The docked timeline: bottom-center, over the map, between
-              the corner overlays and beside the widget cards. */}
-          {timeline && (
-            <div className={styles.timelineDock} ref={holdTimelineDock}>
-              <TimelineBar {...timeline} />
+              the corner overlays and beside the widget cards. A closed
+              one leaves a line there while its dates are held back. */}
+          {docked && (
+            <div className={styles.timelineDock} data-lines={!timeline || undefined} ref={holdTimelineDock}>
+              {timeFilters && lines.length > 0 && <ClosedTimeline lines={lines} {...timeFilters} />}
+              {timeline && <TimelineBar {...timeline} />}
             </div>
           )}
           {!phone && <BuilderLegendCorners

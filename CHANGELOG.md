@@ -21,6 +21,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A date in a filter can be typed the way the app writes it, "15 Jun 2025" or
   "15 Jun 2025, 08:30", beside the ISO form. The boxes show their dates so too. A text that
   names no date is refused with a message, where the box emptied without a word.
+- A closed timeline that still filters its layer says so. A line on the map in the builder
+  names the dates that show, with **Open timeline** and **Show all dates**. Nothing said
+  before why some of the data was missing.
 
 ### Changed
 

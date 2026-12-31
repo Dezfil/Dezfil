@@ -936,7 +936,7 @@ function BuilderEditor({
         theme={theme}
         stageEdges={stageEdges}
         fitBounds={fitBounds}
-        timeline={timeline.bar}
+        timeline={timeline.bar} timeFilters={{ onOpen: timeline.dock, onFilters: editFilters }}
         audience="author"
         phone={sheet}
         windowRef={mapLayerRef}
