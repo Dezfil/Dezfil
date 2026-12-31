@@ -3,7 +3,7 @@
 // menu on the map, and with a card that an Undo took away. Leaving the page
 // asks. Environment: an isolated server, run with DEZFIL_BASE_URL at it.
 import { expect, test, type Page } from "@playwright/test";
-import { createMap, patchMap, routeHouse } from "./support";
+import { addLayer, createMap, patchMap, routeHouse } from "./support";
 
 const run = Date.now().toString(36);
 const note = (id: string, title: string, text: string) => ({ id, type: "note", layerId: null, title, field: null, agg: "count", aggField: null, unit: null, note: text, format: null, visible: true });
@@ -78,4 +78,25 @@ test("a widget that Undo takes away leaves the map, and its typed text can be ad
   await page.getByRole("button", { name: "Add note" }).click();
   await expect.poll(() => stored(page, id)).toEqual(["Second words"]);
   await expect(card).toContainText("Second words");
+});
+
+test("a look at the other kinds gives the typed text back, and Save sends the chosen kind's alone", async ({ page }) => {
+  const id = await open(page, [note("w-about", "About", "Counted by hand")]);
+  const kind = (name: string) => page.locator(`[data-add-type="${name}"]`).click();
+  await addLayer(page, id, "Numbers", "SELECT 1 AS n, ST_Point(8.24, 50.08) AS geom");
+  await page.reload();
+  await page.getByRole("tab", { name: "Widgets" }).click();
+  await head(page, "About").click();
+  await kind("formula");
+  await page.getByRole("textbox", { name: "Unit" }).fill("bridges");
+  await kind("note");
+  await expect(text(page)).toHaveValue("Counted by hand");
+  await text(page).fill("Counted by the city");
+  for (const other of ["histogram", "category", "formula"]) await kind(other);
+  await expect(page.getByRole("textbox", { name: "Unit" })).toHaveValue("bridges");
+  await kind("note");
+  await expect(text(page)).toHaveValue("Counted by the city");
+  await expect(page.locator('[data-widget-card="note"]')).toContainText("Counted by the city");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(() => stored(page, id)).toEqual(["Counted by the city"]);
 });

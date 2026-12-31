@@ -28,7 +28,17 @@ export interface Draft {
   title: string;
   /** Whether the user has touched the title (stop auto-suggesting). */
   titled: boolean;
+  /** What was chosen and typed for the other kinds looked at since, and for
+   * the one the widget was saved in, to be there again on the way back. */
+  others?: Partial<Record<WidgetType, KindSettings>>;
 }
+
+/** What each kind has for itself; the title is the widget's in any kind. */
+const SETTINGS = ["layerId", "field", "agg", "aggField", "unit", "note", "format"] as const;
+type KindSettings = Pick<Draft, (typeof SETTINGS)[number]>;
+const settingsOf = (d: Draft) => Object.fromEntries(SETTINGS.map((key) => [key, d[key] ?? null])) as unknown as KindSettings;
+const besides = (others: Draft["others"], type: WidgetType): Draft["others"] =>
+  Object.fromEntries(Object.entries(others ?? {}).filter(([each]) => each !== type));
 
 /** The selector's four cards, in the order they are offered. */
 export const WIDGET_TYPES: readonly WidgetType[] = [
@@ -78,7 +88,9 @@ export function draftOf(w: MapWidget): Draft {
 /**
  * The draft after a patch — the type-switch reset rules in one place.
  *
- * The resets are what they have always been: a type change clears the
+ * A kind that was looked at before in this draft has its settings back, and
+ * the one that is left keeps its own for the same. For a kind that is new to
+ * the draft the resets are what they have always been: a type change clears the
  * type-specific settings, and the note survives a data-to-data switch,
  * clearing only when the Note boundary is crossed. What adds is the case
  * the old UI could not reach — arriving at a data type from Note (or from
@@ -102,6 +114,9 @@ export function nextDraft(
       patch.type === "note" || patch.type === null
         ? null
         : (next.layerId ?? fallbackLayerId);
+    const before = patch.type && d.others?.[patch.type];
+    if (before) Object.assign(next, before, { layerId: patch.type === "note" ? null : (before.layerId ?? next.layerId) });
+    if (d.type) next.others = { ...(patch.type ? besides(d.others, patch.type) : d.others), [d.type]: settingsOf(d) };
   }
   if (patch.layerId && patch.layerId !== d.layerId) {
     next.field = null;
@@ -123,9 +138,19 @@ const WORDS = ["title", "unit", "note", "format"] as const;
  *
  * That goes setting by setting on one layer and in one kind. Another layer has
  * other columns and another kind other uses for them, so once either side has
- * changed those, what the widget reads is one side's as a whole.
+ * changed those, what the widget reads is one side's as a whole. While another
+ * kind is looked at, the settings that wait for the way back to the widget's
+ * own kind follow it in the same way.
  */
 export function draftOn(d: Draft, was: MapWidget, now: MapWidget): Draft {
+  const next = takenOver(d, was, now), own = d.type === was.type ? undefined : d.others?.[was.type];
+  if (!own) return next;
+  const back = takenOver({ ...d, ...own, type: was.type }, was, now), kind = back.type ?? was.type;
+  const others = besides(d.others, was.type);
+  return { ...next, others: kind === next.type || chosenIn(kind, others?.[kind]) ? others : { ...others, [kind]: settingsOf(back) } };
+}
+
+function takenOver(d: Draft, was: MapWidget, now: MapWidget): Draft {
   const mine = (key: (typeof SOURCE)[number] | (typeof WORDS)[number]) => (d[key] ?? null) !== (was[key] ?? null);
   const anotherKind = now.type !== was.type;
   const elsewhere = anotherKind || now.layerId !== was.layerId || mine("type") || mine("layerId");
@@ -144,12 +169,21 @@ export function draftOn(d: Draft, was: MapWidget, now: MapWidget): Draft {
   return next;
 }
 
+/** Whether anything was chosen or typed for a kind that is not the chosen one:
+ * a look alone leaves it as it starts, on whichever layer. */
+function chosenIn(type: WidgetType, settings: KindSettings | undefined): boolean {
+  const as = (from: Partial<Draft>) => JSON.stringify(materialize({ ...emptyDraft(), ...from, type, layerId: null }, "", true));
+  return settings !== undefined && as(settings) !== as({});
+}
+
 /** Whether the editor holds something its widget does not: an add from its
- * first choice on, an edit once a setting differs. An editor whose widget is
- * gone is not on the page, and nothing in it is anybody's to lose. */
+ * first choice on, an edit once a setting differs or something is typed for
+ * another kind. An editor whose widget is gone is not on the page, and nothing
+ * in it is anybody's to lose. */
 export function draftTouched(d: Draft, widgets: readonly MapWidget[]): boolean {
   if (d.id === null) return d.type !== null || d.title.trim() !== "";
   const widget = widgets.find((w) => w.id === d.id);
+  if (widget && WIDGET_TYPES.some((type) => chosenIn(type, d.others?.[type]))) return true;
   return widget !== undefined && JSON.stringify(materialize(d, widget.id, widget.visible)) !== JSON.stringify(materialize(draftOf(widget), widget.id, widget.visible));
 }
 

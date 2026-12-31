@@ -57,14 +57,13 @@ export interface WidgetDrafts {
 
 function standing(key: string, { draft, under }: Kept, widgets: readonly MapWidget[], layers: readonly Layer[]): WidgetDraft {
   const on = widgets.find(({ id }) => id === key) ?? null;
+  // A layer that went takes its columns along; the words stay.
+  const seated = (d: Draft) => (d.layerId === null || layers.some(({ id }) => id === d.layerId) ? d : nextDraft(d, { layerId: layers[0]?.id ?? null }, null));
   if (on) {
     const now = under && under !== on ? draftOn(draft, under, on) : draft;
-    return { key, draft: now, on, touched: draftTouched(now, [on]) };
+    return { key, draft: now.layerId === on.layerId ? now : seated(now), on, touched: draftTouched(now, [on]) };
   }
-  // A layer that went takes its columns along; the words stay.
-  const lost = draft.layerId !== null && !layers.some(({ id }) => id === draft.layerId);
-  const next = lost ? nextDraft(draft, { layerId: layers[0]?.id ?? null }, null) : draft;
-  return { key, draft: { ...next, id: null }, on, touched: draftTouched(draft, under ? [under] : []) };
+  return { key, draft: { ...seated(draft), id: null }, on, touched: draftTouched(draft, under ? [under] : []) };
 }
 
 const without = (kept: State["kept"], key: string) => new Map([...kept].filter(([each]) => each !== key));

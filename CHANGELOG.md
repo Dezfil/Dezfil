@@ -446,6 +446,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   clicked. Its row says **Unsaved**, and leaving or reloading the page and signing out ask first.
   When **Undo** takes the widget off the map, its card goes at once, and what you typed can be
   added as a new widget.
+- A look at another kind in a widget's editor keeps what you typed or chose for the first one,
+  such as the text of a **Note** or the unit of a **Number**. It is there again when you go
+  back to that kind, and only what belongs to the kind you save is saved.
 - A tool's search says whose a table of somebody else is, and the tool reads the one you clicked.
   It took your own table of that name, or said that there is no such table.
 - When a layer's data cannot be downloaded because the layer lacks something, the note says what,
