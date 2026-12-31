@@ -717,7 +717,9 @@ export function SqlConsole() {
                 runSelection
                 errorAt={errorAt}
                 onSelectionChange={setSelection}
-                textSize={Number(opening["sqlConsole.textSize"])}
+                // A phone zooms the page in on a field with smaller text, and
+                // what stood over its keyboard is then under it.
+                textSize={phone ? 16 : Number(opening["sqlConsole.textSize"])}
                 // The page's width is a phone's: a long line would be read by
                 // pushing it from side to side.
                 wrap={phone || opening["sqlConsole.lineWrap"]}

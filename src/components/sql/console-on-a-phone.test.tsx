@@ -15,7 +15,7 @@ import { SQL_KEYS } from "./sql-storage";
 
 const editor = vi.hoisted(() => ({
   mounted: 0,
-  now: null as unknown as { value: string; wrap?: boolean; onChange: (text: string) => void; onRun: (sql: string, meta?: { selection: boolean; from: number }) => void },
+  now: null as unknown as { value: string; wrap?: boolean; textSize?: number; onChange: (text: string) => void; onRun: (sql: string, meta?: { selection: boolean; from: number }) => void },
 }));
 vi.mock("next/dynamic", async () => {
   const { useEffect } = await import("react");
@@ -184,11 +184,11 @@ describe("the SQL page on a phone", () => {
     expect(editor.mounted).toBe(1);
   });
 
-  it("wraps the lines, and as the instance says in a wide window", async () => {
+  it("wraps the lines in text that no phone zooms in on, and is as the instance says in a wide window", async () => {
     await open();
-    expect(editor.now.wrap).toBe(true);
+    expect(editor.now).toMatchObject({ wrap: true, textSize: 16 });
     await resized(1280, 720);
-    expect(editor.now.wrap).toBe(false);
+    expect(editor.now).toMatchObject({ wrap: false, textSize: 12 });
   });
 
   it("shows a picked table in Results, and puts its name into the query", async () => {
