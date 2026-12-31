@@ -176,7 +176,7 @@ function librariesCards(read: InstanceRead, palettes: readonly CustomPalette[] |
       ...(read.basemapStyles ?? []).map(style => ({ id: libraryStyleRowId(style.id), label: style.name, keys: "basemap style added library",
         value: offeredWords(hostOf(style.url), style.offered) })),
       { id: SINGLE_MAP_ROW.id, label: SINGLE_MAP_ROW.label, keys: SINGLE_MAP_ROW.keys,
-        value: switchOn(settings, SINGLE_MAP_ROW.key) ? SINGLE_MAP_ROW.on : "Not allowed" },
+        value: switchOn(settings, SINGLE_MAP_ROW.key) ? SINGLE_MAP_ROW.on : SINGLE_MAP_ROW.off },
     ] },
     { ...SATELLITE_CARD, rows: [
       { id: SATELLITE_ADDRESS_ROW.id, label: SATELLITE_ADDRESS_ROW.label, keys: SATELLITE_ADDRESS_ROW.keys, value: satelliteAddressWords(settings) },

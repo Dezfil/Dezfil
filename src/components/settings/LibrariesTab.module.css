@@ -46,6 +46,10 @@
   gap: 10px;
 }
 
+.offer {
+  min-width: 4em;
+}
+
 .form {
   display: flex;
   flex-direction: column;
