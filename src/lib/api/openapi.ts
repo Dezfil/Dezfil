@@ -25,7 +25,7 @@ import { INSTANCE_BASEMAPS_PATHS, INSTANCE_BASEMAPS_SCHEMAS, LIBRARY_STYLE_OFFER
 import { TEMPLATES_PATHS, TEMPLATES_SCHEMAS } from "./openapi-templates";
 import { RULE_KEYS, WHO_MAY_RULES } from "@/lib/settings/instance-rules";
 import { OFFERED_SETTING, SINGLE_MAP_STYLES_SETTING } from "@/lib/basemap";
-import { QUERY_EXPORT_TICKET } from "./openapi-tool-responses";
+import { DRAWING_VERSION_SCHEMA, QUERY_EXPORT_TICKET } from "./openapi-tool-responses";
 import { LOCAL_ADD, LOCAL_DELETE, LOCAL_READ, LOCAL_TRANSIENT_READ, REMOTE_READ } from "./operation-mcp";
 import { HISTORY_PATHS, HISTORY_SCHEMAS, MCP_PATHS } from "./openapi-mcp";
 import { TABLE_CATALOGUE_PATHS, TABLE_CATALOGUE_SCHEMAS } from "./openapi-table-catalogue";
@@ -2690,6 +2690,16 @@ export function buildOpenApiDocument() {
                 "the builder canvas enforces them client-side, so slider " +
                 "and playback moves never refetch. Absent when every " +
                 "filter is already applied in the SQL.",
+            },
+            drawings: {
+              type: "array",
+              description:
+                "Only from GET /api/layers/{id}/render: the drawings the " +
+                "layer reads, each in the version this answer shows, also " +
+                "where the layer's query leaves shapes out. For tiles it is " +
+                "the version they were made from. Absent while tiles are " +
+                "building, and where the layer reads no drawing.",
+              items: DRAWING_VERSION_SCHEMA,
             },
             error: {
               type: "object",

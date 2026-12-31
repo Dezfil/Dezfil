@@ -14,6 +14,7 @@ import { withTrustedMutation } from "@/lib/trusted-mutation";
 import { ownerOf } from "./read";
 import { holdsShape, shapeIdOf, withShape } from "./shape-steps";
 import { rewriteSketch, serializeSketchMutation } from "./store";
+import { drawingChange, drawingVersion, type DrawingChange } from "./version";
 
 /**
  * Taking a drawn shape's step back, or doing it again. The other steps of a
@@ -59,6 +60,10 @@ export function historyChanged(): ApiError {
  * the file is written, and again in the transaction that decides. `settle`
  * runs there after the swap, and writes what stands or falls with it.
  *
+ * `seen` is the state of the drawing the caller saw, where they say it. Any
+ * other state by then refuses the replay, also one with the same step next
+ * over the same shapes: they were changed and changed back unseen.
+ *
  * The shape must be as the step left it. Where it is not, the table was
  * changed by something the history does not know of, and the step would
  * overwrite that: nothing changes, the shape's steps leave the history, and
@@ -68,17 +73,22 @@ export function replayShape<T>(
   scope: AccountScope,
   step: HistoryStep,
   direction: "undo" | "redo",
-  { admit, settle }: { admit: () => void; settle: () => T },
+  { seen, admit, settle }: { seen?: unknown; admit: () => void; settle: (drawing: DrawingChange) => T },
 ): Promise<T> {
   const [left, image] = direction === "undo" ? [step.after, step.before] : [step.before, step.after];
   const shape = shapeIdOf(step);
+  const asSeen = (db?: Database): DataTable => {
+    const table = requireShapeReplay(scope, step, db);
+    if (seen !== undefined && seen !== null && drawingVersion(table).version !== seen) throw historyChanged();
+    return table;
+  };
   return withTrustedMutation({ kind: "sketch-change", name: "Sketch change" }, async (operation) => {
     admit();
     const { id } = requireShapeReplay(scope, step);
     return serializeSketchMutation(id, async () => {
       // The turn may have come after another change of the same table.
       admit();
-      const table = requireShapeReplay(scope, step);
+      const table = asSeen();
       return rewriteSketch(
         scope,
         table,
@@ -95,9 +105,8 @@ export function replayShape<T>(
         },
         (swap, _was, _next, db) => {
           admit();
-          requireShapeReplay(scope, step, db);
-          swap();
-          return settle();
+          asSeen(db);
+          return settle(drawingChange(swap(), table));
         },
       );
     });

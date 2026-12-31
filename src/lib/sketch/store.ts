@@ -42,6 +42,7 @@ import {
   purgeTargetSteps,
 } from "@/lib/metadata/history";
 import { recordShape, type ShapeStep } from "./shape-steps";
+import { drawingChange, type DrawingChange } from "./version";
 import { removeTileArtifacts } from "@/lib/tiles/build";
 import { dropTableView } from "@/lib/query/views";
 import { layerCycleColor } from "@/lib/style/palettes";
@@ -182,6 +183,7 @@ export interface CreatedSketch {
   editRevision: string;
   featureId: string;
   historyStep: ShapeStep | null;
+  drawing: DrawingChange;
 }
 
 const quoted = (identifier: string) => `"${identifier.replace(/"/g, '""')}"`;
@@ -300,6 +302,7 @@ export async function createSketch(
         return {
           table: drawn,
           historyStep: recordShape(scope, drawn, [], [stored], db),
+          drawing: drawingChange(drawn, null),
           layerId: layer.id,
           layerName: layer.name,
           editRevision: documentFacts({ kind: "map", id: mapId }, db).editRevision,
@@ -324,6 +327,7 @@ interface MutationResult {
   rowCount: number;
   /** The step this change made on a map's history, or null where it made none. */
   historyStep: ShapeStep | null;
+  drawing: DrawingChange;
 }
 
 async function mutate(
@@ -347,7 +351,7 @@ async function mutate(
         );
       return rewriteSketch(scope, fresh, operation, transform, (swap, features, next, db) => {
         const table = swap();
-        return { table, rowCount: table.rowCount, historyStep: recordShape(scope, fresh, features, next, db) };
+        return { table, rowCount: table.rowCount, historyStep: recordShape(scope, fresh, features, next, db), drawing: drawingChange(table, fresh) };
       });
     });
   });

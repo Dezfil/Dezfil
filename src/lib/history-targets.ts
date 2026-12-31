@@ -3,6 +3,7 @@ import { AuthError } from "@/lib/auth/errors";
 import { ApiError } from "@/lib/api/errors";
 import type { AccountActor } from "./account-actor";
 import { accountActors } from "./metadata/account-actors";
+import { metadataDb } from "./metadata/db";
 import { stableJson, type HistoryStep } from "./metadata/history";
 import type { Layer, MapRecord } from "./metadata/maps";
 import { requireMapFor } from "./map-access";
@@ -10,18 +11,25 @@ import { historyChangesPublication, requireLivePublicationChange } from "./publi
 import { requireOfferedReplay } from "./basemap-rule";
 import { admitHistoryTarget } from "./history-admission-cache";
 import { requireShapeReplay } from "./sketch/replay";
+import { drawingVersion, type DrawingVersion } from "./sketch/version";
 import { shapeIdOf } from "./sketch/shape-steps";
 
 export interface HistoryTarget {
   /** Each step with the thing it changed: `name` is the map's or the layer's
    * name now, and for a layer that is not on the map the one it had last. For
    * a drawn shape it is the layer it was drawn into, with `featureId` for the
-   * shape itself.
+   * shape itself and `drawing` for the state its table is in.
    * `follows`: the map's part in adding or removing a layer, and no change of
    * its own. */
-  steps: { id: string; scope: HistoryStep["scope"]; targetId: string; name: string; op: HistoryStep["op"]; featureId?: string; follows?: true; author: AccountActor | null; createdAt: string }[];
+  steps: { id: string; scope: HistoryStep["scope"]; targetId: string; name: string; op: HistoryStep["op"]; featureId?: string; drawing?: DrawingVersion; follows?: true; author: AccountActor | null; createdAt: string }[];
   eligible: boolean;
   reason: string | null;
+}
+
+/** The state the drawing of a shape's step is in now. */
+function drawingOf({ tableId }: HistoryStep): { drawing?: DrawingVersion } {
+  const table = metadataDb().prepare("SELECT id, file FROM data_tables WHERE id = ?").get(tableId) as { id: string; file: string } | undefined;
+  return table ? { drawing: drawingVersion(table) } : {};
 }
 
 /** What each step's target is called: the name it has now, or, for a layer
@@ -56,7 +64,7 @@ export async function historyTarget(scope: AccountScope, map: MapRecord, layers:
   const names = targetNames(map, layers, steps);
   const target: HistoryTarget = {
     steps: steps.map((step, i) => ({ id: step.id, scope: step.scope, targetId: step.targetId, name: names[i], op: step.op,
-      ...(step.scope === "shape" ? { featureId: shapeIdOf(step) } : {}),
+      ...(step.scope === "shape" ? { featureId: shapeIdOf(step), ...drawingOf(step) } : {}),
       ...(followsLayer(step, steps) ? { follows: true as const } : {}),
       author: step.authorId ? labels.get(step.authorId) ?? null : null, createdAt: step.createdAt })),
     eligible: true, reason: null,

@@ -50304,7 +50304,7 @@
     "/api/maps/{id}/undo": {
       "post": {
         "summary": "Undo the newest change",
-        "description": "History follows its map: everyone who reaches the map reads its availability, and undo and redo are content changes. Thumbnails are rendered by the server as the map's owner and record the datasets each image drew: an image is served, and copied into a duplicate, only for someone who reaches the map and can now reach every one of them, an unattributed image for the owner alone; anyone else reads no snapshot. Replay checks every target and parent reference before changing the whole gesture; unreached, missing or mismatched references return not_found and leave history and artifacts unchanged. A deleted layer can be restored under its recorded identity and parent. Picture publication rechecks owner standing, the drawing generation and consumed inputs after waiting and before publication. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Reverts the latest step on the map's history. Consecutive edits in a group form a step, and an edit from outside the group between them starts a new one, so one turn's edits can span several steps. Grouping never crosses actors. Restores are verbatim: exactly the values stored before the change. Returns the refreshed map with fresh availability and a fresh editRevision, but for a drawn shape; 409 invalid_request when there is nothing to undo, or 409 stale_revision when the seen revision is no longer current, including during SQL admission. Redo re-applies the stored change. Each drawn, moved or deleted shape is a step of its own, also within one turn: name it in X-History-Step, the tool's `step` argument. Only the person who drew the table's shapes can replay it; anyone else is refused with forbidden, and the steps before it wait: none is skipped. It rewrites the drawn table, and the map keeps its editRevision, also for the first shape of a drawing. At or below 512 MB free on the data volume it answers 409 storage_full. Undoing a drawing's first shape leaves its empty layer. A replay that would change a publication setting (the widget publication toggle or a layer's published fields) is the map owner's alone: anyone else is refused whole with forbidden, and nothing is restored.",
+        "description": "History follows its map: everyone who reaches the map reads its availability, and undo and redo are content changes. Thumbnails are rendered by the server as the map's owner and record the datasets each image drew: an image is served, and copied into a duplicate, only for someone who reaches the map and can now reach every one of them, an unattributed image for the owner alone; anyone else reads no snapshot. Replay checks every target and parent reference before changing the whole gesture; unreached, missing or mismatched references return not_found and leave history and artifacts unchanged. A deleted layer can be restored under its recorded identity and parent. Picture publication rechecks owner standing, the drawing generation and consumed inputs after waiting and before publication. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Reverts the latest step on the map's history. Consecutive edits in a group form a step, and an edit from outside the group between them starts a new one, so one turn's edits can span several steps. Grouping never crosses actors. Restores are verbatim: exactly the values stored before the change. Returns the refreshed map with fresh availability and a fresh editRevision, but for a drawn shape; 409 invalid_request when there is nothing to undo, or 409 stale_revision when the seen revision is no longer current, including during SQL admission. Redo re-applies the stored change. Each drawn, moved or deleted shape is a step of its own, also within one turn: name it in X-History-Step, the tool's `step` argument. X-Drawing-Version, the `drawing_version` argument, says which version of the drawing you saw: with another one by now nothing is replayed. Only the person who drew the table's shapes can replay it; anyone else is refused with forbidden, and the steps before it wait: none is skipped. It rewrites the drawn table, and the map keeps its editRevision, also for the first shape of a drawing. At or below 512 MB free on the data volume it answers 409 storage_full. Undoing a drawing's first shape leaves its empty layer. A replay that would change a publication setting (the widget publication toggle or a layer's published fields) is the map owner's alone: anyone else is refused whole with forbidden, and nothing is restored.",
         "tags": [
           "Maps"
         ],
@@ -50377,6 +50377,16 @@
               "format": "uuid"
             },
             "description": "The id of the step you mean: the first step of undoTarget or redoTarget in the map's history, or the historyStep a drawing answered with. Required when that step is a drawn shape, because the map's editRevision does not tell one shape from the next; without it 400 invalid_request. When another step comes next by now: 409 history_changed, with no changes. Read the history again."
+          },
+          {
+            "name": "X-Drawing-Version",
+            "x-tool-name": "drawing_version",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The version of the drawing you saw, from `drawing` on the step of a drawn shape, `drawings` in a layer's render, or the answer to your last change of it. Optional, and read for a drawn shape's step alone. When the drawing has another version by now, also with the same step next: 409 history_changed, with no changes. Without it only the step is compared."
           }
         ],
         "responses": {
@@ -50597,7 +50607,7 @@
     "/api/maps/{id}/redo": {
       "post": {
         "summary": "Redo the newest undone change",
-        "description": "History follows its map: everyone who reaches the map reads its availability, and undo and redo are content changes. Thumbnails are rendered by the server as the map's owner and record the datasets each image drew: an image is served, and copied into a duplicate, only for someone who reaches the map and can now reach every one of them, an unattributed image for the owner alone; anyone else reads no snapshot. Replay checks every target and parent reference before changing the whole gesture; unreached, missing or mismatched references return not_found and leave history and artifacts unchanged. A deleted layer can be restored under its recorded identity and parent. Picture publication rechecks owner standing, the drawing generation and consumed inputs after waiting and before publication. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Re-applies the most recently undone step exactly as it was stored. Consecutive edits in a group form a step, and an edit from outside the group between them starts a new one. One turn can span several steps. Grouping never crosses actors. Any fresh edit after an undo discards the redo branch. Returns a fresh editRevision, but for a drawn shape, never an older token even when values match. 409 invalid_request when there is nothing to redo, or 409 stale_revision when the seen revision is no longer current, including during SQL admission. Each drawn, moved or deleted shape is a step of its own, also within one turn: name it in X-History-Step, the tool's `step` argument. Only the person who drew the table's shapes can replay it; anyone else is refused with forbidden, and the steps before it wait: none is skipped. It rewrites the drawn table, and the map keeps its editRevision, also for the first shape of a drawing. At or below 512 MB free on the data volume it answers 409 storage_full. A replay that would change a publication setting (the widget publication toggle or a layer's published fields) is the map owner's alone: anyone else is refused whole with forbidden, and nothing is restored.",
+        "description": "History follows its map: everyone who reaches the map reads its availability, and undo and redo are content changes. Thumbnails are rendered by the server as the map's owner and record the datasets each image drew: an image is served, and copied into a duplicate, only for someone who reaches the map and can now reach every one of them, an unattributed image for the owner alone; anyone else reads no snapshot. Replay checks every target and parent reference before changing the whole gesture; unreached, missing or mismatched references return not_found and leave history and artifacts unchanged. A deleted layer can be restored under its recorded identity and parent. Picture publication rechecks owner standing, the drawing generation and consumed inputs after waiting and before publication. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Re-applies the most recently undone step exactly as it was stored. Consecutive edits in a group form a step, and an edit from outside the group between them starts a new one. One turn can span several steps. Grouping never crosses actors. Any fresh edit after an undo discards the redo branch. Returns a fresh editRevision, but for a drawn shape, never an older token even when values match. 409 invalid_request when there is nothing to redo, or 409 stale_revision when the seen revision is no longer current, including during SQL admission. Each drawn, moved or deleted shape is a step of its own, also within one turn: name it in X-History-Step, the tool's `step` argument. X-Drawing-Version, the `drawing_version` argument, says which version of the drawing you saw: with another one by now nothing is replayed. Only the person who drew the table's shapes can replay it; anyone else is refused with forbidden, and the steps before it wait: none is skipped. It rewrites the drawn table, and the map keeps its editRevision, also for the first shape of a drawing. At or below 512 MB free on the data volume it answers 409 storage_full. A replay that would change a publication setting (the widget publication toggle or a layer's published fields) is the map owner's alone: anyone else is refused whole with forbidden, and nothing is restored.",
         "tags": [
           "Maps"
         ],
@@ -50670,6 +50680,16 @@
               "format": "uuid"
             },
             "description": "The id of the step you mean: the first step of undoTarget or redoTarget in the map's history, or the historyStep a drawing answered with. Required when that step is a drawn shape, because the map's editRevision does not tell one shape from the next; without it 400 invalid_request. When another step comes next by now: 409 history_changed, with no changes. Read the history again."
+          },
+          {
+            "name": "X-Drawing-Version",
+            "x-tool-name": "drawing_version",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The version of the drawing you saw, from `drawing` on the step of a drawn shape, `drawings` in a layer's render, or the answer to your last change of it. Optional, and read for a drawn shape's step alone. When the drawing has another version by now, also with the same step next: 409 history_changed, with no changes. Without it only the step is compared."
           }
         ],
         "responses": {
@@ -51262,13 +51282,38 @@
                         "mapId",
                         "id"
                       ]
+                    },
+                    "drawing": {
+                      "type": "object",
+                      "description": "The version this change gave the drawing, and the `previous` one it changed: another one than you saw means somebody changed the drawing in between. Null for a drawing's first shape.",
+                      "properties": {
+                        "tableId": {
+                          "type": "string",
+                          "description": "The drawn table's id."
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "previous": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "tableId",
+                        "version",
+                        "previous"
+                      ]
                     }
                   },
                   "required": [
                     "table",
                     "layerId",
                     "featureId",
-                    "historyStep"
+                    "historyStep",
+                    "drawing"
                   ]
                 }
               }
@@ -51802,7 +51847,7 @@
         },
         "responses": {
           "201": {
-            "description": "The appended feature's id, the new count and its history step.",
+            "description": "The appended feature's id, the new count, its history step and the drawing's version.",
             "content": {
               "application/json": {
                 "schema": {
@@ -51832,12 +51877,37 @@
                         "mapId",
                         "id"
                       ]
+                    },
+                    "drawing": {
+                      "type": "object",
+                      "description": "The version this change gave the drawing, and the `previous` one it changed: another one than you saw means somebody changed the drawing in between. Null for a drawing's first shape.",
+                      "properties": {
+                        "tableId": {
+                          "type": "string",
+                          "description": "The drawn table's id."
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "previous": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "tableId",
+                        "version",
+                        "previous"
+                      ]
                     }
                   },
                   "required": [
                     "featureId",
                     "rowCount",
-                    "historyStep"
+                    "historyStep",
+                    "drawing"
                   ]
                 }
               }
@@ -52230,7 +52300,7 @@
         },
         "responses": {
           "200": {
-            "description": "The remaining row count after the feature change, and its history step.",
+            "description": "The remaining row count after the feature change, its history step and the drawing's version.",
             "content": {
               "application/json": {
                 "schema": {
@@ -52258,11 +52328,36 @@
                         "mapId",
                         "id"
                       ]
+                    },
+                    "drawing": {
+                      "type": "object",
+                      "description": "The version this change gave the drawing, and the `previous` one it changed: another one than you saw means somebody changed the drawing in between. Null for a drawing's first shape.",
+                      "properties": {
+                        "tableId": {
+                          "type": "string",
+                          "description": "The drawn table's id."
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "previous": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "tableId",
+                        "version",
+                        "previous"
+                      ]
                     }
                   },
                   "required": [
                     "rowCount",
-                    "historyStep"
+                    "historyStep",
+                    "drawing"
                   ]
                 }
               }
@@ -52429,7 +52524,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The remaining row count after the feature change, and its history step.",
+            "description": "The remaining row count after the feature change, its history step and the drawing's version.",
             "content": {
               "application/json": {
                 "schema": {
@@ -52457,11 +52552,36 @@
                         "mapId",
                         "id"
                       ]
+                    },
+                    "drawing": {
+                      "type": "object",
+                      "description": "The version this change gave the drawing, and the `previous` one it changed: another one than you saw means somebody changed the drawing in between. Null for a drawing's first shape.",
+                      "properties": {
+                        "tableId": {
+                          "type": "string",
+                          "description": "The drawn table's id."
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "previous": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "tableId",
+                        "version",
+                        "previous"
+                      ]
                     }
                   },
                   "required": [
                     "rowCount",
-                    "historyStep"
+                    "historyStep",
+                    "drawing"
                   ]
                 }
               }
@@ -92648,6 +92768,23 @@
                   "type": "string",
                   "description": "On the step of a drawn shape: the shape's id in the sketch's features."
                 },
+                "drawing": {
+                  "type": "object",
+                  "description": "On the step of a drawn shape: its drawing, and the version that is in now.",
+                  "properties": {
+                    "tableId": {
+                      "type": "string",
+                      "description": "The drawn table's id."
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "tableId",
+                    "version"
+                  ]
+                },
                 "op": {
                   "type": "string",
                   "enum": [
@@ -92869,6 +93006,30 @@
             "properties": {
               "history": {
                 "$ref": "#/components/schemas/History"
+              },
+              "drawing": {
+                "type": "object",
+                "description": "After the step of a drawn shape: the version the drawing has now, and the `previous` one.",
+                "properties": {
+                  "tableId": {
+                    "type": "string",
+                    "description": "The drawn table's id."
+                  },
+                  "version": {
+                    "type": "string"
+                  },
+                  "previous": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "tableId",
+                  "version",
+                  "previous"
+                ]
               }
             },
             "required": [
@@ -94080,6 +94241,27 @@
           "liveFiltered": {
             "type": "boolean",
             "description": "True when the data ships without the layer's live filters (range/time filters on non-aggregated layers) — the builder canvas enforces them client-side, so slider and playback moves never refetch. Absent when every filter is already applied in the SQL."
+          },
+          "drawings": {
+            "type": "array",
+            "description": "Only from GET /api/layers/{id}/render: the drawings the layer reads, each in the version this answer shows, also where the layer's query leaves shapes out. For tiles it is the version they were made from. Absent while tiles are building, and where the layer reads no drawing.",
+            "items": {
+              "type": "object",
+              "description": "A drawing and the version it is in. Every change of a drawing gives it a new version, undo and redo included, and none comes back. Send `version` as X-Drawing-Version, the tool's `drawing_version` argument, to undo or redo a shape only while the drawing is still that one.",
+              "properties": {
+                "tableId": {
+                  "type": "string",
+                  "description": "The drawn table's id."
+                },
+                "version": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "tableId",
+                "version"
+              ]
+            }
           },
           "error": {
             "type": "object",
@@ -96042,7 +96224,7 @@
     "mcp_read_failed": "The read could not be completed because its response could not be received.",
     "mcp_transport_failed": "The operation's response could not be received. Its outcome is unknown.",
     "mcp_response_invalid": "The instance returned a response that does not match this operation's documented result.",
-    "history_changed": "The change you wanted to undo or redo is not the next one any more. Nothing changed. Read the map's history again.",
+    "history_changed": "The map's history or the drawing changed since you read it. Nothing was undone or redone. Read the map's history again.",
     "stale_revision": "This item has changed. Reload it before trying again.",
     "invalid_request": "The request was malformed or failed validation, including a missing or malformed required edit revision. Read the item before a covered write.",
     "not_found": "The requested resource was not found.",

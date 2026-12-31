@@ -31,7 +31,7 @@ export async function POST(request: Request, { params }: Params) {
     }
     const result = await appendFeature(scope, name, body.feature, request.signal);
     return NextResponse.json(
-      { featureId: result.featureId, rowCount: result.rowCount, historyStep: result.historyStep },
+      { featureId: result.featureId, rowCount: result.rowCount, historyStep: result.historyStep, drawing: result.drawing },
       { status: 201 },
     );
   } catch (error) {

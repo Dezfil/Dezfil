@@ -46,6 +46,7 @@ export async function POST(request: Request, { params }: Params) {
         layerName: created.layerName,
         featureId: created.featureId,
         historyStep: created.historyStep,
+        drawing: created.drawing,
       },
       { status: 201 },
     );

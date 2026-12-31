@@ -66,7 +66,7 @@ describe('external group association', () => {
   it('history moves require the seen revision and offer no selective group control', async () => {
     const { tools } = await client.listTools();
     for (const name of ['get_history', 'undo_change', 'redo_change']) {
-      expect(Object.keys(tools.find(tool => tool.name === name)!.inputSchema.properties!)).toEqual(name === 'get_history' ? ['id'] : ['id', 'expected_revision', 'step']);
+      expect(Object.keys(tools.find(tool => tool.name === name)!.inputSchema.properties!)).toEqual(name === 'get_history' ? ['id'] : ['id', 'expected_revision', 'step', 'drawing_version']);
     }
   });
   it('a drawn shape is associated with the step it made, which undo_change takes by its name', async () => {
@@ -83,10 +83,16 @@ describe('external group association', () => {
     const unnamed = await call('undo_change', { id: mapId, expected_revision: revision });
     expect(unnamed.isError).toBe(true);
     expect(body(unnamed).error).toMatchObject({ code: 'invalid_request', message: expect.stringContaining('The next change is a drawn shape.') });
-    const named = await call('undo_change', { id: mapId, expected_revision: revision, step: second.id });
+    const unseen = await call('undo_change', { id: mapId, expected_revision: revision, step: second.id, drawing_version: body(drawn).drawing.version });
+    expect(unseen.isError).toBe(true);
+    expect(body(unseen).error.code).toBe('history_changed');
+    const { drawing } = body(await call('get_history', { id: mapId })).undoTarget.steps[0];
+    expect(drawing.version).toBe(body(added).drawing.version);
+    const named = await call('undo_change', { id: mapId, expected_revision: revision, step: second.id, drawing_version: drawing.version });
     expect(named.isError ?? false).toBe(false);
     expect(named.structuredContent?.history).toBeNull();
     expect(seen.at(-1)!.headers.get('X-History-Step')).toBe(second.id);
+    expect(seen.at(-1)!.headers.get('X-Drawing-Version')).toBe(drawing.version);
     expect(body(await call('get_history', { id: mapId })).undoTarget.steps[0].id).toBe(first.id);
     const moved = await call('delete_sketch_feature', { name: table, featureId: body(drawn).featureId });
     expect(moved.structuredContent?.history).toEqual({ mapId, step: body(moved).historyStep.id });

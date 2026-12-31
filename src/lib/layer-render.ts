@@ -23,6 +23,7 @@ import { buildInlineAnswer } from "./query/render-features";
 import { buildInlineText } from "./query/render-text";
 import { renderBytesExceeded } from "./query/render-budget";
 import { knownOverLimit, rememberOverLimit, type OverLimitAnswer } from "./render-over-limit";
+import { drawingsRead, type DrawingVersion } from "./sketch/version";
 
 function ident(s: string): string { return `"${s.replace(/"/g, '""')}"`; }
 
@@ -70,6 +71,10 @@ export interface LayerRenderData {
    * the interaction lists through, so the response never names a field
    * the wire lacks. */
   publishedFields?: string[];
+  /** The drawings the layer reads, each in the state this answer shows: for
+   * tiles the one they were made from, and absent while they are being made.
+   * Only for a caller that asked, and only where the layer reads one. */
+  drawings?: DrawingVersion[];
   /** Present when not ok: why the layer cannot render right now. */
   error?: { code: string; message: string };
 }
@@ -117,6 +122,8 @@ export interface RenderLayerOpts {
    * what only that connection can tell of it: an inline answer is complete,
    * a tiled one has its archive or waits for it. */
   drawn?: (conn: DuckDBConnection, mode: "inline" | "tiled") => Promise<void>;
+  /** Names the drawings the answer shows and their states. */
+  drawings?: boolean;
   /** Takes a complete inline answer as the JSON it goes out as, where the
    * engine can write it, which costs a third of building it here. The answer
    * returned then says what it is and holds no features. */
@@ -262,6 +269,11 @@ export async function layerAnswer(
       };
     };
 
+    const drawings = () => {
+      const read = opts.drawings ? drawingsRead(conn) : [];
+      return read.length > 0 ? { drawings: read } : null;
+    };
+
     let sub = subFor(filters);
     let { featureCount, geometryType } = await summarize(sub);
     // A template's layer has no tile road: it draws within the limits or
@@ -287,7 +299,8 @@ export async function layerAnswer(
         },
       );
       if (answer.ok) await opts.drawn?.(conn, "tiled");
-      return answer;
+      // Ready tiles were made from the very files this evaluation read.
+      return answer.tiles?.state === "ready" ? { ...answer, ...drawings() } : answer;
     };
     // A layer whose undelegated result cannot ship falls back to every
     // filter in SQL: correct results, settled on release, just not live.
@@ -344,6 +357,7 @@ export async function layerAnswer(
         geometryType,
         ...(liveFiltered ? { liveFiltered } : null),
         ...publishedFields,
+        ...drawings(),
       });
       try {
         const text = opts.written && await buildInlineText(conn, rows, compose, caps.bytes, bounds.interrupted);

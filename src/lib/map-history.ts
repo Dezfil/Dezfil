@@ -20,11 +20,14 @@ import { listLayers } from "@/lib/metadata/maps";
 import { HISTORY_STEP_HEADER } from "./edit-basis";
 import { admitMapSql, recheckSaved, savesAsOwner, type SavedAdmission } from "./save-admission";
 import { historyChanged, replayShape } from "./sketch/replay";
+import type { DrawingChange } from "./sketch/version";
 
 /** The map + fresh history availability — what undo/redo return, and what
  * the builder seeds its buttons from. */
 export interface MapWithHistory extends MapWithLayers, DocumentFacts {
   history: MapHistoryAvailability;
+  /** Where the step was a drawn shape's: what became of its drawing. */
+  drawing?: DrawingChange;
 }
 
 export interface MapHistoryAvailability extends HistoryAvailability, DocumentFacts {
@@ -109,9 +112,10 @@ function restoredSql(steps: HistoryStep[], direction: "undo" | "redo"): string[]
 /** What one undo or redo would replay now: read whole each time it is asked. */
 const nextSteps = (id: string, direction: "undo" | "redo") => direction === "undo" ? undoSteps(id) : redoSteps(id);
 
-/** What the caller means to replay: the state of the map they saw, and the
- * step they saw next, by the id the history read gives it. */
-interface Meant { expectedRevision?: unknown; step?: unknown }
+/** What the caller means to replay: the state of the map they saw, the step
+ * they saw next, by the id the history read gives it, and the state of the
+ * drawing they saw where that step is a drawn shape's. */
+interface Meant { expectedRevision?: unknown; step?: unknown; version?: unknown }
 
 /** The step the caller names must be the one that comes next. A drawn shape's
  * has to be named: drawing leaves the map's revision as it is, so without a
@@ -158,18 +162,19 @@ async function admitReplay(scope: AccountScope, id: string, direction: "undo" | 
 async function applyShapeStep(scope: AccountScope, id: string, direction: "undo" | "redo", step: HistoryStep,
   meant: Meant): Promise<MapWithHistory> {
   const accepted = await replayShape(scope, step, direction, {
+    seen: meant.version,
     admit: () => {
       requireMapFor(scope, id, "edit");
       requireDocumentRevision(scope, { kind: "map", id, expectedRevision: meant.expectedRevision });
       requireMeantStep(step, meant.step);
       requireMeantStep(nextSteps(id, direction)[0], step.id);
     },
-    settle: () => {
+    settle: (drawing) => {
       setHistoryCursor(id, direction === "undo" ? step.seq - 1 : step.seq);
-      return { map: mapWithLayersFor(scope, id, "edit"), history: captureHistory(scope, id) };
+      return { map: mapWithLayersFor(scope, id, "edit"), history: captureHistory(scope, id), drawing };
     },
   });
-  return { ...accepted.map, history: await presentHistory(scope, id, accepted.history) };
+  return { ...accepted.map, history: await presentHistory(scope, id, accepted.history), drawing: accepted.drawing };
 }
 
 async function applyHistory(

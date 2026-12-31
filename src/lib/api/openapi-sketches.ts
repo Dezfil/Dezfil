@@ -1,7 +1,7 @@
 import { DOCUMENT_FACT_PROPERTIES, EDIT_REVISION_SCHEMA, editRevisionParam, editRevisionResponses } from "./openapi-document-facts";
 import { datasetAccess } from "./openapi-dataset-access";
 import { ownedCreationOp } from "./openapi-owned-creation";
-import { HISTORY_STEP_SCHEMA, SKETCH_ROW_COUNT_RESPONSE } from "./openapi-tool-responses";
+import { DRAWING_CHANGE_SCHEMA, HISTORY_STEP_SCHEMA, SKETCH_ROW_COUNT_RESPONSE } from "./openapi-tool-responses";
 import { LOCAL_ADD, LOCAL_DELETE, LOCAL_READ, LOCAL_REPLACE } from "./operation-mcp";
 import { READ_ONLY, stepped, writes, resource } from "./operation-metadata";
 import { op, pathParam, ERROR_RESPONSE } from "./openapi-helpers";
@@ -124,8 +124,9 @@ export const SKETCH_PATHS = {
                   layerName: { type: "string" },
                   featureId: { type: "string" },
                   historyStep: HISTORY_STEP_SCHEMA,
+                  drawing: DRAWING_CHANGE_SCHEMA,
                 },
-                required: ["table", "layerId", "featureId", "historyStep"],
+                required: ["table", "layerId", "featureId", "historyStep", "drawing"],
               },
             },
           },
@@ -197,7 +198,7 @@ export const SKETCH_PATHS = {
       },
       responses: {
         "201": {
-          description: "The appended feature's id, the new count and its history step.",
+          description: "The appended feature's id, the new count, its history step and the drawing's version.",
           content: {
             "application/json": {
               schema: {
@@ -206,8 +207,9 @@ export const SKETCH_PATHS = {
                   featureId: { type: "string" },
                   rowCount: { type: "integer" },
                   historyStep: HISTORY_STEP_SCHEMA,
+                  drawing: DRAWING_CHANGE_SCHEMA,
                 },
-                required: ["featureId", "rowCount", "historyStep"],
+                required: ["featureId", "rowCount", "historyStep", "drawing"],
               },
             },
           },

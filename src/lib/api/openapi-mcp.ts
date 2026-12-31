@@ -5,6 +5,7 @@ import { authenticatedOp } from "./openapi-authenticated";
 import { HISTORY_MOVE, LOCAL_READ } from "./operation-mcp";
 import { READ_ONLY, writes, resource } from "./operation-metadata";
 import { op, jsonOk, pathParam } from "./openapi-helpers";
+import { DRAWING_CHANGE_SCHEMA, DRAWING_VERSION_SCHEMA } from "./openapi-tool-responses";
 
 /** The change-group marker, documented on every operation that
  * lands on the undo timeline. External tools expose the declared argument name;
@@ -38,10 +39,25 @@ export const historyStepParam = {
     "409 history_changed, with no changes. Read the history again.",
 };
 
+/** Which state of its drawing the caller saw. The step alone cannot say it:
+ * taken back and done again, it has the same id. */
+const drawingVersionParam = {
+  name: "X-Drawing-Version",
+  "x-tool-name": "drawing_version",
+  in: "header",
+  required: false,
+  schema: { type: "string" },
+  description:
+    "The version of the drawing you saw, from `drawing` on the step of a drawn shape, `drawings` in a layer's render, or the answer " +
+    "to your last change of it. Optional, and read for a drawn shape's step alone. When the drawing has another version by now, " +
+    "also with the same step next: 409 history_changed, with no changes. Without it only the step is compared.",
+};
+
 /** What undo and redo say of a drawn shape, whose step is not a row of the
  * map's but a change of the drawn table. */
 const SHAPE_REPLAY =
   "Each drawn, moved or deleted shape is a step of its own, also within one turn: name it in X-History-Step, the tool's `step` argument. " +
+  "X-Drawing-Version, the `drawing_version` argument, says which version of the drawing you saw: with another one by now nothing is replayed. " +
   "Only the person who drew the table's shapes can replay it; anyone else is refused with forbidden, and the steps before it wait: none is skipped. " +
   "It rewrites the drawn table, and the map keeps its editRevision, also for the first shape of a drawing. At or below 512 MB free on the data volume it answers 409 storage_full. ";
 
@@ -94,7 +110,7 @@ export const HISTORY_PATHS = {
           tool: "undo_change", mcp: HISTORY_MOVE,
           display: {"verb": "Undid a change on the map {subject}", "subject": {"resource": "maps", "argument": "id", "name": ["name"]}},
           effects: writes(resource("maps", "id"), resource("layers"), resource("tables")),
-          parameters: [pathParam("id", "Map id."), editRevisionParam, historyStepParam],
+          parameters: [pathParam("id", "Map id."), editRevisionParam, historyStepParam, drawingVersionParam],
           responses: { ...editRevisionResponses, "200": jsonOk("#/components/schemas/MapWithHistory") },
         }))),
       },
@@ -116,7 +132,7 @@ export const HISTORY_PATHS = {
           tool: "redo_change", mcp: HISTORY_MOVE,
           display: {"verb": "Redid a change on the map {subject}", "subject": {"resource": "maps", "argument": "id", "name": ["name"]}},
           effects: writes(resource("maps", "id"), resource("layers"), resource("tables")),
-          parameters: [pathParam("id", "Map id."), editRevisionParam, historyStepParam],
+          parameters: [pathParam("id", "Map id."), editRevisionParam, historyStepParam, drawingVersionParam],
           responses: { ...editRevisionResponses, "200": jsonOk("#/components/schemas/MapWithHistory") },
         }))),
       },
@@ -173,6 +189,7 @@ export const HISTORY_SCHEMAS = {
               targetId: { type: "string", description: "The map or the layer the step changed; for a drawn shape, the layer it was drawn into." },
               name: { type: "string", description: "What the step changed: the map's or the layer's name now, or for a layer that is not on the map the one it had last. A drawn shape has the name of the layer it was drawn into." },
               featureId: { type: "string", description: "On the step of a drawn shape: the shape's id in the sketch's features." },
+              drawing: { ...DRAWING_VERSION_SCHEMA, description: "On the step of a drawn shape: its drawing, and the version that is in now." },
               op: { type: "string", enum: ["add", "update", "delete"] },
               follows: { type: "boolean", enum: [true], description: "On a step of the map that is only a part of adding or removing a layer: the widgets bound to the layer, or its place in the legend." },
               createdAt: { type: "string", format: "date-time" },
@@ -201,6 +218,7 @@ export const HISTORY_SCHEMAS = {
               type: "object",
               properties: {
                 history: { $ref: "#/components/schemas/History" },
+                drawing: { ...DRAWING_CHANGE_SCHEMA, description: "After the step of a drawn shape: the version the drawing has now, and the `previous` one." },
               },
               required: ["history"],
             },

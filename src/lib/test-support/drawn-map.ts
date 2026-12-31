@@ -8,6 +8,8 @@ import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
 import { fileMap } from "@/lib/metadata/projects";
 import { readDocumentRevision } from "@/lib/metadata/revisions";
 import type { HistoryTarget } from "@/lib/history-targets";
+import type { LayerRenderData } from "@/lib/layer-render";
+import type { DrawingChange } from "@/lib/sketch/version";
 import { testAccountRequest, testAccountScope } from "./accounts";
 import { shareProject } from "./sharing";
 
@@ -21,7 +23,7 @@ import { shareProject } from "./sharing";
 type Handler = (request: Request, context: { params: Promise<Record<string, string>> }) => Promise<Response>;
 type Load = () => Promise<Record<string, unknown>>;
 export interface Answer<T = Record<string, unknown>> { status: number; body: T }
-export interface Drawn { table: string; tableId: string; layerId: string; layerName: string; featureId: string; editRevision: string; historyStep: { mapId: string; id: string } | null }
+export interface Drawn { table: string; tableId: string; layerId: string; layerName: string; featureId: string; editRevision: string; historyStep: { mapId: string; id: string } | null; drawing: DrawingChange }
 export interface Shape { id: string; kind: string; geometry: { type: string; coordinates: unknown } }
 export interface History { canUndo: boolean; canRedo: boolean; editRevision: string; undoTarget: HistoryTarget | null; redoTarget: HistoryTarget | null }
 export type Way = "undo" | "redo";
@@ -37,6 +39,7 @@ const route = {
   sketch: () => import("@/app/api/sketches/[name]/route"),
   table: () => import("@/app/api/tables/[name]/route"),
   layer: () => import("@/app/api/layers/[id]/route"),
+  render: () => import("@/app/api/layers/[id]/render/route"),
   map: () => import("@/app/api/maps/[id]/route"),
   history: () => import("@/app/api/maps/[id]/history/route"),
   undo: () => import("@/app/api/maps/[id]/undo/route"),
@@ -70,23 +73,28 @@ export async function drawnMap() {
     draw: (account: string, feature: unknown, map = mapId) =>
       call<Drawn>(account, route.sketches, { id: map }, "POST", { body: { feature }, headers: basis(map) }),
     add: (account: string, table: string, feature: unknown, headers?: Record<string, string>) =>
-      call<Pick<Drawn, "featureId" | "historyStep">>(account, route.features, { name: table }, "POST", { body: { feature }, headers }),
+      call<Pick<Drawn, "featureId" | "historyStep" | "drawing">>(account, route.features, { name: table }, "POST", { body: { feature }, headers }),
     move: (account: string, table: string, featureId: string, vertexIndex: number, position: [number, number]) =>
-      call<Pick<Drawn, "historyStep">>(account, route.feature, { name: table, featureId }, "PATCH", { body: { vertexIndex, position } }),
+      call<Pick<Drawn, "historyStep" | "drawing">>(account, route.feature, { name: table, featureId }, "PATCH", { body: { vertexIndex, position } }),
     erase: (account: string, table: string, featureId: string) =>
-      call<Pick<Drawn, "historyStep">>(account, route.feature, { name: table, featureId }, "DELETE"),
+      call<Pick<Drawn, "historyStep" | "drawing">>(account, route.feature, { name: table, featureId }, "DELETE"),
     rename: (account: string, name: string, map = mapId, headers: Record<string, string> = {}) =>
       call(account, route.map, { id: map }, "PATCH", { body: { name }, headers: { ...basis(map), ...headers } }),
     removeLayer: (account: string, layerId: string, map = mapId) =>
       call(account, route.layer, { id: layerId }, "DELETE", { headers: basis(map) }),
     history: async (account: string, map = mapId) =>
       (await call<History>(account, route.history, { id: map }, "GET")).body,
-    /** One undo or redo, naming the step the history read names, or `step`. */
-    replay: async (account: string, way: Way, options: { step?: string | null; revision?: string; map?: string } = {}) => {
+    /** What the page asks to draw a layer. */
+    render: async (account: string, layerId: string) =>
+      (await call<LayerRenderData>(account, route.render, { id: layerId }, "GET")).body,
+    /** One undo or redo, naming the step the history read names, or `step`,
+     * and the version of the drawing that was seen, where one is given. */
+    replay: async (account: string, way: Way, options: { step?: string | null; revision?: string; map?: string; version?: string } = {}) => {
       const map = options.map ?? mapId;
       const step = options.step === undefined ? (await api.history(account, map))[`${way}Target`]?.steps[0]?.id : options.step;
-      return call<Record<string, unknown> & { history: History; error?: { code: string; message: string } }>(account, route[way], { id: map }, "POST",
-        { headers: { "X-Edit-Revision": options.revision ?? revision(map), ...(step ? { "X-History-Step": step } : {}) } });
+      return call<Record<string, unknown> & { history: History; drawing?: DrawingChange; error?: { code: string; message: string } }>(account, route[way], { id: map }, "POST",
+        { headers: { "X-Edit-Revision": options.revision ?? revision(map), ...(step ? { "X-History-Step": step } : {}),
+          ...(options.version === undefined ? {} : { "X-Drawing-Version": options.version }) } });
     },
     /** The shapes as anybody who reaches the table reads them. */
     shapes: async (account: string, table: string) =>

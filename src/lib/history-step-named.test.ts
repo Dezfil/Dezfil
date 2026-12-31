@@ -48,7 +48,7 @@ describe("a drawn shape's step", () => {
     expect(on.revision()).toBe(revision);
     const before = await all(drawn.table);
     expect(await on.replay("ada", "undo", { step })).toMatchObject({ status: 409, body: { error: { code: "history_changed",
-      message: "The change you wanted to undo or redo is not the next one any more. Nothing changed. Read the map's history again." } } });
+      message: "The map's history or the drawing changed since you read it. Nothing was undone or redone. Read the map's history again." } } });
     expect(await all(drawn.table)).toEqual(before);
     expect(before.shapes).toHaveLength(2);
   });
