@@ -1710,6 +1710,12 @@ span.chip {
   line-height: 1.5;
 }
 
+.confirmNotice {
+  margin: 0;
+  padding: 0 18px 8px;
+  font-size: var(--text-label);
+}
+
 .confirmFoot {
   display: flex;
   justify-content: flex-end;
