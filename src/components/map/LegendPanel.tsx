@@ -179,6 +179,7 @@ function InlineLabel({
     <TextInput
       tier="place"
       className={styles.labelInput}
+      data-legend-label
       value={draft}
       autoFocus
       aria-label={`Legend label${context ? `, ${context}` : ""}`}

@@ -37,7 +37,7 @@ Your last changes are then not saved. They stay on the page, and each setting, l
 
 **Not now** closes the question and keeps everything on the page.
 
-Until you reload, the map takes no change. Its settings stay readable and are off, and so are **Add layer**, **Publish** and the layer's **Rename**, **Duplicate** and **Delete layer**. You can still copy the link and export.
+Until you reload, the map takes no change. Its settings stay readable and are off, and so are **Add layer**, the drawing tools, **Publish** and the layer's **Rename**, **Duplicate** and **Delete layer**. A shape you were drawing stays on the map, and is one of the changes you would lose. You can still move the timeline, copy the link and export.
 
 ## When you don't see a layer
 

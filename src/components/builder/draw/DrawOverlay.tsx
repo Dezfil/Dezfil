@@ -564,6 +564,7 @@ export function DrawOverlay({
     <svg
       ref={measureRef}
       className={styles.overlay}
+      data-drawing
       data-armed={takesPointer ? "" : undefined}
       // Decorative while drafting and while a selection mark has no
       // handle; EXPOSED while vertex handles exist — hiding the subtree

@@ -143,11 +143,17 @@ describe("the hint while somebody draws", () => {
 
   it("offers the last point of an unfinished shape before anything else", () => {
     const point = { action: "Undo the last point", disabled: false, offered: true };
-    for (const options of [{}, { saving: true }, { off: { kind: "stale-own" } as const }]) {
+    for (const options of [{}, { saving: true }]) {
       expect(historyControl(history(known), "undo", { drawing: "point", ...options })).toEqual(point);
       expect(historyControl(history(null), "undo", { drawing: "point", ...options })).toEqual(point);
       expect(historyControl(history(known), "redo", { drawing: "point", ...options })).toEqual(redo);
     }
+  });
+
+  it("offers no point of a shape that stays as it is because the map takes no more changes", () => {
+    const off = { kind: "stale-own" } as const;
+    for (const way of ["undo", "redo"] as const)
+      expect(historyControl(history(known), way, { drawing: "point", off })).toEqual(historyControl(history(known), way, { off }));
   });
 
   it("offers the change of a shape that is still on its way", () => {

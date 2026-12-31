@@ -608,8 +608,8 @@ function BuilderEditor({
   // for server-side computation. Nothing writes.
   const [widgetPreview, setWidgetPreview] = useState<MapWidget | null>(null);
   const widgetEndpoints = useMemo(
-    () => mapWidgetEndpoints(mapId, widgetPreview),
-    [mapId, widgetPreview],
+    () => mapWidgetEndpoints(mapId, widgetPreview, states.asked),
+    [mapId, widgetPreview, states.asked],
   );
   // The style panel's heatmap previews drive the canvas's channel; the
   // presentation hands it to the live filters too.
@@ -621,7 +621,7 @@ function BuilderEditor({
   // camera and its fitting) lives in use-map-presentation.ts and draws
   // through MapPresentation; authoring's drafts arrive as its inputs.
   const presentation = useMapPresentation({
-    map: states.drawn,
+    map: states.drawn, valuesUnder: states.asked && `${states.asked.min} ${states.asked.max}`,
     renders,
     rendersRef,
     mapRef: serverMapRef,
@@ -644,7 +644,7 @@ function BuilderEditor({
   // it (use-timeline.ts). Its settle and speed persist, so it stays with
   // the author; the presentation draws the bar it is handed.
   const timeline = useTimeline({
-    map,
+    map: states.timed,
     patchMap,
     patchLayer,
     preview: live.preview,
@@ -940,7 +940,7 @@ function BuilderEditor({
         theme={theme}
         stageEdges={stageEdges}
         fitBounds={fitBounds}
-        timeline={timeline.bar}
+        timeline={states.strip(timeline.bar)}
         audience="author"
         phone={sheet}
         windowRef={mapLayerRef}

@@ -74,7 +74,8 @@ export function SharedFields({
   published: boolean;
   /** Readers receive rows that a filter on the map hides. */
   filteredRows: boolean;
-  /** Held by the instance's rule on who may publish: shown, not changed. */
+  /** Held by the instance's rule on who may publish, or by a map that waits
+   * for a reload: shown, not changed. */
   locked: boolean;
   /** On somebody else's map: which fields each layer shares can be looked
    * up, and nothing offers to edit them. */
@@ -546,7 +547,7 @@ export function PublishPopover({
         <>
           <div className={styles.head}>
             {draft.note && <ErrorNote message={draft.note} onDismiss={() => draft.tell({ note: null })} />}
-            {isUntitled(map.name) && !refusal && <MapNameField value={name} disabled={draft.publishing} onChange={setName} onEnter={() => void publish()} />}
+            {isUntitled(map.name) && !rule && <MapNameField value={name} disabled={draft.publishing || waits !== null} onChange={setName} onEnter={() => void publish()} />}
             <div className={styles.unpub}>
               <Button
                 variant="primary"
@@ -574,7 +575,7 @@ export function PublishPopover({
               revision={revision}
               published={false}
               filteredRows={sendsFilteredRows(map)}
-              locked={false}
+              locked={waits !== null}
               onLayerChange={onChange}
             />
             <div className={styles.rule} />

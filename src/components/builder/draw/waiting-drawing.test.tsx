@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { metadataDb } from "@/lib/metadata/db";
 import { drawnMap, type DrawnMap } from "@/lib/test-support/drawn-map";
 import { drawingPage, type DrawingPage } from "../../testing/drawing-page";
 import type { HostElement } from "../../testing/dom-host";
@@ -155,5 +156,58 @@ describe("a shape that is not finished", () => {
     await page.do(() => { at("pointerdown", 50, 50); at("pointermove", 60, 60); at("pointerup", 60, 60); });
     expect(drawing()).toEqual([["Drawing", "1 shape."]]);
     expect(written()).toEqual([]);
+  });
+});
+
+describe("somebody who may only look by now", () => {
+  const ENDED = "You can no longer edit this map.";
+  /** Bob, an editor of the map, has drawn a point of his own on it. The
+   * table stays his, and over the API he may go on changing it. */
+  const demoted = async () => {
+    page.close();
+    page = await drawingPage("bob", on.mapId);
+    await draw("point", [10, 10]);
+    const sketch = table(), stored = await on.shapes("bob", sketch);
+    expect(stored).toHaveLength(1);
+    metadataDb().prepare("UPDATE project_people SET role = 'viewer' WHERE account_id = 'bob'").run();
+    return { sketch, stored, tell: async () => {
+      await page.do(() => { void page.shown.mutations.patchMap({ name: "Bob's" }); });
+      expect(page.shown.mutations.sequence.halted?.kind).toBe("ended");
+      page.sent.length = 0;
+    } };
+  };
+
+  it("draws no more once the page says that the map cannot be edited, with the bar still open", async () => {
+    const { sketch, stored, tell } = await demoted();
+    expect(page.all("svg[data-armed]").length).toBe(1);
+    await tell();
+    expect(page.all("svg[data-armed]").length).toBe(0);
+    await page.do(() => { page.pointer("pointerdown", 20, 20); page.pointer("click", 20, 20); page.pointer("click", 30, 30); });
+    const tools = page.all('[role="toolbar"]')[0].querySelectorAll("button").filter((one) => one.getAttribute("aria-label"));
+    expect(tools.map((one) => [one.hasAttribute("disabled"), one.getAttribute("aria-label")!.endsWith(`: ${ENDED}`)])).toEqual(Array(8).fill([true, true]));
+    expect(page.all("[data-draw-bar]")[0].textContent).toContain(ENDED);
+    expect(written()).toEqual([]);
+    expect(await on.shapes("bob", sketch)).toEqual(stored);
+  });
+
+  it("neither deletes nor moves a shape picked before, by the keys or the handles", async () => {
+    const { sketch, stored, tell } = await demoted();
+    await page.do(() => { closeDraw(); setDrawSelection({ layerId: page.shown.map!.layers[0].id, table: sketch, featureId: stored[0].id, kind: "point" }); });
+    await tell();
+    expect(off(named("Delete"))).toEqual([true, ENDED]);
+    for (const press of ["Delete", "Backspace"]) await page.do(() => page.key(press));
+    expect(written()).toEqual([]);
+    expect(await on.shapes("bob", sketch)).toEqual(stored);
+  });
+
+  it("keeps the line that was begun, and names it", async () => {
+    const { sketch, stored, tell } = await demoted();
+    await draw("line", [20, 20], [30, 30]);
+    await tell();
+    for (const press of ["Enter", "Escape"]) await page.do(() => page.key(press));
+    await page.do(() => finishDraw());
+    expect(page.overlay()!.querySelectorAll("circle").length).toBe(2);
+    expect(drawing()).toEqual([["Drawing", "An unfinished line."]]);
+    expect(await on.shapes("bob", sketch)).toEqual(stored);
   });
 });
