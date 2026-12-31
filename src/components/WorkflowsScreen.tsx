@@ -37,6 +37,8 @@ import { WorkflowThumb } from "./WorkflowThumb";
 import { OwnerPill } from "./sharing/PeopleMarks";
 import { ownedByOther } from "./sharing/people";
 import { useSignedInSqlName } from "./sharing/signed-in";
+import { useProjectPeopleNow, type PeopleRead } from "./sharing/use-project-people";
+import { isOwn, placeIn } from "./map-deletion";
 import {
   deleteWords,
   matchesQuery,
@@ -58,6 +60,8 @@ import styles from "./WorkflowsScreen.module.css";
  * the graph's reads — is the API's; the page renders and never classifies.
  */
 
+
+const LOADING: PeopleRead = { status: "loading" };
 
 const fetchWorkflows = () => readRecipes("workflow");
 
@@ -108,6 +112,11 @@ export function WorkflowsScreen() {
   // Filing: the same dialog Maps opens, over a workflow.
   const [filing, setFiling] = useState<WorkflowListing | null>(null);
   const [filedNote, setFiledNote] = useState<string | null>(null);
+  // Who else loses a workflow is asked when the question of its deletion opens.
+  const [asking, setAsking] = useState<string | null>(null);
+  const people = useProjectPeopleNow(
+    useMemo(() => (known.projects ?? []).filter((p) => p.id === asking && isOwn(p)).map((p) => p.id), [known.projects, asking]),
+  );
   // Creation lives in the shared name dialog.
   const [naming, setNaming] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -202,8 +211,9 @@ export function WorkflowsScreen() {
   // The card and the list row are themselves what opens a workflow, so the
   // actions carry no second control that does the same.
   const quickActions = (w: WorkflowListing, rowStyle: string) => {
-    const words = deleteWords(w.summary.liveOutputs);
     const mine = othersOwner(w) === null;
+    const place = mine ? placeIn(w.projectId, known.projects ?? [], (id) => people.get(id) ?? LOADING) : null;
+    const words = deleteWords(w.summary.liveOutputs, place);
     return (
       <span className={rowStyle}>
         {mine && (
@@ -232,11 +242,12 @@ export function WorkflowsScreen() {
         {mine && (
           <CardDelete
             label={`Delete ${w.name}`}
-            armedLabel={`Confirm deleting ${w.name}`}
+            armedLabel={`Confirm deleting ${w.name}${words.loses ? `. ${words.loses}` : ""}`}
             hint="Delete workflow"
             armedHint={words.hint}
             question={words.question}
             disabled={busyId === w.id}
+            onArmed={(armed) => setAsking((now) => (armed ? w.projectId : now === w.projectId ? null : now))}
             onConfirm={() => deleteWorkflow(w)}
           />
         )}

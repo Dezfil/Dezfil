@@ -15,6 +15,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- **Add items** on a project's page names the workflows that move with a map, the project
+  each one leaves, and who will no longer see what moves. It named the datasets alone.
+- **Add to a project** says who loses a workflow that moves along out of another project.
+- Deleting a workflow that other people can open says who loses it.
 - The assistant asks before it takes something out of a project. Over MCP,
   `update_project_members` says so with the confirmation policy `when_removing`.
 

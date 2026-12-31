@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   PICKER_LINE,
   bringAlong,
+  broughtLine,
   composeChange,
   emptySelection,
   pickerEmptyLine,
@@ -183,6 +184,18 @@ describe("the picker under sharing", () => {
       brings: ["t1"],
       notYours: ["Ada Okafor dataset t2", "Ada Okafor dataset t3"],
     });
+  });
+
+  it("names the workflows that move with a map, with the project each leaves, and none the project holds", () => {
+    const makes = (id: string, workflow: string) => dep(id, { id: workflow, name: `Flow ${workflow}` });
+    const deps = [makes("t1", "w1"), makes("t2", "w1"), makes("t3", "w2"), makes("t4", "w3"), makes("t5", "w4")];
+    const along = bringAlong("map", deps, { workflows: new Set(["w4"]), tables: new Set() });
+    expect(along.workflows).toEqual([{ id: "w1", name: "Flow w1" }, { id: "w2", name: "Flow w2" }, { id: "w3", name: "Flow w3" }]);
+    expect(bringAlong("workflow", deps).workflows).toEqual([]);
+    const leaves = (id: string) => ({ w2: "Survey", w3: "a project you’re not in" })[id] ?? null;
+    expect(broughtLine(along, leaves)).toBe("brings t1, t2, t3, t4, t5 and the workflow Flow w1 · moves the workflow Flow w2 out of Survey · moves the workflow Flow w3 out of a project you’re not in");
+    expect(broughtLine(along, () => null)).toBe("brings t1, t2, t3, t4, t5 and the workflows Flow w1, Flow w2, Flow w3");
+    expect(broughtLine({ brings: [], workflows: [] }, leaves)).toBeNull();
   });
 
   it("counts the workflow of somebody else that makes one's own dataset, for a map alone: a workflow brings no other", () => {

@@ -1,0 +1,23 @@
+/* Who will see what is added and who no longer will: the window's own column,
+   no box. */
+.access p {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 0 2px 4px;
+  font-size: var(--text-label);
+  line-height: 1.45;
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+}
+
+.access svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.access b {
+  font-weight: 600;
+  color: var(--fg);
+}

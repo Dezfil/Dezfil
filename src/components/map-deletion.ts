@@ -60,7 +60,9 @@ export function lossLines({ map, place }: MapStanding): string[] {
   return [...(who ? [who] : []), ...(map.published ? ["Its link and every embed stop working."] : [])];
 }
 
-function whoLosesIt(place: Place): string | null {
+/** Who else loses what is deleted, a map or a workflow, by the project it is
+ * in; null where nobody else can open it. */
+export function whoLosesIt(place: Place): string | null {
   if (place.kind === "new") return null;
   if (place.kind === "not-in") return "The people of a project you’re not in lose it too.";
   if (place.kind === "theirs" || place.people.status !== "ready") return `Everyone in ${place.name} loses it too.`;

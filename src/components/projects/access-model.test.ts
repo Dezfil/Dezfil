@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ProjectPersonWire } from "../sharing/people";
-import { accessLine, missingLayerLine, movesOutLine, othersMayBeIn, placeWords, type Phrase, type Place } from "./access-model";
+import { accessLine, leavingLine, missingLayerLine, movesOutLine, othersMayBeIn, placeWords, type Phrase, type Place } from "./access-model";
 
 /**
  * Who sees what is put into a project, as Lena reads it. She owns Berlin
@@ -135,8 +135,16 @@ describe("what goes along", () => {
     expect(see({ ...both, data: [[berlin]] })).toBe("");
   });
 
-  it("is never said to be lost: what a ticked workflow leaves stands in its row", () => {
-    expect(see({ from: [tram], to: own("Quay"), workflows: [[berlin]] })).toBe("");
+  it("is lost where a ticked workflow leaves another project, together with the map where both leave one", () => {
+    const quay = own("Quay");
+    expect(see({ from: [tram], to: quay, workflows: [[berlin]] })).toBe("Jonas Weber and Mara Klein will no longer see the workflow that leaves Berlin.");
+    expect(see({ from: [berlin], to: quay, workflows: [[berlin]] })).toBe("Jonas Weber and Mara Klein will no longer see the map and the workflow that leaves Berlin.");
+    expect(see({ from: [atlas], to: quay, workflows: [[atlas]] })).toBe("People who are only in Atlas will no longer see the map and the workflow that leaves it.");
+    expect(see({ from: [atlas], to: quay, workflows: [[left], [left]] })).toBe(`People who are only in Atlas will no longer see the map. People who are only in ${NOT_IN} will no longer see the workflows that leave it.`);
+  });
+
+  it("is not lost where a ticked workflow is in the picked project, in none, or in one nobody else is in", () => {
+    expect(see({ workflows: [[kiez], [], [tram]] })).toBe("Mara Klein and Sam Ito will see the map and the workflows you tick.");
   });
 });
 
@@ -200,5 +208,22 @@ describe("a ticked workflow in another project", () => {
     expect(movesOutLine(here, { id: "berlin" })).toBeNull();
     expect(movesOutLine(here, null)).toBeNull();
     expect(movesOutLine(null, { id: "kiez" })).toBeNull();
+  });
+});
+
+describe("what leaves other projects for the one it is added to", () => {
+  const leaving = (from: Place[], to: Place) => text(leavingLine(from, to));
+
+  it("names whom the reader knows to lose it, and else the projects they are only in", () => {
+    expect(leaving([berlin], kiez)).toBe("Jonas Weber will no longer see what moves out of Berlin.");
+    expect(leaving([berlin, own("Quay", nora)], kiez)).toBe("Jonas Weber and Nora Adler will no longer see what moves out of Berlin and Quay.");
+    expect(leaving([atlas], kiez)).toBe("People who are only in Atlas will no longer see what moves out of it.");
+    expect(leaving([left, berlin, atlas], kiez)).toBe(`People who are only in Berlin, Atlas or ${NOT_IN} will no longer see what moves out of them.`);
+    expect(leaving([left, left], kiez)).toBe("People who are only in 2 projects you’re not in will no longer see what moves out of them.");
+    expect(leaving([berlin], harbor)).toBe("People who are only in Berlin will no longer see what moves out of it.");
+  });
+
+  it("says nothing where nothing leaves, or nobody loses it", () => {
+    expect([leaving([], kiez), leaving([tram, depot], kiez), leaving([own("Survey", mara)], kiez)]).toEqual(["", "", ""]);
   });
 });

@@ -12,9 +12,10 @@ import { TextInput } from "../ui/Field";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { ErrorNote } from "../ui/ErrorNote";
-import { PeopleIcon, WarnIcon } from "../ui/icons";
+import { WarnIcon } from "../ui/icons";
 import { Spinner } from "../Spinner";
 import { TABLE_SOURCES } from "../table-source";
+import { AccessNote } from "./AccessNote";
 import {
   CURRENT_WORD,
   READ_ONLY_WORD,
@@ -22,7 +23,6 @@ import {
   missingLayerLine,
   movesOutLine,
   placeWords,
-  type Phrase,
   type Place,
 } from "./access-model";
 import {
@@ -537,10 +537,7 @@ export function AddToProjectDialog({
               </label>
             </div>
           </div>
-          {/* Always there, so what appears in it is read aloud. */}
-          <div className={styles.access} role="status" data-access>
-            {seen.length > 0 && <AccessLine phrases={seen} />}
-          </div>
+          <AccessNote phrases={seen} className={styles.access} />
 
           {copy.checklist !== null && (
             <div className={styles.selHead}>
@@ -722,16 +719,4 @@ export function AddToProjectDialog({
 function NotYoursLine({ owner }: { owner?: PersonLabel }) {
   const { whose, rest } = onlyTheyAdd(owner);
   return <span className={styles.dsSub}>{whose && <b>{whose}</b>}{rest}</span>;
-}
-
-/** Who will see it, and who no longer will, with the names in bold. */
-function AccessLine({ phrases }: { phrases: Phrase[] }) {
-  return (
-    <p>
-      <PeopleIcon />
-      <span>
-        {phrases.map((phrase, i) => (phrase.strong ? <b key={i}>{phrase.text}</b> : phrase.text))}
-      </span>
-    </p>
-  );
 }

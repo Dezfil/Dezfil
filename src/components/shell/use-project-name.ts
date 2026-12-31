@@ -82,10 +82,12 @@ export function invalidateProjects(): void {
   window.dispatchEvent(new Event(PROJECTS_CHANGED_EVENT));
 }
 
-export function useProjectFact(id: string | null): ProjectFact | null {
+/** Every project the reader is in, by its identifier; null until they are
+ * read. Nothing is read without a `reason`, and another one reads again. */
+export function useProjectFacts(reason: string | null): ReadonlyMap<string, ProjectFact> | null {
   const [facts, setFacts] = useState<Map<string, ProjectFact> | null>(cache);
   useEffect(() => {
-    if (!id) return;
+    if (!reason) return;
     let cancelled = false;
     let version = 0;
     const read = () => {
@@ -102,7 +104,12 @@ export function useProjectFact(id: string | null): ProjectFact | null {
       cancelled = true;
       window.removeEventListener(PROJECTS_CHANGED_EVENT, read);
     };
-  }, [id]);
+  }, [reason]);
+  return reason ? facts : null;
+}
+
+export function useProjectFact(id: string | null): ProjectFact | null {
+  const facts = useProjectFacts(id);
   return id && facts ? (facts.get(id) ?? null) : null;
 }
 

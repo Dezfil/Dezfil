@@ -18,8 +18,7 @@ import type { DependencyWire, FilingSubject } from "./add-model";
  * his own work and brings only what is his.
  */
 
-let fact: { name: string; role?: string; owner?: unknown } | null = null;
-vi.mock("../shell/use-project-name", () => ({ invalidateProjects: vi.fn(), useProjectFact: () => fact }));
+vi.mock("../shell/use-project-name", () => ({ invalidateProjects: vi.fn(), useProjectFacts: () => new Map(PROJECTS.map((project) => [project.id, project])) }));
 
 const ada = { name: "Ada Okafor", sqlName: "ada" };
 const bo = { name: "Bo Lindqvist", sqlName: "bo" };
@@ -57,7 +56,6 @@ beforeEach(() => {
   calls = [];
   refuse = null;
   done = null;
-  fact = null;
   people = [member(bo, "owner"), member(cy, "editor"), member(dee)];
   // No answer of the test before stands.
   closePrivateState();
@@ -67,6 +65,7 @@ beforeEach(() => {
     calls.push({ url: input, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
     const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
     if (input === "/api/maps/m1/dependencies") return ok({ datasets: DEPS });
+    if (input === "/api/maps/m2/dependencies") return ok({ datasets: [] });
     if (input === "/api/recipes/w1/dependencies") return ok({ datasets: [] });
     if (input === "/api/projects" && method === "GET") return ok(PROJECTS);
     if (input === "/api/projects/mine/people") {
@@ -114,6 +113,8 @@ async function toggle(el: HostElement) {
   await settle();
 }
 
+/** The workflow that goes along with the map is in Berlin. */
+const FLOW_LEAVES = " People who are only in Berlin housing study will no longer see the workflow that leaves it.";
 const pick = (project: string) => toggle(row(project).querySelector('input[type="radio"]')!);
 const seen = () => q("[data-access]")!.textContent;
 
@@ -159,7 +160,7 @@ describe("the Add-to-project dialog as an Editor", () => {
     expect(who("Quay survey")).toBe("");
     // The move can be made meanwhile, so it is said without names.
     await pick("Quay survey");
-    expect(seen()).toBe("Everyone in Quay survey will see the map and the data and workflows you tick.");
+    expect(seen()).toBe(`Everyone in Quay survey will see the map and the data and workflows you tick.${FLOW_LEAVES}`);
     expect(row("rents").textContent).toContain("In Quay survey, only people who can already open this dataset will see its layer.");
   });
 
@@ -250,8 +251,8 @@ describe("who will see it, said before it is put in", () => {
   it("names the people of one's own project, with what is ticked to go along", async () => {
     await openMap();
     await pick("Quay survey");
-    expect(seen()).toBe("Cy Romero and Dee Marsh will see the map and the data and workflows you tick.");
-    expect(q("[data-access]")!.querySelectorAll("b").map((b) => b.textContent)).toEqual(["Cy Romero and Dee Marsh"]);
+    expect(seen()).toBe(`Cy Romero and Dee Marsh will see the map and the data and workflows you tick.${FLOW_LEAVES}`);
+    expect(q("[data-access]")!.querySelectorAll("b").map((b) => b.textContent)).toEqual(["Cy Romero and Dee Marsh", "Berlin housing study"]);
     await toggle(producerRow("Station catchments").querySelector('input[type="checkbox"]')!);
     expect(seen()).toBe("Cy Romero and Dee Marsh will see the map and the data you tick.");
   });
@@ -272,7 +273,7 @@ describe("who will see it, said before it is put in", () => {
         "People who are only in Quay survey will no longer see the map.",
     );
     await toggle(row("New project").querySelector('input[type="radio"]')!);
-    expect(seen()).toBe("Ada Okafor and Dee Marsh will no longer see the map.");
+    expect(seen()).toBe(`Ada Okafor and Dee Marsh will no longer see the map.${FLOW_LEAVES}`);
   });
 
   it("says what the people will miss of a dataset that stays behind", async () => {
@@ -286,6 +287,18 @@ describe("who will see it, said before it is put in", () => {
     expect(["stations", "rents", "blocks"].map(missing)).toEqual([null, line, line]);
     await toggle(row("New project").querySelector('input[type="radio"]')!);
     expect(["stations", "rents", "blocks"].map(missing)).toEqual([null, null, null]);
+  });
+
+  it("says who loses a ticked workflow that leaves one's own project, in the line under the projects", async () => {
+    WORKFLOWS[0].projectId = "mine";
+    try {
+      await openMap();
+      await pick("Berlin housing study");
+      expect(seen()).toBe("Everyone in Berlin housing study will see the map and the data and workflows you tick. " +
+        "People who are only in Quay survey will no longer see the workflow that leaves it.");
+      await toggle(row("New project").querySelector('input[type="radio"]')!);
+      expect(seen()).toBe("Cy Romero and Dee Marsh will no longer see the workflow that leaves Quay survey.");
+    } finally { WORKFLOWS[0].projectId = "berlin"; }
   });
 
   it("says a ticked workflow leaves the project it is in", async () => {
@@ -338,7 +351,6 @@ describe("the project-first picker as an Editor", () => {
   const empty = () => q("[data-picker-empty]")!.textContent;
 
   it("says why somebody else's map is not listed, where somebody else is in the project", async () => {
-    fact = { name: "Quay survey", role: "owner" };
     await openPicker("mine", { maps: [{ id: "m2", name: "Rent map", projectId: "port", layerCount: 1, owner: ada }] });
     expect(empty()).toBe("You have no maps outside this project. Other people add their own.");
     expect(host.document.body.textContent).toContain("Only your own work is listed.");
@@ -346,14 +358,12 @@ describe("the project-first picker as an Editor", () => {
   });
 
   it("leaves other people out where one is alone", async () => {
-    fact = { name: "Quay survey", role: "owner" };
     people = [member(bo, "owner"), member(cy, "editor", true)];
     await openPicker("mine");
     expect(empty()).toBe("You have no maps outside this project.");
   });
 
   it("asks nothing about the people of somebody else's project", async () => {
-    fact = { name: "Quay survey", role: "editor", owner: ada };
     await openPicker("berlin");
     expect(empty()).toBe("You have no maps outside this project. Other people add their own.");
     expect(calls).toEqual([]);
@@ -381,6 +391,56 @@ describe("the project-first picker as an Editor", () => {
     const sub = q("[data-picker-sub]")!.textContent;
     expect(sub).toContain("brings stations, blocks");
     expect(sub).toMatch(/ · Ada Okafor’s rents stays out\. Only they can add it\.$/);
+  });
+});
+
+describe("what moves along, and who loses it, in the project-first picker", () => {
+  const maps = [
+    { id: "m1", name: "Stations map", projectId: null, layerCount: 2, owner: bo },
+    { id: "m2", name: "Ferry map", projectId: "gone", layerCount: 1, owner: bo },
+  ];
+  async function open(workflows: object[], projectId = "berlin") {
+    await act(async () => {
+      root.render(
+        <SignedIn account={bo}>
+          <AddItemsDialog projectId={projectId} projectName="Here"
+            catalogue={{ status: "ready", value: { maps, workflows, tables: [] } as never }}
+            names={new Map(PROJECTS.map((project) => [project.id, project.name]))} members={{ workflows: new Set(), tables: new Set() }}
+            onRetryCatalogue={() => {}} onClose={() => {}} onDone={() => {}} />
+        </SignedIn>,
+      );
+    });
+    await settle();
+    await toggle(row("Stations map").querySelector('input[type="checkbox"]')!);
+    await settle();
+  }
+  const flow = (projectId: string | null) => [{ id: "w-bo", name: "Station catchments", origin: "workflow", projectId, owner: bo, summary: { nodes: 2 } }];
+  const sub = () => q("[data-picker-sub]")!.textContent;
+
+  it("names the workflow that moves with a map, the project it leaves and the people who lose it there", async () => {
+    await open(flow("mine"));
+    expect(sub()).toBe("brings stations, blocks · moves the workflow Station catchments out of Quay survey · Ada Okafor’s rents stays out. Only they can add it.");
+    // Who is in Berlin is not Bo's to know, so some of these may be there too.
+    expect(seen()).toBe("People who are only in Quay survey will no longer see what moves out of it.");
+  });
+
+  it("says the same of somebody else's project it leaves", async () => {
+    await open(flow("port"), "mine");
+    expect(seen()).toBe("People who are only in Port traffic will no longer see what moves out of it.");
+  });
+
+  it("names a workflow that is in no project without a loss, which nobody has", async () => {
+    await open(flow(null));
+    expect(sub()).toContain("brings stations, blocks and the workflow Station catchments");
+    expect(seen()).toBe("");
+  });
+
+  it("says it of a picked map that leaves a project the reader is not in", async () => {
+    await open(flow("mine"));
+    await toggle(row("Ferry map").querySelector('input[type="checkbox"]')!);
+    await settle();
+    expect(row("Ferry map").textContent).toContain("moves out of a project you’re not in");
+    expect(seen()).toBe("People who are only in Quay survey or a project you’re not in will no longer see what moves out of them.");
   });
 });
 

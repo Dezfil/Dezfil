@@ -229,22 +229,43 @@ export function pickerEmptyLine(tab: keyof PickerLists, others: boolean): string
   return others ? `${line} Other people add their own.` : line;
 }
 
-/** What a picked map or workflow brings, by name, and what would come along
- * if it were not somebody else's: the datasets, and the workflows that make
- * the ones a map brings. Named, never sent. What the project holds already is
- * in it and does not stay out. */
+/** What a picked map or workflow brings, by name: the datasets, and the
+ * workflows that make the ones a map brings and move with it. And what would
+ * come along if it were not somebody else's: named, never sent. What the
+ * project holds already is in it, and neither moves nor stays out. */
+export interface Along {
+  brings: string[];
+  workflows: { id: string; name: string }[];
+  notYours: NotYours[];
+}
 export function bringAlong(
   kind: PickKind,
   deps: DependencyWire[],
   held: Members = NO_MEMBERS,
-): { brings: string[]; notYours: NotYours[] } {
+): Along {
   const mine = deps.filter(addable);
   const makers = kind === "map" ? distinctProducers(mine, new Set(mine.map((d) => d.id))) : [];
   return {
     brings: mine.map((d) => d.name),
+    workflows: makers.filter((p) => addable(p) && !held.workflows.has(p.id)).map(({ id, name }) => ({ id, name })),
     notYours: [
       ...deps.filter((d) => !addable(d) && !held.tables.has(d.id)).map((d) => ({ kind: "dataset" as const, name: d.name, owner: d.owner })),
       ...makers.filter((p) => !addable(p) && !held.workflows.has(p.id)).map((p) => ({ kind: "workflow" as const, name: p.name, owner: p.owner })),
     ],
   };
+}
+
+/** What comes along, said in the picked thing's row. A workflow is in one
+ * project at a time, so the project it leaves is named with it. */
+export function broughtLine({ brings, workflows }: Pick<Along, "brings" | "workflows">, leaves: (workflowId: string) => string | null): string | null {
+  const joins = workflows.filter((w) => leaves(w.id) === null).map((w) => w.name);
+  const brought = [
+    brings.length ? brings.join(", ") : null,
+    joins.length ? `the workflow${joins.length === 1 ? "" : "s"} ${joins.join(", ")}` : null,
+  ].filter((part) => part !== null);
+  const said = [
+    ...(brought.length ? [`brings ${brought.join(" and ")}`] : []),
+    ...workflows.filter((w) => leaves(w.id) !== null).map((w) => `moves the workflow ${w.name} out of ${leaves(w.id)}`),
+  ];
+  return said.length ? said.join(" · ") : null;
 }

@@ -200,32 +200,9 @@
   font-size: var(--text-body);
 }
 
-/* Who will see it, under the projects: the picker's own column, no box. The
-   empty line gives its gap back. */
+/* Who will see it, under the projects: the empty line gives its gap back. */
 .access:empty {
   margin-top: -8px;
-}
-
-.access p {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 0;
-  padding: 0 2px 4px;
-  font-size: var(--text-label);
-  line-height: 1.45;
-  color: var(--fg-muted);
-  overflow-wrap: anywhere;
-}
-
-.access svg {
-  flex: none;
-  margin-top: 2px;
-}
-
-.access b {
-  font-weight: 600;
-  color: var(--fg);
 }
 
 .pickEmpty {
