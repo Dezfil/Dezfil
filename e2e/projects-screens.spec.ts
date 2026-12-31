@@ -280,7 +280,7 @@ test("the Projects list and the project home", async ({
     // A blank name is refused in place.
     await page.getByRole("button", { name: "Create", exact: true }).click();
     await expect(page.getByText("Give it a name.")).toBeVisible();
-    // Over the bound is refused; the bound itself is the input's cap.
+    // Over the bound the field keeps the name and says the limit.
     await page.getByLabel("Name", { exact: true }).fill("x".repeat(121));
     await page.getByRole("button", { name: "Create", exact: true }).click();
     await expect(page.getByText("At most 120 characters.")).toBeVisible();

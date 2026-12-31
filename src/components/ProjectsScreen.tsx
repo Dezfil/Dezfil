@@ -22,12 +22,14 @@ import {
 import { useOperations } from "./builder/drawer/use-operations";
 import { ExportProjectDialog } from "./projects/ExportProjectDialog";
 import { badName, NameField, namingRefusal, type NamingProblem } from "./NameField";
+import { NAME_LIMIT, tooLong } from "./name-limit";
+import { PlaceName } from "./PlaceName";
 import { ListArea } from "./ui/ListArea";
 import { listShown } from "./list-states";
 import { Button } from "./ui/Button";
 import { Dialog } from "./ui/Dialog";
 import { ErrorNote } from "./ui/ErrorNote";
-import { BoxInput, FieldBox, Select, TextInput } from "./ui/Field";
+import { BoxInput, FieldBox, Select } from "./ui/Field";
 import { ListCount, ListHeading } from "./ListHeading";
 import { PictureRendererNotice } from "./PictureRendererNotice";
 import { readPictureListing } from "./picture-poll";
@@ -68,7 +70,6 @@ import styles from "./ProjectsScreen.module.css";
    in no project. View and sort persist through the workspace settings like
    the sibling lists. */
 
-const NAME_MAX = 120;
 
 const count = (n: number, word: string) =>
   `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -200,8 +201,9 @@ export function ProjectsScreen({
       setNameProblem(badName("Give it a name."));
       return;
     }
-    if (name.length > NAME_MAX) {
-      setNameProblem(badName(`At most ${NAME_MAX} characters.`));
+    const long = tooLong(name, NAME_LIMIT);
+    if (long) {
+      setNameProblem(badName(long));
       return;
     }
     setCreating(true);
@@ -281,7 +283,7 @@ export function ProjectsScreen({
     },
     [world, mutate],
   );
-  const renaming = usePlaceEdit(renameProject);
+  const renaming = usePlaceEdit(renameProject, NAME_LIMIT);
 
   const deleteProject = useCallback(
     async (id: string) => {
@@ -328,25 +330,14 @@ export function ProjectsScreen({
 
   const nameCell = (p: ProjectOverview) =>
     renaming.edit?.of === p.id ? (
-      <TextInput
-        tier="place"
+      <PlaceName
+        label="Project name"
+        edit={renaming}
         className={styles.renameInput}
-        value={renaming.edit.text}
-        autoFocus={renaming.edit.problem === null}
-        aria-invalid={renaming.edit.problem !== null || undefined}
-        maxLength={NAME_MAX + 1}
-        aria-label="Project name"
-        onClick={(e) => e.stopPropagation()}
-        onChange={(e) => renaming.type(e.target.value)}
-        onBlur={renaming.leave}
-        onKeyDown={(e) => {
-          // The card is a link with its own Enter: the edit's keys are
-          // the edit's alone (the journey caught the bubble opening the
-          // project mid-rename).
-          e.stopPropagation();
-          if (e.key === "Enter") e.currentTarget.blur();
-        }}
-        onCancel={renaming.close}
+        // The card is a link with its own Enter: the edit's keys are
+        // the edit's alone (the journey caught the bubble opening the
+        // project mid-rename).
+        onKeyDown={(e) => e.stopPropagation()}
       />
     ) : (
       <span className={gallery.cardName}>{p.name}</span>
@@ -663,7 +654,7 @@ export function ProjectsScreen({
             autoFocus
             value={draftName}
             problem={nameProblem}
-            maxLength={NAME_MAX + 1}
+            limit={NAME_LIMIT}
             disabled={creating}
             onChange={(name) => {
               setDraftName(name);

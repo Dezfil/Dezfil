@@ -14,6 +14,8 @@ import { AddDataDialog } from "../AddDataDialog";
 import { BackLink } from "../BackLink";
 import { HeadName } from "../HeadName";
 import { NewWorkflowDialog } from "../NewWorkflowDialog";
+import { NAME_LIMIT } from "../name-limit";
+import { PlaceName } from "../PlaceName";
 import { skippedNotice, skipTone } from "../skipped-members";
 import { usePlaceEdit } from "../use-place-edit";
 import { uploadSettleNotice } from "../upload-settle-notice";
@@ -62,7 +64,6 @@ import styles from "./ProjectHome.module.css";
    in its own row under the head, as on the list screens, and a section head is its
    mark, title and count; the lists' own project filter is the path to a scoped list. */
 
-const NAME_MAX = 120;
 /** A change landed but the re-read did not: said, with the retry. */
 const STALE_AFTER_CHANGE =
   "The change was saved, but the project couldn't be re-read.";
@@ -286,7 +287,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
     },
     [id, world, beginSave, acceptSave, ownsSave],
   );
-  const renaming = usePlaceEdit(rename);
+  const renaming = usePlaceEdit(rename, NAME_LIMIT);
   const noting = usePlaceEdit(saveNote);
 
   /* A recent row's Add: that one object, nothing
@@ -434,21 +435,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
         <BackLink href="/projects" label="Back to Projects" />
         <div className={styles.headLeft}>
           {renaming.edit ? (
-            <TextInput
-              tier="place"
-              className={styles.nameInput}
-              value={renaming.edit.text}
-              autoFocus={renaming.edit.problem === null}
-              aria-invalid={renaming.edit.problem !== null || undefined}
-              maxLength={NAME_MAX + 1}
-              aria-label="Project name"
-              onChange={(e) => renaming.type(e.target.value)}
-              onBlur={renaming.leave}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") e.currentTarget.blur();
-              }}
-              onCancel={renaming.close}
-            />
+            <PlaceName label="Project name" edit={renaming} className={styles.nameInput} />
           ) : (
             <h1 ref={titleRef} title={record.name}><HeadName name={record.name} /></h1>
           )}

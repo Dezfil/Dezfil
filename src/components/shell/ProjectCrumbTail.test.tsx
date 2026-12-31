@@ -9,18 +9,15 @@ import { ProjectCrumbTailView } from "./ProjectCrumbTail";
  */
 
 const noop = () => {};
+const renaming = (text: string | null) =>
+  ({ edit: text === null ? null : { of: "", text, problem: null }, long: null, open: noop, type: noop, close: noop, leave: noop });
 
 describe("the project crumb tail (reference row 6)", () => {
   it("renders the bold name as the rename affordance", () => {
     const html = renderToStaticMarkup(
       <ProjectCrumbTailView
         name="Berlin mobility study"
-        editing={false}
-        value=""
-        onValue={noop}
-        onStart={noop}
-        onCommit={noop}
-        onCancel={noop}
+        renaming={renaming(null)}
       />,
     );
     expect(html).toContain("Berlin mobility study");
@@ -34,12 +31,7 @@ describe("the project crumb tail (reference row 6)", () => {
     const html = renderToStaticMarkup(
       <ProjectCrumbTailView
         name="Berlin mobility study"
-        editing={true}
-        value="Flood atlas"
-        onValue={noop}
-        onStart={noop}
-        onCommit={noop}
-        onCancel={noop}
+        renaming={renaming("Flood atlas")}
       />,
     );
     expect(html).toContain('aria-label="Project name"');

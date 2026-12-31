@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef } from "react";
 import { readApiFailure } from "./api";
+import { tooLong } from "./name-limit";
 import { fieldError, FieldLabel, FieldMessage, TextInput } from "./ui/Field";
 import styles from "./NameField.module.css";
 
@@ -28,12 +29,14 @@ export async function namingRefusal(response: Response): Promise<NamingProblem> 
  * name marks the field and takes the focus back to it; a request that
  * failed says so in the same place and leaves the field alone. Each
  * problem is a new object, so the same refusal twice moves the focus twice.
+ * A name over its `limit` stays as it was typed or pasted, with the limit
+ * under it from the first letter too many.
  */
 export function NameField({
   label,
   value,
   problem = null,
-  maxLength,
+  limit = Infinity,
   disabled,
   autoFocus,
   spellCheck,
@@ -45,7 +48,8 @@ export function NameField({
   label: string;
   value: string;
   problem?: NamingProblem | null;
-  maxLength?: number;
+  /** The most characters the name may have. */
+  limit?: number;
   disabled?: boolean;
   autoFocus?: boolean;
   spellCheck?: boolean;
@@ -58,6 +62,7 @@ export function NameField({
 }) {
   const messageId = useId();
   const input = useRef<HTMLInputElement>(null);
+  const long = tooLong(value, limit);
   useEffect(() => {
     if (problem?.name) input.current?.focus();
   }, [problem]);
@@ -72,9 +77,8 @@ export function NameField({
           autoFocus={autoFocus}
           spellCheck={spellCheck}
           value={value}
-          maxLength={maxLength}
           disabled={disabled}
-          {...fieldError(problem?.name && problem.words, messageId)}
+          {...fieldError(long ?? (problem?.name && problem.words), messageId)}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={onEnter && ((event) => {
             if (event.key === "Enter") onEnter();
@@ -82,7 +86,7 @@ export function NameField({
           onFocus={selects ? (event) => event.currentTarget.select() : undefined}
         />
       </label>
-      <FieldMessage id={messageId}>{problem?.words}</FieldMessage>
+      <FieldMessage id={messageId}>{long ?? problem?.words}</FieldMessage>
     </div>
   );
 }

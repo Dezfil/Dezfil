@@ -1,3 +1,4 @@
+import { PALETTE_NAME_LIMIT } from "@/components/name-limit";
 import type { CustomPalette, CustomPaletteStop } from "@/lib/metadata/palettes";
 
 /**
@@ -18,7 +19,7 @@ export const NEW_PALETTE_ROW = { id: "set-palette-name", label: "Add a palette",
 export const paletteRowId = (name: string) => `palette-${name}`;
 
 /** The palette operation's bounds: a name of 1 to 60 characters, 2 to 16 colors. */
-export const PALETTE_LIMITS = { name: 60, colors: { min: 2, max: 16 } } as const;
+export const PALETTE_LIMITS = { name: PALETTE_NAME_LIMIT, colors: { min: 2, max: 16 } } as const;
 
 /** The colors a new palette starts with. */
 export const STARTING_COLORS: readonly string[] = ["#f1eef6", "#bdc9e1", "#74a9cf", "#2b8cbe", "#045a8d"];

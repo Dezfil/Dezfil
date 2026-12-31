@@ -12,8 +12,9 @@ import {
   type WidgetFormat,
   type WidgetType,
 } from "@/lib/widgets";
-import type { ReactNode } from "react";
-import { FieldLabel, Select, Textarea, TextInput } from "../../ui/Field";
+import { useId, type ReactNode } from "react";
+import { tooLong } from "../../name-limit";
+import { fieldError, FieldLabel, FieldMessage, Select, Textarea, TextInput } from "../../ui/Field";
 import type { Draft } from "./draft";
 import { suggestTitle, WIDGET_TYPES } from "./draft";
 import styles from "../WidgetsTab.module.css";
@@ -79,6 +80,8 @@ export function WidgetDraftEditor({
   onCancel: () => void;
   save: () => void;
 }) {
+  const long = tooLong(draft.title, WIDGET_TITLE_MAX);
+  const longId = useId();
   return (
     <div className={styles.form} data-widget-form data-no-dnd>
       {/* The one type control, present in every draft state — new, and
@@ -209,22 +212,25 @@ export function WidgetDraftEditor({
       )}
 
       {draft.type !== null && (
-        <label className={styles.field}>
-          <FieldLabel>Title</FieldLabel>
-          <TextInput
-            tier="place"
-            className={styles.typed}
-            value={draft.title}
-            maxLength={WIDGET_TITLE_MAX}
-            onChange={(e) =>
-              patchDraft({ title: e.target.value, titled: true })
-            }
-            // A title nobody typed goes on following the field.
-            onTakeBack={(old) =>
-              patchDraft({ title: old, titled: draft.id !== null || old !== suggestTitle(draft) })
-            }
-          />
-        </label>
+        <div>
+          <label className={styles.field}>
+            <FieldLabel>Title</FieldLabel>
+            <TextInput
+              tier="place"
+              className={styles.typed}
+              value={draft.title}
+              {...fieldError(long, longId)}
+              onChange={(e) =>
+                patchDraft({ title: e.target.value, titled: true })
+              }
+              // A title nobody typed goes on following the field.
+              onTakeBack={(old) =>
+                patchDraft({ title: old, titled: draft.id !== null || old !== suggestTitle(draft) })
+              }
+            />
+          </label>
+          <FieldMessage id={longId} polite>{long}</FieldMessage>
+        </div>
       )}
 
       {draft.type === "formula" && (

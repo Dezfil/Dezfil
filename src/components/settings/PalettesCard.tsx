@@ -5,6 +5,7 @@ import { GradientRamp } from "@/components/GradientRamp";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { ErrorNote } from "@/components/ui/ErrorNote";
+import { tooLong } from "@/components/name-limit";
 import { fieldError, FieldLabel, TextInput } from "@/components/ui/Field";
 import { IconButton } from "@/components/ui/IconButton";
 import { MinusIcon, PlusIcon, TrashIcon } from "@/components/ui/icons";
@@ -59,6 +60,7 @@ export function PalettesCard() {
     opened.current = adding;
   }, [adding]);
 
+  const long = tooLong(name, PALETTE_LIMITS.name);
   function close() {
     setAdding(false); setName(""); setColors(STARTING_COLORS); setNameError(null); setAddError(null);
   }
@@ -67,7 +69,7 @@ export function PalettesCard() {
     event.preventDefault();
     if (busy) return;
     const label = name.trim();
-    if (!label) { setNameError("Name the palette."); nameField.current?.focus(); return; }
+    if (!label || long) { if (!long) setNameError("Name the palette."); nameField.current?.focus(); return; }
     setBusy(true); setAddError(null);
     try {
       const saved = await accountRequest<CustomPalette>(PALETTES, "POST", { label, stops: evenStops(colors) });
@@ -98,9 +100,9 @@ export function PalettesCard() {
     {error && <ErrorNote message={error} onRetry={() => { setError(null); setAttempt(value => value + 1); }} />}
     {!palettes && !error && <p role="status" className={cardStyles.loading}>Loading…</p>}
     {adding && <form className={styles.form} noValidate onSubmit={event => void add(event)} onKeyDown={escape}>
-      <LabelledField id={NEW_PALETTE_ROW.id} label="Name" inputId={nameId} error={nameError} errorId={nameErrorId}>
-        <TextInput ref={nameField} id={nameId} value={name} maxLength={PALETTE_LIMITS.name} disabled={busy} autoComplete="off"
-          {...fieldError(nameError, nameErrorId)}
+      <LabelledField id={NEW_PALETTE_ROW.id} label="Name" inputId={nameId} error={long ?? nameError} errorId={nameErrorId}>
+        <TextInput ref={nameField} id={nameId} value={name} disabled={busy} autoComplete="off"
+          {...fieldError(long ?? nameError, nameErrorId)}
           onChange={event => { setName(event.target.value); setNameError(null); }} />
       </LabelledField>
       <div className={styles.colorsField} role="group" aria-labelledby={`${ids}-colors`}>

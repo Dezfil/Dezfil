@@ -194,13 +194,20 @@ describe("the Palettes card", () => {
     expect((await pickerList()).map(palette => palette.name)).toEqual([kept.name]);
   });
 
-  it("shows the operation's refusal and keeps the form, and a failed read with Try again", async () => {
+  it("keeps a name that is too long, shows the operation's refusal and keeps the form, and a failed read with Try again", async () => {
     await open();
     await press(card(), "Add a palette");
     await type(nameInput(), "x".repeat(PALETTE_LIMITS.name + 1));
     await submit();
-    expect(card().textContent).toContain(`label must be 1 to ${PALETTE_LIMITS.name} characters.`);
+    expect(card().textContent).toContain(`At most ${PALETTE_LIMITS.name} characters.`);
+    expect(changes()).toEqual([]);
+    const server = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: { code: "invalid_request", message: "label is taken." } }, { status: 400 })));
+    await type(nameInput(), "x".repeat(PALETTE_LIMITS.name));
+    await submit();
+    expect(card().textContent).toContain("label is taken.");
     expect(card().querySelector("form")).not.toBeNull();
+    vi.stubGlobal("fetch", server);
     expect(await pickerList()).toEqual([]);
     // The card's bounds are the operation's: the most it takes, and one past it refused.
     const at = (count: number) => savePalette(testAccountRequest(new Request(`${origin}/api/palettes`, { method: "POST",

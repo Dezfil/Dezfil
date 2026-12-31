@@ -772,8 +772,9 @@
       "src/components/builder/widget-editor/WidgetDraftEditor.tsx :: WidgetDraftEditor <TextInput.field.typed> placeholder \"Caption under the number\"",
       "src/components/builder/widget-editor/WidgetDraftEditor.tsx :: WidgetDraftEditor <TextInput.field.typed> placeholder \"km/h, trips, %…\"",
       "src/components/builder/widget-editor/WidgetDraftEditor.tsx :: WidgetDraftEditor <Textarea.field.noteText>",
-      "src/components/ProjectsScreen.tsx :: ProjectsScreen <TextInput.field.renameInput>",
-      "src/components/WorkflowScreen.tsx :: CrumbName <TextInput.field.nameInput>",
+      "src/components/PlaceName.tsx :: PlaceName <TextInput.field>",
+      "src/components/ProjectsScreen.tsx :: ProjectsScreen <PlaceName.field.renameInput>",
+      "src/components/WorkflowScreen.tsx :: CrumbName <PlaceName.field.nameInput>",
       "src/components/builder/BuilderChrome.tsx :: HeaderChrome <TextInput.field.nameInput>",
       "src/components/builder/LayerList.tsx :: LayerList <TextInput.field.renameInput>",
       "src/components/builder/add-layer/CatalogTableBrowser.tsx :: CatalogTableBrowser <TextInput.field.search>",
@@ -783,9 +784,9 @@
       "src/components/projects/AddToProjectDialog.tsx :: AddToProjectDialog <TextInput.field.findInput> placeholder \"Find a project…\"",
       "src/components/projects/AddToProjectDialog.tsx :: AddToProjectDialog <TextInput.field.newNameInput> placeholder \"Name the project\"",
       "src/components/projects/ExportProjectDialog.tsx :: ExportProjectDialog <TextInput.field.fileName>",
-      "src/components/projects/ProjectHomeScreen.tsx :: ProjectHomeVisit <TextInput.field.nameInput>",
+      "src/components/projects/ProjectHomeScreen.tsx :: ProjectHomeVisit <PlaceName.field.nameInput>",
       "src/components/projects/ProjectHomeScreen.tsx :: ProjectHomeVisit <TextInput.field.noteInput>",
-      "src/components/shell/ProjectCrumbTail.tsx :: ProjectCrumbTailView <TextInput.field.nameInput>",
+      "src/components/shell/ProjectCrumbTail.tsx :: ProjectCrumbTailView <PlaceName.field.nameInput>",
       "src/components/workflow-canvas/CanvasPane.tsx :: ListingPane <TextInput.field.paneSearchInput>",
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <TextInput.field.nameInput>"
     ]
@@ -1452,7 +1453,7 @@
     ],
     "inside": [
       "src/components/NameField.tsx :: NameField <FieldLabel> {label}",
-      "src/components/NameField.tsx :: NameField <FieldMessage> {problem?.words}",
+      "src/components/NameField.tsx :: NameField <FieldMessage> {long ?? problem?.words}",
       "src/components/NameField.tsx :: NameField <TextInput.field.input>",
       "src/components/SaveResultAsDataset.tsx :: SaveResultAsDataset <Button> \"Cancel\"",
       "src/components/SaveResultAsDataset.tsx :: SaveResultAsDataset <Button> \"Save as dataset\"",

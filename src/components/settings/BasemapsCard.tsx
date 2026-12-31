@@ -4,6 +4,7 @@ import { BasemapThumb } from "@/components/map/BasemapThumb";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { ErrorNote } from "@/components/ui/ErrorNote";
+import { tooLong } from "@/components/name-limit";
 import { fieldError, TextInput } from "@/components/ui/Field";
 import { IconButton } from "@/components/ui/IconButton";
 import { MapIcon, PlusIcon, TrashIcon } from "@/components/ui/icons";
@@ -204,13 +205,14 @@ function AddStyleForm({ onAdded, onCancel }: { onAdded: (style: LibraryStyleRead
   const [name, setName] = useState(""), [url, setUrl] = useState("");
   const [errors, setErrors] = useState<{ name?: string; url?: string }>({});
   const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
+  const long = tooLong(name, STYLE_LIMITS.name), nameError = long ?? errors.name;
   const nameField = useRef<HTMLInputElement>(null), urlField = useRef<HTMLInputElement>(null);
   useGuardEntry("basemaps-new", name !== "" || url !== "" || busy, BASEMAPS_CARD.title);
   useEffect(() => { nameField.current?.focus(); }, []);
   async function add(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
-    const problems = { ...(name.trim() ? {} : { name: "Name the style." }), ...(url.trim() ? {} : { url: "Enter the style’s address." }) };
+    const problems = { ...(name.trim() ? long && { name: long } : { name: "Name the style." }), ...(url.trim() ? {} : { url: "Enter the style’s address." }) };
     setErrors(problems);
     if (problems.name || problems.url) { (problems.name ? nameField : urlField).current?.focus(); return; }
     setBusy(true); setError(null);
@@ -221,9 +223,9 @@ function AddStyleForm({ onAdded, onCancel }: { onAdded: (style: LibraryStyleRead
   const escape = (event: KeyboardEvent) => { if (event.key === "Escape" && !event.defaultPrevented && !busy) { event.preventDefault(); onCancel(); } };
   const fields = { name: `${ids}-name`, url: `${ids}-url` };
   return <form className={styles.form} noValidate onSubmit={event => void add(event)} onKeyDown={escape}>
-    <LabelledField label="Name" inputId={fields.name} error={errors.name} errorId={`${fields.name}-error`}>
-      <TextInput ref={nameField} id={fields.name} value={name} maxLength={STYLE_LIMITS.name} disabled={busy} autoComplete="off"
-        {...fieldError(errors.name, `${fields.name}-error`)}
+    <LabelledField label="Name" inputId={fields.name} error={nameError} errorId={`${fields.name}-error`}>
+      <TextInput ref={nameField} id={fields.name} value={name} disabled={busy} autoComplete="off"
+        {...fieldError(nameError, `${fields.name}-error`)}
         onChange={event => { setName(event.target.value); setErrors(current => ({ ...current, name: undefined })); }} />
     </LabelledField>
     <LabelledField label="Style address" inputId={fields.url} error={errors.url} errorId={`${fields.url}-error`}>

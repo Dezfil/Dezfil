@@ -1,6 +1,7 @@
 "use client";
 
-import { FieldLabel, TextInput } from "../ui/Field";
+import { NAME_LIMIT, tooLong } from "../name-limit";
+import { fieldError, FieldLabel, FieldMessage, TextInput } from "../ui/Field";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { pastedStyleCopy, pastedStyleCredit } from "@/lib/basemap-pasted";
 import type { CustomBasemap } from "@/lib/metadata/maps";
@@ -41,6 +42,8 @@ export function CustomBasemapSection({
   refusal?: string | null;
 }) {
   const refusalId = useId();
+  const longId = useId();
+  const nameField = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState(false);
   const [url, setUrl] = useState("");
   const [name, setName] = useState("");
@@ -104,7 +107,9 @@ export function CustomBasemapSection({
     }
   }, [url, invalidateCheck]);
 
+  const long = tooLong(name, NAME_LIMIT);
   const save = async (force: boolean) => {
+    if (long) { nameField.current?.focus(); return; }
     setSaving(true);
     const address = url.trim();
     const label = name.trim() ? name.trim() : null;
@@ -200,16 +205,20 @@ export function CustomBasemapSection({
           }}
         />
       </label>
-      <label className={styles.field}>
-        <FieldLabel note="(optional)">Name</FieldLabel>
-        <TextInput
-          className={styles.input}
-          placeholder="Company dark"
-          maxLength={120}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-      </label>
+      <div>
+        <label className={styles.field}>
+          <FieldLabel note="(optional)">Name</FieldLabel>
+          <TextInput
+            className={styles.input}
+            placeholder="Company dark"
+            ref={nameField}
+            {...fieldError(long, longId)}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </label>
+        <FieldMessage id={longId} polite>{long}</FieldMessage>
+      </div>
       <div className={styles.row}>
         <button
           type="button"
