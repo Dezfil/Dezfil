@@ -25,8 +25,14 @@ test.afterAll(() => closeAll([marta]));
 
 const settings = (page: Page) => page.getByRole("navigation", { name: "Settings" });
 const row = (page: Page) => settings(page).locator("button[aria-expanded]");
-/** Where the tab on screen begins. */
-const begins = async (page: Page) => (await page.locator("[data-tab]:not([hidden])").boundingBox())!.y;
+/** The page has the button at its head, or in the middle while it is empty. */
+const openAddData = async (page: Page) => {
+  await page.goto("/data");
+  await page.getByRole("button", { name: "Add data" }).filter({ visible: true }).first().click({ timeout: 60_000 });
+};
+/** Where the tab on screen begins. One tab gives way to the next in a step,
+ * and in between neither has a place. */
+const begins = async (page: Page) => (await page.locator("[data-tab]:not([hidden])").boundingBox())?.y ?? Infinity;
 
 for (const frame of FRAMES) {
   test(`Settings brings the chosen tab into view at ${frame.width}`, async ({ browser, baseURL }) => {
@@ -74,8 +80,7 @@ for (const frame of FRAMES) {
 
   test(`Add data has its four sources in view at ${frame.width}`, async ({ browser, baseURL }) => {
     const page = await person(browser, baseURL!, frame);
-    await page.goto("/data");
-    await page.getByRole("button", { name: "Add data" }).first().tap({ timeout: 60_000 });
+    await openAddData(page);
     const sources = page.getByRole("navigation", { name: "Data sources" });
     for (const name of ["Files", "Overture Maps", "OpenStreetMap", "PostGIS"]) {
       const source = sources.getByRole("button", { name: new RegExp(`^${name}`) });
@@ -91,6 +96,23 @@ for (const frame of FRAMES) {
   });
 }
 
+// On its side a phone has no height for the sources over the pane.
+for (const frame of [{ width: 667, height: 375 }, { width: 740, height: 360 }, { width: 844, height: 390 }]) {
+  test(`Add data has its sources beside the pane at ${frame.width} by ${frame.height}`, async ({ browser, baseURL }) => {
+    const page = await person(browser, baseURL!, frame);
+    await openAddData(page);
+    const sources = page.getByRole("navigation", { name: "Data sources" }), close = page.getByRole("button", { name: "Close", exact: true });
+    for (const name of ["PostGIS", "OpenStreetMap", "Overture Maps", "Files"]) {
+      await sources.getByRole("button", { name: new RegExp(`^${name}`) }).tap();
+      const beside = (await sources.boundingBox())!, way = (await close.boundingBox())!, window = (await page.getByRole("dialog").boundingBox())!;
+      expect(way.x, name).toBeGreaterThan(beside.x + beside.width);
+      expect(beside.height, name).toBeGreaterThan(window.height - 4);
+      expect(window.x + window.width - (way.x + way.width), name).toBeLessThan(24);
+      expect(await faults(page), name).toEqual([]);
+    }
+  });
+}
+
 test("a wide window has the column, the table and the rail as they were", async ({ browser, baseURL }) => {
   const page = await person(browser, baseURL!, WIDE, DESK);
   await page.goto("/settings/account");
@@ -98,8 +120,7 @@ test("a wide window has the column, the table and the rail as they were", async 
   await expect(row(page)).toHaveCount(0);
   await page.goto("/users");
   await expect(page.getByText("Last sign-in", { exact: true })).toBeVisible({ timeout: 60_000 });
-  await page.goto("/data");
-  await page.getByRole("button", { name: "Add data" }).first().click({ timeout: 60_000 });
+  await openAddData(page);
   await expect(page.getByText("Upload or read from a URL")).toBeVisible();
   await expect(page.locator("[data-phone-page]")).toHaveCount(0);
 });

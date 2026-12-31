@@ -27,11 +27,17 @@ test.beforeAll(async ({ browser, baseURL }) => {
   const made = await browserApi(page, "POST", "/api/recipes", { name: NAME });
   expect(made.status).toBe(201);
   workflow = (made.json.recipe as { id: string }).id;
-  // Written last and read first: the order of the list is the run's.
-  for (const [sql, name] of [[`SELECT * FROM ${TABLE} WHERE yield > 9`, `strong_${tag}`], [`SELECT name FROM strong_${tag}`, `names_${tag}`]]) {
-    const added = await readThenWriteBrowserSetup(page, `/api/recipes/${workflow}`, () => ({ method: "POST", path: `/api/recipes/${workflow}/steps`, body: { operation: "sql_step", parameters: { sql, name } } }));
-    expect(added.status, JSON.stringify(added.json)).toBe(201);
-  }
+  // The step that reads the other one was added first, and came to read it
+  // later: the order of the list is the run's, not that of the adding.
+  const steps: string[] = [];
+  const write = async (method: "POST" | "PATCH", step: string, parameters: { sql: string; name: string }) => {
+    const done = await readThenWriteBrowserSetup(page, `/api/recipes/${workflow}`, () => ({ method, path: `/api/recipes/${workflow}/steps${step}`, body: { operation: "sql_step", parameters } }));
+    expect(done.status, JSON.stringify(done.json)).toBeLessThan(300);
+    steps.push((done.json.step as { id: string }).id);
+  };
+  await write("POST", "", { sql: `SELECT name FROM ${TABLE}`, name: `names_${tag}` });
+  await write("POST", "", { sql: `SELECT * FROM ${TABLE} WHERE yield > 9`, name: `strong_${tag}` });
+  await write("PATCH", `/${steps[0]}`, { sql: `SELECT name FROM strong_${tag}`, name: `names_${tag}` });
   viewer = await invitePerson(browser, page.request, baseURL!, "Marta", tag);
   const mine = (await (await page.request.get("/api/account")).json()).account;
   const owner = { ...mine, api: page.request } as Person;
@@ -86,6 +92,31 @@ test("is read by a Viewer, who has nothing to run", async ({ browser, baseURL })
   await expect(page.getByText("needs a wider window")).toHaveCount(0);
   await opener(page, `strong_${tag}`).tap();
   expect(await faults(page)).toEqual([]);
+});
+
+test("stores a name that was being typed as the window gets narrow, and says on the way out that it waits", async ({ browser, baseURL }) => {
+  const page = await person(browser, baseURL!, WIDE, DESK);
+  const name = `Springs ${tag}, typed while the window got narrow`;
+  await page.goto("/workflows");
+  await page.getByText(NAME).first().click({ timeout: 60_000 });
+  await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("button", { name: NAME, exact: true }).click({ timeout: 60_000 });
+  await page.getByRole("textbox", { name: "Workflow name" }).fill(name);
+  let release = () => {};
+  const held = new Promise<void>((go) => { release = go; });
+  await page.route(`**/api/recipes/${workflow}`, async (route) => {
+    if (route.request().method() === "PATCH") await held;
+    await route.continue();
+  });
+  await page.setViewportSize(FRAMES[0]);
+  await expect(page.locator("[data-step]")).toHaveCount(2);
+  await page.getByRole("link", { name: "Back", exact: true }).click();
+  // The canvas has a line for this as well, which nobody sees under the list.
+  const says = page.locator("[data-step-wait]");
+  await expect(says).toHaveText("Saving your change…");
+  await expect(says).toHaveCSS("opacity", "1");
+  release();
+  await expect(page).toHaveURL(/\/workflows$/);
+  await expect(page.getByText(name).first()).toBeVisible();
 });
 
 test("gives a wide window its canvas back as it was", async ({ browser, baseURL }) => {

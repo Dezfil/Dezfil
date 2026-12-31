@@ -80,10 +80,73 @@ test.describe("SQL on a phone", () => {
     await expect(part(page, "Sources")).toHaveAttribute("aria-selected", "true");
     await part(page, "Query").tap();
     await expect(page.locator(".cm-content")).toHaveText(`SELECT name FROM ${TABLE}`);
-    // What was typed can still be taken back: it is the same editor.
-    await page.locator(".cm-content").tap();
-    await page.keyboard.press("ControlOrMeta+z");
-    await expect(page.locator(".cm-content")).not.toContainText(TABLE);
+  });
+
+  test("gives a typed query back that another one took the place of", async ({ browser, baseURL }) => {
+    const page = await sql(browser, baseURL!, FRAMES[1]);
+    const text = page.locator(".cm-content"), typed = `SELECT depth FROM ${TABLE}`;
+    const undo = (name: string) => panel(page, name).getByRole("button", { name: "Undo", exact: true });
+    await type(page, `SELECT name FROM ${TABLE}`);
+    await page.getByRole("button", { name: "Run query" }).tap();
+    await expect(part(page, "Results")).toHaveAccessibleName("Results, 60 rows");
+    await part(page, "Query").tap();
+    await page.getByRole("button", { name: "Clear", exact: true }).tap();
+    await type(page, typed);
+    await page.getByRole("button", { name: "Clear", exact: true }).tap();
+    await expect(panel(page, "query").getByRole("status").filter({ hasText: "Your query was cleared." })).toBeVisible();
+    expect(await faults(page), "the line in Query").toEqual([]);
+    await undo("query").tap();
+    await expect(text).toHaveText(typed);
+    await expect(undo("query")).toHaveCount(0);
+    // An old query that runs again takes its place too, and is in Results.
+    await part(page, "Sources").tap();
+    await page.getByRole("tab", { name: "History" }).tap();
+    const again = page.getByRole("button", { name: "Run again", exact: true });
+    await again.tap();
+    await expect(panel(page, "results").getByRole("status").filter({ hasText: "Your query was replaced." })).toBeVisible();
+    expect(await faults(page), "the line in Results").toEqual([]);
+    // Nothing of the part that closed is left to be pressed. What was pressed
+    // last counts as pointed at on a phone, until something else is pressed.
+    await expect(part(page, "Results")).toHaveAccessibleName("Results, 60 rows");
+    const tools = await page.context().newCDPSession(page);
+    await tools.send("DOM.enable");
+    await tools.send("CSS.enable");
+    const { root } = await tools.send("DOM.getDocument");
+    const { nodeId } = await tools.send("DOM.querySelector", { nodeId: root.nodeId, selector: "[data-history-card]" });
+    await tools.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: ["hover"] });
+    for (const name of ["Run again", "Remove from history"]) await expect(page.locator(`[data-history-card] [aria-label="${name}"]`).first(), name).toBeHidden();
+    await undo("results").tap();
+    await expect(part(page, "Query")).toHaveAttribute("aria-selected", "true");
+    await expect(text).toHaveText(typed);
+  });
+
+  test("keeps what was typed when the phone loads the page again that opened with a table", async ({ browser, baseURL }) => {
+    const page = await sql(browser, baseURL!, FRAMES[0], `/sql?table=${TABLE}`);
+    await expect(part(page, "Results")).toHaveAccessibleName("Results, 60 rows", { timeout: 60_000 });
+    await part(page, "Query").tap();
+    await page.getByRole("button", { name: "Clear", exact: true }).tap();
+    await type(page, `SELECT depth FROM ${TABLE}`);
+    await page.reload();
+    await expect(page.locator(".cm-content")).toHaveText(`SELECT depth FROM ${TABLE}`, { timeout: 60_000 });
+    await expect(page.locator('[data-name]').first()).toBeAttached();
+    await expect(part(page, "Query")).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator(".cm-content")).toHaveText(`SELECT depth FROM ${TABLE}`);
+  });
+
+  test("lets go of the editor with Run where the keyboard leaves no room for the tabs", async ({ browser, baseURL }) => {
+    const page = await person(browser, baseURL!, { width: 844, height: 390 });
+    await page.addInitScript(() => {
+      const seen = Object.assign(new EventTarget(), { height: 180, offsetTop: 0, scale: 1, width: innerWidth });
+      Object.defineProperty(window, "visualViewport", { value: seen });
+    });
+    await page.goto("/sql");
+    await expect(page.locator(".cm-content")).toBeVisible({ timeout: 60_000 });
+    await type(page, `SELECT name FROM ${TABLE}`);
+    await expect(part(page, "Query")).toBeHidden();
+    // A phone leaves the focus where it is as a button is pressed.
+    await page.getByRole("button", { name: "Run query" }).dispatchEvent("click");
+    await expect(panel(page, "results").locator("tbody tr").first()).toBeVisible();
+    await expect(page.locator(".cm-content")).not.toBeFocused();
   });
 
   test("is moved through with the keys, and hides what is closed", async ({ browser, baseURL }) => {
