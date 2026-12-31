@@ -265,12 +265,11 @@ export function CustomBasemapSection({
         <div className={styles.verdict} data-tone="warn">
           <p>
             {verdict.verdict === "blocked"
-              ? "This instance's egress policy blocks the check. Private " +
-                "and internal addresses are denied unless the allowlist " +
-                "names them."
-              : `Could not verify the style (${verdict.detail})`}{" "}
-            Readers&apos; browsers fetch the style themselves, so it may
-            still work.
+              ? "The style could not be checked, because this server does " +
+                "not open private or internal addresses."
+              : `The style could not be checked. ${verdict.detail}`}{" "}
+            Each reader’s browser loads the style itself, so it may still
+            work there.
           </p>
           <button
             type="button"

@@ -87,9 +87,9 @@ export async function resolveCustomBasemapWrite(
     case "blocked": {
       if (!force) {
         invalid(
-          `The style could not be verified (${inspection.detail}). Every ` +
-            "reader's browser fetches the style itself, so this may still " +
-            "work. State force: true to save it anyway.",
+          `The style could not be checked. ${inspection.detail} Each ` +
+            "reader's browser loads the style itself, so it may still work " +
+            "there. State force: true to save it anyway.",
         );
       }
       // A forced save's credit is the only thing the server can vouch

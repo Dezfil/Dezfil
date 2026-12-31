@@ -151,7 +151,7 @@ describe("adding a style", () => {
   });
 
   it("refuses a style it cannot read now, with no force, keeping nothing", async () => {
-    await refused({ name: "Gone", url: at("gone") }, /^The style could not be read now, so it was not added\. It answered HTTP 404\. /);
+    await refused({ name: "Gone", url: at("gone") }, /^The style could not be read now, so it was not added\. There is nothing at this address \(HTTP 404\)\. /);
     expect(asked).toHaveLength(1);
     // A port nothing answers on.
     const closed = createServer();
@@ -187,7 +187,7 @@ describe("adding a style", () => {
   it("refuses a name that answered publicly at the check and privately at the connection, sending nothing", async () => {
     vi.stubEnv("DEZFIL_EGRESS_ALLOWLIST", "");
     dns.lookup.mockResolvedValueOnce(PUBLIC).mockResolvedValue(LOOPBACK);
-    await refused({ name: "Rebound", url: at("credited", "rebound.fixture.test") }, /^The egress policy blocks this host\./);
+    await refused({ name: "Rebound", url: at("credited", "rebound.fixture.test") }, /^This server does not open private or internal addresses, and this is one\./);
     expect(dns.lookup).toHaveBeenCalledTimes(2);
     expect(asked).toEqual([]);
     expect(rows()).toEqual([]);

@@ -107,7 +107,7 @@ describe("style inspection", () => {
 
   it("answers unreachable for HTTP errors and network failures", async () => {
     const http404 = await inspectStyle("https://x.test/s", respond("no", 404));
-    expect(http404).toEqual({ verdict: "unreachable", detail: "HTTP 404." });
+    expect(http404).toEqual({ verdict: "unreachable", detail: "There is nothing at this address (HTTP 404)." });
     const down = await inspectStyle("https://x.test/s", async () => {
       throw new ApiError("remote_fetch_failed", "Could not reach it.", 502);
     });

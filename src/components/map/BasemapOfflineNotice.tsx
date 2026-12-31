@@ -41,8 +41,8 @@ export function BasemapOfflineNotice({
           {!failed
             ? imagery === "all" ? "Satellite images could not be loaded" : "Some satellite images could not be loaded"
             : customBasemap
-            ? "this map's basemap didn't load · data only"
-            : "basemap offline · data only"}
+            ? "This map’s basemap did not load · showing the data only"
+            : "The basemap did not load · showing the data only"}
         </div>
       )}
     </div>

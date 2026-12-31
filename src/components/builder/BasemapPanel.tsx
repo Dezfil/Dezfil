@@ -194,7 +194,7 @@ export function BasemapPanel({
                     absent
                       ? "Not in this style"
                       : customUnknown
-                        ? "Waiting for the style"
+                        ? "The style is not loaded"
                         : !groupsApply
                           ? "Vector styles only"
                           : visible

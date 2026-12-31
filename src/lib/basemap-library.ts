@@ -108,7 +108,7 @@ export async function addLibraryStyle(context: AuthContext, input: unknown, db: 
   if (inspection.verdict === "not_style") throw invalid(`The address did not answer with a MapLibre style. ${inspection.detail}`);
   if (inspection.verdict === "unreachable") {
     // The fetch's own words may repeat the address; a status may not.
-    const status = /^HTTP \d{3}\.$/.test(inspection.detail) ? ` It answered ${inspection.detail}` : "";
+    const status = /\(HTTP \d{3}\)\.$/.test(inspection.detail) ? ` ${inspection.detail}` : "";
     throw invalid(`The style could not be read now, so it was not added.${status} The library takes only a style this server can read.`);
   }
   const attribution = inspection.attribution.length ? inspection.attribution : [{ label: new URL(url).hostname }];

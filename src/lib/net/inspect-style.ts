@@ -12,6 +12,7 @@
 import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { ApiError } from "@/lib/api/errors";
 import type { AttributionLine } from "@/lib/basemap";
+import { serverAdvice } from "@/lib/settings/remedy";
 import { openRemote, type RemoteResponse } from "./remote-fetch";
 
 /** Style JSONs are typically well under 1 MB; twice that is generous. */
@@ -37,6 +38,15 @@ type Opener = (
   url: string,
   options: Parameters<typeof openRemote>[1],
 ) => Promise<RemoteResponse>;
+
+/** What a refusing answer means. The number stays for whoever runs the server
+ * at that address. */
+const answered = (status: number): string =>
+  status === 404 || status === 410
+    ? `There is nothing at this address (HTTP ${status}).`
+    : status === 401 || status === 403
+      ? `The server at this address does not let this one in (HTTP ${status}).`
+      : `The server at this address answered with an error (HTTP ${status}).`;
 
 /** Collect a live stream up to the byte cap; destroy and fail past it. */
 function readCapped(response: RemoteResponse): Promise<Buffer> {
@@ -139,11 +149,11 @@ export async function inspectStyle(
       timeoutMs: STYLE_TIMEOUT_MS,
       signal,
       timeoutError: () =>
-        new ApiError("remote_timeout", "The style fetch timed out.", 504),
+        new ApiError("remote_timeout", "The address took too long to answer.", 504),
     });
     if (response.statusCode >= 400) {
       response.body.destroy();
-      return { verdict: "unreachable", detail: `HTTP ${response.statusCode}.` };
+      return { verdict: "unreachable", detail: answered(response.statusCode) };
     }
     bytes = await readCapped(response);
   } catch (error) {
@@ -151,15 +161,15 @@ export async function inspectStyle(
       return {
         verdict: "blocked",
         detail:
-          "The egress policy blocks this host. Private and internal " +
-          "addresses are denied unless DEZFIL_EGRESS_ALLOWLIST names them.",
+          "This server does not open private or internal addresses, and this is one" +
+          serverAdvice(". To allow it, name it in DEZFIL_EGRESS_ALLOWLIST and restart.", "."),
       };
     }
     if (error instanceof ApiError && error.code === "remote_too_large") {
       return { verdict: "not_style", detail: error.message };
     }
     const detail =
-      error instanceof ApiError ? error.message : "The fetch failed.";
+      error instanceof ApiError ? error.message : "The address could not be reached.";
     return { verdict: "unreachable", detail };
   }
 
