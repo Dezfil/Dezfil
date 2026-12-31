@@ -183,7 +183,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A layer that needs more disk space than allowed shows what helps, and **Try again** prepares
   it once the limit is higher.
 - **Export project** says under **Review** which map reads a dataset that is not in the file,
-  and how many it reads that are deleted or not shared with you.
+  and how many it reads that are deleted or not shared with you. Until it knows, it says that
+  it is checking.
 - Drawn shapes could still be deleted, moved and added on a map that was waiting for a reload,
   and by somebody whom the map had just told that they can no longer edit it. What you have
   drawn by then stays on the map. A finished shape is saved when you reload, and the list of
