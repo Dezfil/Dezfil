@@ -5,7 +5,7 @@ import { LegendPanel } from "../map/LegendPanel";
 import { useLegendPlacement } from "../map/use-legend-placement";
 import { useLiftClearance } from "../map/use-lift-clearance";
 import { WidgetRail } from "../widgets/WidgetRail";
-import type { ViewerParts } from "./viewer-parts";
+import { PREPARING, type ViewerParts } from "./viewer-parts";
 import styles from "./PublishedView.module.css";
 
 /**
@@ -81,7 +81,7 @@ export function DesktopLayout({
     <header className={styles.titleBar}>
       <h1 className={styles.title}>{name}</h1>
       {preparing && (
-        <span className={styles.preparing}>preparing tiles…</span>
+        <span className={styles.preparing}>{PREPARING}</span>
       )}
     </header>
   );

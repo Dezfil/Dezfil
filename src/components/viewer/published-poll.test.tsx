@@ -74,7 +74,7 @@ async function open() {
     latest: () => { const all = reads(); const last = all[all.length - 1]; expect(last.answered).toBe(false); return last; },
     answer: (work: () => void) => step(work),
     wait: (ms: number) => step(() => { vi.advanceTimersByTime(ms); }),
-    preparing: () => page.textContent?.includes("preparing tiles") ?? false,
+    preparing: () => page.textContent?.includes("Loading the map…") ?? false,
     title: () => page.querySelector("h1")?.textContent ?? null,
     unmount,
   };
