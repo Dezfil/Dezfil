@@ -10,7 +10,6 @@ import { useOpenPage } from "../auth/open-page";
 import { IconGrid, IconList } from "../gallery-icons";
 import { invalidateProjects } from "../shell/use-project-name";
 import { contributePath, releasePath } from "../shell/path-model";
-import { TextInput } from "../ui/Field";
 import { AddDataDialog } from "../AddDataDialog";
 import { BackLink } from "../BackLink";
 import { HeadName } from "../HeadName";
@@ -250,13 +249,12 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
         if (!response.ok) throw new Error(await readApiError(response));
         const record = (await response.json()) as ProjectRecordWire;
         invalidateProjects();
-        if (acceptSave(save, record)) setActionError(null);
+        acceptSave(save, record);
         return null;
       } catch (e) {
         if (!ownsSave(save)) return null;
-        const why = e instanceof Error ? e.message : "The project couldn't be renamed.";
-        setActionError(why);
-        return why;
+        // Said under the name's own field, as the note's under its own.
+        return e instanceof Error ? e.message : "The project couldn't be renamed.";
       }
     },
     [id, world, beginSave, acceptSave, ownsSave],
@@ -277,13 +275,11 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
         });
         if (!response.ok) throw new Error(await readApiError(response));
         const record = (await response.json()) as ProjectRecordWire;
-        if (acceptSave(save, record)) setActionError(null);
+        acceptSave(save, record);
         return null;
       } catch (e) {
         if (!ownsSave(save)) return null;
-        const why = e instanceof Error ? e.message : "The note couldn't be saved.";
-        setActionError(why);
-        return why;
+        return e instanceof Error ? e.message : "The note couldn't be saved.";
       }
     },
     [id, world, beginSave, acceptSave, ownsSave],
@@ -426,20 +422,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
           {owns ? (
           <div className={styles.noteLine}>
             {noting.edit ? (
-              <TextInput
-                tier="place"
-                className={styles.noteInput}
-                value={noting.edit.text}
-                autoFocus={noting.edit.problem === null}
-                aria-invalid={noting.edit.problem !== null || undefined}
-                aria-label="Project note"
-                onChange={(e) => noting.type(e.target.value)}
-                onBlur={noting.leave}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") e.currentTarget.blur();
-                }}
-                onCancel={noting.close}
-              />
+              <PlaceName label="Project note" edit={noting} className={styles.noteInput} />
             ) : (
               <>
                 {record.note && <span>{record.note}</span>}

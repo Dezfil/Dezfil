@@ -263,6 +263,22 @@ describe("the name of a project", () => {
     expect(reload()).toBe(true);
   });
 
+  it("that is refused says why under its field, also once another project is renamed", async () => {
+    await rename("Ports", "Ports of Crete");
+    await turn(() => field()!.blur());
+    await turn(() => w.pending("PATCH", "/api/projects/a")[0].refuse(400, "invalid_request", "This name is taken."));
+    const why = () => page.document.getElementById(field()!.getAttribute("aria-describedby")!)?.textContent;
+    expect([field()!.value, why()]).toEqual(["Ports of Crete", "This name is taken."]);
+    await rename("Quays", "Quays of Crete");
+    expect(field()!.getAttribute("aria-invalid")).toBeNull();
+    await turn(() => field()!.blur());
+    await answer("PATCH", "/api/projects/b", project("b", "Quays of Crete"));
+    expect([field()!.value, field()!.getAttribute("aria-invalid"), why()]).toEqual(["Ports of Crete", "true", "This name is taken."]);
+    // Typed over, it is another name.
+    await page.typeIn(field()!, "Ports of Rhodes");
+    expect(field()!.getAttribute("aria-describedby")).toBeNull();
+  });
+
   it("that is refused is not sent once more by the Back that gives it up", async () => {
     await rename("Ports", "Ports of Crete");
     await back();

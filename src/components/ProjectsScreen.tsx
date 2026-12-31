@@ -270,12 +270,10 @@ export function ProjectsScreen({
           ),
         }));
         invalidateProjects();
-        setActionError(null);
         return null;
       } catch (e) {
-        const why = e instanceof Error ? e.message : "The project couldn't be renamed.";
-        setActionError(why);
-        return why;
+        // Said under the name's own field.
+        return e instanceof Error ? e.message : "The project couldn't be renamed.";
       }
     },
     [world, mutate],

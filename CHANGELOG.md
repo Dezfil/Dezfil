@@ -59,6 +59,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   map. It could bring back a field the assistant had just taken out.
 - A name that is too long stays in its field, with the limit under it. Some fields cut it, and
   renaming a project threw it away.
+- Why a project's name or note was not saved stands under its field until you change it. It
+  stood at the top of the page and went when you renamed another project.
 - A query on the **SQL** page that still holds a snippet's placeholder, such as `<areas_table>`,
   is not sent, and the result names what is missing. It came back as a syntax error.
 
