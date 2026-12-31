@@ -20,10 +20,9 @@ export const focusTab = (part: ConsolePart): void =>
 
 const DOOR = "dezfilSqlTable";
 
-/** Whether a phone loads the page again that opened with this table: the entry
- * says so from the first time on. */
-export function phoneReopens(table: string): boolean {
-  if (builderPhoneNow() === null) return false;
+/** Whether the page is loaded again that opened with this table: its entry in
+ * the browser's history says so from the first time on. */
+export function reopens(table: string): boolean {
   const again = readEntry(DOOR) === table;
   writeEntry(DOOR, table);
   return again;

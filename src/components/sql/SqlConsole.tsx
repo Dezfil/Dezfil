@@ -21,7 +21,7 @@ import type { SqlPosition } from "../sql-editor-extensions";
 import { ErrorNote } from "../ui/ErrorNote";
 import { Tabs } from "../ui/Tabs";
 import { DatabaseIcon, HistoryIcon, PlusIcon } from "../ui/icons";
-import { focusTab, phoneReopens, useConsolePart } from "./console-parts";
+import { focusTab, reopens, useConsolePart } from "./console-parts";
 import { ConsolePanel } from "./ConsolePanel";
 import { ConsoleTop } from "./ConsoleTop";
 import { ConsoleTableBrowser } from "./ConsoleTableBrowser";
@@ -135,7 +135,7 @@ export function SqlConsole() {
      in its place, or a cleared editor, gets another mark. */
   const [textMark, setTextMark] = useState(() => Symbol("text"));
   const anotherText = useCallback(() => setTextMark(Symbol("text")), []);
-  const { replaced, note: noteReplaced, forget: forgetReplaced, givenBack } = useReplacedQuery();
+  const { replaced, replace: replaceQuery, forget: forgetReplaced, givenBack } = useReplacedQuery();
   const editorRef = useRef<SqlEditorHandle | null>(null);
   const pendingInserts = useRef<string[]>([]);
   /* A replacement asked for before the editor mounted (the Data Explorer
@@ -152,15 +152,14 @@ export function SqlConsole() {
       pendingReplace.current = null;
       const old = { text: draftRef.current, seed: seedRef.current };
       if (replace.select) handle.replaceAllSelecting(replace.text, replace.select.from, replace.select.to);
-      else handle.replaceAll(replace.text);
+      else replaceQuery(old, replace.text, () => handle.replaceAll(replace.text));
       draftRef.current = replace.text;
       anotherText();
       setLastSeed(replace.seed);
       setRestored(false);
-      if (!replace.select) noteReplaced(old, replace.text);
     }
     for (const text of pendingInserts.current.splice(0)) handle.insertAtCursor(text);
-  }, [anotherText, noteReplaced]);
+  }, [anotherText, replaceQuery]);
   const [selection, setSelection] = useState("");
 
   /* ---- selection, view, results ---- */
@@ -373,19 +372,20 @@ export function SqlConsole() {
       const w = applyAutomatic(waiting?.text ?? draftRef.current, waiting ? waiting.seed : lastSeed, statement);
       const seed = w.replaced ? statement : waiting ? waiting.seed : lastSeed;
       const select = w.replaced ? undefined : { from: w.from, to: w.to };
-      if (!editorRef.current) {
+      const editor = editorRef.current;
+      if (!editor) {
         pendingReplace.current = { text: w.text, seed, select };
         return;
       }
       // Through the editor, so that one undo takes it out.
-      if (select) editorRef.current.replaceAllSelecting(w.text, select.from, select.to);
-      else editorRef.current.replaceAll(w.text);
+      if (select) editor.replaceAllSelecting(w.text, select.from, select.to);
+      else replaceQuery({ text: draftRef.current, seed: lastSeed }, w.text, () => editor.replaceAll(w.text));
       draftRef.current = w.text;
       if (w.replaced) anotherText();
       setLastSeed(seed);
       setRestored(false);
     },
-    [lastSeed, anotherText],
+    [lastSeed, anotherText, replaceQuery],
   );
 
   /* An explicit replacement of the draft — Open as SQL, the door, a
@@ -393,18 +393,17 @@ export function SqlConsole() {
      one undoable change and Mod-Z brings the old draft back; before the
      editor is mounted it is queued for the editor's ready signal. */
   const replaceDraft = useCallback((text: string, seed: string | null) => {
-    if (!editorRef.current) {
+    const editor = editorRef.current;
+    if (!editor) {
       pendingReplace.current = { text, seed };
       return;
     }
-    const old = { text: draftRef.current, seed: seedRef.current };
-    editorRef.current.replaceAll(text);
+    replaceQuery({ text: draftRef.current, seed: seedRef.current }, text, () => editor.replaceAll(text));
     draftRef.current = text;
     anotherText();
     setLastSeed(seed);
     setRestored(false);
-    noteReplaced(old, text);
-  }, [anotherText, noteReplaced]);
+  }, [anotherText, replaceQuery]);
 
   const clearDraft = useCallback(() => {
     replaceDraft("", null);
@@ -505,9 +504,10 @@ export function SqlConsole() {
     const t = doorTable(tables, new URLSearchParams(window.location.search).get("table"));
     doorDone.current = true;
     if (!t) return;
-    // A phone drops a page that is out of sight and loads it again. The table
-    // was opened then, and what was typed since stays.
-    if (phoneReopens(t.qualifiedName) && isOwn(draftRef.current, seedRef.current)) return;
+    // The page is loaded again: by hand, or by a phone that dropped it while
+    // it was out of sight. The table was opened then, and what was typed
+    // since stays.
+    if (reopens(t.qualifiedName) && isOwn(draftRef.current, seedRef.current)) return;
     // Deferred a tick: the door is an action, not a render adjustment, and
     // it runs against the callbacks current once the listing has landed.
     const timer = setTimeout(() => openAsSqlRef.current(t, { door: true }), 0);

@@ -14,24 +14,34 @@ export interface ReplacedQuery {
 /**
  * The query that the page put another text in the place of, until the next
  * edit. The editor's own undo has it too, on keys that a phone does not have.
- * What the page itself had put there, and nobody touched, is no loss.
+ * What the page itself had put there, and nobody touched, is no loss: as one
+ * such text follows another, the query typed before them can still be had.
  */
 export function useReplacedQuery() {
   const [replaced, setReplaced] = useState<ReplacedQuery | null>(null);
   const placed = useRef<string | null>(null);
-  /** Another text took the place of this one. */
-  const note = useCallback((old: { text: string; seed: string | null }, text: string) => {
-    const lost = isOwn(old.text, old.seed) && old.text !== text && old.text !== placed.current;
-    placed.current = text;
-    setReplaced(lost ? { ...old, words: text === "" ? "Your query was cleared." : "Your query was replaced." } : null);
+  const standing = useRef<ReplacedQuery | null>(null);
+  const stand = useCallback((next: ReplacedQuery | null) => {
+    standing.current = next;
+    setReplaced(next);
   }, []);
+  /** The page puts another text in the place of this one. The editor reports
+   * what `put` does as an edit, which it is not. */
+  const replace = useCallback((old: { text: string; seed: string | null }, text: string, put: () => void) => {
+    const lost = old.text === placed.current ? standing.current : isOwn(old.text, old.seed) ? old : null;
+    put();
+    placed.current = text;
+    stand(lost && lost.text !== text
+      ? { text: lost.text, seed: lost.seed, words: text === "" ? "Your query was cleared." : "Your query was replaced." }
+      : null);
+  }, [stand]);
   /** An edit, or the query is back: from now on it is somebody's own again. */
-  const forget = useCallback(() => setReplaced(null), []);
+  const forget = useCallback(() => stand(null), [stand]);
   const givenBack = useCallback(() => {
     placed.current = null;
-    setReplaced(null);
-  }, []);
-  return { replaced, note, forget, givenBack };
+    stand(null);
+  }, [stand]);
+  return { replaced, replace, forget, givenBack };
 }
 
 /** Says so where the reader is, with the way back. Always there, so that a

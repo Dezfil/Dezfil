@@ -58,7 +58,8 @@ vi.mock("../AddToMapDialog", () => ({ AddToMapDialog: () => null }));
 vi.mock("next/link", () => ({ default: (props: React.ComponentProps<"a">) => <a {...props} /> }));
 vi.mock("./use-anchored", () => ({ useAnchored: () => ({ top: 0, left: 0 }) }));
 vi.mock("./ResultMap", () => ({ ResultMap: () => null }));
-vi.mock("./SnippetsMenu", () => ({ SnippetsMenu: () => null }));
+const snippets = vi.hoisted(() => ({ pick: null as unknown as (sql: string) => void }));
+vi.mock("./SnippetsMenu", () => ({ SnippetsMenu: (props: { onPick: (sql: string) => void }) => { snippets.pick = props.onPick; return null; } }));
 vi.mock("../builder/drawer/use-recipes", () => ({ useRecipes: () => ({ recipes: [] }) }));
 vi.mock("../scope/use-scope-world", () => ({ readProjectsDirectory: async () => [] }));
 
@@ -281,7 +282,7 @@ describe("the SQL page on a phone", () => {
 describe("a query that another one takes the place of", () => {
   const TYPED = "SELECT name FROM trips WHERE late";
   const RAN = { id: "a", sql: "SELECT 7", at: new Date().toISOString(), ok: true, rows: 1, ms: 1, code: null, tables: [] };
-  const keepRun = () => kept.set(SQL_KEYS.history, JSON.stringify([RAN]));
+  const keepRun = (...more: (typeof RAN)[]) => kept.set(SQL_KEYS.history, JSON.stringify([RAN, ...more]));
   const history = async () => { await press(tab("Sources")); await press(find('[id="sql-pane-tab-history"]')[0]); };
   /** The line and its button in the part on screen. */
   const told = () => panel(shown()[0]).querySelectorAll("[data-replaced]").map((line) => line.textContent.trim()).join();
@@ -289,12 +290,16 @@ describe("a query that another one takes the place of", () => {
   /** The table of the address is opened a moment after the page. */
   const opened = () => act(async () => { await new Promise((next) => setTimeout(next, 5)); });
   const undo = () => press(button(panel(shown()[0]), "Undo"));
+  const clear = async () => { await press(tab("Query")); await press(button(panel("Query"), "Clear")); };
+  const card = async (nth: number) => { await history(); await press(find("[data-history-card]")[nth]); };
+  const openTrips = async () => { await press(tab("Sources")); await press(find('[id="sql-pane-tab-tables"]')[0]); await press(find('[data-name="trips"]')[0]); await press(button(panel("Results"), "Open as SQL")); };
+  const snippet = () => act(async () => { snippets.pick("SELECT 9"); });
 
   it.each<[string, string, () => Promise<unknown>]>([
     ["Clear", "Query", () => press(button(panel("Query"), "Clear"))],
     ["a query of the history", "Query", async () => { await history(); await press(find("[data-history-card]")[0]); }],
     ["Run again", "Results", async () => { await history(); await press(button(panel("Sources"), "Run again")); }],
-    ["Open as SQL", "Results", async () => { await press(tab("Sources")); await press(find('[data-name="trips"]')[0]); await press(button(panel("Results"), "Open as SQL")); }],
+    ["Open as SQL", "Results", openTrips],
   ])("can be had back after %s", async (_, part, go) => {
     keepRun();
     await open();
@@ -305,6 +310,37 @@ describe("a query that another one takes the place of", () => {
     expect(told()).toMatch(/^Your query was (replaced|cleared)\. Undo$/);
     await undo();
     expect([shown(), editor.now.value, told()]).toEqual([["Query"], TYPED, ""]);
+  });
+
+  it.each<[string, (() => Promise<unknown>)[], string, string]>([
+    ["two old queries", [() => card(0), () => card(1)], "SELECT 8", "replaced"],
+    ["the same old query twice", [() => card(0), () => card(0)], "SELECT 7", "replaced"],
+    ["an old query and Open as SQL", [() => card(0), openTrips], "trips", "replaced"],
+    ["Clear and an old query", [clear, () => card(0)], "SELECT 7", "replaced"],
+    ["an old query and Clear", [() => card(0), clear], "", "cleared"],
+    ["Clear and a snippet", [clear, snippet], "SELECT 9", "replaced"],
+  ])("is the typed one still, after %s", async (_, steps, holds, words) => {
+    keepRun({ ...RAN, id: "b", sql: "SELECT 8" });
+    await open();
+    await type(TYPED);
+    for (const step of steps) await step();
+    expect(editor.now.value).toContain(holds);
+    expect(told()).toBe(`Your query was ${words}. Undo`);
+    await undo();
+    expect([shown(), editor.now.value, told()]).toEqual([["Query"], TYPED, ""]);
+    // What is back is somebody's own again, and can be lost again.
+    await card(0);
+    expect(told()).toBe("Your query was replaced. Undo");
+  });
+
+  it("is not told of any more once the page puts the same text back", async () => {
+    keepRun({ ...RAN, id: "b", sql: TYPED });
+    await open();
+    await type(TYPED);
+    await card(0);
+    expect(told()).toBe("Your query was replaced. Undo");
+    await card(1);
+    expect([editor.now.value, told()]).toEqual([TYPED, ""]);
   });
 
   it("is told of until the next edit, and only where it was edited", async () => {
@@ -329,6 +365,33 @@ describe("a query that another one takes the place of", () => {
     await type(TYPED);
     await press(find("button").find((b) => nameOf(b) === "Clear"));
     expect(find("[data-replaced]").map((line) => line.textContent).join("")).toBe("");
+  });
+
+  it("is not replaced as a wide window loads a page again that opened with a table", async () => {
+    size(1280, 720);
+    atTable("trips");
+    await open();
+    await opened();
+    const starter = editor.now.value;
+    expect([starter.includes("trips"), signals.length]).toEqual([true, 1]);
+    await type(TYPED);
+    close();
+    await open();
+    await opened();
+    expect([editor.now.value, signals.length]).toEqual([TYPED, 1]);
+    // An untouched one opens as it did, with its rows.
+    await type(starter);
+    close();
+    await open();
+    await opened();
+    expect([editor.now.value, signals.length]).toEqual([starter, 2]);
+    // Another way to the page with a table is a new entry, and asks for it.
+    await type(TYPED);
+    close();
+    entry = { state: { __NA: true } };
+    await open();
+    await opened();
+    expect([editor.now.value, signals.length]).toEqual([starter, 3]);
   });
 
   it("is not replaced as the phone loads a page again that opened with a table", async () => {

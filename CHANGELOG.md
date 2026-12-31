@@ -63,6 +63,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   renaming a project threw it away.
 - A query on the **SQL** page that still holds a snippet's placeholder, such as `<areas_table>`,
   is not sent, and the result names what is missing. It came back as a syntax error.
+- On the **SQL** page, the way back to a query you typed stays when a second and a third old
+  query, **Clear** or **Open as SQL** takes the place of the first. It offered the one in
+  between. A reload of the page, opened with a dataset, keeps what you typed, in every window:
+  the starter query took its place.
 
 ## [0.13.1]
 
