@@ -275,6 +275,7 @@ function WorkflowEditor({
     id,
     onState: onEditState,
     onAccepted: refreshRecipe,
+    onBroughtBack: refreshTables,
   });
   useEffect(() => holdDrafts(edits.drafts ?? null), [edits, holdDrafts]);
   // The workflow's runs: one owner for the list, the run in flight and
