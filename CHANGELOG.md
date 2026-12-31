@@ -392,8 +392,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   a small window the sentence lay over the text under it. On the smallest phones the names of
   the sources stand clear of the pictures, and under the map of **Overture Maps** and
   **OpenStreetMap** the form is in view.
-- What you typed under **From URL** in **Add data** is still there after a look at another
-  source. The fields were empty.
+- What you typed under **From URL** in **Add data**, and in a map's **Add layer**, is still
+  there after a look at another source. The fields were empty.
 - A drawn shape that could not be saved stays on the map, marked, with the reason and **Try
   again**. It was gone. Over a short loss of the connection it is sent again by itself, and
   never stored twice, and what you change meanwhile is saved after it. After its layer was

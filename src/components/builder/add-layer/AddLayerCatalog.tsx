@@ -7,7 +7,7 @@ import type { SkippedMember } from "../../skipped-members";
 import type { MiniViewport } from "../../MiniMap";
 import { UploadZone } from "../../UploadZone";
 import type { UploadQueue } from "../../use-upload-queue";
-import { UrlImportPane } from "../../UrlImportPane";
+import { NO_URL_IMPORT, UrlImportPane } from "../../UrlImportPane";
 import { OverturePane } from "../../OverturePane";
 import { OsmPane } from "../../OsmPane";
 import { PostgisPane } from "../../connections/PostgisPane";
@@ -203,6 +203,8 @@ export function AddLayerCatalog({
   // was begun and not added.
   const [source, setSource] = useState<Source>(() => (editing ? "sql" : draft.goesOn ? text.view : "files"));
   const [filesTab, setFilesTab] = useState<"upload" | "url">("upload");
+  // Kept through a look at another source, as the chosen tab is.
+  const urlImport = useState(NO_URL_IMPORT);
   // A finished import closes the catalog; the coordinator settles the
   // batch behind it (selection, framing, one notice).
   const imported = useCallback(
@@ -582,6 +584,7 @@ export function AddLayerCatalog({
               onTableCreated={imported}
               onSkipped={setPendingSkips}
               projectId={projectId}
+              kept={urlImport}
             />
             {importLine !== null && (
               <p className={styles.scopeNote}>{importLine}</p>
