@@ -149,11 +149,16 @@ test("adding, sources, linking through ports and the picker, the controls, the n
     expect(recipe.steps[0].output).toBeNull();
     expect(recipe.steps[0].latestAttempt).toBeNull();
     await expect.poll(async () => Object.keys((await readLayout(page, id)).steps)).toContain(recipe.steps[0].id);
+    // It is the selected node, and its panel is open.
+    await expect(panel(page).getByRole("textbox", { name: "Dataset name" })).toHaveValue("result_buffer");
   });
 
   await test.step("a Tools row dragged onto the canvas lands where it was dropped; an unavailable tool cannot be added", async () => {
     const host = await page.locator("[data-workflow-canvas]").boundingBox();
     const at = { x: host!.x + host!.width * 0.7, y: host!.y + host!.height * 0.25 };
+    // With nothing selected the new node is linked to nothing.
+    await page.keyboard.press("Escape");
+    await expect(panel(page)).toHaveCount(0);
     await drag(page, pane(page).locator("[data-tool='buffer']"), at);
     await expect(page.locator("[data-node][data-kind='node']")).toHaveCount(2);
     const recipe = await readRecipe(page, id);
@@ -195,6 +200,8 @@ test("adding, sources, linking through ports and the picker, the controls, the n
     let recipe = await readRecipe(page, id);
     expect(recipe.steps[2].parameters).toMatchObject({ input: stations, name: `${stations}_buffer` });
     await expect(page.locator(".react-flow__edge")).toHaveCount(1);
+    // The panel that was open is the new node's now.
+    await expect(panel(page).getByRole("textbox", { name: "Dataset name" })).toHaveValue(`${stations}_buffer`);
     // Then beside a compatible node: its output pre-set.
     await selectTile(page, `${stations}_buffer`);
     await pane(page).getByRole("button", { name: "Add Buffer" }).click();

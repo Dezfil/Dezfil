@@ -110,6 +110,13 @@ export function isBoundedOutcome(error: unknown): boolean {
   );
 }
 
+/** Whether an error says what is wrong with the work that was asked for,
+ * rather than that the asking did not finish. Only then is it known that the
+ * same work would be refused again. */
+export function isRefusal(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.status < 500 && !isBoundedOutcome(error);
+}
+
 function defaultTimeoutError(budgetMs: number): ApiError {
   return new ApiError(
     "query_timeout",

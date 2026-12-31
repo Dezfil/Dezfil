@@ -43,8 +43,9 @@ export function useRecipeRefresh(id: string, editorDocument: WorkflowDocument, s
         const saved = arrived.length > 0 ? await fetchLayout(id).catch(() => null) : null;
         if (mine !== refreshSeq.current) return false;
         lastRead.current = recipe;
-        // Run results remain readable after a promotion. Presentation follows
-        // the read; pending edits and local inverses keep their accepted basis.
+        // What a run did shows at once: it leaves the workflow's version
+        // alone. A change by somebody else shows as well, while the page's
+        // own edits and inverses keep the version they were made on.
         editorDocument.refresh(recipe);
         setLive((l) => (l ? { ...l, recipe, layout: saved ? withPlacesOf(arrived, l.layout, saved) : l.layout } : l));
         return true;

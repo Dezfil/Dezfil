@@ -130,7 +130,13 @@ export const ERROR_CATALOGUE: Record<ErrorCode, string> = {
   run_in_flight:
     "This workflow already has a run in flight; a workflow runs one at a time. Wait for it, or cancel it, then run again.",
   plan_changed:
-    "The workflow changed since the run was confirmed, so the nodes it would run are not the ones confirmed. Nothing started; look at the plan again.",
+    "The workflow or a dataset changed since the run was confirmed, so the nodes it would run are not the ones confirmed. Nothing started; look at the plan again.",
+  no_step_can_run:
+    "No step can run, so nothing started. The answer names the first step and what is wrong with it.",
+  no_pending_edit:
+    "No change is waiting for a run on this step, so nothing was discarded. If you saw one waiting, a run has finished since and the change counts now.",
+  removed_step_gone:
+    "There is no record of that step for you to bring back. A workflow keeps the last 50 steps removed from it, each for the person who removed it and for the workflow's owner, and none when it changes hands or its project changes. Add the step again instead.",
   operation_interrupted:
     "The server stopped while this run was in the lane, so it did not finish. Nothing partial was kept; run it again.",
   input_changed:

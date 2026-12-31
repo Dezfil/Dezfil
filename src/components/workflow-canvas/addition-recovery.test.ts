@@ -31,7 +31,7 @@ it("adopts the complete addition and prunes an already removed node's saved posi
   expect(c.fetch).toHaveBeenCalledTimes(2);
 });
 
-it.each(["name", "parameters", "origin", "order", "notes", "position", "mixed reads", "unchanged revision", "extra node", "run", "unreadable", "stale", "disposed", "translated"])("does not establish a new basis for a lost addition with %s", async conflict => {
+it.each(["name", "parameters", "origin", "order", "notes", "position", "mixed reads", "unchanged revision", "extra node", "unreadable", "stale", "disposed", "translated"])("does not establish a new basis for a lost addition with %s", async conflict => {
   const c = setup();
   const recover = additionRecovery(c.document, conflict === "translated" ? { ...input, writtenIn: { kind: "workflow", id: "elsewhere" } } : input);
   if (conflict === "name") c.recipe.name = "Changed elsewhere";
@@ -43,7 +43,6 @@ it.each(["name", "parameters", "origin", "order", "notes", "position", "mixed re
   if (conflict === "mixed reads") c.positions.editRevision = "elsewhere";
   if (conflict === "unchanged revision") c.recipe.editRevision = c.positions.editRevision = "seen";
   if (conflict === "extra node") c.recipe.steps.push({ ...c.recipe.steps[1], id: "c", ordinal: 2 });
-  if (conflict === "run") c.recipe.steps[1].lastSuccessAt = "now";
   if (conflict === "unreadable") c.fetch.mockRejectedValue(new Error("Offline"));
   if (conflict === "stale") c.document.halt();
   if (conflict === "disposed") c.document.dispose();

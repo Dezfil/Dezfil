@@ -8,7 +8,7 @@ import path from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { closeMetadataDb } from "@/lib/metadata/db";
 import { resetQueryInstance } from "@/lib/duckdb";
-import { createRecipe, addStep, reorderSteps } from "@/lib/metadata/recipes";
+import { createRecipe, addStep, editStep, reorderSteps } from "@/lib/metadata/recipes";
 import { listCascades } from "@/lib/metadata/cascades";
 import { assistantRuns } from "./runs";
 import { requiresRefresh } from "@/components/builder/assistant/assistant-event-metadata";
@@ -163,9 +163,10 @@ it("the whole-turn budget spans two recovered pauses", async () => {
   expect(provider.recording.exchanges[0].outcomes).toHaveLength(0);
 });
 
-for (const change of ["membership", "order", "unavailable"] as const) it(`a ${change} recipe plan never starts an unspecified or changed wide run`, async () => {
+for (const change of ["membership", "order", "steps that can run", "unavailable"] as const) it(`a ${change} recipe plan never starts an unspecified or changed wide run`, async () => {
   const recipe = createRecipe(testAccountScope(), "Workflow");
-  const first = addStep(recipe.id, { operation: "sql_step", parameters: { sql: "SELECT 1 AS v", name: "one" } });
+  const one = { sql: "SELECT 1 AS v", name: "one" };
+  const first = addStep(recipe.id, { operation: "sql_step", parameters: change === "steps that can run" ? { ...one, sql: "SELECT * FROM absent" } : one });
   const second = addStep(recipe.id, { operation: "sql_step", parameters: { sql: "SELECT 2 AS v", name: "two" } });
   failPlan = change === "unavailable";
   const { id } = await start([reply(tool("run_recipe", { id: recipe.id, members: ["model-supplied-wrong-member"] })), reply()]);
@@ -173,7 +174,9 @@ for (const change of ["membership", "order", "unavailable"] as const) it(`a ${ch
     expect(await open(id)).toBeUndefined(); expect((await read(id)).error.code).toBe("assistant_plan_unavailable");
   } else {
     expect((await open(id)).args.members).toEqual([first.id, second.id]);
-    if (change === "membership") addStep(recipe.id, { operation: "sql_step", parameters: { sql: "SELECT 3 AS v", name: "three" } });
+    expect((await open(id)).args.stopped).toEqual(change === "steps that can run" ? [first.id] : []);
+    if (change === "steps that can run") editStep(first.id, one);
+    else if (change === "membership") addStep(recipe.id, { operation: "sql_step", parameters: { sql: "SELECT 3 AS v", name: "three" } });
     else reorderSteps(recipe.id, [second.id, first.id]);
     const resumed = await events((await resolve(id)).response);
     expect(resumed).toContainEqual(expect.objectContaining({ type: "tool_result", ok: false, outcome: "refused", body: { error: expect.objectContaining({ code: "plan_changed" }) } }));

@@ -1,5 +1,6 @@
 import type { DatasetScope } from "@/lib/query/access";
-import { boundedEvaluation } from "@/lib/query/bounded";
+import type { ApiError } from "@/lib/api/errors";
+import { boundedEvaluation, isRefusal } from "@/lib/query/bounded";
 import type { RecipeStep } from "@/lib/metadata/recipes";
 import { findOperation } from "./catalog";
 import { queryInputs } from "./inputs";
@@ -76,13 +77,26 @@ export async function stepReads(scope: DatasetScope, step: StepDefinition): Prom
   }, { scope, again: true });
 }
 
-/** Every step's read set, which is what a whole-recipe check or plan needs. */
+/**
+ * Every step's read set, which is what a whole-recipe check or plan needs.
+ *
+ * One step whose SQL is refused rejects the whole map, unless the caller takes
+ * refusals: that step then reads nothing and is reported. Only what is wrong
+ * with the statement is one. A read that ran out of time or lost its engine
+ * still rejects, because a dependency nobody could read is not one that is not
+ * there.
+ */
 export async function readsByStep(
   scope: DatasetScope,
   steps: RecipeStep[],
+  onRefused?: (stepId: string, refusal: ApiError) => void,
 ): Promise<Map<string, string[]>> {
   const entries = await Promise.all(
-    steps.map(async (s) => [s.id, await stepReads(scope, s)] as const),
+    steps.map(async (s) => [s.id, await stepReads(scope, s).catch((error: unknown) => {
+      if (!onRefused || !isRefusal(error)) throw error;
+      onRefused(s.id, error);
+      return [];
+    })] as const),
   );
   return new Map(entries);
 }

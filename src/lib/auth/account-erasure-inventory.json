@@ -127,6 +127,16 @@
       "rule": "Erase workflows owned by the target. Keep other owners definitions, fixed homes, actor facts and independently owned outputs.",
       "fixture": "table:recipes"
     },
+    "table:removed_step_outputs": {
+      "action": "erase",
+      "rule": "Erase the target's results from the records of removed steps, with the target's own datasets, children of erased workflows and children of the steps the target removed. Preserve the results of other runners in every other record, unless the workflow's project goes with the target.",
+      "fixture": "table:removed_step_outputs"
+    },
+    "table:removed_steps": {
+      "action": "erase",
+      "rule": "Erase children of erased workflows and the records of the steps the target removed from other workflows. The record of a step somebody else removed from a surviving workflow stays with it, as the step's definition would have, unless its project goes with the target.",
+      "fixture": "table:removed_steps"
+    },
     "table:step_runner_outputs": {
       "action": "erase",
       "rule": "Erase target runner output associations and children of erased workflows. Preserve independent outputs owned by other runners.",
@@ -985,6 +995,8 @@
     "recipe_layouts": "table:recipe_layouts",
     "recipe_steps": "table:recipe_steps",
     "recipes": "table:recipes",
+    "removed_step_outputs": "table:removed_step_outputs",
+    "removed_steps": "table:removed_steps",
     "step_runner_outputs": "table:step_runner_outputs",
     "workspace_settings": "table:workspace_settings",
     "map_pictures": "table:map_pictures",
@@ -8587,6 +8599,8 @@
     "recipes.home_account_id": "sql-home",
     "recipes.last_changed_by": "actor",
     "recipes.owner_id": "owner",
+    "removed_step_outputs.runner_id": "owner",
+    "removed_steps.removed_by": "actor",
     "step_runner_outputs.runner_id": "owner"
   },
   "identityColumns": {

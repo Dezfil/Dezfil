@@ -18,7 +18,8 @@ let directory: string, file: string, db: Database.Database;
 const LATER_CREDENTIAL_COLUMNS = /, (?:expires_at INTEGER, )?sign_out_generation INTEGER NOT NULL DEFAULT 0, door_generation INTEGER NOT NULL DEFAULT 0\)$/;
 const LATER_COLUMNS: Record<string, string[]> = { auth_tokens: ["expires_at", "sign_out_generation", "door_generation"], auth_sessions: ["sign_out_generation", "door_generation"], accounts: ["picture_version", "external_identity"], pg_connections: ["ssl_verify"] };
 const LATER_CONNECTION_COLUMN = /, ssl_verify INTEGER NOT NULL DEFAULT 0(?=,|\)$)/;
-const LATER_TABLES = new Set(["basemap_styles", "map_pictures", "auth_generations", "auth_ticket_ids", "assistant_keys", "auth_door_generation_resets"]);
+const LATER_TABLES = new Set(["basemap_styles", "map_pictures", "auth_generations", "auth_ticket_ids", "assistant_keys", "auth_door_generation_resets",
+  "removed_steps", "removed_step_outputs"]);
 function schema() {
   return (db.prepare("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE NOT (type = 'table' AND name = 'accounts') ORDER BY type, name").all() as
     { type: string; name: string; tbl_name: string; sql: string | null }[])

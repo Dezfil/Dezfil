@@ -34417,7 +34417,7 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{32}$",
-              "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+              "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
             },
             "description": "Read the document first and send its editRevision. Missing or malformed: 400 invalid_request. Stale: 409 stale_revision, with no changes. Chain accepted results; reload explicitly after refusal."
           },
@@ -34632,7 +34632,7 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{32}$",
-              "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+              "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
             },
             "description": "Read the document first and send its editRevision. Missing or malformed: 400 invalid_request. Stale: 409 stale_revision, with no changes. Chain accepted results; reload explicitly after refusal."
           },
@@ -34965,7 +34965,7 @@
     "/api/recipes/{id}/duplicate": {
       "post": {
         "summary": "Duplicate a recipe",
-        "description": "Created resources belong to the authenticated account. Submitted owner identities cannot assign or transfer ownership. A workflow is reached by its owner and, while it is filed in a project, by that project's owner and people; its steps, layout and runs follow it. Results name the workflow's owner and SQL home and are read in that home within the caller's own reach: a reference the caller cannot reach is missing to them, named as written, and recorded lineage, output links and captured layer identities out of their reach are left out. Content changes are open to the owner, the project's owner and its editors; the SQL and dataset parameters anyone but the owner saves into a step must name only datasets within their own reach in the workflow's home, the workflow's declared outputs aside, else the save is refused with sql_error naming the reference as written and nothing changes. For anyone but its owner a workflow reads only what its owner reaches too: a step they save or run names a dataset of theirs once it is filed where the owner reaches it. SQL they save writes each name out or computes it from what never changes, else it is refused with sql_rejected. While a workflow is in a project its steps list no datasets or columns. Deletion stays the owner's. Anyone who reaches a workflow may duplicate it into their own space: the copy keeps the workflow's SQL home and is filed in its project only when the duplicator may file there (its owner or an editor). Administrators reach nothing more. Unreached or missing workflows, steps, captured layers and project references return not_found before reading private contents or changing resources; a reached workflow whose change the caller may not make returns forbidden and changes nothing. A step's declared output name is taken when a dataset of that name is in the workflow's SQL home or in the declaring person's own space, and duplicate-name allocation considers the duplicator's own datasets and workflows and the datasets of the SQL home the copy keeps, both preserving the existing same-workflow conflict rules. Accepted changes recheck account activity and referenced-resource access at commit. A copy named \"<name> copy\", a workflow, that has never run: the same steps in the same order under fresh ids, each from its active definition (a pending edit is not carried) with its layer provenance; every output renamed to a free name; every read of an original output redirected to the copy's, in named inputs and in SQL table references alike, with literals and comments untouched. The original and its datasets are unchanged. Refused (400) if a step of someone else's workflow reads a dataset the caller reaches and that workflow's owner does not, (409) if the recipe changes while the copy is prepared, and (422) if a step's SQL cannot be rewritten to read the copy's outputs.",
+        "description": "Created resources belong to the authenticated account. Submitted owner identities cannot assign or transfer ownership. A workflow is reached by its owner and, while it is filed in a project, by that project's owner and people; its steps, layout and runs follow it. Results name the workflow's owner and SQL home and are read in that home within the caller's own reach: a reference the caller cannot reach is missing to them, named as written, and recorded lineage, output links and captured layer identities out of their reach are left out. Content changes are open to the owner, the project's owner and its editors; the SQL and dataset parameters anyone but the owner saves into a step must name only datasets within their own reach in the workflow's home, the workflow's declared outputs aside, else the save is refused with sql_error naming the reference as written and nothing changes. For anyone but its owner a workflow reads only what its owner reaches too: a step they save or run names a dataset of theirs once it is filed where the owner reaches it. SQL they save writes each name out or computes it from what never changes, else it is refused with sql_rejected. While a workflow is in a project its steps list no datasets or columns. Deletion stays the owner's. Anyone who reaches a workflow may duplicate it into their own space: the copy keeps the workflow's SQL home and is filed in its project only when the duplicator may file there (its owner or an editor). Administrators reach nothing more. Unreached or missing workflows, steps, captured layers and project references return not_found before reading private contents or changing resources; a reached workflow whose change the caller may not make returns forbidden and changes nothing. A step's declared output name is taken when a dataset of that name is in the workflow's SQL home or in the declaring person's own space, and duplicate-name allocation considers the duplicator's own datasets and workflows and the datasets of the SQL home the copy keeps, both preserving the existing same-workflow conflict rules. Accepted changes recheck account activity and referenced-resource access at commit. A copy named \"<name> copy\", a workflow, that has never run: the same steps in the same order under fresh ids, each from the definition that is active at that moment (a pending edit is not carried, and one that a run has just made active is) with its layer provenance; every output renamed to a free name; every read of an original output redirected to the copy's, in named inputs and in SQL table references alike, with literals and comments untouched. The original and its datasets are unchanged. Refused (400) if a step of someone else's workflow reads a dataset the caller reaches and that workflow's owner does not, (409) if the recipe changes while the copy is prepared, and (422) if a step's SQL cannot be rewritten to read the copy's outputs.",
         "tags": [
           "Recipes"
         ],
@@ -35702,7 +35702,7 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{32}$",
-              "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+              "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
             },
             "description": "Read the document first and send its editRevision. Missing or malformed: 400 invalid_request. Stale: 409 stale_revision, with no changes. Chain accepted results; reload explicitly after refusal."
           },
@@ -36090,7 +36090,7 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{32}$",
-              "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+              "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
             },
             "description": "Read the document first and send its editRevision. Missing or malformed: 400 invalid_request. Stale: 409 stale_revision, with no changes. Chain accepted results; reload explicitly after refusal."
           },
@@ -36558,7 +36558,7 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{32}$",
-              "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+              "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
             },
             "description": "Read the document first and send its editRevision. Missing or malformed: 400 invalid_request. Stale: 409 stale_revision, with no changes. Chain accepted results; reload explicitly after refusal."
           },
@@ -36590,7 +36590,8 @@
                 "type": "object",
                 "properties": {
                   "parameters": {
-                    "type": "object"
+                    "type": "object",
+                    "description": "The step's whole definition: it replaces the one the step has. Left out, the edit starts from the pending one, else from the active one."
                   },
                   "fromLayerId": {
                     "type": "string",
@@ -36728,7 +36729,7 @@
       },
       "delete": {
         "summary": "Remove a step",
-        "description": "A workflow is reached by its owner and, while it is filed in a project, by that project's owner and people; its steps, layout and runs follow it. Results name the workflow's owner and SQL home and are read in that home within the caller's own reach: a reference the caller cannot reach is missing to them, named as written, and recorded lineage, output links and captured layer identities out of their reach are left out. Content changes are open to the owner, the project's owner and its editors; the SQL and dataset parameters anyone but the owner saves into a step must name only datasets within their own reach in the workflow's home, the workflow's declared outputs aside, else the save is refused with sql_error naming the reference as written and nothing changes. For anyone but its owner a workflow reads only what its owner reaches too: a step they save or run names a dataset of theirs once it is filed where the owner reaches it. SQL they save writes each name out or computes it from what never changes, else it is refused with sql_rejected. While a workflow is in a project its steps list no datasets or columns. Deletion stays the owner's. Anyone who reaches a workflow may duplicate it into their own space: the copy keeps the workflow's SQL home and is filed in its project only when the duplicator may file there (its owner or an editor). Administrators reach nothing more. Unreached or missing workflows, steps, captured layers and project references return not_found before reading private contents or changing resources; a reached workflow whose change the caller may not make returns forbidden and changes nothing. A step's declared output name is taken when a dataset of that name is in the workflow's SQL home or in the declaring person's own space, and duplicate-name allocation considers the duplicator's own datasets and workflows and the datasets of the SQL home the copy keeps, both preserving the existing same-workflow conflict rules. Accepted changes recheck account activity and referenced-resource access at commit. The step detaches: **the dataset it produced and its run history both survive**, and a step that reads that dataset goes on reading it as an ordinary workspace table. The answer says what is true: whether that dataset `exists`, was `deleted` since, or `never` was, and which steps read its name.",
+        "description": "A workflow is reached by its owner and, while it is filed in a project, by that project's owner and people; its steps, layout and runs follow it. Results name the workflow's owner and SQL home and are read in that home within the caller's own reach: a reference the caller cannot reach is missing to them, named as written, and recorded lineage, output links and captured layer identities out of their reach are left out. Content changes are open to the owner, the project's owner and its editors; the SQL and dataset parameters anyone but the owner saves into a step must name only datasets within their own reach in the workflow's home, the workflow's declared outputs aside, else the save is refused with sql_error naming the reference as written and nothing changes. For anyone but its owner a workflow reads only what its owner reaches too: a step they save or run names a dataset of theirs once it is filed where the owner reaches it. SQL they save writes each name out or computes it from what never changes, else it is refused with sql_rejected. While a workflow is in a project its steps list no datasets or columns. Deletion stays the owner's. Anyone who reaches a workflow may duplicate it into their own space: the copy keeps the workflow's SQL home and is filed in its project only when the duplicator may file there (its owner or an editor). Administrators reach nothing more. Unreached or missing workflows, steps, captured layers and project references return not_found before reading private contents or changing resources; a reached workflow whose change the caller may not make returns forbidden and changes nothing. A step's declared output name is taken when a dataset of that name is in the workflow's SQL home or in the declaring person's own space, and duplicate-name allocation considers the duplicator's own datasets and workflows and the datasets of the SQL home the copy keeps, both preserving the existing same-workflow conflict rules. Accepted changes recheck account activity and referenced-resource access at commit. The step detaches: **the dataset it produced and its run history both survive**, and a step that reads that dataset goes on reading it as an ordinary workspace table. The answer says what is true: whether that dataset `exists`, was `deleted` since, or `never` was, and which steps read its name. The workflow keeps a record of the step, which can be brought back under the id it had.",
         "tags": [
           "Recipes"
         ],
@@ -36782,7 +36783,7 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{32}$",
-              "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+              "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
             },
             "description": "Read the document first and send its editRevision. Missing or malformed: 400 invalid_request. Stale: 409 stale_revision, with no changes. Chain accepted results; reload explicitly after refusal."
           },
@@ -37132,7 +37133,7 @@
     "/api/recipes/{id}/steps/{stepId}/proposal": {
       "delete": {
         "summary": "Discard a step's pending edit",
-        "description": "A workflow is reached by its owner and, while it is filed in a project, by that project's owner and people; its steps, layout and runs follow it. Results name the workflow's owner and SQL home and are read in that home within the caller's own reach: a reference the caller cannot reach is missing to them, named as written, and recorded lineage, output links and captured layer identities out of their reach are left out. Content changes are open to the owner, the project's owner and its editors; the SQL and dataset parameters anyone but the owner saves into a step must name only datasets within their own reach in the workflow's home, the workflow's declared outputs aside, else the save is refused with sql_error naming the reference as written and nothing changes. For anyone but its owner a workflow reads only what its owner reaches too: a step they save or run names a dataset of theirs once it is filed where the owner reaches it. SQL they save writes each name out or computes it from what never changes, else it is refused with sql_rejected. While a workflow is in a project its steps list no datasets or columns. Deletion stays the owner's. Anyone who reaches a workflow may duplicate it into their own space: the copy keeps the workflow's SQL home and is filed in its project only when the duplicator may file there (its owner or an editor). Administrators reach nothing more. Unreached or missing workflows, steps, captured layers and project references return not_found before reading private contents or changing resources; a reached workflow whose change the caller may not make returns forbidden and changes nothing. A step's declared output name is taken when a dataset of that name is in the workflow's SQL home or in the declaring person's own space, and duplicate-name allocation considers the duplicator's own datasets and workflows and the datasets of the SQL home the copy keeps, both preserving the existing same-workflow conflict rules. Accepted changes recheck account activity and referenced-resource access at commit. Puts the step back to its active definition — what its output was produced from — and changes nothing else. A step holding no pending edit is unchanged, and `discarded` says so.",
+        "description": "A workflow is reached by its owner and, while it is filed in a project, by that project's owner and people; its steps, layout and runs follow it. Results name the workflow's owner and SQL home and are read in that home within the caller's own reach: a reference the caller cannot reach is missing to them, named as written, and recorded lineage, output links and captured layer identities out of their reach are left out. Content changes are open to the owner, the project's owner and its editors; the SQL and dataset parameters anyone but the owner saves into a step must name only datasets within their own reach in the workflow's home, the workflow's declared outputs aside, else the save is refused with sql_error naming the reference as written and nothing changes. For anyone but its owner a workflow reads only what its owner reaches too: a step they save or run names a dataset of theirs once it is filed where the owner reaches it. SQL they save writes each name out or computes it from what never changes, else it is refused with sql_rejected. While a workflow is in a project its steps list no datasets or columns. Deletion stays the owner's. Anyone who reaches a workflow may duplicate it into their own space: the copy keeps the workflow's SQL home and is filed in its project only when the duplicator may file there (its owner or an editor). Administrators reach nothing more. Unreached or missing workflows, steps, captured layers and project references return not_found before reading private contents or changing resources; a reached workflow whose change the caller may not make returns forbidden and changes nothing. A step's declared output name is taken when a dataset of that name is in the workflow's SQL home or in the declaring person's own space, and duplicate-name allocation considers the duplicator's own datasets and workflows and the datasets of the SQL home the copy keeps, both preserving the existing same-workflow conflict rules. Accepted changes recheck account activity and referenced-resource access at commit. Puts the step back to its active definition — what its output was produced from — and changes nothing else. A step holding no pending edit is unchanged and answers **409 `no_pending_edit`**. A successful run makes the edit it ran the active definition and leaves editRevision alone, so an edit you saw pending can count by the time you discard it.",
         "tags": [
           "Recipes"
         ],
@@ -37175,7 +37176,7 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{32}$",
-              "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+              "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
             },
             "description": "Read the document first and send its editRevision. Missing or malformed: 400 invalid_request. Stale: 409 stale_revision, with no changes. Chain accepted results; reload explicitly after refusal."
           },
@@ -37269,7 +37270,7 @@
             }
           },
           "409": {
-            "description": "Error with a machine-readable code and human message.",
+            "description": "The revision is stale (`stale_revision`), or the step holds no pending edit (`no_pending_edit`); nothing changed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -37422,6 +37423,309 @@
         ]
       }
     },
+    "/api/recipes/{id}/steps/{stepId}/restore": {
+      "post": {
+        "summary": "Bring a removed step back",
+        "description": "A workflow is reached by its owner and, while it is filed in a project, by that project's owner and people; its steps, layout and runs follow it. Results name the workflow's owner and SQL home and are read in that home within the caller's own reach: a reference the caller cannot reach is missing to them, named as written, and recorded lineage, output links and captured layer identities out of their reach are left out. Content changes are open to the owner, the project's owner and its editors; the SQL and dataset parameters anyone but the owner saves into a step must name only datasets within their own reach in the workflow's home, the workflow's declared outputs aside, else the save is refused with sql_error naming the reference as written and nothing changes. For anyone but its owner a workflow reads only what its owner reaches too: a step they save or run names a dataset of theirs once it is filed where the owner reaches it. SQL they save writes each name out or computes it from what never changes, else it is refused with sql_rejected. While a workflow is in a project its steps list no datasets or columns. Deletion stays the owner's. Anyone who reaches a workflow may duplicate it into their own space: the copy keeps the workflow's SQL home and is filed in its project only when the duplicator may file there (its owner or an editor). Administrators reach nothing more. Unreached or missing workflows, steps, captured layers and project references return not_found before reading private contents or changing resources; a reached workflow whose change the caller may not make returns forbidden and changes nothing. A step's declared output name is taken when a dataset of that name is in the workflow's SQL home or in the declaring person's own space, and duplicate-name allocation considers the duplicator's own datasets and workflows and the datasets of the SQL home the copy keeps, both preserving the existing same-workflow conflict rules. Accepted changes recheck account activity and referenced-resource access at commit. Puts back the step that was removed under this id, from the server's own record of the removal: its active definition and a pending one, its place in the order, its position on the canvas and, for each person who had run it, the dataset it had made them. The request has no body.\n\n**The step returns under a new id**, so a run of the removed one that is still under way never publishes into it. Its settings are the workflow's own and are not checked again; a run still checks what the person who starts it may read. Whether the step is up to date is judged by what its inputs hold now.\n\n**A dataset comes back only while it is still the step's to take**: the same dataset, under its recorded name and owner, and no other step's. Otherwise the step has not run. Where something else holds its name, the step takes a free one: no dataset and no other step changes, and `restored` gives the new name and the steps that still read the old one.\n\n**Only the person who removed the step and the workflow's owner can bring it back**, and they still need the right to edit. A workflow keeps its last 50 removed steps, up to 256 KiB each, and none when it is transferred or its project changes. For anybody else, and for a step without a record, the answer is **404 `removed_step_gone`**. Sent again after the step is back, the request answers that step (200).",
+        "tags": [
+          "Recipes"
+        ],
+        "x-tool": "restore_recipe_step",
+        "x-effects": {
+          "readOnly": false,
+          "writes": [
+            {
+              "resource": "recipes",
+              "collection": true,
+              "argument": "id"
+            }
+          ]
+        },
+        "x-mcp": {
+          "destructiveHint": false,
+          "openWorldHint": false,
+          "idempotentHint": false
+        },
+        "x-tool-output": {
+          "envelope": "result-history"
+        },
+        "x-display": {
+          "verb": "Brought a removed step back to the workflow {subject}",
+          "subject": {
+            "resource": "recipes",
+            "argument": "id",
+            "name": [
+              "recipe.name",
+              "name"
+            ]
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Edit-Revision",
+            "x-tool-name": "expected_revision",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$",
+              "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
+            },
+            "description": "Read the document first and send its editRevision. Missing or malformed: 400 invalid_request. Stale: 409 stale_revision, with no changes. Chain accepted results; reload explicitly after refusal."
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Recipe id."
+          },
+          {
+            "name": "stepId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Id of the removed step."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The step was back already.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeStepRestored"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Brought back.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeStepRestored"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "method_not_allowed: the method is unsupported for this path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "description": "Exactly the documented methods for this path.",
+                "schema": {
+                  "type": "string",
+                  "const": "OPTIONS, POST"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "CookieSession": []
+          },
+          {
+            "BearerToken": []
+          }
+        ]
+      },
+      "options": {
+        "summary": "Read allowed methods",
+        "description": "Automatic OPTIONS returns no body and the Allow header. Authentication is required.",
+        "tags": [
+          "System"
+        ],
+        "x-tool": false,
+        "x-effects": {
+          "readOnly": true,
+          "writes": []
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Recipe id."
+          },
+          {
+            "name": "stepId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Id of the removed step."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Allowed methods.",
+            "headers": {
+              "Allow": {
+                "description": "Exactly the documented methods for this path.",
+                "schema": {
+                  "type": "string",
+                  "const": "OPTIONS, POST"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "method_not_allowed: the method is unsupported for this path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "description": "Exactly the documented methods for this path.",
+                "schema": {
+                  "type": "string",
+                  "const": "OPTIONS, POST"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "CookieSession": []
+          },
+          {
+            "BearerToken": []
+          }
+        ]
+      }
+    },
     "/api/recipes/{id}/steps/{stepId}/move": {
       "post": {
         "summary": "Reorder a step",
@@ -37468,7 +37772,7 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{32}$",
-              "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+              "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
             },
             "description": "Read the document first and send its editRevision. Missing or malformed: 400 invalid_request. Stale: 409 stale_revision, with no changes. Chain accepted results; reload explicitly after refusal."
           },
@@ -37802,7 +38106,7 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{32}$",
-              "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+              "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
             },
             "description": "Read the document first and send its editRevision. Missing or malformed: 400 invalid_request. Stale: 409 stale_revision, with no changes. Chain accepted results; reload explicitly after refusal."
           },
@@ -38182,7 +38486,7 @@
       },
       "post": {
         "summary": "Run a recipe, or a step and its dependents",
-        "description": "At or below 512 MB free on the data volume, refuses before writing with 409 storage_full. A declared transfer must fit above that threshold; an undeclared transfer is stopped at the threshold and its partial file removed. An admitted write refused by the volume answers 507 storage_exhausted; previous artifacts survive. The threshold does not reserve capacity for overlapping work or conversion output. Created resources belong to the authenticated account. Submitted owner identities cannot assign or transfer ownership. Workflow runs, member attempts and retained outputs follow their workflow: everyone who reaches it reads its runs, with output links out of the caller's reach left out. Planning and starting a run are open to whoever may change the workflow's content (its owner, the project's owner and its editors); a viewer is refused with forbidden before anything is planned. A run is its runner's: it reads in the workflow's SQL home within the runner's reach, its outputs are created as the runner's own datasets, never replacing anyone else's, and are filed into the workflow's project as it stands when each output commits, when the runner may file there; a rerun replaces only the same runner's earlier output of that step, and a dataset of the runner's already holding the name is refused with name_taken. A run is cancelled by its initiator or the workflow's owner; an initiator who no longer reaches the workflow still cancels their own run by its identifier, answered 204 without the run. Administrators reach nothing more. Every referenced step and run must belong to the addressed workflow; unreached, missing and mixed-parent references return not_found before planning or execution. Account activity is checked after planning, at worker entry and at publication. At each output's commit the runner's permission and reach to every input are checked again: an input another account owns that the runner no longer reaches refuses that output with sql_error naming it as written, even though the step already read it; a runner who may no longer run the workflow (no longer its editor, or no longer reaching it after it was unfiled, moved, dissolved out of its project or transferred) completes the steps already admitted privately, into their own datasets, unfiled, leaving the workflow's recorded outputs, proposals and definitions unchanged, and no further step is admitted; the run records each outcome. A workflow moved or transferred while running files each output into its project as it stands at commit. Deactivation prevents further admission and publication, drains admitted work and retains already committed outputs and terminal attempts. Results remain owned after step or output deletion and independent job-history pruning. Restart marks unfinished runs interrupted without executing them again. **Request body bound.** At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Ordinary maximum-shape layout documents fit; escape-inflated keys and unbounded note ids can exceed the outer byte bound and are refused by design.\n\nOmit `fromStepId` to run the whole recipe from the beginning; give one to re-run that step and everything that reads it, in dependency order. A step starts only once every step it reads has succeeded, and one whose dependency failed is **not attempted** — reported `not_run`, minting no run at all, with the failure that stopped it named. Steps that do not depend on the failure still run.\n\n**Ask first with `plan: true`.** It answers what the request would carry and the editRevision paired with that definition, without starting anything. Starting requires that revision in X-Edit-Revision, including when planning awaits asynchronous work. A changed basis refuses with stale_revision before any run or output exists. `wide` is true for a run of the whole recipe and for a re-run that carries dependents, and false for the same request aimed at a step nothing reads. That is what the `when_wide` confirmation on this operation means — confirm the wide cases, not the leaf.\n\nA recipe run is **not** an operation run: it answers **202** with its own resource, which has its own outcome and contains the members' ordinary runs.\n\n**What a caller may rely on.** A recipe runs one run at a time: a start while one is in flight — this operation's or a single step's — answers **409 `run_in_flight`** naming the run, and two starts that race yield one run and one refusal. A start that names `members` — the step ids a confirmation listed, in order — starts exactly when the plan at start is that set in that order, and answers **409 `plan_changed`** otherwise, nothing started. This membership check accompanies the start revision check. Each member is read when admitted. Each attempted member's record carries its attempt — state, error, times, output — kept with the run after the step's own history is pruned; a member never attempted has none; every member keeps its step's operation and name after the step is removed.",
+        "description": "At or below 512 MB free on the data volume, refuses before writing with 409 storage_full. A declared transfer must fit above that threshold; an undeclared transfer is stopped at the threshold and its partial file removed. An admitted write refused by the volume answers 507 storage_exhausted; previous artifacts survive. The threshold does not reserve capacity for overlapping work or conversion output. Created resources belong to the authenticated account. Submitted owner identities cannot assign or transfer ownership. Workflow runs, member attempts and retained outputs follow their workflow: everyone who reaches it reads its runs, with output links out of the caller's reach left out. Planning and starting a run are open to whoever may change the workflow's content (its owner, the project's owner and its editors); a viewer is refused with forbidden before anything is planned. A run is its runner's: it reads in the workflow's SQL home within the runner's reach, its outputs are created as the runner's own datasets, never replacing anyone else's, and are filed into the workflow's project as it stands when each output commits, when the runner may file there; a rerun replaces only the same runner's earlier output of that step, and a dataset of the runner's already holding the name is refused with name_taken. A run is cancelled by its initiator or the workflow's owner; an initiator who no longer reaches the workflow still cancels their own run by its identifier, answered 204 without the run. Administrators reach nothing more. Every referenced step and run must belong to the addressed workflow; unreached, missing and mixed-parent references return not_found before planning or execution. Account activity is checked after planning, at worker entry and at publication. At each output's commit the runner's permission and reach to every input are checked again: an input another account owns that the runner no longer reaches refuses that output with sql_error naming it as written, even though the step already read it; a runner who may no longer run the workflow (no longer its editor, or no longer reaching it after it was unfiled, moved, dissolved out of its project or transferred) completes the steps already admitted privately, into their own datasets, unfiled, leaving the workflow's recorded outputs, proposals and definitions unchanged, and no further step is admitted; the run records each outcome. A workflow moved or transferred while running files each output into its project as it stands at commit. Deactivation prevents further admission and publication, drains admitted work and retains already committed outputs and terminal attempts. Results remain owned after step or output deletion and independent job-history pruning. Restart marks unfinished runs interrupted without executing them again. **Request body bound.** At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Ordinary maximum-shape layout documents fit; escape-inflated keys and unbounded note ids can exceed the outer byte bound and are refused by design.\n\nOmit `fromStepId` to run the whole recipe from the beginning; give one to re-run that step and everything that reads it, in dependency order. A step starts only once every step it reads has succeeded, and one whose dependency failed is **not attempted** — reported `not_run`, minting no run at all, with the failure that stopped it named. Steps that do not depend on the failure still run.\n\n**A step that cannot run stops only itself and what needs its result.** Each step is checked when the run is composed: a missing or impossible value, a table or column that is not there, a query that does not bind. It enters the run as `not_run` with what is wrong in `stoppedReason`, and the rest runs. When no step can run, nothing starts: **409 `no_step_can_run`** names the first one and what is wrong with it. `heldBack` names steps that must not run this time, because you hold a change for them that could not be saved; they stop what needs them in the same way.\n\n**Ask first with `plan: true`.** It answers what the request would carry and the editRevision paired with that definition, without starting anything. Starting requires that revision in X-Edit-Revision, including when planning awaits asynchronous work. A changed basis refuses with stale_revision before any run or output exists. `wide` is true for a run of the whole recipe and for a re-run that carries dependents, and false for the same request aimed at a step nothing reads. That is what the `when_wide` confirmation on this operation means — confirm the wide cases, not the leaf. `steps` says of each member whether it runs, whether it runs with a pending edit, and otherwise what stops it; `refusal` is what a start would answer when none of them can run.\n\nA recipe run is **not** an operation run: it answers **202** with its own resource, which has its own outcome and contains the members' ordinary runs.\n\n**A run is not a change of the workflow.** A member that succeeds makes the pending edit it ran the active definition; editRevision, lastChangedAt and lastChangedBy stay as they are, so the revision you read before the run still serves your next change.\n\n**What a caller may rely on.** A recipe runs one run at a time: a start while one is in flight — this operation's or a single step's — answers **409 `run_in_flight`** naming the run, and two starts that race yield one run and one refusal. A start that names `members` — the step ids a confirmation listed, in order — starts exactly when the plan at start is that set in that order, and answers **409 `plan_changed`** otherwise, nothing started. `stopped` does the same for the members that the plan said do not run: a dataset that came back or was deleted since changes which of them can. This membership check accompanies the start revision check. Each member is read when admitted. Each attempted member's record carries its attempt — state, error, times, output — kept with the run after the step's own history is pruned; a member never attempted has none; every member keeps its step's operation and name after the step is removed.",
         "x-storage": "write",
         "tags": [
           "Recipes"
@@ -38252,7 +38556,7 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{32}$",
-              "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+              "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
             },
             "description": "Read the document first and send its editRevision. Missing or malformed: 400 invalid_request. Stale: 409 stale_revision, with no changes. Chain accepted results; reload explicitly after refusal. Required to start; plan: true is a read and requires none."
           },
@@ -38288,6 +38592,20 @@
                       "type": "string"
                     },
                     "description": "The step ids a confirmation listed, in order. Given, the run starts only when the plan at start is exactly that set in that order; otherwise 409 `plan_changed`."
+                  },
+                  "stopped": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "The step ids the plan gave with `runs: false`. Given, the run starts only when exactly these cannot run; otherwise 409 `plan_changed`."
+                  },
+                  "heldBack": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Steps of this recipe that must not run this time. Each is reported `not_run` with `stoppedBy: \"held_back\"`, and so is what needs its result."
                   }
                 }
               }
@@ -38376,7 +38694,7 @@
             }
           },
           "409": {
-            "description": "The revision is stale (`stale_revision`), a run is already in flight (`run_in_flight`, naming it), or the plan no longer matches the confirmed `members` (`plan_changed`); nothing started."
+            "description": "The revision is stale (`stale_revision`), a run is already in flight (`run_in_flight`, naming it), or the plan no longer matches the confirmed `members` or `stopped` (`plan_changed`), or no step can run (`no_step_can_run`, naming the first and what is wrong with it); nothing started."
           },
           "413": {
             "description": "Error with a machine-readable code and human message.",
@@ -41611,7 +41929,7 @@
                               "editRevision": {
                                 "type": "string",
                                 "pattern": "^[0-9a-f]{32}$",
-                                "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+                                "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
                               }
                             },
                             "required": [
@@ -44451,7 +44769,7 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{32}$",
-              "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+              "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
             },
             "description": "Read the document first and send its editRevision. Missing or malformed: 400 invalid_request. Stale: 409 stale_revision, with no changes. Chain accepted results; reload explicitly after refusal."
           },
@@ -44718,7 +45036,7 @@
     "/api/recipes/{id}/transfer": {
       "post": {
         "summary": "Transfer a workflow to someone who reaches it",
-        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. A workflow is reached by its owner and, while it is filed in a project, by that project's owner and people; its steps, layout and runs follow it. Results name the workflow's owner and SQL home and are read in that home within the caller's own reach: a reference the caller cannot reach is missing to them, named as written, and recorded lineage, output links and captured layer identities out of their reach are left out. Content changes are open to the owner, the project's owner and its editors; the SQL and dataset parameters anyone but the owner saves into a step must name only datasets within their own reach in the workflow's home, the workflow's declared outputs aside, else the save is refused with sql_error naming the reference as written and nothing changes. For anyone but its owner a workflow reads only what its owner reaches too: a step they save or run names a dataset of theirs once it is filed where the owner reaches it. SQL they save writes each name out or computes it from what never changes, else it is refused with sql_rejected. While a workflow is in a project its steps list no datasets or columns. Deletion stays the owner's. Anyone who reaches a workflow may duplicate it into their own space: the copy keeps the workflow's SQL home and is filed in its project only when the duplicator may file there (its owner or an editor). Administrators reach nothing more. Unreached or missing workflows, steps, captured layers and project references return not_found before reading private contents or changing resources; a reached workflow whose change the caller may not make returns forbidden and changes nothing. A step's declared output name is taken when a dataset of that name is in the workflow's SQL home or in the declaring person's own space, and duplicate-name allocation considers the duplicator's own datasets and workflows and the datasets of the SQL home the copy keeps, both preserving the existing same-workflow conflict rules. Accepted changes recheck account activity and referenced-resource access at commit. Transfer is the only change of ownership any operation makes, and it is always the current owner's own act. The new owner is named by their SQL name and must be an active account. The owner's authority, the recipient, the ownership change and everything that moves with it commit together, or nothing changes. Datasets and connections have no transfer. Makes another active person who already reaches the workflow its owner: the owner of the project it is filed in, or one of that project's people. An unfiled workflow is refused with invalid_request: file the workflow in a project first. The workflow keeps its SQL home, so its SQL means what it meant, and it keeps its steps, layout and run history, while every run's outputs stay with the person who ran it. Anyone else who reaches it is refused with forbidden. A recipient who is deactivated, not yet redeemed, unknown, the owner, or does not reach it is refused with invalid_request, and nothing changes. Answers the workflow's identity and its new owner. Every step must read what the current owner reaches: one that does not is refused, naming the step.",
+        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. A workflow is reached by its owner and, while it is filed in a project, by that project's owner and people; its steps, layout and runs follow it. Results name the workflow's owner and SQL home and are read in that home within the caller's own reach: a reference the caller cannot reach is missing to them, named as written, and recorded lineage, output links and captured layer identities out of their reach are left out. Content changes are open to the owner, the project's owner and its editors; the SQL and dataset parameters anyone but the owner saves into a step must name only datasets within their own reach in the workflow's home, the workflow's declared outputs aside, else the save is refused with sql_error naming the reference as written and nothing changes. For anyone but its owner a workflow reads only what its owner reaches too: a step they save or run names a dataset of theirs once it is filed where the owner reaches it. SQL they save writes each name out or computes it from what never changes, else it is refused with sql_rejected. While a workflow is in a project its steps list no datasets or columns. Deletion stays the owner's. Anyone who reaches a workflow may duplicate it into their own space: the copy keeps the workflow's SQL home and is filed in its project only when the duplicator may file there (its owner or an editor). Administrators reach nothing more. Unreached or missing workflows, steps, captured layers and project references return not_found before reading private contents or changing resources; a reached workflow whose change the caller may not make returns forbidden and changes nothing. A step's declared output name is taken when a dataset of that name is in the workflow's SQL home or in the declaring person's own space, and duplicate-name allocation considers the duplicator's own datasets and workflows and the datasets of the SQL home the copy keeps, both preserving the existing same-workflow conflict rules. Accepted changes recheck account activity and referenced-resource access at commit. Transfer is the only change of ownership any operation makes, and it is always the current owner's own act. The new owner is named by their SQL name and must be an active account. The owner's authority, the recipient, the ownership change and everything that moves with it commit together, or nothing changes. Datasets and connections have no transfer. Makes another active person who already reaches the workflow its owner: the owner of the project it is filed in, or one of that project's people. An unfiled workflow is refused with invalid_request: file the workflow in a project first. The workflow keeps its SQL home, so its SQL means what it meant, and it keeps its steps, layout and run history, while every run's outputs stay with the person who ran it. Anyone else who reaches it is refused with forbidden. A recipient who is deactivated, not yet redeemed, unknown, the owner, or does not reach it is refused with invalid_request, and nothing changes. Answers the workflow's identity and its new owner. Every step must read what the current owner reaches: one that does not, in its active definition or in a pending edit, is refused, naming the step.",
         "tags": [
           "Recipes"
         ],
@@ -44773,7 +45091,7 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{32}$",
-              "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+              "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
             },
             "description": "Read the document first and send its editRevision. Missing or malformed: 400 invalid_request. Stale: 409 stale_revision, with no changes. Chain accepted results; reload explicitly after refusal."
           },
@@ -47229,7 +47547,7 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{32}$",
-              "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+              "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
             },
             "description": "Read the document first and send its editRevision. Missing or malformed: 400 invalid_request. Stale: 409 stale_revision, with no changes. Chain accepted results; reload explicitly after refusal. Required for any content field, including a no-op or content combined with viewport. Viewport-only writes need no revision and change no edit revision, history or attribution.",
             "examples": {
@@ -47554,7 +47872,7 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{32}$",
-              "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+              "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
             },
             "description": "Read the document first and send its editRevision. Missing or malformed: 400 invalid_request. Stale: 409 stale_revision, with no changes. Chain accepted results; reload explicitly after refusal."
           }
@@ -50369,7 +50687,7 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{32}$",
-              "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+              "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
             },
             "description": "Read the document first and send its editRevision. Missing or malformed: 400 invalid_request. Stale: 409 stale_revision, with no changes. Chain accepted results; reload explicitly after refusal."
           }
@@ -50647,7 +50965,7 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{32}$",
-              "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+              "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
             },
             "description": "Read the document first and send its editRevision. Missing or malformed: 400 invalid_request. Stale: 409 stale_revision, with no changes. Chain accepted results; reload explicitly after refusal."
           }
@@ -50918,7 +51236,7 @@
                       "editRevision": {
                         "type": "string",
                         "pattern": "^[0-9a-f]{32}$",
-                        "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+                        "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
                       },
                       "lastChangedAt": {
                         "type": [
@@ -51139,7 +51457,7 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{32}$",
-              "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+              "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
             },
             "description": "Read the document first and send its editRevision. Missing or malformed: 400 invalid_request. Stale: 409 stale_revision, with no changes. Chain accepted results; reload explicitly after refusal."
           }
@@ -51199,7 +51517,7 @@
                         "editRevision": {
                           "type": "string",
                           "pattern": "^[0-9a-f]{32}$",
-                          "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+                          "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
                         }
                       },
                       "required": [
@@ -52651,7 +52969,7 @@
                     "editRevision": {
                       "type": "string",
                       "pattern": "^[0-9a-f]{32}$",
-                      "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+                      "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
                     }
                   },
                   "required": [
@@ -53068,7 +53386,7 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{32}$",
-              "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+              "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
             },
             "description": "Read the document first and send its editRevision. Missing or malformed: 400 invalid_request. Stale: 409 stale_revision, with no changes. Chain accepted results; reload explicitly after refusal.",
             "examples": {
@@ -53668,7 +53986,7 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{32}$",
-              "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+              "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
             },
             "description": "Read the document first and send its editRevision. Missing or malformed: 400 invalid_request. Stale: 409 stale_revision, with no changes. Chain accepted results; reload explicitly after refusal."
           }
@@ -53897,7 +54215,7 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{32}$",
-              "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+              "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
             },
             "description": "Read the document first and send its editRevision. Missing or malformed: 400 invalid_request. Stale: 409 stale_revision, with no changes. Chain accepted results; reload explicitly after refusal."
           }
@@ -54278,7 +54596,7 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{32}$",
-              "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+              "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
             },
             "description": "Read the document first and send its editRevision. Missing or malformed: 400 invalid_request. Stale: 409 stale_revision, with no changes. Chain accepted results; reload explicitly after refusal."
           }
@@ -58789,7 +59107,7 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{32}$",
-              "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+              "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
             },
             "description": "Read the document first and send its editRevision. Missing or malformed: 400 invalid_request. Stale: 409 stale_revision, with no changes. Chain accepted results; reload explicitly after refusal.",
             "examples": {
@@ -59033,7 +59351,7 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{32}$",
-              "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+              "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
             },
             "description": "Read the document first and send its editRevision. Missing or malformed: 400 invalid_request. Stale: 409 stale_revision, with no changes. Chain accepted results; reload explicitly after refusal.",
             "examples": {
@@ -86667,6 +86985,9 @@
                   "operation_queue_full",
                   "run_in_flight",
                   "plan_changed",
+                  "no_step_can_run",
+                  "no_pending_edit",
+                  "removed_step_gone",
                   "operation_interrupted",
                   "input_changed",
                   "geocoder_unconfigured",
@@ -86937,7 +87258,7 @@
               "editRevision": {
                 "type": "string",
                 "pattern": "^[0-9a-f]{32}$",
-                "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+                "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
               },
               "lastChangedAt": {
                 "type": [
@@ -87020,7 +87341,7 @@
           "editRevision": {
             "type": "string",
             "pattern": "^[0-9a-f]{32}$",
-            "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+            "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
           },
           "lastChangedAt": {
             "type": [
@@ -87085,7 +87406,7 @@
           "editRevision": {
             "type": "string",
             "pattern": "^[0-9a-f]{32}$",
-            "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+            "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
           },
           "lastChangedAt": {
             "type": [
@@ -88678,7 +88999,7 @@
               "editRevision": {
                 "type": "string",
                 "pattern": "^[0-9a-f]{32}$",
-                "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+                "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
               },
               "lastChangedAt": {
                 "type": [
@@ -88738,7 +89059,7 @@
           "editRevision": {
             "type": "string",
             "pattern": "^[0-9a-f]{32}$",
-            "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+            "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
           },
           "lastChangedAt": {
             "type": [
@@ -89011,7 +89332,7 @@
               "editRevision": {
                 "type": "string",
                 "pattern": "^[0-9a-f]{32}$",
-                "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+                "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
               },
               "lastChangedAt": {
                 "type": [
@@ -89071,7 +89392,7 @@
           "editRevision": {
             "type": "string",
             "pattern": "^[0-9a-f]{32}$",
-            "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+            "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
           },
           "lastChangedAt": {
             "type": [
@@ -89218,7 +89539,7 @@
               "editRevision": {
                 "type": "string",
                 "pattern": "^[0-9a-f]{32}$",
-                "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+                "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
               }
             },
             "required": [
@@ -89252,7 +89573,7 @@
               "editRevision": {
                 "type": "string",
                 "pattern": "^[0-9a-f]{32}$",
-                "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+                "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
               }
             },
             "required": [
@@ -89275,7 +89596,7 @@
               "editRevision": {
                 "type": "string",
                 "pattern": "^[0-9a-f]{32}$",
-                "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+                "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
               }
             },
             "required": [
@@ -89306,7 +89627,7 @@
               "editRevision": {
                 "type": "string",
                 "pattern": "^[0-9a-f]{32}$",
-                "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+                "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
               }
             },
             "required": [
@@ -89367,6 +89688,91 @@
           }
         }
       },
+      "RecipeStepRestored": {
+        "allOf": [
+          {
+            "type": "object",
+            "properties": {
+              "editRevision": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}$",
+                "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
+              }
+            },
+            "required": [
+              "editRevision"
+            ]
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "step": {
+            "$ref": "#/components/schemas/RecipeStep"
+          },
+          "restored": {
+            "type": "object",
+            "description": "What came back.",
+            "properties": {
+              "removed": {
+                "type": "string",
+                "description": "The id the step had when it was removed."
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The output name the step declares now."
+              },
+              "renamedFrom": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The name it had, when that was no longer available; null when it kept its name."
+              },
+              "output": {
+                "type": "string",
+                "enum": [
+                  "back",
+                  "deleted",
+                  "lost",
+                  "none"
+                ],
+                "description": "The dataset the caller saw on the step. `back`: the step has it again; `deleted`: it was deleted since; `lost`: it is no longer this step's; `none`: there was none to give back."
+              },
+              "readers": {
+                "type": "array",
+                "description": "With a new name, the workflow's steps that still read the old one. Their SQL is not changed.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "operation": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The output name that step declares."
+                    }
+                  }
+                }
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
       "RecipeStepDiscarded": {
         "allOf": [
           {
@@ -89375,7 +89781,7 @@
               "editRevision": {
                 "type": "string",
                 "pattern": "^[0-9a-f]{32}$",
-                "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+                "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
               }
             },
             "required": [
@@ -89390,7 +89796,7 @@
           },
           "discarded": {
             "type": "boolean",
-            "description": "Whether a pending edit was there to discard."
+            "description": "Always true: a step with no pending edit is refused with `no_pending_edit`."
           }
         }
       },
@@ -89501,7 +89907,7 @@
               "editRevision": {
                 "type": "string",
                 "pattern": "^[0-9a-f]{32}$",
-                "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+                "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
               },
               "lastChangedAt": {
                 "type": [
@@ -89580,7 +89986,7 @@
               "editRevision": {
                 "type": "string",
                 "pattern": "^[0-9a-f]{32}$",
-                "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+                "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
               }
             },
             "required": [
@@ -89727,7 +90133,7 @@
               "failed",
               "not_run"
             ],
-            "description": "`not_run` is the member's own condition and never a job state: nothing was minted for it."
+            "description": "`not_run` is the member's own condition and never a job state: nothing was minted for it. It could not run, or it needs the result of one that did not."
           },
           "jobId": {
             "type": [
@@ -89741,7 +90147,7 @@
               "string",
               "null"
             ],
-            "description": "What stopped it — the step id of the member whose failure blocked it, or a coded reason."
+            "description": "What stopped it — the step id of the member whose failure blocked it, `held_back` where the start named it, or a coded reason."
           },
           "stoppedReason": {
             "type": [
@@ -89889,7 +90295,7 @@
           "editRevision": {
             "type": "string",
             "pattern": "^[0-9a-f]{32}$",
-            "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+            "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
           }
         }
       },
@@ -89903,7 +90309,7 @@
           "editRevision": {
             "type": "string",
             "pattern": "^[0-9a-f]{32}$",
-            "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+            "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
           },
           "plan": {
             "type": "object",
@@ -89924,6 +90330,55 @@
                 "type": "array",
                 "items": {
                   "type": "string"
+                }
+              },
+              "steps": {
+                "type": "array",
+                "description": "The same members in the same order, with what becomes of each.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "stepId": {
+                      "type": "string"
+                    },
+                    "runs": {
+                      "type": "boolean",
+                      "description": "Whether it runs."
+                    },
+                    "changed": {
+                      "type": "boolean",
+                      "description": "Whether it holds a pending edit, which this run would apply."
+                    },
+                    "stoppedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "What stops it: the id of the step whose result it needs, `held_back`, or the code of what is wrong with it. Null when it runs."
+                    },
+                    "stoppedReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "What is wrong with it, in words. Null when it runs or only needs another step."
+                    }
+                  }
+                }
+              },
+              "refusal": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "What a start would be refused with, because none of the members can run; null otherwise.",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
                 }
               }
             }
@@ -91734,7 +92189,7 @@
               "editRevision": {
                 "type": "string",
                 "pattern": "^[0-9a-f]{32}$",
-                "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+                "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
               },
               "lastChangedAt": {
                 "type": [
@@ -91794,7 +92249,7 @@
           "editRevision": {
             "type": "string",
             "pattern": "^[0-9a-f]{32}$",
-            "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+            "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
           },
           "lastChangedAt": {
             "type": [
@@ -92112,7 +92567,7 @@
                     "editRevision": {
                       "type": "string",
                       "pattern": "^[0-9a-f]{32}$",
-                      "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+                      "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
                     }
                   },
                   "required": [
@@ -92156,7 +92611,7 @@
                     "editRevision": {
                       "type": "string",
                       "pattern": "^[0-9a-f]{32}$",
-                      "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+                      "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
                     }
                   },
                   "required": [
@@ -92620,7 +93075,7 @@
               "editRevision": {
                 "type": "string",
                 "pattern": "^[0-9a-f]{32}$",
-                "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+                "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
               },
               "lastChangedAt": {
                 "type": [
@@ -92681,7 +93136,7 @@
           "editRevision": {
             "type": "string",
             "pattern": "^[0-9a-f]{32}$",
-            "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+            "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
           },
           "lastChangedAt": {
             "type": [
@@ -93489,7 +93944,7 @@
               "editRevision": {
                 "type": "string",
                 "pattern": "^[0-9a-f]{32}$",
-                "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+                "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
               },
               "lastChangedAt": {
                 "type": [
@@ -93549,7 +94004,7 @@
           "editRevision": {
             "type": "string",
             "pattern": "^[0-9a-f]{32}$",
-            "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+            "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
           },
           "lastChangedAt": {
             "type": [
@@ -93814,7 +94269,7 @@
           "editRevision": {
             "type": "string",
             "pattern": "^[0-9a-f]{32}$",
-            "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+            "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
           },
           "lastChangedAt": {
             "type": [
@@ -94153,7 +94608,7 @@
           "editRevision": {
             "type": "string",
             "pattern": "^[0-9a-f]{32}$",
-            "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+            "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
           }
         },
         "required": [
@@ -94168,7 +94623,7 @@
               "editRevision": {
                 "type": "string",
                 "pattern": "^[0-9a-f]{32}$",
-                "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+                "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
               },
               "lastChangedAt": {
                 "type": [
@@ -94305,7 +94760,7 @@
           "editRevision": {
             "type": "string",
             "pattern": "^[0-9a-f]{32}$",
-            "description": "Opaque durable revision paired with this document state. Camera and derived writes do not change it."
+            "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
           },
           "lastChangedAt": {
             "type": [
@@ -94718,6 +95173,12 @@
           {
             "type": "object",
             "additionalProperties": false,
+            "required": [
+              "page",
+              "recipeId",
+              "selectedStepId",
+              "lastRunId"
+            ],
             "properties": {
               "page": {
                 "const": "workflow"
@@ -94739,14 +95200,16 @@
                   "null"
                 ],
                 "minLength": 1
+              },
+              "heldBackStepIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "The steps for which the page holds a value that could not be saved, so their stored settings are not what the person sees."
               }
-            },
-            "required": [
-              "page",
-              "recipeId",
-              "selectedStepId",
-              "lastRunId"
-            ]
+            }
           }
         ]
       },
@@ -95779,6 +96242,9 @@
               "operation_queue_full",
               "run_in_flight",
               "plan_changed",
+              "no_step_can_run",
+              "no_pending_edit",
+              "removed_step_gone",
               "operation_interrupted",
               "input_changed",
               "geocoder_unconfigured",
@@ -95961,7 +96427,10 @@
     "operation_timeout": "The operation exceeded the configured execution budget for a run. Time spent waiting for the lane is not counted against it.",
     "operation_queue_full": "Too many operations are already queued; the run was refused rather than accepted into a queue that would not drain. Retry once some complete.",
     "run_in_flight": "This workflow already has a run in flight; a workflow runs one at a time. Wait for it, or cancel it, then run again.",
-    "plan_changed": "The workflow changed since the run was confirmed, so the nodes it would run are not the ones confirmed. Nothing started; look at the plan again.",
+    "plan_changed": "The workflow or a dataset changed since the run was confirmed, so the nodes it would run are not the ones confirmed. Nothing started; look at the plan again.",
+    "no_step_can_run": "No step can run, so nothing started. The answer names the first step and what is wrong with it.",
+    "no_pending_edit": "No change is waiting for a run on this step, so nothing was discarded. If you saw one waiting, a run has finished since and the change counts now.",
+    "removed_step_gone": "There is no record of that step for you to bring back. A workflow keeps the last 50 steps removed from it, each for the person who removed it and for the workflow's owner, and none when it changes hands or its project changes. Add the step again instead.",
     "operation_interrupted": "The server stopped while this run was in the lane, so it did not finish. Nothing partial was kept; run it again.",
     "input_changed": "An input was replaced while the run was waiting, so the answers it had prepared belong to data that is no longer there. Nothing was written; run it again against the current data.",
     "geocoder_unconfigured": "The service that finds addresses is not set up on this server (Address finder in Settings, or DEZFIL_GEOCODER_URL), so an operation that asks a provider for addresses cannot run. The message says which one to change now.",

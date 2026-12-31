@@ -392,6 +392,13 @@ export function activeCascade(recipeId: string, db: Database = metadataDb()): Ca
   return row ? getCascade(row.id, db) : null;
 }
 
+/** The run recorded last for a workflow, ended or not. Whoever takes a while
+ * to prepare one learns from it whether another started in the meantime. */
+export function newestCascadeId(recipeId: string, db: Database = metadataDb()): string | null {
+  const row = db.prepare("SELECT id FROM cascade_runs WHERE recipe_id = ? ORDER BY started_at DESC, rowid DESC LIMIT 1").get(recipeId) as { id: string } | undefined;
+  return row?.id ?? null;
+}
+
 export function nonTerminalCascades(db: Database = metadataDb()): CascadeRun[] {
   const rows = db
     .prepare(`SELECT * FROM cascade_runs WHERE outcome IS NULL`)

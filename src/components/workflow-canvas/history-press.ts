@@ -73,8 +73,7 @@ export async function runPress(direction: Direction, p: PressPorts): Promise<voi
   // value, the record intact. So does one the API refuses or one that
   // cannot be saved: the field keeps the value with the reason, and the
   // press is refused with it rather than taking an older step back over
-  // a draft that never landed (a run over a rejected save is refused the
-  // same way, barrier).
+  // a draft that never landed (a run leaves the step of a wrong value out).
   const flushed = await s.flushPanel();
   if (flushed && (flushed.kind === "failed" || flushed.kind === "refused")) {
     s.say(notDone(direction, flushed.message), "bad");

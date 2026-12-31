@@ -12,6 +12,7 @@ import {
   assumedCrsOf,
   columnsOf,
   crsFor,
+  columnNamed,
   fields,
   inputTable,
   metres,
@@ -47,7 +48,7 @@ import {
  */
 
 /** An integer parameter inside a range the engine will not enforce itself. */
-function boundedInteger(
+export function boundedInteger(
   params: Record<string, unknown>,
   key: string,
   label: string,
@@ -230,6 +231,7 @@ export async function compileStatisticsVerb(
   operation: OperationDef,
   params: Record<string, unknown>,
   requireName: boolean,
+  rows = true,
 ): Promise<CompiledVerb> {
   const label = operation.label;
   const name = str(params, "name");
@@ -296,9 +298,9 @@ export async function compileStatisticsVerb(
       }
       let field: string | null = null;
       if (mode === "sum") {
-        const named = await fields(scope, table, params.field, "value column");
-        if (named.length !== 1) required(label, "field");
-        field = named[0];
+        const named = columnNamed(params.field);
+        if (!named) required(label, "field");
+        [field] = await fields(scope, table, named, "value column");
         const column = (await columnsOf(scope, table)).find(
           (c) => c.name.toLowerCase() === field!.toLowerCase(),
         );
@@ -311,7 +313,7 @@ export async function compileStatisticsVerb(
           );
         }
       }
-      await refuseFlatUniverse(scope, table, geometry, resolution, mode, field, label);
+      if (rows) await refuseFlatUniverse(scope, table, geometry, resolution, mode, field, label);
       return {
         sql: hotspotSql(table, resolution, neighbours, mode, field),
         name,
@@ -339,7 +341,7 @@ export async function compileStatisticsVerb(
         [...CLUSTER_COLUMNS, ...CLUSTER_HELPER_COLUMNS],
         label,
       );
-      const crs = await crsFor(scope, [table], "clustering");
+      const crs = await crsFor(scope, [table], "clustering", rows);
       return {
         sql: clusterByDistanceSql(table, distance, crs),
         name,

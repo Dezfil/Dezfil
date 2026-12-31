@@ -45,6 +45,14 @@ export function classifyReference(parts: readonly string[]): Classified {
   return { form: "engine" };
 }
 
+/** The one spelling of a dataset's name, however it was written: the plain
+ * name, or `<sql name>.<dataset>`. Null for what is the engine's own. */
+export function nameAsRead(parts: readonly string[]): string | null {
+  const read = classifyReference(parts);
+  if (read.form === "engine") return null;
+  return read.form === "plain" ? read.name : `${read.qualifier}.${read.name}`;
+}
+
 /** A reference as a person would write it again, for a message. */
 export function writtenReference(parts: readonly string[]): string {
   return parts.map((part) => (/^[A-Za-z_][A-Za-z0-9_]*$/.test(part) ? part : `"${part.replace(/"/g, '""')}"`)).join(".");

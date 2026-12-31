@@ -82,6 +82,8 @@ it("returns and requires workflow result revisions across definition, layout and
   await call("update_recipe_step", { id, stepId, parameters: { name: "first", sql: "SELECT 2" } }, doc);
   await call("add_recipe_step", { id, operation: "sql_step", parameters: { name: "second", sql: "SELECT 3" } }, doc);
   await call("move_recipe_step", { id, stepId, ordinal: 1 }, doc);
+  // Only a step that has run holds an edit that waits.
+  db.prepare("UPDATE recipe_steps SET proposed_parameters = ? WHERE id = ?").run(JSON.stringify({ name: "first", sql: "SELECT 4" }), stepId);
   await call("discard_recipe_step_edit", { id, stepId }, doc);
   await call("set_recipe_layout", { id, steps: { [stepId]: { x: 40, y: 60 } }, sources: {}, notes: [] }, doc);
   const copy = await call("duplicate_recipe", { id });

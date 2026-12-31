@@ -2,7 +2,7 @@ import type { Position } from "./arrange";
 import type { WorkflowStep } from "../workflow-model";
 import { reasons, type Definition, type Direction, type RecipeStep } from "./canvas-history";
 import { classifyRefusal, definitionStage, removalStage, restoreStages, type ReadStep, type Restore, type Verdict } from "./history-inverses";
-import type { EditOutcome, RecipeEdits, RemovalOutcome } from "./use-recipe-edits";
+import { NO_RECORD, type EditOutcome, type RecipeEdits, type RemovalOutcome, type RestorationOutcome } from "./use-recipe-edits";
 
 /**
  * The recipe appliers: a recipe step put back through the operation that
@@ -17,6 +17,10 @@ import type { EditOutcome, RecipeEdits, RemovalOutcome } from "./use-recipe-edit
  * adopted rather than added again; a restoration whose place in the
  * order is refused takes the node just added back out, since a producer
  * standing after its readers is not a workflow the engine accepts.
+ *
+ * A removal undone is the server's to do, in one request: its own record
+ * says what the node was and whose results it had. Only without such a
+ * record is the node added from what this page knows, as never run.
  *
  * What is applied here, and what the caller does: the applier makes the
  * requests and moves the screen where a tile leaves it; the record's own
@@ -66,6 +70,8 @@ export interface RecipePorts {
    * wrote over. */
   answered: (step: WorkflowStep) => void;
   forget: (nodeId: string) => void;
+  /** A name like this one that no table and no node of this workflow has. */
+  freeName: (name: string) => string;
 }
 
 export type ApplyResult =
@@ -85,21 +91,24 @@ export type ApplyResult =
        * offers: said again by the caller when a request that followed it
        * (a compensation) spoke over it. */
       failed?: boolean;
+      /** The API's own word for the refusal, when it gave one. */
+      code?: string;
     } & Verdict);
 
-type Refused = Exclude<EditOutcome, { kind: "accepted" }> | Exclude<RemovalOutcome, { kind: "accepted" }>;
+type Refused = Exclude<EditOutcome | RemovalOutcome | RestorationOutcome, { kind: "accepted" }>;
 
 /** A refusal classed in context, not by status alone: one that will pass
  * later keeps the step for the next press, one that cannot drops it. */
 function verdictOf(outcome: Refused): Extract<ApplyResult, { kind: "refused" }> {
   if (outcome.kind === "superseded") return { kind: "refused", verdict: "keep", reason: SUPERSEDED };
   if (outcome.kind === "failed") return { kind: "refused", failed: true, ...classifyRefusal({ kind: "failed", message: outcome.message }) };
-  return { kind: "refused", ...classifyRefusal({ kind: "refused", code: outcome.code, message: outcome.message, status: outcome.status }) };
+  return { kind: "refused", code: outcome.code, ...classifyRefusal({ kind: "refused", code: outcome.code, message: outcome.message, status: outcome.status }) };
 }
 
 /** A node the record put in the workflow leaves it again: an add or a
- * paste undone, a removal redone. Without the removal confirmation,
- * since such a node has never run. */
+ * paste undone, a removal redone. Without the removal confirmation: the
+ * one has never run, and the other was confirmed when it was first made.
+ * A table the node has stays, as after any removal. */
 async function takeAway(step: RecipeStep, read: ReadStep[], p: RecipePorts): Promise<ApplyResult> {
   const nodeId = step.nodeId;
   if (removalStage(read, nodeId) === "remove") {
@@ -158,6 +167,41 @@ async function bringBack(step: RecipeStep, want: Restore, read: ReadStep[], p: R
   };
 }
 
+type RemoveOp = Extract<RecipeStep["op"], { kind: "remove" }>;
+
+/** A removed node comes back: the server is asked for it by the identity it
+ * had, and says what came with it. Without a record of it the node is added
+ * from what this page knows, under a free name when its own is taken. */
+async function undoRemoval(step: RecipeStep, op: RemoveOp, read: ReadStep[], p: RecipePorts, add: (parameters: Record<string, unknown>) => Promise<ApplyResult>): Promise<ApplyResult> {
+  const outcome = await p.edits.restore(step.nodeId);
+  if (outcome.kind === "accepted") {
+    const { step: back, restored } = outcome;
+    p.answered(back);
+    return {
+      kind: "done",
+      rekey: { from: step.nodeId, to: back.id },
+      place: op.position && !(back.id in p.stored()) ? { id: back.id, position: op.position } : undefined,
+      say: restored.renamedFrom !== null || restored.output === "deleted" || restored.output === "lost" ? restored.message
+        : restored.output === "none" && op.dataset === "deleted" ? reasons.runAgain : undefined,
+    };
+  }
+  // A refusal that will pass keeps the step, as any inverse's does. One that
+  // will not lets it go with its reason: kept, it would be refused at every
+  // press, and no step before it could be undone any more.
+  if (outcome.kind !== "refused" || outcome.code !== NO_RECORD) return verdictOf(outcome);
+  const was = typeof op.parameters.name === "string" ? op.parameters.name : "";
+  let name = was;
+  let result = await add(op.parameters);
+  if (result.kind === "refused" && result.code === "name_taken" && was !== "") {
+    name = p.freeName(was);
+    result = await add({ ...op.parameters, name });
+  }
+  if (result.kind === "refused") return result;
+  if (name === was && op.dataset === "never") return result;
+  const readers = read.filter((other) => other.reads?.includes(was.toLowerCase())).map((other) => p.labelOf(other.id));
+  return { ...result, say: reasons.noRecord(name, was, readers) };
+}
+
 /** A node's definition put back as it was before the step: on a node
  * that has not run its active definition, on one that has the proposal
  * it had, or no proposal, which is what Discard edit makes of it. */
@@ -192,10 +236,7 @@ export async function applyRecipeStep(step: RecipeStep, direction: Direction, re
   }
   if (op.kind === "remove") {
     if (direction === "redo") return takeAway(step, read, p);
-    const result = await restore(op.ordinal, op.parameters, op.operation, op.position);
-    // The dataset the removal deleted is not restored: the node is back,
-    // never run, and the notice says so (open question 3).
-    return result.kind === "done" && op.dataset === "deleted" ? { ...result, say: reasons.runAgain } : result;
+    return undoRemoval(step, op, read, p, (parameters) => restore(op.ordinal, parameters, op.operation, op.position));
   }
   if (op.kind === "relink") {
     // The old holder's link goes back first, then the moving node's

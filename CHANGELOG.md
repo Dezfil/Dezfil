@@ -7,8 +7,39 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- `POST /api/recipes/{id}/steps/{stepId}/restore` brings a removed step of a workflow back,
+  with its settings, its place and the datasets it had made. A workflow keeps the last 50
+  steps removed from it. Only the person who removed a step and the workflow's owner can bring
+  it back.
+- `heldBack` in the body of `POST /api/recipes/{id}/runs` names steps that must not run this
+  time. With `plan: true`, `steps` says of each step whether it runs, whether it runs with a
+  change, and otherwise what stops it. `stopped` names the steps that did not run in the plan
+  you confirmed: if they are others by now, nothing starts and the answer is `plan_changed`.
+
+### Changed
+
+- **Run all** in a workflow runs what can run. A step with a wrong or missing value stops only
+  itself and the steps that need its result. Before, one such step refused the whole run. The
+  question before the run names the steps that were changed and those that cannot run, and
+  says why, also when the assistant asks it.
+- In the API, a run in which some steps cannot run starts, and lists those steps as `not_run`
+  with `stoppedReason`. When no step can run it answers `no_step_can_run`. A run no longer
+  changes the workflow's `editRevision`, `lastChangedAt` or `lastChangedBy`. Discarding a
+  change where none waits answers `no_pending_edit`.
+- `PATCH /api/recipes/{id}/steps/{stepId}` without `parameters` starts from the change that
+  waits for a run, if there is one, and not from the settings of the last run.
+- A tool added to the canvas is selected, and its panel is open.
+
 ### Fixed
 
+- After a run of a changed step, the next change in the workflow is saved. It was refused as
+  if somebody else had changed the workflow, until the page was loaded again.
+- **Undo** of a removed step brings it back with its dataset and the time of its last run. It
+  was refused while the dataset was still there.
+- A wrong value typed in one step no longer stops the runs of the others.
+- **Arrange by dependency** ends with the whole workflow in view.
 - On an instance opened over plain `http`, at any address but `localhost`, a change made with
   a slider in a layer's settings is saved, and so are a new widget and a new order of the
   legend. None of them was stored before, and nothing said so.

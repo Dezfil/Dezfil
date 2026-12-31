@@ -154,7 +154,7 @@ describe("proposals and their discard", () => {
     const restored = await editStep(withFixtureRevision(testAccountRequest(post({ parameters: { name: "prop_out", sql: "SELECT name FROM stations" } })), readEditRevision({ kind: "workflow", id: id })?.editRevision), PS(id, stepId));
     expect((await body(restored)).applied).toBe("active");
     expect((await stepsOf(id))[0].proposedParameters).toBeNull();
-    // Discard clears a fresh proposal in one call; without one it changes nothing and says so.
+    // Discard clears a fresh proposal in one call; without one it changes nothing and is refused.
     await editStep(withFixtureRevision(testAccountRequest(post({ parameters: { sql: "SELECT name, lat FROM stations", name: "prop_out" } })), readEditRevision({ kind: "workflow", id: id })?.editRevision), PS(id, stepId));
     const dropped = await discard(withFixtureRevision(testAccountRequest(post({})), readEditRevision({ kind: "workflow", id: id })?.editRevision), PS(id, stepId));
     expect(dropped.status).toBe(200);
@@ -163,7 +163,8 @@ describe("proposals and their discard", () => {
     expect(steps[0].proposedParameters).toBeNull();
     expect((steps[0].parameters as Json).sql).toBe("SELECT name FROM stations");
     const nothing = await discard(withFixtureRevision(testAccountRequest(post({})), readEditRevision({ kind: "workflow", id: id })?.editRevision), PS(id, stepId));
-    expect((await body(nothing)).discarded).toBe(false);
+    expect(nothing.status).toBe(409);
+    expect(((await body(nothing)).error as Json).code).toBe("no_pending_edit");
     expect((await discard(withFixtureRevision(testAccountRequest(post({})), readEditRevision({ kind: "workflow", id: id })?.editRevision), PS(id, "nope"))).status).toBe(404);
   }, 90_000);
 
