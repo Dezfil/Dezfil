@@ -316,6 +316,8 @@ describe("a step held back by whoever asks", () => {
 });
 
 describe("two starts that race", () => {
+  /** A start prepares its steps before it asks for admission, which takes a slow machine longer than the second waitFor gives. */
+  const REACHED = { timeout: 30_000 };
   it("yield one run and one refusal, also when the first run ends while the second is still being checked", async () => {
     sql("SELECT name FROM stations", "names");
     const admit = admission.admitOwned;
@@ -324,7 +326,7 @@ describe("two starts that race", () => {
     const checks = vi.spyOn(admission, "admitOwned").mockImplementationOnce(async (...asked) => { await held; return admit(...asked); });
     const second = startCascade(testAccountScope(), basis());
     const answer = expect(second).rejects.toMatchObject({ code: "run_in_flight", status: 409 });
-    await vi.waitFor(() => expect(checks).toHaveBeenCalled());
+    await vi.waitFor(() => expect(checks).toHaveBeenCalled(), REACHED);
     const first = await run();
     expect(first.outcome).toBe("completed");
     release();
@@ -332,7 +334,7 @@ describe("two starts that race", () => {
     expect(listCascades(id).map((one) => one.id)).toEqual([first.id]);
     // Asked again, it runs.
     expect((await run()).outcome).toBe("completed");
-  });
+  }, 120_000);
 
   it("do not hold back a run for one that was refused before it began", async () => {
     const step = sql("SELECT name FROM stations", "names");
@@ -342,11 +344,11 @@ describe("two starts that race", () => {
     const held = new Promise<void>((resolve) => { release = resolve; });
     const checks = vi.spyOn(admission, "admitOwned").mockImplementationOnce(async (...asked) => { await held; return admit(...asked); });
     const second = startCascade(testAccountScope(), { ...basis(), fromStepId: step });
-    await vi.waitFor(() => expect(checks).toHaveBeenCalled());
+    await vi.waitFor(() => expect(checks).toHaveBeenCalled(), REACHED);
     await expect(startSingleRun(testAccountScope(), id, wrong, basis())).rejects.toBeInstanceOf(ApiError);
     release();
     const started = await second;
     await cascadeSettled(started.id);
     expect(readCascade(testAccountScope(), started.id).outcome).toBe("completed");
-  });
+  }, 120_000);
 });
