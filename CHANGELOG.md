@@ -22,6 +22,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - An unfinished query for a layer, and a tool's form you began to fill in, are there again
   when you open the window or the tool on that map, however you closed it. **Start fresh**
   empties them. A preview, a run or an update on its way goes on while its window is closed.
+  What you change in a tool after **Run** stays for the next one. If a layer's query was
+  changed since you began yours, the window says so.
 - **Undo** after **Clear history** on the **SQL** page.
 
 ### Changed
