@@ -79,6 +79,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   canvas said "missing" and "no longer exists", also of one that is only not shared with you.
 - On **Users**, a sign-in link stays in its person's row until you click **Done** or leave the
   page. It was gone when you opened another row, and could not be shown again.
+- **Add data** says why a file was not taken in a place of its own, and brings it into view. In
+  a small window the sentence lay over the text under it. On the smallest phones the names of
+  the sources stand clear of the pictures, and under the map of **Overture Maps** and
+  **OpenStreetMap** the form is in view.
 
 ## [0.13.1]
 

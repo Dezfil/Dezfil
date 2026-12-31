@@ -104,6 +104,35 @@ for (const frame of FRAMES) {
   });
 }
 
+// The narrowest phones and the lowest windows still have room for all of it.
+for (const frame of [{ width: 320, height: 568 }, { width: 360, height: 640 }, { width: 667, height: 375 }, { width: 740, height: 360 }]) {
+  test(`Add data keeps its words apart and its forms in view at ${frame.width} by ${frame.height}`, async ({ browser, baseURL }) => {
+    const page = await person(browser, baseURL!, frame);
+    await openAddData(page);
+    const sources = page.getByRole("navigation", { name: "Data sources" });
+    const spread = await sources.locator("button").evaluateAll((buttons) => buttons.map((button) => {
+      const words = document.createRange();
+      words.selectNodeContents(button.querySelector("strong")!);
+      return [words.getBoundingClientRect().right, button.getBoundingClientRect().right];
+    }));
+    for (const [words, end] of spread) expect(words).toBeLessThanOrEqual(end);
+    // A file of a kind nobody knows is refused in a sentence of its own.
+    await page.locator('input[type="file"]').setInputFiles({ name: "wrong.xyz", mimeType: "application/octet-stream", buffer: Buffer.from("x") });
+    const refusal = page.getByRole("dialog").getByRole("alert");
+    await expect(refusal).toContainText("wrong.xyz");
+    await expect(refusal).toBeInViewport({ ratio: 1 });
+    const under = (await page.getByText("A file with several layers lands").boundingBox())!, box = (await refusal.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(under.y);
+    for (const name of ["Overture Maps", "OpenStreetMap"]) {
+      await sources.getByRole("button", { name: new RegExp(`^${name}`) }).tap();
+      const act = page.getByRole("button", { name: "Import as table" }), first = page.getByText("Query Area", { exact: true });
+      await expect(first).toBeVisible();
+      const line = (await first.boundingBox())!, over = (await act.boundingBox())!;
+      expect(line.y + line.height, name).toBeLessThan(over.y);
+    }
+  });
+}
+
 // On its side a phone has no height for the sources over the pane.
 for (const frame of [{ width: 667, height: 375 }, { width: 740, height: 360 }, { width: 844, height: 390 }]) {
   test(`Add data has its sources beside the pane at ${frame.width} by ${frame.height}`, async ({ browser, baseURL }) => {

@@ -386,7 +386,7 @@
 
   .mapside {
     flex: none;
-    height: min(240px, 45vh);
+    height: min(240px, 33vh);
   }
 
   .ctrl {
@@ -404,5 +404,12 @@
   .importBar {
     position: sticky;
     bottom: 0;
+  }
+}
+
+/* On its side the form's first line is in view under the map, over the buttons. */
+@media (max-width: 759px) and (max-height: 479px) {
+  .mapside {
+    height: 30vh;
   }
 }

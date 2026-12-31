@@ -245,6 +245,7 @@
 }
 
 .dialog[data-stacked] .nav {
+  container-type: inline-size;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
@@ -275,6 +276,23 @@
 /* The name and its sign are enough for a place this wide. */
 .dialog[data-stacked] .nav > button small {
   display: none;
+}
+
+/* On the narrowest phones the longest name just fits beside a smaller sign. */
+@container (max-width: 290px) {
+  .dialog[data-stacked] .nav > button {
+    gap: 6px;
+    padding: 5px 4px;
+  }
+
+  .dialog[data-stacked] .nav > button > span:first-child {
+    width: 24px;
+    height: 24px;
+  }
+
+  .dialog[data-stacked] .nav > button strong {
+    font-size: 12px;
+  }
 }
 
 .dialog[data-stacked] .navSpace {
