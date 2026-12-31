@@ -264,8 +264,20 @@
 }
 
 .tableRow:disabled {
-  opacity: 0.45;
   cursor: not-allowed;
+}
+
+/* What the table is stands back, and why it cannot be chosen does not. */
+.tableRow:disabled :is(.tableGlyph, .tableName, .tableMeta) {
+  opacity: 0.45;
+}
+
+.tableWhy {
+  margin-top: 1px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--fg-muted);
+  white-space: normal;
 }
 
 .tableName {

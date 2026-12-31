@@ -180,3 +180,11 @@ export function refusalFor(
   }
   return `This step needs ${accepts.join(", ")} geometry; “${table.name}” holds ${geometryClass(table)}.`;
 }
+
+/** The same, short enough to stand under the table's own name. */
+export function whyNotOffered(accepts: readonly string[], table: TableListing): string {
+  if (accepts.includes("none")) return "Has geometry already. This tool writes geometry onto every row.";
+  const held = geometryClassOf(table), needed = accepts.map((one) => `${one}s`);
+  const either = needed.length > 1 ? `${needed.slice(0, -1).join(", ")} or ${needed.at(-1)}` : needed.join("");
+  return `Has ${held ? `${held}s` : "no geometry"}. This tool needs ${either}.`;
+}

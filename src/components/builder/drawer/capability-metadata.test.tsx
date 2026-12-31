@@ -169,6 +169,21 @@ describe("an input that takes no geometry", () => {
     expect(html).toContain("writes geometry onto every row");
   });
 
+  it.each<[string[], string, string]>([
+    [["point", "line", "polygon"], "addresses", "Has no geometry. This tool needs points, lines or polygons."],
+    [["polygon"], "stations", "Has points. This tool needs polygons."],
+    [["line", "polygon"], "stations", "Has points. This tool needs lines or polygons."],
+    [["none"], "stations", "Has geometry already. This tool writes geometry onto every row."],
+  ])("says under a table that a tool for %s cannot use why, for everybody to read", (accepts, name, why) => {
+    const html = renderToStaticMarkup(<TableRows groups={groupTables([withoutGeometry, withGeometry], [])} accepts={accepts} onPick={() => {}} />);
+    const row = html.split("<button").find((part) => part.includes(`data-table-row="${name}"`))!;
+    expect(row).toContain('disabled=""');
+    const said = new RegExp(`<span id="table-reason-${name}"([^>]*)>([^<]*)</span>`).exec(row)!;
+    expect(said[2]).toBe(why);
+    expect(said[1]).not.toContain("hidden");
+    expect(row).toContain(`aria-describedby="table-reason-${name}"`);
+  });
+
   it("renders no rows before the search field is focused", () => {
     const html = renderToStaticMarkup(
       <TablePicker

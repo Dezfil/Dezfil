@@ -9,6 +9,7 @@ import {
   geometryClass,
   groupTables,
   refusalFor,
+  whyNotOffered,
 } from "./derived-tables";
 import { tablesNamedIn } from "./operation-form";
 import { armPick, armedPickLabel, disarmPick, usePickMode } from "./pick-mode";
@@ -262,8 +263,6 @@ export function TableRows({
                 className={styles.tableRow}
                 data-table-row={table.name}
                 disabled={!usable}
-                data-hint={usable ? undefined : refusalFor(accepts, table)}
-                data-hint-always={usable ? undefined : ""}
                 aria-describedby={
                   usable ? undefined : `table-reason-${table.name}`
                 }
@@ -278,22 +277,22 @@ export function TableRows({
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => onPick(table.name)}
               >
-                {!usable && (
-                  <span id={`table-reason-${table.name}`} hidden>
-                    {refusalFor(accepts, table)}
-                  </span>
-                )}
                 <span className={styles.tableGlyph}>
                   <GeometryGlyph geometryType={geometryGlyphType(table)} />
                 </span>
-                {/* Two compact lines and nothing else:
-                    the glyph already says the class, the group already
-                    says the provenance. */}
+                {/* Two compact lines, the glyph already says the class and
+                    the group the provenance. A third says why a table
+                    cannot be chosen: a pale row alone looks like a fault. */}
                 <span className={styles.tableText}>
                   <span className={styles.tableName}>{table.name}</span>
                   <span className={styles.tableMeta}>
                     {formatCount(table.rowCount)} features
                   </span>
+                  {!usable && (
+                    <span id={`table-reason-${table.name}`} className={styles.tableWhy}>
+                      {whyNotOffered(accepts, table)}
+                    </span>
+                  )}
                 </span>
               </button>
             );
