@@ -54,7 +54,7 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
   const [arrived, setArrived] = useState<string | null>(null);
   const onArrived = useCallback(() => setArrived(null), []);
   // Whose deletion ended since the line about them was closed, or since
-  // another act of the admin's was said.
+  // another act of the admin's was said or refused.
   const [done, setDone] = useState<(Leaving & { id: string })[]>([]);
   const { notice, action, show } = useTransientNotice();
   // Whom the notice is about, and whether what it says of them still holds.
@@ -96,8 +96,11 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
     about.current = { id, holds }; setNoticeAt(id); setDone([]); show(words, "ok", offers);
   }
   function wrong(words: string, id: string | null = null) { setErrorAt(id); setError(words); }
+  /** What went well before says nothing beside a refusal: both would seem to
+   * be about the last act. Its Undo is in the person's row too. */
+  function unsay() { about.current = null; setDone([]); show(null); }
   /** What the server refused may be old news to this page. */
-  function refused(cause: unknown, id: string | null = null) { wrong(failureMessage(cause), id); void again(true); }
+  function refused(cause: unknown, id: string | null = null) { unsay(); wrong(failureMessage(cause), id); void again(true); }
   async function takenInHand(one: Pick<ReadablePendingDeletion, "account" | "invited">, status: DeletionStatus) {
     setDone([]);
     await showDeleting(one, status);
@@ -189,7 +192,7 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
     <div className={`${gallery.listCard} ${styles.ledger}`}>
       {!phone && <div className={`${gallery.listHead} ${styles.columns}`} aria-hidden><span>Person</span><span>Email</span><span>Role</span><span>Status</span><span>Last sign-in</span><span /></div>}
       {inviting && <InviteUserRow external={data?.external} onCancel={() => setInviting(false)}
-        onRefused={() => { setRefusedInvitations(value => value + 1); void again(true); }}
+        onRefused={() => { unsay(); setRefusedInvitations(value => value + 1); void again(true); }}
         onCreated={issued => { write(issued.account); handOver(issued); invited(issued.account.id); say(issued.account.id, invitedWords(issued.account, issued.signInUrl !== undefined), now => now.status === "invited"); }}
         onReactivate={async id => { if (await change(id, { status: "active" })) invited(id); }} />}
       {active.map(row)}

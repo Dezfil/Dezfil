@@ -539,6 +539,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   **Data**, only the last of the two notices stands there. Both have one look.
 - On a phone, a query that another one took the place of can still be had back with **Undo**
   after a reload of the **SQL** page, until your next edit. It was gone.
+- On **Users**, a refusal stands alone. What went well before it, such as "Mara Klein is now an
+  admin.", stayed beside it, as if both were about the last press.
 
 ## [0.13.1]
 
