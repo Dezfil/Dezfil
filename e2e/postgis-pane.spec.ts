@@ -646,9 +646,9 @@ test("Add layer waits for confirmation and preserves every honest terminal outco
   await selectRelation(dialog, "roads");
   await importSelected(dialog, "roads");
   await expect(
-    dialog.getByRole("heading", { name: "Layer creation unconfirmed for roads" }),
+    dialog.getByRole("heading", { name: "Imported as roads" }),
   ).toBeVisible();
-  await expect(dialog.getByText(/nothing was retried/i)).toBeVisible();
+  await expect(dialog.getByText("Adding the layer could not be confirmed. If it is not on the map, add it again.")).toBeVisible();
   await expect(dialog.getByText(/Added to the map/)).toHaveCount(0);
   await dialog.getByRole("button", { name: "Import another" }).click();
 

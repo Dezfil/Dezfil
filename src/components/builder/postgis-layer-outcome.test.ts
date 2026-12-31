@@ -116,7 +116,7 @@ describe("the PostGIS single-table layer outcome", () => {
     ).resolves.toEqual({
       kind: "unconfirmed",
       message:
-        "The layer create could not be confirmed. The layer may exist. Reloading the map's state; nothing was retried.",
+        "Adding the layer could not be confirmed. If it is not on the map, add it again.",
     });
   });
 });
@@ -130,11 +130,11 @@ describe("dismissed PostGIS completion", () => {
     ],
     [
       { kind: "rejected", message: "inline detail" },
-      "source_places landed in tables: adding the layer failed",
+      "source_places was imported, but its layer could not be added",
     ],
     [
       { kind: "unconfirmed", message: "inline detail" },
-      "Adding source_places could not be confirmed, reloading",
+      "Adding source_places could not be confirmed, so the map is loaded again",
     ],
   ])("routes %s through the durable builder notice", (outcome, notice) => {
     expect(dismissedPostgisNotice(table(), outcome)).toBe(notice);

@@ -549,7 +549,7 @@ describe("Start", () => {
     await settle();
     expect(notices()).toEqual([]);
     expect(container.querySelectorAll('[role="alert"]').map((n) => [n.getAttribute("data-tone"), n.querySelector("p")?.textContent])).toEqual([
-      ["warn", "1 table ready. · roads.csv could not be imported · rivers.zip unconfirmed, check the listing. Skipped 1 member: parcels.gpkg: styles (no geometry)"],
+      ["warn", "1 table ready. · roads.csv could not be imported · rivers.zip could not be confirmed, look for it in Data. Skipped 1 member: parcels.gpkg: styles (no geometry)"],
     ]);
     expect(hosted.resets).toBe(1);
     // A clean batch settling after the dialog closed is said too.
