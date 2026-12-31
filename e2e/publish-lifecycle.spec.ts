@@ -210,7 +210,7 @@ test("publish, unpublish, republish — the link lifecycle a reader sees", async
   await test.step("unpublish: the link and its embed stop resolving with the documented presentation", async () => {
     await page.getByRole("button", { name: "Unpublish", exact: true }).click();
     await page.getByRole("dialog", { name: "Unpublish publish lifecycle" }).getByRole("button", { name: "Unpublish map" }).click();
-    await expect(page.getByRole("button", { name: "Publish map" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Publish map", exact: true })).toBeVisible();
     // What was chosen for readers stays with the map, also after a reload.
     const chosen = async () => {
       await expect(panel.getByRole("button", { name: "Dark", exact: true })).toHaveAttribute("aria-pressed", "true");

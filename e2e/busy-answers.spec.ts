@@ -357,7 +357,8 @@ test("shapes drawn while the server is busy stay on the map and are stored in th
 });
 
 test("a form, a query and an upload say in the app's own words that the server is busy, and are not sent twice", async ({ page }) => {
-  const busy = page.getByText("The server is busy. Try again in a moment.");
+  // The assistant, where it stands open, names the last run beside its box.
+  const busy = page.getByRole("alert").filter({ hasText: "The server is busy. Try again in a moment." });
   let from = 0;
   const posts = (path: string) => front.seen.slice(from).filter((asked) => asked.method === "POST" && asked.path.startsWith(path)).length;
   const goTo = async (path: string) => { front.answer(null); await page.goto(`${front.url}${path}`); from = front.seen.length; };
