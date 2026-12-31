@@ -55,11 +55,9 @@ Dezfil first looks for geometry in a CSV's column names, in this order, in any c
 | `longitude` and `latitude`, `lon` and `lat`, `lng` and `lat`, `long` and `lat`, or `Längengrad` and `Breitengrad`, both numeric | A point for each row; the two columns stay |
 | Numeric pairs that share a start, such as `pickup_lon` and `pickup_lat` | A point for each row from the origin pair, or from the only pair; the columns stay |
 
-In a file separated by semicolons or tabs, `52,5` is a number. A column with only values such as `1,234` stays text, unless named longitude or latitude. Excel's first line `sep=;` sets the separator.
+In a file separated by semicolons or tabs, `52,5` is a number. A column with only values such as `1,234` stays text, unless named longitude or latitude. Excel's first line `sep=;` sets the separator. The date `31.12.25` is 31 December 2025.
 
 Then it reads the values. A column whose sampled values all read as WKT, GeoJSON geometry, WKB hex or H3 cells becomes the geometry, and stays.
-
-Numbers with a decimal comma, such as `52,5`, are read as numbers where another character separates the columns. A date with points is read as day, month, year, also with a short year: `31.12.25` is 31 December 2025. If one value of a column fits neither, the column stays text.
 
 With no sure match, as with columns `x` and `y` or a longitude beyond ±180, **Add data** stops at **Column matching**:
 
@@ -75,7 +73,7 @@ With no sure match, as with columns `x` and `y` or a longitude beyond ±180, **A
 ## Import from a link
 
 1. In **Add data**, click **Files**, then **From URL**.
-2. Paste the file's address into **File URL**. **Table name** fills in from the file name; change it if you want.
+2. Paste the file's address into **File URL**. Change the **Table name** if you want.
 3. Click **Import as table**. You should see that the dataset is ready.
 
 The address starts with `https://`, `http://`, `s3://`, `gs://` or `az://` and ends in a file name whose extension is in [Formats](#formats).
@@ -109,9 +107,9 @@ Under **Area rule**, **Entirely inside** leaves out features that cross the area
 4. Under **Quick queries**, click **Buildings**, **Roads**, **Amenities** or **Landuse**, or type a tag such as `shop=bakery` in **Tags** and press Enter. Every tag listed is imported together.
 5. Click **Import as table**. You should see the dialog close and up to three new datasets.
 
-**Table names start with** names them, as shown under it: `<name>_points`, `<name>_lines` and `<name>_polygons`. Empty ones are skipped. Each has a `name` column, a column for each tag key you asked for, such as `amenity`, and all its tags in a `tags` column.
+**Table names start with** names them, as shown under it: `<name>_points`, `<name>_lines` and `<name>_polygons`. Empty ones are skipped. Each has a `name` column, one for each tag key you asked for, and `tags` with all tags.
 
-To write the request yourself, click **Edit query**, change the Overpass QL and click **Use query**. In it, `{{bbox}}` stands for your area; without it, the query sets its own.
+To write the request yourself, click **Edit query**, change the Overpass QL and click **Use query**. In it, `{{bbox}}` stands for your area.
 
 ## Connect a PostGIS database
 
@@ -125,11 +123,9 @@ Dezfil imports a PostGIS table as a snapshot: a copy you can refresh later. It o
 4. Click a table. You should see a **Preview** of up to 5 rows.
 5. Click **Import**. You should see **Imported as** with the dataset's name, and **Open table** and **Import another**.
 
-Next time, **PostGIS** opens on your **Saved connections**: click one, or **New connection**.
-
 Use a database user that may only read. The password is stored encrypted and never shown again.
 
-To import part of a table, open **Filter or row limit** first. **Filter** takes a `WHERE` condition, such as `population > 100000`.
+To import part of a table, open **Filter or row limit** first and type a `WHERE` condition, such as `population > 100000`.
 
 What people in your projects see of a connection: [Share and publish](share-and-publish.md#what-viewers-and-editors-can-do).
 
@@ -141,13 +137,13 @@ What people in your projects see of a connection: [Share and publish](share-and-
 Datasets imported from a link, Overture Maps, OpenStreetMap or PostGIS can be fetched again from their source.
 
 1. Open the dataset from the **Data** page.
-2. Click the refresh button, **Re-run the stored import**, at the top. You should see **updated just now** under its name. If it fails, the page says whether your data is unchanged.
+2. Click the refresh button, **Re-run the stored import**, at the top. You should see **updated just now** under its name. If it fails, the page says whether your data changed.
 
-A CSV is read again as it was the first time. If a column of numbers has a value that is no number this time, it comes as text, and the dataset's page names the column and the value. Correct the file at its link, then refresh again: the column holds numbers again.
+A CSV's number column becomes text when a value in it is no number, and the page names it. Correct the file, then refresh again.
 
 When a newer Overture Maps release is out, the page says so: click **Update to it**.
 
-A connection's page under **Connections** refreshes its snapshots one by one or with **Refresh all**.
+A connection's page refreshes its snapshots one by one or with **Refresh all**.
 
 An upload cannot be refreshed: a new version becomes a new dataset.
 

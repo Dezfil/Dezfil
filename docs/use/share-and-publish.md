@@ -175,12 +175,12 @@ For a layer's data, pick **Data** in the same menu.
 
 ## Export a project
 
-1. On the project's page, click **Export project** (on a phone, under **⋯**). On **Projects**, a card's **Export bundle** button does the same.
+1. On the project's page, click **Export project** (on a phone, under **⋯**). On **Projects**, a card's **Export bundle** does the same.
 2. Under **Contents**, tick what to export and click **Next**.
 3. Under **Review**, choose the **Dataset format**: **GeoParquet**, **GeoJSON** or **CSV**.
-4. Click **Download**. You should see your browser save a zip file named after the project.
+4. Click **Download**. You should see a zip file saved, named after the project.
 
-The zip holds the maps and workflows as JSON, without published links. Its datasets upload to any Dezfil as files; the maps and workflows have no import. If a map reads a dataset that is not in the file, **Review** says so.
+The zip holds the maps and workflows as JSON, without published links. Its datasets upload to any Dezfil; maps and workflows have no import. **Review** names data the maps lack.
 
 ## Troubleshooting
 
