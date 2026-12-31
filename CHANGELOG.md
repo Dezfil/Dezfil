@@ -13,6 +13,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   gives a paint the colors of another palette and reads no data. The values of a categorical
   paint, their order and what falls into `other` stay, and so do class boundaries and a
   continuous range. `POST /api/layers/{id}/fill` computes a paint from the data, as before.
+- In the API: the answer that draws a layer names in `tooLargeFor` the map types the layer has
+  too many features for.
+- A date in a filter can be typed the way the app writes it, "15 Jun 2025" or
+  "15 Jun 2025, 08:30", beside the ISO form. The boxes show their dates so too. A text that
+  names no date is refused with a message, where the box emptied without a word.
 
 ### Changed
 
@@ -23,6 +28,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- Clusters, icons, arcs, lines and a heatmap are off for a layer with too many features to
+  draw them, and say why. They could be chosen for a layer drawn from tiles, which then drew nothing.
+- A class boundary typed out of order, and a smallest size above the largest one or a filter's
+  minimum above its maximum, is refused in its box with the reason. The map and the legend
+  stay as they were. The boundary was drawn and then failed to save, the size moved the other
+  end along, and the filter emptied the map.
 - On an instance opened over plain `http`, at any address but `localhost`, a change made with
   a slider in a layer's settings is saved, and so are a new widget and a new order of the
   legend. None of them was stored before, and nothing said so.

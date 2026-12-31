@@ -1,4 +1,5 @@
 import type { LayerRenderData } from "@/lib/layer-service";
+import { DRAWS_EVERY_FEATURE } from "@/lib/viz-limits";
 import { boundsOf, expandBounds, type Bounds } from "@/lib/geo-bounds";
 import type { ExtentLayer } from "@/lib/map-extent";
 import type { LiveDim } from "@/lib/live-filters";
@@ -46,8 +47,9 @@ export type VizType =
   | "cluster";
 
 export interface VizTileContext {
-  /** The layer currently renders as vector tiles (over the render cap). */
-  tiled?: boolean;
+  /** The layer has too many features for a type that draws every one of them,
+   * as its render answer says. */
+  tooLarge?: boolean;
   /** The result can express two O→D endpoints. */
   odPossible?: boolean;
   /** The layer's BASE result is point data. A non-points visualization
@@ -56,6 +58,11 @@ export interface VizTileContext {
    * path back to every point-family type stays open. */
   pointBase?: boolean;
 }
+
+/** A type that draws every feature, in the sentence that rules it out. */
+const TOO_MANY_FOR: Partial<Record<VizType, string>> = {
+  arc: "arcs", line: "lines from an origin to a destination", cluster: "clusters", icon: "icons", heatmap: "a heatmap",
+};
 
 /** One type tile's state: the grid shows on every layer, and a
  * type the layer's data cannot support is visibly unavailable with a short
@@ -68,30 +75,22 @@ export function vizTile(
   context: VizTileContext = {},
 ): { available: boolean; reason?: string } {
   if (type === "points") return { available: true };
+  const points = kind === "point" || context.pointBase === true;
+  // What the data rules out comes first: a smaller layer would not help there.
+  const tooLarge = context.tooLarge && (DRAWS_EVERY_FEATURE as readonly VizType[]).includes(type)
+    ? { available: false, reason: `This layer has too many features for ${TOO_MANY_FOR[type]}. Filter it first${points ? ", or use hex bins or a grid" : ""}.` }
+    : null;
   if (type === "arc" || type === "line") {
-    const what = type === "arc" ? "Arcs" : "Origin to destination lines";
-    if (context.tiled) {
-      return {
-        available: false,
-        reason: `${what} apply within the standard rendering path. This layer renders as tiles; filter or aggregate it down first.`,
-      };
-    }
     if (!context.odPossible) {
+      const what = type === "arc" ? "Arcs" : "Origin to destination lines";
       return {
         available: false,
         reason: `${what} need origin and destination fields: two geometry columns, or longitude/latitude column pairs.`,
       };
     }
-    return { available: true };
+    return tooLarge ?? { available: true };
   }
-  if ((type === "icon" || type === "cluster") && context.tiled) {
-    const noun = type === "icon" ? "Icons" : "Clusters";
-    return {
-      available: false,
-      reason: `${noun} apply within the standard rendering path. This layer renders as tiles; filter or aggregate it down first.`,
-    };
-  }
-  if (kind === "point" || context.pointBase) return { available: true };
+  if (points) return tooLarge ?? { available: true };
   const what =
     kind === "line"
       ? "paths"

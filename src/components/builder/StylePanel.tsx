@@ -181,7 +181,7 @@ export function StylePanel({
       {/* Visualization (type grid on every layer); opacity stays last. */}
       <CollapsibleSection layerId={layer.id} name="viz" label="Visualization" owns={sections.viz} set={typeWords(viz.type, kind)}>
         <VizTypes
-          source={`${layer.id}\n${layer.sql}`} type={viz.type} kind={kind} tiled={tiled}
+          source={`${layer.id}\n${layer.sql}`} type={viz.type} kind={kind} tooLarge={render ? render.tooLargeFor !== undefined : null}
           odPossible={odPossible(odColumns)} fieldsKnown={fieldsKnown} short={short} onType={switchViz}
         />
 

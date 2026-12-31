@@ -11,7 +11,8 @@ import { DatasetUnavailable, safeEngineMessage } from "./query/engine-message";
 import { boundedEvaluation, EvaluationCancelled } from "./query/bounded";
 import { effectiveSql, filteredSql, wrappable, OD_GEOMETRY } from "./query/compile";
 import type { Layer } from "./metadata/maps";
-import { AGG_ELEV, isAggregated, isOdViz, type LayerFilter } from "./viz";
+import { AGG_COUNT, AGG_ELEV, isAggregated, isOdViz, type LayerFilter, type LayerViz } from "./viz";
+import { DRAWS_EVERY_FEATURE } from "./viz-limits";
 import { publishedFieldsFor, type PublishedMapContext } from "./publish/published-fields";
 import { renderCapRefusal, templateRenderBytesRefusal, templateRenderCapRefusal } from "./layer-render-copy";
 import { isTemplateDocumentId } from "./templates/ids";
@@ -74,6 +75,10 @@ export interface LayerRenderData {
    * The values are the engine's text, `1 day 02:00:00`, which for a short one
    * looks like a time of day, so whoever shows them has to be told. */
   intervalFields?: string[];
+  /** Present where the layer, with every filter it has, is past the limits
+   * of one drawing: the types that draw every feature and so cannot draw this
+   * one. It speaks for the layer, whatever type it is drawn as now. */
+  tooLargeFor?: LayerViz["type"][];
   /** Present when not ok: why the layer cannot render right now. */
   error?: { code: string; message: string };
 }
@@ -253,15 +258,20 @@ export async function layerAnswer(
       )}) AS q`;
     const summarize = async (s: string) => {
       const counted = await conn.runAndReadAll(
-        `SELECT ST_GeometryType(${geom}) AS geometry_type, count(*) AS n
+        `SELECT ST_GeometryType(${geom}) AS geometry_type, count(*) AS n,
+                ${aggregated ? `sum(${ident(AGG_COUNT)})` : "count(*)"} AS held
          FROM ${s} WHERE ${geom} IS NOT NULL GROUP BY 1`,
       );
       const rows = counted.getRowObjects() as unknown as {
         geometry_type: string;
         n: bigint | number;
+        held: bigint | number;
       }[];
+      const total = (of: "n" | "held") => rows.reduce((sum, row) => sum + Number(row[of]), 0);
       return {
-        featureCount: rows.reduce((sum, row) => sum + Number(row.n), 0),
+        featureCount: total("n"),
+        /** The features the layer has, which its cells hold. */
+        held: total("held"),
         geometryType: renderGeometryType(
           rows.map((row) => String(row.geometry_type)),
         ),
@@ -269,11 +279,19 @@ export async function layerAnswer(
     };
 
     let sub = subFor(filters);
-    let { featureCount, geometryType } = await summarize(sub);
+    let { featureCount, geometryType, held } = await summarize(sub);
     // A template's layer has no tile road: it draws within the limits or
     // answers their refusal, and its copy tiles as any map does.
     const template = isTemplateDocumentId(layer.id);
     const tileable = layer.viz.type === "points" && !template;
+    // What the layer is too large for is a builder's question, asked of the
+    // layer as every filter leaves it: a type that cannot come from tiles
+    // draws with all of them applied.
+    const sized = async (overBytes = false) => {
+      if (opts.published || template) return null;
+      const features = held > caps.features && liveFiltered ? (await summarize(subFor(layer.filters))).held : held;
+      return overBytes || features > caps.features ? { tooLargeFor: [...DRAWS_EVERY_FEATURE] } : null;
+    };
     // Simple features over a limit switch to tiles — live filtering rides
     // the tiles. `overBytes` names the byte limit when the count fits.
     const tiles = async (overBytes?: number) => {
@@ -294,7 +312,7 @@ export async function layerAnswer(
         },
       );
       if (answer.ok) await opts.drawn?.(conn, "tiled");
-      return answer;
+      return { ...answer, ...await sized(overBytes !== undefined) };
     };
     // A layer whose undelegated result cannot ship falls back to every
     // filter in SQL: correct results, settled on release, just not live.
@@ -302,7 +320,7 @@ export async function layerAnswer(
       filters = layer.filters;
       liveFiltered = false;
       sub = subFor(filters);
-      ({ featureCount, geometryType } = await summarize(sub));
+      ({ featureCount, geometryType, held } = await summarize(sub));
     };
     if (featureCount > caps.features) {
       if (tileable) return tiles();
@@ -312,17 +330,20 @@ export async function layerAnswer(
       // The cap error remains for what still cannot render: an over-cap
       // aggregation, the heatmap, which draws raw points by design, and
       // the O→D types, which apply to the standard rendering path only.
-      return errored(
-        layer.id,
-        "render_cap_exceeded",
-        template && layer.viz.type === "points"
-          ? templateRenderCapRefusal(featureCount, caps.features)
-          : renderCapRefusal(
-              { aggregated, od, vizType: layer.viz.type },
-              featureCount,
-              caps.features,
-            ),
-      );
+      return {
+        ...errored(
+          layer.id,
+          "render_cap_exceeded",
+          template && layer.viz.type === "points"
+            ? templateRenderCapRefusal(featureCount, caps.features)
+            : renderCapRefusal(
+                { aggregated, od, vizType: layer.viz.type },
+                featureCount,
+                caps.features,
+              ),
+        ),
+        ...await sized(),
+      };
     }
 
     // The answer is built while it is read, under Bytes drawn per layer:
@@ -331,12 +352,13 @@ export async function layerAnswer(
     // is remembered for this exact answer for half a minute from the read,
     // so asking again within it (a tile poll, a reload) takes the road
     // without reading up to the limit again.
+    const tooLarge = await sized();
     const inline = async () => {
       const answer: OverLimitAnswer = {
         layerId: layer.id,
         from: sub,
         properties: propsCols.map((c) => c.name),
-        envelope: [geometryType, liveFiltered, publishedFields, intervalFields],
+        envelope: [geometryType, liveFiltered, publishedFields, intervalFields, tooLarge],
         inputs: recordedInputs(conn),
         limit: caps.bytes,
       };
@@ -352,6 +374,7 @@ export async function layerAnswer(
         ...(liveFiltered ? { liveFiltered } : null),
         ...publishedFields,
         ...intervalFields,
+        ...tooLarge,
       });
       try {
         const text = opts.written && await buildInlineText(conn, rows, compose, caps.bytes, bounds.interrupted);
@@ -382,12 +405,15 @@ export async function layerAnswer(
         return settled;
       }
     }
-    return errored(
-      layer.id,
-      "render_bytes_exceeded",
-      template && layer.viz.type === "points"
-        ? templateRenderBytesRefusal(caps.bytes)
-        : renderBytesExceeded(caps.bytes).message,
-    );
+    return {
+      ...errored(
+        layer.id,
+        "render_bytes_exceeded",
+        template && layer.viz.type === "points"
+          ? templateRenderBytesRefusal(caps.bytes)
+          : renderBytesExceeded(caps.bytes).message,
+      ),
+      ...await sized(!aggregated),
+    };
   }, { signal, scope, again: true });
 }

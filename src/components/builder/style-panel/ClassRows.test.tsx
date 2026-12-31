@@ -121,3 +121,41 @@ describe("the Style panel's class rows", () => {
     expect(boundaries()[1].value).toBe("2.125");
   });
 });
+
+describe("a class boundary typed out of order", () => {
+  const wrong = (input: HostElement) => {
+    const id = input.getAttribute("aria-describedby");
+    return input.getAttribute("aria-invalid") === "true" && id ? container.querySelector(`[id="${id}"]`)?.textContent : null;
+  };
+  const typed = (index: number, value: string) => {
+    act(() => props(boundaries()[index]).onChange({ target: { value } }));
+    act(() => props(boundaries()[index]).onBlur({}));
+  };
+
+  it.each([
+    [0, "97", "Type a number below 97."],
+    [1, "100000", "Type a number between 35 and 250."],
+    [1, "35", "Type a number between 35 and 250."],
+    [2, "5", "Type a number above 97."],
+    [1, "many", "Type a number between 35 and 250."],
+  ])("box %i refuses %s where it stands", (index, value, words) => {
+    const onPaint = vi.fn();
+    render(paint([35, 97, 250]), onPaint);
+    typed(index, value);
+    expect(onPaint).not.toHaveBeenCalled();
+    expect(boundaries()[index].value).toBe(value);
+    expect(boundaries().map(wrong)).toEqual([0, 1, 2].map((i) => (i === index ? words : null)));
+  });
+
+  it("takes the next one that fits, and drops the message when the boundaries change elsewhere", () => {
+    const onPaint = vi.fn();
+    render(paint([35, 97, 250]), onPaint);
+    typed(1, "5");
+    typed(1, "120");
+    expect((onPaint.mock.calls[0][0] as QuantileFill).breaks).toEqual([35, 120, 250]);
+    typed(1, "300");
+    render(paint([35, 97, 400]), onPaint);
+    expect(boundaries().map(wrong)).toEqual([null, null, null]);
+    expect(boundaries()[1].value).toBe("97");
+  });
+});

@@ -6,11 +6,13 @@ import type { FieldStats, LayerField } from "@/lib/layer-service";
 import { isAggregated, type LayerFilter } from "@/lib/viz";
 import type { MapTimeline } from "@/lib/timeline";
 import { windowToRange } from "@/lib/time";
+import { boundFromWords, boundInWords } from "@/lib/time-bound";
 import { FieldBox, TextInput } from "../ui/Field";
 import { SearchIcon, TimelineIcon, TrashIcon } from "../ui/icons";
 import { IconButton } from "../ui/IconButton";
 import { popoverTriggerProps, usePopoverDismiss } from "../ui/Popover";
 import { CollapsibleSection } from "./CollapsibleSection";
+import { BoundBoxes, outOfOrder, type Refused, type Side } from "./filters/BoundBoxes";
 import { NumericControl } from "./filters/NumericControl";
 import { RangeBrush } from "./filters/RangeBrush";
 import { useFieldStats } from "./filters/use-field-stats";
@@ -311,6 +313,9 @@ function msToIso(ms: number): string {
   return new Date(ms).toISOString().slice(0, 19);
 }
 
+/** A stored bound as its box shows it; an open end's box is empty. */
+const shownBound = (bound: string | null) => (bound === null ? "" : boundInWords(bound));
+
 function TimeControl({
   filter,
   stats,
@@ -347,10 +352,11 @@ function TimeControl({
     filter.max !== null ? isoToMs(filter.max) : (to ?? 0),
   ]);
   const selRef = useRef(sel);
-  const [minText, setMinText] = useState(filter.min ?? "");
-  const [maxText, setMaxText] = useState(filter.max ?? "");
+  const [minText, setMinText] = useState(shownBound(filter.min));
+  const [maxText, setMaxText] = useState(shownBound(filter.max));
   const minTextRef = useRef(minText);
   const maxTextRef = useRef(maxText);
+  const [refused, setRefused] = useState<Refused>(null);
   const authoritativeRef = useRef(filter);
   const localRef = useRef(false);
   const pendingRef = useRef(0);
@@ -365,12 +371,13 @@ function TimeControl({
     ];
     selRef.current = next;
     setSel(next);
-    const nextMinText = filter.min ?? "";
-    const nextMaxText = filter.max ?? "";
+    const nextMinText = shownBound(filter.min);
+    const nextMaxText = shownBound(filter.max);
     minTextRef.current = nextMinText;
     maxTextRef.current = nextMaxText;
     setMinText(nextMinText);
     setMaxText(nextMaxText);
+    setRefused(null);
   }, [filter, from, to]);
 
   if (!stats) return <span className={styles.loading}>Loading…</span>;
@@ -378,6 +385,7 @@ function TimeControl({
   const beginInteraction = () => {
     localRef.current = true;
     generationRef.current += 1;
+    setRefused(null);
     onLiveStart?.();
     onFilterPreviewStart?.();
   };
@@ -390,8 +398,8 @@ function TimeControl({
     ];
     selRef.current = next;
     setSel(next);
-    const nextMinText = current.min ?? "";
-    const nextMaxText = current.max ?? "";
+    const nextMinText = shownBound(current.min);
+    const nextMaxText = shownBound(current.max);
     minTextRef.current = nextMinText;
     maxTextRef.current = nextMaxText;
     setMinText(nextMinText);
@@ -419,8 +427,8 @@ function TimeControl({
     }
     if (generation !== generationRef.current || localRef.current) return;
     if (accepted) {
-      const nextMinText = min ?? "";
-      const nextMaxText = max ?? "";
+      const nextMinText = shownBound(min);
+      const nextMaxText = shownBound(max);
       minTextRef.current = nextMinText;
       maxTextRef.current = nextMaxText;
       setMinText(nextMinText);
@@ -432,13 +440,27 @@ function TimeControl({
     onFilterPreviewEnd?.(accepted);
   };
 
-  const commitText = async () => {
-    const parse = (s: string) => {
-      const t = s.trim();
-      return t !== "" && Number.isFinite(isoToMs(t)) ? t : null;
-    };
-    const min = parse(minTextRef.current);
-    const max = parse(maxTextRef.current);
+  const commitText = async (side: Side) => {
+    // A box that still shows its bound holds exactly that bound. `undefined`
+    // is a text that names no date.
+    const parse = (s: string, stored: string | null) =>
+      s === shownBound(stored) ? stored : s.trim() === "" ? null : (boundFromWords(s) ?? undefined);
+    const min = parse(minTextRef.current, filter.min);
+    const max = parse(maxTextRef.current, filter.max);
+    if (min === undefined || max === undefined) {
+      return setRefused({
+        side: min === undefined && (side === 0 || max !== undefined) ? 0 : 1,
+        words: "Type a date like 15 Jun 2025 or 2025-06-15.",
+      });
+    }
+    if (min === filter.min && max === filter.max) return setRefused(null);
+    const start = min ?? extent?.min ?? null, end = max ?? extent?.max ?? null;
+    const wrong = start === null || end === null ? null : outOfOrder(isoToMs(start), isoToMs(end), side, {
+      low: `The start is after the end, ${boundInWords(end)}. Type an earlier date.`,
+      high: `The end is before the start, ${boundInWords(start)}. Type a later date.`,
+    });
+    setRefused(wrong);
+    if (wrong) return;
     const accepted = await onChange({
       ...filter,
       min,
@@ -454,10 +476,6 @@ function TimeControl({
     } else {
       resetToAuthoritative();
     }
-  };
-
-  const blurOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") e.currentTarget.blur();
   };
 
   // Mid-drag: the map windows live; extent-edge bounds preview as open,
@@ -496,37 +514,18 @@ function TimeControl({
           onCommit={commitSel}
         />
       )}
-      <div className={styles.range}>
-        <TextInput
-          tier="place"
-          className={styles.bound}
-          type="text"
-          value={minText}
-          placeholder={extent?.min ?? "from"}
-          aria-label={`${filter.field} start`}
-          onChange={(e) => {
-            minTextRef.current = e.target.value;
-            setMinText(e.target.value);
-          }}
-          onBlur={() => void commitText()}
-          onKeyDown={blurOnEnter}
-        />
-        <span className={styles.to}>–</span>
-        <TextInput
-          tier="place"
-          className={styles.bound}
-          type="text"
-          value={maxText}
-          placeholder={extent?.max ?? "to"}
-          aria-label={`${filter.field} end`}
-          onChange={(e) => {
-            maxTextRef.current = e.target.value;
-            setMaxText(e.target.value);
-          }}
-          onBlur={() => void commitText()}
-          onKeyDown={blurOnEnter}
-        />
-      </div>
+      <BoundBoxes
+        type="text"
+        texts={[minText, maxText]}
+        hints={[shownBound(extent?.min ?? null) || "from", shownBound(extent?.max ?? null) || "to"]}
+        names={[`${filter.field} start`, `${filter.field} end`]}
+        refused={refused}
+        onText={(side, text) => {
+          (side === 0 ? minTextRef : maxTextRef).current = text;
+          (side === 0 ? setMinText : setMaxText)(text);
+        }}
+        onCommit={(side) => void commitText(side)}
+      />
     </>
   );
 }

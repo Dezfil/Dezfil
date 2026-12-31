@@ -6,6 +6,9 @@
  */
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const FULL_MONTHS = [
+  "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december",
+];
 
 /** The month is counted from 0, as Date counts it. */
 export function dayInWords(year: number, month: number, day: number): string {
@@ -23,4 +26,17 @@ export function writtenDate(value: string): string {
   const name = MONTHS[Number(month) - 1];
   if (!name) return value;
   return day ? dayInWords(Number(year), Number(month) - 1, Number(day)) : `${name} ${year}`;
+}
+
+/** The other way round: the day "15 Jun 2025" names, as "2025-06-15", or null
+ * where the text names no day there is. The month's full name counts too. */
+export function dayFromWords(text: string): string | null {
+  const parts = /^(\d{1,2})\s+([a-z]{3,9})\.?\s+(\d{4})$/i.exec(text.trim());
+  if (!parts) return null;
+  const name = parts[2].toLowerCase();
+  const month = FULL_MONTHS.findIndex((full) => full === name || full.slice(0, 3) === name);
+  if (month < 0) return null;
+  const day = `${parts[3]}-${String(month + 1).padStart(2, "0")}-${parts[1].padStart(2, "0")}`;
+  const read = new Date(`${day}T00:00:00Z`);
+  return Number.isFinite(read.getTime()) && read.toISOString().startsWith(day) ? day : null;
 }

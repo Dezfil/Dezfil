@@ -1,0 +1,69 @@
+"use client";
+
+import { useId } from "react";
+import { FieldMessage, TextInput, fieldError } from "../../ui/Field";
+import styles from "../FilterSection.module.css";
+
+/** The two ends of a range, in the order they are typed. */
+export type Side = 0 | 1;
+/** What was typed into one end and cannot be taken, with the reason. */
+export type Refused = { side: Side; words: string } | null;
+
+/**
+ * What contradicts itself in a typed range, said of the end just left, or
+ * null. An end left open stands at the data's own edge, which is what its
+ * empty box shows.
+ */
+export function outOfOrder(low: number, high: number, side: Side, words: { low: string; high: string }): Refused {
+  if (low <= high) return null;
+  return { side, words: side === 0 ? words.low : words.high };
+}
+
+/** The two boxes under a filter's brush. A refused text stays in its box with
+ * the reason under it, and the filter stays as it was. */
+export function BoundBoxes({
+  type,
+  texts,
+  hints,
+  names,
+  refused,
+  onText,
+  onCommit,
+}: {
+  type: "number" | "text";
+  texts: readonly [string, string];
+  hints: readonly [string, string];
+  names: readonly [string, string];
+  refused: Refused;
+  onText: (side: Side, text: string) => void;
+  /** Left, or Enter pressed. */
+  onCommit: (side: Side) => void;
+}) {
+  const messageId = useId();
+  const box = (side: Side) => (
+    <TextInput
+      tier="place"
+      className={styles.bound}
+      type={type}
+      value={texts[side]}
+      placeholder={hints[side]}
+      aria-label={names[side]}
+      {...fieldError(refused?.side === side && refused.words, messageId)}
+      onChange={(e) => onText(side, e.target.value)}
+      onBlur={() => onCommit(side)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+      }}
+    />
+  );
+  return (
+    <div>
+      <div className={styles.range}>
+        {box(0)}
+        <span className={styles.to}>–</span>
+        {box(1)}
+      </div>
+      <FieldMessage id={messageId} polite>{refused?.words}</FieldMessage>
+    </div>
+  );
+}

@@ -94274,6 +94274,20 @@
             },
             "description": "Present when any feature property is a time difference (INTERVAL): their names. Their values are text such as `1 day 02:00:00`, inline and in tiles; a short one, `02:00:00`, reads like a time of day."
           },
+          "tooLargeFor": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "arc",
+                "line",
+                "cluster",
+                "icon",
+                "heatmap"
+              ]
+            },
+            "description": "Present on a builder render when the layer, with all its filters, is past the render cap or Bytes drawn per layer: the visualization types that draw every feature in the browser and would be refused. It speaks for the layer's features whatever type it is drawn as now, also for the points behind hex bins and a grid."
+          },
           "error": {
             "type": "object",
             "description": "Present when ok is false: why the layer cannot render right now. code is one of the documented error codes (query_timeout, sql_error, render_cap_exceeded, render_bytes_exceeded, tiler_unavailable, tile_build_failed, …) and is what truth surfaces present; message carries the detail. Both builder and published viewer show an errored layer as a visible failed state, never as silent absence.",

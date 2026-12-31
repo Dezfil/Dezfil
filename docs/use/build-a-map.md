@@ -89,7 +89,7 @@ A new layer starts in one color, the next in your instance's color cycle. The pa
 | **Fill** | The color of points and areas: one **Color**, or **Color by** a column, and **Fill opacity**. Categories give the ten most frequent values a color each and draw the rest as **other**; values that occur equally often stand by name, numbers by size. Another palette, or **Reversed**, colors the same values again. |
 | **Outline** (**Stroke** on lines) | The color and **Width** of edges and lines, and **Stroke opacity**. |
 | **Label** | Text from a column on each feature: **Text**, **Size**, **Color** and a halo. **Automatic (follows the map)** starts on: dark text on light maps, light text on dark maps and imagery. Pick a color or a halo width to set your own, and turn **Automatic** back on to return. **More** holds the rest. |
-| **Filters** | **+ Add filter** keeps the features whose values fall in a range or a list. A list says **Keeps 11 of 12 values**. The layer's query stays as it is. |
+| **Filters** | **+ Add filter** keeps the features whose values fall in a range or a list. A list says **Keeps 11 of 12 values**. Dates can be typed as 15 Jun 2025, 08:30 or 2025-06-15T08:30. The layer's query stays as it is. |
 | **Tooltip** | The fields shown when you point at a feature. **Automatic (first fields)** shows the first eight. **Show tooltip** turns it off for everybody. |
 | **Pop-up** | The fields shown when you click a feature. The pop-up's title is the text the layer's labels show, or else the first text among these fields that is no id or code. |
 
@@ -208,7 +208,7 @@ To change a shape, click it on the map with **Select a drawn shape**, or while n
 
 **A visualization type is grayed out.** The layer cannot use it. Point at it to read why. [Visualization types](#visualization-types) says what each needs.
 
-**Arc, Line, Icon and Cluster are grayed out on a big layer.** Its card reads **tiled**. Filter it or bin it first.
+**Arc, Line, Icon, Cluster and Heatmap are grayed out on a big layer.** Its card reads **tiled**. Filter it or bin it first.
 
 **Bands of color cross the whole map with Hex bins or Grid.** A cell on the 180° meridian, in the Pacific, is drawn the long way round the world. Leave the points next to that meridian out of the layer's query with **More actions** › **Edit source**. A margin of 2° holds for cells up to 100 km, as here on `earthquakes`:
 

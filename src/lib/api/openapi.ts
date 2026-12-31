@@ -58,6 +58,7 @@ import { LAYER_RESOURCE_PATHS, LAYER_QUERY_PATHS, LAYER_SCHEMAS } from "./openap
 import { STYLE_SCHEMAS } from "./openapi-style";
 import { RECIPE_DEPENDENCY_SCHEMAS, RECIPE_SCHEMAS } from "./openapi-recipe-schemas";
 import { VIEWER_CONTROLS_SCHEMAS } from "./openapi-viewer-controls";
+import { DRAWS_EVERY_FEATURE } from "@/lib/viz-limits";
 
 /**
  * The OpenAPI description of Dezfil's API — the single source of truth for
@@ -2699,6 +2700,17 @@ export function buildOpenApiDocument() {
                 "(INTERVAL): their names. Their values are text such as " +
                 "`1 day 02:00:00`, inline and in tiles; a short one, " +
                 "`02:00:00`, reads like a time of day.",
+            },
+            tooLargeFor: {
+              type: "array",
+              items: { type: "string", enum: [...DRAWS_EVERY_FEATURE] },
+              description:
+                "Present on a builder render when the layer, with all its " +
+                "filters, is past the render cap or Bytes drawn per layer: " +
+                "the visualization types that draw every feature in the " +
+                "browser and would be refused. It speaks for the layer's " +
+                "features whatever type it is drawn as now, also for the " +
+                "points behind hex bins and a grid.",
             },
             error: {
               type: "object",

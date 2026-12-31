@@ -1,6 +1,5 @@
 "use client";
 
-import { TextInput } from "../../ui/Field";
 import { useEffect, useRef, useState } from "react";
 import type { FieldStats } from "@/lib/layer-service";
 import type { LayerFilter } from "@/lib/viz";
@@ -10,6 +9,7 @@ import {
   resolutionFor,
   snap,
 } from "@/lib/numeric-precision";
+import { BoundBoxes, outOfOrder, type Refused, type Side } from "./BoundBoxes";
 import { RangeBrush } from "./RangeBrush";
 import styles from "../FilterSection.module.css";
 
@@ -84,6 +84,7 @@ export function NumericControl({
   );
   const minTextRef = useRef(minText);
   const maxTextRef = useRef(maxText);
+  const [refused, setRefused] = useState<Refused>(null);
   const authoritativeRef = useRef(filter);
   const localRef = useRef(false);
   const pendingRef = useRef(0);
@@ -110,6 +111,7 @@ export function NumericControl({
     maxTextRef.current = nextMaxText;
     setMinText(nextMinText);
     setMaxText(nextMaxText);
+    setRefused(null);
   }, [filter, from, to, columnType]);
 
   if (!stats) return <span className={styles.loading}>Loading…</span>;
@@ -119,6 +121,7 @@ export function NumericControl({
   const beginInteraction = () => {
     localRef.current = true;
     generationRef.current += 1;
+    setRefused(null);
     onLiveStart?.();
     onFilterPreviewStart?.();
   };
@@ -178,13 +181,23 @@ export function NumericControl({
     onFilterPreviewEnd?.(accepted);
   };
 
-  const commitText = async () => {
-    const parse = (s: string) => {
+  const commitText = async (side: Side) => {
+    // A box that still shows its bound holds exactly that bound.
+    const parse = (s: string, stored: number | null) => {
+      if (s === boundText(stored)) return stored;
       const n = Number(s);
       return s.trim() !== "" && Number.isFinite(n) ? n : null;
     };
-    const min = parse(minTextRef.current);
-    const max = parse(maxTextRef.current);
+    const min = parse(minTextRef.current, filter.min);
+    const max = parse(maxTextRef.current, filter.max);
+    if (min === filter.min && max === filter.max) return setRefused(null);
+    const low = min ?? from ?? -Infinity, high = max ?? to ?? Infinity;
+    const wrong = outOfOrder(low, high, side, {
+      low: `The minimum is above the maximum, ${exactText(high, res)}. Type a lower number.`,
+      high: `The maximum is below the minimum, ${exactText(low, res)}. Type a higher number.`,
+    });
+    setRefused(wrong);
+    if (wrong) return;
     const accepted = await onChange({
       ...filter,
       min,
@@ -197,10 +210,6 @@ export function NumericControl({
     } else {
       resetToAuthoritative();
     }
-  };
-
-  const blurOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") e.currentTarget.blur();
   };
 
   // Mid-drag: thumbs move locally AND the map filters live. Bounds at the
@@ -250,37 +259,18 @@ export function NumericControl({
           onCommit={commitSel}
         />
       )}
-      <div className={styles.range}>
-        <TextInput
-          tier="place"
-          className={styles.bound}
-          type="number"
-          value={minText}
-          placeholder={from !== null ? exactText(from, res) : "min"}
-          aria-label={`${filter.field} minimum`}
-          onChange={(e) => {
-            minTextRef.current = e.target.value;
-            setMinText(e.target.value);
-          }}
-          onBlur={() => void commitText()}
-          onKeyDown={blurOnEnter}
-        />
-        <span className={styles.to}>–</span>
-        <TextInput
-          tier="place"
-          className={styles.bound}
-          type="number"
-          value={maxText}
-          placeholder={to !== null ? exactText(to, res) : "max"}
-          aria-label={`${filter.field} maximum`}
-          onChange={(e) => {
-            maxTextRef.current = e.target.value;
-            setMaxText(e.target.value);
-          }}
-          onBlur={() => void commitText()}
-          onKeyDown={blurOnEnter}
-        />
-      </div>
+      <BoundBoxes
+        type="number"
+        texts={[minText, maxText]}
+        hints={[from !== null ? exactText(from, res) : "min", to !== null ? exactText(to, res) : "max"]}
+        names={[`${filter.field} minimum`, `${filter.field} maximum`]}
+        refused={refused}
+        onText={(side, text) => {
+          (side === 0 ? minTextRef : maxTextRef).current = text;
+          (side === 0 ? setMinText : setMaxText)(text);
+        }}
+        onCommit={(side) => void commitText(side)}
+      />
     </>
   );
 }

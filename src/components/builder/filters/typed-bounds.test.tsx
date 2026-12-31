@@ -1,0 +1,146 @@
+import { useState } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { FieldStats, LayerField } from "@/lib/layer-fields";
+import type { LayerFilter } from "@/lib/viz";
+import { closePrivateState } from "../../auth/private-state";
+import { aLayer } from "../../testing/a-map";
+import { mountForm } from "../../testing/field-host";
+import { FilterSection } from "../FilterSection";
+
+/** Two bounds typed into a filter: what contradicts itself or cannot be read
+ * is refused in the box it was typed in, and the filter stays as it was. */
+const bins = Array.from({ length: 20 }, () => 1);
+const RATE = { name: "rate", type: "DOUBLE", numeric: true, kind: "numeric" } as LayerField;
+const WHEN = { name: "occurred", type: "TIMESTAMP", numeric: false, kind: "time" } as LayerField;
+const DAY = { name: "day", type: "DATE", numeric: false, kind: "time" } as LayerField;
+const STATS: Record<string, FieldStats> = {
+  rate: { field: "rate", kind: "numeric", numeric: true, min: 3.5, max: 427.6, mean: 60, bins },
+  occurred: { field: "occurred", kind: "time", numeric: false, min: "2025-01-01T00:20:00", max: "2025-12-31T19:49:00", bins },
+  day: { field: "day", kind: "time", numeric: false, min: "2025-01-01T00:00:00", max: "2025-12-31T00:00:00", bins },
+};
+let page: ReturnType<typeof mountForm>;
+let saved: LayerFilter[][];
+beforeEach(() => {
+  page = mountForm();
+  saved = [];
+  vi.stubGlobal("fetch", vi.fn(async (url: string) =>
+    Response.json(STATS[Object.keys(STATS).find((name) => String(url).includes(`/fields/${name}`))!])));
+});
+afterEach(() => { page.unmount(); closePrivateState(); vi.unstubAllGlobals(); });
+
+function Section({ field, first }: { field: LayerField; first: LayerFilter }) {
+  const [filters, setFilters] = useState([first]);
+  return <FilterSection layer={aLayer({ filters })} fields={[field]}
+    onFilters={async (next) => { saved.push(next); setFilters(next); return true; }} />;
+}
+const open = async (field: LayerField, first: LayerFilter) => {
+  await page.render(<Section key={field.name} field={field} first={first} />);
+  await page.settle();
+};
+const box = (name: string) => page.one(`input[aria-label="${name}"]`);
+const typeInto = async (name: string, value: string) => {
+  await page.type(box(name), value);
+  await page.leave(box(name), page.main);
+  await page.settle();
+};
+
+describe("a number range that is typed", () => {
+  const range = (min: number | null, max: number | null): LayerFilter => ({ field: "rate", kind: "range", min, max });
+
+  it("refuses a minimum above the highest value there is", async () => {
+    await open(RATE, range(null, null));
+    await typeInto("rate minimum", "500");
+    expect(saved).toEqual([]);
+    expect(box("rate minimum").value).toBe("500");
+    expect(page.wrong(box("rate minimum"))).toBe("The minimum is above the maximum, 427.6. Type a lower number.");
+    expect(page.wrong(box("rate maximum"))).toBeNull();
+  });
+
+  it("refuses a maximum below the minimum, and takes the next good one", async () => {
+    await open(RATE, range(20, 40));
+    await typeInto("rate maximum", "10");
+    expect(saved).toEqual([]);
+    expect(page.wrong(box("rate maximum"))).toBe("The maximum is below the minimum, 20. Type a higher number.");
+    await typeInto("rate maximum", "50");
+    expect(saved).toEqual([[range(20, 50)]]);
+    expect(page.wrong(box("rate maximum"))).toBeNull();
+  });
+
+  it("takes both bounds once the second one fits the first", async () => {
+    await open(RATE, range(10, 20));
+    await typeInto("rate minimum", "100");
+    expect(saved).toEqual([]);
+    await typeInto("rate maximum", "200");
+    expect(saved).toEqual([[range(100, 200)]]);
+    expect([page.wrong(box("rate minimum")), page.wrong(box("rate maximum"))]).toEqual([null, null]);
+  });
+
+  it("saves nothing for a box that is only visited", async () => {
+    await open(RATE, range(20, 40));
+    await page.leave(box("rate minimum"), page.main);
+    await page.settle();
+    expect(saved).toEqual([]);
+  });
+});
+
+describe("a time range that is typed", () => {
+  const range = (field: string, min: string | null, max: string | null): LayerFilter => ({ field, kind: "timerange", min, max });
+
+  it("shows dates the way the app writes them", async () => {
+    await open(WHEN, range("occurred", "2025-03-01T08:30:00", null));
+    expect(box("occurred start").value).toBe("1 Mar 2025, 08:30");
+    expect(box("occurred start").getAttribute("placeholder")).toBe("1 Jan 2025, 00:20");
+    expect(box("occurred end").getAttribute("placeholder")).toBe("31 Dec 2025, 19:49");
+    await open(DAY, range("day", null, null));
+    expect(box("day end").getAttribute("placeholder")).toBe("31 Dec 2025");
+  });
+
+  it.each([
+    ["15 Jun 2025", "2025-06-15"],
+    ["15 june 2025", "2025-06-15"],
+    ["15 Jun 2025, 08:30", "2025-06-15T08:30"],
+    ["15 Jun 2025 08:30:12", "2025-06-15T08:30:12"],
+    ["2025-06-15", "2025-06-15"],
+    ["2025-06-15T08:30:00", "2025-06-15T08:30:00"],
+  ])("takes %s", async (typed, stored) => {
+    await open(WHEN, range("occurred", null, null));
+    await typeInto("occurred start", typed);
+    expect(saved).toEqual([[range("occurred", stored, null)]]);
+    expect(page.wrong(box("occurred start"))).toBeNull();
+  });
+
+  it.each(["last summer", "31 Feb 2025", "2025-02-31", "15 Jun 2025, 25:00"])("refuses %s and keeps the filter", async (typed) => {
+    await open(WHEN, range("occurred", "2025-03-01", null));
+    await typeInto("occurred start", typed);
+    expect(saved).toEqual([]);
+    expect(box("occurred start").value).toBe(typed);
+    expect(page.wrong(box("occurred start"))).toBe("Type a date like 15 Jun 2025 or 2025-06-15.");
+  });
+
+  it("refuses a start after the end", async () => {
+    await open(WHEN, range("occurred", null, "2025-06-01"));
+    await typeInto("occurred start", "2 Jul 2025");
+    expect(saved).toEqual([]);
+    expect(page.wrong(box("occurred start"))).toBe("The start is after the end, 1 Jun 2025. Type an earlier date.");
+  });
+
+  it("refuses an end before the first date there is", async () => {
+    await open(WHEN, range("occurred", null, null));
+    await typeInto("occurred end", "31 Dec 2024");
+    expect(saved).toEqual([]);
+    expect(page.wrong(box("occurred end"))).toBe("The end is before the start, 1 Jan 2025, 00:20. Type a later date.");
+  });
+
+  it("opens a side again when its box is emptied", async () => {
+    await open(WHEN, range("occurred", "2025-03-01", null));
+    await typeInto("occurred start", "");
+    expect(saved).toEqual([[range("occurred", null, null)]]);
+  });
+
+  it("leaves the other bound as it is stored", async () => {
+    await open(WHEN, range("occurred", "2025-03-01T00:00:00", "2025-06-01T10:00:00.250"));
+    expect(box("occurred end").value).toBe("1 Jun 2025, 10:00:00.250");
+    await typeInto("occurred start", "2 Mar 2025");
+    expect(saved).toEqual([[range("occurred", "2025-03-02", "2025-06-01T10:00:00.250")]]);
+  });
+});

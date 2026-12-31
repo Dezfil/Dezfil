@@ -5,7 +5,7 @@ import type { RgbaColor } from "@/lib/style/style";
 import { toHex, fromHex } from "@/lib/style/color";
 import { formatBreak } from "@/lib/style/class-labels";
 import { useSliderInteraction } from "./use-slider-interaction";
-import { Select, TextInput } from "../../ui/Field";
+import { Select, TextInput, fieldError } from "../../ui/Field";
 import { sliderClass } from "../../ui/Slider";
 import { UnsavedField } from "../unsaved/marks";
 import styles from "../StylePanel.module.css";
@@ -34,32 +34,40 @@ export function sliderFill(
 
 /**
  * One class boundary (manual breaks). Commits on blur/Enter when actually
- * edited; the server enforces ascending order and explains rejections, so
- * this stays a plain input.
+ * edited. What does not fit between its neighbours stays in the box, and the
+ * row says why under it.
  */
 export function BreakInput({
   value,
   disabled,
   onCommit,
   name,
+  refusal,
+  refusalId,
 }: {
   value: number;
   disabled: boolean;
-  onCommit: (v: number) => void;
+  /** The typed number, or null where the text is none. */
+  onCommit: (v: number | null) => void;
   /** The accessible name — positional, since boundaries repeat. */
   name: string;
+  /** Why the typed boundary was not taken, shown under `refusalId`. */
+  refusal?: string | null;
+  refusalId: string;
 }) {
   const shown = compactNumber(value);
   const [text, setText] = useState(shown);
+  // A refused text leaves together with its reason.
+  const [reason, setReason] = useState(refusal);
+  if (reason !== refusal) {
+    setReason(refusal);
+    if (!refusal) setText(shown);
+  }
   const commit = () => {
-    if (text === shown) return;
+    if (text === shown) return onCommit(value);
     // The display format is enterable as-is: commas strip, exponents parse.
     const v = Number(text.replace(/,/g, ""));
-    if (!Number.isFinite(v)) {
-      setText(shown);
-      return;
-    }
-    onCommit(v);
+    onCommit(text.trim() !== "" && Number.isFinite(v) ? v : null);
   };
   return (
     <TextInput
@@ -69,6 +77,7 @@ export function BreakInput({
       inputMode="decimal"
       disabled={disabled}
       aria-label={name}
+      {...fieldError(refusal, refusalId)}
       onChange={(e) => setText(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => {
