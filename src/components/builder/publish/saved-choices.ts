@@ -16,8 +16,9 @@ export interface ChoicesHeld {
   trouble: { words: string; again: boolean } | null;
 }
 
-const NOT_READ = serverUnreachable("read your choices for readers");
-const NOT_SAVED = serverUnreachable("save your choices for readers");
+/** What did not happen, by itself and before the server's reason. */
+const NOT_READ = { silent: serverUnreachable("read your choices for readers"), refused: "Your choices for readers could not be read." };
+const NOT_SAVED = { silent: serverUnreachable("save your choices for readers"), refused: "Your choices for readers are not saved." };
 const OTHERS = "The choices for readers were changed in another window. They are shown here as they are now.";
 
 /**
@@ -70,13 +71,13 @@ export class DraftChoiceStore {
   }
 
   /** One question to the server: what it has now, or why not. */
-  private async ask(silent: string, init: RequestInit): Promise<{ saved: Saved } | { words: string; overtaken: boolean }> {
+  private async ask(failed: typeof NOT_READ, init: RequestInit): Promise<{ saved: Saved } | { words: string; overtaken: boolean }> {
     try {
       const response = await fetch(`/api/maps/${this.mapId}/publish/settings`, init);
       if (response.ok) return { saved: await response.json() as Saved };
-      return { words: await readApiError(response), overtaken: response.status === 409 };
+      return { words: `${failed.refused} ${await readApiError(response)}`, overtaken: response.status === 409 };
     } catch {
-      return { words: silent, overtaken: false };
+      return { words: failed.silent, overtaken: false };
     }
   }
 

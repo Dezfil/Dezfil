@@ -337,7 +337,7 @@ describe("a draft's choices in the Publish panel", () => {
     await press("Dark");
     expect([words(), shown().mode, kept.theme]).toEqual([expect.stringContaining("Couldn't save your choices for readers. Is the server reachable?"), "Dark", null]);
     await press("Try again");
-    expect([words(), shown().mode, kept.theme]).toEqual([expect.stringContaining("The disk is full."), "Dark", null]);
+    expect([words(), shown().mode, kept.theme]).toEqual([expect.stringContaining("Your choices for readers are not saved. The disk is full."), "Dark", null]);
     await toggle(); await toggle();
     expect(words()).toContain("The disk is full.");
     await press("Try again");
