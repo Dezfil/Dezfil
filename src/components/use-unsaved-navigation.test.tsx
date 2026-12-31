@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { installDomHost, type HostElement } from "./testing/dom-host";
 import { useUnsavedNavigation } from "./use-unsaved-navigation";
-import { coverTraversals, traversalTaken, traversalTaker } from "./auth/kept-traversals";
+import { coverTraversals, endTraversalsWith, traversalTaken, traversalTaker } from "./auth/kept-traversals";
 import { ACCOUNT_CHANGED_EVENT } from "./auth/private-state";
 
 /**
@@ -78,4 +78,12 @@ it("leaves a step that only closes what lies over the page to it, and takes ever
   host.window.dispatchEvent(step());
   expect(reload).toHaveBeenCalledOnce();
   letGo();
+});
+
+it("lets the document end as the private workspace ends it, which brings a page back that stays", async () => {
+  const end = vi.fn(), withdraw = endTraversalsWith(end);
+  await act(async () => root.render(<Page unsaved />));
+  traversalTaker()!({ type: "popstate", stopImmediatePropagation: vi.fn() } as unknown as Event);
+  expect([end.mock.calls.length, reload.mock.calls.length]).toEqual([1, 0]);
+  withdraw();
 });

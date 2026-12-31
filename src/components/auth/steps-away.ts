@@ -1,7 +1,7 @@
 import { pause } from "../server-wait";
 import { leavesTyped } from "../ui/take-back";
 import { departure, leaveWithout } from "./departure";
-import { asksItself } from "./kept-traversals";
+import { asksItself, traversalCovered, traversalKept, traversalTaker } from "./kept-traversals";
 import { pressBegins, savesOpen, savesRefused, sendSaves, unsavedStands, WRONG_TYPED } from "./open-saves";
 
 /**
@@ -19,11 +19,17 @@ import { pressBegins, savesOpen, savesRefused, sendSaves, unsavedStands, WRONG_T
  *
  * With nothing typed and nothing on its way the step goes on at once.
  *
+ * The browser shows the other page's address while it asks. Whoever stays has
+ * the page back at its own, so a reload, a link and the next Back start from
+ * the page that is on screen.
+ *
  * A link to another page of the app ends no document, only the page with its
  * fields. Where a text stands on it that was not taken, or that cannot be sent
  * as it is, the link opens as a new document, so the browser asks before that
  * text goes. A page with a question of its own is left to ask it, and a change
- * on its way arrives without the page.
+ * on its way arrives without the page. A link that is pressed while a step
+ * waits takes the step's place: the page goes back to its own address, and
+ * there it is a link like any other.
  */
 
 /** How long a step waits for the server. */
@@ -38,7 +44,7 @@ const DRAWN_MS = 60;
 export type StepWords = "saving" | "unsaved" | null;
 
 interface NavigationEntryLike { readonly key: string; readonly index: number }
-interface NavigationLike { readonly currentEntry: NavigationEntryLike | null; entries?(): readonly NavigationEntryLike[] }
+interface NavigationLike extends Partial<EventTarget> { readonly currentEntry: NavigationEntryLike | null; entries?(): readonly NavigationEntryLike[] }
 /** The page's place in the history: the browser's name for it where it has
  * one, and what puts it back where it has none. */
 interface Place { readonly key: string | null; readonly state: unknown; readonly href: string }
@@ -46,20 +52,27 @@ interface Place { readonly key: string | null; readonly state: unknown; readonly
 function addressOf(link: Element): URL | null {
   try { return new URL(link.getAttribute("href") ?? "", window.location.href); } catch { return null; }
 }
-/** Where a press on a link leads that opens another page of the app in this
- * window; null for any other press. */
-function wayOut(event: MouseEvent): URL | null {
+/** The link a press falls on that leads to a page of the app in this window;
+ * null for any other press. */
+function linkOf(event: MouseEvent): HTMLElement | null {
   if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null;
-  const target = event.target as { closest?: (selector: string) => Element | null } | null;
+  const target = event.target as { closest?: (selector: string) => HTMLElement | null } | null;
   const link = typeof target?.closest === "function" ? target.closest("a[href]") : null;
   if (!link || link.hasAttribute("download") || (link.getAttribute("target") ?? "_self") !== "_self") return null;
+  return addressOf(link)?.origin === new URL(window.location.href).origin ? link : null;
+}
+/** Where a link leads that opens another page than the one shown. */
+function wayOut(link: Element): URL | null {
   const to = addressOf(link), here = new URL(window.location.href);
-  return to && to.origin === here.origin && to.pathname + to.search !== here.pathname + here.search ? to : null;
+  return to && to.pathname + to.search !== here.pathname + here.search ? to : null;
 }
 
 export interface StepsAway {
   /** Leaves the page, once what was typed is saved. */
   away(): void;
+  /** Ends the document at the address the browser shows. The browser may ask
+   * first, and whoever stays has the page back at its own. */
+  end(): void;
   /** Whether the step that just happened is part of one that waits, or the
    * page's own way back. */
   own(): boolean;
@@ -75,30 +88,60 @@ export function watchStepsAway({ go, over, say }: {
 }): StepsAway {
   const navigation = () => (window as unknown as { navigation?: NavigationLike }).navigation ?? null;
   let place: Place | null = null;
-  let waiting = false, returning = false, stopped = false;
+  let waiting = false, stopped = false;
+  /** The page is on the way back to its place, and what is to happen there. */
+  let returning: (() => void) | null = null;
+  /** The document was to end at another place than the page's, and the
+   * browser's last question to the page: whether it was to ask the person. */
+  let out = false, asked: BeforeUnloadEvent | null = null;
+  /** The step that waits, and where the browser stands for it. */
+  let step = 0, steppedTo = "";
+  let said: ReturnType<typeof setTimeout> | undefined;
   /** A step was brought back, and nothing typed since. */
   let broughtBack = false;
 
   /** Where the page stands, as of the last touch on it: by the time a step
    * is heard the browser shows another place. */
   const stand = () => {
-    if (waiting || returning || over()) return;
+    if (waiting || returning || outside() || over()) return;
+    out = false;
     place = { key: navigation()?.currentEntry?.key ?? null, state: window.history?.state ?? null, href: window.location.href };
   };
-  const typed = () => { broughtBack = false; stand(); };
+  /** The browser has asked at another place than the page's, and has not told
+   * the answer. The page is still used: the person stayed. */
+  const outside = () => out && !!asked?.defaultPrevented;
+  const typed = () => {
+    broughtBack = false;
+    if (outside() && !over()) home();
+    stand();
+  };
   const atPlace = () => {
     if (!place) return false;
     const key = navigation()?.currentEntry?.key ?? null;
     return key !== null && place.key !== null ? key === place.key : window.location.href === place.href;
   };
-  const back = () => {
-    if (!place || atPlace()) return;
+  const back = (then: () => void = () => {}) => {
+    if (!place || atPlace()) { then(); return; }
     const from = navigation(), here = from?.currentEntry;
     const at = place.key && here && typeof from.entries === "function" ? from.entries().find((entry) => entry.key === place!.key) : undefined;
-    if (at && here) { returning = true; window.history.go(at.index - here.index); return; }
+    if (at && here) { returning = then; window.history.go(at.index - here.index); return; }
     // No distance to go by: the same place again, with the router's own state
     // on it, so that the router has nothing to restore.
     window.history.pushState(place.state, "", place.href);
+    then();
+  };
+  const home = (then?: () => void) => { out = false; back(then); };
+  const end = () => {
+    const browser = navigation();
+    let calledOff = false;
+    const hear = () => { calledOff = true; };
+    out = true; asked = null;
+    browser?.addEventListener?.("navigateerror", hear);
+    go();
+    browser?.removeEventListener?.("navigateerror", hear);
+    // A browser that tells the answer has told it by now. It takes no step
+    // before it is through with the one that was called off.
+    if (calledOff) setTimeout(() => { if (outside() && !over()) home(); }, 0);
   };
 
   /** Leaves the field with the focus, and gives it back when it saves then
@@ -131,23 +174,32 @@ export function watchStepsAway({ go, over, say }: {
     if (!stopped && !waiting) say(null);
   };
 
+  /** The step that waited is over, whatever becomes of the save. */
+  const waitNoMore = () => {
+    step += 1;
+    waiting = false;
+    clearTimeout(said);
+    if (!stopped && !over()) say(null);
+  };
+
   const away = () => {
     // The person has decided: what they give up is not sent once more.
     if (departure() === null && broughtBack && (unsaved() || wrong(document.activeElement))) leaveWithout("to ask");
-    if (departure() !== null) { go(); return; }
+    if (departure() !== null) { end(); return; }
     const field = leaveField();
     sendSaves();
-    if (!field && !savesOpen() && !savesRefused()) { go(); return; }
+    if (!field && !savesOpen() && !savesRefused()) { end(); return; }
     waiting = true;
-    const said = setTimeout(() => say("saving"), STEP_SAID_MS);
+    steppedTo = window.location.href;
+    const mine = step;
+    said = setTimeout(() => say("saving"), STEP_SAID_MS);
     void takenBy(field).then((how) => {
-      clearTimeout(said);
-      waiting = false;
-      if (stopped || over()) return;
-      say(null);
-      // Stepped forward again meanwhile: the page is where it was.
-      if (atPlace()) return;
-      if (how === "taken") { go(); return; }
+      if (mine !== step) return;
+      waitNoMore();
+      // Stepped forward again meanwhile: the page is where it was. Or a card
+      // opened another page.
+      if (stopped || over() || atPlace() || window.location.href !== steppedTo) return;
+      if (how === "taken") { end(); return; }
       broughtBack = true;
       back();
       const at = field?.isConnected ? field : document.querySelector<HTMLElement>(WRONG_TYPED);
@@ -156,15 +208,29 @@ export function watchStepsAway({ go, over, say }: {
     });
   };
   const follow = (event: MouseEvent) => {
-    if (waiting || returning || over()) return;
-    const to = wayOut(event);
-    if (!to || asksItself() || !unsavedStands()) return;
+    const link = over() ? null : linkOf(event);
+    if (!link) return;
+    const elsewhere = waiting || returning !== null || outside();
+    const to = wayOut(link);
+    if (!elsewhere && (!to || asksItself() || !unsavedStands())) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    window.location.assign(to.href);
+    if (!elsewhere) { window.location.assign(to!.href); return; }
+    // Pressed once more where the page is at its own place.
+    const press = () => link.click();
+    if (returning) { returning = press; return; }
+    if (waiting) waitNoMore();
+    home(press);
   };
   const own = () => {
-    if (returning) { returning = false; if (atPlace()) return true; }
+    if (returning) {
+      const then = returning;
+      returning = null;
+      if (atPlace()) { setTimeout(then, 0); return true; }
+    }
+    if (waiting) steppedTo = window.location.href;
+    // A step the page keeps takes its place along.
+    else if (traversalCovered() || (!traversalTaker() && traversalKept())) stand();
     return waiting;
   };
 
@@ -175,7 +241,9 @@ export function watchStepsAway({ go, over, say }: {
   // stands on the page that was not taken or cannot be sent as it is. A text
   // that was brought back, and not typed since, was sent already.
   const unload = (event: BeforeUnloadEvent) => {
-    if (over() || departure() === "asked") return;
+    if (over()) return;
+    asked = event;
+    if (departure() === "asked") return;
     if (departure() === "to ask") { ask(event); return; }
     const typedWrong = wrong(document.activeElement) && leavesTyped(document.activeElement);
     if (!broughtBack) { leaveField(); sendSaves(); }
@@ -188,7 +256,7 @@ export function watchStepsAway({ go, over, say }: {
   document.addEventListener("click", follow, true);
   window.addEventListener("beforeunload", unload);
   return {
-    away, own,
+    away, end, own,
     stop() {
       stopped = true;
       for (const touch of touches) document.removeEventListener(touch, stand, true);

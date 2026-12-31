@@ -73,10 +73,25 @@ test("a refused save keeps the page at its address, with the title and the reaso
   await expect(page).toHaveURL(url);
   await expect(title).toHaveValue("Refused");
   await expect(title).toBeFocused();
-  // Nothing typed since: the step means it, and the browser asks.
-  const [question] = await Promise.all([page.waitForEvent("dialog"), back(page)]);
-  expect(question.type()).toBe("beforeunload");
-  await question.accept();
+  // Nothing typed since: the step means it, and the browser asks. Whoever
+  // stays has the page at its own address and the cursor in the field, so a
+  // link to the page before asks as well, and so does one more Back.
+  const leave = async (by: () => Promise<unknown>, stays: boolean) => {
+    const asked: string[] = [];
+    page.once("dialog", (question) => { asked.push(question.type()); void (stays ? question.dismiss() : question.accept()); });
+    await by();
+    await expect.poll(() => asked).toEqual(["beforeunload"]);
+  };
+  const stands = async () => {
+    await expect(page).toHaveURL(url);
+    await expect(title).toHaveValue("Refused");
+  };
+  await leave(() => back(page), true);
+  await stands();
+  await expect(title).toBeFocused();
+  await leave(() => page.getByRole("link", { name: "Maps", exact: true }).first().click(), true);
+  await stands();
+  await leave(() => back(page), false);
   await expect(page.getByRole("heading", { name: "Maps", exact: true })).toBeVisible();
   expect(await savedTitle(page, layerId)).toBeNull();
 });

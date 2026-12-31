@@ -4,7 +4,8 @@ import { test, expect, type Page } from "@playwright/test";
  * A Back or Forward no page keeps reloads the workspace's document at the
  * address the browser shows. When the page on screen holds unsaved work,
  * the browser asks before the document goes, and a person who answers Stay
- * keeps the page as it was: shown, and still answering the next step.
+ * keeps the page as it was: shown, at its own address, and still answering
+ * the next step.
  *
  * The unsaved work is stood in for by a leave question the test arms on the
  * page, the same question any page holding unsaved work arms.
@@ -37,17 +38,19 @@ test("a Back answered Stay at the browser's leave question leaves the page shown
   expect(question.type()).toBe("beforeunload");
   await question.dismiss();
 
-  // Stay: the page on screen is the one the person was using, shown.
+  // Stay: the page on screen is the one the person was using, shown, and the
+  // address is its own again.
   expect(await page.evaluate(() => document.documentElement.hidden)).toBe(false);
   await expect(data).toBeVisible();
+  await expect(page).toHaveURL(/\/data$/);
 
   // The next step is still answered: with nothing left to ask about, the
   // document reloads at the address the step arrives at.
   await disarmLeaveQuestion(page);
   await Promise.all([
     page.waitForEvent("load"),
-    page.evaluate(() => { history.forward(); }),
+    page.evaluate(() => { history.back(); }),
   ]);
-  await expect(page).toHaveURL(/\/data$/);
-  await expect(data).toBeVisible();
+  await expect(page).toHaveURL(/\/maps$/);
+  await expect(page.getByRole("heading", { name: "Maps", exact: true })).toBeVisible();
 });
