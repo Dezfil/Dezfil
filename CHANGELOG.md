@@ -80,7 +80,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   published and embedded maps. The legend stands beside the map's buttons where it would touch
   them, and in a right corner it keeps the top or the foot of the widgets' column while the
   widgets scroll in the rest. The timeline is never wider than the map, the drawing bar keeps
-  to the part the widgets leave free, and the widgets end above the credit.
+  to the part the widgets leave free, and the widgets end above the credit. The line about a
+  drawn shape breaks where it has no room, and an open **Tools** drawer no longer hides the
+  drawing bar.
+- On a published map the credit keeps its place when the pointer enters the map. It moved up to
+  make room for the coordinates, and back down.
 - In an exported image the credit lies on top of everything else, on a ground of its own where
   it meets another part. Its top left corner is off while the image has a title, and a
   **Histogram** shows its range without the handles.
@@ -88,7 +92,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   of the page. They had one fixed width, with an empty strip beside them.
 - In a narrow window the path at the top of a workflow, a dataset or a project is cut before
   the item's own name: the workspace's name goes first, then the project's, then the section's.
-- Under 900 pixels a project's buttons stand under its name, as on a phone.
+- A project's buttons stand under its name where the row has no room for both, and a long name
+  goes on in a second line. It was cut.
+- The small pictures of the tables on the **Data** page are 360 and 720 pixels wide, for the
+  wider cards. They were 272 and 544, and are made again after the update.
 
 ### Fixed
 
@@ -115,7 +122,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - In the dark theme the page behind a dialog gets darker. It turned grey.
 - The box of a cell size is wide enough for "8.87 km".
 - In **Set geometry**, the line with the rows, the type and the projection stands above the
-  map's credit, which lay on it.
+  map's credit, which lay on it. So does the line under a dataset's **Map preview** where the
+  window is too narrow for both.
 
 ## [0.13.1]
 
