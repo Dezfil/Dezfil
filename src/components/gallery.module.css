@@ -347,6 +347,21 @@
   margin: -4px -4px 0;
 }
 
+/* The head stands in many lines on a phone. On a low one it left the cards a
+   strip lower than a card, so there the page scrolls, and the head goes away
+   with it. */
+@media (max-width: 700px) and (max-height: 767px) {
+  .scroller {
+    flex: 1 0 auto;
+    overflow: visible;
+  }
+
+  :global(main) :has(> .scroller) {
+    height: auto;
+    min-height: var(--screen-height);
+  }
+}
+
 /* ---- card grid ---- */
 
 /* Cards keep the final design's constant widths — how many fit per row

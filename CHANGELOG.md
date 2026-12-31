@@ -270,6 +270,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   not be typed in, nothing said why, and the run started by itself later.
 - On a phone, a tap beside the open side menu closes it and does nothing else. It also pressed
   what lay there, so a tap at the right of **New map** made a map.
+- On a low phone the head of **Maps**, **Data**, **Workflows**, **Projects** and **Templates**
+  goes away as you push the list up. The cards had a strip lower than a card to themselves.
 
 ## [0.13.1]
 
