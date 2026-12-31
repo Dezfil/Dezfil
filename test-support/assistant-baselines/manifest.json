@@ -16,23 +16,23 @@
   },
   "openaiRequest": {
     "file": "openai-request.json",
-    "sha256": "4235be3b2d42c8e44a408dd9a2c4c8b186e1cb4062dda359b465e2a2bde3342a"
+    "sha256": "4ff0eb353b29026be3bfb8f0f8dee00b583d925f184522f1dd08b5aa79cc5e38"
   },
   "openaiToolDefinitions": {
     "file": "openai-tool-definitions.json",
-    "sha256": "1c64bad1472f14c5cf884d9fc0d047592a286834b84303fd490f7f068663dc4c"
+    "sha256": "4c85ecc9ac6f9513c0d5fe1d54e8028952d323b2f76383eeb2f8039b5cd501c6"
   },
   "anthropicRequest": {
     "file": "anthropic-request.json",
-    "sha256": "0e675d9ff0d87f81040fd66f227be71562742bfb38e94dde1c51d9231342c563"
+    "sha256": "5eb4494cbe6399e71a65ed498c30f06030d37d95603028daf5769aea469d43a2"
   },
   "anthropicToolDefinitions": {
     "file": "anthropic-tool-definitions.json",
-    "sha256": "afa6d2b70c252f1aa330ae0d36c3ffe6360f8e1aed9ba813651c7ca371f173f8"
+    "sha256": "8a2a720565677707c3317d23f612a7c0a0b63c614b92ddfa95881bc2559de3ad"
   },
   "mcpListing": {
     "file": "mcp-tools-list.json",
-    "sha256": "aed74464d7c7d3ac6576d672556cbcbb57be70e32c3ef3b638ba1661e6f6339f"
+    "sha256": "8a71c8ca9a33670cd1606c8647b36cc67b95f1cafcceea424de453dca202d293"
   },
   "identities": {
     "file": "identities.json",

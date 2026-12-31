@@ -2,7 +2,7 @@ import { mapSubject } from "./confirmation-subjects";
 import { timelineWindow } from "./openapi-timeline-window";
 import { PREVIEW_FLAG } from "./openapi-map-preview";
 import { INSTANCE_CREATION_LIMIT } from "./openapi-instance-limits";
-import { DOCUMENT_FACT_PROPERTIES, DOCUMENT_FACT_SCHEMA, editRevisionParam, conditionalMapRevisionParam, editRevisionResponses } from "./openapi-document-facts";
+import { DOCUMENT_FACT_PROPERTIES, DOCUMENT_FACT_SCHEMA, editRevisionParam, conditionalMapRevisionParam, editRevisionResponses, settingsMapRevisionParam } from "./openapi-document-facts";
 import { FILING_DESTINATION } from "./openapi-project-access";
 import { resultAccess } from "./openapi-result-access";
 import { mapChildren } from "./openapi-map-children";
@@ -583,6 +583,10 @@ export const MAP_PUBLISH_PATHS = {
         "a map that never stated one every control is on. Within a stated set an " +
         "omitted member reads as enabled. The two settings are " +
         "independent — stating one never rewrites the other. " +
+        "The optional `settingsRevision` is the `revision` of the settings " +
+        "you read before: when they were saved, published or unpublished " +
+        "since, the call answers 409 settings_changed and publishes " +
+        "nothing. Without it the settings are used as they are. " +
         "Unpublishing ends the link and keeps both.",
       tag: "Publish",
       tool: "publish_map", mcp: LOCAL_REPLACE,
@@ -609,6 +613,7 @@ export const MAP_PUBLISH_PATHS = {
                 viewerControls: {
                   $ref: "#/components/schemas/ViewerControlsInput",
                 },
+                settingsRevision: { type: "string", minLength: 1, description: "The `revision` that came with the settings, to publish them only as you read them." },
               },
             },
           },
@@ -652,14 +657,14 @@ export const MAP_PUBLISH_PATHS = {
         "publish call turns it on. The map does not become public. A map that is not published keeps the " +
         "settings for its next publication, and its editRevision stays. On a published map they reach the page as " +
         "a publish call's would, under the same rule on who may publish, and the editRevision moves. " +
-        "`expectedRevision` is the `revision` of the settings the change was made from: 409 stale_revision when " +
+        "`settingsRevision` is the `revision` of the settings the change was made from: 409 settings_changed when " +
         "they were saved, published or unpublished since. The map owner's alone.",
       tag: "Publish",
       tool: "update_publication_settings", mcp: LOCAL_REPLACE,
       display: {"verb": "Saved the publication settings of the map {subject}", "subject": {"resource": "maps", "argument": "id"}},
       relevance: [],
       effects: writes(resource("publications", "id")),
-      parameters: [pathParam("id", "Map id.")],
+      parameters: [pathParam("id", "Map id."), settingsMapRevisionParam],
       requestBody: {
         "x-byte-limit": 16_777_216,
         required: true,
@@ -670,9 +675,9 @@ export const MAP_PUBLISH_PATHS = {
               properties: {
                 theme: { type: "string", enum: ["light", "dark"], description: "The mode the page opens in." },
                 viewerControls: { $ref: "#/components/schemas/ViewerControlsInput" },
-                expectedRevision: { type: "string", minLength: 1, description: "The `revision` that came with the settings." },
+                settingsRevision: { type: "string", minLength: 1, description: "The `revision` that came with the settings." },
               },
-              required: ["expectedRevision"],
+              required: ["settingsRevision"],
               additionalProperties: false,
             },
           },

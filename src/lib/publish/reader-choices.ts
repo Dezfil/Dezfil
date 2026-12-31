@@ -9,7 +9,7 @@ import { documentFacts, type DocumentFacts } from "@/lib/metadata/document-facts
 import { stableJson } from "@/lib/metadata/history";
 import { getPublishedTheme, getViewerControls, keepReaderChoices, normalizeViewerControls, setPublishedTheme, setViewerControls,
   type MapRecord, type PublishedTheme, type ViewerControls } from "@/lib/metadata/maps";
-import { recordDocumentChanges } from "@/lib/metadata/revisions";
+import { compareDocumentRevision, recordDocumentChanges } from "@/lib/metadata/revisions";
 import type { SettingsChange } from "./publish-body";
 import type { PublishSettings } from "./publication-state";
 
@@ -46,14 +46,27 @@ export function getPublicationSettings(scope: AccountScope, id: string): Publica
   return metadataDb().transaction(() => readSettings(requireMapFor(scope, id, "publication")))();
 }
 
+/** Refuses a call that was made from other choices than the map has. It says
+ * nothing about the map, which can be the one the caller read. For use inside
+ * the transaction of the change, after its caller's standing is checked. */
+export function requireSettingsRevision(map: MapRecord, settingsRevision: string): PublicationSettings {
+  const saved = readSettings(map);
+  if (saved.revision !== settingsRevision) throw new ApiError("settings_changed", ERROR_CATALOGUE.settings_changed, 409);
+  return saved;
+}
+
 /** Saves the stated choices without publishing. One that is left out stays,
  * each of the controls too: a call that names one of them leaves the others,
- * where a publish call states the whole set. */
-export function savePublicationSettings(scope: AccountScope, id: string, { expectedRevision, ...change }: SettingsChange): PublicationSettings {
+ * where a publish call states the whole set. A caller that holds the map as
+ * well says from which version of it, and is refused when that is outdated:
+ * on a published map the answer carries the map's next revision, and taking
+ * that one over would hide what somebody else changed in between. */
+export function savePublicationSettings(scope: AccountScope, id: string, { settingsRevision, ...change }: SettingsChange,
+  { editRevision = null }: { editRevision?: string | null } = {}): PublicationSettings {
   return metadataDb().transaction(() => {
     const map = requireMapFor(scope, id, "publication");
-    const saved = readSettings(map);
-    if (saved.revision !== expectedRevision) throw new ApiError("stale_revision", ERROR_CATALOGUE.stale_revision, 409);
+    if (editRevision !== null) compareDocumentRevision({ kind: "map", id, expectedRevision: editRevision });
+    const saved = requireSettingsRevision(map, settingsRevision);
     const stated = { ...change, viewerControls: change.viewerControls && { ...saved.viewerControls, ...change.viewerControls } };
     if (map.publishToken) changeLiveChoices(scope, id, stated);
     else keepReaderChoices(id, stated);

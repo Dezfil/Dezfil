@@ -5,7 +5,8 @@ import { editHeaders } from "@/lib/edit-basis";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { MapOverview } from "./api";
-import { readApiError } from "./api";
+import { readApiError, readApiFailure } from "./api";
+import { CHANGED_ELSEWHERE, SETTINGS_CHANGED } from "./builder/publish/saved-choices";
 import {
   IconDuplicate,
   IconFolderPlus,
@@ -205,13 +206,16 @@ export function MapsScreen({
       // chosen, the publication captures the current workspace mode.
       const chosen = await fetch(`/api/maps/${id}/publish/settings`, { cache: "no-store" });
       if (!chosen.ok) throw new Error(await readApiError(chosen));
-      const choices = (await chosen.json()) as { theme: string | null };
+      const choices = (await chosen.json()) as { theme: string | null; revision: string };
       const response = await fetch(`/api/maps/${id}/publish`, {
         method: "POST",
         headers: editHeaders(basis, { "Content-Type": "application/json" }),
-        body: JSON.stringify(choices.theme === null ? { theme } : {}),
+        body: JSON.stringify({ ...(choices.theme === null && { theme }), settingsRevision: choices.revision }),
       });
-      if (!response.ok) throw new Error(await readApiError(response));
+      if (!response.ok) {
+        const { code, message } = await readApiFailure(response);
+        throw new Error(code === SETTINGS_CHANGED ? `The map is not published. ${CHANGED_ELSEWHERE}` : message);
+      }
       const body = (await response.json()) as {
         token: string;
         publishedAt: string;

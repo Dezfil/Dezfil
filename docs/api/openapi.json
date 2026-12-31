@@ -59369,7 +59369,7 @@
       },
       "post": {
         "summary": "Publish a map",
-        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Minting a publication and changing its theme or reader controls are the map owner's alone. Returns a stable, unguessable token. Idempotent while published. The optional `theme` (\"light\" | \"dark\") sets the published view's authored default: omitted on a first publication it is the one saved with PATCH /api/maps/{id}/publish/settings or by an earlier publication, and dark where there is none; stated while already published it updates the stored default in place — the token never changes for a theme; omitted while published it changes nothing. The optional `viewerControls` sets which optional reader controls the publication exposes, on the same in-place rule: omitted it changes nothing, the saved set is used, and on a map that never stated one every control is on. Within a stated set an omitted member reads as enabled. The two settings are independent — stating one never rewrites the other. Unpublishing ends the link and keeps both.",
+        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Minting a publication and changing its theme or reader controls are the map owner's alone. Returns a stable, unguessable token. Idempotent while published. The optional `theme` (\"light\" | \"dark\") sets the published view's authored default: omitted on a first publication it is the one saved with PATCH /api/maps/{id}/publish/settings or by an earlier publication, and dark where there is none; stated while already published it updates the stored default in place — the token never changes for a theme; omitted while published it changes nothing. The optional `viewerControls` sets which optional reader controls the publication exposes, on the same in-place rule: omitted it changes nothing, the saved set is used, and on a map that never stated one every control is on. Within a stated set an omitted member reads as enabled. The two settings are independent — stating one never rewrites the other. The optional `settingsRevision` is the `revision` of the settings you read before: when they were saved, published or unpublished since, the call answers 409 settings_changed and publishes nothing. Without it the settings are used as they are. Unpublishing ends the link and keeps both.",
         "tags": [
           "Publish"
         ],
@@ -59467,6 +59467,11 @@
                   },
                   "viewerControls": {
                     "$ref": "#/components/schemas/ViewerControlsInput"
+                  },
+                  "settingsRevision": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The `revision` that came with the settings, to publish them only as you read them."
                   }
                 }
               }
@@ -60157,7 +60162,7 @@
       },
       "patch": {
         "summary": "Save the settings for readers without publishing",
-        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Saves what is stated and leaves the rest: `theme`, `viewerControls`, or both, each checked as POST /api/maps/{id}/publish checks it. A control left out of `viewerControls` stays as it is saved, where a publish call turns it on. The map does not become public. A map that is not published keeps the settings for its next publication, and its editRevision stays. On a published map they reach the page as a publish call's would, under the same rule on who may publish, and the editRevision moves. `expectedRevision` is the `revision` of the settings the change was made from: 409 stale_revision when they were saved, published or unpublished since. The map owner's alone.",
+        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Saves what is stated and leaves the rest: `theme`, `viewerControls`, or both, each checked as POST /api/maps/{id}/publish checks it. A control left out of `viewerControls` stays as it is saved, where a publish call turns it on. The map does not become public. A map that is not published keeps the settings for its next publication, and its editRevision stays. On a published map they reach the page as a publish call's would, under the same rule on who may publish, and the editRevision moves. `settingsRevision` is the `revision` of the settings the change was made from: 409 settings_changed when they were saved, published or unpublished since. The map owner's alone.",
         "tags": [
           "Publish"
         ],
@@ -60197,6 +60202,18 @@
               "type": "string"
             },
             "description": "Map id."
+          },
+          {
+            "name": "X-Edit-Revision",
+            "x-tool-name": "expected_revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$",
+              "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
+            },
+            "description": "The editRevision of the map you work on. Send it when you hold the map as well: on a published map the answer carries the map's next revision. Stale: 409 stale_revision, with no changes. Without it only settingsRevision is compared."
           }
         ],
         "requestBody": {
@@ -60218,14 +60235,14 @@
                   "viewerControls": {
                     "$ref": "#/components/schemas/ViewerControlsInput"
                   },
-                  "expectedRevision": {
+                  "settingsRevision": {
                     "type": "string",
                     "minLength": 1,
                     "description": "The `revision` that came with the settings."
                   }
                 },
                 "required": [
-                  "expectedRevision"
+                  "settingsRevision"
                 ],
                 "additionalProperties": false
               }
@@ -87956,6 +87973,7 @@
                   "mcp_response_invalid",
                   "history_changed",
                   "stale_revision",
+                  "settings_changed",
                   "invalid_request",
                   "not_found",
                   "sql_rejected",
@@ -96010,7 +96028,7 @@
           },
           "revision": {
             "type": "string",
-            "description": "Send it as `expectedRevision` with a change made from these settings."
+            "description": "Send it as `settingsRevision` with a change made from these settings, or to publish exactly these."
           }
         },
         "required": [
@@ -97413,6 +97431,7 @@
               "mcp_response_invalid",
               "history_changed",
               "stale_revision",
+              "settings_changed",
               "invalid_request",
               "not_found",
               "sql_rejected",
@@ -97602,6 +97621,7 @@
     "mcp_response_invalid": "The instance returned a response that does not match this operation's documented result.",
     "history_changed": "The map's history or the drawing changed since you read it. Nothing was undone or redone. Read the map's history again.",
     "stale_revision": "This item has changed. Reload it before trying again.",
+    "settings_changed": "The choices for readers changed since you read them. Nothing was saved or published. Read them again.",
     "invalid_request": "The request was malformed or failed validation, including a missing or malformed required edit revision. Read the item before a covered write.",
     "not_found": "The requested resource was not found.",
     "sql_rejected": "The SQL was not an accepted read-only query.",

@@ -13,12 +13,15 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   when you open the panel again, after a reload and after **Unpublish**. Only the map's owner
   sees it before the map is public. **Publish map** on the **Maps** page uses it too. It was
   gone once you left the map, and **Unpublish** cleared it.
-  When something else was chosen meanwhile in another window, or a choice is not saved, the
-  panel says so and the map is not published.
+  When something else was chosen meanwhile somewhere else, or a choice is not saved, the
+  panel says so and the map is not published. On a published map too a change saves only what
+  you changed.
 - In the API, `GET` and `PATCH /api/maps/{id}/publish/settings` read and save those choices
   without publishing, for the owner. The tools are `get_publication_settings` and
   `update_publication_settings`. A change names the `revision` it was made from, as
-  `expectedRevision`, and leaves every control it does not name.
+  `settingsRevision`, and leaves every control it does not name. `POST /api/maps/{id}/publish`
+  takes the same field: it then publishes only if the choices are still the ones you read, and
+  answers `409 settings_changed` otherwise.
 - An unfinished query for a layer, and a tool's form you began to fill in, are there again
   when you open the window or the tool on that map, however you closed it. **Start fresh**
   empties them. A preview, a run or an update on its way goes on while its window is closed.
@@ -46,6 +49,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   as a legend title or a map's name. The page before opens once it is saved. If it cannot be
   saved, the page stays, with your text and the reason. The change was lost.
 - Enter in the **Name** field of the Publish panel keeps the name. It published the map.
+- Ticking a field for readers changes that field alone, also while the assistant works on the
+  map. It could bring back a field the assistant had just taken out.
 - A name that is too long stays in its field, with the limit under it. Some fields cut it, and
   renaming a project threw it away.
 - A query on the **SQL** page that still holds a snippet's placeholder, such as `<areas_table>`,

@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PublishedPauseProvider } from "@/components/published-pause";
 import { savesOpen, savesRefused } from "@/components/auth/open-saves";
+import { DocumentEditorContext, type DocumentEditorPort } from "@/components/document-editor-context";
+import { DocumentSequence } from "@/components/document-sequence";
 import { SignedIn } from "@/components/sharing/signed-in";
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import { HostElement, installDomHost } from "../../testing/dom-host";
@@ -31,6 +33,7 @@ const ALWAYS = "Zoom and north are always on.", NEXT_LOAD = "Changes reach the l
 const NO_ONE = "No one can publish maps on this instance.";
 const NOT_PUBLISHED = "Couldn't publish the map. Is the server reachable?";
 const NOT_KNOWN = "The connection was lost. It is not known whether the map is published. This panel asks again until the server answers.";
+const changedSince = () => Response.json({ error: { code: "settings_changed", message: "The choices changed." } }, { status: 409 });
 const cut = (): never => { throw new TypeError("Failed to fetch"); };
 
 const draft = (over: Partial<MapWithLayers> = {}): MapWithLayers =>
@@ -45,34 +48,40 @@ let standings: (() => Response)[], looks: number;
 let writes: { method: string; url: string; body: unknown }[];
 /** The choices the server has of the draft, how often they were asked for,
  * and each save of them, with what it answers where it is not taken. */
-let kept: { theme: "light" | "dark" | null; viewerControls: object; revision: number }, reads: number, saves: object[];
+let kept: { theme: "light" | "dark" | null; viewerControls: object; revision: number; published?: boolean; editRevision?: string }, reads: number, saves: object[];
 let notTaken: (() => Response | Promise<Response>)[], unread: (() => Response)[];
-/** What each map that was published went public with. */
-let went: object[];
+/** What each map that was published went public with, and what happens on the
+ * server just before the next publication is looked at. */
+let went: object[], justBefore: (() => void)[];
 let host: ReturnType<typeof installDomHost>;
 let root: ReturnType<typeof createRoot>;
 let container: HostElement;
 
 beforeEach(() => {
   app.theme = "light"; rule = "everyone"; answers = []; writes = []; standings = []; looks = 0; waits.length = 0; changed = vi.fn();
-  kept = { theme: null, viewerControls: ON, revision: 1 }; reads = 0; saves = []; notTaken = []; unread = []; went = [];
+  kept = { theme: null, viewerControls: ON, revision: 1 }; reads = 0; saves = []; notTaken = []; unread = []; went = []; justBefore = [];
   vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
     const url = String(input), method = init?.method ?? "GET";
     if (url === "/api/maps/m/publish/settings") {
       const settings = () => Response.json({ published: false, ...kept, revision: String(kept.revision) });
       if (method === "GET") { reads += 1; return unread.shift()?.() ?? settings(); }
-      const { expectedRevision, ...change } = JSON.parse(String(init!.body)) as { expectedRevision: string; viewerControls?: object };
+      const { settingsRevision, ...change } = JSON.parse(String(init!.body)) as { settingsRevision: string; viewerControls?: object };
       saves.push(change);
       const no = await notTaken.shift()?.();
       if (no) return no;
-      if (expectedRevision !== String(kept.revision)) return Response.json({ error: { code: "stale_revision", message: "This item has changed." } }, { status: 409 });
+      if (settingsRevision !== String(kept.revision)) return changedSince();
       kept = { ...kept, ...change, viewerControls: { ...kept.viewerControls, ...change.viewerControls }, revision: kept.revision + 1 };
       return settings();
     }
     if (method !== "GET") {
-      writes.push({ method, url, body: JSON.parse(String(init!.body)) });
+      const { settingsRevision, ...body } = JSON.parse(String(init!.body)) as { settingsRevision?: string };
+      writes.push({ method, url, body });
       const answer = answers.shift();
       if (answer) return answer();
+      if (method === "POST") {
+        justBefore.shift()?.();
+        if (settingsRevision !== undefined && settingsRevision !== String(kept.revision)) return changedSince();
+      }
       const { theme, viewerControls } = { ...kept, ...writes.at(-1)!.body as object };
       if (method === "POST") went.push({ theme: theme ?? "dark", off: Object.entries(viewerControls).filter(([, on]) => !on).map(([key]) => key) });
       return Response.json({ token: "tok", publishedAt: "2026-10-09T00:00:00Z" });
@@ -81,7 +90,7 @@ beforeEach(() => {
     if (url === "/api/account") return Response.json({ account: { id: "a1", isAdmin: false } });
     if (url === "/api/maps/m/published-fields") return Response.json({ layers: [] });
     if (url === "/api/maps/m/publish" && ++looks && standings.length) return standings.shift()!();
-    if (url === "/api/maps/m/publish") return Response.json({ token: "tok", publishedAt: "2026-10-09T00:00:00Z", theme: "dark", viewerControls: { ...ON, fit: false } });
+    if (url === "/api/maps/m/publish") return Response.json({ token: "tok", publishedAt: "2026-10-09T00:00:00Z" });
     return Response.json({ error: { code: "not_found", message: "Not found." } }, { status: 404 });
   }));
   host = installDomHost();
@@ -303,8 +312,9 @@ describe("a draft's choices in the Publish panel", () => {
   it("have done their work once the map is published, and are there again after Unpublish", async () => {
     await draw(); await toggle();
     await press("Dark"); await turn("3D tilt", false); await settle();
-    await draw(draft(LIVE));
     // The published map has its own, as the server keeps them.
+    kept = { theme: "dark", viewerControls: { ...ON, fit: false }, revision: 6, published: true };
+    await draw(draft(LIVE));
     expect(shown()).toEqual({ mode: "Dark", off: ["Fit to data"] });
     expect(panel()!.textContent).toContain(`${ALWAYS}${NEXT_LOAD}`);
     // What was changed while it was published is what the map has then.
@@ -363,13 +373,13 @@ describe("a draft's choices in the Publish panel", () => {
     kept = { theme: "dark", viewerControls: { ...ON, coords: false }, revision: 5 };
     await turn("3D tilt", false); await settle();
     expect(shown()).toEqual({ mode: "Dark", off: ["Cursor coordinates"] });
-    expect(panel()!.querySelector('[role="alert"]')!.textContent).toContain("The choices for readers were changed in another window. They are shown here as they are now.");
+    expect(panel()!.querySelector('[role="alert"]')!.textContent).toContain("The choices for readers were changed elsewhere. They are shown here as they are now.");
     await turn("3D tilt", false); await settle();
     expect([kept.viewerControls, panel()!.querySelector('[role="alert"]')]).toEqual([{ ...ON, coords: false, tilt: false }, null]);
   });
 
   const alerts = () => panel()!.querySelectorAll('[role="alert"]').map((note) => note.textContent);
-  const NEWER = "The map is not published. The choices for readers were changed in another window. They are shown here as they are now.";
+  const NEWER = "The map is not published. The choices for readers were changed elsewhere. They are shown here as they are now.";
 
   it.each([
     ["another window", async () => { kept = { theme: "dark", viewerControls: { ...ON, coords: false }, revision: 5 }; }],
@@ -381,9 +391,22 @@ describe("a draft's choices in the Publish panel", () => {
     await draw(); await toggle();
     await meanwhile();
     await press("Publish map");
-    expect([writes, shown(), alerts()]).toEqual([[], { mode: "Dark", off: ["Cursor coordinates"] }, [expect.stringContaining(NEWER)]]);
+    expect([went, shown(), alerts()]).toEqual([[], { mode: "Dark", off: ["Cursor coordinates"] }, [expect.stringContaining(NEWER)]]);
     await press("Publish map");
     expect([went, alerts()]).toEqual([[{ theme: "dark", off: ["coords"] }], []]);
+  });
+
+  it.each([
+    ["a control", () => { kept = { ...kept, viewerControls: { ...ON, coords: false }, revision: 5 }; }, { mode: "Light", off: ["Cursor coordinates"] }],
+    ["the mode, where the app's would have gone along", () => { kept = { ...kept, theme: "dark", revision: 5 }; }, { mode: "Dark", off: [] }],
+  ])("are shown and not published where somebody saved %s in the last moment", async (_, saves, then) => {
+    await draw(); await toggle();
+    justBefore = [saves];
+    await press("Publish map");
+    expect([went, shown(), alerts()]).toEqual([[], then, [expect.stringContaining(NEWER)]]);
+    // Read, they go out by the next press.
+    await press("Publish map");
+    expect([went.length, alerts()]).toEqual([1, []]);
   });
 
   it("are read each time the panel opens, and a pick then changes that one alone", async () => {
@@ -428,9 +451,9 @@ describe("a draft's choices in the Publish panel", () => {
 
   it("are not touched where the map was published elsewhere meanwhile: the answer is its link", async () => {
     await draw(); await toggle();
-    kept = { theme: "dark", viewerControls: { ...ON, coords: false }, revision: 5, published: true } as never;
+    kept = { theme: "dark", viewerControls: { ...ON, coords: false }, revision: 5, published: true };
     await press("Publish map");
-    expect([writes.map((write) => write.body), alerts(), changed.mock.calls.length]).toEqual([[{}], [], 1]);
+    expect([went, alerts(), changed.mock.calls.length]).toEqual([[], [], 1]);
   });
 
   it("count as a save that leaving the page waits for, the second pick behind the first too, and one that was refused stays", async () => {
@@ -483,5 +506,85 @@ describe("a draft's choices in the Publish panel", () => {
     expect(panel()!.textContent).not.toContain("Opens in");
     expect(panel()!.textContent).not.toContain(ALWAYS);
     expect(reads).toBe(0);
+  });
+});
+
+describe("a published map's choices in the Publish panel", () => {
+  /** The editor around it, with the version of the map it stands on. */
+  const live = async (editor: { sequence: DocumentSequence; request: typeof fetch } | null = null, map = draft(LIVE)) => {
+    await act(async () => root.render(
+      <SignedIn account={LENA}>
+        <PublishedPauseProvider initial={null}>
+          <DocumentEditorContext.Provider value={editor as DocumentEditorPort | null}>
+            <DraftChoicesProvider map={map}><PublishControl map={map} onChange={changed} /></DraftChoicesProvider>
+          </DocumentEditorContext.Provider>
+        </PublishedPauseProvider>
+      </SignedIn>));
+    await settle();
+    if (!panel()) await toggle();
+  };
+  const editor = () => {
+    const sequence = new DocumentSequence("m");
+    sequence.accept({ editRevision: "e1" });
+    const request: typeof fetch = (input, init) => sequence.enqueue(async () => {
+      const response = await sequence.writeFetch(input, init);
+      if (response.ok) sequence.accept(await response.clone().json());
+      return response;
+    });
+    return { sequence, request };
+  };
+  const alerts = () => panel()!.querySelectorAll('[role="alert"]').map((note) => note.textContent);
+  const ELSEWHERE = "The choices for readers were changed elsewhere. They are shown here as they are now.";
+  beforeEach(() => { kept = { theme: "dark", viewerControls: { ...ON, fit: false }, revision: 1, published: true, editRevision: "e1" }; });
+
+  it("are saved by the one that was changed, and never as the list the panel read", async () => {
+    await live();
+    expect(shown()).toEqual({ mode: "Dark", off: ["Fit to data"] });
+    await turn("3D tilt", false); await settle(); await press("Light");
+    expect([saves, writes, shown()]).toEqual([[{ viewerControls: { tilt: false } }, { theme: "light" }], [], { mode: "Light", off: ["3D tilt", "Fit to data"] }]);
+  });
+
+  it("are read again when the editor takes a newer version of the map, and a pick leaves what came with it", async () => {
+    const port = editor();
+    await live(port);
+    // A turn of the assistant: it switches one off, and the page takes the map as it is then.
+    kept = { ...kept, viewerControls: { ...ON, fit: false, coords: false }, revision: 2, editRevision: "e2" };
+    await act(async () => port.sequence.accept({ editRevision: "e2" })); await settle();
+    expect(shown().off).toEqual(["Fit to data", "Cursor coordinates"]);
+    await turn("3D tilt", false); await settle();
+    expect([kept.viewerControls, alerts()]).toEqual([{ ...ON, tilt: false, fit: false, coords: false }, []]);
+    expect(port.sequence.stale).toBe(false);
+  });
+
+  it("give way to those saved elsewhere, which the panel shows and says, and the map is not halted", async () => {
+    const port = editor();
+    await live(port);
+    kept = { ...kept, viewerControls: { ...ON, coords: false }, revision: 7 };
+    await turn("3D tilt", false); await settle();
+    expect([shown().off, alerts(), port.sequence.stale]).toEqual([["Cursor coordinates"], [expect.stringContaining(ELSEWHERE)], false]);
+    await turn("3D tilt", false); await settle();
+    expect([kept.viewerControls, alerts()]).toEqual([{ ...ON, tilt: false, coords: false }, []]);
+  });
+
+  it("stay as picked where the save is refused, say why, can be sent again, and hold a step out of the page", async () => {
+    notTaken = [() => Response.json({ error: { code: "forbidden", message: "Only its owner can." } }, { status: 403 })];
+    const port = editor();
+    await live(port);
+    await turn("3D tilt", false); await settle();
+    expect([shown().off, alerts(), savesRefused(), port.sequence.stale]).toEqual([["3D tilt", "Fit to data"],
+      [expect.stringContaining("Your choices for readers are not saved. Only its owner can.")], true, false]);
+    await press("Try again");
+    expect([kept.viewerControls, alerts(), savesRefused()]).toEqual([{ ...ON, tilt: false, fit: false }, [], false]);
+  });
+
+  it("wait for the map's edits that are on their way, and count as a save until they are stored", async () => {
+    const port = editor();
+    await live(port);
+    let land: () => void = () => {};
+    void port.sequence.enqueue(() => new Promise<void>((resolve) => { land = resolve; }));
+    await turn("3D tilt", false); await settle();
+    expect([saves, savesOpen()]).toEqual([[], true]);
+    land(); await settle();
+    expect([saves.length, savesOpen()]).toEqual([1, false]);
   });
 });

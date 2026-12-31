@@ -71,7 +71,7 @@ function refusedChanges(maps: Owned): [string, string, Record<string, unknown>, 
     ["publishing anew", "publish_map", { id: maps.draft }, maps.draft],
     // Before the others, which leave a newer revision of these settings.
     ["a save of the reader settings", "update_publication_settings",
-      { id: maps.live, viewerControls: { fit: false }, expectedRevision: getPublicationSettings(maps.scope, maps.live).revision }, maps.live],
+      { id: maps.live, viewerControls: { fit: false }, settingsRevision: getPublicationSettings(maps.scope, maps.live).revision }, maps.live],
     ["a theme change", "publish_map", { id: maps.live, theme: "light" }, maps.live],
     ["a reader controls change", "publish_map", { id: maps.live, viewerControls: { tilt: false } }, maps.live],
     ["a published fields change", "update_layer", { id: maps.layer, publishedFields: null }, maps.live],

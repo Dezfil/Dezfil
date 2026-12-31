@@ -214,7 +214,8 @@ export function useBuilderMutations({
     return false;
   }, [drafts, reader, sequence]);
 
-  const send = useCallback((kind: "edit" | "step", input: RequestInfo | URL, init?: RequestInit) => sequence.enqueue(async () => {
+  const send = useCallback((kind: "edit" | "step", input: RequestInfo | URL, given?: RequestInit | (() => Promise<RequestInit>)) => sequence.enqueue(async () => {
+    const init = typeof given === "function" ? await given() : given;
     const response = await sequence.writeFetch(input, init);
     if (response.ok) {
       const body: unknown = await response.clone().json().catch(() => null);
@@ -226,6 +227,7 @@ export function useBuilderMutations({
     return response;
   }, kind), [sequence, edited]);
   const request = useCallback<typeof fetch>((input, init) => send("edit", input, init), [send]);
+  const write = useCallback((input: string, make: () => Promise<RequestInit>) => send("edit", input, make), [send]);
   /** The same for the shape that makes a new drawing: an undo pressed
    * meanwhile means that shape, and waits for it. */
   const drawRequest = useCallback<typeof fetch>((input, init) => send("step", input, init), [send]);
@@ -275,7 +277,7 @@ export function useBuilderMutations({
   });
 
   return {
-    stale, drafts, kept, dismissKept, savedMap, goesOn, turn, request, drawRequest, drew, shapes, known, sequence, settledLayer, keepsLayer, heldLayer, history, setHistory, edited, reloadKey, reload, reloadDrawn, drawnHereRef,
+    stale, drafts, kept, dismissKept, savedMap, goesOn, turn, request, write, drawRequest, drew, shapes, known, sequence, settledLayer, keepsLayer, heldLayer, history, setHistory, edited, reloadKey, reload, reloadDrawn, drawnHereRef,
     authoritativeLayersRef, truthSeqRef, layerConfirmedAtRef, layerRemovedAtRef,
     mapFieldEditedAtRef, mapAppliedAtRef, serverMapRef, reloadEpochRef,
     legendLive, onLegendLive, failures, failureTitles, fail, clearFailure, pendingSaves,

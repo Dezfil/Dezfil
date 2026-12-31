@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { errorResponse } from "@/lib/api/errors";
 import { requireRequestScope } from "@/lib/auth/scope-http";
+import { EDIT_REVISION_HEADER } from "@/lib/edit-basis";
 import { parseSettingsChange } from "@/lib/publish/publish-body";
 import { getPublicationSettings, savePublicationSettings } from "@/lib/publish/reader-choices";
 
@@ -23,7 +24,7 @@ export async function PATCH(request: Request, { params }: Params) {
     const scope = requireRequestScope(request);
     const { id } = await params;
     const change = await parseSettingsChange(request);
-    return NextResponse.json(savePublicationSettings(scope, id, change));
+    return NextResponse.json(savePublicationSettings(scope, id, change, { editRevision: request.headers.get(EDIT_REVISION_HEADER) }));
   } catch (error) {
     return errorResponse(error);
   }

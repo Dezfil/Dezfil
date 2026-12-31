@@ -1,10 +1,12 @@
-import { readApiError } from "../../api";
+import { readApiFailure } from "../../api";
 import { serverUnreachable } from "../../failure-copy";
 import { alsoPicked, NOTHING_PICKED, notSent, type Picked, type SavedChoices } from "./reader-options";
 
 interface Saved extends SavedChoices {
   /** The map is public by now, with these choices. */
   published: boolean;
+  /** The map as it was when they were read. */
+  editRevision?: string;
   /** What the next save says it was made from. */
   revision: string;
 }
@@ -20,14 +22,19 @@ export interface ChoicesHeld {
 /** What did not happen, by itself and before the server's reason. */
 const NOT_READ = { about: "read", silent: serverUnreachable("read your choices for readers"), refused: "Your choices for readers could not be read." } as const;
 const NOT_SAVED = { about: "save", silent: serverUnreachable("save your choices for readers"), refused: "Your choices for readers are not saved." } as const;
-const OTHERS = { about: "others", words: "The choices for readers were changed in another window. They are shown here as they are now." } as const;
+export const CHANGED_ELSEWHERE = "The choices for readers were changed elsewhere.";
+const OTHERS = { about: "others", words: `${CHANGED_ELSEWHERE} They are shown here as they are now.` } as const;
+
+/** The server's answer to a call made from choices that are others by now. */
+export const SETTINGS_CHANGED = "settings_changed";
 
 /**
- * The owner's choices for a draft's readers, as the server keeps them, with
+ * The owner's choices for a map's readers, as the server keeps them, with
  * each pick stored as it is made. The saves go one after the other, each made
- * from what the one before left; a pick that is not stored stays picked, and
- * is told why. A page that was overtaken by another window takes the other's
- * choices and says so, since a save would undo them unseen.
+ * from what the one before left and naming that one thing alone; a pick that
+ * is not stored stays picked, and is told why. A page that was overtaken by
+ * another window takes the other's choices and says so, since a save would
+ * undo them unseen. It is the same before the map is public and after.
  *
  * A pick is on its way until the server has it, and leaving the page waits
  * for it as for any other save (auth/open-saves.ts).
@@ -41,7 +48,13 @@ export class DraftChoiceStore {
   /** A pick gave way to choices from elsewhere, which are not shown yet. */
   private overtaken = false;
 
+  private save: typeof fetch = (input, init) => fetch(input, init);
+
   constructor(private readonly mapId: string) {}
+
+  /** What sends the picks. On a published map one reaches the page, which is a
+   * change of the map as well, so it takes its turn among the map's edits. */
+  readonly through = (save: typeof fetch): void => { this.save = save; };
 
   readonly subscribe = (hear: () => void) => { this.heard.add(hear); return () => { this.heard.delete(hear); }; };
   readonly now = (): ChoicesHeld => this.held;
@@ -73,22 +86,27 @@ export class DraftChoiceStore {
 
   /**
    * What a publication made now goes out with, once the server has all that
-   * is shown here and shows the same itself; or why the map is not to be
-   * published: a pick is not stored, nobody can tell what is, or it is not
-   * what the person looks at. It is shown then.
+   * is shown here; or why the map is not to be published: a pick is not
+   * stored, or nobody can tell what is. The publishing names their revision,
+   * and the server publishes nothing where it has others by then.
    */
   readonly toPublish = async (): Promise<Saved | { why: string }> => {
     await this.next(this.catchUp);
-    const { saved: shown, trouble } = this.held;
+    const { saved, trouble } = this.held;
     // Said once more where the button is: the note may be out of sight.
     if (trouble?.about === "others") return this.others();
-    if (!shown || this.unread || this.picks()) return { why: trouble?.words ?? NOT_READ.refused };
+    if (!saved || this.unread || this.picks()) return { why: trouble?.words ?? NOT_READ.refused };
+    return saved;
+  };
+
+  /** The server had others than a publication named: shows them and says so.
+   * Where the map was published meanwhile it is public with what it has. */
+  readonly outdated = async (): Promise<"published" | { why: string }> => {
     this.look();
     await this.lane;
-    const { saved } = this.held;
-    if (!saved || this.unread) return { why: this.held.trouble?.words ?? NOT_READ.refused };
-    // Published meanwhile, it is public with what it has.
-    return saved.revision === shown.revision || saved.published ? saved : this.others();
+    const { saved, trouble } = this.held;
+    if (!saved || this.unread) return { why: trouble?.words ?? NOT_READ.refused };
+    return saved.published ? "published" : this.others();
   };
 
   /** Said where the publishing is, and not a second time at the choices. */
@@ -117,9 +135,10 @@ export class DraftChoiceStore {
   /** One question to the server: what it has now, or why not. */
   private async ask(failed: typeof NOT_READ | typeof NOT_SAVED, init: RequestInit): Promise<{ saved: Saved } | { trouble: ChoicesHeld["trouble"]; overtaken: boolean }> {
     try {
-      const response = await fetch(`/api/maps/${this.mapId}/publish/settings`, init);
+      const response = await (failed === NOT_SAVED ? this.save : fetch)(`/api/maps/${this.mapId}/publish/settings`, init);
       if (response.ok) return { saved: await response.json() as Saved };
-      return { trouble: { about: failed.about, words: `${failed.refused} ${await readApiError(response)}` }, overtaken: response.status === 409 };
+      const { message, code } = await readApiFailure(response);
+      return { trouble: { about: failed.about, words: `${failed.refused} ${message}` }, overtaken: code === SETTINGS_CHANGED };
     } catch {
       return { trouble: { about: failed.about, words: failed.silent }, overtaken: false };
     }
@@ -139,7 +158,7 @@ export class DraftChoiceStore {
     const { saved, picked } = this.held;
     if (!saved || !this.picks()) return;
     const answer = await this.ask(NOT_SAVED, { method: "PATCH", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...picked, expectedRevision: saved.revision }) });
+      body: JSON.stringify({ ...picked, settingsRevision: saved.revision }) });
     if ("saved" in answer) {
       // What was picked again meanwhile is still to be stored.
       this.put({ saved: answer.saved, picked: notSent(this.held.picked, picked) });
