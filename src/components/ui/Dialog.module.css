@@ -41,6 +41,15 @@
   }
 }
 
+/* What a window asks or says may hold a name that is one long word. */
+@layer kit {
+  .dialog h2,
+  .dialog strong,
+  .dialog p {
+    overflow-wrap: anywhere;
+  }
+}
+
 @keyframes scrim-in {
   from {
     opacity: 0;

@@ -63,6 +63,12 @@
   font-size: var(--text-body);
 }
 
+/* One long word breaks, so that Edit beside it stays in the window. */
+.noteLine > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 /* "Edit" or "Add a note": a link-styled action, in the link's ink. */
 .noteEdit {
   color: var(--accent);
@@ -174,11 +180,6 @@
   .heading h1 {
     overflow: visible;
     white-space: normal;
-    overflow-wrap: anywhere;
-  }
-
-  .noteLine > span {
-    min-width: 0;
     overflow-wrap: anywhere;
   }
 
