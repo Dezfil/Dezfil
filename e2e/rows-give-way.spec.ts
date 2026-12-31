@@ -76,8 +76,9 @@ for (const [width, menu, under] of [[768, false, true], [899, false, true], [900
       await expect(add).toBeVisible();
       await expect.poll(async () => {
         const name = await read(page, "main h1"), button = (await add.boundingBox())!;
-        return [name.whole, button.y >= name.bottom, button.x >= name.right - 1];
-      }).toEqual([true, under, !under]);
+        return [name.whole, button.y >= name.bottom ? "under" : button.x >= name.right - 1 ? "beside" : "over it"];
+        // One with nothing in it has no Export, and more room for its name.
+      }).toEqual([true, title === PROJECT ? (under ? "under" : "beside") : expect.stringMatching(/under|beside/)]);
       const last = (await more.boundingBox())!;
       expect(last.x + last.width).toBeLessThanOrEqual(width);
       // The facts wrap too, each of them whole and none behind a stroke or a dot.

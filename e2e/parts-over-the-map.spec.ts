@@ -151,6 +151,11 @@ for (const [width, height] of [[1280, 720], [1024, 768]] as const) {
       const pane = (await page.locator("[data-assistant-pane]").boundingBox())!;
       const clear = kind === "bottom-left" || kind === "closed" ? ["legend", "timeline", "closed timeline", "draw bar"] : ["timeline", "draw bar"];
       for (const part of beside.filter(({ group }) => clear.includes(group))) expect(part.right, part.name).toBeLessThanOrEqual(pane.x);
+      // Tools hides what stands at its side, but not the bar in use.
+      await page.getByRole("button", { name: "Tools", exact: true }).click();
+      await expect(page.getByPlaceholder("Search operations")).toBeVisible();
+      await atRest(page, ["widget", "credit", "draw bar"]);
+      await page.locator("[data-draw-bar]").getByRole("button", { name: "Done", exact: true }).click({ trial: true });
       await context.close();
     });
   }
