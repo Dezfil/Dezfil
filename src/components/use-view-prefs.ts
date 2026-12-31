@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ViewPrefs } from "@/lib/metadata/settings";
+import type { ScreenPrefs, ViewPrefs } from "@/lib/metadata/settings";
 import type { Async } from "./ui/AsyncState";
 
 type View = "grid" | "list";
@@ -58,7 +58,7 @@ export function useViewPrefs<Sort extends string>(
         const response = await fetch("/api/settings", { cache: "no-store" });
         if (!response.ok) return;
         const body = (await response.json()) as { viewPrefs?: ViewPrefs };
-        const prefs = body.viewPrefs?.[screen];
+        const prefs: ScreenPrefs | undefined = body.viewPrefs?.[screen];
         if (over || !prefs) return;
         if (
           !chosen.current.view &&
