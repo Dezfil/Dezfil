@@ -12,8 +12,7 @@
      host with no such stack sets nothing: published maps, embeds, images. */
   right: calc(16px + var(--stage-stack-right, 0px));
   width: var(--cards-width);
-  /* A host that draws a line under the column says how high it stands. */
-  max-height: calc(100% - 16px - var(--rail-foot, 16px));
+  max-height: calc(100% - 32px);
   z-index: 5;
   display: flex;
   flex-direction: column;
@@ -26,19 +25,6 @@
   transition:
     top var(--dur-panel) var(--ease-panel),
     max-height var(--dur-panel) var(--ease-panel);
-}
-
-/* The reader's page says how much of the column's top it needs for its own
-   words (MapReader.module.css): nothing, on all but a narrow window. */
-:global(body[data-map-reader]) .rail {
-  top: calc(16px + var(--rail-lead, 0px));
-  max-height: calc(100% - 16px - var(--rail-lead, 0px) - var(--rail-foot, 16px));
-}
-
-/* Fullscreen: clear the floating header. */
-:global(body[data-map-full]) .rail {
-  top: 62px;
-  max-height: calc(100% - 78px);
 }
 
 .rail > div {
@@ -401,22 +387,22 @@
 
 /* The settle lane's stage surface: stacked above the hint's
  * spot, one row per failed layer, a single quiet row while applying. */
-/* Clear of the timeline dock in BOTH hosts: the dock sits at bottom 60px
- * (builder) / 16px (viewer) and stands ~90px tall, so a lower row would
- * cover the track it explains — and, being interactive, block it. */
+/* Over the timeline: a lower row would cover the track it explains and,
+ * being interactive, block it. What else stands there moves it
+ * (use-stage-room). */
 .settleStatus {
   position: absolute;
-  /* The builder's stage names its free foot beside the cards and the
-     height that clears its dock; a published page names neither. */
-  left: var(--foot-center, 50%);
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  width: fit-content;
+  margin-inline: auto;
   bottom: var(--foot-clear, 160px);
   z-index: 6;
   display: flex;
   flex-direction: column;
   gap: 6px;
   align-items: center;
-  max-width: min(520px, 80vw, var(--foot-width, 80vw));
+  max-width: min(520px, 80vw);
   /* The container stays click-through so its gaps never swallow a
      gesture; the rows opt back in (the stage-stack pattern). */
   pointer-events: none;
@@ -440,8 +426,10 @@
 
 .hint {
   position: absolute;
-  left: var(--foot-center, 50%);
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  width: fit-content;
+  margin-inline: auto;
   bottom: 56px;
   z-index: 6;
   padding: 6px 14px;
@@ -542,7 +530,7 @@
 :global([data-viewer-small]) .settleStatus,
 :global([data-viewer-small]) .hint {
   position: static;
-  transform: none;
+  margin-inline: 0;
   max-width: 100%;
 }
 

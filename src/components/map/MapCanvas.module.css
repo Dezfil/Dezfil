@@ -64,13 +64,15 @@
 
 .offline {
   position: absolute;
-  top: 12px;
+  top: var(--notice-top, 12px);
   /* Top-center, above host chrome: the corners belong
      to the hosts — the builder's stage stack and the published view's
      name pill (z-index 7) both own top-left, and the chip was drawn
      underneath them there. */
-  left: 50%;
+  left: var(--notice-middle, 50%);
   transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 32px);
   z-index: 8;
   /* Status prose: the UI face; warn ink stays. */
   font-family: var(--font-ui);

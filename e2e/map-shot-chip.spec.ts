@@ -81,7 +81,6 @@ async function controlShot(page: Page): Promise<Buffer> {
       page.locator('[class*="timelineDock"]'),
       page.locator('[class*="stageStack"]'),
       page.locator('[class*="overlayCorner"]'),
-      page.locator('[class*="offline"]'),
       page.locator('[class*="mapCredit"]'),
     ],
   });

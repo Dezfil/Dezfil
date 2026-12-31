@@ -71,8 +71,8 @@ const redoReady = (page: Page) =>
 const MAP_SHOT_INSET = 12;
 
 // The floating chrome inside the map card. The status pill and timeline
-// carry live readouts; the rest (stage stack, corner overlays, offline
-// pill, basemap credit) is static, but its rounded-corner antialiasing is
+// carry live readouts; the rest (stage stack, corner overlays, basemap
+// credit) is static, but its rounded-corner antialiasing is
 // not byte-stable across separately composited frames, which a byte-exact
 // poll then reads as a restyle that never settles. The tooltip is chrome
 // too: mask insertion itself synthesizes hover at a parked pointer, so a
@@ -82,7 +82,6 @@ const CHROME_MASKS = [
   '[class*="timelineDock"]',
   '[class*="stageStack"]',
   '[class*="overlayCorner"]',
-  '[class*="offline"]',
   '[class*="mapCredit"]',
   "[data-hint-bubble]",
 ];
@@ -96,7 +95,8 @@ const MASK_SHARE_MAX = 0.25;
 /** The rendered map inside the card, every floating chrome element
  * masked, the clip inset past the card's corner radius by the caller.
  * The save status chip lives inside the clip and fades for 430 ms after
- * every save; the shot holds it out for its own duration (MAP_SHOT_STYLE). */
+ * every save, and the line about the basemap makes way for a card there; the
+ * shot holds both out for its own duration (MAP_SHOT_STYLE). */
 async function maskedMapShot(
   page: Page,
   clip: { x: number; y: number; width: number; height: number },

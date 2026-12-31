@@ -11,7 +11,7 @@ import { useOpeningDefaults } from "../screen-defaults";
 import { Button } from "../ui/Button";
 import { EngineWords } from "../ui/EngineWords";
 import { ExternalIcon } from "../ui/icons";
-import { BAND_DEFAULT, BAND_GAP, BAND_MIN, BAR_HEIGHT, COLLAPSE_BELOW, clampHeight, readBandChoice, writeBandChoice } from "./band-store";
+import { BAND_DEFAULT, BAND_GAP, BAND_MIN, BAR_HEIGHT, COLLAPSE_BELOW, clampHeight, readBandChoice, tallestBand, writeBandChoice } from "./band-store";
 import { addToMapFor, availability, effectiveTab, leadFor, notesFor, resolveShown, SELECT_LEAD, STATUS, type BandTab, type Shown } from "./band-selection";
 import { composeLog, forNode } from "./messages";
 import type { CanvasMember } from "./graph";
@@ -52,7 +52,7 @@ const TABS: { id: BandTab; label: string }[] = [
 export function ResultsBand({
   runs,
   activeRunId,
-  hostHeight,
+  room,
   selected,
   tables,
   operations,
@@ -65,7 +65,8 @@ export function ResultsBand({
   runs: WorkflowRun[];
   /** The run in flight or just ended, for the first-run opening. */
   activeRunId: string | null;
-  hostHeight: number;
+  /** The height it shares with the canvas above it. */
+  room: number;
   /** The selected member, whose dataset the three result tabs are about. */
   selected: CanvasMember | null;
   tables: TableListing[];
@@ -119,7 +120,7 @@ export function ResultsBand({
     setSeenTables(tables);
     setRenewal((n) => n + 1);
   }
-  const shown = open ? clampHeight(height, hostHeight) : BAR_HEIGHT;
+  const shown = open ? clampHeight(height, room) : BAR_HEIGHT;
   // The column's whole height, gap included: what the host keeps clear.
   useEffect(() => {
     onHeight(shown + BAND_GAP);
@@ -177,7 +178,7 @@ export function ResultsBand({
       return;
     }
     choose(true);
-    setHeight(clampHeight(raw, hostHeight));
+    setHeight(clampHeight(raw, room));
   };
   return (
     <div className={styles.column} data-results-band data-collapsed={!open || undefined} data-band-shown={tab}>
@@ -188,7 +189,7 @@ export function ResultsBand({
         aria-label="Resize the results band"
         aria-valuenow={shown}
         aria-valuemin={BAR_HEIGHT}
-        aria-valuemax={Math.max(BAR_HEIGHT, hostHeight - 240)}
+        aria-valuemax={tallestBand(room)}
         tabIndex={0}
         data-band-separator
         onPointerDown={(e) => {
@@ -217,7 +218,7 @@ export function ResultsBand({
             choose(false);
           } else if (e.key === "End") {
             e.preventDefault();
-            settle(hostHeight);
+            settle(room);
           }
         }}
       />

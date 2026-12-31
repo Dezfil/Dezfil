@@ -164,7 +164,7 @@ On **Maps**, a card's **Publish map** asks, then publishes; **Copy share link** 
 | **Shape** | **16:9**, **4:3**, **1:1**, or **Custom**: drag the preview's bottom or right edge |
 | **Size** | 1280, 1920 or 2560 pixels wide. Sizes over 4,096 pixels tall are grayed out |
 | **Title** | Up to 200 characters, and its **Title size**: **XS**, **S**, **M** or **L** |
-| **Legend** | **Include the legend**, and **Legend size**. It sits in the corner the map's legend uses |
+| **Legend** | **Include the legend**, and **Legend size**. It sits in the corner the map's legend uses. When parts of the image lie on each other, a line over **Download PNG** names them |
 | **Widgets** | On a map with widgets, a switch for each one, and **Widget size** |
 | **Basemap** | **Label and symbol size**, and **Labels**, **Roads**, **Borders**, **Buildings**, **Water** and **Land** on or off, except on an imagery basemap |
 | **Credit** | **Credit size**, and the corner of the map data credit. Every image carries it |

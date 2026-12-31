@@ -63,7 +63,7 @@ async function open(defaults: InstanceDefaults | null, stored: Record<string, st
   const unmount = () => { if (root) { const mounted = root; act(() => mounted.unmount()); root = null; } };
   cleanups.push(() => { unmount(); host.uninstall(); });
   const band = (runId: string | null) => (
-    <ResultsBand runs={[]} activeRunId={runId} hostHeight={800} selected={null} tables={[]} operations={[]}
+    <ResultsBand runs={[]} activeRunId={runId} room={800} selected={null} tables={[]} operations={[]}
       nodeExists={() => false} onSelectNode={() => {}} onHeight={() => {}} onAddToMap={() => {}} onListingStale={() => {}} />
   );
   const render = async (handed: InstanceDefaults | null, runId: string | null = null) => act(async () => {

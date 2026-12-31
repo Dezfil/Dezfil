@@ -431,9 +431,8 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
           )}
           {stats && (
             <div className={styles.stats} data-facts>
-              {factsLine(stats, record, formatRelativeTime).map((f, i) => (
+              {factsLine(stats, record, formatRelativeTime).map((f) => (
                 <span key={f.key} className={styles.factWrap}>
-                  {i > 0 && <i />}
                   <span data-fact={f.key}>
                     {f.kind && (
                       <span className={styles.factGlyph} aria-hidden>

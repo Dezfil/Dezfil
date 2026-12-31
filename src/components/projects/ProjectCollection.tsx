@@ -191,9 +191,9 @@ export function ProjectsListHead() {
       <span className={gallery.colName}>Name</span>
       <span className={styles.colCounts}>Contents</span>
       <span className={styles.colPub}>Status</span>
-      <span className={gallery.colMeta}>Size</span>
+      <span className={styles.colSize}>Size</span>
       <span className={gallery.colWhen}>Last changed</span>
-      <span className={gallery.colActs} />
+      <span className={styles.colActs} />
     </div>
   );
 }
@@ -233,7 +233,7 @@ export function ProjectRow({
           {mark}
         </span>
         <span
-          className={gallery.colMeta}
+          className={styles.colSize}
           title={partialTitle(p)}
           data-size-cell
         >
@@ -242,7 +242,7 @@ export function ProjectRow({
         <span className={gallery.colWhen}>
           {formatRelativeTime(p.updatedAt)}
         </span>
-        <span className={gallery.colActs} />
+        <span className={styles.colActs} />
       </button>
       <span className={styles.listRowActs}>{acts}</span>
     </div>

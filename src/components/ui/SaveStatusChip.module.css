@@ -29,6 +29,8 @@
     --chip-out: calc(var(--dur-panel) + var(--dur-micro));
     pointer-events: auto;
     display: flex;
+    /* The cards over it scroll where the corner is low; it stands whole. */
+    flex: none;
     flex-direction: column;
     align-items: flex-start;
     box-sizing: border-box;

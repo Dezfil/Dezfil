@@ -11,14 +11,16 @@ import { buildExportStage } from "./export-stage";
 import { useExportCard } from "./use-export-card";
 
 /**
- * Export image's bottom row (the attribution note, an export error, Close
+ * Export image's bottom row (what lies on what in the image, the attribution
+ * note, an export error, Close
  * and Download PNG) sits under the options rather than at their end: the
  * options scroll, the row never does. The test host computes no layout,
  * so the structure is read from the mounted card and the scrolling from
  * the stylesheet; a browser test holds where the row is drawn.
  */
 
-vi.mock("./ExportComposition", () => ({ ExportComposition: () => null }));
+const preview = vi.hoisted(() => ({ credit: undefined as unknown, onFaults: undefined as ((faults: string[]) => void) | undefined }));
+vi.mock("./ExportComposition", () => ({ ExportComposition: ({ credit, onFaults }: typeof preview) => { Object.assign(preview, { credit, onFaults }); return null; } }));
 vi.mock("./download", () => ({ composeAndDownload: async () => {} }));
 
 const SHEET = "src/components/builder/export/ExportImageCard.module.css";
@@ -82,4 +84,39 @@ it("keeps the bottom row outside the scrolling options, and only the options scr
   expect(declares(".optionsScroll", "flex", "1")).toBe(true);
   expect(declares(".railFoot", "flex-shrink", "0")).toBe(true);
   expect(body(".railFoot")).not.toMatch(/margin-top/);
+});
+
+it("says over Download which parts lie on each other, and nothing where none do", async () => {
+  let card: ReturnType<typeof useExportCard> | null = null;
+  await act(async () => root.render(<Host onCard={(next) => { card = next; }} />));
+  await act(async () => { card!.open(); });
+  const foot = host.document.querySelector("[data-export-foot]") as HostElement;
+  expect(foot.querySelector("[data-export-faults]")).toBeNull();
+
+  await act(async () => preview.onFaults!(["The legend covers the widgets.", "The title covers the first widget."]));
+  const line = foot.querySelector("[data-export-faults]") as HostElement;
+  expect(line.textContent).toBe("The legend covers the widgets. The title covers the first widget.");
+  // Heard as it changes, and read before the note and the buttons.
+  expect(line.parentElement!.getAttribute("role")).toBe("status");
+  expect(foot.children[0]).toBe(line.parentElement);
+
+  await act(async () => preview.onFaults!([]));
+  expect(foot.querySelector("[data-export-faults]")).toBeNull();
+});
+
+it("moves the credit out of the title's corner when a title is typed, and offers that corner no more", async () => {
+  let card: ReturnType<typeof useExportCard> | null = null;
+  await act(async () => root.render(<Host onCard={(next) => { card = next; }} />));
+  await act(async () => { card!.open(); });
+  const heard = (element: HostElement) => (element as unknown as Record<string, Record<string, (event: object) => void>>)[Object.keys(element).find((name) => name.startsWith("__reactProps$"))!];
+  const corner = () => (host.document.querySelector('[aria-label="Credit corner"]') as HostElement).querySelector('[aria-label="Top left"]') as HostElement;
+
+  expect(corner().disabled).toBe(false);
+  await act(async () => corner().click());
+  expect(preview.credit).toMatchObject({ corner: "top-left" });
+
+  await act(async () => heard(host.document.querySelector('[aria-label="Image title"]') as HostElement).onChange({ target: { value: "S" } }));
+  expect(preview.credit).toMatchObject({ corner: "bottom-right" });
+  expect(corner().disabled).toBe(true);
+  expect(corner().getAttribute("data-hint")).toBe("The title is in this corner");
 });

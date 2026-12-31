@@ -1,5 +1,6 @@
 "use client";
 
+import type { RefCallback } from "react";
 import { useReactFlow } from "@xyflow/react";
 import { StageButton } from "../map/StageStack";
 import { ArrangeIcon, CompressIcon, ExpandIcon, FitIcon, LockIcon, MinimapIcon, MinusIcon, NoteIcon, PlusIcon, UnlockIcon } from "../ui/icons";
@@ -7,6 +8,15 @@ import { fitOptions } from "./view";
 import { readRailShift } from "../rail-mode";
 import { useViewOnly } from "./view-only";
 import styles from "./WorkflowCanvas.module.css";
+
+/** Tells the canvas how wide the stack is, for what stands beside it. */
+const tellWidth: RefCallback<HTMLDivElement> = (el) => {
+  const host = el?.closest<HTMLElement>("[data-workflow-canvas]");
+  if (!el || !host || typeof ResizeObserver === "undefined") return;
+  const sizes = new ResizeObserver(() => host.style.setProperty("--canvas-buttons", `${el.offsetWidth}px`));
+  sizes.observe(el);
+  return () => sizes.disconnect();
+};
 
 /**
  * The stage stack (reference 13): zoom in, zoom out, fit to
@@ -71,7 +81,7 @@ export function CanvasStage({
   // and draws none of what edits: Arrange, the note tool, the lock.
   const viewOnly = useViewOnly();
   return (
-    <div className={styles.stage} role="group" aria-label="Canvas controls" data-canvas-stage>
+    <div className={styles.stage} ref={tellWidth} role="group" aria-label="Canvas controls" data-canvas-stage>
       {/* The steps are instant: a step that animates is interrupted by the
           next click and lands short of a full step. */}
       <StageButton action="Zoom in" icon={<PlusIcon />} onClick={() => void flow.zoomIn()} />

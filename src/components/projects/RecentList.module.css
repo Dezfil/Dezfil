@@ -7,6 +7,7 @@
 .recentCard {
   flex: none;
   max-width: 760px;
+  container-type: inline-size;
 }
 
 .recentCard .recentHead {
@@ -160,4 +161,35 @@
 
 .opens:focus-visible {
   outline-offset: -2px;
+}
+
+/* On a phone the name has the room of the word for its kind, whose sign stays,
+   and it may break, as the line under it. A button stands under both. */
+@container (max-width: 480px) {
+  .row {
+    flex-wrap: wrap;
+    gap: 8px 10px;
+  }
+
+  .kindWord {
+    display: none;
+  }
+
+  .pic {
+    width: 56px;
+  }
+
+  .text {
+    flex-basis: calc(100% - 102px);
+  }
+
+  .text b,
+  .text small {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .add {
+    margin-inline-start: 102px;
+  }
 }

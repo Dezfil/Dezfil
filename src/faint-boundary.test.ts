@@ -75,6 +75,11 @@ const UNREAD = [
   "src/components/SourceNav.tsx :: class :: spec.logoClass",
   // A highlighted SQL token's class, from the highlighter at run time.
   "src/components/sql/SqlExcerpt.tsx :: class :: p.cls",
+  // The places of the parts over a map: offsets and sizes, typed as those alone.
+  "src/components/map/use-stage-room.ts :: style :: el.style[key] = styles[key] ?? \"\"",
+  "src/components/map/use-stage-room.ts :: style :: el.style[key] = \"\"",
+  // The corner the legend of a published map stands in, a place and no more.
+  "src/components/viewer/DesktopLayout.tsx :: class :: LEGEND_AT[legendCorner]",
   // Slider fills and range handles: positions computed by a function, no colour or opacity.
   "src/components/builder/filters/RangeBrush.tsx :: style :: {seat(hi)}",
   "src/components/builder/filters/RangeBrush.tsx :: style :: {seat(lo)}",

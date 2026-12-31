@@ -5,6 +5,14 @@
 import type { Page } from "@playwright/test";
 
 export type RGBA = [number, number, number, number];
+/** The veil behind a dialog, which makes the page darker in both themes: 32 %
+ * of the ink by day, and by night, where the ink is light, 45 % of black. No
+ * look changes it, and neither does a computer that asks for less transparency
+ * or more contrast: nothing is read on it, and the dialog over it is solid. */
+export const VEIL: Record<"light" | "dark", { fill: RGBA; blur: string }> = {
+  light: { fill: [36, 50, 48, 0.32], blur: "blur(4px)" },
+  dark: { fill: [0, 0, 0, 0.45], blur: "blur(4px)" },
+};
 export interface Layer { x: number; y: number; blur: number; spread: number; inset: boolean; colour: RGBA | null }
 
 /** An OKLab colour as sRGB numbers, 0 to 255. */

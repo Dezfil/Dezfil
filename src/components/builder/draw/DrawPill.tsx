@@ -4,6 +4,7 @@ import { useWaits } from "../unsaved/use-waits";
 import { DrawHintLine } from "./DrawHintLine";
 import { setDrawSelection, useDrawMode, type DrawSelection } from "./draw-mode";
 import { selectedHint } from "./draw-words";
+import { useStageRoom } from "../../map/use-stage-room";
 import styles from "./draw.module.css";
 
 /**
@@ -17,9 +18,10 @@ export function DrawPill({
   onDeleteSelected: (selection: DrawSelection) => void;
 }) {
   const mode = useDrawMode(), waits = useWaits();
+  const room = useStageRoom();
   if (mode.open || !mode.selected) return null;
   return (
-    <div className={styles.pill} role="status">
+    <div className={styles.pill} role="status" ref={room.hold("shape")} data-picked-shape>
       <DrawHintLine
         hint={selectedHint(mode.selected, waits)}
         waits={waits}

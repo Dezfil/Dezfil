@@ -50,6 +50,12 @@ describe("the save status chip", () => {
     }
   });
 
+  it("stands whole under cards that scroll", () => {
+    // Its lines are cut off at its edge, so in a corner with too little room
+    // it would be the first to shrink.
+    expect(cssRules("src/components/ui/SaveStatusChip.module.css").find(({ selector }) => selector === ".chip")?.body).toMatch(/flex: none/);
+  });
+
   it("holds both channels at once, in the order it was given them", () => {
     const html = renderToStaticMarkup(
       <SaveStatusChip

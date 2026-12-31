@@ -100,7 +100,7 @@ describe("a published page", () => {
     const { page, answer } = await open();
     await answer(view());
     const name = page.querySelector(`.${layout.titleBar}`)!;
-    expect((name.parentNode as HostElement).className).toBe(`${layout.corner} ${layout.cornerTopLeft}`);
+    expect((name.parentNode as HostElement).className).toBe(layout.heading);
     expect(page.querySelector(`.${layout.titleRow}`)).toBeNull();
   });
 

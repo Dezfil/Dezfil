@@ -690,12 +690,6 @@
   {
     "file": "src/components/viewer/PublishedView.module.css",
     "rule": "duration",
-    "value": "0.14s",
-    "count": 1
-  },
-  {
-    "file": "src/components/viewer/PublishedView.module.css",
-    "rule": "duration",
     "value": "1.6s",
     "count": 1
   },

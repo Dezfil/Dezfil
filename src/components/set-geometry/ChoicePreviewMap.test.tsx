@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { cssRules } from "../testing/css-rules";
 import { ChoicePreviewMap, fitCenter, sampleCollection } from "./ChoicePreviewMap";
 import { NOTHING_UNTIL_PROJECTION, NO_ROW_READS } from "./derivations";
 import type { GeometryPreview } from "./types";
@@ -50,6 +51,11 @@ describe("the page's Map preview while the panel is open", () => {
     const html = render(utm33);
     expect(html.replace(/<[^>]+>/g, " ")).toMatch(/1 of 1 sampled rows\s+Points\s+ETRS89 \/ UTM 33N/);
     expect(html).not.toContain("UTM 32N");
+  });
+  it("the readout stands above the map's credit, which is 24 high and 10 from the foot", () => {
+    expect(render(answer([[10, 20]]))).toMatch(/class="[^"]*readout[^"]*" data-choice-readout/);
+    const rule = cssRules("src/components/TablePreviewMap.module.css").find((r) => r.selector === ".readout[data-choice-readout]");
+    expect(Number(/bottom:\s*(\d+)px/.exec(rule?.body ?? "")?.[1])).toBeGreaterThanOrEqual(10 + 24 + 6);
   });
   it("no readable row draws nothing, shows the drawn notice and no inset; the not-degrees issue shows its own notice", () => {
     const none = render(answer([null, null], { geometryType: null }));

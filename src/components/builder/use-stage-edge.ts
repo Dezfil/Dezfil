@@ -116,3 +116,16 @@ export function currentStageRight(): number {
   if (!Number.isFinite(gutter) || gutter <= 0) return FALLBACK_RIGHT;
   return gutter + (Number.isFinite(offset) ? offset : 0);
 }
+
+/** Under the top bar. */
+export const STAGE_TOP = 62;
+
+/** The size the stage comes to rest at: the window in full screen, and else
+ * what its edges leave. It glides from one to the other, so while it does its
+ * own size is neither. */
+export function stageAtRest(full: boolean): { width: number; height: number } {
+  const { innerWidth: width, innerHeight: height } = window;
+  if (full) return { width, height };
+  const gutter = Number.parseFloat(window.getComputedStyle(document.body).getPropertyValue("--gutter"));
+  return { width: width - currentStageEdge() - currentStageRight(), height: height - STAGE_TOP - (gutter > 0 ? gutter : FALLBACK_RIGHT) };
+}

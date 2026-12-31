@@ -4,11 +4,12 @@ import {
   useCallback,
   useMemo,
   useRef,
+  useState,
   type ComponentProps,
-  type CSSProperties,
   type Dispatch,
   type ReactNode,
   type Ref,
+  type RefCallback,
   type SetStateAction,
 } from "react";
 import dynamic from "next/dynamic";
@@ -23,16 +24,16 @@ import type { MapCanvas as MapCanvasComponent } from "../map/MapCanvas";
 import { BasemapCredit } from "../map/BasemapCredit";
 import { ClosedTimeline, tellHeight, type TimeFilterActions } from "../map/ClosedTimeline";
 import { drawnTogether } from "../map/drawn-ends";
-import { LegendPanel, type LegendTextTarget } from "../map/LegendPanel";
+import type { LegendTextTarget } from "../map/LegendPanel";
 import { TimelineBar } from "../map/TimelineBar";
 import { TooltipsShown, useTooltipChoice } from "../map/tooltips";
+import { createStageRoom, StageRoomContext, useStageGiven } from "../map/use-stage-room";
 import { useTimeFilterLines } from "../map/use-time-filter-lines";
 import { WidgetRail } from "../widgets/WidgetRail";
 import { SettleStatus } from "../widgets/SettleStatus";
 import { answerWords } from "../widgets/answer-words";
 import widgetStyles from "../widgets/Widgets.module.css";
 import { BuilderLegendCorners } from "./BuilderLegendCorners";
-import { CornerDrag } from "./CornerDrag";
 import { coversTimeline, stageCovers } from "./phone/sheet-stops";
 import { openingView, type PhoneSheet } from "./phone/use-phone-sheet";
 import { StatusBar } from "./StatusBar";
@@ -40,6 +41,7 @@ import { useHeld } from "../document-states/use-held";
 import { useUnsavedMap } from "./unsaved/marks";
 import { useWaits } from "./unsaved/use-waits";
 import type { MapPresentationState } from "./use-map-presentation";
+import { currentStageEdge, STAGE_TOP, stageAtRest } from "./use-stage-edge";
 import styles from "./MapBuilder.module.css";
 
 const MapCanvas = dynamic(
@@ -48,6 +50,10 @@ const MapCanvas = dynamic(
 );
 
 type CanvasProps = ComponentProps<typeof MapCanvasComponent>;
+
+/** The first line a part may stand on where the map has the whole window:
+ * past the panel, and under the page's head. */
+const pastTheChrome = () => ({ left: currentStageEdge(), top: STAGE_TOP });
 
 /** Fit's margin on a phone, where its own would take a third of the width. */
 const PHONE_FIT_MARGIN = 24;
@@ -115,6 +121,7 @@ export const MapPresentation = drawnTogether(function MapPresentation({
   legend: legendEditing,
   widgetActions: widgetEditing,
   canvas,
+  panes,
   phone = null,
 }: {
   stage: MapPresentationState;
@@ -145,6 +152,8 @@ export const MapPresentation = drawnTogether(function MapPresentation({
   legend?: LegendEditing;
   widgetActions?: WidgetCardActions;
   canvas?: CanvasAuthoring;
+  /** The helpers beside the map, which lie over it where it is narrow. */
+  panes?: { overlay: boolean; toolsVisible: boolean; assistantVisible: boolean };
   /** The builder's card on a phone: the map has the whole screen under it,
    * and what a wide window keeps in the map's corners is in the card. */
   phone?: PhoneSheet | null;
@@ -154,35 +163,43 @@ export const MapPresentation = drawnTogether(function MapPresentation({
   const waits = useWaits(), column = useRef<HTMLDivElement>(null), held = useHeld(waits, column, "[data-legend-label]");
   const legend = held ? undefined : legendEditing, widgetActions = held ? undefined : widgetEditing;
   const theirs = useUnsavedMap().ask, words = useMemo(() => answerWords(audience, ask ?? theirs), [audience, ask, theirs]);
-  // The measured elements' setters, taken out once: they are handed to
-  // `ref`, and a ref read off the state object would make the whole
-  // object a ref to the compiler.
-  const {
-    setTimelineDockEl,
-    setBottomLeftCornerEl,
-    setBottomRightCornerEl,
-    setWidgetStackEl,
-    setCardsEl,
-    setCreditEl,
-  } = stage;
+  // Every part over the map takes its place from the one room they share.
+  const [room] = useState(createStageRoom);
+  useStageGiven(room, phone ? null : {
+    // A reader's buttons are at the right, and nothing there is edited.
+    page: audience === "reader" ? "reader" : "builder",
+    corner: stage.legendCorner,
+    pill: !stage.statusPillHidden,
+    panes: panes && { over: panes.overlay, left: panes.toolsVisible, right: panes.assistantVisible },
+    fullScreen: stage.fullscreen ? pastTheChrome : undefined,
+    size: () => stageAtRest(stage.fullscreen),
+  });
+  // The setters, taken out once: a ref read off the state object would make
+  // the whole object a ref to the compiler.
+  const { setCardsEl, setCreditEl, setLegendEl } = stage;
+  const holdCards = usePartRef(room.hold("cards"), setCardsEl);
+  const holdCredit = usePartRef(room.hold("credit"), setCreditEl);
+  const holdLegend = usePartRef(room.hold("legend"), setLegendEl);
+  const holdStage = usePartRef(room.hold("stage"), useCallback((el) => { column.current = el as HTMLDivElement | null; }, []));
   // The strip stands over the status pill, or where that is hidden at the
   // foot: a fit measures it.
   const timelineDock = useRef<HTMLDivElement | null>(null);
   const lines = useTimeFilterLines(timeFilters ? map : null);
   const docked = timeline !== null || lines.length > 0;
   const [tooltips] = useTooltipChoice();
+  const holdStrip = room.hold("strip");
   const holdTimelineDock = useCallback((el: HTMLDivElement) => {
     timelineDock.current = el;
-    setTimelineDockEl(el);
     const release = tellHeight(el);
+    const letGo = holdStrip(el);
     return () => {
+      letGo?.();
       release();
       timelineDock.current = null;
-      setTimelineDockEl(null);
     };
-  }, [setTimelineDockEl]);
+  }, [holdStrip]);
   return (
-    <>
+    <StageRoomContext value={room}>
       {/* The map itself: rendered full-viewport at all times and
           clipped to the card's window, so fullscreen and the dock
           animate the clip — never the canvas size — and no tile
@@ -233,20 +250,18 @@ export const MapPresentation = drawnTogether(function MapPresentation({
       </div>
 
       <div
-        ref={column}
         className={styles.canvasCol}
-        data-cards={(stage.railVisible && !phone) || undefined}
         data-docked={docked || undefined}
-        style={stage.dockStart === null ? undefined : ({ "--foot-start": `${stage.dockStart}px` } as CSSProperties)}
+        ref={holdStage}
       >
         {/* The export card's "current view" measures THIS box — the map
             window the author actually sees (the map layer behind it is
             full-viewport and merely clip-pathed). */}
         <div className={styles.canvas} data-drag-canvas ref={windowRef}>
           {overlay}
-          {/* The docked timeline: bottom-center, over the map, between
-              the corner overlays and beside the widget cards. A closed
-              one leaves a line there while its dates are held back. */}
+          {/* The docked timeline at the map's foot, beside the widget
+              cards. A closed one leaves a line there while its dates are
+              held back. */}
           {docked && (
             <div className={styles.timelineDock} data-lines={!timeline || undefined} ref={holdTimelineDock}>
               {timeFilters && lines.length > 0 && <ClosedTimeline lines={lines} waits={waits} {...timeFilters} />}
@@ -255,28 +270,22 @@ export const MapPresentation = drawnTogether(function MapPresentation({
           )}
           {!phone && <BuilderLegendCorners
             legendCorner={stage.legendCorner}
-            legendDocked={stage.legendDocked}
             legendLayers={stage.legendLayers}
             dragPreview={legend?.dragPreview ?? null}
             onPreview={legend?.onPreview}
             onDrop={legend?.onDrop}
             onTextClick={legend?.onTextClick}
             onLabelEdit={legend?.onLabelEdit}
-            bottomLeftRef={setBottomLeftCornerEl}
-            bottomRightRef={setBottomRightCornerEl}
-            cornerLift={stage.cornerLift}
-            creditLift={stage.creditLift}
-            statusPillHidden={stage.statusPillHidden}
+            legendRef={holdLegend}
+            leadRef={room.hold("states")}
             lead={lead}
           />}
           {/* The widget rail: the dashboard column on the stage's right
-              edge. Cards drag to reorder; each carries a ⋮ menu; a
-              right-corner legend docks in and drags back out. */}
+              edge. Cards drag to reorder; each carries a ⋮ menu. */}
           {stage.railVisible && !phone && (
             <WidgetRail
               widgets={stage.visibleWidgets}
-              widgetsOnlyRef={setWidgetStackEl}
-              railRef={setCardsEl}
+              railRef={holdCards}
               values={stage.dash.values}
               valuesState={stage.dash.valuesState}
               words={words}
@@ -288,33 +297,9 @@ export const MapPresentation = drawnTogether(function MapPresentation({
               onOptions={widgetActions?.onOptions}
               onDelete={widgetActions?.onDelete}
               onReorder={widgetActions?.onReorder}
-            >
-              {stage.legendDocked && (
-                <div data-no-dnd>
-                  {legend ? (
-                    <CornerDrag
-                      corner={stage.legendCorner}
-                      onPreview={legend.onPreview}
-                      onDrop={legend.onDrop}
-                    >
-                      <LegendPanel
-                        layers={stage.legendLayers}
-                        docked={stage.legendPlacement.width === "rail"}
-                        onTextClick={legend.onTextClick}
-                        onLabelEdit={legend.onLabelEdit}
-                      />
-                    </CornerDrag>
-                  ) : (
-                    <LegendPanel
-                      layers={stage.legendLayers}
-                      docked={stage.legendPlacement.width === "rail"}
-                    />
-                  )}
-                </div>
-              )}
-            </WidgetRail>
+            />
           )}
-          {stage.dash.hint && !phone && <div className={widgetStyles.hint}>{stage.dash.hint}</div>}
+          {stage.dash.hint && !phone && <div className={widgetStyles.hint} ref={room.hold("hint")}>{stage.dash.hint}</div>}
           <SettleStatus
             states={stage.dash.settleStates}
             layerNames={Object.fromEntries(
@@ -329,9 +314,8 @@ export const MapPresentation = drawnTogether(function MapPresentation({
               the status pill, which has no room to spare. */}
           <div
             className={styles.mapCredit}
-            ref={setCreditEl}
+            ref={holdCredit}
             data-map-credit
-            data-lift={stage.creditLift && !phone ? "" : undefined}
           >
             <BasemapCredit lines={basemap.attribution} />
           </div>
@@ -343,12 +327,24 @@ export const MapPresentation = drawnTogether(function MapPresentation({
             records={stage.widgetRecords}
             recordsState={stage.dash.valuesState}
             credit={stage.creditEl}
-            legend={stage.bottomLeftCornerEl}
-            legendRight={stage.bottomRightCornerEl}
+            legend={stage.legendCorner.endsWith("left") ? stage.legendEl : null}
+            legendRight={stage.legendCorner.endsWith("right") ? stage.legendEl : null}
             cards={stage.cardsEl}
           />
         )}
       </div>
-    </>
+    </StageRoomContext>
   );
 });
+
+/** One ref for a part that has a place of its own and is also known by its element. */
+function usePartRef(hold: RefCallback<HTMLElement>, set: (el: HTMLElement | null) => void): RefCallback<HTMLElement> {
+  return useCallback((el) => {
+    set(el);
+    const letGo = hold(el);
+    return () => {
+      set(null);
+      if (letGo) letGo();
+    };
+  }, [hold, set]);
+}

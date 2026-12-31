@@ -72,6 +72,13 @@ button.stageBtn:is(:disabled, [aria-disabled="true"]) {
   transition: transform 0.12s linear;
 }
 
+/* In a low window the column would end on what stands under it. It breaks into
+   as many columns as end above that (use-stage-room). */
+:global([data-button-rows]) > .stageStack {
+  grid-auto-flow: column;
+  grid-template-rows: repeat(var(--button-rows), 38px);
+}
+
 /* On a small published page and in the builder on a phone each button is a
    finger wide, and the column breaks into as many as the height over the card
    asks for: the builder says how many rows where it places the column. */

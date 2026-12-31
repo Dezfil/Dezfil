@@ -20,11 +20,14 @@
 .line {
   display: flex;
   align-items: center;
+  /* Beside a column of widgets the words take the width, and the buttons
+     stand under them. */
+  flex-wrap: wrap;
   gap: 2px 12px;
 }
 
 .words {
-  flex: 1;
+  flex: 1 1 auto;
   margin: 0;
   font-size: 12px;
   color: var(--fg);
@@ -43,12 +46,10 @@
 .ways {
   display: flex;
   flex: none;
+  margin-left: auto;
 }
 
 /* On a phone the buttons stand under the words. */
-:global([data-builder-phone]) .line {
-  flex-wrap: wrap;
-}
 
 :global([data-builder-phone]) .words {
   flex-basis: 100%;

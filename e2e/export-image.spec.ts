@@ -488,21 +488,28 @@ return fetch(`/api/layers/${layerId}`, {
       );
       const widget = rail.locator("[data-widget-card]").first();
       await expect(legend).toBeVisible();
-      const [legendBox, widgetBox] = await Promise.all([
-        legend.boundingBox(),
-        widget.boundingBox(),
-      ]);
-      if (!legendBox || !widgetBox) throw new Error("rail cards not laid out");
-      expect(Math.abs(legendBox.width - widgetBox.width)).toBeLessThan(1);
+      // Once the dialog has come to its size: the two are read one after the other.
+      await expect
+        .poll(async () => {
+          const [legendBox, widgetBox] = await Promise.all([
+            legend.boundingBox(),
+            widget.boundingBox(),
+          ]);
+          return Math.abs((legendBox?.width ?? 0) - (widgetBox?.width ?? 999));
+        })
+        .toBeLessThan(1);
       await expect(frame.locator('[class*="legendScale"]')).toHaveCount(0);
 
-      // Its own step does not detach or rescale a rail member. The rail's
-      // widget step is the only scale wrapper around the docked legend.
+      // Its own step does not detach it: it keeps the widgets' width, and
+      // draws what it says larger in it.
       const before = await legend.boundingBox();
       await page
         .getByRole("radiogroup", { name: "Legend size" })
         .getByRole("radio", { name: "L", exact: true })
         .click();
+      await expect
+        .poll(async () => (await legend.boundingBox())?.height ?? 0)
+        .toBeGreaterThan(before!.height * 1.2);
       const afterLegendStep = await legend.boundingBox();
       expect(Math.abs(afterLegendStep!.width - before!.width)).toBeLessThan(1);
       await page

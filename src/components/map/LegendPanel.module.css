@@ -25,6 +25,12 @@
   width: 100%;
 }
 
+/* Higher than the room the map leaves it, it scrolls inside itself. */
+.legend[data-scrolls] {
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
 /* The section divider: each layer after the first opens
    under a thin rule, so a grown card stays legible. */
 .block + .block {
@@ -247,10 +253,11 @@
    long name straight out of the card. Direct child only: a variable's name
    has the block of a value's. The title's box is made definite (the constant
    title grows to the row's free space below), so the percentage resolves
-   against real width. */
+   against real width. The air at the button's sides stands in its margins,
+   beside the words the card was measured for. */
 .title > .editable,
 .constantTitle .editable {
-  max-width: 100%;
+  max-width: calc(100% + 6px);
   white-space: normal;
 }
 
@@ -300,6 +307,8 @@
 
 .rampCenter {
   color: var(--fg-muted);
+  /* The sign is not in every face, and is wider in some. */
+  white-space: nowrap;
 }
 
 /* Extrusion height glyph: two rising bars beside the range. */
