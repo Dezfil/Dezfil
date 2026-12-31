@@ -78,7 +78,7 @@ function ports({ removeAccepts = false }: { removeAccepts?: boolean } = {}) {
 }
 
 describe("a restoration whose order is refused", () => {
-  it("keeps the step while the node it added is still standing, and once the compensation lands", async () => {
+  it("keeps the step while the node it added is still standing, and drops it once the compensation lands", async () => {
     const step = removal();
     const before = [reading("other", 0, "points_other")];
     const first = ports({});
@@ -91,12 +91,13 @@ describe("a restoration whose order is refused", () => {
 
     // Retry, on a fresh read: the node this attempt created is adopted
     // rather than added again, the order is refused again, and this time
-    // the compensation lands, and the order's reason is the one said.
+    // the compensation lands: now the step goes, with the order's reason,
+    // so that the steps before it can be undone.
     const after = [reading("other", 0, "points_other"), reading("new", 1, "points_buffer", "buffer")];
     const second = ports({ removeAccepts: true });
     const gone = await applyRecipeStep(step, "undo", after, second.p);
     expect(second.calls).toEqual(["reorder", "remove"]);
-    expect(gone).toMatchObject({ kind: "refused", verdict: "keep", reason: ORDER_REFUSED });
+    expect(gone).toMatchObject({ kind: "refused", verdict: "drop", reason: ORDER_REFUSED });
     expect(second.forgotten).toEqual(["new"]);
   });
 });
