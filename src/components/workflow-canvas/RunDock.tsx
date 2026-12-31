@@ -44,10 +44,9 @@ export function RunWords({ runner }: { runner: WorkflowRunner }) {
 /**
  * The primary action at the header's far right: *Run all* until a run is in
  * flight, *Cancel* while one is, or waits for a change that is slow to be
- * saved. The spinner stands where the icon was, and
- * both have one width, so the buttons beside it stay where they are. A
- * workflow that waits for a reload starts no run, and one under way can
- * still be cancelled.
+ * saved. The spinner stands where the icon was, and both have one width, so
+ * the buttons beside it stay where they are. A workflow that waits for a
+ * reload starts no run, and one under way can still be cancelled.
  */
 export function RunDock({ runner, onRunAll, empty = false }: {
   runner: WorkflowRunner;
