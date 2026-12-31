@@ -8,6 +8,7 @@ import { storageReadFixture, storedRead } from "./read-fixture";
 import { SettingsFrame } from "./SettingsFrame";
 import { settingsDeclarations } from "./settings-index";
 import type { SettingsTabId } from "./settings-tabs";
+import { formatExactTime } from "../when";
 
 /**
  * The search on the Settings page: `/` to the field, the answer in the
@@ -451,6 +452,15 @@ describe("what the search never finds", () => {
     expect(lines()).not.toContain("You / API & MCP · New token");
     await find("build server");
     expect(lines()[0]).toBe("You / API & MCP · Build server");
-    expect(metas()[0]).toBe("API / MCP tokens · Never used");
+    expect(metas()[0]).toBe(`API / MCP tokens · Created ${formatExactTime("2026-10-07T00:00:00.000Z")} · Never used`);
+  });
+
+  it("leaves out a revoked one, which the list no longer has", async () => {
+    tokens = [{ ...tokens[0], id: "t3", name: "Old script", revokedAt: "2026-10-02T00:00:00.000Z" }, ...tokens];
+    await open("/settings/account");
+    await find("old script");
+    expect(lines()).toEqual([]);
+    await find("laptop cli");
+    expect(lines()[0]).toBe("You / API & MCP · Laptop CLI");
   });
 });
