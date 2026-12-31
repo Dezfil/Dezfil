@@ -8,6 +8,8 @@ import { SQL_HANDLE, OUT_HANDLE, disclosureId } from "./to-flow";
 import { SQUARE, SQUARE_RIGHT, portTop } from "./tile-geometry";
 import { TileWords } from "./TileWords";
 import type { StateWord } from "./graph";
+import { ownCopy } from "./whose-results";
+import { useWorkflowFacts } from "./workflow-facts";
 import { NotSavedMark } from "../ui/StateCard";
 import styles from "./WorkflowCanvas.module.css";
 
@@ -44,6 +46,7 @@ export function BadgeNode({ data, selected, dragging, isConnectable }: NodeProps
   const ports = m.ports;
   const progress = PROGRESS[m.state.word];
   const hidden = !progress && m.step.conditions.includes("output_unavailable");
+  const mine = ownCopy(m.step, useWorkflowFacts());
   return (
     <div
       className={styles.member}
@@ -78,7 +81,7 @@ export function BadgeNode({ data, selected, dragging, isConnectable }: NodeProps
         {hidden && (
           <span className={styles.tLock} data-output-hidden>
             <LockIcon />
-            Not available to you
+            {mine ? "Not in the project" : "Not available to you"}
           </span>
         )}
         {data.unsaved && <NotSavedMark className={styles.tMark} />}
