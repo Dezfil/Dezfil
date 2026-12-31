@@ -6,6 +6,7 @@ import { editHeaders } from "@/lib/edit-basis";
 import { readApiFailure, type ApiErrorBody } from "../api";
 import { serverUnreachable } from "../failure-copy";
 import type { EditOutcome } from "./use-recipe-edits";
+import { HELD_REASON } from "@/lib/operations/held-back";
 import { notSaved } from "./edit-drafts";
 import { mergeRun, type WorkflowRun } from "./run-overlay";
 
@@ -377,9 +378,12 @@ class Runner implements WorkflowRunner {
       }
       const body = result.body as { plan: RunPlan & { refusal?: { code: string; message: string } | null }; editRevision?: string };
       const { refusal, ...plan } = body.plan;
-      if (refusal) return { refused: refusal.message, code: refusal.code, retryable: false };
-      // The server only knows that the step was held back; what is wrong with
+      // The server only knows that a step was held back; what is wrong with
       // its value stands here.
+      if (refusal) {
+        const first = plan.steps?.find((step) => step.stoppedReason === HELD_REASON);
+        return { refused: refusal.message.replace(HELD_REASON, () => notSaved(held.get(first?.stepId ?? ""))), code: refusal.code, retryable: false };
+      }
       const steps = plan.steps?.map((step) => (!step.runs && held.has(step.stepId) ? { ...step, stoppedReason: notSaved(held.get(step.stepId)) } : step));
       return { ...plan, ...(steps ? { steps } : {}), heldBack, ...(basis ? { basis } : {}), ...(body.editRevision ? { editRevision: body.editRevision } : {}), ...(preview ? { preview: true } : {}) };
     };

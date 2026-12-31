@@ -13,6 +13,7 @@ import { useRunConfirm } from "./use-run-confirm";
 import { useHeldBackSteps } from "./use-unsaved-changes";
 import { wire } from "./fetch-wire";
 import type { WorkflowStep } from "../workflow-model";
+import { HELD_REASON } from "@/lib/operations/held-back";
 
 /**
  * A wrong value that is typed and not saved is its own step's. The other steps
@@ -73,6 +74,16 @@ describe.each([["the form refuses", async () => typedWrong(), -5], ["the server 
     expect(await runner.value.runNode("a")).toEqual({ kind: "save_failed", message: WRONG });
     expect(await runner.value.start({ fromStepId: "a", members: ["a", "b"] })).toEqual({ kind: "save_failed", message: WRONG });
     expect(w.calls.filter((call) => call.method === "POST")).toEqual([]);
+  });
+
+  it("is named with what is wrong where no other step can run", async () => {
+    await type();
+    const asking = flow.value.askRun(null); await w.settle();
+    const steps = [{ stepId: "b", runs: false, changed: false, stoppedBy: "input_stopped", stoppedReason: null }, { stepId: "a", runs: false, changed: false, stoppedBy: "held_back", stoppedReason: HELD_REASON }];
+    const refusal = { code: "no_step_can_run", message: `No step can run, so nothing started. The first is "near" (Buffer): ${HELD_REASON}` };
+    w.pending("POST", RUNS)[0].ok({ plan: { kind: "run_all", wide: true, members: ["b", "a"], steps, refusal }, editRevision: "one" });
+    await asking; flow.render();
+    expect(flow.value.refusal?.message).toBe(`No step can run, so nothing started. The first is "near" (Buffer): The change typed for this step is not saved. ${WRONG}`);
   });
 
   it("holds its step back from Run all, in the question and in the run", async () => {
