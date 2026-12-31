@@ -95,6 +95,15 @@ describe("receiveUpload", () => {
     await expect(readFile(tmpPath, "utf8")).resolves.toBe("name,value\na,1\n");
   });
 
+  it.each([
+    ["as browsers send it", "Zählstellen Straße Übung.csv"],
+    ["as macOS stores it", "Zählstellen Straße Übung.csv".normalize("NFD")],
+  ])("reads a name with other letters %s", async (_, name) => {
+    const { filename } = await receiveUpload(multipartRequest("a\n1\n", name));
+    expect(filename).toBe("Zählstellen Straße Übung.csv");
+    expect((await receiveUpload(multipartRequest("a\n1\n", "北京.csv"))).filename).toBe("北京.csv");
+  });
+
   it("reports success only after a delayed destination write completes", async () => {
     factory = (target) => new SlowFile(target);
     const content = "name,value\n" + "x,1\n".repeat(500);

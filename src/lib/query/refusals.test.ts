@@ -66,12 +66,17 @@ it("uses the same safe refusal in query consumers and their degraded envelopes",
  const { computeWidgetValues } = await import("@/lib/widget-service");
  const map = createMap(scope(), "Refusals"), layer = await createLayer(scope(), map.id, { name: "Roads", sql: "SELECT * FROM roads" }, { expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision });
  const sql = "SELECT * FROM hidden_roads", saved = { ...layer, sql };
- for (const run of [() => executeQuery(scope(), sql), () => classifyFill(scope(), sql, "lon", "continuous"), () => classifyFill(scope(), sql, "lon", "quantile"), () => computeSizeScale(scope(), sql, "lon", [1, 10]), () => baseFields(scope(), saved), () => layerFieldStats(scope(), saved, "name"), () => exportQueryResult(scope(), sql, "csv"), () => materialize(scope(), { name: "denied", sql, operation: "sql_step" })]) {
+ for (const run of [() => executeQuery(scope(), sql), () => classifyFill(scope(), sql, "lon", "continuous"), () => classifyFill(scope(), sql, "lon", "quantile"), () => computeSizeScale(scope(), sql, "lon", [1, 10]), () => exportQueryResult(scope(), sql, "csv"), () => materialize(scope(), { name: "denied", sql, operation: "sql_step" })]) {
   expect(await failure(run)).toMatchObject({ code: "sql_error", status: 400, message: "The query refers to an unknown table." });
  }
- expect(await renderLayer(scope(), saved)).toMatchObject({ ok: false, error: { code: "sql_error", message: "The query refers to an unknown table." } });
+ // A map tells its owner which table is not there, in the same words whether or not someone else has one.
+ const missing = { code: "table_missing", message: 'The table "hidden_roads" does not exist.' };
+ for (const run of [() => baseFields(scope(), saved), () => layerFieldStats(scope(), saved, "name")]) {
+  expect(await failure(run)).toMatchObject({ ...missing, status: 400 });
+ }
+ expect(await renderLayer(scope(), saved)).toMatchObject({ ok: false, error: missing });
  const widgets = [{ id: "count", type: "formula" as const, layerId: layer.id, title: "Count", field: null, agg: "count" as const, aggField: null, unit: null, note: null, format: null, visible: true }];
- expect(await computeWidgetValues(scope(), { ...map, widgets }, [saved], [])).toMatchObject({ widgets: [{ id: "count", errorCode: "sql_error", error: "The query refers to an unknown table." }] });
+ expect(await computeWidgetValues(scope(), { ...map, widgets }, [saved], [])).toMatchObject({ widgets: [{ id: "count", errorCode: missing.code, error: missing.message }] });
  expect(scopedDatasets(scope()).map(table => table.name)).toEqual(["roads"]);
 });
 it("gives a member and a non-member the same generic refusal for a hidden and a nonexistent name under reach", async () => {

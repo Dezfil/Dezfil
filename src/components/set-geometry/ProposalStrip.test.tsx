@@ -17,6 +17,8 @@ describe("the proposal strip", () => {
     expect(proposedPair([candidate({ columns: ["geom_wkt"], format: "wkt", orientations: undefined })])).toBeNull();
     expect(proposedPair([candidate({ strength: "strong" })])).toBeNull();
     expect(proposedPair([candidate({ sourceRetained: false })])).toBeNull();
+    // Numbers under names of their own that say nothing of a place.
+    expect(proposedPair([candidate({ columns: ["age", "share"], orientations: [{ lon: "age", lat: "share" }] })])).toBeNull();
     expect(proposedPair(undefined)).toBeNull();
     expect(proposedPair([])).toBeNull();
   });

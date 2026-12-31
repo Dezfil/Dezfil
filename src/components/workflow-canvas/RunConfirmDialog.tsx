@@ -3,7 +3,7 @@
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { ArrowRightIcon, PlayIcon } from "../ui/icons";
-import type { CanvasGraph } from "./graph";
+import type { WorkflowStep } from "../workflow-model";
 import type { RunPlan } from "./use-workflow-run";
 import { writtenDataset, type Whose } from "./whose-results";
 import styles from "./WorkflowCanvas.module.css";
@@ -11,29 +11,59 @@ import styles from "./WorkflowCanvas.module.css";
 /**
  * The wide-run confirmation: one dialog naming the run, listing the nodes
  * in the order the API plans with the dataset each writes, saying which
- * are up to date and will run again, and offering Run N nodes or Cancel.
+ * were changed and run with the change, which are up to date and will run
+ * again, and which cannot run and why, and offering Run N nodes or Cancel.
  * On somebody else's workflow it says that the results are one's own.
- * Confirming starts exactly these, in this order. The rows arrive derived,
- * so a host without the canvas graph (the project home) shares the same
- * dialog.
+ * Confirming starts exactly these, in this order. What becomes of each is
+ * the plan's word, which the run repeats, and never worked out here. The
+ * rows arrive derived, so a host without the canvas graph (the project
+ * home) shares the same dialog.
  */
 
 export interface PlanRow {
   id: string;
   label: string;
   dataset: string;
+  /** Up to date, and runs again all the same. */
   current: boolean;
+  /** Has a change that waits, and runs with it. */
+  changed: boolean;
+  /** Why it does not run; null when it does. */
+  stopped: string | null;
 }
 
-/** The canvas host's row derivation, exactly as the dialog owned it. */
-export function rowsFromGraph(memberIds: string[], graph: CanvasGraph, whose: Whose): PlanRow[] {
-  return memberIds.map((id) => {
-    const m = graph.members.find((x) => x.id === id);
-    const label = m?.kind === "node" ? m.label : id;
-    const dataset = m?.kind === "node" ? writtenDataset(m.step, whose) : "";
-    const current = m?.kind === "node" && m.step.conditions.includes("current");
-    return { id, label, dataset, current };
+/** A plan's rows: each member as its host names it, with the plan's word on it. */
+export function planRows(plan: RunPlan, stepOf: (id: string) => WorkflowStep | undefined, labelOf: (step: WorkflowStep) => string, whose: Whose): PlanRow[] {
+  const words = new Map(plan.steps?.map((planned) => [planned.stepId, planned]));
+  const datasetOf = (step: WorkflowStep | undefined) => (step ? writtenDataset(step, whose) : "");
+  return plan.members.map((id) => {
+    const step = stepOf(id), planned = words.get(id);
+    const runs = planned?.runs ?? true, changed = runs && (planned?.changed ?? false);
+    const needs = !runs && planned?.stoppedBy ? stepOf(planned.stoppedBy) : undefined;
+    return {
+      id,
+      label: step ? labelOf(step) : id,
+      dataset: datasetOf(step),
+      current: runs && !changed && (step?.conditions.includes("current") ?? false),
+      changed,
+      stopped: runs ? null : (planned?.stoppedReason ?? `It needs ${needs ? datasetOf(needs) || labelOf(needs) : "another node"}, which does not run.`),
+    };
   });
+}
+
+const named = (rows: PlanRow[]) => rows.map((r) => r.label).join(", ");
+
+/** What a run of these does, in the head of the question. */
+function headline(rows: PlanRow[]): string {
+  const n = rows.filter((r) => r.stopped === null).length;
+  const [changed, again, stopped] = [rows.filter((r) => r.changed), rows.filter((r) => r.current), rows.filter((r) => r.stopped !== null)];
+  const one = (some: PlanRow[]) => some.length === 1;
+  return [
+    n === 1 ? "1 node runs." : `${n} nodes run in this order.`,
+    changed.length ? `${named(changed)} ${one(changed) ? "was changed and runs" : "were changed and run"} with the change.` : "",
+    again.length ? `${named(again)} ${one(again) ? "is" : "are"} up to date and ${one(again) ? "runs" : "run"} again.` : "",
+    stopped.length ? `${named(stopped)} cannot run.` : "",
+  ].filter(Boolean).join(" ");
 }
 
 export function RunConfirmDialog({
@@ -59,17 +89,13 @@ export function RunConfirmDialog({
   onConfirm: () => void;
   onClose: () => void;
 }) {
-  const again = rows.filter((r) => r.current);
-  const n = rows.length;
+  const n = rows.filter((r) => r.stopped === null).length;
   const title = from ? `Run from ${from}` : "Run all";
   return (
     <Dialog label={title} onClose={onClose} className={styles.confirm} data-run-confirm data-plan-kind={plan.kind}>
       <div className={styles.confirmHead}>
         <strong>{title}</strong>
-        <small>
-          {n === 1 ? "1 node runs." : `${n} nodes run in this order.`}
-          {again.length ? ` ${again.map((r) => r.label).join(", ")} ${again.length === 1 ? "is" : "are"} up to date and ${again.length === 1 ? "runs" : "run"} again.` : ""}
-        </small>
+        <small>{headline(rows)}</small>
       </div>
       {notice ? (
         <p className={styles.problem} role="alert" data-plan-notice>
@@ -78,10 +104,11 @@ export function RunConfirmDialog({
       ) : null}
       <ol className={styles.planList} data-plan-list>
         {rows.map((r) => (
-          <li key={r.id} data-current={r.current || undefined}>
+          <li key={r.id} data-current={r.current || undefined} data-changed={r.changed || undefined} data-plan-stopped={r.stopped !== null || undefined}>
             <b>{r.label}</b>
             <span className={styles.planArrow}><ArrowRightIcon /></span>
             <code>{r.dataset || "unnamed"}</code>
+            {r.stopped !== null ? <p className={styles.planWhy}>{r.stopped}</p> : null}
           </li>
         ))}
       </ol>

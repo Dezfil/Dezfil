@@ -85,7 +85,7 @@ export function RecordEntryRow({ entry, expanded, onToggle, liveText, layerDataD
           ) : null}
           {entry.history && (
             <p className={styles.historyLine} data-history>
-              Map {entry.history.mapId}, change group {entry.history.group}
+              Map {entry.history.mapId}, {entry.history.step ? `history step ${entry.history.step}` : `change group ${entry.history.group}`}
             </p>
           )}
           {entry.decision && <p className={styles.historyLine} data-decision={entry.decision}>{decisionWords(entry)}</p>}

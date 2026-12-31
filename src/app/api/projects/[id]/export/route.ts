@@ -1,4 +1,5 @@
 import { streamPrivateCopy } from "@/lib/export/copy-stream";
+import { attachment } from "@/lib/export/download-name";
 import { removeAccountFile } from "@/lib/ingest/file-ownership";
 import { largeJsonValue } from "@/lib/api/json-body";
 import { openPrivateExport } from "@/lib/export/private-file";
@@ -124,7 +125,7 @@ export async function GET(request: Request, { params }: Params) {
       headers: {
         "content-type": "application/zip",
         ...savedLength(claimed.size),
-        "content-disposition": `attachment; filename="${claimed.filename}"`,
+        "content-disposition": attachment(claimed.filename),
       },
     });
   } catch (error) {

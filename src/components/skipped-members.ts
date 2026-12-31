@@ -1,3 +1,4 @@
+import type { DataTable } from "./api";
 import type { NoticeTone } from "./use-transient-notice";
 
 /**
@@ -14,6 +15,11 @@ export interface SkippedMember {
   /** Its table was made, and lacks what the reason says. */
   imported?: boolean;
 }
+
+/** What a file's only table lacks: the import's answer carries it beside the
+ * table, and is that table everywhere else. */
+export const lackOf = (table: DataTable & { skipped?: SkippedMember[] }): string | null =>
+  table.skipped?.find((s) => s.imported)?.reason ?? null;
 
 /** A skip with the file it came from: a batch's skips
  * from several files must stay simultaneously attributable. */

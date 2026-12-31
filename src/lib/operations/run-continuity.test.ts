@@ -50,8 +50,8 @@ it.each(["rename", "layout", "note", "filing", "unfiling", "dissolution", "trans
   expect(f.step(f.second).parameters.sql).toContain("n + 3");
   expect(f.step(f.first).proposedParameters).toBeNull();
   expect(f.step(f.second).proposedParameters).toBeNull();
-  expect(f.facts().editRevision).not.toBe(changed!.editRevision);
-  expect(f.facts().lastChangedBy).toBe("runner");
+  // The promotions moved what other runs rest on, and nothing of the edit.
+  expect(f.facts()).toEqual({ ...changed!, executableRevision: expect.not.stringMatching(changed!.executableRevision!) });
   expect(standing()).toEqual(acceptedStanding);
   expect(getLayout(f.id)).toEqual(acceptedLayout);
   const project = change === "filing" ? "q" : ["unfiling", "dissolution"].includes(change) ? null : "p";

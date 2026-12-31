@@ -1,14 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { HistoryOp } from "@/lib/metadata/history";
+import type { DrawingChange } from "@/lib/sketch/version";
 import { readApiError } from "../../api";
 import type { SaveWatch } from "../../save-again";
 import { sendUntilTaken } from "../../send-again";
-import {
-  registerDrawClose,
-  registerDrawUndo,
-  type DrawSelection,
-} from "./draw-mode";
+import { registerDrawClose, type DrawSelection } from "./draw-mode";
+import type { ShapeLane } from "./shape-lane";
 
 /**
  * The draw session: dock open to dock close is one session — the first
@@ -16,7 +15,9 @@ import {
  * them, closing announces the saved layer once all its shapes are stored,
  * and an empty session touches nothing. Client calls are serialized
  * through one lane so a double-click can never mint two sketches; the
- * server serializes again underneath for non-browser callers.
+ * server serializes again underneath for non-browser callers. Undo and Redo
+ * wait in that lane too, but are the map's own: the session is told what
+ * they did to its shapes.
  */
 
 export interface SketchFeatureBody {
@@ -39,6 +40,19 @@ interface Drawing {
   stored: SessionState | null;
 }
 
+/** One change of a shape that the server has taken. */
+export interface StoredChange {
+  op: HistoryOp;
+  featureId: string;
+  /** The drawing's layer, as the answer that made it called it. */
+  layer?: { id: string; name: string };
+  table: string;
+  /** Its step on a map's history, as the server names it. */
+  historyStep?: { mapId: string; id: string } | null;
+  /** Which version of its drawing it changed, and which one it made. */
+  drawing?: DrawingChange;
+}
+
 export interface DrawSessionApi {
   session: SessionState | null;
   /** Drawn shapes the server has not taken yet, for the map to keep showing. */
@@ -50,14 +64,54 @@ export interface DrawSessionApi {
     vertexIndex: number,
     position: [number, number],
   ) => Promise<void>;
+  /** Undo or Redo took a shape away or brought it back. */
+  replayed: (featureId: string, there: boolean) => void;
 }
 
 const JSON_BODY = { "content-type": "application/json" };
+
+type Told = Pick<StoredChange, "historyStep" | "drawing">;
+
+/** The step a change made. An answer without one leaves it to be read. */
+const stepOf = async (response: Response): Promise<Told> => {
+  const body = (await response.json().catch(() => null)) as Told | null;
+  return { historyStep: body?.historyStep, drawing: body?.drawing };
+};
+
+type ChangeDone = (response: Response, stored: (change: StoredChange) => void) => Promise<void>;
+
+/** Sends one change. A server too busy to take it is asked again; any other
+ * refusal is said once and the change is over. */
+async function sendChange(send: () => Promise<Response>, done: ChangeDone, { failed, refused, saves, sending, signal }: {
+  failed: string;
+  refused: (message: string) => void;
+  saves?: SaveWatch;
+  sending?: () => (change: StoredChange) => void;
+  /** Ends with the page, and so does the waiting. */
+  signal?: AbortSignal;
+}): Promise<void> {
+  if (signal?.aborted) return;
+  const stored = sending?.() ?? (() => {});
+  try {
+    const response = await sendUntilTaken(send, { saves, signal });
+    if (signal?.aborted) return;
+    if (response.ok) await done(response, stored);
+    else refused(await readApiError(response));
+  } catch (cause) {
+    if (signal?.aborted) return;
+    refused(`${failed} ${cause instanceof Error ? cause.message : "Network failure."}`);
+  }
+}
 
 export function useDrawSession(opts: {
   request?: typeof fetch;
   /** Says beside the map that a change waits for the server. */
   saves?: SaveWatch;
+  /** The order of the changes, which Undo and Redo keep too. */
+  shapes: ShapeLane;
+  /** Tells the map's history of each stored change. Asked before a change is
+   * sent, so that the answer is told with what was known then. */
+  sending?: () => (change: StoredChange) => void;
   mapId: string;
   /** The map reload — a minted layer arrives like any other new layer,
    * and the minted id is selected. */
@@ -75,6 +129,8 @@ export function useDrawSession(opts: {
   const {
     request = fetch,
     saves,
+    shapes,
+    sending,
     mapId,
     onLayerMinted,
     refreshTable,
@@ -88,7 +144,9 @@ export function useDrawSession(opts: {
   // append that settles after the close must not repopulate the session
   // it belonged to. Each opening has its own drawing, replaced at close.
   const drawingRef = useRef<Drawing>({ stored: null });
-  const laneRef = useRef<Promise<void>>(Promise.resolve());
+  // Every shape made here and its drawing, also one that is gone or whose
+  // dock is closed: Undo and Redo take shapes away and bring them back.
+  const madeRef = useRef(new Map<string, { drawing: Drawing; kind: string }>());
   // Waiting ends with the page.
   const lifeRef = useRef<AbortSignal | undefined>(undefined);
   useEffect(() => {
@@ -97,49 +155,27 @@ export function useDrawSession(opts: {
     return () => life.abort();
   }, []);
 
-  // How often a change was refused or lost, so that closing can tell.
-  const refusedRef = useRef(0);
-
   /** Notes what the server holds of a drawing. Only the open one shows. */
   const keep = useCallback((drawing: Drawing, stored: SessionState) => {
     drawing.stored = stored;
     if (drawing === drawingRef.current) setSession(stored);
   }, []);
 
-  /** One change after the other. A server too busy to take one is asked
-   * again; any other refusal is said once and the change is over. */
+  /** One change after the other. */
   const change = useCallback(
     (
       failed: string,
       send: () => Promise<Response>,
-      done: (response: Response) => Promise<void>,
-    ): Promise<void> => {
-      const refused = (message: string) => {
-        refusedRef.current += 1;
-        announce(message);
-      };
-      const work = async () => {
-        const signal = lifeRef.current;
-        if (signal?.aborted) return;
-        try {
-          const response = await sendUntilTaken(send, { saves, signal });
-          if (signal?.aborted) return;
-          if (response.ok) await done(response);
-          else refused(await readApiError(response));
-        } catch (cause) {
-          if (signal?.aborted) return;
-          refused(
-            `${failed} ${
-              cause instanceof Error ? cause.message : "Network failure."
-            }`,
-          );
-        }
-      };
-      const run = laneRef.current.then(work, work);
-      laneRef.current = run.catch(() => undefined);
-      return run;
-    },
-    [announce, saves],
+      done: ChangeDone,
+    ): Promise<void> =>
+      shapes.change(() => {
+        const refused = (message: string) => {
+          shapes.refused();
+          announce(message);
+        };
+        return sendChange(send, done, { failed, refused, saves, sending, signal: lifeRef.current });
+      }),
+    [announce, saves, shapes, sending],
   );
 
   const commit = useCallback(
@@ -157,17 +193,20 @@ export function useDrawSession(opts: {
           drawing.stored
             ? fetch(`/api/sketches/${drawing.stored.table}/features`, init)
             : request(`/api/maps/${mapId}/sketches`, init),
-        async (response) => {
+        async (response, tell) => {
           const { stored } = drawing;
           const made = (await response.json()) as {
             featureId: string;
             table: string;
             layerId: string;
             layerName: string;
-          };
-          const committed = { id: made.featureId, kind: feature.kind };
+          } & Told;
+          const { featureId, historyStep, drawing: became } = made;
+          const committed = { id: featureId, kind: feature.kind };
+          madeRef.current.set(featureId, { drawing, kind: feature.kind });
+          const { table, layerId, layerName } = stored ?? made;
+          tell({ op: "add", featureId, table, layer: { id: layerId, name: layerName }, historyStep, drawing: became });
           if (!stored) {
-            const { table, layerId, layerName } = made;
             keep(drawing, { table, layerId, layerName, committed: [committed] });
             onLayerMinted(layerId);
           } else {
@@ -204,7 +243,8 @@ export function useDrawSession(opts: {
       return change(
         "The shape could not be deleted.",
         () => fetch(`/api/sketches/${table}/features/${featureId}`, { method: "DELETE" }),
-        async () => {
+        async (response, tell) => {
+          tell({ op: "delete", featureId, table, ...(await stepOf(response)) });
           onSelectionGone();
           await forget(drawing, table, featureId);
         },
@@ -227,7 +267,8 @@ export function useDrawSession(opts: {
             headers: JSON_BODY,
             body: JSON.stringify({ vertexIndex, position }),
           }),
-        async () => {
+        async (response, tell) => {
+          tell({ op: "update", featureId, table, ...(await stepOf(response)) });
           await refreshTable(table);
           await reloadSketches();
         },
@@ -235,21 +276,12 @@ export function useDrawSession(opts: {
     [change, refreshTable, reloadSketches],
   );
 
-  // The session's undo: remove the latest committed shape.
-  useEffect(() => {
-    registerDrawUndo(() => {
-      const drawing = drawingRef.current;
-      const last = drawing.stored?.committed.at(-1);
-      if (!drawing.stored || !last) return;
-      const { table } = drawing.stored;
-      void change(
-        "The undo could not be confirmed.",
-        () => fetch(`/api/sketches/${table}/features/${last.id}`, { method: "DELETE" }),
-        () => forget(drawing, table, last.id),
-      );
-    });
-    return () => registerDrawUndo(null);
-  }, [change, forget]);
+  const replayed = useCallback((id: string, there: boolean) => {
+    const made = madeRef.current.get(id), stored = made?.drawing.stored;
+    if (!made || !stored) return;
+    const others = stored.committed.filter((c) => c.id !== id);
+    keep(made.drawing, { ...stored, committed: there ? [...others, { id, kind: made.kind }] : others });
+  }, [keep]);
 
   // Closing the dock ends the session: announce what was saved; an empty
   // session vanishes silently. A shape still on its way counts too, so the
@@ -257,13 +289,13 @@ export function useDrawSession(opts: {
   useEffect(() => {
     registerDrawClose(() => {
       const drawing = drawingRef.current;
-      const refused = refusedRef.current;
+      const refused = shapes.lost;
       const signal = lifeRef.current;
       drawingRef.current = { stored: null };
       setSession(null);
-      void laneRef.current.then(() => {
+      void shapes.after(async () => {
         const { stored } = drawing;
-        if (signal?.aborted || refusedRef.current !== refused) return;
+        if (signal?.aborted || shapes.lost !== refused) return;
         if (!stored || stored.committed.length === 0) return;
         const n = stored.committed.length;
         announce(
@@ -272,7 +304,7 @@ export function useDrawSession(opts: {
       });
     });
     return () => registerDrawClose(null);
-  }, [announce]);
+  }, [announce, shapes]);
 
-  return { session, waiting, commit, deleteFeature, moveVertex };
+  return { session, waiting, commit, deleteFeature, moveVertex, replayed };
 }

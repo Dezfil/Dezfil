@@ -131,9 +131,8 @@ describe("runs under reach", () => {
     await writeFile(file, "sentinel,lon,lat\nbo's own,1,2\n");
     const mine = await ingestFile(scopes.bo, file, "staged.csv");
     expect(mine.name).toBe("staged");
-    const run = await runAll("bo");
-    expect(member(run, staged)).toMatchObject({ state: "failed", stoppedBy: "name_taken", jobId: null });
-    expect(member(run, tally)).toMatchObject({ state: "not_run" });
+    // The only other step needs its result, so there is nothing to start.
+    await expect(runAll("bo")).rejects.toMatchObject({ code: "no_step_can_run", message: expect.stringContaining('A table named "staged" already exists.') });
     expect(owned("bo", "staged")).toMatchObject({ id: mine.id, file: mine.file });
     expect(runnerOutput(staged, "bo")).toBeNull();
   }, 60_000);

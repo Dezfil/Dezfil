@@ -36,7 +36,7 @@ beforeEach(() => {
   vi.mocked(useAsync).mockReturnValue({ state: { status: "ready", value: table }, retry: vi.fn() });
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     calls.push(`${init?.method ?? "GET"} ${url}`);
-    if (url === "/api/tables/t-roads/readers") return Response.json({ table: { id: "t-roads", name: "roads", rowCount: 3 }, readers: [], unlisted: 0 });
+    if (url === "/api/tables/t-roads/readers?allowIncomplete=true") return Response.json({ table: { id: "t-roads", name: "roads", rowCount: 3 }, readers: [], unlisted: 0 });
     if (url === "/api/tables/t-roads" && init?.method === "DELETE") return new Response(null, { status: 204 });
     return Response.json({});
   }));

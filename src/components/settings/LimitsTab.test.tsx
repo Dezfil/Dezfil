@@ -124,7 +124,7 @@ describe("Limits", () => {
     expect(row("Tile requests per visitor").textContent).toBe("Tile requests per visitorevery 10 seconds");
     expect(row("OpenStreetMap area").textContent).toContain("km²");
     const editable = container.querySelectorAll("input").filter(input => !input.disabled);
-    expect(editable).toHaveLength(18);
+    expect(editable).toHaveLength(19);
     expect(editable.every(input => input.getAttribute("type") === "number")).toBe(true);
   });
 
@@ -293,7 +293,7 @@ describe("Limits", () => {
     expect(named(card("Queries"))).toEqual(["Reset to defaults: Queries"]);
     await press(card("Queries"), "Reset to defaults");
     await settle();
-    expect(writes()).toEqual([{ queryTimeoutS: null, previewRows: null }]);
+    expect(writes()).toEqual([{ queryTimeoutS: null, previewRows: null, tileBuildMaxMb: null }]);
     expect(field("Query time limit").value).toBe("60");
     expect(field("Rows shown in results").value).toBe("1000");
     expect(buttons(card("Queries"))).toContain("Undo");

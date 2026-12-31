@@ -2,7 +2,7 @@ import { withStorageRecovery } from "@/lib/system/storage-reserve";
 import { rethrowStorageFailure } from "@/lib/system/storage-errors";
 import { notifyPicture } from "@/lib/pictures/hooks";
 import { withTrustedMutation } from "@/lib/trusted-mutation";
-import { currentTrustedOperation } from "@/lib/trusted-operation";
+import { currentTrustedOperation, type TrustedOperation } from "@/lib/trusted-operation";
 import { trustedQueueTurn } from "@/lib/trusted-queue";
 import { registerAccountFile, removeAccountFile } from "@/lib/ingest/file-ownership";
 import { documentFacts } from "@/lib/metadata/document-facts";
@@ -16,6 +16,7 @@ import { getAccount } from "@/lib/metadata/accounts";
 import { fileTable, mapProjectId } from "@/lib/metadata/projects";
 import { mapHome } from "@/lib/metadata/maps";
 import { randomUUID } from "node:crypto";
+import type { Database } from "better-sqlite3";
 import path from "node:path";
 import { mkdir } from "node:fs/promises";
 import { dataDir } from "@/lib/config";
@@ -40,6 +41,8 @@ import {
   purgeStepsReferencing,
   purgeTargetSteps,
 } from "@/lib/metadata/history";
+import { recordShape, type ShapeStep } from "./shape-steps";
+import { drawingChange, type DrawingChange } from "./version";
 import { removeTileArtifacts } from "@/lib/tiles/build";
 import { dropTableView } from "@/lib/query/views";
 import { layerCycleColor } from "@/lib/style/palettes";
@@ -63,8 +66,13 @@ import {
  * mutations are serialized here, in process, because the keyed swap alone
  * cannot see a race — a sketch's name and id never change across
  * generations, so two concurrent writers would both "succeed" and one
- * would silently vanish. Creation, mutation and the cascade never touch
- * map history (spec behaviors 6 and 13).
+ * would silently vanish.
+ *
+ * Every drawn, moved and deleted shape is a step of its map's history,
+ * written in the transaction that swaps the table, so the two cannot
+ * disagree (shape-steps.ts says which map, and what a step holds). The
+ * layer and the table a first shape mints are no step, and their deletion
+ * writes none: it takes the steps of the table's shapes along.
  */
 
 /* ---------------- serialization ---------------- */
@@ -174,6 +182,8 @@ export interface CreatedSketch {
   layerName: string;
   editRevision: string;
   featureId: string;
+  historyStep: ShapeStep | null;
+  drawing: DrawingChange;
 }
 
 const quoted = (identifier: string) => `"${identifier.replace(/"/g, '""')}"`;
@@ -200,7 +210,8 @@ function mayFile(scope: AccountScope, tableId: string, projectId: string, db = m
 
 /**
  * First commit: one failure-safe outcome minting the dataset and its
- * owning layer together, provenance recorded, no history step. The
+ * owning layer together, provenance recorded, and the shape's own history
+ * step: undoing it takes the shape and leaves the empty layer. The
  * artifact is written first; every registry write shares one transaction;
  * a failed transaction removes the artifact.
  *
@@ -287,8 +298,11 @@ export async function createSketch(
         recordDocumentChanges(scope, [{ kind: "map", id: mapId }], db);
         const params = { mapId, mapName: map.name, layerId: layer.id };
         setSourceParams({ name: table.name, id: table.id }, params, db);
+        const drawn = { ...table, sourceParams: params };
         return {
-          table: { ...table, sourceParams: params },
+          table: drawn,
+          historyStep: recordShape(scope, drawn, [], [stored], db),
+          drawing: drawingChange(drawn, null),
           layerId: layer.id,
           layerName: layer.name,
           editRevision: documentFacts({ kind: "map", id: mapId }, db).editRevision,
@@ -311,6 +325,9 @@ export async function createSketch(
 interface MutationResult {
   table: DataTable;
   rowCount: number;
+  /** The step this change made on a map's history, or null where it made none. */
+  historyStep: ShapeStep | null;
+  drawing: DrawingChange;
 }
 
 async function mutate(
@@ -332,57 +349,87 @@ async function mutate(
           `"${name}" was deleted and its name reclaimed while this change was in flight; nothing was written.`,
           409,
         );
-      const features = await readFeatures(absOf(fresh.file));
-      const next = transform(features);
-      const { rel, abs } = await writeArtifact(next, scope.accountId);
-      try {
-        const meta = await withConnection((conn) =>
-          measureArtifact(conn, abs, "geom"),
-        );
-        operation.assertCanCommit();
-        const swapped = updateOwnedTableData(
-          scope,
-          { name: fresh.name, id: fresh.id },
-          {
-            file: rel,
-            geometryColumn: meta.geometryColumn,
-            geometryType: meta.geometryType,
-            crsAssumed: false,
-            headerSuspect: false,
-            rowCount: meta.rowCount,
-            importedAt: new Date().toISOString(),
-          },
-        );
-        if (!swapped)
-          throw new ApiError(
-            "sketch_gone",
-            `"${name}" was deleted or replaced while this change was in flight; nothing was written.`,
-            409,
-          );
-        operation.markCommitted();
-        if (typeof fresh.sourceParams?.mapId === "string") notifyPicture(fresh.sourceParams.mapId);
-        // The replaced artifact retires on the operation's cleanup path: a
-        // failure there is logged, never answered, and never touches the
-        // artifact just committed.
-        operation.defer(() => { registerAccountFile(scope.accountId, fresh.file); retireArtifact(absOf(fresh.file)); });
-        return {
-          table: {
-            ...fresh,
-            file: rel,
-            geometryColumn: meta.geometryColumn,
-            geometryType: meta.geometryType,
-            rowCount: meta.rowCount,
-          },
-          rowCount: meta.rowCount,
-        };
-      } catch (error) {
-        currentTrustedOperation()?.refuseIfFinal(error);
-        await removeAccountFile(abs, { force: true });
-        rethrowStorageFailure(error);
-    throw error;
-      }
+      return rewriteSketch(scope, fresh, operation, transform, (swap, features, next, db) => {
+        const table = swap();
+        return { table, rowCount: table.rowCount, historyStep: recordShape(scope, fresh, features, next, db), drawing: drawingChange(table, fresh) };
+      });
     });
   });
+}
+
+/**
+ * Write a sketch's next artifact and commit it, inside the sketch's lane.
+ * `commit` runs in the one transaction that decides: it checks what must
+ * still hold, calls `swap` to put the new artifact in place, and writes what
+ * stands or falls with it. When it refuses, or anything before it fails, the
+ * new artifact goes and the sketch is as it was.
+ */
+export async function rewriteSketch<T>(
+  scope: AccountScope,
+  sketch: DataTable,
+  operation: TrustedOperation,
+  transform: (features: StoredSketchFeature[]) => StoredSketchFeature[],
+  commit: (
+    swap: () => DataTable,
+    features: StoredSketchFeature[],
+    next: StoredSketchFeature[],
+    db: Database,
+  ) => T,
+): Promise<T> {
+  const features = await readFeatures(absOf(sketch.file));
+  const next = transform(features);
+  const { rel, abs } = await writeArtifact(next, scope.accountId);
+  try {
+    const meta = await withConnection((conn) =>
+      measureArtifact(conn, abs, "geom"),
+    );
+    const db = metadataDb();
+    const swap = (): DataTable => {
+      const swapped = updateOwnedTableData(
+        scope,
+        { name: sketch.name, id: sketch.id, file: sketch.file },
+        {
+          file: rel,
+          geometryColumn: meta.geometryColumn,
+          geometryType: meta.geometryType,
+          crsAssumed: false,
+          headerSuspect: false,
+          rowCount: meta.rowCount,
+          importedAt: new Date().toISOString(),
+        },
+        db,
+      );
+      if (!swapped)
+        throw new ApiError(
+          "sketch_gone",
+          `"${sketch.name}" was deleted or replaced while this change was in flight; nothing was written.`,
+          409,
+        );
+      return {
+        ...sketch,
+        file: rel,
+        geometryColumn: meta.geometryColumn,
+        geometryType: meta.geometryType,
+        rowCount: meta.rowCount,
+      };
+    };
+    const result = db.transaction(() => {
+      operation.assertCanCommit();
+      return commit(swap, features, next, db);
+    })();
+    operation.markCommitted();
+    if (typeof sketch.sourceParams?.mapId === "string") notifyPicture(sketch.sourceParams.mapId);
+    // The replaced artifact retires on the operation's cleanup path: a
+    // failure there is logged, never answered, and never touches the
+    // artifact just committed.
+    operation.defer(() => { registerAccountFile(scope.accountId, sketch.file); retireArtifact(absOf(sketch.file)); });
+    return result;
+  } catch (error) {
+    currentTrustedOperation()?.refuseIfFinal(error);
+    await removeAccountFile(abs, { force: true });
+    rethrowStorageFailure(error);
+    throw error;
+  }
 }
 
 export async function appendFeature(

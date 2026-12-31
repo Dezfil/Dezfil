@@ -223,11 +223,35 @@ test("a run promotes its upstream proposal and continues into its downstream nod
     await expect(page.locator("[data-run-dock]")).toHaveAttribute("data-run-dock", "ended", { timeout: 60_000 });
     await expect(page.locator("[data-run-dock]")).toContainText("Completed");
     const recipe = await readRecipe(request, workflow.id);
-    expect(recipe.editRevision).not.toBe(basis.editRevision);
+    // The run made the change count, and is no change of the workflow.
+    expect(recipe.editRevision).toBe(basis.editRevision);
     expect(recipe.steps.find(step => step.id === workflow.upstream)).toMatchObject({ parameters: { sql: "SELECT 2 AS value" }, proposedParameters: null });
     const query = await request.post("/api/query", { data: { sql: `SELECT value FROM ${workflow.downstreamName}` } });
     expect(query.status()).toBe(200);
     expect((await query.json()).preview).toEqual([{ value: 2 }]);
+  } finally {
+    await cancelOutstanding(request, workflow.id);
+  }
+});
+
+test("a change, a run and another change are both saved, and still there after a reload", async ({ page, request }) => {
+  const workflow = await seedWorkflow(request, runTag(), true);
+  try {
+    const basis = await openCanvas(page, workflow);
+    const run = await startOnCanvas(page, workflow.id, basis.editRevision);
+    await finished(request, workflow.id, run.id);
+    await expect(page.locator("[data-run-dock]")).toHaveAttribute("data-run-dock", "ended", { timeout: 60_000 });
+    await page.locator(`[data-node][data-name="${workflow.upstreamName}"]`).click();
+    const saved = page.waitForResponse(response => new URL(response.url()).pathname === `/api/recipes/${workflow.id}/steps/${workflow.upstream}` && response.request().method() === "PATCH");
+    const sql = page.locator('[data-node-panel] [data-param="sql"]');
+    await sql.fill("SELECT 5 AS value"); await sql.press("Tab");
+    expect((await saved).status()).toBe(200);
+    await expect(page.locator("[data-stale-recovery]")).toHaveCount(0);
+    await page.reload();
+    await page.locator(`[data-node][data-name="${workflow.upstreamName}"]`).click();
+    await expect(sql).toContainText("SELECT 5 AS value");
+    expect((await readRecipe(request, workflow.id)).steps.find(step => step.id === workflow.upstream))
+      .toMatchObject({ parameters: { sql: "SELECT 2 AS value" }, proposedParameters: { sql: "SELECT 5 AS value" } });
   } finally {
     await cancelOutstanding(request, workflow.id);
   }

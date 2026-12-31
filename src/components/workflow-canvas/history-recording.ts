@@ -208,6 +208,8 @@ export function makeRecording(): Recording {
       // on the wire before it had landed.
       const before = await link.before();
       held = before;
+      // The change counts already: no field stands for it, so it is said here.
+      if (outcome.kind === "refused" && outcome.code === "no_pending_edit") p().retry.say(outcome.message);
       if (outcome.kind !== "accepted" || !outcome.step) return outcome;
       const after = definitionOf(outcome.step);
       held = after;
@@ -317,6 +319,7 @@ export function makeRecording(): Recording {
       edit: (stepId, parameters, note) => editVia(sink, stepId, parameters, note),
       discard,
       remove,
+      restore: (stepId) => p().edits.restore(stepId),
       reorder: (stepId, ordinal) => p().edits.reorder(stepId, ordinal),
       get drafts() { return p().edits.drafts; },
       idle: () => p().edits.idle(),

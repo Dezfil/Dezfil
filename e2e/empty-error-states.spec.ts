@@ -29,6 +29,8 @@ import {
 
 const runId = Date.now().toString(36);
 const tableName = `est_${runId}`;
+/** Long on purpose: a name has no spaces to break at. */
+const doomedTable = `${tableName}_doomed_survey_of_all_districts_2025`;
 
 type ConsoleError = { text: string; url?: string };
 
@@ -307,7 +309,7 @@ test("zero-row results and the deleted-table degradation are designed states", a
     await page.goto("/maps");
     const csv = readFileSync(path.join(FIXTURES_DIR, "stations.csv"), "utf8");
     await seedCsv(page, tableName, csv);
-    await seedCsv(page, `${tableName}_doomed`, csv);
+    await seedCsv(page, doomedTable, csv);
   });
 
   await test.step("workspace: a zero-row result presents as 0 rows, not a blank area", async () => {
@@ -394,7 +396,7 @@ test("zero-row results and the deleted-table degradation are designed states", a
       page,
       mapId,
       `${tableName} drifted`,
-      `SELECT * FROM ${tableName}_doomed`,
+      `SELECT * FROM ${doomedTable}`,
     );
     // Publish FIRST (a live reference), then pull the table out from
     // under the layer —-pinned drift degradation.
@@ -402,13 +404,27 @@ test("zero-row results and the deleted-table degradation are designed states", a
     await page.evaluate(async (name) => {
       const r = await fetch(`/api/tables/${name}`, { method: "DELETE" });
       if (!r.ok) throw new Error(await r.text());
-    }, `${tableName}_doomed`);
+    }, doomedTable);
 
     await page.goto(`/maps/${mapId}`);
     const erroredRow = page.locator("li[data-errored]", {
       hasText: `${tableName} drifted`,
     });
     await expect(erroredRow).toBeVisible({ timeout: 30_000 });
+    // The row names the table, and the panel says what helps.
+    await expect(erroredRow).toContainText(`Table ${doomedTable} is gone`);
+    await erroredRow.getByText(`${tableName} drifted`).click();
+    await expect(page.locator("[data-render-error]")).toContainText(
+      `The table “${doomedTable}” is gone. Import it again under this name, or change the layer’s query.`,
+    );
+    const wraps = (box: HTMLElement) => box.scrollWidth <= box.clientWidth;
+    expect(await erroredRow.evaluate(wraps)).toBe(true);
+    expect(await page.locator("[data-render-error]").evaluate(wraps)).toBe(true);
+    // The panel asks for the fields of a result that is not there: the
+    // browser logs each such answer, once more under development effects.
+    await consumeExpected(consoleErrors, new RegExp(`/api/layers/${doomedId}/fields`));
+    while (consoleErrors.some((e) => e.url?.includes(`/api/layers/${doomedId}/fields`)))
+      await consumeExpected(consoleErrors, new RegExp(`/api/layers/${doomedId}/fields`));
 
     // The published boundary answers the documented catalogue sentence
     // for the envelope's code — never the engine's own text.
@@ -441,7 +457,7 @@ test("zero-row results and the deleted-table degradation are designed states", a
     ).toContain(code);
     expect(envelope.error?.message).toBe(CATALOGUE[code]);
     // No engine text crosses: the raw message would name the table.
-    expect(JSON.stringify(envelope)).not.toContain(`${tableName}_doomed`);
+    expect(JSON.stringify(envelope)).not.toContain(doomedTable);
 
     // The reader is told in a reader's words, and offered no try that
     // cannot help.

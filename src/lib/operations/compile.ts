@@ -16,6 +16,7 @@ import {
   assumedCrsOf,
   columnsOf,
   crsFor,
+  columnNamed,
   fields,
   inputTable,
   metres,
@@ -140,6 +141,11 @@ export interface CompileOptions {
   /** Where the inputs are read: a workflow step's evaluation context. A
    * standalone run reads in the caller's own space. */
   evaluation?: DatasetScope;
+  /** False checks the definition without reading a row: everything the
+   * registry and the columns can refuse is refused, and what only the data
+   * can say is left to the run. The statement is then not one to run.
+   * Defaults to true. */
+  rows?: boolean;
 }
 
 /** A positive number of ground metres, or the refusal the catalog promises. */
@@ -168,6 +174,7 @@ async function compileVerb(
   // A dry run produces no dataset, so demanding a name for it would refuse the
   // question "what would this give me?" for want of an answer it never uses.
   const requireName = options.requireName !== false;
+  const rows = options.rows !== false;
 
   switch (operation.id) {
     case "sql_step": {
@@ -180,9 +187,9 @@ async function compileVerb(
     case "spatial_join":
       return compileSpatialJoin(reads, params, operation.label, requireName);
     case "buffer":
-      return compileBuffer(reads, params, operation.label, requireName);
+      return compileBuffer(reads, params, operation.label, requireName, rows);
     case "measure_columns":
-      return compileMeasureColumns(reads, params, operation.label, requireName);
+      return compileMeasureColumns(reads, params, operation.label, requireName, rows);
     case "centroid":
     case "convex_hull":
     case "simplify":
@@ -195,11 +202,11 @@ async function compileVerb(
     case "union":
     case "nearest_join":
     case "filter_by_location":
-      return compileCatalogVerb(reads, operation, params, requireName);
+      return compileCatalogVerb(reads, operation, params, requireName, rows);
     case "h3_cell":
     case "hotspot":
     case "cluster_by_distance":
-      return compileStatisticsVerb(reads, operation, params, requireName);
+      return compileStatisticsVerb(reads, operation, params, requireName, rows);
     case "geocode_addresses":
       return compileGeocode(scope, operation, params, requireName, reads);
     case "isochrone":
@@ -228,6 +235,7 @@ async function compileCatalogVerb(
   operation: OperationDef,
   params: Record<string, unknown>,
   requireName: boolean,
+  rows: boolean,
 ): Promise<CompiledVerb> {
   const label = operation.label;
   const name = str(params, "name");
@@ -287,7 +295,7 @@ async function compileCatalogVerb(
     case "simplify": {
       const table = inputFor("input");
       const tolerance = metres(params, "tolerance", label, true)!;
-      const crs = await crsFor(scope, [table], "simplify");
+      const crs = await crsFor(scope, [table], "simplify", rows);
       return {
         sql: simplifySql(table, tolerance, crs),
         name,
@@ -331,8 +339,9 @@ async function compileCatalogVerb(
     }
     case "filter_rows": {
       const table = inputFor("input");
-      const [field] = await fields(scope, table, str(params, "field"), "filter column");
-      if (!field) required(label, "field");
+      const named = columnNamed(params.field);
+      if (!named) required(label, "field");
+      const [field] = await fields(scope, table, named, "filter column");
       const comparison = (str(params, "comparison") || "equals") as Comparison;
       if (!COMPARISONS.includes(comparison)) {
         throw new ApiError(
@@ -341,13 +350,8 @@ async function compileCatalogVerb(
           400,
         );
       }
-      const raw = params.value;
-      const value =
-        typeof raw === "string" || typeof raw === "number" || typeof raw === "boolean"
-          ? raw
-          : null;
       return {
-        sql: filterRowsSql(table, field, comparison, value),
+        sql: filterRowsSql(table, field, comparison, params.value),
         name,
         bindings: bindings(table),
       };
@@ -357,8 +361,9 @@ async function compileCatalogVerb(
       const right = inputFor("right");
       const matched = async (table: DataTable, key: "left_key" | "right_key") => {
         // Asked before the columns are read: no table has a column with no name.
-        if (!str(params, key)) required(label, key, formsOf(operation.id, key)?.choose);
-        return (await fields(scope, table, str(params, key), "column to match"))[0];
+        const named = columnNamed(params[key]);
+        if (!named) required(label, key, formsOf(operation.id, key)?.choose);
+        return (await fields(scope, table, named, "column to match"))[0];
       };
       const leftKey = await matched(left, "left_key");
       const rightKey = await matched(right, "right_key");
@@ -401,7 +406,7 @@ async function compileCatalogVerb(
       await refuseCarryCollisions(scope, left, carry, ["nearest_distance_m"]);
       const maxDistance = metres(params, "max_distance", label, false);
       // Both inputs: the nearest feature may lie outside the left's own zone.
-      const crs = await crsFor(scope, [left, right], "a nearest join");
+      const crs = await crsFor(scope, [left, right], "a nearest join", rows);
       return {
         sql: nearestJoinSql(left, right, carry, crs, maxDistance),
         name,
@@ -429,7 +434,7 @@ async function compileCatalogVerb(
       // Only a distance-bearing relationship measures, so only it resolves a
       // projection — and only it can be refused for spanning too much earth.
       const crs = needsDistance
-        ? await crsFor(scope, [input, mask], "a location filter")
+        ? await crsFor(scope, [input, mask], "a location filter", rows)
         : { crs: "", local: true };
       return {
         sql: filterByLocationSql(

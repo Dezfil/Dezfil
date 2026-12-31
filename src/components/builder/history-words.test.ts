@@ -13,6 +13,7 @@ type Step = HistoryTarget["steps"][number];
 
 const layer = (name: string, op: Step["op"] = "update"): Partial<Step> => ({ scope: "layer", targetId: `id-of-${name}`, name, op });
 const map: Partial<Step> = { scope: "map", targetId: "m", name: "Collisions through the year", op: "update" };
+const shape = (op: Step["op"]): Partial<Step> => ({ scope: "shape", targetId: "sketch_1", featureId: "f1", name: "Sketch", op });
 /** The map's part in adding or removing a layer. */
 const follows: Partial<Step> = { ...map, follows: true };
 function target(author: AccountActor | null, steps: Partial<Step>[], reason: string | null = null): HistoryTarget {
@@ -52,6 +53,10 @@ describe("the hint of a step that can be taken", () => {
     ["nobody known", null, [layer("Collisions")], "a change to Collisions"],
     ["nobody known, twice", null, [layer("Collisions"), layer("Hotspots")], "changes to Collisions and Hotspots"],
     ["nobody known, a removal", null, [layer("Hotspots", "delete")], "removing Hotspots"],
+    ["one's own shape", LENA, [shape("add")], "drawing a shape in Sketch"],
+    ["one's own shape deleted", LENA, [shape("delete")], "deleting a shape in Sketch"],
+    ["one's own shape changed", LENA, [shape("update")], "moving a corner in Sketch"],
+    ["Jonas drew a shape", JONAS, [shape("add")], "Jonas drawing a shape in Sketch"],
   ])("%s", (_case, author, steps, words) => {
     expect(says(target(author, steps))).toEqual([`Undo ${words}`, `Redo ${words}`]);
   });
@@ -105,6 +110,11 @@ describe("the hint while Undo is off", () => {
     expect(historyControl(awaitingHistory(history(known)), "undo", { me: ME })).toEqual({ ...before, disabled: true });
   });
 
+  it("says whose a shape is that somebody else drew", () => {
+    expect(says(target(JONAS, [shape("add")], "Only Jonas can change these shapes."))[0])
+      .toBe("Can’t undo Jonas drawing a shape in Sketch: only Jonas can change these shapes.");
+  });
+
   it("reads the reason from the page's sequence of writes, with nobody named", () => {
     const sequence = new DocumentSequence("m");
     expect(historyOff(sequence)).toBeNull();
@@ -117,5 +127,31 @@ describe("the hint while Undo is off", () => {
     sequence.halt(true);
     expect(historyOff(sequence)).toEqual({ kind: "ended" });
     expect(historyOff(sequence, { kind: "other", name: "Jonas" })).toEqual({ kind: "ended" });
+  });
+});
+
+describe("the hint while somebody draws", () => {
+  const known = target(JONAS, [layer("Collisions")]);
+  const redo = { action: "Nothing to redo", disabled: true, offered: false };
+
+  it("offers the last point of an unfinished shape before anything else", () => {
+    const point = { action: "Undo the last point", disabled: false, offered: true };
+    for (const options of [{}, { saving: true }, { off: { kind: "stale-own" } as const }]) {
+      expect(historyControl(history(known), "undo", { drawing: "point", ...options })).toEqual(point);
+      expect(historyControl(history(null), "undo", { drawing: "point", ...options })).toEqual(point);
+      expect(historyControl(history(known), "redo", { drawing: "point", ...options })).toEqual(redo);
+    }
+  });
+
+  it("offers the change of a shape that is still on its way", () => {
+    expect(historyControl(history(known), "undo", { drawing: "shape" })).toEqual({ action: "Undo your last change to the drawing", disabled: false, offered: true });
+    expect(historyControl(history(known), "redo", { drawing: "shape" })).toEqual(redo);
+  });
+
+  it("waits for an edit that is on its way with it", () => {
+    const words = "Undo Jonas’s change to Collisions";
+    expect(historyControl(history(known), "undo", { me: ME, drawing: "shape", saving: true })).toMatchObject({ action: words, disabled: true });
+    expect(historyControl(awaitingHistory(history(known)), "undo", { me: ME, drawing: "shape" })).toMatchObject({ action: words, disabled: true });
+    expect(says(known, { drawing: "shape", off: { kind: "ended" } })[0]).toBe("Undo is off: you can no longer edit this map.");
   });
 });

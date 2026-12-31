@@ -5,7 +5,8 @@ const sql = { page: "sql", draft: "  SELECT 'draft';\n", selection: "'draft'", l
 describe("context validation", () => {
   it("distinguishes all pages, null selections and omitted context", () => {
     expect(parseAssistantContext(undefined)).toBeUndefined();
-    for (const context of [sql, { page: "builder", mapId: "m", selectedLayerId: null }, { page: "workflow", recipeId: "r", selectedStepId: null, lastRunId: null }]) {
+    const workflow = { page: "workflow", recipeId: "r", selectedStepId: null, lastRunId: null };
+    for (const context of [sql, { page: "builder", mapId: "m", selectedLayerId: null }, workflow, { ...workflow, heldBackStepIds: ["s"] }]) {
       expect(parseAssistantContext(context)).toEqual(context);
     }
   });
@@ -18,6 +19,7 @@ describe("context validation", () => {
   it("refuses malformed and preview-shaped executions", () => {
     for (const value of [null, {}, [], { page: "sql" }, { page: "builder", mapId: "m" },
       { page: "builder", mapId: "m", selectedLayerId: 4 },
+      ...["s", [""], [1], null].map((heldBackStepIds) => ({ page: "workflow", recipeId: "r", selectedStepId: null, lastRunId: null, heldBackStepIds })),
       { ...sql, extra: true }, { ...sql, lastExecution: 4 }, { ...sql, lastExecution: "x" }, { ...sql, lastExecution: { preview: [] } },
       { ...sql, lastExecution: { sql: "x", result: {}, error: { code: "x", message: "x" } } },
     ]) expect(() => parseAssistantContext(value)).toThrowError(expect.objectContaining({ code: "assistant_context_invalid" }));

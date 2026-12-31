@@ -378,12 +378,7 @@ export function editStep(
   // substitution note and a filter count for a query that reads something else
   // entirely. So: a supplied origin replaces it, an unchanged SQL keeps it, and
   // a hand-rewritten SQL clears it.
-  const resolved =
-    origin !== undefined
-      ? origin
-      : sameSql(step, parameters)
-        ? (step.origin ?? null)
-        : null;
+  const resolved = origin !== undefined ? origin : carriedOrigin(step, parameters);
   const encoded = resolved ? JSON.stringify(resolved) : null;
   // The recipe is edited with its node, in the same transaction.
   const tx = db.transaction((): "active" | "proposed" => {
@@ -424,6 +419,13 @@ export function editStep(
   return tx();
 }
 
+/** Give a step the change that waited on it when it was removed, whether or
+ * not it has a result now: both of its definitions come back as they were. */
+export function putProposal(id: string, parameters: Record<string, unknown>, origin: Record<string, unknown> | null, db: Database = metadataDb()): void {
+  db.prepare("UPDATE recipe_steps SET proposed_parameters = ?, proposed_origin = ? WHERE id = ?")
+    .run(JSON.stringify(parameters), origin ? JSON.stringify(origin) : null, id);
+}
+
 /** Promote a successful proposal to the active definition (G3) — **with the
  * origin it brought**, so a step re-authored from a different layer stops
  * describing itself by the one it used to read. */
@@ -452,11 +454,15 @@ function canonical(value: unknown): string {
   return JSON.stringify(sort(value));
 }
 
-/** Whether an edit leaves the step's SQL as it was — the only case in which a
- * captured origin still describes what runs. */
-function sameSql(step: RecipeStep, next: Record<string, unknown>): boolean {
-  const active = step.parameters.sql;
-  return typeof active === "string" && active === next.sql;
+/** The captured origin an edit keeps: that of the settings whose SQL it
+ * leaves as it was, the only case in which an origin still describes what
+ * runs. The settings that wait for a run are asked before those that count,
+ * so the same edit keeps the same origin before that run and after it. */
+function carriedOrigin(step: RecipeStep, next: Record<string, unknown>): Record<string, unknown> | null {
+  const sql = next.sql;
+  if (typeof sql !== "string") return null;
+  if (step.proposedParameters?.sql === sql) return step.proposedOrigin;
+  return step.parameters.sql === sql ? step.origin : null;
 }
 
 /** Abandon a proposal without touching what the step currently means. An

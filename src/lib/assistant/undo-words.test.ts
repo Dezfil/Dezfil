@@ -157,6 +157,19 @@ describe("the words the model reads", () => {
 });
 
 
+it("every text says that a drawn shape is a step of its own, and how to name it", () => {
+  const tools = new Map(buildTools().map(({ name, description }) => [name, description]));
+  const texts = {
+    "core-prompt.ts": corePrompt(), [FIXTURE]: readFileSync(FIXTURE, "utf8"), [SKILL]: readFileSync(SKILL, "utf8"),
+    undo_change: tools.get("undo_change")!, redo_change: tools.get("redo_change")!,
+  };
+  for (const [name, text] of Object.entries(texts)) {
+    const words = text.toLowerCase().replace(/\s+/g, " ");
+    expect.soft(words, name).toMatch(/shape (is|makes) a step of its own/);
+    expect.soft(words, name).toMatch(/`?step`? (argument|names it)|as `step`/);
+  }
+});
+
 it("redo and the grouping header state the measured step boundary", () => {
   const redo = buildTools().find(tool => tool.name === "redo_change")!.description;
   for (const text of [redo, changeGroupParam.description]) {

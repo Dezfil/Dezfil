@@ -33,6 +33,7 @@ describe("what a row says of its layer", () => {
     ["its count from tiles", ready({ mode: "tiled" }), "1,234 features · tiled"],
     ["tiles being made", ready({ mode: "tiled", tiles: { state: "building" } }), "preparing tiles…"],
     ["a failure", ready({ ok: false, error: { code: "query_failed", message: "No such column." } }), "error"],
+    ["a table that is gone", ready({ ok: false, error: { code: "table_missing", message: 'The table "trips" does not exist.' } }), "Table trips is gone"],
   ])("is right with %s", (_what, render, wanted) => {
     expect(words(row(render))).toBe(wanted);
   });

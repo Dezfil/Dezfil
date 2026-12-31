@@ -1,21 +1,24 @@
+import { earlierPlainName, plainName } from "@/lib/plain-name";
+
 /**
  * Table names are derived from filenames, sanitized to valid SQL
  * identifiers, and deduplicated on collision — never a silent overwrite
  * (spec: Upload).
  */
 
+const withoutEnding = (filename: string) => filename.replace(/\.[^.]*$/, "");
+
+/** A name has to begin with a letter. */
+const beginning = (name: string) => name.replace(/^(?=[0-9])/, "t");
+
+/** The name that text gave a dataset through version 0.13.0. */
+export const earlierTableName = (text: string): string => beginning(earlierPlainName(withoutEnding(text)));
+
 export function deriveTableName(
   originalFilename: string,
   taken: ReadonlySet<string>,
 ): string {
-  const stem = originalFilename
-    .replace(/\.[^.]*$/, "")
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "")
-    .replace(/^(?=[0-9])/, "t");
+  const stem = beginning(plainName(withoutEnding(originalFilename)));
   const base = stem || "table";
 
   if (!taken.has(base)) return base;

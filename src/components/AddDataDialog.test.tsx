@@ -26,7 +26,7 @@ vi.mock("./connections/PostgisPane", () => ({ PostgisPane: () => <div data-pane=
 export function fakeQueue(over: Partial<UploadQueue> = {}): UploadQueue {
   return {
     entries: [], projectId: null, active: null, settled: false, position: 1, skips: [], batch: 0, matching: null,
-    add: vi.fn(), dismiss: vi.fn(() => 0), reset: vi.fn(), current: vi.fn(), registerMatchingGate: vi.fn(() => () => {}), resolveMatching: vi.fn(),
+    add: vi.fn(), reserve: vi.fn(() => () => true), dismiss: vi.fn(() => 0), reset: vi.fn(), current: vi.fn(), registerMatchingGate: vi.fn(() => () => {}), resolveMatching: vi.fn(),
     ...over,
   };
 }
@@ -84,7 +84,7 @@ describe("the Add data dialog's Files surface (as shipped)", () => {
  * on another source it is not shown and not resolved (the  * placeholder). The step's state is the hook's, stubbed here. */
 vi.mock("./column-matching/use-matching-step", () => ({
   useMatchingStep: () => ({
-    state: { panel: { phase: "opening", openError: null, inspection: null, choice: { format: "pair", columns: [], projection: { kind: "implicit", code: null, text: "" } }, mode: "first", marked: false, preview: { status: "idle", key: null, answer: null, answerKey: null, answerRecord: null, message: null }, applying: false, rereading: false, refusal: null }, confirmable: false, busy: false, resolved: null },
+    state: { panel: { phase: "opening", openError: null, inspection: null, choice: { format: "pair", columns: [], projection: { kind: "implicit", code: null, text: "" } }, mode: "first", marked: false, preview: { status: "idle", key: null, answer: null, answerKey: null, answerRecord: null, message: null }, applying: false, rereading: false, refusal: null }, lacks: null, rows: [], confirmable: false, busy: false, resolved: null },
     step: { getState: vi.fn(), subscribe: () => () => {}, controller: {}, configure: vi.fn(), open: vi.fn(), confirm: vi.fn(), cancel: vi.fn() },
   }),
 }));

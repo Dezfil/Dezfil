@@ -12,7 +12,7 @@ import dot from "../assistant/WaitingDot.module.css";
 import { toolsDoor, type ToolsDoorState } from "../drawer/ToolsControl";
 import { PublishDoor } from "../PublishDoor";
 import { useSignedInSqlName } from "../../sharing/signed-in";
-import { historyControl, type HistoryDirection, type HistoryOff, type SharedHistory } from "../shared-history";
+import { historyControl, type Drawing, type HistoryDirection, type HistoryOff, type SharedHistory } from "../shared-history";
 import styles from "./PhoneChrome.module.css";
 
 /**
@@ -25,6 +25,7 @@ export function PhoneChrome({
   history,
   saving = false,
   off = null,
+  drawing = null,
   onUndo,
   onRedo,
   assistant,
@@ -37,6 +38,7 @@ export function PhoneChrome({
   saving?: boolean;
   /** Why Undo and Redo are off, when they are. */
   off?: HistoryOff | null;
+  drawing?: Drawing;
   onUndo: () => void;
   onRedo: () => void;
   assistant: AssistantDoorProps;
@@ -46,7 +48,7 @@ export function PhoneChrome({
   const door = toolsDoor(tools);
   const me = useSignedInSqlName();
   const step = (direction: HistoryDirection) => {
-    const { action, disabled } = historyControl(history, direction, { me, off, saving });
+    const { action, disabled } = historyControl(history, direction, { me, off, saving, drawing });
     return { action, disabled };
   };
   const { open, waiting = false, triggerRef, triggerProps, onToggle } = assistant;

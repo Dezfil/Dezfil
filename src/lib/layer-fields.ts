@@ -1,6 +1,6 @@
 import { namedSql } from "@/lib/query/named-sql";
 import type { DatasetScope } from "@/lib/query/access";
-import { ApiError } from "@/lib/api/errors";
+import { ApiError, isSqlFailure } from "@/lib/api/errors";
 import { isGeometryColumn } from "@/lib/geometry-column";
 import { boundedEvaluation, EvaluationCancelled } from "@/lib/query/bounded";
 import { effectiveSql, wrappable } from "@/lib/query/compile";
@@ -85,7 +85,7 @@ export async function fieldsForWrite(
   try {
     return withStyling(await describeBase(scope, { sql } as Layer, signal), viz);
   } catch (error) {
-    if (error instanceof EvaluationCancelled || (error instanceof ApiError && error.code !== "sql_error")) {
+    if (error instanceof EvaluationCancelled || (error instanceof ApiError && !isSqlFailure(error))) {
       throw error;
     }
     throw new ApiError(

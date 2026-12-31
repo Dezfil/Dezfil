@@ -1803,6 +1803,29 @@ span.chip {
   font-weight: 400;
 }
 
+.planList li[data-changed] b::after {
+  content: " · changed";
+  color: var(--fg-muted);
+  font-weight: 400;
+}
+
+/* A node that does not run keeps its place in the order, set back, with why. */
+.planList li[data-plan-stopped] b::after {
+  content: " · cannot run";
+  color: var(--danger);
+  font-weight: 400;
+}
+
+.planList li[data-plan-stopped] code {
+  color: var(--fg-muted);
+}
+
+.planWhy {
+  margin: 0 0 4px;
+  color: var(--fg-muted);
+  line-height: 1.5;
+}
+
 .planArrow {
   color: var(--fg-faint);
   padding: 0 6px;

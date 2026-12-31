@@ -1,4 +1,5 @@
 import { datasetFileName, type DatasetFormat } from "./dataset-format";
+import { cutToBytes, NAME_LETTERS } from "./download-name";
 
 /**
  * The 16-C archive's pure pieces: the naming rule — shared verbatim
@@ -10,18 +11,18 @@ import { datasetFileName, type DatasetFormat } from "./dataset-format";
  * can import it.
  */
 
-/** The reference's file form: lowercase, runs of non-alphanumerics to
- * one hyphen, trimmed — and the ruled `project` fallback when nothing
- * survives. */
+/** The reference's file form: lowercase, runs of anything but letters and
+ * digits to one hyphen, trimmed — and the ruled `project` fallback when
+ * nothing survives. The letters of every script stay: the archive names its
+ * files in UTF-8. */
 export function archiveBaseName(name: string): string {
   return slug(name) || "project";
 }
 
+const BETWEEN_WORDS = new RegExp(`[^${NAME_LETTERS}]+`, "gu");
+
 function slug(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+  return cutToBytes(name.normalize("NFC").toLowerCase().replace(BETWEEN_WORDS, "-").replace(/^-/, "")).replace(/-$/, "");
 }
 
 /** Member file base names, per folder: the slug of each member's name

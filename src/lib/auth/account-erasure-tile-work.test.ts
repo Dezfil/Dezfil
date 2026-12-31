@@ -10,7 +10,7 @@ vi.mock("node:fs", async load => {
 vi.mock("node:fs/promises", async load => {
   const fs = await load<typeof import("node:fs/promises")>();
   return { ...fs, rm: async (...args: Parameters<typeof fs.rm>) => {
-    if (driver.cleanupHold && String(args[0]).endsWith(".geojsonl")) { driver.cleanupStarted?.resolve(); await driver.cleanupHold.promise; }
+    if (driver.cleanupHold && /[\\/]scratch[\\/][^\\/]+$/.test(String(args[0]))) { driver.cleanupStarted?.resolve(); await driver.cleanupHold.promise; }
     return fs.rm(...args);
   } };
 });

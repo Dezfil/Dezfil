@@ -225,8 +225,10 @@ export class HostElement extends HostNode {
     if (this.disabled) return;
     this.dispatchEvent(new HostEvent("click", { bubbles: true, cancelable: true }));
   }
-  /** One compound selector: an optional tag, then any number of `.class` and `[attr]` / `[attr="value"]` parts; or `:disabled` alone. */
+  /** One compound selector, or several between commas: an optional tag, then any number of `.class` and `[attr]` / `[attr="value"]` parts; or `:disabled` alone. */
   matches(selector: string): boolean {
+    const several = selector.split(/,(?![^[]*\])/);
+    if (several.length > 1) return several.some((one) => this.matches(one));
     if (selector === ":disabled") return this.disabled;
     const m = /^([a-zA-Z][\w-]*)?((?:\.[\w-]+|\[[\w-]+(?:="[^"]*")?\])*)$/.exec(selector.trim());
     if (!m) throw new Error(`dom-host: unsupported selector "${selector}"`);
@@ -270,6 +272,8 @@ export class HostDocument extends HostNode {
   createComment(text: string) { return new HostText(this, text, COMMENT_NODE); }
   querySelectorAll(selector: string) { return this.documentElement.querySelectorAll(selector); }
   querySelector(selector: string) { return this.documentElement.querySelector(selector); }
+  /** Nothing is laid out here: a test says itself what lies at a place. */
+  elementsFromPoint: (x: number, y: number) => HostElement[] = () => [];
   getElementById(id: string) { return this.documentElement.querySelector(`[id="${id}"]`); }
 }
 

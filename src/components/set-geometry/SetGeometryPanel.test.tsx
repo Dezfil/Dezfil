@@ -17,7 +17,7 @@ const inspection: GeometryInspection = {
 const wkt: PanelChoice = { format: "wkt", columns: ["column01"], projection: { kind: "implicit", code: null, text: "" } };
 function answer(statuses: GeometryPreview["sample"]["rows"][number]["status"][], over: Partial<GeometryPreview> = {}): GeometryPreview {
   return { tableId: "t", revision: "r1", choice: { format: "wkt", columns: ["column01"] }, canApply: true, issues: [], rowCount: 20, unreadableCount: 3,
-    geometryType: "POINT", extent: [8, 50, 9, 51], degreeCompatible: true, projectionSuggestion: null,
+    geometryType: "POINT", extent: [8, 50, 9, 51], degreeCompatible: true, projectionSuggestion: null, unreadableReason: null,
     sample: { rows: statuses.map((status, index) => ({ index, values: {}, status })), features: { type: "FeatureCollection", features: [] } }, ...over };
 }
 function state(over: Partial<PanelState>): PanelState {

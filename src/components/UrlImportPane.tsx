@@ -9,6 +9,7 @@ import { FieldLabel, TextInput } from "./ui/Field";
 import styles from "./UrlImportPane.module.css";
 import { serverUnreachable } from "./failure-copy";
 import { useRuleRefusal } from "./use-instance-rules";
+import { plainName } from "@/lib/plain-name";
 
 interface Props {
   /** Fires once per table the import created (container formats can land
@@ -29,12 +30,7 @@ function suggestName(url: string): string {
   try {
     const file = new URL(url).pathname.split("/").filter(Boolean).pop() ?? "";
     const stem = decodeURIComponent(file).replace(/\.[^.]+$/, "");
-    const cleaned = stem
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "_")
-      .replace(/^_+|_+$/g, "")
-      .replace(/^(\d)/, "t$1");
-    return cleaned;
+    return plainName(stem).replace(/^(?=[0-9])/, "t");
   } catch {
     return "";
   }

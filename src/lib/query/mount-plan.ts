@@ -47,6 +47,9 @@ export interface MountPlan {
   /** The views registration could not make, lower-cased: their files could
    * not be read. */
   unread: Set<string>;
+  /** Set where a person reads their own map: a name of their own space that
+   * binds nothing is a table that does not exist, and they are told so. */
+  tellsMissing?: true;
   /** The catalogue is not read on this mount: a publication's, when its
    * owner's reach holds datasets the map does not name, so what it could
    * discover is not what it had; or that of a workflow in a project, whose

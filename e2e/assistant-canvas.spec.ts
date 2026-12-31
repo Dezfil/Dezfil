@@ -77,7 +77,7 @@ async function seedWorkflow(page: Page, opts: { failing?: boolean; slow?: boolea
   const made = await api(page, "POST", "/api/recipes", { name: `assistant ${runId}` });
   const id = (made.recipe as { id: string }).id;
   // The slow step does work the engine cannot shortcut, so a run is observed in progress.
-  const sql = opts.failing ? `SELECT * FROM ${table}_missing_table` : opts.slow ? "SELECT sum(a.range * b.range) AS n FROM range(40000) a, range(40000) b" : `SELECT name FROM ${table}`;
+  const sql = opts.failing ? `SELECT CAST(name AS INTEGER) AS n FROM ${table}` : opts.slow ? "SELECT sum(a.range * b.range) AS n FROM range(40000) a, range(40000) b" : `SELECT name FROM ${table}`;
   const one = await readThenWriteBrowserSetup(page, `/api/recipes/${id}`, () => ({ method: "POST", path: `/api/recipes/${id}/steps`, body: { operation: "sql_step", parameters: { sql, name: `${table}_one` } } })).then(result => result.json);
   return { id, table, step: (one.step as { id: string }).id, stepName: `${table}_one` };
 }

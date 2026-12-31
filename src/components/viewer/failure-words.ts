@@ -32,6 +32,7 @@ export const LAYER_REASONS: readonly Reason[] = [CHANGED, NOT_SHARED, TOO_LARGE,
 
 const OF_LAYERS: Partial<Record<ErrorCode, Reason>> = {
   sql_error: CHANGED,
+  table_missing: CHANGED,
   sql_rejected: CHANGED,
   // A drawing answers with it where the query gives no shapes.
   invalid_request: CHANGED,
@@ -42,6 +43,7 @@ const OF_LAYERS: Partial<Record<ErrorCode, Reason>> = {
   render_bytes_exceeded: TOO_LARGE,
   tiler_unavailable: TOO_LARGE,
   query_result_too_large: TOO_LARGE,
+  tile_build_too_large: TOO_LARGE,
   tile_build_failed: NOT_PREPARED,
   tile_build_timeout: TOO_LONG,
   query_timeout: TOO_LONG,

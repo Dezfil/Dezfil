@@ -25,20 +25,20 @@ import { usePlaceEdit } from "./use-place-edit";
 import { AsyncState, useAsync } from "./ui/AsyncState";
 import type { HistoryChrome } from "./workflow-canvas/WorkflowCanvas";
 import { useUploadQueue } from "./use-upload-queue";
-import { canvasGraph } from "./workflow-canvas/graph";
+import { canvasGraph, type NodeMember } from "./workflow-canvas/graph";
 import { importedInHome } from "./workflow-canvas/home-names";
 import { useSignedInSqlName } from "./sharing/signed-in";
 import type { LayoutRead } from "./workflow-canvas/placement";
 import { useSaveWords } from "./workflow-canvas/use-save-words";
 import { useWorkflowName } from "./workflow-canvas/use-workflow-name";
 import { WorkflowStatesProvider, type WorkflowStates } from "./workflow-canvas/workflow-states";
-import { useRecipeEdits } from "./workflow-canvas/use-recipe-edits";
+import { savesForRun, useRecipeEdits } from "./workflow-canvas/use-recipe-edits";
 import { overlayFor } from "./workflow-canvas/run-overlay";
 import {
   useWorkflowRun,
 } from "./workflow-canvas/use-workflow-run";
 import { NOTHING_TO_RUN, RunDock, RunWords } from "./workflow-canvas/RunDock";
-import { RunConfirmDialog, rowsFromGraph } from "./workflow-canvas/RunConfirmDialog";
+import { RunConfirmDialog, planRows } from "./workflow-canvas/RunConfirmDialog";
 import { useRunConfirm } from "./workflow-canvas/use-run-confirm";
 import { useWorkflowAssistant } from "./workflow-canvas/WorkflowAssistantHost";
 import { HeaderHistory } from "./workflow-canvas/HeaderHistory";
@@ -279,7 +279,7 @@ function WorkflowEditor({
   // its polling; the tiles wear its words through the graph.
   const runPorts = useMemo(
     () => ({
-      settle: edits.settled,
+      ...savesForRun(edits),
       onRecipeChanged: refreshRecipe,
       onTablesChanged: refreshTables,
       onRunSeen: () => undefined,
@@ -360,6 +360,7 @@ function WorkflowEditor({
         : null,
     [page, runOverlay],
   );
+  const nodeOf = (id: string) => graph?.members.find((m): m is NodeMember => m.kind === "node" && m.id === id);
   // A table the reader just imported is their own: on someone else's
   // workflow its loose source is written qualified with their SQL name, so
   // it names their dataset rather than a same-named one of the home's.
@@ -438,7 +439,7 @@ function WorkflowEditor({
         <RunConfirmDialog
           plan={confirm.plan}
           from={confirm.from?.label ?? null}
-          rows={rowsFromGraph(confirm.plan.members, graph, whose)}
+          rows={planRows(confirm.plan, (id) => nodeOf(id)?.step, (step) => nodeOf(step.id)?.label ?? step.operation, whose)}
           copiesOf={otherOwner(whose)}
           notice={confirm.notice}
           busy={confirming}

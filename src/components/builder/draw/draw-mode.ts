@@ -10,6 +10,7 @@ import {
   disarmPick,
   onPickArmed,
 } from "../drawer/pick-mode";
+import { setDraft, theDraft } from "./draft";
 
 /**
  * The draw-mode store — the pick-mode pattern: a module store, because
@@ -17,20 +18,20 @@ import {
  * a selected shape and the canvas that yields clicks are sibling trees.
  * One publisher, many readers.
  *
- * The store owns the mode — dock open, armed tool, selection — and the
- * two keyboard contracts:
+ * The store owns the mode — dock open, armed tool, selection — and one
+ * keyboard contract:
  *
  * - **Escape unwinds one level per press**: uncommitted
  *   draft, then armed tool, then the dock. With nothing armed or
- *   selected, a pinned map pop-up closes before the dock. The draft lives
- *   in the overlay, which registers its cancel here so the ladder stays one
- *   handler. Registered in the CAPTURE phase — the house pattern, with
- *   pick-mode's recorded reason — and yielding to an armed pick-mode,
- *   whose own capture-phase Escape owns that press.
- * - **The session owns undo while the dock is open**: the
- *   chord is consumed in the capture phase before the builder's
- *   bubble-phase history binding can see it, and the session's handler
- *   removes the latest committed shape. Text editing keeps native undo.
+ *   selected, a pinned map pop-up closes before the dock. A change of the
+ *   tool or the dock leaves no draft behind. Registered in the CAPTURE
+ *   phase — the house pattern, with pick-mode's recorded reason — and
+ *   yielding to an armed pick-mode, whose own capture-phase Escape owns
+ *   that press.
+ *
+ * Undo is not a contract of its own here: the keys and the header's button go
+ * one way, whether the dock is open or not (use-map-history.ts), which takes
+ * back the draft's last point before it touches the map.
  *
  * Mutual exclusion with the Tools picker's Select mode is
  * wired at the two arm sites: arming a draw tool disarms pick-mode, and
@@ -74,24 +75,14 @@ export interface DrawModeState {
 let state: DrawModeState = { open: false, tool: null, selected: null };
 const listeners = new Set<() => void>();
 
-/** The overlay's draft cancel; true = a draft consumed the Escape. */
-let cancelDraft: (() => boolean) | null = null;
 /** The overlay's finish: keeps a draft that can stand as a shape. */
 let finishDraft: (() => void) | null = null;
-/** The session's undo; called while the dock is open. */
-let undoHandler: (() => void) | null = null;
 /** The session's close — announces and clears the session. */
 let closeHandler: (() => void) | null = null;
-onPrivateReset(() => { resetDraw(); cancelDraft = null; finishDraft = null; undoHandler = null; closeHandler = null; });
+onPrivateReset(() => { resetDraw(); finishDraft = null; closeHandler = null; });
 
-export function registerDraftCancel(fn: (() => boolean) | null): void {
-  cancelDraft = fn;
-}
 export function registerDraftFinish(fn: (() => void) | null): void {
   finishDraft = fn;
-}
-export function registerDrawUndo(fn: (() => void) | null): void {
-  undoHandler = fn;
 }
 export function registerDrawClose(fn: (() => void) | null): void {
   closeHandler = fn;
@@ -99,23 +90,15 @@ export function registerDrawClose(fn: (() => void) | null): void {
 
 function publish(next: DrawModeState) {
   const wasBound = state.open || state.selected !== null;
+  const rearmed = next.open !== state.open || next.tool !== state.tool;
   state = next;
+  if (rearmed) setDraft(null);
   const bound = state.open || state.selected !== null;
   if (bound && !wasBound)
     window.addEventListener("keydown", onKeydown, { capture: true });
   if (!bound && wasBound)
     window.removeEventListener("keydown", onKeydown, { capture: true });
   for (const l of listeners) l();
-}
-
-function inTextEditing(t: EventTarget | null): boolean {
-  if (!(t instanceof HTMLElement)) return false;
-  if (t.isContentEditable) return true;
-  if (t instanceof HTMLTextAreaElement) return true;
-  return (
-    t instanceof HTMLInputElement &&
-    ["text", "search", "number", "email", "url", "password"].includes(t.type)
-  );
 }
 
 function onKeydown(e: KeyboardEvent) {
@@ -132,7 +115,10 @@ function onKeydown(e: KeyboardEvent) {
     if (state.tool === null && state.selected === null && pinnedPopupOpen()) return;
     e.preventDefault();
     e.stopPropagation();
-    if (cancelDraft?.()) return;
+    if (theDraft()) {
+      setDraft(null);
+      return;
+    }
     if (state.tool) {
       publish({ ...state, tool: null });
       return;
@@ -142,21 +128,6 @@ function onKeydown(e: KeyboardEvent) {
       return;
     }
     if (state.selected) publish({ ...state, selected: null });
-    return;
-  }
-  // The session owns undo while the dock is open — the
-  // chord never reaches map history, even when nothing is committed yet.
-  if (
-    state.open &&
-    (e.metaKey || e.ctrlKey) &&
-    !e.altKey &&
-    !e.shiftKey &&
-    e.key.toLowerCase() === "z"
-  ) {
-    if (e.repeat || inTextEditing(e.target)) return;
-    e.preventDefault();
-    e.stopPropagation();
-    undoHandler?.();
   }
 }
 

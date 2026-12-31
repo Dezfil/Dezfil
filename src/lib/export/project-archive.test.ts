@@ -17,8 +17,14 @@ describe("the naming rule", () => {
       "berlin-mobility-study",
     );
     expect(archiveBaseName("  Harbor / Käfige 2026!  ")).toBe(
-      "harbor-k-fige-2026",
+      "harbor-käfige-2026",
     );
+    // Every script's letters stay, however they were stored.
+    expect(archiveBaseName("Zählstellen Übersicht Straßen ...")).toBe("zählstellen-übersicht-straßen");
+    expect(archiveBaseName("Übung".normalize("NFD"))).toBe("übung");
+    expect(archiveBaseName("Карта: 北京")).toBe("карта-北京");
+    expect(archiveBaseName("../a\\b")).toBe("a-b");
+    expect(new TextEncoder().encode(archiveBaseName("北".repeat(300))).length).toBeLessThanOrEqual(200);
     expect(archiveBaseName("")).toBe("project");
     expect(archiveBaseName("   ")).toBe("project");
     expect(archiveBaseName("!!!")).toBe("project");

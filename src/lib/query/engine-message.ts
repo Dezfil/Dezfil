@@ -85,6 +85,16 @@ export class DatasetUnavailable extends ApiError {
     this.written = written;
   }
 }
+/** The same for the person whose space the name belongs to: every table there
+ * is theirs to see, so one that is not found does not exist. */
+export class TableMissing extends ApiError {
+  constructor(written: string, extra: Record<string, unknown> = {}) {
+    super("table_missing", `The table "${written}" does not exist.`, 400, extra);
+  }
+}
+/** Whether the message is ours, with a name as it was written. */
+export const namesReference = (error: unknown): error is DatasetUnavailable | TableMissing =>
+  error instanceof DatasetUnavailable || error instanceof TableMissing;
 export const DATASET_READ_MESSAGE = "The query's dataset could not be read.";
 const FAILED_QUERY_MESSAGE = "The query could not be completed.";
 /** The engine's word for it, and that of the readers here. */
@@ -151,7 +161,7 @@ export function safeEngineMessage(message: string): string {
 /** Refusals that must survive per-consumer fallbacks such as numeric-column
  * hints. Other conversion failures keep those consumers' existing treatment. */
 export function engineRefusal(error: unknown): ApiError | null {
-  if (error instanceof DatasetUnavailable) return error;
+  if (namesReference(error)) return error;
   const projection = projectionRejection(error);
   if (projection) return projection;
   if (!(error instanceof Error)) return null;
@@ -165,7 +175,7 @@ export function engineRefusal(error: unknown): ApiError | null {
  * and what says that the text is at fault only as that. */
 export function normalizeEngineError(error: unknown): unknown {
   rethrowStorageFailure(error);
-  if (error instanceof DatasetUnavailable) return error;
+  if (namesReference(error)) return error;
   const projection = projectionRejection(error);
   if (projection) return projection;
   if (!(error instanceof Error)) return error;

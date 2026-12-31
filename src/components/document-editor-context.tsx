@@ -2,6 +2,7 @@
 import { createContext, useContext } from "react";
 import type { DocumentSequence } from "./document-sequence";
 import type { Layer } from "@/lib/metadata/maps";
+import type { ShapeLane } from "./builder/draw/shape-lane";
 
 export interface DocumentEditorPort {
   sequence: DocumentSequence;
@@ -11,6 +12,8 @@ export interface DocumentEditorPort {
   settledLayer?: (layerId: string) => Layer | null;
   /** Whether a change of a layer was refused and stands on the page. */
   keepsLayer?: (layerId: string) => boolean;
+  /** The changes of drawn shapes on their way, on a map. */
+  shapes?: ShapeLane;
 }
 export const DocumentEditorContext = createContext<DocumentEditorPort | null>(null);
 /** Descendant write surfaces participate in their editor's document sequence. */

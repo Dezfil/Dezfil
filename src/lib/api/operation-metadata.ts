@@ -26,6 +26,9 @@ export interface OperationEffects {
    * association. Undo, redo and a map's deletion write no step under the
    * group and declare nothing. */
   history?: true;
+  /** The operation makes one history step of its own, outside any group, and
+   * its answer's `historyStep` names it: a drawn shape. */
+  historyStep?: true;
   /** Read-only here, but the operation sends a request outside this
    * server (a service's Test, the template catalogue's refresh): the SQL
    * and workflow assistants' read-only policy refuses it. Whether the
@@ -146,6 +149,10 @@ export function resource(
 }
 export function planning(argument: string, effects: OperationEffects): OperationEffects {
   return { ...effects, planningArgument: argument };
+}
+/** A write that makes one history step of its own and answers with it. */
+export function stepped(effects: OperationEffects): OperationEffects {
+  return { ...effects, historyStep: true };
 }
 /** A write whose route records history steps under the change group. */
 export function recorded(effects: OperationEffects): OperationEffects {

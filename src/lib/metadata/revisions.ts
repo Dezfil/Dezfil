@@ -124,6 +124,15 @@ export function recordAcceptedDocumentChanges(actor: string, changes: readonly C
   }
 }
 
+/** A run's own move of what counts: other runs learn that the definition they
+ * were admitted for is no longer the one in force, and nobody has changed the
+ * workflow. Its edit revision, and who changed it last and when, stay, so a
+ * caller that read it before the run goes on from what it read. */
+export function advanceExecutableRevision(id: string, db: Database): void {
+  requireTransaction(db);
+  db.prepare("UPDATE recipes SET executable_revision = ? WHERE id = ?").run(newRevision(), id);
+}
+
 /** Internal composition for creation and lifecycle operations. Nested child
  * recorders contribute to one content transaction and each document advances
  * once. Routes check their preconditions again inside these synchronous

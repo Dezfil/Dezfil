@@ -18,11 +18,13 @@ export function waitingNote(waiting: readonly string[]): string | null {
 }
 
 /**
- * The column-matching step's frame: why it asks, on a line of its own; the
+ * The column-matching step's frame: what the file lost on its way in, if it
+ * did, and why the step asks, each on a line of its own; the
  * left column with controls, which name no map here, and the note
  * naming the files that wait; the right side with the reused grid over
  * the preview answer's own rows, the picks tagged and the unreadable
- * rows marked, under a heading naming how many rows the API sampled;
+ * rows marked, or over the table's while nothing is chosen, under a heading
+ * naming how many rows there are;
  * the footer with the first-apply sentence and the two ways on, each named
  * for what it does. The header is the dialog's. The step draws no map.
  */
@@ -31,13 +33,14 @@ export function ColumnMatchingStep({ state, step, waiting }: {
   step: MatchingStep;
   waiting: readonly string[];
 }) {
-  const { panel, confirmable, busy } = state;
+  const { panel, lacks, rows, confirmable, busy } = state;
   const columns = panel.inspection?.columns ?? [];
-  const grid = livePreview(panel, { columns, preview: [] });
+  const grid = livePreview(panel, { columns, preview: rows });
   const note = waitingNote(waiting);
   const refusal = panel.openError ?? panel.refusal ?? panel.preview.message;
   return (
     <>
+      {lacks && <p className={styles.why} data-file-lacks="">{`${lacks[0].toUpperCase()}${lacks.slice(1)}.`}</p>}
       {panel.inspection && <p className={styles.why} data-matching-why="">{whyItAsks(panel.inspection.candidates)}</p>}
       <div className={styles.wrap} data-column-matching="">
         <div className={styles.col}>
@@ -53,7 +56,7 @@ export function ColumnMatchingStep({ state, step, waiting }: {
           )}
         </div>
         <div className={styles.preview}>
-          <h4>{panel.preview.answer ? `Preview of the first ${grid.rows.length} rows` : "Preview"}</h4>
+          <h4>{grid.rows.length > 0 ? `Preview of the first ${grid.rows.length === 1 ? "row" : `${grid.rows.length} rows`}` : "Preview"}</h4>
           <TablePreviewGrid columns={grid.columns} rows={grid.rows} tags={grid.tags} marks={grid.marks} />
         </div>
       </div>

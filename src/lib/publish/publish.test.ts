@@ -697,7 +697,9 @@ describe("published error disclosure", () => {
     // The author's own surface keeps the safe input diagnostic.
     const raw = await renderLayer(testAccountScope(), layer, undefined, { tileAccess: privateTileAccess(testAccountScope(), (layer).id) });
     expect(raw.ok).toBe(false);
-    expect(raw.error!.message).toBe("The query refers to an unknown table.");
+    expect(raw.error).toEqual({ code: "table_missing", message: 'The table "s" does not exist.' });
+    // The link answers as before: the new code is the author's alone.
+    expect(render.error!.code).toBe("sql_error");
     expect(raw.error!.message).not.toBe(render.error!.message);
   });
 

@@ -8,7 +8,7 @@ import {
   deleteLayer,
   updateMapFields,
 } from "@/lib/metadata/maps";
-import { recordStep } from "@/lib/metadata/history";
+import { purgeShapeSteps, recordStep } from "@/lib/metadata/history";
 import { removeTileArtifacts } from "@/lib/tiles/build";
 import { requireLayerFor } from "./layer-access";
 import { layerImage } from "./layer-history-image";
@@ -25,6 +25,10 @@ import type { AccountScope } from "@/lib/auth/scope";
  * slot in the same gesture, recorded with the cascade, so one undo
  * restores the layer and its place alike. Tile artifacts go with it; a
  * restore rebuilds them at render time — tile building is idempotent.
+ *
+ * A layer somebody else drew leaves without their dataset, but the steps of
+ * its shapes leave the history: while it is gone their drawer may change the
+ * dataset without a step, so an older one must not be put back over that.
  */
 export async function removeLayer(
   scope: AccountScope,
@@ -73,6 +77,7 @@ export async function removeLayer(
         groupId,
       }, metadataDb(), scope);
     }
+    purgeShapeSteps(layer.mapId, id);
     deleteLayer(id);
     recordDocumentChanges(scope, [{ kind: "map", id: layer.mapId }]);
     recordStep({

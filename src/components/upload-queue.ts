@@ -15,6 +15,14 @@ import type { AttributedSkip, SkippedMember } from "./skipped-members";
  * append; files added after settlement begin a fresh batch and clear
  * the old display.
  *
+ * A dropped folder takes its place in the batch as it is dropped, before
+ * the browser has read what is in it: that moment decides where its files
+ * go, whatever the page shows once they are known, and a dismissal in
+ * between stops them as it stops any other file.
+ *
+ * A batch belongs to one account. When that is over in this browser, what has
+ * not gone out never does, and nobody is told of what had.
+ *
  * The column-matching step lives here too: a landed file the mounted
  * dialog's gate holds enters a non-terminal "matching" state, the next
  * request waits behind it and settlement waits for it, until the step
@@ -23,6 +31,8 @@ import type { AttributedSkip, SkippedMember } from "./skipped-members";
  */
 
 export type UploadEntryState =
+  /** A dropped folder whose files the browser still lists. */
+  | "reading"
   | "queued"
   | "uploading"
   | "converting"
@@ -120,7 +130,17 @@ export interface UploadTransportHandlers {
 export interface UploadRequestContext {
   /** The project every table of this batch files into; null = unfiled. */
   projectId: string | null;
+  /** Whose files they are; null where no account is known. */
+  accountId: string | null;
 }
+
+/** The account the page belongs to, and how a batch hears that it is over. */
+export interface UploadSession {
+  account: () => string | null;
+  /** The answer stops the listening. */
+  whenOver: (end: () => void) => () => void;
+}
+const NO_SESSION: UploadSession = { account: () => null, whenOver: () => () => {} };
 
 export type UploadTransport = (
   file: File,
@@ -158,6 +178,11 @@ export interface UploadQueueEngine {
    * render so the latest closures always take the events. */
   setOptions: (options: UploadQueueOptions) => void;
   add: (files: File[]) => void;
+  /** Keep a place for the files of a dropped folder, which are known only
+   * later: they go where the batch goes that runs, or starts, now. The
+   * answer hands them over, and says whether they were taken: not once the
+   * batch was dismissed. */
+  reserve: (folder: string) => (files: File[]) => boolean;
   /** Snapshot queued files as not-started; the active request keeps
    * running; a pending step resolves plain, since the host is closing.
    * Returns how many were stopped. */
@@ -187,11 +212,15 @@ const UNCONFIRMED_NOTE =
 export function createUploadQueue(
   transport: UploadTransport,
   initialOptions: UploadQueueOptions = {},
+  session: UploadSession = NO_SESSION,
 ): UploadQueueEngine {
   let options = initialOptions;
   let entries: EngineEntry[] = [];
   /** Captured at batch admission — see UploadRequestContext. */
   let batchProjectId: string | null = null;
+  let batchAccountId: string | null = null;
+  /** Stops listening for the end of the account, while a batch is open. */
+  let unhear: (() => void) | null = null;
   let active: number | null = null;
   let settled = false;
   let dismissed = false;
@@ -200,6 +229,8 @@ export function createUploadQueue(
   let tables: DataTable[] = [];
   let skips: AttributedSkip[] = [];
   let gate: MatchingGate | null = null;
+  /** Makes the queue deaf to the answer of the request that is out. */
+  let dropActive = () => {};
 
   const listeners = new Set<() => void>();
   let snapshot: UploadQueueSnapshot = {
@@ -218,6 +249,7 @@ export function createUploadQueue(
   const publish = () => {
     const terminal = entries.filter(
       (e) =>
+        e.state !== "reading" &&
         e.state !== "queued" &&
         e.state !== "uploading" &&
         e.state !== "converting" &&
@@ -248,7 +280,9 @@ export function createUploadQueue(
               id: held.id,
               name: held.name,
               table: held.held,
-              waiting: entries.filter((e) => e.state === "queued").map((e) => e.name),
+              waiting: entries
+                .filter((e) => e.state === "queued" || e.state === "reading")
+                .map((e) => e.name),
             }
           : null,
     };
@@ -258,6 +292,8 @@ export function createUploadQueue(
   const settleIfDone = () => {
     if (entries.length === 0 || settled) return;
     settled = true;
+    unhear?.();
+    unhear = null;
     publish();
     options.onSettled?.({
       files: entries.length,
@@ -287,7 +323,8 @@ export function createUploadQueue(
     const index = entries.findIndex((e) => e.state === "queued");
     if (index === -1) {
       active = null;
-      settleIfDone();
+      // A folder still being read has files to come.
+      if (!entries.some((e) => e.state === "reading")) settleIfDone();
       publish();
       return;
     }
@@ -301,6 +338,7 @@ export function createUploadQueue(
     publish();
 
     let done = false;
+    dropActive = () => { done = true; };
     const finish = (
       state: "imported" | "failed" | "unconfirmed",
       error: string | null,
@@ -351,8 +389,46 @@ export function createUploadQueue(
         // never retried; the host refreshes its listing.
         lost: () => finish("unconfirmed", UNCONFIRMED_NOTE),
       },
-      { projectId: batchProjectId },
+      { projectId: batchProjectId, accountId: batchAccountId },
     );
+  };
+
+  const entryOf = (file: File): EngineEntry => ({
+    id: nextId++,
+    name: file.name,
+    state: "queued",
+    progress: 0,
+    error: null,
+    file,
+    held: null,
+  });
+
+  const openBatch = () => {
+    if (!settled && entries.length > 0) return;
+    // A fresh batch: the previous display clears,
+    // and the import context is captured here — a mid-batch append
+    // or option change never redirects the tail.
+    entries = [];
+    settled = false;
+    dismissed = false;
+    tables = [];
+    skips = [];
+    batchSeq += 1;
+    batchProjectId = options.projectId ?? null;
+    batchAccountId = session.account();
+    unhear ??= session.whenOver(end);
+  };
+
+  /** The account is over: the batch is gone, without a word to the host. */
+  const end = () => {
+    unhear?.();
+    unhear = null;
+    dropActive();
+    active = null;
+    entries = [];
+    tables = [];
+    skips = [];
+    publish();
   };
 
   return {
@@ -366,37 +442,42 @@ export function createUploadQueue(
     },
     add: (files) => {
       if (files.length === 0) return;
-      if (settled || entries.length === 0) {
-        // A fresh batch: the previous display clears,
-        // and the import context is captured here — a mid-batch append
-        // or option change never redirects the tail.
-        entries = [];
-        settled = false;
-        dismissed = false;
-        tables = [];
-        skips = [];
-        batchSeq += 1;
-        batchProjectId = options.projectId ?? null;
-      }
-      for (const file of files) {
-        entries.push({
-          id: nextId++,
-          name: file.name,
-          state: "queued",
-          progress: 0,
-          error: null,
-          file,
-          held: null,
-        });
-      }
+      openBatch();
+      entries.push(...files.map(entryOf));
       if (active === null) startNext();
       else publish();
+    },
+    reserve: (folder) => {
+      openBatch();
+      const place: EngineEntry = {
+        id: nextId++,
+        name: folder,
+        state: "reading",
+        progress: 0,
+        error: null,
+        file: null,
+        held: null,
+      };
+      entries.push(place);
+      publish();
+      return (files) => {
+        const at = entries.indexOf(place);
+        if (at === -1 || place.state !== "reading") return false;
+        entries.splice(at, 1, ...files.map(entryOf));
+        if (active === null) {
+          startNext();
+        } else {
+          if (active > at) active += files.length - 1;
+          publish();
+        }
+        return true;
+      };
     },
     dismiss: () => {
       if (settled) return 0;
       let stopped = 0;
       for (const entry of entries) {
-        if (entry.state === "queued") {
+        if (entry.state === "queued" || entry.state === "reading") {
           entry.state = "not-started";
           entry.file = null;
           stopped += 1;
@@ -417,8 +498,9 @@ export function createUploadQueue(
       return stopped;
     },
     reset: () => {
-      // Never drop a live request's record, nor a pending step's.
-      if (active !== null || pendingStep()) return;
+      // Never drop a live request's record, nor a pending step's, nor the
+      // place of a folder still being read.
+      if (active !== null || pendingStep() || entries.some((e) => e.state === "reading")) return;
       entries = [];
       settled = false;
       dismissed = false;

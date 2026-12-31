@@ -42,6 +42,9 @@ export async function admit(
   owns?: { id: string; name: string },
   /** A workflow step's evaluation context; a standalone run is the caller's. */
   evaluation: DatasetScope = scope,
+  /** `rows: false` asks only whether it would be admitted, without reading a
+   * row; see `CompileOptions.rows`. */
+  { rows = true }: { rows?: boolean } = {},
 ): Promise<{
   sql: string;
   name: string;
@@ -57,7 +60,7 @@ export async function admit(
   const { sql, name, measurement, bindings, prepare, assumedCrs } = await compileOperation(scope,
     request.operation,
     params,
-    { evaluation },
+    { evaluation, rows },
   );
 
   // An empty subject is refused rather than quietly treated as absent: it
@@ -74,21 +77,7 @@ export async function admit(
       400,
     );
   }
-  // Against the name the registry will actually use, not the one typed. The
-  // materializer sanitizes into a SQL identifier, so "Bus Stops" becomes
-  // "bus_stops" — checking the raw text here would miss a real collision, and
-  // the run would be accepted only to fail at its commit, which is precisely
-  // the wrong side of the admission boundary.
-  const registered = deriveTableName(name, new Set());
-  const existing = getOwnedTableByName(scope, registered);
-  if (existing && !(owns && owns.id === existing.id && owns.name === existing.name)) {
-    throw new ApiError(
-      "name_taken",
-      `A table named "${name}" already exists. An operation never replaces or ` +
-        `renames around an existing table. Choose another name.`,
-      409,
-    );
-  }
+  refuseTakenName(scope, name, owns);
   // Not a read-only SELECT: the guard's refusal, before anything is minted.
   //
   // **A prepared run has no statement yet**: its SQL names a staging path that
@@ -117,13 +106,36 @@ export async function admit(
   };
 }
 
+/**
+ * Refuse a name another table holds.
+ *
+ * Against the name the registry will actually use, not the one typed. The
+ * materializer sanitizes into a SQL identifier, so "Bus Stops" becomes
+ * "bus_stops" — checking the raw text here would miss a real collision, and
+ * the run would be accepted only to fail at its commit, which is precisely
+ * the wrong side of the admission boundary.
+ */
+export function refuseTakenName(scope: AccountScope, name: string, owns?: { id: string; name: string }): void {
+  const registered = deriveTableName(name, new Set());
+  const existing = getOwnedTableByName(scope, registered);
+  if (existing && !(owns && owns.id === existing.id && owns.name === existing.name)) {
+    throw new ApiError(
+      "name_taken",
+      `A table named "${name}" already exists. An operation never replaces or ` +
+        `renames around an existing table. Choose another name.`,
+      409,
+    );
+  }
+}
+
 /** Admit a run that a caller has already proven owns the name it reuses. */
 export async function admitOwned(
   scope: AccountScope,
   request: RunRequest,
   owns: { id: string; name: string } | undefined,
   evaluation: DatasetScope = scope,
+  options: { rows?: boolean } = {},
 ) {
-  return admit(scope, request, owns, evaluation);
+  return admit(scope, request, owns, evaluation, options);
 }
 

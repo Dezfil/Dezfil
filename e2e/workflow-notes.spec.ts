@@ -188,6 +188,7 @@ test("the tool and note mode, placing by click, drag and Enter, moving, resizing
   await settled(page);
   await page.getByRole("button", { name: "Arrange by dependency" }).click();
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await canvasAtRest(page);
   const writes = watchWrites(page);
   let first: Note;
 

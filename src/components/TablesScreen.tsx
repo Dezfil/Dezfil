@@ -23,6 +23,7 @@ import { TransientNotice } from "./TransientNotice";
 import { skippedNotice, skipTone } from "./skipped-members";
 import { uploadSettleNotice } from "./upload-settle-notice";
 import { useUploadQueue, type UploadQueue } from "./use-upload-queue";
+import { takeDroppedFiles } from "./dropped-files";
 import { AssumedTables, isRefreshableImport } from "./table-chips";
 import { SOURCE_ORDER, TABLE_SOURCES } from "./table-source";
 import { AddToMapDialog, tableSubject } from "./AddToMapDialog";
@@ -134,6 +135,9 @@ export function TablesScreen({
   // Mutation and refresh failures are their own dismissible note,
   // separate from the load state.
   const [actionError, setActionError] = useState<string | null>(null);
+  // What a dropped folder left out, apart from the failures above: a list
+  // that refreshes as its files land must not take it away.
+  const [dropNote, setDropNote] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(!!initialPostgisConnectionId);
   const [postgisDoor, setPostgisDoor] = useState<string | null>(
     initialPostgisConnectionId,
@@ -461,16 +465,19 @@ export function TablesScreen({
         if (e.dataTransfer.types.includes("Files")) e.preventDefault();
       }}
       onDrop={(e) => {
+        // The dialog's own box has taken what is dropped on it, and that
+        // drop still arrives here: the dialog belongs to this page.
+        if (e.defaultPrevented) return;
+        if (e.dataTransfer.types.includes("Files")) e.preventDefault();
         // Drop-anywhere carries EVERY dropped file: the batch starts at
         // once and the dialog opens onto it.
-        const files = Array.from(e.dataTransfer.files);
-        if (files.length > 0) {
-          e.preventDefault();
+        takeDroppedFiles(e.dataTransfer, uploadQueue, (files, note) => {
+          setDropNote(note);
+          if (files.length === 0) return;
           skipped.current = false;
-          uploadQueue.add(files);
           setPostgisDoor(null);
           setDialogOpen(true);
-        }
+        });
       }}
     >
       {/* The one heading. */}
@@ -551,6 +558,9 @@ export function TablesScreen({
             void refresh().catch(() => {});
           }}
         />
+      )}
+      {dropNote && (
+        <ErrorNote tone="warn" message={dropNote} onDismiss={() => setDropNote(null)} />
       )}
       {actionError && (
         <ErrorNote

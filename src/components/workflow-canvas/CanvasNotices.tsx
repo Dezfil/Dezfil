@@ -6,6 +6,10 @@ export interface CanvasNotice {
   tone?: "bad";
 }
 
+/** How long a notice stands, in milliseconds: long enough to read what it
+ * says, and a refusal longer than a confirmation. */
+export const noticeTime = (text: string, tone?: "bad"): number => Math.max(tone === "bad" ? 5200 : 3200, text.length * 60);
+
 /**
  * The canvas's transient status and its persistent lock pill. A transient
  * stands above the pill while locked, so the action its message names never

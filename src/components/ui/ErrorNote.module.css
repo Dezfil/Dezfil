@@ -40,8 +40,10 @@
 }
 
 @layer kit {
+  /* A message may name a table or a file, and those names have no spaces. */
   .message {
     margin: 0;
+    overflow-wrap: anywhere;
   }
 }
 

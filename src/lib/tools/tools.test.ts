@@ -533,6 +533,14 @@ describe("executeTool", () => {
 
   // Attachment envelope: a download response reaches agents as bytes,
   // never text-decoded — the round trip is byte-for-byte.
+  it("names an attachment by the whole name of its header", async () => {
+    const named = (async () => new Response("a\n", { headers: {
+      "content-type": "text/csv", "content-disposition": "attachment; filename=\"Zahlung.csv\"; filename*=UTF-8''Z%C3%A4hlung.csv",
+    } })) as typeof fetch;
+    const result = await executeTool(tools.get("export_layer_data")!, { id: "l1", format: "csv" }, "http://localhost:3000", named);
+    expect(result.body).toMatchObject({ attachment: { filename: "Zählung.csv" } });
+  });
+
   it("wraps an attachment response as a base64 envelope, byte-for-byte", async () => {
     // Deliberately non-UTF8 bytes: text-decoding this corrupts it.
     const payload = Buffer.from([

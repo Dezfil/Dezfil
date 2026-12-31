@@ -70,7 +70,7 @@ const square = {
 };
 
 describe("createSketch", () => {
-  it("mints table and owning layer together, provenance recorded, no history", async () => {
+  it("mints table and owning layer together, provenance recorded, the shape alone in the history", async () => {
     const map = createMap(testAccountScope(), "Berlin mobility risk");
     const made = await createSketch(testAccountScope(), map.id, square, { expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision });
     expect(made.table.name).toBe("berlin_mobility_risk_sketch");
@@ -86,9 +86,10 @@ describe("createSketch", () => {
     expect(layer?.style.strokeWidth).toBeGreaterThan(0);
     expect(layer?.style.pointRadius).toBeGreaterThan(0);
     expect(historyAvailability(map.id)).toEqual({
-      canUndo: false,
+      canUndo: true,
       canRedo: false,
     });
+    expect(undoSteps(map.id)).toMatchObject([{ id: made.historyStep?.id, scope: "shape", op: "add", targetId: made.layerId }]);
   });
 
   it("keeps a dotted map name whole and advances the suffix on collision", async () => {

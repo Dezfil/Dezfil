@@ -19,6 +19,7 @@ export const LIMIT_FIXTURES = [
   ["sliderPreviewRows", "sliderPreviewRows", "DEZFIL_SLIDER_PREVIEW_ROWS", 50000, 1, "positive"],
   ["publishFreshnessS", "publishFreshnessS", "DEZFIL_PUBLISH_FRESHNESS_S", 30, 1, "positive"],
   ["tileBuildTimeoutMs", "tileBuildTimeoutS", "DEZFIL_TILE_BUILD_TIMEOUT_S", 600, 1000, "positive"],
+  ["tileBuildMaxBytes", "tileBuildMaxMb", "DEZFIL_TILE_BUILD_MAX_MB", 10240, 1048576, "positive"],
   ["exportRenderTimeoutMs", "exportRenderTimeoutS", "DEZFIL_EXPORT_RENDER_TIMEOUT_S", 90, 1000, "positive"],
   ["exportRequestTimeoutMs", "exportRequestTimeoutS", "DEZFIL_EXPORT_REQUEST_TIMEOUT_S", 20, 1000, "positive"],
   ["exportRenderConcurrency", "exportRenderConcurrency", "DEZFIL_EXPORT_RENDER_CONCURRENCY", 2, 1, "integer"],

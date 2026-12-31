@@ -103,6 +103,8 @@ export interface HistoryPorts {
   dropNode: (nodeId: string) => void;
   /** A node's tile takes its spot, by the one road a new node travels. */
   placeNode: (nodeId: string, position: Position) => void;
+  /** A name like this one that no table and no node of this workflow has. */
+  freeName: (name: string) => string;
 }
 
 /** What an offer names itself: the words and the roads follow it. */

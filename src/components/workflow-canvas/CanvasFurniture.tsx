@@ -9,6 +9,7 @@ import { NodePanel } from "./NodePanel";
 import type { WorkflowRun } from "./run-overlay";
 import { SourcePanel } from "./SourcePanel";
 import { useTemplateCanvas } from "./template-canvas";
+import { useHeldBackSteps } from "./use-unsaved-changes";
 import { WorkflowAssistantPane, type WorkflowAssistant } from "./WorkflowAssistantHost";
 
 /**
@@ -89,7 +90,7 @@ export function CanvasFurniture({ selected, graph, operations, tables, layout, l
   runner: { active: WorkflowRun | null; ended: WorkflowRun | null };
 }) {
   const run = lastObservedRun(runner);
-  const template = useTemplateCanvas() !== null;
+  const template = useTemplateCanvas() !== null, heldBack = useHeldBackSteps();
   const panel = selected && (selected.kind === "node" || selected.kind === "source") ? selected : null;
   const style = { "--panel-shift": `${layout.panelShift}px` } as React.CSSProperties;
   return (
@@ -107,7 +108,7 @@ export function CanvasFurniture({ selected, graph, operations, tables, layout, l
         <WorkflowAssistantPane
           assistant={assistant}
           overlay={layout.paneOverlay}
-          context={workflowAssistantContext(recipe.id, selected, run)}
+          context={workflowAssistantContext(recipe.id, selected, run, heldBack)}
           facts={workflowFacts(recipe.name, selected, run, graph.members)}
         />
       )}

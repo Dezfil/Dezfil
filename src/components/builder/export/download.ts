@@ -5,6 +5,7 @@ import {
   type ExportImageDefinition,
 } from "@/lib/export/image-definition";
 import { elementScale } from "@/lib/export/space";
+import { downloadName } from "@/lib/export/download-name";
 import type { CaptureAtSize } from "../../map/capture";
 
 /**
@@ -41,15 +42,6 @@ export interface ComposeInput {
    * node, one raster — absolutely-positioned children keep their anchors
    * because their positioned ancestor travels with them. */
   chrome: HTMLElement | null;
-}
-
-/** A content-download-safe filename from the free-text map name. */
-function pngFilename(name: string): string {
-  const base = name
-    .replace(/[^A-Za-z0-9._ -]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return `${base || "map"}.png`;
 }
 
 /** Rasterize a DOM node at `pixelRatio`, with the wrapping cache-buster
@@ -154,7 +146,7 @@ export async function composeAndDownload(input: ComposeInput): Promise<void> {
   try {
     const a = document.createElement("a");
     a.href = url;
-    a.download = pngFilename(input.mapName);
+    a.download = downloadName(input.mapName, "png", "map");
     a.click();
   } finally {
     // Give the click a beat before revoking; revoking synchronously can

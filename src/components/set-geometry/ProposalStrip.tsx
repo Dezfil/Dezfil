@@ -3,19 +3,19 @@
 import type { GeometryCandidate } from "@/lib/geometry-evidence";
 import { Button } from "../ui/Button";
 import { GeoPinIcon, InfoIcon } from "../ui/icons";
+import { columnsOf, fittingCandidate } from "./suggestion";
 import type { SeedChoice } from "./types";
 import styles from "./ProposalStrip.module.css";
 
-/** The strip's subject: the dataset's best candidate, the
+/** The strip's subject: the dataset's best candidate that fits, the
  * first in the API's order, when it is a weak pair, and nothing else: a
  * best candidate that is not a pair shows the doors and no strip,
  * whatever weaker pairs sit behind it. */
 export function proposedPair(candidates: readonly GeometryCandidate[] | undefined): SeedChoice | null {
-  const best = candidates?.find((c) => c.sourceRetained);
+  const best = fittingCandidate(candidates ?? []);
   if (!best || best.format !== "pair" || best.strength !== "weak" || best.columns.length !== 2) return null;
-  const pair = best;
-  const first = pair.orientations?.[0];
-  return { format: "pair", columns: first ? [first.lon, first.lat] : [pair.columns[0], pair.columns[1]] };
+  const [lon, lat] = columnsOf(best);
+  return { format: "pair", columns: [lon, lat] };
 }
 
 /**
