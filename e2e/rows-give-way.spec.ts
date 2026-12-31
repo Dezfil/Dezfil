@@ -69,6 +69,21 @@ test("the path over a workflow is cut before the workflow's own name", async ({ 
   await context.close();
 });
 
+test("a workflow's own name is cut after its project's, however long both are", async ({ browser, baseURL }) => {
+  const { context, page } = await open(browser, baseURL!, 1440, 800);
+  await page.goto("/workflows");
+  const name = `${LONG}, by district and month`;
+  const { recipe } = await send<{ recipe: { id: string } }>(page, "POST", "/api/recipes", { name, projectId: at.long });
+  await page.goto(`/workflows/${recipe.id}`);
+  const path = page.getByRole("navigation", { name: "Breadcrumb" }), wide = async (words: string) => (await path.getByText(words, { exact: true }).boundingBox())!.width;
+  await expect(path.getByText(name, { exact: true })).toBeVisible({ timeout: 30_000 });
+  for (const width of [1440, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect.poll(async () => (await wide(name)) > 3 * (await wide(LONG)), { message: `${width} wide` }).toBe(true);
+  }
+  await context.close();
+});
+
 for (const [width, menu, under] of [[768, false, true], [899, false, true], [900, false, true], [960, false, false], [1023, false, false], [1024, false, false], [900, true, true], [1024, true, true], [1180, true, false]] as const) {
   test(`a project's name is whole at ${width}${menu ? " beside an open side menu" : ""}, its buttons ${under ? "under" : "beside"} it`, async ({ browser, baseURL }) => {
     const { context, page } = await open(browser, baseURL!, width, 800);

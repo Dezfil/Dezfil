@@ -26,7 +26,6 @@
   font-size: 13px;
   font-weight: 700;
   color: var(--fg);
-  max-width: 300px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -42,7 +41,6 @@
   font-size: 13px;
   font-weight: 700;
   color: var(--fg);
-  max-width: 300px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

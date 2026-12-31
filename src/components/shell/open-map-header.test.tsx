@@ -75,6 +75,12 @@ describe("the order in which the header over an open item gives way", () => {
     expect(cssBlocks(css).filter((block) => block.selector === `${card} .instChip`).map((block) => block.body.trim())).toContain("display: none;");
   });
 
+  it("leaves the workspace's name a few letters, or nothing of it", () => {
+    // What scrolls or hides has no least width of its own in a row.
+    expect(body(`${card} .instChip`)).toMatch(/overflow:\s*visible/);
+    expect(body(`${card} .instChip`)).toMatch(/minmax\(56px, max-content\)/);
+  });
+
   it("starts the card where only what stands before the item's name is cut", () => {
     expect(body(card)).toMatch(/(^|[\s;])width:\s*min-content/);
     expect(body(card)).toMatch(/max-width:\s*max-content/);
@@ -83,8 +89,10 @@ describe("the order in which the header over an open item gives way", () => {
   });
 
   it("cuts the item's name for want of room alone, however long it is", () => {
-    const names = cssBlocks(readFileSync("src/components/builder/MapBuilder.module.css", "utf8")).filter((block) => [".name", ".plainName"].includes(block.selector));
-    expect(names).toHaveLength(2);
-    for (const { body } of names) expect(body).not.toMatch(/max-width/);
+    for (const file of ["builder/MapBuilder", "WorkflowScreen"]) {
+      const names = cssBlocks(readFileSync(`src/components/${file}.module.css`, "utf8")).filter((block) => [".name", ".plainName"].includes(block.selector));
+      expect(names, file).toHaveLength(2);
+      for (const { body } of names) expect(body, file).not.toMatch(/max-width/);
+    }
   });
 });

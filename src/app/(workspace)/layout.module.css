@@ -206,6 +206,8 @@
   grid-template-columns: minmax(56px, max-content);
   flex: 0 1000000000000 auto;
   min-width: auto;
+  /* What hides its overflow has no least width in a row. The name inside does. */
+  overflow: visible;
 }
 
 .crumbs[data-open-item] .crumbLink {
