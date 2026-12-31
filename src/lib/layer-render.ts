@@ -2,7 +2,7 @@ import type { DuckDBConnection } from "@duckdb/node-api";
 import { namedSql } from "@/lib/query/named-sql";
 import { isGeometryColumn } from "@/lib/geometry-column";
 import { recordedInputs } from "@/lib/query/evaluation-inputs";
-import { tiledRender, errored } from "./tiles/render";
+import { tiledRender, errored, intervalFieldsAmong } from "./tiles/render";
 import type { TileAccess } from "./tiles/access";
 import type { DatasetScope } from "./query/access";
 import { limits } from "./limits";
@@ -70,6 +70,10 @@ export interface LayerRenderData {
    * the interaction lists through, so the response never names a field
    * the wire lacks. */
   publishedFields?: string[];
+  /** Present when any of the properties is a time difference: their names.
+   * The values are the engine's text, `1 day 02:00:00`, which for a short one
+   * looks like a time of day, so whoever shows them has to be told. */
+  intervalFields?: string[];
   /** Present when not ok: why the layer cannot render right now. */
   error?: { code: string; message: string };
 }
@@ -240,6 +244,8 @@ export async function layerAnswer(
     const publishedFields = opts.published
       ? { publishedFields: propsCols.map((c) => c.name) }
       : null;
+    const intervals = aggregated ? [] : nonGeometry.filter((c) => c.type === "INTERVAL").map((c) => c.name);
+    const intervalFields = intervalFieldsAmong(intervals, propsCols.map((c) => c.name));
     const subFor = (fs: LayerFilter[]) =>
       `(${effectiveSql(
         { sql: compiledSql, filters: fs, viz: layer.viz },
@@ -281,6 +287,7 @@ export async function layerAnswer(
         {
           liveFiltered,
           published: opts.published !== undefined,
+          intervals,
           tileAccess: opts.tileAccess,
           inputs: recordedInputs(conn),
           ...(overBytes === undefined ? null : { overBytes }),
@@ -329,7 +336,7 @@ export async function layerAnswer(
         layerId: layer.id,
         from: sub,
         properties: propsCols.map((c) => c.name),
-        envelope: [geometryType, liveFiltered, publishedFields],
+        envelope: [geometryType, liveFiltered, publishedFields, intervalFields],
         inputs: recordedInputs(conn),
         limit: caps.bytes,
       };
@@ -344,6 +351,7 @@ export async function layerAnswer(
         geometryType,
         ...(liveFiltered ? { liveFiltered } : null),
         ...publishedFields,
+        ...intervalFields,
       });
       try {
         const text = opts.written && await buildInlineText(conn, rows, compose, caps.bytes, bounds.interrupted);

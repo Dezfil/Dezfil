@@ -2691,6 +2691,15 @@ export function buildOpenApiDocument() {
                 "and playback moves never refetch. Absent when every " +
                 "filter is already applied in the SQL.",
             },
+            intervalFields: {
+              type: "array",
+              items: { type: "string" },
+              description:
+                "Present when any feature property is a time difference " +
+                "(INTERVAL): their names. Their values are text such as " +
+                "`1 day 02:00:00`, inline and in tiles; a short one, " +
+                "`02:00:00`, reads like a time of day.",
+            },
             error: {
               type: "object",
               description:

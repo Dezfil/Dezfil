@@ -52,7 +52,8 @@ const FLASH_MS = 1400;
 /**
  * Builder status pill: live cursor coordinates, zoom, and the bounds of the view
  * floating over the canvas. Coordinates and bounds copy on click as bare
- * comma-separated numbers — ready for a SQL filter. Subscribes to the
+ * comma-separated numbers — ready for a SQL filter. The way to the pill leads
+ * off the map, so the last position stays when the pointer leaves it. Subscribes to the
  * canvas's status channel directly, so view changes re-render only this
  * pill. The basemap credit lives in the map's own corner, not here.
  *
@@ -79,6 +80,9 @@ export function StatusBar({
     channel.get,
     () => null,
   );
+  const cursor = status?.cursor ?? null;
+  const [last, setLast] = useState(cursor);
+  if (cursor && cursor !== last) setLast(cursor);
   const [flash, setFlash] = useState<Flash>(null);
   const timer = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -95,7 +99,8 @@ export function StatusBar({
     timer.current = window.setTimeout(() => setFlash(null), FLASH_MS);
   }, []);
 
-  const coords = status?.cursor ? formatCoords(status.cursor) : null;
+  const position = cursor ?? last;
+  const coords = position && formatCoords(position);
   const bbox = status ? formatBbox(status.bounds) : null;
 
   const recordsPresent = !!records || recordsState.status === "failed";

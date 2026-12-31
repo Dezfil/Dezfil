@@ -334,6 +334,7 @@ export function PublishedView({
         visible: l.visible,
         tooltip: l.tooltip,
         popup: l.popup,
+        intervals: l.render.intervalFields,
         viz: l.viz,
         geojson: l.render.ok ? l.render.geojson : null,
         tiles:

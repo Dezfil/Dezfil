@@ -36,6 +36,7 @@ import { dropTableView } from "@/lib/query/views";
 import { artifactRelation } from "@/lib/query/artifact-relation";
 import { datasetMapAnswer } from "@/lib/dataset-map-features";
 import { removeTileArtifacts } from "@/lib/tiles/build";
+import { geojsonColumns } from "@/lib/export/geojson-columns";
 
 import { INSPECT_PREVIEW_ROWS, previewExcerpt } from "./table-preview-limit";
 
@@ -349,7 +350,7 @@ async function exportTableWork(
         );
         if (format === "geojson") {
           await conn.run(
-            `COPY (SELECT * FROM ${from})
+            `COPY (SELECT ${await geojsonColumns(conn, from)} FROM ${from})
          TO ${lit(tmp)} WITH (FORMAT gdal, DRIVER 'GeoJSON')`,
           );
         } else {

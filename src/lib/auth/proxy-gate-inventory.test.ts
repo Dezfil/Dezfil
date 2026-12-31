@@ -55,12 +55,16 @@ it("knows every page of the app as private or open, for the gate journey too", a
 });
 
 it("redirects every private application page before and after setup, including unknown future routes", async () => {
-  const pages = [...PRIVATE_PAGES, "/future-feature", "/private.json", "/_next/data/build/maps.json", "/_next/image?url=/api/maps"];
+  const future = ["/future-feature", "/private.json", "/_next/data/build/maps.json", "/_next/image?url=/api/maps"];
+  const pages = [...PRIVATE_PAGES, ...future];
+  // The sign-in page is told which page of the workspace was asked for, and of nothing else.
+  const told = (pathname: string) => pathname !== "/" && !pathname.startsWith("/render") && !future.includes(pathname);
   for (const destination of ["/setup", "/sign-in"]) {
     for (const pathname of pages) {
       const response = gateRequest(input(pathname));
       expect.soft(response.status, pathname).toBe(307);
-      expect.soft(response.headers.get("location"), pathname).toBe(origin + destination);
+      expect.soft(response.headers.get("location"), pathname).toBe(origin + destination +
+        (destination === "/sign-in" && told(pathname) ? `?next=${encodeURIComponent(pathname)}` : ""));
       expect.soft(response.headers.get("cache-control"), pathname).toBe("private, no-store");
     }
     if (destination === "/setup") await createFirstAccount({ name: "Admin", email: "admin@example.test", password: "field notebooks at dawn" }, db);

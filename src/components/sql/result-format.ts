@@ -1,3 +1,5 @@
+import { cellText } from "@/lib/interval-text";
+
 /**
  * Cell formatting for the console's result table. The query operation
  * answers geometry as GeoJSON objects (so the map can draw them); a grid
@@ -46,8 +48,8 @@ export function geometryLabel(g: GeoJsonGeometry): string {
 
 /** The text a cell shows, and whether it is null / numeric / geometry. The
  * digits are plain: a column that is known to hold numbers has its own way
- * to show them (number-column.ts). */
-export function formatCell(value: unknown): {
+ * to show them (number-column.ts). `type` is the column's. */
+export function formatCell(value: unknown, type?: string): {
   text: string;
   kind: "null" | "number" | "geometry" | "text";
 } {
@@ -67,18 +69,19 @@ export function formatCell(value: unknown): {
     };
   }
   try {
-    return { text: JSON.stringify(value), kind: "text" };
+    return { text: cellText(value, type), kind: "text" };
   } catch {
     return { text: String(value), kind: "text" };
   }
 }
 
-/** The whole value for the cell peek: geometry objects as pretty JSON. */
-export function fullValue(value: unknown): string {
+/** The whole value for the cell peek: a time difference in words, geometry
+ * and other objects as pretty JSON. */
+export function fullValue(value: unknown, type?: string): string {
   if (value === null || value === undefined) return "NULL";
   if (typeof value === "object") {
     try {
-      return JSON.stringify(value, null, 2);
+      return cellText(value, type, 2);
     } catch {
       return String(value);
     }

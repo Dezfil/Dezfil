@@ -5,6 +5,7 @@ import {
   ASKED, NOT_ASKED, REFUSED, SAVED_AS, SECRETS, STARTS, STRING_FORMS, asks, outcomeOf, tableCases, withMode,
   type Start, type StringForm,
 } from "@/lib/test-support/connection-string-cases";
+import { ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
 import { mountForm } from "../testing/field-host";
 import { ConnectionForm } from "./ConnectionForm";
 
@@ -160,6 +161,96 @@ describe.each(Object.keys(STRING_FORMS) as StringForm[])("a text that is refused
     expect(sent).toEqual([]);
     expect(form.wrong(url())).toBe("That does not look like a Postgres URL.");
     expect(form.document.activeElement).toBe(url());
+  });
+});
+
+describe("a second address pasted over the first", () => {
+  const FIRST = { URL: "postgres://first:first-secret@first.example.org:6543/first", keys: "host=first.example.org port=6543 dbname=first user=first password=first-secret" };
+  const LABELS = ["Host", "Port", "Database", "Username", "Password"];
+  const shown = () => LABELS.map((label) => field(label).value);
+  const asking = (kind: keyof typeof FIRST, mode: string) => FIRST[kind] + (kind === "URL" ? `?sslmode=${mode}` : ` sslmode=${mode}`);
+  const SECOND: [what: string, address: string, fields: string[]][] = [
+    ["names no port and no password", "postgresql://second@second.example.org/second", ["second.example.org", "5432", "second", "second", ""]],
+    ["names the server alone", "postgres://second.example.org", ["second.example.org", "5432", "", "", ""]],
+    ["is a string of keys without them", "host=second.example.org dbname=second user=second", ["second.example.org", "5432", "second", "second", ""]],
+    ["is a string of keys with nothing in them", "host=second.example.org port= dbname=second user=second password=", ["second.example.org", "5432", "second", "second", ""]],
+    ["names everything", "postgres://second:second-secret@second.example.org:7654/second", ["second.example.org", "7654", "second", "second", "second-secret"]],
+  ];
+
+  describe.each(["new", "SSL alone", "checked"] as const)("in the form of a connection that is %s", (kind) => {
+    const connection = kind === "new" ? undefined : { ...saved, port: 5444, sslVerify: kind === "checked" };
+    const start = async () => {
+      await form.render(<ConnectionForm key={Math.random()} mode={connection ? "edit" : "add"} connection={connection} onSaved={() => {}} />);
+      if (connection) await form.press(form.button("Paste a new connection URL"));
+      await form.type(field("Connection name"), "Named by hand");
+    };
+    const own = kind === "SSL alone" ? "S" : "V";
+
+    it.each(SECOND)("keeps nothing of the first when it %s", async (_what, address, fields) => {
+      for (const first of ["URL", "keys"] as const) for (const mode of ["disable", "require", "verify-full"]) {
+        sent = [];
+        await start();
+        await form.type(url(), asking(first, mode));
+        await form.type(url(), address);
+        expect(shown(), `${first} ${mode}`).toEqual(fields);
+        // The encryption is the person's again, not what the first one asked for.
+        expect(read(), `${first} ${mode}`).toBe(own);
+        expect(field("Connection name").value).toBe("Named by hand");
+        // What is missing is typed in, as it would be in an empty form.
+        for (const label of ["Database", "Username", "Password"]) if (!field(label).value) await form.type(field(label), "typed");
+        await submit(kind === "new" ? "new" : "SSL alone");
+        expect(sent).toHaveLength(1);
+        expect(JSON.stringify(sent[0])).not.toMatch(/first|6543|5444|prior/);
+        expect(sent[0]).toMatchObject({ name: "Named by hand", host: "second.example.org", port: fields[1], ssl: true, sslVerify: own === "V" });
+      }
+    });
+
+    it("keeps the encryption chosen by hand where it says nothing of it", async () => {
+      await start();
+      click(CHECK, own !== "V");
+      await form.settle();
+      const chosen = read();
+      expect(chosen).not.toBe(own);
+      await form.type(url(), asking("URL", own === "V" ? "verify-full" : "disable"));
+      await form.type(url(), SECOND[0][1]);
+      expect(read()).toBe(chosen);
+    });
+
+    it("lets a field be corrected by hand without touching the others", async () => {
+      await start();
+      await form.type(url(), asking("URL", "verify-full"));
+      await form.type(field("Host"), "corrected.example.org");
+      expect(shown()).toEqual(["corrected.example.org", "6543", "first", "first", "first-secret"]);
+      expect(read()).toBe("V");
+    });
+  });
+
+  it("never sends the stored password to the server it names", async () => {
+    await open("checked");
+    await form.type(url(), FIRST.URL);
+    await form.type(url(), SECOND[0][1]);
+    await submit("checked");
+    expect(sent).toEqual([]);
+    expect(form.all('[role="alert"]').map((one) => one.textContent.trim())).toEqual([ERROR_CATALOGUE.connection_password_required]);
+  });
+
+  it("does not switch a saved check off, whatever it and the first one ask for", async () => {
+    for (const mode of ["require", "prefer", "disable"]) {
+      await open("checked");
+      await form.type(url(), asking("URL", "verify-full"));
+      await form.type(url(), asking("URL", mode));
+      expect(read(), mode).toBe("V");
+      expect(form.main.textContent).toContain("SSL and the certificate check stay on");
+    }
+  });
+
+  it("follows the second one where the person had switched a saved check off", async () => {
+    await open("checked");
+    click(CHECK, false);
+    await form.settle();
+    await form.type(url(), asking("URL", "verify-full"));
+    await form.type(url(), asking("URL", "require"));
+    expect(read()).toBe("S");
   });
 });
 

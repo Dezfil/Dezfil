@@ -82,6 +82,74 @@ test.describe("account entry", () => {
     } finally { await replay.dispose(); }
   });
 
+  test("the page asked for opens after signing in, and a tap signs out where nothing hovers", async ({ browser, baseURL }) => {
+    const touch = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] }, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const page = await touch.newPage();
+    const signIn = async () => {
+      await page.getByLabel("Email", { exact: true }).fill(email);
+      await page.getByLabel("Password", { exact: true }).fill(password);
+      await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    };
+    try {
+      await page.goto("/maps?asked=for");
+      await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+      await signIn();
+      await expect(page).toHaveURL(new URL("/maps?asked=for", baseURL).href);
+      const signOut = page.getByRole("button", { name: "Sign out", exact: true });
+      await expect(signOut).toHaveCSS("opacity", "1");
+      await signOut.tap();
+      // Signed out by hand, a person asked for no page.
+      await expect(page).toHaveURL(new URL("/sign-in", baseURL).href);
+      await page.goto(`/sign-in?next=${encodeURIComponent("//elsewhere.example/maps")}`);
+      await signIn();
+      await expect(page).toHaveURL(new URL("/", baseURL).href);
+    } finally { await touch.close(); }
+  });
+
+  test("the page asked for opens again after a session ended, at its # too, and Back finds such a page", async ({ page, baseURL, playwright }) => {
+    const at = (address: string) => expect(page).toHaveURL(new URL(address, baseURL).href);
+    const settings = page.getByRole("heading", { name: "Settings", level: 1 });
+    const rail = page.getByRole("navigation", { name: "Product navigation" });
+    const signIn = async () => {
+      await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+      await page.getByLabel("Email", { exact: true }).fill(email);
+      await page.getByLabel("Password", { exact: true }).fill(password);
+      await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    };
+    // Signed out in another program, which this page hears of by its next question.
+    const endElsewhere = async () => {
+      await page.waitForLoadState("networkidle");
+      const cookie = await storedSession(page);
+      const elsewhere = await playwright.request.newContext({ baseURL, extraHTTPHeaders: { origin: new URL(baseURL!).origin, cookie: `${cookie.name}=${cookie.value}` } });
+      try { expect((await elsewhere.post("/api/auth/sign-out")).ok()).toBe(true); } finally { await elsewhere.dispose(); }
+    };
+    await page.goto("/settings/system#sys-renderer");
+    await signIn();
+    await expect(settings).toBeVisible();
+    await at("/settings/system#sys-renderer");
+    await rail.getByRole("link", { name: "Maps", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Maps", level: 1 })).toBeVisible();
+    await page.goBack();
+    await expect(settings).toBeVisible();
+    await at("/settings/system#sys-renderer");
+
+    await endElsewhere();
+    // The page may have asked something of its own by now, and be gone already.
+    await page.evaluate(() => { void fetch("/api/settings").catch(() => {}); }).catch(() => {});
+    await expect(page).toHaveURL(url => url.pathname + url.search === "/sign-in?next=%2Fsettings%2Fsystem");
+    await signIn();
+    await expect(settings).toBeVisible();
+    await at("/settings/system#sys-renderer");
+
+    // A link of the app names the page that is asked for next.
+    await endElsewhere();
+    await rail.getByRole("link", { name: "Data", exact: true }).click();
+    await at("/sign-in?next=%2Fdata");
+    await signIn();
+    await expect(page.getByRole("heading", { name: "Data", level: 1 })).toBeVisible();
+    await at("/data");
+  });
+
   test("an unused hand-over link replaces a different account's signed-in browser", async ({ page, baseURL, playwright }) => {
     await page.goto("/sign-in");
     await page.getByLabel("Email", { exact: true }).fill(email);
@@ -332,10 +400,20 @@ test.describe("account entry", () => {
       await expect(recipient).toHaveURL(new URL("/", baseURL).href);
       const account = (await (await recipient.request.get("/api/account")).json()).account;
       expect((await recipient.request.get("/api/users")).status()).toBe(403);
+      // What each page asks the API for: a member's asks for nobody, an admin's reads the list.
+      const lists = (of: Page) => { const asked: string[] = []; of.on("request", request => { if (new URL(request.url()).pathname.startsWith("/api/users")) asked.push(request.url()); }); return asked; };
+      const askedByMember = lists(recipient), askedByAdmin = lists(page);
+      await recipient.goto("/users");
+      await expect(recipient.getByText("Only admins can see this page.", { exact: true })).toBeVisible();
+      await recipient.waitForLoadState("networkidle");
+      expect(askedByMember).toEqual([]);
+      await recipient.getByRole("link", { name: "Go to Home", exact: true }).click();
+      await expect(recipient).toHaveURL(new URL("/", baseURL).href);
       const token = await (await recipient.request.post("/api/account/tokens", { headers: { origin }, data: { name: "Users browser CLI" } })).json();
       await page.reload();
       const rowButton = page.getByRole("button", { name: new RegExp(name) });
       await rowButton.click();
+      expect(askedByAdmin).not.toEqual([]);
       const row = rowButton.locator("..");
       const said = (words: string) => expect(page.getByRole("status").filter({ hasText: `${name} ${words}` })).toBeVisible();
       await row.getByRole("button", { name: "Make admin", exact: true }).click();
@@ -356,6 +434,8 @@ test.describe("account entry", () => {
       await recipient.getByRole("button", { name: "Set password" }).click();
       await expect(recipient).toHaveURL(new URL("/", baseURL).href);
       expect((await (await recipient.request.get("/api/account")).json()).account.id).toBe(account.id);
+      // The used link ended the token for good, as the reset said it would: reactivating brings no credential back.
+      expect((await recipient.request.get("/api/account", { headers: { authorization: `Bearer ${token.secret}` } })).status()).toBe(401);
       await row.getByRole("button", { name: "Deactivate", exact: true }).click();
       await row.getByRole("button", { name: "Deactivate", exact: true }).click();
       await expect(rowButton).toContainText("Deactivated");
@@ -371,7 +451,7 @@ test.describe("account entry", () => {
       const restored = (await (await page.request.get("/api/users")).json()).users;
       expect(restored).toHaveLength(count);
       expect(restored.find((user: { id: string }) => user.id === account.id).status).toBe("active");
-      expect((await recipient.request.get("/api/account", { headers: { authorization: `Bearer ${token.secret}` } })).status()).toBe(200);
+      expect((await recipient.request.get("/api/account", { headers: { authorization: `Bearer ${token.secret}` } })).status()).toBe(401);
       expect((await recipient.request.get("/api/account")).status()).toBe(401);
     } finally { await recipientContext.close(); }
   });
