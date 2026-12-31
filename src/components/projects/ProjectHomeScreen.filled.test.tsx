@@ -6,8 +6,8 @@ import { ProjectHomeScreen } from "./ProjectHomeScreen";
 import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
- * A project that holds something: its page shows its items as this person
- * looked at a project last.
+ * A project that holds something: its page still makes a map, a workflow or a
+ * table in it, and shows its items as this person looked at a project last.
  * What the page opens and what it lists are held by their own tests.
  */
 
@@ -63,6 +63,31 @@ async function open(files = true) {
   await form.render(<SignedIn account={{ name: "Ada Lovelace", sqlName: "ada" }}><ProjectHomeScreen pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} id="p1" files={files} /></SignedIn>);
   await form.settle();
 }
+const menu = () => form.all("[data-new-in-project]")[0]?.querySelector("button");
+async function choose(words: string) {
+  await form.press(menu()!);
+  await form.press(form.all('[role="menuitem"]').find((row) => row.textContent === words)!);
+  await form.settle();
+}
+
+it("makes a map, a workflow or a table in it, as an empty one does", async () => {
+  await open();
+  await choose("New workflow");
+  expect(form.one("[data-new-workflow]").getAttribute("data-new-workflow")).toBe("p1");
+  await choose("Add data");
+  expect(form.one("[data-add-data]").getAttribute("data-add-data")).toBe("p1");
+  await choose("New map");
+  expect(sent).toEqual([["POST", "/api/maps", expect.objectContaining({ projectId: "p1" })]]);
+  expect(page.push).toHaveBeenCalledWith("/maps/m1");
+});
+
+it("offers nothing new to somebody who may not add to it, and leaves it to the middle of an empty one", async () => {
+  await open(false);
+  expect(menu()).toBeUndefined();
+  page.tables = [];
+  await open();
+  expect(menu()).toBeUndefined();
+});
 
 it("shows its items as they were looked at last, and never the other way first", async () => {
   stored = { projects: { view: "grid" }, project: { view: "list" } };

@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { IconDownload, IconFolderPlus } from "../gallery-icons";
 import { Button } from "../ui/Button";
 import { PencilIcon, PeopleIcon, TrashIcon } from "../ui/icons";
@@ -13,13 +14,15 @@ import styles from "./ProjectHome.module.css";
  * what it holds: a row that is only out of sight would still be a stop for the
  * arrow keys.
  */
-export function ProjectHeadActs({ owns, files, exports, onAdd, onExport, onShare, onRename, onDelete, onLeave }: {
+export function ProjectHeadActs({ owns, files, exports, make, onAdd, onExport, onShare, onRename, onDelete, onLeave }: {
   /** The reader is the owner; anybody else can only leave. */
   owns: boolean;
   /** Whether the reader may file into the project now. */
   files: boolean;
   /** Whether there is anything to export. */
   exports: boolean;
+  /** The menu that makes something new in the project, beside Add items. */
+  make?: ReactNode;
   onAdd: () => void;
   onExport: () => void;
   onShare: () => void;
@@ -39,6 +42,7 @@ export function ProjectHeadActs({ owns, files, exports, onAdd, onExport, onShare
           <IconFolderPlus /> Add items
         </Button>
       )}
+      {make}
       {exports && !narrow && (
         <Button size="chrome" onClick={onExport}>
           <IconDownload /> Export project
