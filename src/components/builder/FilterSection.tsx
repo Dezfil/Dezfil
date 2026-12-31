@@ -5,6 +5,7 @@ import type { Layer } from "@/lib/metadata/maps";
 import type { FieldStats, LayerField } from "@/lib/layer-service";
 import { isAggregated, type LayerFilter } from "@/lib/viz";
 import type { MapTimeline } from "@/lib/timeline";
+import { readsIntervals } from "@/lib/interval-text";
 import { windowToRange } from "@/lib/time";
 import { boundFromWords, boundInWords, endFromWords, endInWords } from "@/lib/time-bound";
 import { DAY_MS, daySpan, holdsDaysOnly, nearestMidnight, wholeDays } from "@/lib/whole-days";
@@ -209,6 +210,7 @@ export function FilterSection({
               <ValuesControl
                 filter={f}
                 stats={stats(f.field)}
+                columnType={field?.type}
                 now={now(f.field)}
                 onChange={(next) => void update(i, next)}
               />
@@ -318,6 +320,13 @@ function msToIso(ms: number): string {
   return new Date(ms).toISOString().slice(0, 19);
 }
 
+/** A column's type, kept while the layer's columns are read again. */
+function useKnownType(columnType: string | undefined): string | undefined {
+  const [type, setType] = useState(columnType);
+  if (columnType !== undefined && columnType !== type) setType(columnType);
+  return type;
+}
+
 type Bounds = { min: string | null; max: string | null };
 
 /** The brush of a column of days after one of its handles was moved from
@@ -358,8 +367,7 @@ function TimeControl({
   onFilterPreviewEnd?: (accepted: boolean) => void;
 }) {
   const sent = useSentFilter(filter);
-  const [type, setType] = useState(columnType);
-  if (columnType !== undefined && columnType !== type) setType(columnType);
+  const type = useKnownType(columnType);
   // A column of plain days is filtered by whole days. On its brush they reach
   // from the midnight the first one begins at to the one the last one ends at.
   const whole = holdsDaysOnly(type), unit = whole ? DAY_MS : 0;
@@ -559,16 +567,22 @@ function TimeControl({
 function ValuesControl({
   filter,
   stats,
+  columnType,
   now,
   onChange,
 }: {
   filter: Extract<LayerFilter, { kind: "values" }>;
   stats?: FieldStats;
+  /** The column's type, which is unknown while the layer is being read. */
+  columnType?: string;
   /** Whether those are the values the data has now, to count by. */
   now: boolean;
   onChange: (f: LayerFilter) => void;
 }) {
   const [query, setQuery] = useState("");
+  // A value is stored as the engine writes it, and read as the map says it.
+  const intervals = useKnownType(columnType) === "INTERVAL";
+  const words = (value: string) => (intervals ? readsIntervals(value) : value);
   // Options: the field's actual values, plus any selected value the bounded
   // list no longer contains (so it stays visible and un-checkable).
   const listed = stats?.kind === "text" ? stats.values : [];
@@ -576,7 +590,7 @@ function ValuesControl({
   const selected = new Set(filter.values);
   const long = options.length > LONG_VALUE_LIST;
   const q = query.trim().toLowerCase();
-  const shown = q ? options.filter((v) => v.toLowerCase().includes(q)) : options;
+  const shown = q ? options.filter((v) => [v, words(v)].some((text) => text.toLowerCase().includes(q))) : options;
   const kept = keptValues(filter, now ? stats : undefined);
 
   const toggle = (value: string) => {
@@ -633,7 +647,7 @@ function ValuesControl({
               checked={selected.has(v)}
               onChange={() => toggle(v)}
             />
-            <span className={styles.valueText}>{v}</span>
+            <span className={styles.valueText}>{words(v)}</span>
           </label>
         ))}
         {shown.length === 0 && (

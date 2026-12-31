@@ -232,7 +232,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A widget's editor says when a layer has no column that fits, where its list was empty.
 - Settings and widgets that need numbers, such as **Scale by** for a size, do not offer time
   differences and lists any more. They offered them and refused them once chosen. A filter
-  on a time difference lists its values.
+  on a time difference lists its values, in the words of the pop-up.
 - After Enter on a size, a class boundary or a filter's number or date that is refused, the cursor
   stays in the box: Escape takes the text back, and Enter tries again. Neither did anything.
 - **Preview** of a map without a name shows the name typed in the publish panel. It said
