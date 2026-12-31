@@ -25,6 +25,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   What you change in a tool after **Run** stays for the next one. If a layer's query was
   changed since you began yours, the window says so.
 - **Undo** after **Clear history** on the **SQL** page.
+- In the API, whoever draws can name a shape with `featureId`, a UUID, in the body of
+  `POST /api/maps/{id}/sketches` and `POST /api/sketches/{name}/features`. A shape sent again
+  under the same id is stored once, and answered as it was the first time.
+- In the API, a dataset from a CSV behind a link records how its columns were read, in
+  `sourceParams.csvColumns`. A stale workflow step can have the cause `settings_changed`: it
+  ran with other settings since.
 
 ### Changed
 
@@ -39,6 +45,16 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   the card turned into the one that deletes.
 - A snippet on the **SQL** page that lands below your query is selected, so **Run** runs it
   alone. One undo takes it out.
+- Compatibility: A date with points and a short year, such as `31.12.25`, is read as day,
+  month, year. It was read with the year in front, as 25 December 2031. Datasets you have
+  keep their dates until they are refreshed from their link: the column then has other dates,
+  or becomes text where a value is no such date. Import an uploaded file again to correct it.
+- Compatibility: When a CSV is refreshed from its link, a column of numbers with a decimal
+  comma is tried as one again every time. If a value does not fit, the column is text this
+  time only, and the dataset's page names the column and the value. A text column of a dataset
+  imported before 0.14.0 stays text.
+- The first shape you draw is stored also when somebody else changed the map since you opened
+  it. The page shows the map as it is now, and goes on.
 
 ### Fixed
 
@@ -50,6 +66,35 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   renaming a project threw it away.
 - A query on the **SQL** page that still holds a snippet's placeholder, such as `<areas_table>`,
   is not sent, and the result names what is missing. It came back as a syntax error.
+- A drawn shape that could not be saved stays on the map, marked, with the reason and **Try
+  again**. It was gone. Over a short loss of the connection it is sent again by itself, and
+  never stored twice. After its layer was deleted while you draw, the next shape begins a new
+  layer.
+- **Sign out** first saves what is on its way, and asks before it drops text you typed, a
+  change that is not saved, or an upload, also in another tab. It ended the session at once.
+  Settings keeps its page when you choose to stay.
+- A workflow result made with other settings than the step last ran with says that it is out
+  of date. It said that it was up to date.
+- A result made while the account of the project's owner was deactivated is added to the
+  project by the next run, so that later steps can read it. For one made with an earlier
+  version, the step says that the result is not in the project. Add it there.
+- When the assistant is refused a change of something else, the open map goes on saving.
+- **Undo** in a workflow is stopped by a wrong value only in the step that it would change, and
+  names that step. In a workflow that was deleted meanwhile it says so.
+- When **Undo** brings a workflow's step back, its panel shows the rows of its result at once.
+- The question before a run stays busy while the run is planned again.
+- A new drawing takes no table name that a layer still reads. After a drawn table was deleted,
+  its layer came back with the next drawing's shapes.
+- The words about a refused **Undo** go with the next change. The button that was off because of
+  somebody else's change looks again when you press it, as the keys do.
+- A click on a drawn shape in a copy of a map or layer says where the shape can be changed.
+- A shape that another window deleted goes from the map when you delete it or move its corner.
+- A column that holds a time difference, or a list of numbers, is no longer offered for colors
+  by value, size and height. Every choice was refused.
+- The small bars of a column's values are there when the layer has a column named `b`.
+- A layer that needs more disk space than allowed shows what helps, and **Try again** prepares
+  it once the limit is higher.
+- **Export project** says under **Review** which map reads a dataset that is not in the file.
 
 ## [0.13.1]
 

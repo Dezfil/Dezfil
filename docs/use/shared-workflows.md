@@ -52,6 +52,10 @@ A run is not a newer version. When one ends, yours or somebody else's, your next
 
 **A panel says "You don’t see this result".** The dataset is not in a project you can open. Ask the workflow's owner to add it to the project.
 
+**A panel says "This result is not in the project".** The dataset is yours, but the steps here cannot read it. You took it out, or it was made while the project's owner was deactivated. Add it to the project with **Add to a project** on its card on the **Data** page.
+
+**A result says "This result was made with other settings".** Somebody changed the node and ran it since. Run it again for your own copy.
+
 **The canvas says "Read-only for now".** The account of the workflow's owner is deactivated, so nobody can change the workflow. An admin can turn the account back on. Editors can still run it.
 
 **The canvas says "You can no longer edit this workflow".** You were made a **Viewer**, or taken out of the project. Click **Reload…** and copy what you want to keep.

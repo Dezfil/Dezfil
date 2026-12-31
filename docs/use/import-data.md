@@ -59,6 +59,8 @@ In a file separated by semicolons or tabs, `52,5` is a number. A column with onl
 
 Then it reads the values. A column whose sampled values all read as WKT, GeoJSON geometry, WKB hex or H3 cells becomes the geometry, and stays.
 
+Numbers with a decimal comma, such as `52,5`, are read as numbers where another character separates the columns. A date with points is read as day, month, year, also with a short year: `31.12.25` is 31 December 2025. If one value of a column fits neither, the column stays text.
+
 With no sure match, as with columns `x` and `y` or a longitude beyond ±180, **Add data** stops at **Column matching**:
 
 ![The Column matching step for a CSV: Coordinate pair selected under Format, the x and y columns chosen under Longitude · x and Latitude · y, the Projection field, the count of sampled rows that read, and a preview of the first rows with the chosen columns tagged](../images/use/import-data-column-matching.webp)
@@ -140,6 +142,8 @@ Datasets imported from a link, Overture Maps, OpenStreetMap or PostGIS can be fe
 
 1. Open the dataset from the **Data** page.
 2. Click the refresh button, **Re-run the stored import**, at the top. You should see **updated just now** under its name. If it fails, the page says whether your data is unchanged.
+
+A CSV is read again as it was the first time. If a column of numbers has a value that is no number this time, it comes as text, and the dataset's page names the column and the value. Correct the file at its link, then refresh again: the column holds numbers again.
 
 When a newer Overture Maps release is out, the page says so: click **Update to it**.
 

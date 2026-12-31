@@ -180,7 +180,7 @@ For a layer's data, pick **Data** in the same menu.
 3. Under **Review**, choose the **Dataset format**: **GeoParquet**, **GeoJSON** or **CSV**.
 4. Click **Download**. You should see your browser save a zip file named after the project.
 
-The zip holds the maps and workflows as JSON, without published links. Its datasets upload to any Dezfil as files; the maps and workflows have no import.
+The zip holds the maps and workflows as JSON, without published links. Its datasets upload to any Dezfil as files; the maps and workflows have no import. If a map reads a dataset that is not in the file, **Review** says so.
 
 ## Troubleshooting
 

@@ -236,6 +236,10 @@ SELECT * FROM earthquakes WHERE ST_X(geometry) BETWEEN -178 AND 178
 
 **Draw is grayed out.** Wait until the map has drawn.
 
+**A shape is not saved.** It stays on the map, marked, and a card says why. **Try again** sends it once more; **Remove shape** lets it go. While the connection is lost, shapes wait and are sent by themselves.
+
+**A click on a drawn shape does not select it.** You look at a copy of the map or of the layer. Change the shape on the map or in the layer it was drawn in.
+
 ## Next steps
 
 - Share the map with people, or publish it as a link: [Share and publish](share-and-publish.md).
