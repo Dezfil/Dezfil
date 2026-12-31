@@ -169,9 +169,12 @@ export function runInverse(step: RecipeStep, direction: Direction, p: OperationP
     }
     const read = await p.read();
     if (read === "gone") {
-      // No later try finds it, so none is offered.
+      // No later try finds it, so none is offered. The page takes nothing
+      // more, and its card says so and leads on. A change made by hand
+      // meanwhile is lost with it: then the card speaks of that one.
       finish(s);
-      s.say(notDone(direction, "This workflow was deleted, or it is no longer shared with you."), "bad");
+      const { document } = p.edits;
+      document?.halt({ kind: "gone" }, document.editing ? null : direction);
       return;
     }
     if (!read) {

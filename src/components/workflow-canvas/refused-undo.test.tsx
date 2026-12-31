@@ -136,6 +136,30 @@ it("an undo that would bring a removed step back says it too", async () => {
   expect(card()).toEqual([{ says: [REFUSED[0][3], "Nothing was undone."], offers: ["Reload"] }]);
 });
 
+it.each(["undo", "redo"] as const)("%s in a workflow that is gone by the time it is read has the card too, and no line beside it", async (way) => {
+  let now = await edited();
+  if (way === "redo") {
+    await press("undo");
+    await readAgain(now);
+    await answer("PATCH", `${WORKFLOW}/steps/near`, { step: STEPS[0], applied: "active", editRevision: "three" });
+    now = recipe("three", STEPS);
+    await readAgain(now);
+  }
+  await press(way);
+  for (const call of w.pending("GET", WORKFLOW)) await flush(() => call.refuse(...GONE));
+  expect(card()).toEqual([{ says: ["This workflow is no longer available", `Nothing was ${way === "undo" ? "undone" : "redone"}.`], offers: ["Go to Workflows"] }]);
+  expect(container.querySelectorAll("[data-canvas-notice]").map((one) => one.textContent)).toEqual([]);
+  expect(w.pending("PATCH", `${WORKFLOW}/steps/near`)).toEqual([]);
+});
+
+it("speaks of a change made by hand while the workflow is read, where that finds nothing", async () => {
+  await edited();
+  await press("undo");
+  await flush(() => { void edits().remove("far"); });
+  for (const call of w.pending("GET", WORKFLOW)) await flush(() => call.refuse(...GONE));
+  expect(card()).toEqual([{ says: ["This workflow is no longer available", "Your last change is not saved."], offers: ["Go to Workflows"] }]);
+});
+
 it("names what was changed by hand while the undo was on its way, and only that", async () => {
   const now = await edited();
   await press("undo");
