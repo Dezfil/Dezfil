@@ -3934,6 +3934,11 @@
         "memory:immutable-configuration"
       ]
     },
+    "memory:src/lib/ingest/short-dates.ts#WRITTEN": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
     "memory:src/lib/ingest/json-system.ts#SYSTEM": {
       "stores": [
         "memory:immutable-configuration"
