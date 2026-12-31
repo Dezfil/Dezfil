@@ -46,9 +46,13 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A snippet on the **SQL** page that lands below your query is selected, so **Run** runs it
   alone. One undo takes it out.
 - Compatibility: A date with points and a short year, such as `31.12.25`, is read as day,
-  month, year. It was read with the year in front, as 25 December 2031. Datasets you have
-  keep their dates until they are refreshed from their link: the column then has other dates,
-  or becomes text where a value is no such date. Import an uploaded file again to correct it.
+  month, year. It was read with the year in front, as 25 December 2031. Between slashes or
+  dashes, a number above 12 in the column says which one is the day: `31/12/25` is read as day,
+  month, year, and `12/31/25` as month, day, year. Without such a number the column is text.
+  The year comes first only where a first number is above 31, so `25-12-31` is a day in 2031
+  now. Datasets you have keep their dates until they are refreshed from their link: the column
+  then has other dates, or becomes text where a value is no such date. Import an uploaded file
+  again to correct it.
 - Compatibility: When a CSV is refreshed from its link, a column of numbers with a decimal
   comma is tried as one again every time. If a value does not fit, the column is text this
   time only, and the dataset's page names the column and the value. In such a column a point

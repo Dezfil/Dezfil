@@ -214,6 +214,16 @@ it("reads the short dates of a dataset right that has them wrong", async () => {
   expect((await held(await refreshTable(scope(), table.name))).rows).toEqual([["Zoo", "2025-12-31"], ["Mitte", "2026-02-15"]]);
 });
 
+it("reads short dates between slashes in a refresh by the rule of an import", async () => {
+  const table = await fromLink("ort;tag\nZoo;31/12/25\nMitte;01/02/26\n");
+  const right = { kinds: { ort: "VARCHAR", tag: "DATE" }, rows: [["Zoo", "2025-12-31"], ["Mitte", "2026-02-01"]] };
+  expect(await held(table)).toEqual(right);
+  expect(await held(await refreshTable(scope(), table.name))).toEqual(right);
+  // Nothing says any more which number is the day.
+  remote = "ort;tag\nZoo;03/04/26\nMitte;01/02/26\n";
+  expect(await held(await refreshTable(scope(), table.name))).toEqual({ kinds: { ort: "VARCHAR", tag: "VARCHAR" }, rows: [["Zoo", "03/04/26"], ["Mitte", "01/02/26"]] });
+});
+
 it("reads a file again though the dataset's own is lost", async () => {
   const table = await fromLink(DEGREES), before = await held(table);
   await rm(fileOf(table));

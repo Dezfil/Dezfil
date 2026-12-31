@@ -36,10 +36,8 @@ interface FileReading {
    * can go on over several lines. It passes over them in a file where one is
    * not closed. */
   quoted: boolean;
-  /** Whether dates with points between their numbers were found, but for
-   * those with the month in front, which the engine settles on only where
-   * nothing else fits. */
-  pointDates: boolean;
+  /** What the engine calls the dates and the times it found. */
+  dateFormats: string[];
 }
 export interface CsvReading extends FileReading {
   /** The columns read as numbers with a decimal comma. */
@@ -79,8 +77,7 @@ async function numbersIn(conn: DuckDBConnection, file: string, columns: readonly
  * they are. */
 async function withKinds(conn: DuckDBConnection, reading: FileReading, hasNumbers: boolean, held?: HeldColumns): Promise<CsvReading> {
   const { file, columns } = reading;
-  const none: Awaited<ReturnType<typeof shortDates>> = new Map();
-  const dates = reading.pointDates ? await unlessWrong(() => shortDates(conn, file, columns)) ?? none : none;
+  const dates = await unlessWrong(() => shortDates(conn, file, columns, reading.dateFormats)) ?? new Map<string, string | null>();
   const { commas: numbers, unsettled } = (hasNumbers ? await unlessWrong(() => numbersIn(conn, file, columns, held)) : null) ?? { commas: [], unsettled: [] };
   const kinds = columns.map((column) => numbers.includes(column.name) ? { ...column, type: "DOUBLE" } : dates.get(column.name) === null ? { ...column, type: "VARCHAR" } : column);
   const made = [
@@ -125,10 +122,10 @@ async function unlessWrong<T>(guess: () => Promise<T>): Promise<T | null> {
 }
 
 /** What the engine finds out about a file before it reads it. */
-async function sniffed(conn: DuckDBConnection, file: string): Promise<Pick<FileReading, "separator" | "leftOut" | "quoted" | "pointDates">> {
+async function sniffed(conn: DuckDBConnection, file: string): Promise<Pick<FileReading, "separator" | "leftOut" | "quoted" | "dateFormats">> {
   const [row] = (await conn.runAndReadAll(`SELECT Delimiter, SkipRows, Quote, DateFormat, TimestampFormat FROM sniff_csv(${file})`)).getRowObjects();
-  const pointDates = [row.DateFormat, row.TimestampFormat].some((format) => /^%[dyY]\.%/.test(String(format)));
-  return { separator: String(row.Delimiter), leftOut: Number(row.SkipRows), quoted: row.Quote === '"', pointDates };
+  const dateFormats = [row.DateFormat, row.TimestampFormat].map((format) => String(format ?? ""));
+  return { separator: String(row.Delimiter), leftOut: Number(row.SkipRows), quoted: row.Quote === '"', dateFormats };
 }
 
 /** Counting every column's values reads each of them, to the last line. */
@@ -196,7 +193,7 @@ async function byItsHeader(conn: DuckDBConnection, sourcePath: string, plain: Fi
 export async function readCsv(conn: DuckDBConnection, sourcePath: string, held?: HeldColumns): Promise<CsvReading> {
   const file = lit(sourcePath), from = `read_csv(${file})`;
   const columns = await describe(conn, from);
-  const plain = { file, from, columns, ...await unlessWrong(() => sniffed(conn, file)) ?? { separator: ",", leftOut: 0, quoted: false, pointDates: false } };
+  const plain = { file, from, columns, ...await unlessWrong(() => sniffed(conn, file)) ?? { separator: ",", leftOut: 0, quoted: false, dateFormats: [] } };
   const named = await unlessWrong(() => byNamedSeparator(conn, sourcePath, plain, held)), reading = named ?? plain;
   if (reading.separator !== ",") return withKinds(conn, reading, true, held);
   const other = named === null && plain.leftOut > 0 ? await unlessWrong(() => byItsHeader(conn, sourcePath, plain, held)) : null;
