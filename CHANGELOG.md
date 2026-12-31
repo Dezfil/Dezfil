@@ -129,7 +129,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   cannot have, and a filter's minimum above its maximum are refused in their box with the
   reason. The map and the legend stay as they were. The boundary was drawn and then failed to
   save, the size moved the other end along or became the nearest one allowed, and the filter
-  emptied the map.
+  emptied the map. A refused boundary is set with the next one that makes room for it.
 - The two bounds of a filter can be typed one after the other. While the first was being saved,
   its answer put the stored text back into the second box, so that 12 to 18 was saved as 12 to
   2318 and a date lost its first letters. A box that somebody is in, or whose text is not saved

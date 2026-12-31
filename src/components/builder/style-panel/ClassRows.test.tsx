@@ -187,15 +187,49 @@ describe("a class boundary typed out of order", () => {
     expect(boundaries().map(wrong)).toEqual([0, 1, 2].map((i) => (i === index ? words : null)));
   });
 
-  it("takes the next one that fits, and drops the message when the boundaries change elsewhere", () => {
+  it("takes the next one that fits", () => {
     const onPaint = vi.fn();
     render(paint([35, 97, 250]), onPaint);
     typed(1, "5");
     typed(1, "120");
     expect((onPaint.mock.calls[0][0] as QuantileFill).breaks).toEqual([35, 120, 250]);
+    expect(boundaries().map(wrong)).toEqual([null, null, null]);
+  });
+
+  it("is set together with the neighbor that makes room for it", () => {
+    const onPaint = vi.fn((next: FillPaint) => render(next as QuantileFill, onPaint));
+    render(paint([35, 97, 250]), onPaint);
+    typed(0, "110");
+    typed(1, "120");
+    expect(onPaint).toHaveBeenCalledTimes(1);
+    expect((onPaint.mock.calls[0][0] as QuantileFill).breaks).toEqual([110, 120, 250]);
+    expect([boundaries().map((input) => input.value), boundaries().map(wrong)]).toEqual([["110", "120", "250"], [null, null, null]]);
+  });
+
+  it("stays with its reason while a neighbor makes too little room, or is refused itself", () => {
+    const onPaint = vi.fn((next: FillPaint) => render(next as QuantileFill, onPaint));
+    render(paint([35, 97, 250]), onPaint);
+    typed(0, "110");
+    typed(1, "100");
+    expect((onPaint.mock.calls[0][0] as QuantileFill).breaks).toEqual([35, 100, 250]);
+    typed(2, "50");
+    expect(onPaint).toHaveBeenCalledTimes(1);
+    expect(boundaries().map((input) => input.value)).toEqual(["110", "100", "50"]);
+    expect(boundaries().map(wrong)).toEqual(["Type a number below 100.", null, "Type a number above 100."]);
+  });
+
+  it("is not set by a change from elsewhere, which says that it fits now", () => {
+    const onPaint = vi.fn();
+    render(paint([35, 97, 250]), onPaint);
     typed(1, "300");
     render(paint([35, 97, 400]), onPaint);
-    expect(boundaries().map(wrong)).toEqual([null, null, null]);
-    expect(boundaries()[1].value).toBe("97");
+    expect(onPaint).not.toHaveBeenCalled();
+    expect([boundaries()[1].value, wrong(boundaries()[1])]).toEqual(["300", "300 fits now. Press Enter in the box to use it."]);
+    act(() => props(boundaries()[1]).onBlur({}));
+    expect((onPaint.mock.calls[0][0] as QuantileFill).breaks).toEqual([35, 300, 400]);
+    // Where its own boundary is another by now, nothing is left of it.
+    typed(2, "10");
+    render(paint([5, 6, 7]), onPaint);
+    expect([boundaries().map((input) => input.value), boundaries().map(wrong)]).toEqual([["5", "6", "7"], [null, null, null]]);
   });
 });
