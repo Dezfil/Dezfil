@@ -46,7 +46,7 @@ it("a lost restoration answer, then the resumed order: the order carries the rev
   const screen: OperationScreen = {
     lockReason: null, say: (text) => said.push(text), failed: (message, retry) => whispers.push({ kind: "failed", message, retry }),
     recovered: () => whispers.push({ kind: "saved" }), runWord: () => null, stored: () => ({ other: { x: 48, y: 40 } }),
-    dropNode: () => undefined, placeNode: () => undefined,
+    dropNode: () => undefined, placeNode: () => undefined, freeName: (name) => name,
   };
   const press = () => runInverse(removal, "undo", {
     edits: editor, screen: () => screen, read: () => readRecipe(W), record: () => history,
@@ -60,10 +60,17 @@ it("a lost restoration answer, then the resumed order: the order carries the rev
     ? move.ok({ editRevision: "moved" })
     : move.refuse(409, "stale_revision", "This item has changed. Reload it before trying again.");
 
+  // The server keeps no record of the removed node, so the page adds it.
+  const noRecord = async () => {
+    w.pending("POST", `/api/recipes/${W}/steps/old/restore`)[0].refuse(404, "removed_step_gone", "No record.");
+    await w.settle();
+  };
+
   const undo = press();
   await w.settle();
   w.pending("GET", `/api/recipes/${W}`)[0].ok({ recipe: before });
   await w.settle();
+  await noRecord();
   const add = w.pending("POST", `/api/recipes/${W}/steps`);
   expect(add).toHaveLength(1);
   expect(add[0].headers.get(EDIT_REVISION_HEADER)).toBe("seen");
@@ -84,6 +91,7 @@ it("a lost restoration answer, then the resumed order: the order carries the rev
   await w.settle();
   w.pending("GET", `/api/recipes/${W}`)[0].ok({ recipe: afterAdd });
   await w.settle();
+  await noRecord();
   expect(w.pending("POST", `/api/recipes/${W}/steps`)).toEqual([]);
   const move = w.pending("POST", `/api/recipes/${W}/steps/fresh/move`);
   expect(move).toHaveLength(1);

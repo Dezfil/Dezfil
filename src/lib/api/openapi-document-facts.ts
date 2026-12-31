@@ -10,7 +10,7 @@ export const ACCOUNT_ACTOR_SCHEMA = {
 };
 /** Safe facts on reached document reads. Anonymous projections never use it. */
 export const DOCUMENT_FACT_PROPERTIES = {
-  editRevision: { type: "string", pattern: "^[0-9a-f]{32}$", description: "Opaque durable revision paired with this document state. Camera and derived writes do not change it." },
+  editRevision: { type: "string", pattern: "^[0-9a-f]{32}$", description: "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it." },
   lastChangedAt: { type: ["string", "null"], format: "date-time", description: "Time of the last accepted covered change, independent of camera and cache clocks." },
   lastChangedBy: ACCOUNT_ACTOR_SCHEMA,
 };

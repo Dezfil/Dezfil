@@ -16,7 +16,9 @@ import { mergeRun, type WorkflowRun } from "./run-overlay";
  * into the list, so the tiles, the dock and the Messages log have one
  * live source. Every start goes through the pre-run barrier first: what
  * is typed lands, every canvas-origin change still in flight is awaited,
- * and a refused or failed save starts nothing.
+ * and a save that failed starts nothing. A wrong value that cannot be saved
+ * is its own step's: that step is held back, never run with the settings
+ * from before, and the others run.
  */
 
 export type RunPhase = "idle" | "starting" | "running" | "cancelling" | "settling";
@@ -28,7 +30,29 @@ export interface RunPlan {
   kind: "run_all" | "from_step";
   wide: boolean;
   members: string[];
+  /** What becomes of each member, in the same order. */
+  steps?: PlannedStep[];
+  /** The steps this page held back when it asked. */
+  heldBack?: string[];
+  /** The version this page's own changes stood on when it asked. */
+  basis?: string;
 }
+
+/** One member of a plan, as the server composed it. */
+export interface PlannedStep {
+  stepId: string;
+  runs: boolean;
+  /** It has a change that waits, and runs with it. */
+  changed: boolean;
+  /** The step whose result it needs, or a code; then `stoppedReason` says what is wrong. */
+  stoppedBy: string | null;
+  stoppedReason: string | null;
+}
+
+/** What a run is asked for. Every member but the first and `preview` is that
+ * of the plan it was confirmed on, where there was one; `stopped` are the
+ * steps the plan said do not run. */
+export interface RunAsk { fromStepId?: string; members?: string[]; stopped?: string[]; editRevision?: string; preview?: boolean; heldBack?: string[]; basis?: string }
 
 /** Why a plan could not be made. Planning starts nothing. */
 export interface PlanRefusal { refused: string; code: string; retryable: boolean }
@@ -69,7 +93,7 @@ export interface WorkflowRunState {
 export interface WorkflowRunner {
   state: WorkflowRunState;
   plan: (fromStepId?: string, preview?: boolean) => Promise<RunPlan | PlanRefusal>;
-  start: (request: { fromStepId?: string; members?: string[]; editRevision?: string; preview?: boolean }) => Promise<StartOutcome>;
+  start: (request: RunAsk) => Promise<StartOutcome>;
   runNode: (stepId: string) => Promise<StartOutcome>;
   cancel: () => Promise<void>;
   /** Whether a member of the run in flight has not settled. */
@@ -96,6 +120,8 @@ interface Ports {
   /** Every canvas-origin change still in flight, awaited before a start;
    * answers the last one refused or failed, so nothing starts over it. */
   settle: () => Promise<EditOutcome | null>;
+  /** The steps that hold a value nobody can save, each with what is wrong. */
+  heldBack?: () => ReadonlyMap<string, string>;
   /** Re-read; true when the read landed. */
   onRecipeChanged: () => Promise<boolean>;
   onTablesChanged: () => Promise<boolean>;
@@ -326,31 +352,37 @@ class Runner implements WorkflowRunner {
       const blocked = await this.barrier();
       if (blocked) return { refused: `Couldn't save the change, so nothing started. ${blocked.message}`, code: "save_failed", retryable: false };
     }
+    const wrong = fromStepId && this.heldBack().get(fromStepId);
+    if (wrong) return { refused: `Couldn't save the change, so nothing started. ${wrong}`, code: "save_failed", retryable: false };
     const readPlan = async (): Promise<RunPlan | PlanRefusal> => {
       if (this.document.stale) return { refused: this.document.haltMessage, code: "stale_revision", retryable: false };
+      const heldBack = [...this.heldBack().keys()], basis = this.document.revision;
       const result = await call(`/api/recipes/${this.id}/runs`,
-        { method: "POST", body: JSON.stringify({ plan: true, ...(fromStepId ? { fromStepId } : {}) }) }, "plan the run");
+        { method: "POST", body: JSON.stringify({ plan: true, ...(fromStepId ? { fromStepId } : {}), ...(heldBack.length ? { heldBack } : {}) }) }, "plan the run");
       if (!result.ok) {
         const { message, ...why } = refusalOf(result);
         return { refused: message, ...why };
       }
-      const body = result.body as { plan: RunPlan; editRevision?: string };
-      return { ...body.plan, ...(body.editRevision ? { editRevision: body.editRevision } : {}), ...(preview ? { preview: true } : {}) };
+      const body = result.body as { plan: RunPlan & { refusal?: { code: string; message: string } | null }; editRevision?: string };
+      const { refusal, ...plan } = body.plan;
+      if (refusal) return { refused: refusal.message, code: refusal.code, retryable: false };
+      return { ...plan, heldBack, ...(basis ? { basis } : {}), ...(body.editRevision ? { editRevision: body.editRevision } : {}), ...(preview ? { preview: true } : {}) };
     };
     // The confirmation can be opened while a save waits or has failed.
     // Only starting consumes the barrier and the displayed revision.
     return preview ? readPlan() : this.document.enqueue(readPlan);
   };
 
+  private heldBack = (): ReadonlyMap<string, string> => this.ports.heldBack?.() ?? new Map<string, string>();
+
   /** The pre-run barrier: what is typed lands, everything in flight is
-   * awaited; a refused or failed save starts nothing. */
+   * awaited; a save that failed starts nothing. */
   private async barrier(): Promise<Extract<StartOutcome, { kind: "save_failed" }> | null> {
     if (this.document.stale) return { kind: "save_failed", message: this.document.haltMessage };
     if (this.flush) {
       const outcome = await this.flush();
-      if (outcome && (outcome.kind === "refused" || outcome.kind === "failed")) {
-        return { kind: "save_failed", message: outcome.message };
-      }
+      // What was refused is on record with its step, and is read below.
+      if (outcome?.kind === "failed") return { kind: "save_failed", message: outcome.message };
     }
     // Everything else on the wire — an edit whose debounce already fired,
     // an add, a discard, a removal — and its answer.
@@ -394,22 +426,28 @@ class Runner implements WorkflowRunner {
     return { kind: "started", run };
   }
 
-  start = async (request: { fromStepId?: string; members?: string[]; editRevision?: string; preview?: boolean }): Promise<StartOutcome> => {
+  start = async (request: RunAsk): Promise<StartOutcome> => {
     const lifetime = this.lifetime;
     const beforeSaving = this.document.revision;
     const blocked = await this.barrier();
     const closed = this.closedStart(lifetime);
     if (closed) return closed;
     if (blocked) return blocked;
-    const { editRevision, preview, ...input } = request;
-    // A plan may already include a run's promotion while local inverses
-    // still retain their old basis. Only a save during this barrier can
-    // invalidate that preview locally; the server checks the planned basis.
-    if (preview && editRevision && this.document.revision !== beforeSaving && editRevision !== this.document.revision) {
+    const { editRevision, preview, heldBack: planned, basis = beforeSaving, ...input } = request;
+    const held = this.heldBack(), wrong = input.fromStepId && held.get(input.fromStepId);
+    if (wrong) return { kind: "save_failed", message: wrong };
+    // A plan can already include somebody else's change while the page's own
+    // edits keep the version they were made on. Only a save of this page's
+    // own, since it asked or during this barrier, can invalidate that preview
+    // locally; the server checks the version it was planned on.
+    const savedMeanwhile = preview && editRevision && this.document.revision !== basis && editRevision !== this.document.revision;
+    // So can a value that turned out wrong: the question said its step runs.
+    if (savedMeanwhile || (planned && (planned.length !== held.size || planned.some((id) => !held.has(id))))) {
       return { kind: "refused", code: "plan_changed", message: "The workflow changed while saving. Check the run again.", retryable: false };
     }
     this.set({ phase: "starting" });
-    const result = await this.document.enqueue(() => call(`/api/recipes/${this.id}/runs`, { method: "POST", headers: editRevision ? editHeaders({ editRevision }) : this.document.headers(), body: JSON.stringify(input) }, "start the run", (path, init) => this.document.stale ? Promise.resolve(this.document.refusal()) : fetch(path, init).then(response => this.document.observe(response))));
+    const body = JSON.stringify({ ...input, ...(held.size ? { heldBack: [...held.keys()] } : {}) });
+    const result = await this.document.enqueue(() => call(`/api/recipes/${this.id}/runs`, { method: "POST", headers: editRevision ? editHeaders({ editRevision }) : this.document.headers(), body }, "start the run", (path, init) => this.document.stale ? Promise.resolve(this.document.refusal()) : fetch(path, init).then(response => this.document.observe(response))));
     return this.finishStart(result, lifetime);
   };
 
@@ -419,6 +457,8 @@ class Runner implements WorkflowRunner {
     const closed = this.closedStart(lifetime);
     if (closed) return closed;
     if (blocked) return blocked;
+    const wrong = this.heldBack().get(stepId);
+    if (wrong) return { kind: "save_failed", message: wrong };
     this.set({ phase: "starting" });
     const result = await this.document.enqueue(() => call(`/api/recipes/${this.id}/steps/${stepId}/run`, { method: "POST", headers: this.document.headers() }, "run the node", (path, init) => this.document.stale ? Promise.resolve(this.document.refusal()) : fetch(path, init).then(response => this.document.observe(response))));
     return this.finishStart(result, lifetime);

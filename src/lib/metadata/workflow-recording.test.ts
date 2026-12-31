@@ -48,7 +48,8 @@ it("records every executable change, including same-clock edit and restore, and 
   }
   previous = revision(recipe.id);
   workflows.editStep(scope, step.id, parameters, db, undefined, { expectedRevision: readEditRevision({ kind: "workflow", id: (readEditStep(step.id, db)?.recipeId ?? "missing") }, db)?.editRevision });
-  workflows.discardProposal(scope, step.id, db, { expectedRevision: readEditRevision({ kind: "workflow", id: (readEditStep(step.id, db)?.recipeId ?? "missing") }, db)?.editRevision });
+  expect(() => workflows.discardProposal(scope, step.id, db, { expectedRevision: readEditRevision({ kind: "workflow", id: (readEditStep(step.id, db)?.recipeId ?? "missing") }, db)?.editRevision }))
+    .toThrow(expect.objectContaining({ code: "no_pending_edit", status: 409 }));
   workflows.reorderSteps(scope, recipe.id, [step.id], db, { expectedRevision: readEditRevision({ kind: "workflow", id: recipe.id }, db)?.editRevision });
   workflows.moveStep(scope, step.id, 0, db, { expectedRevision: readEditRevision({ kind: "workflow", id: (readEditStep(step.id, db)?.recipeId ?? "missing") }, db)?.editRevision });
   expect(revision(recipe.id)).toEqual(previous);
@@ -60,7 +61,7 @@ it("records every executable change, including same-clock edit and restore, and 
   workflows.removeStep(scope, second.id, db, { expectedRevision: readEditRevision({ kind: "workflow", id: (readEditStep(second.id, db)?.recipeId ?? "missing") }, db)?.editRevision });
   expect(revision(recipe.id).executableRevision).not.toBe(previous.executableRevision);
 });
-it("attributes promotion to the runner while output bookkeeping leaves facts alone", () => {
+it("leaves the edit facts alone when a run promotes or records an output, and moves only the executable generation at a promotion", () => {
   const owner = testAccountScope(db), runner = testAccountScope(db, "runner");
   const recipe = workflows.createRecipe(owner, "First", db);
   db.prepare("INSERT INTO projects (id, name, owner_id, created_at, updated_at) VALUES ('p','P',?,'t','t')").run(owner.accountId);
@@ -75,7 +76,6 @@ it("attributes promotion to the runner while output bookkeeping leaves facts alo
   previous = revision(recipe.id);
   const authorize = stepAuthorizer(runner, { step: proposed, running: proposed.proposedParameters!, isProposal: true, executableRevision: previous.executableRevision! }, () => true);
   db.transaction(() => expect(authorize({ id: "runner-output", name: "output" }, db, [])).toBe(true))();
-  expect(revision(recipe.id)).toMatchObject({ lastChangedBy: runner.accountId });
-  expect(revision(recipe.id).executableRevision).not.toBe(previous.executableRevision);
-  expect(revision(recipe.id).editRevision).not.toBe(previous.editRevision);
+  expect(revision(recipe.id)).toEqual({ ...previous, executableRevision: expect.not.stringMatching(previous.executableRevision!) });
+  expect(previous.lastChangedBy).toBe(owner.accountId);
 });

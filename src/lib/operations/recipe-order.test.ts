@@ -5,6 +5,7 @@ import {
   assertBackwardOnly,
   assertOrderingValid,
   dependenciesWithin,
+  nearestValidOrder,
   orderAfterProducers,
   tolerantReadsByStep,
 } from "./recipe-order";
@@ -214,5 +215,21 @@ describe("the order an edit needs", () => {
     expect(order).toEqual(["producer", "reader", "other", "dependent"]);
     const reordered = order.map((id, i) => step(id, i, steps.find((s) => s.id === id)!.outputTableName ?? undefined));
     expect(() => assertOrderingValid(reordered, reads)).not.toThrow();
+  });
+});
+
+describe("the nearest valid order", () => {
+  const order = (names: string[], reads: Record<string, string[]>) =>
+    nearestValidOrder(names.map((name, i) => step(name, i, name)), new Map(Object.entries(reads)))?.map((s) => s.id) ?? null;
+
+  it("leaves an order that holds as it is", () => {
+    expect(order(["a", "b", "c", "d"], { b: ["a"], d: ["a", "elsewhere"] })).toEqual(["a", "b", "c", "d"]);
+  });
+  it("moves a step only as far as what it reads asks, and what reads it after it", () => {
+    expect(order(["c", "b", "x", "a"], { b: ["a"], c: ["b"] })).toEqual(["x", "a", "b", "c"]);
+  });
+  it("finds none where steps read each other in a circle, or themselves", () => {
+    expect(order(["a", "b"], { a: ["b"], b: ["a"] })).toBeNull();
+    expect(order(["a"], { a: ["a"] })).toBeNull();
   });
 });

@@ -160,8 +160,9 @@ export const RECIPE_PATHS = {
       summary: "Duplicate a recipe",
       description:
         "A copy named \"<name> copy\", a workflow, that has never run: " +
-        "the same steps in the same order under fresh ids, each from its " +
-        "active definition (a pending edit is not carried) with its " +
+        "the same steps in the same order under fresh ids, each from the " +
+        "definition that is active at that moment (a pending edit is not " +
+        "carried, and one that a run has just made active is) with its " +
         "layer provenance; every output renamed to a free name; every " +
         "read of an original output redirected to the copy's, in named " +
         "inputs and in SQL table references alike, with literals and " +
@@ -401,7 +402,13 @@ export const RECIPE_PATHS = {
             schema: {
               type: "object",
               properties: {
-                parameters: { type: "object" },
+                parameters: {
+                  type: "object",
+                  description:
+                    "The step's whole definition: it replaces the one the " +
+                    "step has. Left out, the edit starts from the pending " +
+                    "one, else from the active one.",
+                },
                 fromLayerId: {
                   type: "string",
                   description:
@@ -431,7 +438,9 @@ export const RECIPE_PATHS = {
         "history both survive**, and a step that reads that dataset goes " +
         "on reading it as an ordinary workspace table. The answer says " +
         "what is true: whether that dataset `exists`, was " +
-        "`deleted` since, or `never` was, and which steps read its name.",
+        "`deleted` since, or `never` was, and which steps read its name. " +
+        "The workflow keeps a record of the step, which can be brought " +
+        "back under the id it had.",
       tag: "Recipes",
       tool: "remove_recipe_step", mcp: LOCAL_DELETE,
       display: {"verb": "Removed a step from the workflow {subject}", "subject": {"resource": "recipes", "argument": "id", "name": ["recipe.name", "name"]}},
@@ -453,7 +462,10 @@ export const RECIPE_PATHS = {
       description:
         "Puts the step back to its active definition — what its output " +
         "was produced from — and changes nothing else. A step " +
-        "holding no pending edit is unchanged, and `discarded` says so.",
+        "holding no pending edit is unchanged and answers **409 " +
+        "`no_pending_edit`**. A successful run makes the edit it ran the " +
+        "active definition and leaves editRevision alone, so an edit you " +
+        "saw pending can count by the time you discard it.",
       tag: "Recipes",
       tool: "discard_recipe_step_edit", mcp: LOCAL_REPLACE,
       display: {"verb": "Discarded a step's pending edit on the workflow {subject}", "subject": {"resource": "recipes", "argument": "id", "name": ["recipe.name", "name"]}},
@@ -464,6 +476,51 @@ export const RECIPE_PATHS = {
       ],
       responses: { ...editRevisionResponses,
         "200": jsonOk("#/components/schemas/RecipeStepDiscarded"),
+        "409": {
+          ...editRevisionResponses["409"],
+          description: "The revision is stale (`stale_revision`), or the step holds no pending edit (`no_pending_edit`); nothing changed.",
+        },
+      },
+    })),
+  },
+  "/api/recipes/{id}/steps/{stepId}/restore": {
+    post: op(workflowAccess({
+      summary: "Bring a removed step back",
+      description:
+        "Puts back the step that was removed under this id, from the " +
+        "server's own record of the removal: its active definition and a " +
+        "pending one, its place in the order, its position on the canvas " +
+        "and, for each person who had run it, the dataset it had made " +
+        "them. The request has no body.\n\n" +
+        "**The step returns under a new id**, so a run of the removed one " +
+        "that is still under way never publishes into it. Its settings " +
+        "are the workflow's own and are not checked again; a run still " +
+        "checks what the person who starts it may read. Whether the step " +
+        "is up to date is judged by what its inputs hold now.\n\n" +
+        "**A dataset comes back only while it is still the step's to " +
+        "take**: the same dataset, under its recorded name and owner, and " +
+        "no other step's. Otherwise the step has not run. Where something " +
+        "else holds its name, the step takes a free one: no dataset and " +
+        "no other step changes, and `restored` gives the new name and the " +
+        "steps that still read the old one.\n\n" +
+        "**Only the person who removed the step and the workflow's owner " +
+        "can bring it back**, and they still need the right to edit. A " +
+        "workflow keeps its last 50 removed steps, up to 256 KiB each, " +
+        "and none when it is transferred or its project changes. For " +
+        "anybody else, and for a step without a record, the answer is " +
+        "**404 `removed_step_gone`**. Sent again after the step is back, " +
+        "the request answers that step (200).",
+      tag: "Recipes",
+      tool: "restore_recipe_step", mcp: LOCAL_ADD,
+      display: {"verb": "Brought a removed step back to the workflow {subject}", "subject": {"resource": "recipes", "argument": "id", "name": ["recipe.name", "name"]}},
+      effects: writes(resource("recipes", "id")),
+      parameters: [editRevisionParam,
+        pathParam("id", "Recipe id."),
+        pathParam("stepId", "Id of the removed step."),
+      ],
+      responses: { ...editRevisionResponses,
+        "200": jsonOk("#/components/schemas/RecipeStepRestored", "The step was back already."),
+        "201": jsonOk("#/components/schemas/RecipeStepRestored", "Brought back."),
       },
     })),
   },
@@ -572,15 +629,31 @@ export const RECIPE_PATHS = {
         "attempted** — reported `not_run`, minting no run at all, with " +
         "the failure that stopped it named. Steps that do not depend on " +
         "the failure still run.\n\n" +
+        "**A step that cannot run stops only itself and what needs its " +
+        "result.** Each step is checked when the run is composed: a missing " +
+        "or impossible value, a table or column that is not there, a query " +
+        "that does not bind. It enters the run as `not_run` with what is " +
+        "wrong in `stoppedReason`, and the rest runs. When no step can run, " +
+        "nothing starts: **409 `no_step_can_run`** names the first one and " +
+        "what is wrong with it. `heldBack` names steps that must not run " +
+        "this time, because you hold a change for them that could not be " +
+        "saved; they stop what needs them in the same way.\n\n" +
         "**Ask first with `plan: true`.** It answers what the request " +
         "would carry and the editRevision paired with that definition, without starting anything. Starting requires that revision in X-Edit-Revision, including when planning awaits asynchronous work. A changed basis refuses with stale_revision before any run or output exists. `wide` is true for a run " +
         "of the whole recipe and for a re-run that carries dependents, " +
         "and false for the same request aimed at a step nothing reads. " +
         "That is what the `when_wide` confirmation on this operation " +
-        "means — confirm the wide cases, not the leaf.\n\n" +
+        "means — confirm the wide cases, not the leaf. `steps` says of each " +
+        "member whether it runs, whether it runs with a pending edit, and " +
+        "otherwise what stops it; `refusal` is what a start would answer " +
+        "when none of them can run.\n\n" +
         "A recipe run is **not** an operation run: it answers **202** " +
         "with its own resource, which has its own outcome and contains " +
         "the members' ordinary runs.\n\n" +
+        "**A run is not a change of the workflow.** A member that succeeds " +
+        "makes the pending edit it ran the active definition; editRevision, " +
+        "lastChangedAt and lastChangedBy stay as they are, so the revision " +
+        "you read before the run still serves your next change.\n\n" +
         "**What a caller may rely on.** A recipe runs one " +
         "run at a time: a start while one is in flight — this operation's " +
         "or a single step's — answers **409 `run_in_flight`** naming the " +
@@ -588,7 +661,9 @@ export const RECIPE_PATHS = {
         "A start that names `members` — the step ids a confirmation " +
         "listed, in order — starts exactly when the plan at start is " +
         "that set in that order, and answers **409 `plan_changed`** " +
-        "otherwise, nothing started. This membership check accompanies the " +
+        "otherwise, nothing started. `stopped` does the same for the " +
+        "members that the plan said do not run: a dataset that came back " +
+        "or was deleted since changes which of them can. This membership check accompanies the " +
         "start revision check. Each member is read when admitted. Each attempted member's record carries " +
         "its attempt — state, error, times, output — kept with the run " +
         "after the step's own history is pruned; a member never " +
@@ -629,6 +704,22 @@ export const RECIPE_PATHS = {
                     "the run starts only when the plan at start is exactly " +
                     "that set in that order; otherwise 409 `plan_changed`.",
                 },
+                stopped: {
+                  type: "array",
+                  items: { type: "string" },
+                  description:
+                    "The step ids the plan gave with `runs: false`. Given, " +
+                    "the run starts only when exactly these cannot run; " +
+                    "otherwise 409 `plan_changed`.",
+                },
+                heldBack: {
+                  type: "array",
+                  items: { type: "string" },
+                  description:
+                    "Steps of this recipe that must not run this time. Each " +
+                    "is reported `not_run` with `stoppedBy: \"held_back\"`, " +
+                    "and so is what needs its result.",
+                },
               },
             },
           },
@@ -646,8 +737,9 @@ export const RECIPE_PATHS = {
         "409": {
           description:
             "The revision is stale (`stale_revision`), a run is already in flight (`run_in_flight`, naming it), or " +
-            "the plan no longer matches the confirmed `members` " +
-            "(`plan_changed`); nothing started.",
+            "the plan no longer matches the confirmed `members` or `stopped` " +
+            "(`plan_changed`), or no step can run (`no_step_can_run`, " +
+            "naming the first and what is wrong with it); nothing started.",
         },
       },
     })),

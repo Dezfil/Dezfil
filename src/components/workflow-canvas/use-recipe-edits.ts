@@ -36,6 +36,18 @@ export interface RemovalAnswer {
 
 export type RemovalOutcome = { kind: "accepted"; answer: RemovalAnswer } | Exclude<EditOutcome, { kind: "accepted" }>;
 
+/** What came back with a removed step, as the server found it. */
+export interface RestorationAnswer {
+  name: string | null;
+  /** The name it had, when that was no longer available. */
+  renamedFrom: string | null;
+  output: "back" | "deleted" | "lost" | "none";
+  message: string;
+}
+export type RestorationOutcome = { kind: "accepted"; step: WorkflowStep; restored: RestorationAnswer } | Exclude<EditOutcome, { kind: "accepted" }>;
+/** The server keeps no record of the removed step. */
+export const NO_RECORD = "removed_step_gone";
+
 /** What a caller can tell the record about the change it is making (spec
  * the field an edit came from and the focus session it was typed
  * in, so a slow typist's sends are one step, and whether an add came from
@@ -62,15 +74,27 @@ export interface RecipeEdits {
   edit: (stepId: string, parameters: Record<string, unknown>, note?: EditNote) => Promise<EditOutcome>;
   discard: (stepId: string) => Promise<EditOutcome>;
   remove: (stepId: string) => Promise<RemovalOutcome>;
+  /** Bring back the step removed under this identity, from the server's own
+   * record of the removal. Asked again after a lost answer, the server
+   * answers the step it brought back the first time. */
+  restore: (stepId: string) => Promise<RestorationOutcome>;
   /** Move a step to a place in the order: the record's
    * restoration of a removed node needs it. */
   reorder: (stepId: string, ordinal: number) => Promise<EditOutcome>;
   /** Every change still in flight, on every node: the pre-run barrier's wait. */
   idle: () => Promise<void>;
   /** Await every mutation and return the newest unresolved parameter outcome
-   * or structural rejection that landed during this call. */
-  settled: () => Promise<EditOutcome | null>;
+   * or structural rejection that landed during this call. A run asks for what
+   * stands `besidesHeldBack`: the steps it leaves out do not stop it. */
+  settled: (options?: { besidesHeldBack?: boolean }) => Promise<EditOutcome | null>;
 }
+
+/** What a run asks of the page's unsaved changes: the wait for what can be
+ * saved, and the steps that hold a value nobody can. */
+export const savesForRun = (edits: RecipeEdits) => ({
+  settle: () => edits.settled({ besidesHeldBack: true }),
+  heldBack: () => edits.drafts?.heldBack() ?? new Map<string, string>(),
+});
 
 /** The coordinator the screen made: the calls above, and a view of them
  * that carries a caller's own continuation. */
@@ -111,6 +135,7 @@ const UNBOUND_RETRY_PORTS: RetryPorts = {
   },
 };
 
+type Outcome = EditOutcome | RemovalOutcome | RestorationOutcome;
 type Pending = { revision: number; made: number; parameters: Record<string, unknown>; owner: (() => void) | null };
 type ParameterIntent = (accepted: Record<string, unknown> | undefined) => Record<string, unknown> | undefined;
 
@@ -123,10 +148,10 @@ export class RecipeEditor implements RecipeCoordinator {
   readonly drafts = new EditDrafts();
   private latest = new Map<string, { parameters: Record<string, unknown>; intents: Map<number, ParameterIntent> }>();
   /** Every mutation on the wire, with what it answered. */
-  private inflight = new Set<Promise<EditOutcome | RemovalOutcome>>();
+  private inflight = new Set<Promise<Outcome>>();
   private windows = new Set<{ rejected: EditRejection | null }>();
 
-  private track<T extends EditOutcome | RemovalOutcome>(p: Promise<T>): Promise<T> {
+  private track<T extends Outcome>(p: Promise<T>): Promise<T> {
     const tracked = p.then((outcome) => {
       return outcome;
     });
@@ -296,6 +321,17 @@ export class RecipeEditor implements RecipeCoordinator {
       this.ports().onAccepted();
       return { kind: "accepted", step: (result.body as { step: WorkflowStep }).step };
     }
+    if ("refused" in result && result.refused.code === "no_pending_edit") {
+      // A run that ended since the last read has made the change count. There
+      // is nothing left to discard or to send again: what stands is read, and
+      // whoever asked says why. It is no refused save, so it holds back
+      // neither a run nor a press of Undo.
+      this.drafts.accept(stepId);
+      this.latest.delete(stepId);
+      this.publish({ kind: "saved" });
+      this.ports().onAccepted();
+      return { kind: "refused", ...result.refused };
+    }
     return this.settle(result, owner ?? this.retry(() => void this.discard(stepId)));
   };
 
@@ -322,6 +358,7 @@ export class RecipeEditor implements RecipeCoordinator {
     edit: (stepId, parameters, note) => this.editWith(stepId, parameters, retry, note),
     discard: (stepId) => this.track(this.document.enqueue(() => this.discardNow(stepId, retry))),
     remove: (stepId) => this.track(this.document.enqueue(() => this.removeNow(stepId, retry))),
+    restore: (stepId) => this.track(this.document.enqueue(() => this.restoreNow(stepId, retry))),
     reorder: (stepId, ordinal) => this.track(this.document.enqueue(() => this.reorderNow(stepId, ordinal, retry))),
     idle: this.idle,
     settled: this.settled,
@@ -331,7 +368,7 @@ export class RecipeEditor implements RecipeCoordinator {
     await this.document.idle();
   };
 
-  settled = async (): Promise<EditOutcome | null> => {
+  settled = async ({ besidesHeldBack = false }: { besidesHeldBack?: boolean } = {}): Promise<EditOutcome | null> => {
     const window = { rejected: null as EditRejection | null };
     this.windows.add(window);
     try {
@@ -339,7 +376,7 @@ export class RecipeEditor implements RecipeCoordinator {
       while (this.inflight.size > 0) await Promise.allSettled([...this.inflight]);
       await this.idle();
       if (this.document.stale) return { kind: "refused", code: "stale_revision", message: this.document.haltMessage };
-      return this.drafts.rejected(window.rejected);
+      return this.drafts.rejected(window.rejected, besidesHeldBack);
     } finally {
       this.windows.delete(window);
     }
@@ -359,6 +396,24 @@ export class RecipeEditor implements RecipeCoordinator {
       return { kind: "accepted", answer: result.body as RemovalAnswer };
     }
     return this.settle(result, owner ?? this.retry(() => void this.remove(stepId))) as RemovalOutcome;
+  };
+
+  restore = (stepId: string): Promise<RestorationOutcome> => this.track(this.document.enqueue(() => this.restoreNow(stepId, null)));
+
+  private restoreNow = async (stepId: string, owner: (() => void) | null): Promise<RestorationOutcome> => {
+    this.publish({ kind: "saving" });
+    const result = await call(`/api/recipes/${this.id}/steps/${stepId}/restore`, { method: "POST" }, "bring the node back", (path, init) => this.document.send(String(path), init ?? {}));
+    if (result.ok) {
+      this.publish({ kind: "saved" });
+      this.ports().onAccepted();
+      return { kind: "accepted", ...(result.body as { step: WorkflowStep; restored: RestorationAnswer }) };
+    }
+    if ("refused" in result && result.refused.code === NO_RECORD) {
+      // Whoever asked adds the step from what the page knows: no refused save.
+      this.publish({ kind: "saved" });
+      return { kind: "refused", ...result.refused };
+    }
+    return this.settle(result, owner ?? this.retry(() => void this.restore(stepId))) as RestorationOutcome;
   };
 }
 

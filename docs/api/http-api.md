@@ -206,10 +206,10 @@ For an existing map, first read it with `GET /api/maps/<MAP_ID>`. Its answer car
 
 - Send the revision on every change to a map or workflow, its layers and steps included. The reference marks each operation that takes `X-Edit-Revision`.
 - Make one change at a time: wait for its answer, then send the next change with the revision it gave.
-- A change without a revision, or with a malformed one, answers `400 invalid_request` and changes nothing.
+- A change without a valid revision answers `400 invalid_request` and changes nothing.
 - `409 stale_revision` means someone changed the item after you read it: "This item has changed. Reload it before trying again." Your change was not applied.
 - After `stale_revision`, read the item again and redo your change on what you find. Never resend the old change with the new revision.
-- Moving only a map's view, `viewport` alone, needs no revision.
+- Moving a map's view, `viewport` alone, needs no revision, and running a workflow changes none.
 
 ### Who made the last change
 

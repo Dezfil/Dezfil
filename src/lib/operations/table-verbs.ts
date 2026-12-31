@@ -84,6 +84,20 @@ function literal(value: string | number | boolean): string {
   return `'${value.replace(/'/g, "''")}'`;
 }
 
+/** What a comparison compares with: a text, also an empty one, a number or a
+ * truth value. Null where the comparison takes nothing; refused where it does
+ * and there is nothing. */
+export function comparedValue(comparison: Comparison, value: unknown): string | number | boolean | null {
+  if (comparison === "is_null" || comparison === "is_not_null") return null;
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") return value;
+  throw new ApiError(
+    "invalid_request",
+    `The "${comparison.replace(/_/g, " ")}" comparison needs a value to ` +
+      `compare against.`,
+    400,
+  );
+}
+
 /**
  * Filter rows: keep the rows matching one condition.
  *
@@ -95,21 +109,12 @@ export function filterRowsSql(
   table: DataTable,
   column: string,
   comparison: Comparison,
-  value: string | number | boolean | null,
+  given: unknown,
 ): string {
   const field = `t.${ident(column)}`;
   const operator = OPERATOR[comparison];
-  if (comparison === "is_null" || comparison === "is_not_null") {
-    return `SELECT * FROM ${tableRef(table)} AS t WHERE ${field} ${operator}`;
-  }
-  if (value === null) {
-    throw new ApiError(
-      "invalid_request",
-      `The "${comparison.replace(/_/g, " ")}" comparison needs a value to ` +
-        `compare against.`,
-      400,
-    );
-  }
+  const value = comparedValue(comparison, given);
+  if (value === null) return `SELECT * FROM ${tableRef(table)} AS t WHERE ${field} ${operator}`;
   if (comparison === "contains") {
     // **A literal substring, not a pattern.** `%` and `_` are LIKE
     // metacharacters, so searching for "100%" matched every row that began

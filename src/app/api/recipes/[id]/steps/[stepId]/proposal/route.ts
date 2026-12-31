@@ -15,8 +15,9 @@ type Params = { params: Promise<{ id: string; stepId: string }> };
 /**
  * Discard a step's pending edit: the step goes back to meaning its active
  * definition — what its output was produced from — and nothing else
- * changes. A step holding no pending edit is unchanged, and the answer
- * says so.
+ * changes. A step holding no pending edit is unchanged and the call is
+ * refused with a conflict of its own: a run that finished since the caller's
+ * read has made the edit it saw the active definition, without a new version.
  */
 export async function DELETE(_request: Request, { params }: Params) {
   try {
@@ -29,11 +30,10 @@ export async function DELETE(_request: Request, { params }: Params) {
     if (!step || step.recipeId !== id) {
       throw resourceAbsent();
     }
-    const discarded = step.proposedParameters !== null;
     discardProposal(scope, stepId, undefined, options);
     return NextResponse.json({
       ...revisionEnvelope("step", stepPayload(await readStep(scope, id, stepId))),
-      discarded,
+      discarded: true,
     });
   } catch (error) {
     return errorResponse(error);

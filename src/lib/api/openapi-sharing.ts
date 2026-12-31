@@ -208,7 +208,7 @@ const TRANSFER_PATHS = {
       summary: "Transfer a workflow to someone who reaches it",
       description: filedTransfer("workflow", "it keeps its steps, layout and run history, while every run's " +
         "outputs stay with the person who ran it") +
-        " Every step must read what the current owner reaches: one that does not is refused, naming the step.",
+        " Every step must read what the current owner reaches: one that does not, in its active definition or in a pending edit, is refused, naming the step.",
       tag: "Recipes",
       tool: "transfer_workflow", mcp: TRANSFER,
       relevance: [],

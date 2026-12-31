@@ -22,7 +22,7 @@ import {
   dependenciesWithin,
   orderAfterProducers, tolerantReadsByStep } from "@/lib/operations/recipe-order";
 import { readStep } from "@/lib/operations/recipe-view";
-import { stepReads } from "@/lib/operations/step-reads";
+import { currentDefinition, stepReads } from "@/lib/operations/step-reads";
 import { admitStepDefinition, recheckSaved } from "@/lib/save-admission";
 import { stableJson } from "@/lib/metadata/history";
 import { recipeStanding } from "@/lib/metadata/owned-recipes";
@@ -71,7 +71,9 @@ export async function PATCH(request: Request, { params }: Params) {
       body.parameters !== null &&
       !Array.isArray(body.parameters)
         ? { ...(body.parameters as Record<string, unknown>) }
-        : { ...step.parameters };
+        // Without settings, the ones its next run would use: those that wait
+        // for a run, which are the ones that count once that run has ended.
+        : { ...currentDefinition(step) };
     // Re-authoring from a layer brings its origin with it, and that origin is
     // promoted with the definition rather than at once: until the proposal
     // succeeds the step still means what its output was produced from, and its
