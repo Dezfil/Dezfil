@@ -9,7 +9,9 @@ import { answerLost, NOT_KNOWN, NOT_PUBLISHED, readStanding } from "./publish-en
 
 /**
  * Publishes a draft with what was chosen for its readers, under the name that
- * was typed for it; and gives it that name alone. How it stands is told to the
+ * was typed for it; and gives it that name alone. Where a choice is not
+ * stored, or is another by now than the panel showed, the map is not
+ * published and the panel says why. How it stands is told to the
  * draft and not to the panel, which may be closed by the time of the answer.
  * Publishing answers with the link's token once the server has given it.
  */
@@ -51,7 +53,12 @@ export function usePublish(map: MapWithLayers, { stated, publishing, tell, ended
         tell({ note: renamed === "lost" ? NOT_PUBLISHED : renamed.refused });
         return null;
       }
-      const sent = await send(`/api/maps/${map.id}/publish`, "POST", await stated());
+      const choices = await stated();
+      if ("why" in choices) {
+        tell({ note: `The map is not published. ${choices.why}` });
+        return null;
+      }
+      const sent = await send(`/api/maps/${map.id}/publish`, "POST", choices.states);
       if (sent === "lost") {
         const standing = await readStanding(map.id, () => tell({ note: NOT_KNOWN }), ended());
         if (standing === null) return null;

@@ -1,5 +1,6 @@
 import type { Database } from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AccountScope } from "@/lib/auth/scope";
 import * as metadata from "@/lib/metadata/db";
 import { readDocumentRevision } from "@/lib/metadata/revisions";
 import { testAccountRequest, testAccountScope } from "@/lib/test-support/accounts";
@@ -8,6 +9,7 @@ import { createMap, updateMap } from "@/lib/map-service";
 import { defaultStyle } from "@/lib/style/defaults";
 import { PATCH as changeInstanceSettings } from "@/app/api/instance/settings/route";
 import { publishMap } from "./publish-service";
+import { getPublicationSettings } from "./reader-choices";
 
 /**
  * Who may publish, on every road a person or an agent takes. A narrowed rule
@@ -21,7 +23,7 @@ import { publishMap } from "./publish-service";
 const ADMINS_ONLY = "Only admins can publish maps on this instance.";
 const NO_ONE = "No one can publish maps on this instance.";
 
-interface Owned { draft: string; live: string; layer: string; token: string }
+interface Owned { scope: AccountScope; draft: string; live: string; layer: string; token: string }
 let db: Database;
 let tokens: Record<string, string>;
 let owned: Record<string, Owned>;
@@ -41,7 +43,7 @@ function seed(account: string): Owned {
     VALUES (?, ?, 'Points', 'SELECT 1', ?, 0, 0, ?, ?, '["name"]')`).run(layer, live, JSON.stringify(defaultStyle("POINT")), now, now);
   updateMap(scope, live, { widgetsPublished: false }, { expectedRevision: revision(live) });
   const { token } = publishMap(scope, live, { theme: "dark" }, { expectedRevision: revision(live) });
-  return { draft, live, layer, token };
+  return { scope, draft, live, layer, token };
 }
 
 beforeEach(() => {
@@ -67,6 +69,9 @@ const content = () => ["maps", "layers", "map_history"].map(table => db.prepare(
 function refusedChanges(maps: Owned): [string, string, Record<string, unknown>, string][] {
   return [
     ["publishing anew", "publish_map", { id: maps.draft }, maps.draft],
+    // Before the others, which leave a newer revision of these settings.
+    ["a save of the reader settings", "update_publication_settings",
+      { id: maps.live, viewerControls: { fit: false }, expectedRevision: getPublicationSettings(maps.scope, maps.live).revision }, maps.live],
     ["a theme change", "publish_map", { id: maps.live, theme: "light" }, maps.live],
     ["a reader controls change", "publish_map", { id: maps.live, viewerControls: { tilt: false } }, maps.live],
     ["a published fields change", "update_layer", { id: maps.layer, publishedFields: null }, maps.live],

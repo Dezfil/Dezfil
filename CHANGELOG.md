@@ -13,6 +13,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   when you open the panel again, after a reload and after **Unpublish**. Only the map's owner
   sees it before the map is public. **Publish map** on the **Maps** page uses it too. It was
   gone once you left the map, and **Unpublish** cleared it.
+  When something else was chosen meanwhile in another window, or a choice is not saved, the
+  panel says so and the map is not published.
 - In the API, `GET` and `PATCH /api/maps/{id}/publish/settings` read and save those choices
   without publishing, for the owner. The tools are `get_publication_settings` and
   `update_publication_settings`. A change names the `revision` it was made from, as

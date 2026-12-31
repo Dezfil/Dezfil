@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ALL_VIEWER_CONTROLS, type ViewerControls } from "@/lib/metadata/maps";
-import { CONTROL_ROWS, draftChoices, NOTHING_PICKED, OPENS_WITH_TOOLTIPS, type Picked } from "./reader-options";
+import { alsoPicked, CONTROL_ROWS, draftChoices, NOTHING_PICKED, notSent, OPENS_WITH_TOOLTIPS, type Picked } from "./reader-options";
 
 const without = (...off: (keyof ViewerControls)[]): ViewerControls => ({ ...ALL_VIEWER_CONTROLS, ...Object.fromEntries(off.map((key) => [key, false])) });
 
@@ -18,6 +18,15 @@ describe("what a draft would be published with", () => {
     expect(draftChoices(NOTHING_PICKED, saved, "light")).toEqual(saved);
     expect(draftChoices({ theme: "light" }, saved, "dark")).toEqual({ theme: "light", viewerControls: without("fit") });
     expect(draftChoices({ viewerControls: without("tilt") }, { ...saved, theme: null }, "light")).toEqual({ theme: "light", viewerControls: without("tilt") });
+  });
+
+  it("takes one control from a pick, and leaves the others as they are saved", () => {
+    expect(draftChoices({ viewerControls: { tilt: false } }, { theme: "dark", viewerControls: without("coords") }, "light")).toEqual({ theme: "dark", viewerControls: without("tilt", "coords") });
+    const both = alsoPicked({ theme: "dark", viewerControls: { tilt: false } }, { viewerControls: { fit: false } });
+    expect(both).toEqual({ theme: "dark", viewerControls: { tilt: false, fit: false } });
+    // What was not in what was sent, or was picked otherwise since, is still to go.
+    expect(notSent(both, { theme: "dark", viewerControls: { tilt: true } })).toEqual({ viewerControls: { tilt: false, fit: false } });
+    expect(notSent(both, both)).toEqual(NOTHING_PICKED);
   });
 
   it.each<[string, Picked, "light" | "dark", object]>([

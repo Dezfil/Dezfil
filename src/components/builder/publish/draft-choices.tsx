@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import type { MapWithLayers } from "@/lib/metadata/maps";
+import type { MapWithLayers, PublishedTheme } from "@/lib/metadata/maps";
+import { useOpenSaves } from "../../auth/open-saves";
 import { useTheme } from "../../theme";
 import { useOtherOwner } from "../map-owner";
 import { draftChoices, type Picked, type ReaderChoices } from "./reader-options";
@@ -24,9 +25,13 @@ export interface Draft extends Attempt {
   again: () => void;
   dismiss: () => void;
   pick: (change: Picked) => void;
-  /** What a publication made now states: what the panel shows, once nothing
-   * of it is on its way; where it was never read, only what was picked. */
-  stated: () => Promise<Picked>;
+  /** Reads what is stored now, for a panel that opens. */
+  look: () => void;
+  /** What a publication made now has to state, or why it is not to be made.
+   * The choices are stored by then and are what the panel shows, so the call
+   * leaves them out and puts none over a newer one. The mode the app is in
+   * goes along where nobody has chosen one. */
+  stated: () => Promise<{ states: { theme?: PublishedTheme } } | { why: string }>;
   tell: (change: Partial<Attempt>) => void;
   /** Ends with the map's page. */
   ended: () => AbortSignal | undefined;
@@ -46,16 +51,18 @@ function useKept(map: MapWithLayers, standby: boolean): Draft {
   else if (kept.published !== map.published) setKept({ ...fresh(map), publishing: kept.publishing });
   const { store, publishing, note } = kept;
   const { saved, picked, trouble } = useSyncExternalStore(store.subscribe, store.now, store.now);
+  useOpenSaves({ open: store.open, refused: store.refused });
   // They are the owner's: nobody else asks for them.
   const mine = useOtherOwner(map) === null;
   const asks = !standby && !map.published && mine;
-  useEffect(() => { if (asks) void store.read(); }, [asks, store]);
+  const look = useCallback(() => { if (asks) store.look(); }, [asks, store]);
+  useEffect(look, [look]);
   // An answer that comes late says nothing about the map that is open by then.
   const tell = useCallback((change: Partial<Attempt>) => setKept((now) => (now.of === map.id ? { ...now, ...change } : now)), [map.id]);
   const stated = useCallback(async () => {
-    await store.read();
-    const { saved, picked } = await store.settled();
-    return saved ? draftChoices(picked, saved, theme) : picked;
+    const saved = await store.toPublish();
+    if ("why" in saved) return saved;
+    return { states: saved.theme === null && !saved.published ? { theme } : {} };
   }, [store, theme]);
   const life = useRef<AbortController | null>(null);
   useEffect(() => {
@@ -64,9 +71,9 @@ function useKept(map: MapWithLayers, standby: boolean): Draft {
   }, [map.id]);
   const ended = useCallback(() => life.current?.signal, []);
   return useMemo(() => ({
-    choices: draftChoices(picked, saved, theme), known: !asks || saved !== null, trouble, again: store.again, dismiss: store.dismiss, pick: store.pick, stated,
+    choices: draftChoices(picked, saved, theme), known: !asks || saved !== null, trouble, again: store.again, dismiss: store.dismiss, pick: store.pick, look, stated,
     publishing, note, tell, ended,
-  }), [picked, saved, theme, asks, trouble, store, stated, publishing, note, tell, ended]);
+  }), [picked, saved, theme, asks, trouble, store, look, stated, publishing, note, tell, ended]);
 }
 
 /**

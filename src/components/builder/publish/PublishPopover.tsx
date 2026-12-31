@@ -402,6 +402,9 @@ export function PublishPopover({
   const [view, setView] = useState<"main" | "embed">("main");
   const [asking, setAsking] = useState(false);
   const draft = useDraft(map);
+  // Each time the panel opens: another window may have saved others since.
+  const { look } = draft;
+  useEffect(look, [look]);
   useLayoutEffect(() => {
     if (!asking) return;
     onHold?.(true);
@@ -577,7 +580,7 @@ export function PublishPopover({
             />
             <div className={styles.rule} />
             {draft.trouble && (
-              <ErrorNote message={draft.trouble.words} onRetry={draft.trouble.again ? draft.again : undefined} onDismiss={draft.dismiss} />
+              <ErrorNote message={draft.trouble.words} onRetry={draft.trouble.about === "others" ? undefined : () => { draft.tell({ note: null }); draft.again(); }} onDismiss={draft.dismiss} />
             )}
             {draft.known && <ReaderOptions value={draft.choices} locked={draft.publishing || !!refusal} why={refusal} onChange={draft.pick} />}
           </div>
