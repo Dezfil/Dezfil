@@ -34,8 +34,9 @@ beforeEach(() => {
     addEventListener: (type: string, fn: Listener, options?: boolean | AddEventListenerOptions) => { if (type === "keydown") phase(options).add(fn); },
     removeEventListener: (type: string, fn: Listener, options?: boolean | AddEventListenerOptions) => { if (type === "keydown") phase(options).delete(fn); },
   });
-  // The Tools picker listens on the document for its own Escape.
-  vi.stubGlobal("document", { addEventListener: () => {}, removeEventListener: () => {} });
+  // The Tools picker listens on the document for its own Escape, and the draw
+  // mode asks it for an open menu. None is open here.
+  vi.stubGlobal("document", { addEventListener: () => {}, removeEventListener: () => {}, querySelector: () => null });
 });
 afterEach(() => {
   unmounts.splice(0).forEach((unmount) => unmount());
