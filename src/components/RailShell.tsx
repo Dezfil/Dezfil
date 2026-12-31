@@ -9,7 +9,8 @@ import {
 } from "react";
 import { usePathname } from "next/navigation";
 import { hotZoneShare } from "./rail-hot-zone";
-import { RailModeContext, useRailMode } from "./rail-mode";
+import styles from "@/app/(workspace)/layout.module.css";
+import { RailModeContext, useRailMode, useRailNarrow } from "./rail-mode";
 
 // Pointer intent for the workspace rail (the hot zone). The rail expands
 // only after a sustained hover over the collapsed rail's hot zone — on
@@ -27,6 +28,11 @@ import { RailModeContext, useRailMode } from "./rail-mode";
 // opens it, so under either the dwell never arms and the keyboard rule is
 // gated off; the items learn the pick so they can name themselves in a
 // hint beside the icon when the rail stays shut.
+//
+// A narrow window has no room for a rail that stands open, and a finger does
+// not hover: there a button at the top of the rail opens it over the page,
+// whatever the pick, until it is pressed again, a page is chosen, Escape is
+// pressed or the focus or a press goes elsewhere.
 
 /** Dwell before a resting pointer expands the rail. Shipped 400ms;
  * a field round ruled it back to 150ms, and
@@ -44,8 +50,13 @@ export function RailShell({
   children: React.ReactNode;
 }) {
   const mode = useRailMode();
-  const [expanded, setExpanded] = useState(false);
+  const narrow = useRailNarrow();
+  // What opened it: a pointer or the keyboard resting on it, or its button.
+  const [expanded, setExpanded] = useState<"resting" | "asked" | null>(null);
+  const asked = narrow && expanded === "asked";
+  if (!narrow && expanded === "asked") setExpanded(null);
   const navRef = useRef<HTMLElement | null>(null);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
   const timerRef = useRef<number | null>(null);
   // The layout persists across route changes, so the page under the rail
   // is a live reading of the route, never a value fixed at mount.
@@ -71,9 +82,21 @@ export function RailShell({
 
   useEffect(() => cancelDwell, [cancelDwell]);
 
+  /** The keyboard's focus opens the rail by the stylesheet under Opens on
+   * hover. Always open, which is shut here, has no such rule. */
+  const onFocus = useCallback(
+    (event: React.FocusEvent<HTMLElement>) => {
+      if (narrow && event.target.matches(":focus-visible")) setExpanded((now) => now ?? "resting");
+    },
+    [narrow],
+  );
+  const onBlur = useCallback((event: React.FocusEvent<HTMLElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) setExpanded((now) => (now === "asked" ? now : null));
+  }, []);
+
   const onPointerMove = useCallback(
     (event: React.PointerEvent<HTMLElement>) => {
-      if (event.pointerType === "touch" || expanded || mode !== "hover") return;
+      if (event.pointerType === "touch" || expanded !== null || mode !== "hover") return;
       const nav = navRef.current;
       if (!nav) return;
       const rect = nav.getBoundingClientRect();
@@ -93,7 +116,7 @@ export function RailShell({
           if (!current) return;
           const box = current.getBoundingClientRect();
           if (lastXRef.current - box.left <= box.width * hotZoneRef.current) {
-            setExpanded(true);
+            setExpanded("resting");
           }
         }, EXPAND_DWELL_MS);
       }
@@ -105,29 +128,77 @@ export function RailShell({
     (event: React.PointerEvent<HTMLElement>) => {
       if (event.pointerType === "touch") return;
       cancelDwell();
-      setExpanded(false);
+      setExpanded((now) => (now === "asked" ? now : null));
     },
     [cancelDwell],
   );
+
+  useEffect(() => {
+    if (!asked) return;
+    const elsewhere = (event: Event) => {
+      if (!navRef.current?.contains(event.target as Node)) setExpanded(null);
+    };
+    const key = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      // The press was this rail's: no window under it closes with it.
+      event.stopPropagation();
+      setExpanded(null);
+      buttonRef.current?.focus();
+    };
+    document.addEventListener("pointerdown", elsewhere, true);
+    document.addEventListener("focusin", elsewhere);
+    document.addEventListener("keydown", key, true);
+    return () => {
+      document.removeEventListener("pointerdown", elsewhere, true);
+      document.removeEventListener("focusin", elsewhere);
+      document.removeEventListener("keydown", key, true);
+    };
+  }, [asked]);
 
   return (
     <nav
       ref={navRef}
       className={className}
       aria-label="Product navigation"
-      // Only Opens on hover expands: a pick that leaves it lets an open
-      // rail go at once.
-      data-expanded={(expanded && mode === "hover") || undefined}
+      // Only Opens on hover expands by itself: a pick that leaves it lets an
+      // open rail go at once.
+      data-expanded={asked || (expanded === "resting" && mode === "hover") || undefined}
       // A hint inside the rail stands beside its icon, never over the next.
       data-hint-place="beside"
       onPointerMove={onPointerMove}
       onPointerLeave={onPointerLeave}
+      onFocus={onFocus}
+      onBlur={onBlur}
       // A click that navigates must not leave the dwell armed: the layout
       // persists across route changes, so a surviving timer would expand
-      // the rail on the destination page.
-      onClick={cancelDwell}
+      // the rail on the destination page. Nor does the rail stay over it.
+      onClick={(event) => {
+        cancelDwell();
+        if ((event.target as Element).closest("a")) setExpanded((now) => (now === "asked" ? null : now));
+      }}
     >
-      <RailModeContext.Provider value={mode}>{children}</RailModeContext.Provider>
+      <RailModeContext.Provider value={mode}>
+        {narrow && (
+          <button
+            ref={buttonRef}
+            type="button"
+            className={`${styles.railLink} ${styles.railMenu}`}
+            aria-label={asked ? "Close the side menu" : "Open the side menu"}
+            aria-expanded={asked}
+            onClick={() => setExpanded(asked ? null : "asked")}
+          >
+            <span className={styles.railIcon}><MenuIcon /></span>
+            <span className={styles.railLabel}>{asked ? "Close" : "Menu"}</span>
+          </button>
+        )}
+        {children}
+      </RailModeContext.Provider>
     </nav>
   );
 }
+
+const MenuIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M4 7h16M4 12h16M4 17h16" />
+  </svg>
+);

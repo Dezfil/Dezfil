@@ -54,6 +54,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   Everything to press there has a finger's height.
 - A snippet on the **SQL** page that lands below your query is selected, so **Run** runs it
   alone. One undo takes it out.
+- In a window narrower than 760 pixels the side menu shows its icons, whatever is picked under
+  **Side menu**, and a button at its top opens it over the page. **Always open** took more than
+  half of a phone, and a touch could not open the other two. The pick stays for wide windows.
 
 ### Fixed
 

@@ -60,9 +60,9 @@ describe("the rail's hints", () => {
  * What the rail's stylesheet does to its controls, read without a browser:
  * the items' markup under the rail, the root carrying the pick, and the
  * rules of the workspace stylesheet resolved by selector match, specificity
- * and source order. Of the media blocks only the one for a device without a
- * hovering pointer is read, when asked for (the others quiet motion or move
- * the content column). This is a reading of the cascade, not layout: where
+ * and source order. Of the media blocks the ones for a wide window are read,
+ * and the one for a device without a hovering pointer when asked for (the
+ * others quiet motion or move the content column). This is a reading of the cascade, not layout: where
  * the controls land on screen is the browser round's.
  */
 type El = { tag: string; classes: string[]; attrs: Map<string, string>; parent: El | null; children: El[] };
@@ -96,6 +96,7 @@ function railTree(mode: RailMode): { rail: El; all: El[] } {
 function layoutRules(touch: boolean): Rule[] {
   const text = readFileSync("src/app/(workspace)/layout.module.css", "utf8")
     .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/@media \(min-width: 760px\)\s*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g, "$1")
     .replace(/@media \(hover: none\)\s*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g, touch ? "$1" : "")
     .replace(/@(media|supports|container)[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "")
     .replace(/@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "");

@@ -353,9 +353,17 @@
 
 /* Always open: the open width standing beside the page rather than over
    it, so it keeps the glass and the float shadow; the page moves right by
-   --rail-shift. */
-:global(:root[data-look-rail="open"]) .rail {
-  width: 210px;
+   --rail-shift. A window narrower than this has no room for both, and the
+   rail is shut there until it is asked for. */
+@media (min-width: 760px) {
+  :global(:root[data-look-rail="open"]) .rail {
+    width: 210px;
+  }
+
+  :global(:root[data-look-rail="open"]) .railLabel {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .railLink {
@@ -381,6 +389,12 @@
   color: var(--accent);
   background: var(--accent-dim);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+/* The button of a narrow window, over the sections. */
+.railMenu {
+  width: 100%;
+  text-align: left;
 }
 
 /* The icon column keeps the collapsed rail's inner width, so icons never
@@ -432,8 +446,7 @@
   transition-delay: 0.15s;
 }
 
-.rail[data-expanded] .railLabel,
-:global(:root[data-look-rail="open"]) .railLabel {
+.rail[data-expanded] .railLabel {
   opacity: 1;
   transform: none;
 }
@@ -498,8 +511,10 @@
   transition: opacity 0.22s ease, color var(--dur-micro) ease, background var(--dur-micro) ease;
 }
 .rail[data-expanded] .accountOut,
-:global(:root:not([data-look-rail="icons"]):not([data-look-rail="open"])) .rail:has(:focus-visible) .accountOut,
-:global(:root[data-look-rail="open"]) .accountOut { opacity: 1; pointer-events: auto; }
+:global(:root:not([data-look-rail="icons"]):not([data-look-rail="open"])) .rail:has(:focus-visible) .accountOut { opacity: 1; pointer-events: auto; }
+@media (min-width: 760px) {
+  :global(:root[data-look-rail="open"]) .accountOut { opacity: 1; pointer-events: auto; }
+}
 /* Icons only: the rail never opens, so Sign out cannot wait at the end of
    an opened row. It stands in the icon column under the account instead,
    shown and named by its hint like every other item: a control that takes
@@ -527,6 +542,15 @@
     display: flex; flex-direction: column; gap: 5px;
   }
   :global(:root:not([data-look-rail="open"])) .accountRow .accountOut {
+    position: static; transform: none; align-self: flex-start;
+  }
+}
+/* So it does under Always open in a window too narrow for that. */
+@media (hover: none) and (max-width: 759px) {
+  :global(:root[data-look-rail="open"]) .accountRow {
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  :global(:root[data-look-rail="open"]) .accountRow .accountOut {
     position: static; transform: none; align-self: flex-start;
   }
 }

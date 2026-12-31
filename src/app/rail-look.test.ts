@@ -44,6 +44,8 @@ const declaration = (body: string, property: string) =>
 const px = (value: string | undefined) => Number(/^(\d+)px$/.exec(value ?? "")?.[1]);
 
 const LAYOUT = "src/app/(workspace)/layout.module.css";
+/** A window with room for the open rail and a page beside it. */
+const BESIDE = "@media (min-width: 760px)";
 const SHIFT = "var(--rail-shift)";
 
 /** Every site that places content beside the rail, and the property that does it. */
@@ -95,9 +97,8 @@ describe("the Side menu pick in the stylesheets", () => {
     const open = px(declaration(layout.find(rule => rule.selector === ".rail[data-expanded]")!.body, "width"));
     expect(collapsed).toBe(54);
     expect(open).toBe(210);
-    const look = read("src/app/look.css");
-    const always = look.find(rule => rule.selector === ':root[data-look-rail="open"]');
-    expect(px(declaration(always!.body, "--rail-shift"))).toBe(open - collapsed);
+    const always = scopedRules(readFileSync("src/app/look.css", "utf8")).filter(rule => rule.selector === ':root[data-look-rail="open"]');
+    expect(always.map(rule => [rule.within, px(declaration(rule.body, "--rail-shift"))])).toEqual([[BESIDE, open - collapsed]]);
     const globals = read("src/app/globals.css").find(rule => rule.selector === ":root")!;
     expect(declaration(globals.body, "--rail-shift")).toBe("0px");
     // Always open is the open width, not the overlay: the glass and its float shadow stay.
@@ -105,6 +106,21 @@ describe("the Side menu pick in the stylesheets", () => {
     expect(px(declaration(standing.body, "width"))).toBe(open);
     expect(declaration(standing.body, "background")).toBeUndefined();
     expect(declaration(standing.body, "box-shadow")).toBeUndefined();
+  });
+
+  it("stands open only in a window with room for a page beside it", () => {
+    const layout = scopedRules(readFileSync(LAYOUT, "utf8"));
+    const ALWAYS = ':global(:root[data-look-rail="open"])';
+    const standing = layout.filter(rule => rule.selector.startsWith(ALWAYS));
+    expect(standing.filter(rule => rule.within === BESIDE).map(rule => rule.selector.slice(ALWAYS.length + 1)).sort()).toEqual([".accountOut", ".rail", ".railLabel"]);
+    // Narrower, it has only what a shut rail has: Sign out in a row of its own for a finger.
+    const shut = standing.filter(rule => rule.within !== BESIDE);
+    expect(new Set(shut.map(rule => rule.within))).toEqual(new Set(["@media (hover: none) and (max-width: 759px)"]));
+    const TOUCH = "@media (hover: none)", CLOSED = ':global(:root:not([data-look-rail="open"]))';
+    for (const rule of shut) {
+      const same = layout.find(other => other.within === TOUCH && other.selector === rule.selector.replace(ALWAYS, CLOSED));
+      expect(rule.body.replace(/\s+/g, " "), rule.selector).toBe(same?.body.replace(/\s+/g, " "));
+    }
   });
 
   it("moves every site that places content beside the rail by the shift", () => {

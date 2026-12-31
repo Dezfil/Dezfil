@@ -12,6 +12,10 @@ import { lookChoices } from "@/lib/look";
  *   hover  a resting pointer or keyboard focus opens the rail over the page
  *   open   the rail stands open beside the page, which moves right with it
  *   icons  the rail never opens; each item names itself in a hint
+ *
+ * In a narrow window the open rail would take half of the page, so there it
+ * never stands beside it: whatever the pick, it opens over the page when it
+ * is asked to. The pick stays kept for wide windows.
  */
 export type RailMode = "hover" | "open" | "icons";
 
@@ -21,17 +25,35 @@ export function railModeOf(value: string | null | undefined): RailMode {
   return value !== null && value !== undefined && lookChoices("rail").includes(value) ? (value as RailMode) : "hover";
 }
 
+/** The stylesheets' own query for a window with no room beside the open rail. */
+const NARROW = "(max-width: 759px)";
+const narrowQuery = () => window.matchMedia?.(NARROW);
+const readNarrow = (): boolean => narrowQuery()?.matches === true;
+
+function subscribeNarrow(onChange: () => void): () => void {
+  const query = narrowQuery();
+  query?.addEventListener?.("change", onChange);
+  return () => query?.removeEventListener?.("change", onChange);
+}
+
+/** Whether the window is too narrow for a rail that stands open. */
+export function useRailNarrow(): boolean {
+  return useSyncExternalStore(subscribeNarrow, readNarrow, () => false);
+}
+
 function readRailMode(): RailMode {
-  return railModeOf(document.documentElement.dataset.lookRail);
+  const pick = railModeOf(document.documentElement.dataset.lookRail);
+  return pick === "open" && readNarrow() ? "hover" : pick;
 }
 
 function subscribeRailMode(onChange: () => void): () => void {
   const observer = new MutationObserver(onChange);
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-look-rail"] });
-  return () => observer.disconnect();
+  const forget = subscribeNarrow(onChange);
+  return () => { observer.disconnect(); forget(); };
 }
 
-/** The pick on the document's root. The server snapshot is today's behavior:
+/** The pick on the document's root, as this window lives it. The server snapshot is today's behavior:
  * what the rail looks like before hydration is the stylesheet's, keyed on
  * the same attribute. */
 export function useRailMode(): RailMode {
