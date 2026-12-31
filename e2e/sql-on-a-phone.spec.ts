@@ -205,5 +205,13 @@ test.describe("SQL on a phone", () => {
     await expect(page.locator("[data-phone-top]")).toHaveCount(0);
     await expect(page.locator("body")).not.toHaveAttribute("data-phone-page");
     for (const name of ["Resize the tables pane", "Resize the editor"]) await expect(page.getByRole("separator", { name })).toBeVisible();
+    // Loaded again where a table opened it, it has what was typed since.
+    await page.goto(`/sql?table=${TABLE}`);
+    const text = page.locator(".cm-content");
+    await expect(text).toContainText(TABLE, { timeout: 60_000 });
+    await text.fill(`SELECT depth FROM ${TABLE}`);
+    await page.reload();
+    await expect(page.locator(`[data-name="${TABLE}"]`)).toBeVisible({ timeout: 60_000 });
+    await expect(text).toHaveText(`SELECT depth FROM ${TABLE}`);
   });
 });
