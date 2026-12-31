@@ -72,12 +72,13 @@ export function copiedFrom(table: Pick<DataTable, "source" | "sourceParams">): {
   return { relation: `${schema}.${relation}`, connectionId: String(connectionId ?? ""), connectionName: String(connectionName ?? "?") };
 }
 
-/** The columns that a refresh brought as text though they held numbers, a
- * sentence each: the next right file makes them numbers again. */
+/** The columns that a refresh brought as text though they held numbers or
+ * dates, a sentence each: the next right file makes them that again. */
 export function asTextLines(table: Pick<DataTable, "sourceParams">, own: boolean): string[] {
   const columns = csvRecord(table.sourceParams)?.asText ?? [];
-  const lines = columns.slice(0, MOST_COLUMNS).map(({ column, value }) => `The column “${column}” came as text this time, because ${
-    value === null ? "its commas can stand before decimals or before thousands" : `“${value}” is not a number like the others`}.`);
+  const lines = columns.slice(0, MOST_COLUMNS).map(({ column, value, dates }) => `The column “${column}” came as text this time, because ${
+    value !== null ? `“${value}” is not a ${dates ? "date" : "number"} like the others`
+      : dates ? "nothing in it says which number of its dates is the day" : "its commas can stand before decimals or before thousands"}.`);
   if (columns.length > MOST_COLUMNS) {
     const more = columns.length - MOST_COLUMNS;
     lines.push(`${more} more ${more === 1 ? "column" : "columns"} came as text too.`);

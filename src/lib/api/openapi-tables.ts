@@ -560,7 +560,10 @@ export const TABLE_SCHEMAS = {
           "each column of numbers that is text in the last file, with the " +
           "first `value` that is not a number like the others, or null " +
           "where its commas can stand before decimals or before thousands. " +
-          "The next file that fits makes such a column numbers again. " +
+          "A column of dates is listed there too, with `dates: true`: its " +
+          "`value` is not a date like the others, or null where nothing " +
+          "says which number is the day. " +
+          "The next file that fits makes such a column numbers or dates again. " +
           "A step's result that could not be added to its workflow's " +
           "project, as while the project's owner is deactivated, records " +
           "`waitsForProject: true`, and the step's next run adds it. " +

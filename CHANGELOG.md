@@ -93,9 +93,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   date. Import an uploaded file again to correct it.
 - Compatibility: When a CSV is refreshed from its link, a column of numbers with a decimal
   comma is tried as one again every time. If a value does not fit, the column is text this
-  time only, and the dataset's page names the column and the value. In such a column a point
-  stands before thousands: `12.345` is 12345 there. A text column of a dataset imported before
-  0.14.0 stays text.
+  time only, and the dataset's page names the column and the value, as it does for a column of
+  dates. In a column with a decimal comma a point stands before thousands: `12.345` is 12345
+  there. A text column of a dataset imported before 0.14.0 stays text.
 - The first shape you draw is stored also when somebody else changed the map since you opened
   it. The page shows the map as it is now, and goes on. While an editor is open, such as a
   widget's, or a change of yours is not saved, it asks you to load the map again first, and
