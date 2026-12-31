@@ -81,9 +81,10 @@ export interface PointerContext {
   onFeaturePickRef: MutableRefObject<FeaturePickHandler | undefined>;
   setHover: (hover: HoverInfo | null) => void;
   setPinned: (pinned: PinnedPopup | null) => void;
-  /** What a click chooses, where that is more than what it tells about: the
-   * shape around the click, though it is drawn as an outline alone. */
-  chosenAt?: (info: PickingInfo) => PickingInfo;
+  /** What a click chooses, where that is another than what it tells about: the
+   * shape around the click, though it is drawn as an outline alone, and none
+   * where the click is only near the line of one. */
+  chosenAt?: (info: PickingInfo) => PickingInfo | null;
 }
 
 /** Tiled layers pick from namespaced sub-layers (`<id>:mvt-…`), and deck
@@ -141,7 +142,7 @@ export function pointerHandlers(ctx: PointerContext): {
       const pickCb = onFeaturePickRef.current;
       if (pickCb) {
         const chosen = chosenAt(info);
-        const picked = chosen.object && pickOwner(layersRef.current, chosen.layer?.id);
+        const picked = chosen?.object && pickOwner(layersRef.current, chosen.layer?.id);
         if (picked) {
           const props = (chosen.object as { properties?: Record<string, unknown> }).properties ?? {};
           const featureId =

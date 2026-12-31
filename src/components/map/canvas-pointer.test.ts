@@ -13,7 +13,7 @@ import type { RenderedLayer } from "./MapCanvas";
 
 const sketch = { id: "L", tooltip: [], popup: [], viz: { type: "points" } } as unknown as RenderedLayer;
 
-function pointer(pick: (layerId: string, feature: { featureId: string | null; kind: string | null }) => boolean, layer = sketch, chosenAt?: (info: PickingInfo) => PickingInfo) {
+function pointer(pick: (layerId: string, feature: { featureId: string | null; kind: string | null }) => boolean, layer = sketch, chosenAt?: (info: PickingInfo) => PickingInfo | null) {
   const canvas = { style: { cursor: "" } };
   const hover: (HoverInfo | null)[] = [];
   const pinned: (PinnedPopup | null)[] = [];
@@ -80,6 +80,14 @@ describe("a click inside an outline", () => {
     handlers.onClick(inside);
     handlers.onClick(nothing);
     expect(pick.mock.calls).toEqual([["L", { featureId: "f1", kind: "polygon" }], ["L", { featureId: "f1", kind: "polygon" }]]);
+  });
+
+  it("chooses nothing where no shape lies, though the click tells of a line it is near", () => {
+    const pick = vi.fn(() => true);
+    const { handlers, pinned } = pointer(pick, cells, () => null);
+    handlers.onClick(inside);
+    expect(pick).not.toHaveBeenCalled();
+    expect(pinned.at(-1)?.place.owner).toBe("cells");
   });
 
   it("tells of what lies there when nobody chooses", () => {

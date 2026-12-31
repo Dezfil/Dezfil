@@ -16,10 +16,10 @@ export function attachCanvasOverlay(pointer: PointerContext, capture: CaptureOpt
     layers: [],
     ...pointerHandlers({
       ...pointer,
-      // Outlines answer on their lines; only a click that may choose one asks
-      // a second time, for the shape around it.
+      // Outlines answer near their lines; only a click that may choose one asks
+      // a second time, for the shape it lies in.
       chosenAt: (info) => (pointer.layersRef.current.some((layer) => layer.visible && drawnAsOutlines(layer.style, layer.viz))
-        ? pickWholeShape(overlay, info) ?? info : info),
+        ? pickWholeShape(overlay, info) : info),
     }),
     // The canvas is already in the page when the map mounts, so the device
     // need not wait for the document's load: a font file that never answers
