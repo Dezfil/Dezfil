@@ -8,6 +8,15 @@
   overflow-wrap: anywhere;
 }
 
+/* The same line in the narrow list of a layer's palettes. */
+.panelLine {
+  margin: 0;
+  padding: 4px 7px;
+  font-size: 11px;
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+}
+
 .undo {
   font-size: inherit;
   color: var(--accent-bright);

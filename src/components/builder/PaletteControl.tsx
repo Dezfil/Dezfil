@@ -226,7 +226,7 @@ export function PaletteControl({
     if (name !== palette) onChange({ palette: name });
   };
 
-  const undo = usePaletteUndo(() => void refreshCustom(), styles.undoNote);
+  const undo = usePaletteUndo(() => void refreshCustom(), true);
   const removeCustom = async (gone: CustomPalette) => {
     setListError(null);
     try {

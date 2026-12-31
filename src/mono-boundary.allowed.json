@@ -845,15 +845,7 @@
     "id": "src/components/workflow-canvas/NoteNode.module.css :: .edit",
     "kind": "code",
     "elements": [
-      "src/components/workflow-canvas/NoteNode.tsx :: NoteEditor <textarea.edit.nodrag.nopan.nowheel>"
-    ]
-  },
-  {
-    "layer": "mono",
-    "id": "src/components/workflow-canvas/NoteNode.module.css :: .placeholder",
-    "kind": "code",
-    "elements": [
-      "src/components/workflow-canvas/NoteNode.tsx :: NoteEditor <pre.placeholder> {placeholder.lead + PLACEHOLDER}"
+      "src/components/workflow-canvas/NoteNode.tsx :: NoteEditor <textarea.edit>"
     ]
   },
   {

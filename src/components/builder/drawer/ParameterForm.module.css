@@ -268,7 +268,9 @@
 }
 
 /* What the table is stands back, and why it cannot be chosen does not. */
-.tableRow:disabled :is(.tableGlyph, .tableName, .tableMeta) {
+.tableRow:disabled .tableGlyph,
+.tableRow:disabled .tableName,
+.tableRow:disabled .tableMeta {
   opacity: 0.45;
 }
 

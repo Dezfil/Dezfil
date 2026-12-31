@@ -24,7 +24,7 @@ const putBack = ({ name, label, stops }: CustomPalette): Promise<CustomPalette> 
  * button that deleted it leaves with its row, so the focus goes on to Undo,
  * and from there to the line that says the palette is back.
  */
-export function usePaletteUndo(onBack: (palette: CustomPalette) => void, className = styles.line): { deleted: (palette: CustomPalette) => void; note: ReactNode } {
+export function usePaletteUndo(onBack: (palette: CustomPalette) => void, inPanel = false): { deleted: (palette: CustomPalette) => void; note: ReactNode } {
   const [told, setTold] = useState<{ palette: CustomPalette; back: boolean } | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -60,7 +60,7 @@ export function usePaletteUndo(onBack: (palette: CustomPalette) => void, classNa
     },
     note: told && (
       <>
-        <p ref={line} className={className} role="status" data-palette-undo>
+        <p ref={line} className={inPanel ? styles.panelLine : styles.line} role="status" data-palette-undo>
           {told.palette.label} {told.back ? "is back." : "deleted."}{" "}
           {!told.back && (
             <button ref={undo} type="button" className={styles.undo} aria-disabled={busy || undefined} onClick={() => void bringBack()}>
