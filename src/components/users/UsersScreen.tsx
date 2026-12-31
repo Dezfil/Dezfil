@@ -42,7 +42,13 @@ const leaving = ({ account, invited }: Pick<ReadablePendingDeletion, "account" |
 function UsersOpen({ onClosed }: { onClosed: () => void }) {
   const [error, setError] = useState<string | null>(null), [busy, setBusy] = useState(false);
   const [query, setQuery] = useState(""), [inviting, setInviting] = useState(false), [open, setOpen] = useState<string | null>(null);
-  const [handOver, setHandOver] = useState<HandOver | null>(null);
+  // A link is shown once and cannot be asked for again, so each stays with
+  // its person until it is put away, whoever's row is opened meanwhile.
+  const [handOvers, setHandOvers] = useState<ReadonlyMap<string, HandOver>>(() => new Map());
+  const handOver = (issued: HandOver) => setHandOvers(now => new Map(now).set(issued.account.id, issued));
+  const putLinkAway = (id: string) => setHandOvers(now => new Map([...now].filter(([of]) => of !== id)));
+  // One that only says there is no link is over with the next row opened.
+  const keepLinks = () => setHandOvers(now => new Map([...now].filter(([, issued]) => issued.signInUrl !== undefined)));
   const [deleting, setDeleting] = useState<Account | null>(null);
   // The person an invitation just brought into the list.
   const [arrived, setArrived] = useState<string | null>(null);
@@ -66,7 +72,7 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
       // got lost, or another admin was first. The lines above the list tell.
       if (deleting && !person(deleting.id)) {
         if (isOver(deleting.id, list) && !over.some(one => one.id === deleting.id)) over.push({ id: deleting.id, name: deleting.name, invited: isInvitation(deleting) });
-        putAway();
+        putAway(deleting.id);
       }
       // Two lists can come before the page is drawn again, and both tell.
       if (over.length > 0) setDone(current => [...current, ...over.filter(one => !current.some(said => said.id === one.id))]);
@@ -83,7 +89,7 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
     // Dialog cleanup has released inertness and its opener may now be gone.
     if (focusSearch.current && !deleting) { focusSearch.current = false; search.current?.focus(); }
   });
-  function putAway() { setDeleting(null); setHandOver(null); setOpen(null); focusSearch.current = true; }
+  function putAway(id: string) { setDeleting(null); putLinkAway(id); setOpen(null); focusSearch.current = true; }
   function say(id: string, words: string, holds: (now: Account) => boolean, offers: NoticeAction | null = null) {
     about.current = { id, holds }; setDone([]); show(words, "ok", offers);
   }
@@ -92,7 +98,7 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
   async function takenInHand(one: Pick<ReadablePendingDeletion, "account" | "invited">, status: DeletionStatus) {
     setDone([]);
     await showDeleting(one, status);
-    putAway();
+    putAway(one.account.id);
   }
   async function finish(value: ReadablePendingDeletion) {
     if (finishing.current) return;
@@ -125,7 +131,7 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
     setBusy(true); setError(null);
     try {
       const issued = await accountRequest<HandOver>(`/api/users/${encodeURIComponent(id)}/sign-in-link`, "POST");
-      write(issued.account); setHandOver(issued); return true;
+      write(issued.account); handOver(issued); return true;
     } catch (cause) { refused(cause); return false; }
     finally { setBusy(false); }
   }
@@ -145,14 +151,14 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
   const running = runningLine(pending.filter(value => value.state === "pending").map(leaving));
   function row(account: Account) {
     return <UserRow key={account.id} account={account} own={account.id === data?.own} open={open === account.id} busy={busy}
-      handOver={handOver?.account.id === account.id ? handOver : null} external={data?.external} phone={phone} problem={error} arrived={arrived === account.id} onArrived={onArrived}
-      onToggle={() => { setOpen(open === account.id ? null : account.id); setHandOver(null); }}
+      handOver={handOvers.get(account.id) ?? null} external={data?.external} phone={phone} problem={error} arrived={arrived === account.id} onArrived={onArrived}
+      onToggle={() => { setOpen(open === account.id ? null : account.id); keepLinks(); }}
       onAccess={patch => change(account.id, patch)} onReset={() => reset(account.id)} onRemovePicture={() => void removePicture(account.id)}
-      onDone={() => setHandOver(null)} onDelete={() => setDeleting(account)} />;
+      onDone={() => putLinkAway(account.id)} onDelete={() => setDeleting(account)} />;
   }
   return <div className={styles.screen}>
     <ListHeading title="Users" titleRef={title} line={null} mark={limit} action={{ label: "Invite", disabled: !data || busy || inviting,
-      onClick: () => { setInviting(true); setOpen(null); setHandOver(null); } }} />
+      onClick: () => { setInviting(true); setOpen(null); keepLinks(); } }} />
     {note && <ErrorNote message={note} onDismiss={() => { setError(null); forgetUnread(); }} />}
     {pending.filter(value => value.state === "needs-retry").map(value => <ErrorNote key={value.id} message={stuckNote(leaving(value))}>
       <Button disabled={busy} onClick={() => void finish(value)}>Finish deleting</Button>
@@ -170,7 +176,7 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
       {!phone && <div className={`${gallery.listHead} ${styles.columns}`} aria-hidden><span>Person</span><span>Email</span><span>Role</span><span>Status</span><span>Last sign-in</span><span /></div>}
       {inviting && <InviteUserRow external={data?.external} onCancel={() => setInviting(false)}
         onRefused={() => { setRefusedInvitations(value => value + 1); void again(true); }}
-        onCreated={issued => { write(issued.account); setHandOver(issued); invited(issued.account.id); say(issued.account.id, invitedWords(issued.account, issued.signInUrl !== undefined), now => now.status === "invited"); }}
+        onCreated={issued => { write(issued.account); handOver(issued); invited(issued.account.id); say(issued.account.id, invitedWords(issued.account, issued.signInUrl !== undefined), now => now.status === "invited"); }}
         onReactivate={async id => { if (await change(id, { status: "active" })) invited(id); }} />}
       {active.map(row)}
       {deactivated.length > 0 && <div className={styles.group}>Deactivated · {deactivated.length}</div>}

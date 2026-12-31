@@ -76,6 +76,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   and a run could start later.
 - In a workflow, a dataset that you cannot open is "no longer available" in every place. The
   canvas said "missing" and "no longer exists", also of one that is only not shared with you.
+- On **Users**, a sign-in link stays in its person's row until you click **Done** or leave the
+  page. It was gone when you opened another row, and could not be shown again.
 
 ## [0.13.1]
 

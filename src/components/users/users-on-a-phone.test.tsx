@@ -49,10 +49,51 @@ afterEach(() => { form.unmount(); vi.unstubAllGlobals(); });
 const show = async () => { await form.render(<UsersScreen />); await form.settle(); };
 const card = (name: string) => form.all("button[aria-expanded]").find((b) => b.textContent.includes(name))!;
 const open = async (name: string) => { await form.press(card(name)); await form.settle(); };
-const press = async (name: string, within = form.document.body as HostElement) => { await form.press(within.querySelectorAll("button").find((b) => b.textContent === name)!); await form.settle(); };
+const press = async (name: string, within: HostElement = form.document.body) => { await form.press(within.querySelectorAll("button").find((b) => b.textContent.trim() === name)!); await form.settle(); };
+/** The window that asks on a phone; a wide window asks in the row. */
 const question = () => form.all('[role="dialog"]')[0];
 
 describe("Users on a phone", () => {
+describe.each([["phone", 390, 844], ["wide window", 1280, 720]])("a sign-in link in a %s", (_, clientWidth, clientHeight) => {
+  const link = () => form.all("input").find((input) => (input.value ?? "").includes("#secret="));
+  const reset = async (name: string) => {
+    await open(name); await press("Reset password");
+    await press("Reset password", question());
+  };
+  beforeEach(() => { Object.assign(form.document.documentElement, { clientWidth, clientHeight }); });
+
+  it("stays with its person until it is put away, whoever is opened meanwhile", async () => {
+    await show(); await reset("Mara");
+    expect(link()).toBeTruthy();
+    await open("Lena");
+    expect(link()).toBeUndefined();
+    await open("Mara");
+    expect(link()).toBeTruthy();
+    // The card was opened by its own line, which keeps the focus.
+    expect(form.document.activeElement).toBe(card("Mara"));
+    await open("Mara"); await open("Mara");
+    expect(link()).toBeTruthy();
+    await press("Invite");
+    await open("Mara");
+    expect(link()).toBeTruthy();
+    await press("Done");
+    expect(link()).toBeUndefined();
+    await open("Lena"); await open("Mara");
+    expect(link()).toBeUndefined();
+    expect(form.button("Reset password")).toBeTruthy();
+  });
+
+  it("stands there for each person who was given one", async () => {
+    await show(); await reset("Mara");
+    await open("Aylin"); await press("New sign-in link"); await press("New sign-in link", question());
+    expect(form.document.body.textContent).toContain("give it to Aylin yourself");
+    await open("Mara");
+    expect(form.document.body.textContent).toContain("give it to Mara yourself");
+    await press("Done"); await open("Aylin");
+    expect(form.document.body.textContent).toContain("give it to Aylin yourself");
+  });
+});
+
   it("says on each card who a person is and how they stand, with no table over it", async () => {
     await show();
     expect(form.document.body.getAttribute("data-phone-page")).toBe("beside");

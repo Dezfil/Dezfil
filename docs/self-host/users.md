@@ -42,7 +42,7 @@ Admins manage every account on the **Users** page, in the side menu. Only admins
 4. Click **Copy link**. You should see **Copied** on the button.
 5. Send the link to the person yourself, by chat or email, then click **Done**.
 
-The link shows once; Dezfil sends no email. **Status** stays **Invited** until the person uses it.
+The link shows once, until you click **Done** or leave the page; Dezfil sends no email. **Status** stays **Invited** until the person uses it.
 
 They open the link, choose a password and click **Set password**. Dezfil signs them in as **Active**.
 
@@ -76,9 +76,9 @@ These steps apply in password mode.
 2. Click **Reset password** again to confirm. You should see the **Sign-in link** and when it expires.
 3. Click **Copy link**, send the link to the person, then click **Done**.
 
-They open the link and choose a new password, as a new person does. Using it ends the account's API tokens and its assistant work begun before it; tokens made before that stop working. For someone who has not used their invitation, the button reads **New sign-in link**. A new link replaces every earlier one.
+They open the link and choose a new password. Using it ends the account's API tokens and its assistant work begun before it; tokens made before that stop working. For someone who has not used their invitation, the button reads **New sign-in link**. A new link replaces every earlier one.
 
-The sign-in page tells people who forgot their password: **Forgot your password? An admin can reset it.** To name someone else, such as your GIS team, type it in **Settings** > **General** > **Lost password contact** and click **Save**.
+The sign-in page tells people who forgot their password: **Forgot your password? An admin can reset it.** To name someone else, type it in **Settings** > **General** > **Lost password contact** and click **Save**.
 
 To change your own password, see [Your settings](../use/settings.md#change-your-password).
 
@@ -86,7 +86,7 @@ To change your own password, see [Your settings](../use/settings.md#change-your-
 
 1. Open the person's row and click **Remove picture**. You should see **Ana Diaz’s picture is removed.**, and their initials.
 
-The button shows while the person has a picture, active or deactivated. Only they can set a new one, in [Your settings](../use/settings.md#set-your-picture).
+The button shows while the person has a picture. Only they can set a new one, in [Your settings](../use/settings.md#set-your-picture).
 
 ## Deactivate or delete an account
 
@@ -130,7 +130,7 @@ Changes the account made to other people's maps and workflows then show **Delete
 
 Deleting reaches nothing outside the instance: backups, downloaded files, the server's logs, the assistant's provider and databases a connection wrote to keep their copies.
 
-To finish a deletion, Dezfil rewrites its metadata database, and answers no request until that ends, health checks included. The pause grows with the database, and a slow disk makes it longer. It needs free space of the database's size twice: in the volume, and in the container's temporary files on Docker's own disk.
+To finish a deletion, Dezfil rewrites its metadata database, and answers no request until that ends, health checks included. The pause grows with the database and a slow disk. It needs free space of the database's size twice: in the volume, and in the container's temporary files on Docker's own disk.
 
 ## Recover the admin account
 
