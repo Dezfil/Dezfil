@@ -23,6 +23,7 @@ import { DocumentSequence } from "../document-sequence";
 import { useOpenSaves } from "../auth/open-saves";
 import { useSignedInSqlName } from "../sharing/signed-in";
 import { goesOnWith } from "./newer-version";
+import { sendOnNewestMap } from "./draw/on-newest-map";
 import { readAgain } from "../read-again";
 
 type StateSetter<T> = Dispatch<SetStateAction<T>>;
@@ -214,8 +215,19 @@ export function useBuilderMutations({
     return false;
   }, [drafts, reader, sequence]);
 
+  /** Whether a drawing may begin on the map as somebody else left it: it is
+   * shown then. A change that waits for its turn was made on the older one. */
+  const drawnOn = useCallback((read: MapWithLayers): boolean => {
+    if (drafts.waitsAny) sequence.halt();
+    if (sequence.stale || !goesOn(read)) return false;
+    known.moved();
+    applyMapResponse(read, false, truthSeqRef.current);
+    reload();
+    return true;
+  }, [drafts, sequence, goesOn, known, applyMapResponse, reload]);
+
   const send = useCallback((kind: "edit" | "step", input: RequestInfo | URL, init?: RequestInit) => sequence.enqueue(async () => {
-    const response = await sequence.writeFetch(input, init);
+    const response = await (kind === "step" ? sendOnNewestMap(sequence, mapId, drawnOn, input, init) : sequence.writeFetch(input, init));
     if (response.ok) {
       const body: unknown = await response.clone().json().catch(() => null);
       sequence.accept(body);
@@ -224,7 +236,7 @@ export function useBuilderMutations({
       if ((init?.method ?? "GET") !== "GET" && kind === "edit") edited();
     }
     return response;
-  }, kind), [sequence, edited]);
+  }, kind), [sequence, mapId, drawnOn, edited]);
   const request = useCallback<typeof fetch>((input, init) => send("edit", input, init), [send]);
   /** The same for the shape that makes a new drawing: an undo pressed
    * meanwhile means that shape, and waits for it. */

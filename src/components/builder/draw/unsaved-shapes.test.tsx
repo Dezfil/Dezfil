@@ -1,6 +1,6 @@
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { drawnMap, type DrawnMap } from "@/lib/test-support/drawn-map";
+import { drawnMap, point, type DrawnMap } from "@/lib/test-support/drawn-map";
 import { savesOpen, savesRefused } from "../../auth/open-saves";
 import { drawingPage, type DrawingPage } from "../../testing/drawing-page";
 
@@ -109,17 +109,50 @@ it("tells a page that is left that a shape is on its way", async () => {
   expect(savesOpen()).toBe(false);
 });
 
-it("keeps a first shape that came too late for the map, and stores it once the map was loaded anew", async () => {
-  await on.rename("bob", "Renamed");
-  await draw([20, 20], [30, 30]);
-  expect(page.shown.mutations.stale).toBe(true);
-  expect(waiting()).toEqual([20, 30]);
-  await page.recover();
-  expect(waiting()).toEqual([]);
-  expect(page.shown.map!.name).toBe("Renamed");
-  const { layers } = page.shown.map!;
-  expect(layers).toHaveLength(1);
-  expect(await stored(layers[0].sql.split(" ").at(-1))).toEqual([20, 30]);
+describe("on a map that somebody else has changed meanwhile", () => {
+  it("a first shape is stored all the same, and the page shows the map as it is now", async () => {
+    await on.rename("bob", "Renamed");
+    await draw([20, 20], [30, 30]);
+    expect(waiting()).toEqual([]);
+    expect([page.shown.map!.name, page.shown.map!.layers.length, page.shown.mutations.stale]).toEqual(["Renamed", 1, false]);
+    expect(await stored()).toEqual([20, 30]);
+    expect([page.said, page.notSaved()]).toEqual([[], null]);
+    // The next change is made on that map too.
+    await page.do(() => { void page.shown.mutations.patchMap({ name: "Mine" }); });
+    expect([page.shown.map!.name, page.shown.mutations.stale]).toEqual(["Mine", false]);
+    // And the shape is the newest step of its history.
+    await page.do(() => page.press.button("undo"));
+    await page.do(() => page.press.button("undo"));
+    expect(await stored()).toEqual([20]);
+  });
+
+  it("two people begin to draw at once, and neither loses a shape", async () => {
+    const mine = page.hold(FIRST, "before");
+    await page.act(() => { page.tool("point"); });
+    await page.act(() => page.click([20, 20]));
+    await mine.met;
+    await on.draw("bob", point(50));
+    mine.go();
+    await page.settle();
+    expect(waiting()).toEqual([]);
+    expect(page.shown.map!.layers).toHaveLength(2);
+    expect(await stored()).toEqual([20]);
+  });
+
+  it("a first shape waits beside a change that is not saved, and is stored once the map was loaded anew", async () => {
+    page.answer("PATCH /api/maps/", refusal("No."));
+    await page.do(() => { void page.shown.mutations.patchMap({ name: "Mine" }); });
+    await on.rename("bob", "Renamed");
+    await draw([20, 20], [30, 30]);
+    expect(page.shown.mutations.stale).toBe(true);
+    expect(waiting()).toEqual([20, 30]);
+    await page.recover();
+    expect(waiting()).toEqual([]);
+    expect(page.shown.map!.name).toBe("Renamed");
+    const { layers } = page.shown.map!;
+    expect(layers).toHaveLength(1);
+    expect(await stored(layers[0].sql.split(" ").at(-1))).toEqual([20, 30]);
+  });
 });
 
 it("deletes a shape and moves a corner once the network is back, also where only the answer was lost", async () => {
