@@ -71,6 +71,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   name apart, also the one it moves to.
 - When Undo of a removal comes too late, the list shows where the item is by
   then.
+- A map that waits for a reload no longer sends the view somebody moves it to.
+  That view is where the map opens for everybody.
 
 ## [0.13.1]
 
