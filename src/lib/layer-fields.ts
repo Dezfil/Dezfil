@@ -208,7 +208,8 @@ async function numericFieldStats(
   };
 }
 
-/** Row counts over equal bins of a numeric expression's [lo, hi]. */
+/** Row counts over equal bins of a numeric expression's [lo, hi]. Grouped by
+ * place, as a column of the layer may be called the same as the bin. */
 async function distribution(
   conn: QueryConnection,
   sub: string,
@@ -222,7 +223,7 @@ async function distribution(
     `SELECT least(floor((${expr} - (${lo})) / (${step})), ${DISTRIBUTION_BINS - 1})::INT AS b,
             count(*) AS n
      FROM ${sub} WHERE ${expr} IS NOT NULL
-     GROUP BY b`,
+     GROUP BY 1`,
   );
   const bins = new Array<number>(DISTRIBUTION_BINS).fill(0);
   for (const row of reader.getRowObjects() as { b: unknown; n: unknown }[]) {

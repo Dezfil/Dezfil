@@ -112,8 +112,10 @@ export async function classificationDistribution(
     // the very edges the answer returns.
     const inner = edges.slice(1, -1);
     const bin = `CASE ${inner.map((e, k) => `WHEN ${value} < ${literal(e)} THEN ${k}`).join(" ")} ELSE ${inner.length} END`;
+    // Grouped by place, not by name: a column of the layer may be called
+    // the same as the bin, and would be grouped by instead.
     const reader = await conn.runAndReadAll(
-      `SELECT ${bin} AS b, count(*) AS n FROM ${sub} WHERE ${col} IS NOT NULL GROUP BY b`,
+      `SELECT ${bin} AS b, count(*) AS n FROM ${sub} WHERE ${col} IS NOT NULL GROUP BY 1`,
     );
     const bins = new Array<number>(edges.length - 1).fill(0);
     for (const r of reader.getRowObjects() as { b: unknown; n: unknown }[]) {
