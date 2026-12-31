@@ -95,4 +95,21 @@ describe("published-fields statement route", () => {
     expect(body.layers[0].fields).toBeUndefined();
     expect(body.layers[1].fields).toBeDefined();
   });
+
+  it("says why readers will not see a layer: hidden, read from a dataset the owner cannot open, or a query that fails", async () => {
+    const basis = () => ({ expectedRevision: readEditRevision({ kind: "map", id: mapId })?.editRevision });
+    const { updateLayerFields } = await import("@/lib/metadata/maps");
+    // Somebody else's dataset, in a project the owner is not in.
+    const other = testAccountScope(undefined, "jonas-account"), src = path.join(dir, "rates.csv");
+    await writeFile(src, "name,rate,lon,lat\na,3,1,2\n");
+    await ingestFile(other, src, "rates.csv");
+    const add = (name: string) => createLayer(testAccountScope(), mapId, { name, sql: "SELECT * FROM w" }, basis());
+    const hidden = await add("hidden"), theirs = await add("theirs"), broken = await add("broken");
+    await updateLayer(testAccountScope(), hidden.id, { visible: false }, basis());
+    updateLayerFields(theirs.id, { sql: "SELECT * FROM jonas_account.rates" });
+    updateLayerFields(broken.id, { sql: "SELECT nowhere FROM w" });
+    const { layers } = await (await statement()).json() as { layers: { name: string; unseen?: string; error?: string }[] };
+    expect(layers.map(({ name, unseen }) => [name, unseen])).toEqual([["l", undefined], ["hidden", "hidden"], ["theirs", "unavailable"], ["broken", "failed"]]);
+    expect(layers[2].error).toBe('The dataset "jonas_account.rates" is not available to you.');
+  });
 });

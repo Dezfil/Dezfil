@@ -5,7 +5,7 @@ import { testAccountScope } from "@/lib/test-support/accounts";
 import { shareProject } from "@/lib/test-support/sharing";
 import { eraseAccountContent } from "./account-erasure-content";
 import { dissolveAcceptedAccountProjects } from "./account-erasure-projects";
-import { changeMembers, createProject, deleteProject, fileRecipe } from "./owned-projects";
+import { changeFilings, changeMembers, createProject, deleteProject, fileRecipe, undoRemoval } from "./owned-projects";
 import * as owned from "./owned-recipes";
 import { putLayout } from "./recipe-layouts";
 import { recordOutput } from "./recipe-outputs";
@@ -132,7 +132,8 @@ it("is not handed to the workflow's next owner", () => {
 });
 
 /** Who may edit a workflow comes from its project. What was taken out of it
- * before is not for the people it is filed with next. */
+ * before is not for the people it is filed with next, and stays for its owner
+ * and for the project it came from. */
 const seen = () => ({ expectedRevisions: { [`workflow:${id}`]: basis().expectedRevision } });
 const inCarlasProject = () => {
   scope("carla");
@@ -141,16 +142,18 @@ const inCarlasProject = () => {
 };
 it.each<[string, () => void, (() => void)?]>([
   ["is filed in another project", () => fileRecipe(scope(), id, "Q", db, basis())],
-  ["is taken out of its project", () => fileRecipe(scope(), id, null, db, basis())],
-  ["is filed in its first project", () => fileRecipe(scope(), id, "Q", db, basis()), () => fileRecipe(scope(), id, null, db, basis())],
-  ["is added to the content of another project", () => changeMembers(scope(), "Q", { addRecipes: [id], ...seen() }, db)],
-  ["is removed from the content of its project", () => changeMembers(scope(), "P", { removeRecipes: [id], ...seen() }, db)],
-  ["is what a new project is made of", () => { createProject(scope(), { name: "New", members: { addRecipes: [id], ...seen() } }, db); }],
+  ["is filed in its first project", () => fileRecipe(scope(), id, "Q", db, basis()), () => { db.prepare("UPDATE recipes SET project_id = NULL WHERE id = ?").run(id); }],
+  ["is filed in another project than the one it was taken out of", () => { fileRecipe(scope(), id, null, db, basis()); fileRecipe(scope(), id, "Q", db, basis()); }],
   ["loses its project", () => { deleteProject(scope(), "P", db); }],
   ["loses its project with the account of the person who owned it", () => {
     db.prepare("UPDATE accounts SET status = 'deleting' WHERE id = 'carla'").run();
     dissolveAcceptedAccountProjects("carla", "ann", db);
   }, inCarlasProject],
+  ["is taken out of its project, which is deleted then, and filed anew", () => {
+    fileRecipe(scope(), id, null, db, basis()); deleteProject(scope(), "P", db); fileRecipe(scope(), id, "Q", db, basis());
+  }],
+  ["is added to the content of another project", () => changeMembers(scope(), "Q", { addRecipes: [id], ...seen() }, db)],
+  ["is what a new project is made of", () => { createProject(scope(), { name: "New", members: { addRecipes: [id], ...seen() } }, db); }],
 ])("is forgotten when the workflow %s", (_case, move, before) => {
   shareProject("ann", "Q", [], [], db);
   before?.();
@@ -159,6 +162,37 @@ it.each<[string, () => void, (() => void)?]>([
   move();
   expect(kept()).toEqual([]);
   expect(db.prepare("SELECT COUNT(*) AS n FROM removed_step_outputs").get()).toEqual({ n: 0 });
+});
+
+it.each<[string, () => void]>([
+  ["is taken out of its project", () => fileRecipe(scope(), id, null, db, basis())],
+  ["is removed from the content of its project", () => changeMembers(scope(), "P", { removeRecipes: [id], ...seen() }, db)],
+  ["is taken out and filed back", () => { fileRecipe(scope(), id, null, db, basis()); fileRecipe(scope(), id, "P", db, basis()); }],
+  ["is taken out and put back by its receipt", () => {
+    const { undo: [{ receipt }] } = changeFilings(scope(), "P", { removeRecipes: [id], ...seen() }, db);
+    undoRemoval(scope(), "P", receipt, db);
+  }],
+])("stays whole when the workflow %s", (_case, move) => {
+  remove(middle);
+  const record = removedStep(id, middle, db);
+  move();
+  expect(removedStep(id, middle, db)).toEqual(record);
+  expect(record!.outputs.length).toBeGreaterThan(0);
+});
+
+it("keeps what was removed while the workflow was out of its project, for the way back alone", () => {
+  fileRecipe(scope(), id, null, db, basis());
+  remove(middle);
+  fileRecipe(scope(), id, "P", db, basis());
+  expect(kept()).toEqual([middle]);
+  shareProject("ann", "Q", [], [], db);
+  fileRecipe(scope(), id, "Q", db, basis());
+  expect(kept()).toEqual([]);
+  // It has been in Q since, so P is another project now.
+  const last = owned.listSteps(scope(), id, db).at(-1)!.id;
+  remove(last);
+  fileRecipe(scope(), id, "P", db, basis());
+  expect(kept()).toEqual([]);
 });
 
 it("stays while the workflow stays where it is filed", () => {

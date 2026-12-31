@@ -2,7 +2,7 @@ import { act, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { HostElement, installDomHost } from "../../testing/dom-host";
-import { SaveWatch } from "../../save-again";
+import { DocumentSequence } from "../../document-sequence";
 import { armDrawTool, openDraw, closeDraw } from "./draw-mode";
 import { ShapeLane } from "./shape-lane";
 import { useDrawSession, type DrawSessionApi } from "./use-draw-session";
@@ -21,7 +21,7 @@ let root: ReturnType<typeof createRoot>;
 let api: DrawSessionApi;
 let answers: (() => Response | Promise<Response>)[];
 let sent: string[];
-const saves = new SaveWatch();
+const sequence = new DocumentSequence("m1"), { saves } = sequence;
 let shapes: ShapeLane;
 const announce = vi.fn(), onSelectionGone = vi.fn(), minted = vi.fn(), refreshTable = vi.fn(async () => {}), reloadSketches = vi.fn(async () => {});
 
@@ -37,7 +37,7 @@ const ask = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
 
 function Harness() {
   const drawn = useDrawSession({
-    saves, shapes, mapId: "m1", announce, onLayerMinted: minted, refreshTable, reload: () => {}, reloadSketches, onSelectionGone,
+    sequence, shapes, mapId: "m1", announce, onLayerMinted: minted, refreshTable, reload: () => {}, reloadSketches, onSelectionGone,
   });
   useEffect(() => { api = drawn; });
   return null;

@@ -9,7 +9,7 @@ import {
 } from "react";
 import type { FeaturePickHandler, PickedFeature } from "../../map/canvas-pointer";
 import type { SketchGeometry } from "@/lib/sketch/geometry";
-import type { SaveWatch } from "../../save-again";
+import type { DocumentSequence } from "../../document-sequence";
 import { useSignedInSqlName } from "../../sharing/signed-in";
 import { rowsChanged } from "../filters/rows-changed";
 import type { ShownDrawings } from "../shown-drawings";
@@ -22,6 +22,7 @@ import {
   type DrawSelection,
 } from "./draw-mode";
 import { builderCanvasPick, type DrawnTable } from "./canvas-pick";
+import { drawingHeld, holdDrawing } from "./draft";
 import type { ReadStep, ShapeLane } from "./shape-lane";
 import type { DrawTurn } from "./unsaved-shapes";
 import { useDrawSession, type DrawSessionApi, type StoredChange } from "./use-draw-session";
@@ -78,7 +79,8 @@ const readerOf = (table: string) => {
 
 export function useDrawIntegration(opts: {
   turn?: DrawTurn;
-  saves?: SaveWatch;
+  /** Whether the map takes changes, and what its saves are doing. */
+  sequence?: DocumentSequence;
   /** The changes of shapes in their order, with the map's Undo among them. */
   shapes: ShapeLane;
   /** The map's history is told of a stored shape, and in which of its rounds
@@ -101,6 +103,7 @@ export function useDrawIntegration(opts: {
   offerPickedLayer: (layerId: string) => boolean;
 }): DrawIntegration {
   const {
+    sequence,
     mapId,
     reloadKey,
     reloadDrawn,
@@ -122,6 +125,11 @@ export function useDrawIntegration(opts: {
   useEffect(() => {
     return () => resetDraw();
   }, [mapId]);
+  useEffect(() => {
+    if (!sequence) return;
+    holdDrawing(() => sequence.stale);
+    return () => holdDrawing(null);
+  }, [sequence]);
   const { sketches, reload: reloadSketches } = useMapSketches(mapId);
   useEffect(() => {
     void reloadSketches();
@@ -175,7 +183,7 @@ export function useDrawIntegration(opts: {
 
   const session = useDrawSession({
     turn: opts.turn,
-    saves: opts.saves,
+    sequence,
     shapes,
     sending,
     mapId,
@@ -266,7 +274,7 @@ export function useDrawIntegration(opts: {
     const sel = mode.selected;
     if (!sel) return;
     const onKey = (e: KeyboardEvent) => {
-      if ((e.key !== "Backspace" && e.key !== "Delete") || underPreview()) return;
+      if ((e.key !== "Backspace" && e.key !== "Delete") || underPreview() || drawingHeld()) return;
       const t = e.target;
       if (
         t instanceof HTMLElement &&

@@ -161,9 +161,16 @@ describe("on a map that somebody else has changed meanwhile", () => {
     page.answer("PATCH /api/maps/", refusal("No."));
     await page.do(() => { void page.shown.mutations.patchMap({ name: "Mine" }); });
     await on.rename("bob", "Renamed");
-    await draw([20, 20], [30, 30]);
+    // Both are drawn before the first is answered: the tools are off after it.
+    const first = page.hold(FIRST, "before");
+    await page.act(() => { page.tool("point"); });
+    await page.act(() => page.click([20, 20], [30, 30]));
+    first.go();
+    await page.settle();
     expect(page.shown.mutations.stale).toBe(true);
     expect(waiting()).toEqual([20, 30]);
+    // The map's own card speaks for them: nothing is sent before a reload.
+    expect(page.notSaved()).toBeNull();
     await page.recover();
     expect(waiting()).toEqual([]);
     expect(page.shown.map!.name).toBe("Renamed");

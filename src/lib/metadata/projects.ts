@@ -210,9 +210,9 @@ export function fileRecipe(
   at = new Date().toISOString(),
 ): void {
   const row = db
-    .prepare(`SELECT project_id, origin FROM recipes WHERE id = ?`)
+    .prepare(`SELECT project_id, left_project_id, origin FROM recipes WHERE id = ?`)
     .get(recipeId) as
-    | { project_id: string | null; origin: string | null }
+    | { project_id: string | null; left_project_id: string | null; origin: string | null }
     | undefined;
   if (!row) throw new ApiError("not_found", `No workflow with id ${recipeId}.`, 404);
   if (projectId && row.origin !== "workflow") {
@@ -223,13 +223,15 @@ export function fileRecipe(
     );
   }
   if (row.project_id === projectId) return;
-  db.prepare(`UPDATE recipes SET project_id = ? WHERE id = ?`).run(
+  db.prepare(`UPDATE recipes SET project_id = ?, left_project_id = ? WHERE id = ?`).run(
     projectId,
+    projectId === null ? row.project_id : null,
     recipeId,
   );
   // Whom it is filed with decides who may edit it. What was taken out of it
-  // before is not for the next ones.
-  forgetRemovedSteps(recipeId, db);
+  // before is not for the next ones. In no project it is its owner's alone,
+  // who may put it back where it was with everything it had.
+  if (projectId !== null && projectId !== row.left_project_id) forgetRemovedSteps(recipeId, db);
   if (row.project_id) touchProject(row.project_id, at, db);
   if (projectId) touchProject(projectId, at, db);
 }
@@ -339,8 +341,8 @@ export function updateProject(
 
 /** Delete a project: the set dissolves and nothing else is touched.
  * Memberships cascade; map and recipe references go to null
- * by the schema's own rule. For a workflow that is a change of its filing,
- * so its removed steps are forgotten, as in `fileRecipe`. */
+ * by the schema's own rule. The removed steps of its workflows go with it:
+ * there is no way back to it. */
 export function deleteProject(id: string, db: Database = metadataDb()): boolean {
   return db.transaction(() => {
     const filed = db.prepare(`SELECT id FROM recipes WHERE project_id = ?`).all(id) as { id: string }[];

@@ -41,10 +41,13 @@ import { PlainCrumbTail } from "../shell/PlainCrumbTail";
 import { RoleLine } from "../sharing/PeopleMarks";
 import { MembersLine } from "../sharing/MembersLine";
 import { ShareDialog } from "../sharing/ShareDialog";
+import { ownedByOther } from "../sharing/people";
 import { useSignedInSqlName } from "../sharing/signed-in";
 import { LeaveProjectDialog } from "./LeaveProjectDialog";
 import { ownPages } from "./leaving";
 import { ProjectNotice } from "./ProjectNotice";
+import { projectsOf, takeOutPlaces } from "./take-out-model";
+import { TakeOutButton, useTakeOut } from "./use-take-out";
 import { useDepartureNotice } from "./departure-notice";
 import { attentionRows, factsLine, homeStats } from "./home-model";
 import {
@@ -158,6 +161,18 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
   // since then takes the offers away as well.
   const frozen = world?.record.ownerDeactivated === true;
   const files = filesAsServed && !frozen;
+  const takeOut = useTakeOut({
+    landing: titleRef,
+    whereNow: ({ kind, id: item }) => {
+      const at = [...(kind === "map" ? world?.maps ?? [] : kind === "workflow" ? world?.workflows ?? [] : world?.tables ?? [])].find((one) => one.id === item);
+      return at && projectsOf(at);
+    },
+    onMoved: () => {
+      setExportNote(null);
+      // It is out or back, whether or not the page can be read again.
+      return confirmMembership().then((ok) => { if (!ok) setStale(true); return ok; });
+    },
+  });
   // Dialog callbacks belong to the render that opened them. A late result
   // must not post its notice in a different project or a later visit.
   const renderedAction = beginAction();
@@ -501,6 +516,8 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
       ) : (
         <ErrorNote tone={exportNote.tone} message={exportNote.text} onDismiss={() => setExportNote(null)} />
       )}
+      {takeOut.note}
+      {takeOut.question}
       {exporting && (
         <ExportProjectDialog
           projectId={id}
@@ -584,6 +601,14 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
             view={view}
             groupOf={groupOf}
             pictureBasemaps={pictureBasemaps}
+            actFor={(kind, item) => {
+              const places = takeOutPlaces({ owner: item.owner, projectIds: [id] }, me, [{ id, name: record.name, role }]);
+              const owner = ownedByOther(item.owner, me) ? item.owner : null;
+              const published = kind === "map" && "published" in item && item.published;
+              return places.length === 0 ? null : (
+                <TakeOutButton name={item.name} places={places} onAsk={() => takeOut.ask({ kind, id: item.id, name: item.name, owner, published }, places)} />
+              );
+            }}
           />
         ) : !files ? (
           <EmptyProject owner={record.owner} ownerDeactivated={frozen} />

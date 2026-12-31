@@ -80,6 +80,9 @@ describe("what a reload would drop", () => {
 
   it("is said in one sentence by the things it belongs to", () => {
     expect(refusedWords([])).toBe("Your last change is not saved.");
+    expect(refusedWords([], 1)).toBe("The shape you drew is not saved yet, and will be when you reload.");
+    expect(refusedWords([], 3)).toBe("The 3 shapes you drew are not saved yet, and will be when you reload.");
+    expect(refusedWords(after({ name: "Berlin crashes" }), 2)).toBe("Your new name for it is not saved. The 2 shapes you drew are saved when you reload.");
     expect(refusedWords(after({ name: "Berlin crashes" }))).toBe("Your new name for it is not saved.");
     expect(refusedWords(afterLayer({ sql: "x", visible: false }))).toBe("Your changes to Collisions are not saved. They are still here, marked unsaved.");
     expect(refusedWords(after({ layers: [aLayer({ visible: false })], basemap: "dark", legendCorner: "top-left", widgets: [widget()], name: "B" })))

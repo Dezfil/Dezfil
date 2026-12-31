@@ -18,6 +18,7 @@ import {
 import type { SketchFeatureBody } from "./use-draw-session";
 import type { UnsavedShape } from "./unsaved-shapes";
 import type { SelectedSketchGeometry } from "./use-draw-integration";
+import { useWaits } from "../unsaved/use-waits";
 import { dragDraftOf, setDraft, takeBackPoint, theDraft, useDraft, vertexDraftOf, type VertexDraft } from "./draft";
 import { circleRing, closeRing, rectangleRing, type Ground } from "./draft-geometry";
 import { POINT_MARK_PX, selectionMarkFor } from "./selection-mark";
@@ -33,7 +34,11 @@ import styles from "./draw.module.css";
  * readout, the selected shape's mark (every kind, from its own geometry)
  * and the selected polygon's vertex handles. Ground positions are the
  * truth; screen positions are projected through the camera bridge and
- * reprojected on every camera frame. Visual reference:
+ * reprojected on every camera frame.
+ *
+ * On a map that takes no more changes only a shape that is being dragged out
+ * is still finished. What was drawn goes on being shown, with the bar closed
+ * too.
  */
 
 /** Snap distance to a polygon's first vertex, in screen pixels. */
@@ -72,6 +77,7 @@ export function DrawOverlay({
   ) => Promise<void>;
 }) {
   const mode = useDrawMode();
+  const waits = useWaits() !== null;
   const svgRef = useRef<SVGSVGElement | null>(null);
   // The overlay's own client offset, held as state so projection during
   // render never touches a ref: measured on mount, on resize (the stage
@@ -95,6 +101,7 @@ export function DrawOverlay({
     mode.tool !== null &&
     mode.tool !== "hand" &&
     mode.tool !== "select";
+  const takesPointer = armedShape && (!waits || dragDraft !== null);
 
   // Reproject on every camera frame — drafts and handles track the map.
   useEffect(() => {
@@ -209,7 +216,7 @@ export function DrawOverlay({
 
   // Enter finishes a vertex draft; Backspace removes the last vertex.
   useEffect(() => {
-    if (!armedShape) return;
+    if (!armedShape || waits) return;
     const onKey = (e: KeyboardEvent) => {
       const placed = vertexDraftOf(theDraft());
       if (underPreview() || !placed) return;
@@ -224,12 +231,12 @@ export function DrawOverlay({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [armedShape, finishVertexDraft]);
+  }, [armedShape, waits, finishVertexDraft]);
 
   /** What of the map the pointer went down on, over which no shape begins. */
   const pressedRef = useRef<Element | null>(null);
   const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (!armedShape || e.button !== 0) return;
+    if (!armedShape || waits || e.button !== 0) return;
     pressedRef.current = onTheMap(e);
     if (pressedRef.current) return;
     const ground = toGround(e);
@@ -242,7 +249,7 @@ export function DrawOverlay({
   };
 
   const onPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (!armedShape) return;
+    if (!takesPointer) return;
     const ground = toGround(e);
     if (!ground) return;
     const dragged = dragDraftOf(theDraft());
@@ -302,7 +309,7 @@ export function DrawOverlay({
   };
 
   const onClick = (e: React.MouseEvent<SVGSVGElement>) => {
-    if (!armedShape) return;
+    if (!armedShape || waits) return;
     if (onTheMap(e)) {
       // Not where a shape that was dragged from elsewhere ends on it.
       pressedRef.current?.closest<HTMLElement>("button, a")?.click();
@@ -335,7 +342,7 @@ export function DrawOverlay({
   };
 
   const onDoubleClick = (e: React.MouseEvent<SVGSVGElement>) => {
-    if (!armedShape || onTheMap(e)) return;
+    if (!armedShape || waits || onTheMap(e)) return;
     e.preventDefault();
     const placed = vertexDraftOf(theDraft());
     if (!placed) return;
@@ -376,9 +383,10 @@ export function DrawOverlay({
       <circle key={`waiting-${id}`} data-waiting={refused === undefined ? "" : "refused"} className={styles.draftGhost} cx={p.x} cy={p.y} r={6} />
     );
   });
-  if (armedShape && camera) {
-    if (mode.tool === "point" && cursor) {
-      const p = toScreen(cursor);
+  if ((armedShape || draft) && camera) {
+    const pointer = waits ? null : cursor;
+    if (mode.tool === "point" && pointer) {
+      const p = toScreen(pointer);
       if (p)
         draftShapes.push(
           <circle key="ghost" className={styles.draftGhost} cx={p.x} cy={p.y} r={6} />,
@@ -388,8 +396,8 @@ export function DrawOverlay({
       const snap =
         mode.tool === "polygon" &&
         vertexDraft.positions.length >= 3 &&
-        cursor !== null &&
-        screenDistance(vertexDraft.positions[0], cursor) < SNAP_PX;
+        pointer !== null &&
+        screenDistance(vertexDraft.positions[0], pointer) < SNAP_PX;
       draftShapes.push(
         <path
           key="edge"
@@ -399,10 +407,10 @@ export function DrawOverlay({
           d={path(vertexDraft.positions, false)}
         />,
       );
-      if (cursor && !snap) {
+      if (pointer && !snap) {
         const last = vertexDraft.positions[vertexDraft.positions.length - 1];
         const a = toScreen(last);
-        const b = toScreen(cursor);
+        const b = toScreen(pointer);
         if (a && b)
           draftShapes.push(
             <line
@@ -506,7 +514,7 @@ export function DrawOverlay({
   }
   if (mark?.shape === "outline" && selectedGeometry) {
     const trace =
-      draggingHandle !== null
+      draggingHandle !== null && !waits
         ? mark.trace.map((g, i) =>
             i === draggingHandle.index ||
             (draggingHandle.index === 0 && i === mark.trace.length - 1)
@@ -517,7 +525,7 @@ export function DrawOverlay({
     handles.push(
       <SelectedMark key="sel" d={path(trace, mark.closed)} />,
     );
-    mark.handles.forEach((g, i) => {
+    if (!waits) mark.handles.forEach((g, i) => {
       const p = toScreen(trace[i]);
       if (!p) return;
       handles.push(
@@ -551,14 +559,15 @@ export function DrawOverlay({
     });
   }
 
-  const hasHandles = mark?.shape === "outline" && mark.handles.length > 0;
+  const hasHandles = !waits && mark?.shape === "outline" && mark.handles.length > 0;
 
-  if (!mode.open && !selectedGeometry && !waiting.length) return null;
+  if (!mode.open && !selectedGeometry && !draftShapes.length) return null;
   return (
     <svg
       ref={measureRef}
       className={styles.overlay}
-      data-armed={armedShape ? "" : undefined}
+      data-drawing
+      data-armed={takesPointer ? "" : undefined}
       // Decorative while drafting and while a selection mark has no
       // handle; EXPOSED while vertex handles exist — hiding the subtree
       // that holds role="button" handles removed them from the

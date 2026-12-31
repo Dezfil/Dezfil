@@ -122,7 +122,7 @@ describe("the question before a reload", () => {
   });
 
   it("asks to copy first where the page itself reloads, since the person may no longer edit", async () => {
-    document.halt(true);
+    document.halt({ kind: "ended" });
     await show(null);
     expect(card().textContent).toContain("You can no longer edit this workflow");
     await press("Reload…");

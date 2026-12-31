@@ -10,6 +10,7 @@ import type { AssistantDoorProps } from "../assistant/AssistantDoor";
 import { doorName } from "../assistant/waiting-dot";
 import dot from "../assistant/WaitingDot.module.css";
 import { toolsDoor, type ToolsDoorState } from "../drawer/ToolsControl";
+import { useWaits } from "../unsaved/use-waits";
 import { PublishDoor } from "../PublishDoor";
 import { useSignedInSqlName } from "../../sharing/signed-in";
 import { historyControl, pressable, type Drawing, type HistoryDirection, type HistoryOff, type SharedHistory } from "../shared-history";
@@ -45,12 +46,10 @@ export function PhoneChrome({
   tools: ToolsDoorState;
   onPublishChange: () => void;
 }) {
-  const door = toolsDoor(tools);
+  const door = toolsDoor(tools), waits = useWaits();
   const me = useSignedInSqlName();
-  const step = (direction: HistoryDirection) => {
-    const control = historyControl(history, direction, { me, off, saving, drawing });
-    return { action: control.action, ...pressable(control) };
-  };
+  const control = (direction: HistoryDirection) => historyControl(history, direction, { me, off, saving, drawing });
+  const undo = control("undo"), redo = control("redo");
   const { open, waiting = false, triggerRef, triggerProps, onToggle } = assistant;
   return (
     <>
@@ -77,15 +76,16 @@ export function PhoneChrome({
             onClick={onToggle}
           />
           <StageButton
-            action="Tools"
+            action={waits && !door.shown ? `Tools: ${waits}` : "Tools"}
+            disabled={waits !== null && !door.shown}
             icon={<ToolsIcon />}
             data-tools-control
             data-active={door.shown || undefined}
             aria-pressed={door.shown}
             onClick={door.press}
           />
-          <StageButton {...step("undo")} icon={<UndoIcon />} onClick={onUndo} />
-          <StageButton {...step("redo")} icon={<RedoIcon />} onClick={onRedo} />
+          <StageButton action={undo.action} {...pressable(undo)} icon={<UndoIcon />} onClick={onUndo} />
+          <StageButton action={redo.action} {...pressable(redo)} icon={<RedoIcon />} onClick={onRedo} />
         </div>
       </div>
     </>

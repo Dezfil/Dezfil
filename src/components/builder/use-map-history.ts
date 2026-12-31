@@ -290,7 +290,7 @@ export function useMapHistory(opts: {
     async (direction: HistoryDirection): Promise<void> => {
       // Redo has nothing to do with a shape that is not one yet.
       if (theDraft()) {
-        if (direction === "undo") takeBackPoint();
+        if (direction === "undo" && !sequence.stale) takeBackPoint();
         return;
       }
       // While an ordinary edit is on its way the button does not say yet what

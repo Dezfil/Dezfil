@@ -217,6 +217,14 @@
   gap: 12px;
 }
 
+/* Why the panel's settings take nothing, while the map waits for a reload. */
+.waits {
+  flex: none;
+  color: var(--fg-muted);
+  font-size: var(--text-label);
+  line-height: 1.45;
+}
+
 /* The air over and under the panel, 14px with the gap, scrolls with it: as
    padding it would keep its place, and what is scrolled away would show in it
    over an open layer's row. */

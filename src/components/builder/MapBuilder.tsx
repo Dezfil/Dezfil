@@ -187,7 +187,7 @@ function BuilderEditor({
 
   // A published map follows the mode its author composes in.
   usePublishedThemeSync({
-    mapId,
+    mapId, sequence: mutations.sequence,
     request: mutations.request,
     publishToken: map?.publishToken,
     theme,
@@ -608,8 +608,8 @@ function BuilderEditor({
   // for server-side computation. Nothing writes.
   const [widgetPreview, setWidgetPreview] = useState<MapWidget | null>(null);
   const widgetEndpoints = useMemo(
-    () => mapWidgetEndpoints(mapId, widgetPreview),
-    [mapId, widgetPreview],
+    () => mapWidgetEndpoints(mapId, widgetPreview, states.asked),
+    [mapId, widgetPreview, states.asked],
   );
   // The style panel's heatmap previews drive the canvas's channel; the
   // presentation hands it to the live filters too.
@@ -621,7 +621,7 @@ function BuilderEditor({
   // camera and its fitting) lives in use-map-presentation.ts and draws
   // through MapPresentation; authoring's drafts arrive as its inputs.
   const presentation = useMapPresentation({
-    map: states.drawn,
+    map: states.drawn, valuesUnder: states.asked && `${states.asked.min} ${states.asked.max}`,
     renders,
     rendersRef,
     mapRef: serverMapRef,
@@ -644,7 +644,7 @@ function BuilderEditor({
   // it (use-timeline.ts). Its settle and speed persist, so it stays with
   // the author; the presentation draws the bar it is handed.
   const timeline = useTimeline({
-    map,
+    map: states.timed,
     patchMap,
     patchLayer,
     preview: live.preview,
@@ -728,7 +728,7 @@ function BuilderEditor({
   // use-draw-integration; the builder carries wiring only. ----
   const draw = useDrawIntegration({
     mapId,
-    turn: mutations.drawTurn, saves: mutations.sequence.saves, shapes: mutations.shapes, drew: mutations.drew, known: mutations.known,
+    turn: mutations.drawTurn, sequence: mutations.sequence, shapes: mutations.shapes, drew: mutations.drew, known: mutations.known,
     reloadKey, reload,
     reloadDrawn: mutations.reloadDrawn,
     selectLayer: setSelectedId,
@@ -749,7 +749,7 @@ function BuilderEditor({
   return (
     <DocumentEditorContext.Provider value={mutations}>
     <LabelToneContext.Provider value={builderLabelTone(reportedLabelTone, effBasemap.labelTone)}>
-    <BuilderPreview map={map} mutations={mutations} unsaved={states.unsaved} basemapUrl={basemapUrl} basemaps={basemaps}>
+    <BuilderPreview map={map} mutations={mutations} unsaved={states.unsaved} renders={renders} basemapUrl={basemapUrl} basemaps={basemaps}>
     <div className={styles.builder}>
       <HeaderChrome
         map={states.headed(map)}
@@ -940,7 +940,7 @@ function BuilderEditor({
         theme={theme}
         stageEdges={stageEdges}
         fitBounds={fitBounds}
-        timeline={timeline.bar}
+        timeline={states.strip(timeline.bar)}
         audience="author"
         phone={sheet}
         windowRef={mapLayerRef}

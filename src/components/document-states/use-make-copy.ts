@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { readApiFailure } from "../api";
+import { WAYS_BACK } from "./no-longer-available";
 import type { DocumentNoun } from "./saver";
 
 const UNANSWERED = "The server did not answer. Check your connection, then try again.";
@@ -15,10 +16,17 @@ const ROADS: Record<DocumentNoun, { make: (id: string) => string; made: (body: u
 
 /** Makes the person's own copy of a map or a workflow, as its list's
  * Duplicate does, and opens it. */
-export function useMakeCopy(noun: DocumentNoun, id: string): { copy: () => Promise<void>; busy: boolean; failure: string | null; dismiss: () => void } {
+export function useMakeCopy(noun: DocumentNoun, id: string): {
+  copy: () => Promise<void>; busy: boolean; failure: string | null;
+  /** The document is not there for this person any more: no try can help. */
+  gone: boolean;
+  /** To the list the document stood in. */
+  leave: () => void; dismiss: () => void;
+} {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const [gone, setGone] = useState(false);
   const copy = useCallback(async () => {
     const { make, made, open } = ROADS[noun];
     setBusy(true);
@@ -26,7 +34,9 @@ export function useMakeCopy(noun: DocumentNoun, id: string): { copy: () => Promi
     try {
       const response = await fetch(make(id), { method: "POST" });
       if (!response.ok) {
-        setFailure((await readApiFailure(response)).message);
+        const { code, message } = await readApiFailure(response);
+        setGone(response.status === 404 && code === "not_found");
+        setFailure(message);
         setBusy(false);
         return;
       }
@@ -37,5 +47,6 @@ export function useMakeCopy(noun: DocumentNoun, id: string): { copy: () => Promi
       setBusy(false);
     }
   }, [id, noun, router]);
-  return { copy, busy, failure, dismiss: useCallback(() => setFailure(null), []) };
+  const leave = useCallback(() => router.push(WAYS_BACK[noun].href), [noun, router]);
+  return { copy, busy, failure, gone, leave, dismiss: useCallback(() => setFailure(null), []) };
 }

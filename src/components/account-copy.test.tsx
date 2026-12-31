@@ -19,6 +19,6 @@ it("names the reach of a token and of an AI client", () => {
 });
 it("keeps ownership and discard surprises on the surfaces where they occur", () => {
   expect(readFileSync("src/components/sharing/share-model.ts", "utf8")).toContain("Every item keeps its owner.");
-  expect(readFileSync("src/components/document-states/StaleDocumentCard.tsx", "utf8")).toContain("Reload and drop your changes?");
+  expect(readFileSync("src/components/document-states/halt-words.ts", "utf8")).toContain("Reload and drop your changes?");
   expect(readFileSync("src/components/projects/EmptyHome.tsx", "utf8")).not.toContain("Reading the workspace");
 });

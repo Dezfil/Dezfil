@@ -35,7 +35,10 @@ it("manual URL choice survives restart and overrides fresh automatic recognition
   closeMetadataDb();
   remote = 'wkt,x,y\n"POINT (80 40)",500000,0\n"POINT (90 50)",NaN,1\n';
   const refreshed = await refreshTable(testAccountScope(), t.name);
-  expect(refreshed).toMatchObject({ id: t.id, rowCount: 2, geometryType: "POINT", crsAssumed: false, sourceParams: t.sourceParams,
+  // The new column stays beside the chosen geometry, and is remembered as the text it came as.
+  const { csvColumns } = t.sourceParams as { csvColumns: { texts: string[] } };
+  expect(refreshed).toMatchObject({ id: t.id, rowCount: 2, geometryType: "POINT", crsAssumed: false,
+    sourceParams: { ...t.sourceParams, csvColumns: { ...csvColumns, texts: [...csvColumns.texts, "wkt"] } },
     geometryRecord: { signal: "manual", columns: ["x", "y"], unreadableCount: 1, crs: { srid: 25833 } } });
   expect(refreshed.importedAt).not.toBe(t.importedAt);
   expect(await inspectGeometry(testAccountScope(), t.name)).toMatchObject({ mode: "set", currentChoice: { format: "pair", columns: ["x", "y"], epsg: 25833 } });

@@ -17,6 +17,8 @@ export interface UnsavedOnMap {
   /** Each changed layer as the server has it and as this page shows it,
    * with every setting that differs. */
   layers: ReadonlyMap<string, { before: Layer; after: Layer; fields: readonly FieldChange[] }>;
+  /** Drawn shapes that a reload saves: they are kept, not lost by it. */
+  shapes: number;
   /** Who saved the newer version; undefined while the server is asked. */
   saver: Saver | undefined;
   /** Whom to ask for what only the map's owner can open; null for nobody. */
@@ -24,7 +26,7 @@ export interface UnsavedOnMap {
   /** The open widget editor says what stands in it. */
   onOpenWidget: (widget: MapWidget | null) => void;
 }
-export const NOTHING_UNSAVED: UnsavedOnMap = { changes: [], layers: new Map(), saver: undefined, ask: null, onOpenWidget: () => {} };
+export const NOTHING_UNSAVED: UnsavedOnMap = { changes: [], layers: new Map(), shapes: 0, saver: undefined, ask: null, onOpenWidget: () => {} };
 
 const Unsaved = createContext<UnsavedOnMap>(NOTHING_UNSAVED);
 export const UnsavedMapProvider = Unsaved.Provider;

@@ -36,3 +36,9 @@ export function useAcceptedRevision(): string | null {
   const sequence = useContext(DocumentEditorContext)?.sequence;
   return useSyncExternalStore(sequence?.subscribe ?? never, () => sequence?.accepted() ?? null, () => null);
 }
+/** What a surface says of a refusal: nothing of its own where the document
+ * waits for a reload by then, which stands on the page with its reason. */
+export function useRefusalWords(): (message: string) => string | null {
+  const sequence = useContext(DocumentEditorContext)?.sequence;
+  return (message) => (sequence?.stale ? null : message);
+}

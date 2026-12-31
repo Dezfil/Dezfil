@@ -52,6 +52,7 @@ const project = (id: string, name: string, role = "owner") => ({ id, name, note:
 const PAGES = {
   Maps: {
     screen: () => <MapsScreen pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} />,
+    kind: "map",
     list: "/api/maps",
     picked: (id: string) => `/api/maps?project=${id}`,
     body: (items: unknown[]): unknown => items,
@@ -74,6 +75,7 @@ const PAGES = {
   },
   Data: {
     screen: () => <TablesScreen />,
+    kind: "dataset",
     list: "/api/tables",
     picked: (id: string) => `/api/tables?project=${id}`,
     body: (items: unknown[]): unknown => items,
@@ -93,6 +95,7 @@ const PAGES = {
   },
   Workflows: {
     screen: () => <WorkflowsScreen />,
+    kind: "workflow",
     list: "/api/recipes?origin=workflow",
     picked: (id: string) => `/api/recipes?origin=workflow&project=${id}`,
     body: (items: unknown[]): unknown => ({ recipes: items }),
@@ -435,7 +438,7 @@ describe.each(Object.entries({ Maps, Data, Workflows }))("%s behind the project 
   });
 
   /** One's own item, still filed in a project one is no longer in. */
-  const left = (name: string) => ({ ...(page.item(name) as object), projectId: "gone", projectIds: ["gone"] });
+  const left = (name: string) => ({ ...(page.item(name) as object), ...(page.kind === "dataset" ? { projectIds: ["gone"] } : { projectId: "gone" }) });
   const line = () => form.one("[data-list-heading]").querySelector("p")!.textContent;
   const openUnreached = async () => {
     answers(page, [page.item("Quays"), left("Roads")]);
@@ -454,11 +457,17 @@ describe.each(Object.entries({ Maps, Data, Workflows }))("%s behind the project 
     await openUnreached();
     const { id } = page.item("Roads") as { id: string };
     says[`/api/maps/${id}/dependencies`] = says[`/api/recipes/${id}/dependencies`] = json({ datasets: [] });
-    says["PATCH /api/projects/gone/members"] = json({});
+    says[`/api/projects/gone/members/removal?${new URLSearchParams({ kind: page.kind, item: id })}`] = json({
+      item: { kind: page.kind, id, name: "Roads", owner: null }, project: { id: "gone", name: null }, readers: [], complete: true, canPutBack: false,
+    });
+    says["PATCH /api/projects/gone/members"] = json({ undo: [] });
     // The read that follows is held: the list lets go on its own.
     await form.press(form.all("button").find((b) => /to a(nother)? project: Roads$/.test(b.getAttribute("aria-label") ?? ""))!);
     await form.settle();
     for (const url of [page.list, page.picked("unreached")]) delete says[url];
+    // The filing window gives way to the question, whose button does it.
+    await form.press(form.button("Take it out"));
+    await form.settle();
     await form.press(form.button("Take it out"));
     await form.settle();
     expect([shows(), heading(), buttons(), away()]).toEqual(["empty", page.reached, [page.all], true]);

@@ -30,6 +30,8 @@ import { CornerDrag } from "./CornerDrag";
 import { coversTimeline, stageCovers } from "./phone/sheet-stops";
 import { openingView, type PhoneSheet } from "./phone/use-phone-sheet";
 import { StatusBar } from "./StatusBar";
+import { useHeld } from "../document-states/use-held";
+import { useWaits } from "./unsaved/use-waits";
 import type { MapPresentationState } from "./use-map-presentation";
 import styles from "./MapBuilder.module.css";
 
@@ -101,8 +103,8 @@ export function MapPresentation({
   overlay,
   controls,
   lead,
-  legend,
-  widgetActions,
+  legend: legendEditing,
+  widgetActions: widgetEditing,
   canvas,
   phone = null,
 }: {
@@ -132,6 +134,10 @@ export function MapPresentation({
    * and what a wide window keeps in the map's corners is in the card. */
   phone?: PhoneSheet | null;
 }) {
+  // On a map that takes no more changes, its legend and widgets are as a
+  // reader has them, once a label that is being typed is taken in.
+  const waits = useWaits(), column = useRef<HTMLDivElement>(null), held = useHeld(waits, column, "[data-legend-label]");
+  const legend = held ? undefined : legendEditing, widgetActions = held ? undefined : widgetEditing;
   // The measured elements' setters, taken out once: they are handed to
   // `ref`, and a ref read off the state object would make the whole
   // object a ref to the compiler.
@@ -201,6 +207,7 @@ export function MapPresentation({
       </div>
 
       <div
+        ref={column}
         className={styles.canvasCol}
         data-cards={(stage.railVisible && !phone) || undefined}
         data-docked={timeline !== null || undefined}
@@ -215,7 +222,7 @@ export function MapPresentation({
               the corner overlays and beside the widget cards. */}
           {timeline && (
             <div className={styles.timelineDock} ref={holdTimelineDock}>
-              <TimelineBar {...timeline} />
+              <TimelineBar {...timeline} onClose={waits === null ? timeline.onClose : undefined} />
             </div>
           )}
           {!phone && <BuilderLegendCorners

@@ -2,15 +2,16 @@
 
 import { useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { HistoryOp } from "@/lib/metadata/history";
+import { randomId } from "@/lib/random-id";
 import type { DrawingChange } from "@/lib/sketch/version";
 import { readApiError } from "../../api";
 import { useOpenSaves } from "../../auth/open-saves";
-import type { SaveWatch } from "../../save-again";
+import type { DocumentSequence } from "../../document-sequence";
 import { refusalReason, whyRefused } from "../unsaved/refused-save";
 import { registerDrawClose, type DrawSelection } from "./draw-mode";
 import { isDrawingGone, isShapeGone, sendShape, type ShapeAnswer } from "./send-shape";
 import type { ShapeLane } from "./shape-lane";
-import { shapeId, UnsavedShapes, UnsavedShapesContext, type DrawnSession, type Drawing, type DrawTurn, type UnsavedShape } from "./unsaved-shapes";
+import { UnsavedShapes, UnsavedShapesContext, type DrawnSession, type Drawing, type DrawTurn, type UnsavedShape } from "./unsaved-shapes";
 
 /**
  * The draw session: dock open to dock close is one session — the first
@@ -98,8 +99,10 @@ async function sendChange<T>(send: (how: How) => Promise<ShapeAnswer<T>>, done: 
 export function useDrawSession(opts: {
   /** The turn of a shape that begins a drawing, which changes the map. */
   turn?: DrawTurn;
-  /** Says beside the map that a change waits for the server. */
-  saves?: SaveWatch;
+  /** The map's own order of changes: beside the map it says that a change
+   * waits for the server. Shapes are sent past it, but not once the map takes
+   * no more changes. */
+  sequence?: Pick<DocumentSequence, "saves" | "stale" | "refusal">;
   /** The order of the changes, which Undo and Redo keep too. */
   shapes: ShapeLane;
   /** Tells the map's history of each stored change. Asked before a change is
@@ -123,7 +126,7 @@ export function useDrawSession(opts: {
 }): DrawSessionApi {
   const {
     turn = AT_ONCE,
-    saves,
+    sequence,
     shapes,
     sending,
     mapId,
@@ -169,11 +172,17 @@ export function useDrawSession(opts: {
     if (drawing === drawingRef.current) setSession(null);
   }, []);
 
+  /** Asked before each try: one that a busy server put off may come late. */
+  const request = useCallback(
+    async (path: string, init: RequestInit) => (sequence?.stale ? sequence.refusal() : fetch(path, init)),
+    [sequence],
+  );
+
   /** One change after the other, each with who is told once it is stored. */
   const change = useCallback(
     <T>(send: (how: How) => Promise<ShapeAnswer<T>>, made: number, done: ChangeDone<T>, wanted?: () => boolean): Promise<void> =>
-      shapes.change(() => sendChange(send, done, { saves, sending, signal: lifeRef.current, made, wanted })),
-    [saves, shapes, sending],
+      shapes.change(() => sendChange(send, done, { saves: sequence?.saves, sending, signal: lifeRef.current, made, wanted })),
+    [sequence, shapes, sending],
   );
 
   /** Shows what is stored now. A layer that cannot be drawn says so itself. */
@@ -200,12 +209,12 @@ export function useDrawSession(opts: {
           if (stored) {
             // It names the layer, which somebody else can delete alone: the
             // shape would be stored then where no map shows it.
-            const answer = await sendShape<Made>(() => fetch(`/api/sketches/${stored.tableId}/features`, init(stored.layerId)), how);
+            const answer = await sendShape<Made>(() => request(`/api/sketches/${stored.tableId}/features`, init(stored.layerId)), how);
             if (answer.kind !== "refused" || !(await isDrawingGone(answer.response))) return answer;
             beginAnew(drawing);
           }
           // The turn ends without it where the editor does.
-          return turn((request) => sendShape<Made>(() => request(`/api/maps/${mapId}/sketches`, init()), how)).catch(() => ({ kind: "over" }));
+          return turn((inTurn) => sendShape<Made>(() => inTurn(`/api/maps/${mapId}/sketches`, init()), how)).catch(() => ({ kind: "over" }));
         },
         shape.made,
         async (answer, tell) => {
@@ -230,12 +239,12 @@ export function useDrawSession(opts: {
         () => unsaved.has(shape),
       );
     },
-    [beginAnew, change, keep, turn, mapId, onLayerMinted, show, shapes, unsaved],
+    [beginAnew, change, keep, request, turn, mapId, onLayerMinted, show, shapes, unsaved],
   );
 
   const commit = useCallback(
     ({ kind, geometry }: SketchFeatureBody): Promise<void> => {
-      const shape = { id: shapeId(), kind, geometry, made: Date.now(), drawing: drawingRef.current };
+      const shape = { id: randomId(), kind, geometry, made: Date.now(), drawing: drawingRef.current };
       unsaved.add(shape);
       return store(shape);
     },
@@ -295,7 +304,7 @@ export function useDrawSession(opts: {
     ({ layerId, table, tableId, featureId }: DrawSelection): Promise<void> => {
       const drawing = drawingRef.current;
       return change<Told>(
-        (how) => sendShape(() => fetch(`/api/sketches/${tableId}/features/${featureId}?${new URLSearchParams({ layerId })}`, { method: "DELETE" }), how),
+        (how) => sendShape(() => request(`/api/sketches/${tableId}/features/${featureId}?${new URLSearchParams({ layerId })}`, { method: "DELETE" }), how),
         Date.now(),
         async (answer, tell) => {
           const layerGone = answer.kind === "refused" && await isDrawingGone(answer.response);
@@ -316,7 +325,7 @@ export function useDrawSession(opts: {
         },
       );
     },
-    [alreadyGone, change, forget, notDone, onSelectionGone],
+    [alreadyGone, change, forget, notDone, onSelectionGone, request],
   );
 
   const moveVertex = useCallback(
@@ -328,7 +337,7 @@ export function useDrawSession(opts: {
       const drawing = drawingRef.current;
       return change<Told>(
         (how) =>
-          sendShape(() => fetch(`/api/sketches/${tableId}/features/${featureId}`, {
+          sendShape(() => request(`/api/sketches/${tableId}/features/${featureId}`, {
             method: "PATCH",
             headers: JSON_BODY,
             body: JSON.stringify({ vertexIndex, position, layerId }),
@@ -346,7 +355,7 @@ export function useDrawSession(opts: {
         },
       );
     },
-    [alreadyGone, change, notDone, show],
+    [alreadyGone, change, notDone, request, show],
   );
 
   const replayed = useCallback((id: string, there: boolean) => {

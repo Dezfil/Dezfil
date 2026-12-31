@@ -33,10 +33,10 @@ export function placeIn(
 ): Place | null {
   if (projectId === null) return null;
   const project = projects.find((p) => p.id === projectId);
-  if (!project) return { kind: "not-in" };
+  if (!project) return { kind: "not-in", id: projectId };
   return isOwn(project)
-    ? { kind: "own", name: project.name, people: peopleOf(projectId) }
-    : { kind: "theirs", name: project.name, owner: project.owner ?? null };
+    ? { kind: "own", id: projectId, name: project.name, people: peopleOf(projectId) }
+    : { kind: "theirs", id: projectId, name: project.name, owner: project.owner ?? null };
 }
 
 /** Only a project's owner may know who is in it. */
@@ -50,7 +50,9 @@ export function lossLines({ map, place }: MapStanding): string[] {
   return [...(who ? [who] : []), ...(map.published ? ["Its link and every embed stop working."] : [])];
 }
 
-function whoLosesIt(place: Place): string | null {
+/** Who else loses what is deleted, a map or a workflow, by the project it is
+ * in; null where nobody else can open it. */
+export function whoLosesIt(place: Place): string | null {
   if (place.kind === "new") return null;
   if (place.kind === "not-in") return "The people of a project you’re not in lose it too.";
   if (place.kind === "theirs" || place.people.status !== "ready") return `Everyone in ${place.name} loses it too.`;

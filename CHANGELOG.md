@@ -42,6 +42,21 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - In the API, a dataset from a CSV behind a link records how its columns were read, in
   `sourceParams.csvColumns`. A stale workflow step can have the cause `settings_changed`: it
   ran with other settings since.
+- **Take out of the project** ends what people open through a project, and deletes nothing. It
+  is on the cards and rows in **Maps**, **Workflows** and **Data**, on the project's page and in
+  **Add to a project**. You can take your own work out of any project, and anything out of a
+  project you own. The question says what ends and what stays, and for a dataset which maps and
+  workflows you can open use it. **Undo** puts your own work back while nobody has moved it
+  since.
+- In the API, a change that takes something out of a project answers with a receipt in
+  `undo` for each thing you may put back, and `POST /api/projects/{id}/members/undo` puts it
+  back while nobody has moved it since. After that it answers `409 undo_unavailable`.
+- In the API, `GET /api/projects/{id}/members/removal` tells what taking something out would do
+  before you do it: for a dataset, the maps and workflows that use it and that you can open.
+- The publish panel names the layers that readers will not see, and why: a layer is hidden, it
+  reads a dataset that is not available to you, or its query fails. In the API, each layer of
+  `GET /api/maps/{id}/published-fields` says so in `unseen`. The panel also names a layer that
+  the open map could not draw, which readers may not see either.
 
 ### Changed
 
@@ -79,6 +94,27 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   it. The page shows the map as it is now, and goes on. While an editor is open, such as a
   widget's, or a change of yours is not saved, it asks you to load the map again first, and
   keeps the shape.
+- **Add to a project** names the projects a dataset, map or workflow of yours is in. Taking it
+  out of a project you are not in asks first. It happened on the first click.
+- **Add items** on a project's page names the workflows that move with a map, the project
+  each one leaves, and who will no longer see what moves. It named the datasets alone.
+- **Add to a project** says who loses a workflow that moves along out of another project.
+- Deleting a workflow that other people can open says who loses it.
+- The assistant asks before it takes something out of a project, also where adding a map or
+  workflow to another project, or to a new one, takes it out of the one it is in. The question
+  names the maps and workflows you can open that use it. Over MCP, `update_project_members` and
+  `create_project` say so with the confirmation policy `when_removing`.
+- A map or workflow you have open says what happened to it: that somebody removed the layer
+  or step you changed, or that it is no longer available, with the way back to the list. It
+  said "You can no longer edit this map" for each of these.
+- While a map or workflow waits for a reload, everything that would change it is off and says
+  why: a layer's settings and menu, **Add layer**, drawing, **Publish** and its open panel, the
+  name, the canvas and **Run all**. Some of these did nothing when clicked, and others failed
+  one by one.
+- The timeline of a map that waits for a reload goes on moving, in your browser alone.
+- What was deleted or is no longer shared with you is "no longer available", without which
+  of the two, when you add to a project, make a copy, upload into a project or open a
+  connection. It was "The requested resource was not found.", often with **Try again**.
 
 ### Fixed
 
@@ -131,6 +167,16 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   it once the limit is higher.
 - **Export project** says under **Review** which map reads a dataset that is not in the file,
   and how many it reads that are deleted or not shared with you.
+- Drawn shapes could still be deleted, moved and added on a map that was waiting for a reload,
+  and by somebody whom the map had just told that they can no longer edit it. What you have
+  drawn by then stays on the map. A finished shape is saved when you reload, and the list of
+  what you lose names an unfinished one, and a legend label you were typing on the map. They
+  were gone.
+- A map or workflow you have open goes on saving after somebody adds it to a project or takes it
+  out. It stopped, and said that whoever moved it had saved a newer version. In the API, a change
+  to its content goes through with the `editRevision` from before the move.
+- After somebody else saved a map first, a layer's settings keep what they showed. The lists
+  of columns were empty, and **Color by** read **Single color** on a layer with a palette.
 
 ## [0.13.1]
 

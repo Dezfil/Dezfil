@@ -10,6 +10,7 @@ import { useTransientNotice } from "../use-transient-notice";
 import { SAVE_STATUS_EXIT_MS } from "../ui/SaveStatusChip";
 import { BuilderStageControls } from "./BuilderStageControls";
 import { SaveWatch } from "../save-again";
+import { DocumentEditorContext } from "../document-editor-context";
 import { useBuilderMutations } from "./use-builder-mutations";
 import { useDrawSession } from "./draw/use-draw-session";
 
@@ -27,7 +28,7 @@ afterEach(() => {
 it.each([
   [409, "stale_revision", STALE_MESSAGE],
   [500, "internal", "The server had a problem."],
-] as const)("a covered drawing refusal (%s) is said in a card after the preceding save settles", async (status, code, sentence) => {
+] as const)("a covered drawing refusal (%s) is said after the preceding save settles, and the shape stays", async (status, code, sentence) => {
   vi.useFakeTimers();
   const host = installDomHost();
   Object.assign(host.window, { setTimeout, clearTimeout, matchMedia: () => ({ matches: true }) });
@@ -48,10 +49,10 @@ it.each([
     const sequence = mutations.sequence;
     const server = mutations.serverMapRef;
     useEffect(() => { sequence.accept(initial); server.current = initial; }, [sequence, server]);
-    return <BuilderStageControls cameraRef={{ current: null }} bearing={0} pitch={0} onFitAll={() => {}}
+    return <DocumentEditorContext.Provider value={mutations}><BuilderStageControls cameraRef={{ current: null }} bearing={0} pitch={0} onFitAll={() => {}}
       mapFull={false} onMapFull={() => {}} drawCamera={null}
       draw={{ mode: { open: false, tool: null, selected: null }, session, selectedRing: null, moveVertex: session.moveVertex } as Parameters<typeof BuilderStageControls>[0]["draw"]}
-      saving={!mutations.stale && mutations.pendingSaves > 0} saves={new SaveWatch()} notice={notice.notice} />;
+      saving={!mutations.stale && mutations.pendingSaves > 0} saves={new SaveWatch()} notice={notice.notice} /></DocumentEditorContext.Provider>;
   }
   const flush = async (work: () => void) => act(async () => { work(); await setImmediate(); });
   await flush(() => root.render(<Builder />));
@@ -74,12 +75,15 @@ it.each([
   // The page asks for the newer map, which it is not given here.
   await flush(() => w.pending("GET", "/api/maps/m").forEach((read) => read.refuse(404, "not_found", "Gone.")));
   await drawn;
-  expect(card()!.textContent).toContain(`A drawn shape is not saved${sentence} The shape is still on this map.`);
-  expect(mutations.sequence.stale).toBe(code === "stale_revision");
+  // A map that takes no more changes has a card of its own for all of them.
+  const stopped = code === "stale_revision";
+  expect([mutations.sequence.stale, session.waiting.length]).toEqual([stopped, 1]);
+  if (stopped) expect(card()).toBeNull();
+  else expect(card()!.textContent).toContain(`A drawn shape is not saved${sentence} The shape is still on this map.`);
   await act(async () => { await vi.advanceTimersByTimeAsync(SAVE_STATUS_EXIT_MS); });
   expect(line("saving").textContent).toBe("");
   expect(line("saving").getAttribute("data-on")).toBeNull();
   // It stands until somebody does something about it.
   await act(async () => { await vi.advanceTimersByTimeAsync(4000); });
-  expect(card()).not.toBeNull();
+  expect([card() !== null, session.waiting.length]).toEqual([!stopped, 1]);
 });
