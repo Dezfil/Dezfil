@@ -25,6 +25,10 @@ export function plainName(text: string, joint = "_"): string {
   return (plainLetters(text).toLowerCase().match(/[a-z0-9]+/g) ?? []).join(joint);
 }
 
+/** Said of a text that no such name can be made from. Letters of other scripts
+ * are letters too, so it says which ones count. */
+export const NO_PLAIN_NAME = "The name needs a letter from a to z or a digit.";
+
 /** What `plainName` made through version 0.13.0, when a letter that cannot be
  * taken apart was left out: "Straße" was `stra_e`. Datasets keep such names. */
 export function earlierPlainName(text: string): string {

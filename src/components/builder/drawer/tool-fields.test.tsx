@@ -75,14 +75,21 @@ describe("a result's name that is taken", () => {
     expect(place()).toBe("The result needs a name.");
   });
 
-  it("stands right under the field, before what it is registered as", async () => {
+  it("stands right under the field, and alone: what a name is registered as is said of one that can be used", async () => {
     await open();
     const name = form.one("[data-output-name]");
     await form.type(name, "Near");
     const message = form.one("[data-name-problem]");
     expect(message.parentNode).toBe(name.parentNode);
     expect(message.textContent).toContain("“near” already exists");
-    expect(form.main.textContent).toContain("Registered as near.");
+    for (const unusable of ["Near", "", "!!!", "北京"]) {
+      await form.type(name, unusable);
+      expect(message.textContent, unusable).not.toBe("");
+      expect(form.main.textContent, unusable).not.toContain("Registered as");
+    }
+    await form.type(name, "Far away");
+    expect(form.wrong(name)).toBeNull();
+    expect(form.main.textContent).toContain("Registered as far_away.");
   });
 });
 
@@ -145,7 +152,7 @@ describe("a setting of several fields", () => {
     expect(labelOf("Bands (min)").getAttribute("for")).toBe(boxes[0].getAttribute("id"));
   });
 
-  it.each([["spatial_join", "carry", "Bring over"], ["group_summarize", "aggregates", "Aggregates"], ["group_summarize", "group_by", "Group by"]])(
+  it.each([["spatial_join", "carry", "Bring over"], ["group_summarize", "aggregates", "Calculate"], ["group_summarize", "group_by", "Group by"]])(
     "reads the boxes of %s's %s as one group under its name", async (id, name, title) => {
       await form.render(<Kept id={id} name={name} start={[]} refusal="Choose at least one." />);
       const group = form.one('[role="group"]');

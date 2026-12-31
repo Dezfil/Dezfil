@@ -130,6 +130,8 @@ describe("a template that has to be downloaded first", () => {
 
 describe("Save as dataset", () => {
   const press = () => form.press(form.button("Save as dataset"));
+  const panelText = () => form.one('[role="group"]').textContent;
+  const off = (words: string) => form.button(words).hasAttribute("disabled");
   const show = (propose: () => string, onSaved?: (name: string) => void) =>
     form.render(<SaveResultAsDataset sql="SELECT 1" propose={propose} onSaved={onSaved} />);
   const open = async () => {
@@ -190,18 +192,38 @@ describe("Save as dataset", () => {
     await form.settle();
     expect(form.wrong(field())).toBe("You already have a dataset called “bus_stops”. Choose another name.");
     expect(form.focused()).toBe("input");
+    // The one line under the field, and nothing to press for that name.
+    expect(panelText()).not.toContain("stored as");
+    expect(off("Save")).toBe(true);
     await form.type(field(), "Bus stops 2");
     expect(form.all('[role="alert"]')).toHaveLength(0);
+    expect(panelText()).toContain("stored as bus_stops_2");
+    expect(off("Save")).toBe(false);
   });
 
-  it("says a name that is none before anything is sent, so a lost connection is never the name's", async () => {
+  it("says nothing of a name taken before once it is opened again with another proposal", async () => {
+    answers["/api/operations/run"] = refusal(409, "name_taken", 'A table named "stops" already exists.');
+    let free = "stops";
+    await show(() => free);
+    await press();
+    await form.press(form.button("Save"));
+    await form.settle();
+    expect(form.wrong(field())).toContain("already have a dataset");
+    free = "stops_2";
+    await form.press(form.button("Cancel"));
+    await press();
+    expect([field().value, form.wrong(field()), off("Save")]).toEqual(["stops_2", null, false]);
+  });
+
+  it("says a name that is none as it is typed, alone and with Save off, so a lost connection is never the name's", async () => {
     await open();
-    for (const [typed, words] of [["", "The result needs a name."], ["!!!", "That name has no letters or digits in it."]]) {
+    for (const [typed, words] of [["", "The result needs a name."], ["!!!", "The name needs a letter from a to z or a digit."]]) {
       await form.type(field(), typed);
+      expect(form.wrong(field())).toBe(words);
+      expect(panelText()).not.toContain("stored as");
+      expect(off("Save")).toBe(true);
       await form.press(form.button("Save"));
       await form.settle();
-      expect(form.wrong(field())).toBe(words);
-      expect(form.focused()).toBe("input");
     }
     expect(vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
     // The name is right and the server out of reach: said, and the field left alone.

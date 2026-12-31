@@ -44,7 +44,7 @@ describe("a plain name from text", () => {
     expect(nameProblem("ß", () => false)).toBeNull();
     expect(typedOutputNameProblem("ß")).toBeNull();
     expect(plainName("Ø")).toBe("o");
-    expect(nameProblem("---", () => false)).toBe("That name has no letters or digits in it.");
+    expect(nameProblem("---", () => false)).toBe("The name needs a letter from a to z or a digit.");
     expect(plainName("---")).toBe("");
     expect(plainName("北京")).toBe("");
   });
