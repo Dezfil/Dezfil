@@ -15,7 +15,6 @@ import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync } from "node:fs";
 import { readdir, rm } from "node:fs/promises";
 import path from "node:path";
-import { tilesTookTooLong } from "@/lib/layer-render-copy";
 import { limits } from "@/lib/limits";
 import { partInEnding } from "@/lib/query/bounded";
 import { filteredSql } from "@/lib/query/compile";
@@ -37,7 +36,7 @@ import {
   untrackBuildInputs,
 } from "./evidence";
 import { exportGeoJsonSeq } from "./export";
-import { TileBuildTooLarge, watchSize, type SizeWatch } from "./size-watch";
+import { TileBuildTooLarge, TileBuildTooSlow, watchSize, type SizeWatch } from "./size-watch";
 import { runTiler } from "./tiler";
 import {
   ensureTileDirs,
@@ -82,6 +81,11 @@ export interface TileBuildInput {
   inputs?: ArtifactInputs;
 }
 
+/** What stopped a build and says so itself, with what helps. Any other
+ * failure is told in a program's words, under one code for all of them. */
+type FailureCode = "storage_exhausted" | "tile_build_too_large" | "tile_build_timeout" | "query_memory_exceeded" | "query_engine_ended";
+const SAYS_ITSELF: ReadonlySet<string> = new Set<FailureCode>(["storage_exhausted", "tile_build_too_large", "tile_build_timeout", "query_memory_exceeded", "query_engine_ended"]);
+
 /** What a render response reports about a layer's tiles. */
 export interface TileStatus {
   state: "building" | "ready" | "failed";
@@ -90,7 +94,7 @@ export interface TileStatus {
   builtAt?: string;
   /** Present when failed. */
   error?: string;
-  errorCode?: "storage_full" | "storage_exhausted" | "tile_build_too_large";
+  errorCode?: "storage_full" | FailureCode;
 }
 
 /** The fingerprint covers the effective query AND the dataset identities
@@ -173,14 +177,15 @@ const pending = pendingHost[pendingKey] ??= new Map<string, { access: TileAccess
  * that does end the engine is not built at every look; where it had no call
  * under way, not at all. */
 const failuresKey = Symbol.for("dezfil.tile-failures");
-interface BuildFailure { fingerprint: string; generation: number; error: string; errorCode?: "storage_exhausted" | "tile_build_too_large"; until?: number;
-  /** The disk space it was held to: with more, it may succeed. */
-  limitBytes?: number }
+interface BuildFailure { fingerprint: string; generation: number; error: string; errorCode?: FailureCode; until?: number;
+  /** The disk space or the time it was held to: with more, it may succeed. */
+  limitBytes?: number; limitMs?: number }
 /** Whether what failed the attempt still stands in the way of another. */
 function stillStands(failure: BuildFailure): boolean {
   if (failure.until !== undefined) return Date.now() < failure.until;
   if (failure.limitBytes !== undefined) return limits.tileBuildMaxBytes <= failure.limitBytes;
-  return !failure.errorCode || readStorageState().full;
+  if (failure.limitMs !== undefined) return limits.tileBuildTimeoutMs <= failure.limitMs;
+  return failure.errorCode !== "storage_exhausted" || readStorageState().full;
 }
 const failuresHost = globalThis as typeof globalThis & { [failuresKey]?: Map<string, BuildFailure> };
 const failures = failuresHost[failuresKey] ??= new Map<string, BuildFailure>();
@@ -228,15 +233,12 @@ export async function tileBuildsSettled(): Promise<void> {
 /** The layer's tiler run, under the tile-build timeout, said as the
  * layer's own build message when it fails. */
 async function runTippecanoe(input: string, output: string, signal: AbortSignal, size: SizeWatch): Promise<void> {
-  const run = await runTiler(input, output, limits.tileBuildTimeoutMs, signal, size.program).finally(() => size.program(undefined));
+  const limitMs = limits.tileBuildTimeoutMs;
+  const run = await runTiler(input, output, limitMs, signal, size.program).finally(() => size.program(undefined));
   if (signal.aborted) throw signal.reason;
   if (run.ok) return;
   if (/no space left on device/i.test(run.detail ?? "")) throw storageExhausted();
-  throw new Error(
-    run.reason === "timed_out"
-      ? tilesTookTooLong(limits.tileBuildTimeoutMs)
-      : run.detail || "The tiler failed.",
-  );
+  throw run.reason === "timed_out" ? new TileBuildTooSlow(limitMs) : new Error(run.detail || "The tiler failed.");
 }
 
 function generation(layerId: string): number {
@@ -331,8 +333,9 @@ async function runBuild(attempt: BuildAttempt): Promise<void> {
         fingerprint,
         generation: attempt.generation,
         error: failure instanceof Error ? failure.message : "The build failed.",
-        ...(isStorageExhausted(failure) ? { errorCode: "storage_exhausted" as const } : {}),
-        ...(failure instanceof TileBuildTooLarge ? { errorCode: "tile_build_too_large" as const, limitBytes: failure.limitBytes } : {}),
+        ...(failure instanceof ApiError && SAYS_ITSELF.has(failure.code) ? { errorCode: failure.code as FailureCode } : {}),
+        ...(failure instanceof TileBuildTooLarge ? { limitBytes: failure.limitBytes } : {}),
+        ...(failure instanceof TileBuildTooSlow ? { limitMs: failure.limitMs } : {}),
         ...(part === "among" ? { until: Date.now() + DOUBTED_FAILURE_MS } : {}),
       });
       try {

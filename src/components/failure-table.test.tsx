@@ -1,21 +1,31 @@
+import { randomUUID } from "node:crypto";
+import { writeFileSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { publishedMessage } from "@/lib/api/error-catalogue";
 import { errorResponse } from "@/lib/api/errors";
 import type { AccountScope } from "@/lib/auth/scope";
 import { resetQueryInstance } from "@/lib/duckdb";
 import { ingestFile } from "@/lib/ingest/ingest";
-import { LOST_GEOMETRY_COPY } from "@/lib/layer-copy";
-import { layerBytesRefusal, renderCapRefusal, tilerUnavailable } from "@/lib/layer-render-copy";
-import { closeMetadataDb } from "@/lib/metadata/db";
+import { renderLayer } from "@/lib/layer-render";
+import { createLayer, updateLayer } from "@/lib/layer-service";
+import { createMap } from "@/lib/map-service";
+import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
+import { removeStep, renameRecipe } from "@/lib/metadata/owned-recipes";
+import { addStep, createRecipe } from "@/lib/metadata/recipes";
+import { readDocumentRevision } from "@/lib/metadata/revisions";
 import { inspectStyle } from "@/lib/net/inspect-style";
 import { compileOperation } from "@/lib/operations/compile";
-import { takenName } from "@/lib/operations/setting-refusal";
+import { refuseTakenName } from "@/lib/operations/run-admission";
+import { requireRunBasis } from "@/lib/operations/run-basis";
 import { settingsProblem } from "@/lib/operations/settings-problem";
 import { executeQuery } from "@/lib/query/execute";
+import { removeTable } from "@/lib/table-service";
 import { testAccountScope } from "@/lib/test-support/accounts";
+import { privateTileAccess } from "@/lib/tiles/access";
+import { resetTileBuilds, tileBuildsSettled } from "@/lib/tiles/build";
+import { defaultViz, type LayerViz } from "@/lib/viz";
 import { readApiFailure } from "./api";
 import { layerFailureCopy } from "./builder/layer-failure";
 import { LayerList } from "./builder/LayerList";
@@ -25,8 +35,9 @@ import { notRemoved } from "./workflow-canvas/refused-change";
 /**
  * What the app says of a failure, and what it says to do about it.
  *
- * Each row makes its failure the way a person does, takes the answer down the
- * road the screens take it, and reads the note that stands there: the words in
+ * Each row makes its failure the way a person does and lets the server answer
+ * it: no row brings the answer along. It takes that answer down the road the
+ * screens take it, and reads the note that stands there: the words in
  * sight, which are a sentence and a next step, and the database's own words,
  * which are under Technical detail. The rows are the contract: a message that
  * changes, changes here.
@@ -37,7 +48,7 @@ let ada: AccountScope;
 beforeAll(async () => {
   directory = await mkdtemp(path.join(initialDir, "failure-table-"));
   vi.stubEnv("DEZFIL_DATA_DIR", directory);
-  closeMetadataDb(); resetQueryInstance();
+  closeMetadataDb(); resetQueryInstance(); resetTileBuilds();
   ada = testAccountScope(undefined, "ada");
   for (const [name, text] of [
     ["collisions", "id,severity,day,lon,lat\n1,minor,2025-03-01,13.4,52.5\n2,serious,2025-03-02,13.5,52.6\n"],
@@ -108,25 +119,59 @@ const SQL: Row[] = [
 const nothing = () => {};
 const NOTHING = { renders: {}, selectedId: null, onSelect: nothing, onToggle: nothing, onDelete: nothing, onDuplicate: nothing, onRename: nothing, onFit: nothing,
   onEditSource: nothing, onReorder: nothing, stylePanel: () => null, layerDataDownloads: { start: () => true, active: () => false } };
-/** A layer that cannot be drawn, as the person who made it reads it. */
-const layer = (code: string, message: string) => async () => {
-  const { message: says, detail } = layerFailureCopy({ code, message }, "author");
-  return { says, detail };
+/** A layer that the server cannot draw, as the person who made it reads it.
+ * A layer over the limits of `server` that can be split is prepared first,
+ * and `meanwhile` something happens to what it reads. */
+const layer = (sql: string, type: LayerViz["type"] = "points", server: Record<string, string> = {}, meanwhile?: () => Promise<unknown>) => async () => {
+  const map = createMap(ada, "Failures");
+  const now = () => ({ expectedRevision: readDocumentRevision({ kind: "map", id: map.id })!.editRevision });
+  const { id } = await createLayer(ada, map.id, { name: "Layer", sql }, now());
+  const made = await updateLayer(ada, id, { viz: defaultViz(type) }, now());
+  await meanwhile?.();
+  try {
+    for (const [name, value] of Object.entries(server)) vi.stubEnv(name, value);
+    const draw = () => renderLayer(ada, made, undefined, { tileAccess: privateTileAccess(ada, made.id) });
+    if ((await draw()).tiles?.state === "building") await tileBuildsSettled();
+    const { ok, error } = await draw();
+    if (ok) throw new Error("expected a layer that cannot be drawn");
+    const { message: says, detail } = layerFailureCopy(error!, "author");
+    return { says, detail };
+  } finally { for (const name of Object.keys(server)) vi.stubEnv(name, undefined); }
+};
+/** Points a tenth of a degree apart. */
+const points = (count: number) => `SELECT range AS id, ST_Point(range % 200 / 10.0, range // 200 / 10.0) AS geometry FROM range(${count})`;
+/** A tile builder that says its version and then does as `does` says. */
+const builder = (does: string) => {
+  const program = path.join(directory, `builder-${randomUUID()}`);
+  writeFileSync(program, `#!/bin/sh\nif [ "$1" = "--version" ]; then echo "tippecanoe v0.0-test" >&2; exit 0; fi\n${does}\n`, { mode: 0o755 });
+  return program;
+};
+const bring = async (name: string, rows: string) => {
+  const file = path.join(directory, `${name}.csv`);
+  await writeFile(file, rows);
+  await ingestFile(ada, file, `${name}.csv`);
 };
 const MAPS: Row[] = [
-  ["more icons than one layer draws", layer("render_cap_exceeded", renderCapRefusal({ aggregated: false, od: false, vizType: "icon" }, 31_412, 10_000)),
-    "This layer has 31,412 points, more than the 10,000 that can be drawn as icons.", "Filter it, or draw it as hex bins or a grid.", ""],
-  ["more cells than one layer draws", layer("render_cap_exceeded", renderCapRefusal({ aggregated: true, od: false, vizType: "hexbin" }, 31_412, 10_000)),
-    "This layer has 31,412 cells, more than the 10,000 that one layer can draw.", "Choose a larger cell size.", ""],
-  ["more data than one layer draws", layer("render_cap_exceeded", layerBytesRefusal(50 * 1024 * 1024)),
-    "This layer has more data than the 50 MB that one layer can draw.", "Filter or summarize it, or raise DEZFIL_RENDER_CAP_BYTES and restart.", ""],
-  ["a server that cannot make tiles", layer("tiler_unavailable", tilerUnavailable(31_412)),
-    "This layer has 31,412 features, more than can be drawn at once, and this server cannot split it into parts.", "Filter it, or install the tile builder (tippecanoe).", ""],
-  ["tiles that were not made", layer("tile_build_failed", "tippecanoe exited with code 1"),
-    "The layer could not be prepared for the map.", "Technical detail says why.", "tippecanoe exited with code 1"],
-  ["a table that is gone", layer("table_missing", 'The table "trips" does not exist.'),
+  ["more icons than one layer draws", layer(points(3_142), "icon", { DEZFIL_RENDER_CAP_FEATURES: "1000" }),
+    "This layer has 3,142 points, more than the 1,000 that can be drawn as icons.", "Filter it, or draw it as hex bins or a grid.", ""],
+  ["more cells than one layer draws", layer(points(3_142), "hexbin", { DEZFIL_RENDER_CAP_FEATURES: "1000" }),
+    "This layer has 3,142 cells, more than the 1,000 that one layer can draw.", "Choose a larger cell size.", ""],
+  ["more data than one layer draws", layer(points(3_142), "icon", { DEZFIL_RENDER_CAP_BYTES: String(100 * 1024) }),
+    "This layer has more data than the 100 KB that one layer can draw.", "Filter or summarize it, or raise DEZFIL_RENDER_CAP_BYTES and restart.", ""],
+  ["a server that cannot make tiles", layer(points(3_142), "points", { DEZFIL_RENDER_CAP_FEATURES: "1000", DEZFIL_TIPPECANOE: "/nonexistent/tippecanoe" }),
+    "This layer has 3,142 features, more than can be drawn at once, and this server cannot split it into parts.", "Filter it, or install the tile builder (tippecanoe).", ""],
+  ["tiles that were not made", async () => layer(points(3_142), "points", { DEZFIL_RENDER_CAP_FEATURES: "1000", DEZFIL_TIPPECANOE: builder("echo 'cannot read the input' >&2; exit 1") })(),
+    "The layer could not be prepared for the map.", "Technical detail says why.", "cannot read the input"],
+  ["tiles that take too long to make", async () => layer(points(3_142), "points", { DEZFIL_RENDER_CAP_FEATURES: "1000", DEZFIL_TIPPECANOE: builder("exec sleep 30"), DEZFIL_TILE_BUILD_TIMEOUT_S: "1" })(),
+    "Preparing this layer for the map took longer than 1 second.", "Filter it, or raise DEZFIL_TILE_BUILD_TIMEOUT_S.", ""],
+  ["a layer whose rows take too long to read for its tiles", layer(points(3_000_000), "points", { DEZFIL_TILE_BUILD_TIMEOUT_S: "0.5" }),
+    "Preparing this layer for the map took longer than 1 second.", "Filter it, or raise DEZFIL_TILE_BUILD_TIMEOUT_S.", ""],
+  ["a table that is gone", async () => { await bring("trips", "id,lon,lat\n1,13.4,52.5\n"); return layer("SELECT * FROM trips", "points", {}, () => removeTable(ada, "trips"))(); },
     "The table “trips” is gone.", "Import it again under this name, or change the layer’s query.", ""],
-  ["a table that lost its points", layer("invalid_request", LOST_GEOMETRY_COPY),
+  ["a table that lost its points", async () => {
+    await bring("stops", "id,lon,lat\n1,13.4,52.5\n");
+    return layer("SELECT * FROM stops", "points", {}, async () => { await removeTable(ada, "stops"); await bring("stops", "id,name\n1,Mitte\n"); })();
+  },
     "This layer has nothing to draw any more: its query returns no geometry.",
     "If its table still has coordinates, open the table in Data and use Set geometry. Otherwise change the layer’s query.", ""],
   ["a map without layers", async () => ({ says: text(renderToStaticMarkup(<LayerList layers={[]} {...NOTHING} />)), detail: null }),
@@ -148,7 +193,7 @@ const TOOLS: Row[] = [
   ["a distance that is none", setting("buffer", { input: "collisions", distance: -5, name: "near" }), "", "The distance must be a number of metres, more than 0.", ""],
   ["a tool whose table is gone", tool("buffer", { input: "trips", distance: 5 }),
     'The table "trips" is not available. It may have been deleted or renamed, or it is not shared with you.', "Choose another one.", ""],
-  ["a result under a name that is taken", async () => ({ says: takenName("districts"), detail: null }),
+  ["a result under a name that is taken", () => said(async () => refuseTakenName(ada, "districts")),
     'A table named "districts" already exists.', "Choose another name.", ""],
 ];
 
@@ -159,9 +204,15 @@ const address = (url: string) => async () => {
 const ANSWERS: Row[] = [
   ["an address this server does not open", address("http://127.0.0.1:1/style.json"),
     "This server does not open private or internal addresses, and this is one.", "To allow it, name it in DEZFIL_EGRESS_ALLOWLIST and restart.", ""],
-  ["a node that was not removed", async () => ({ says: notRemoved("Join by key", { message: publishedMessage("stale_revision") }), detail: null }),
+  ["a node that was not removed", async () => {
+    const step = addStep(createRecipe(ada, "Nightly").id, { operation: "sql_step", parameters: { sql: "SELECT 1 AS v", name: "one" } });
+    const older = readDocumentRevision({ kind: "workflow", id: step.recipeId })!.editRevision;
+    renameRecipe(ada, step.recipeId, "Every night", metadataDb(), { expectedRevision: older });
+    const { says, detail } = await said(async () => removeStep(ada, step.id, metadataDb(), { expectedRevision: older }));
+    return { says: notRemoved("Join by key", { message: says }), detail };
+  },
     "Join by key was not removed. There is a newer version of this workflow.", "Reload it first.", ""],
-  ["a workflow that changed after the question about its run", async () => ({ says: publishedMessage("plan_changed"), detail: null }),
+  ["a workflow that changed after the question about its run", () => said(async () => requireRunBasis(createRecipe(ada, "Nightly").id, "an older one", undefined, metadataDb())),
     "The workflow or one of its tables changed since this run was confirmed, so nothing started.", "Check what will run now, then confirm again.", ""],
 ];
 

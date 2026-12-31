@@ -1,13 +1,17 @@
 import { ApiError } from "@/lib/api/errors";
+import { tilesTookTooLong } from "@/lib/layer-render-copy";
 import { limits } from "@/lib/limits";
 import { settingRemedy } from "@/lib/settings/remedy";
 import { bytesOnDisk } from "./disk-use";
 
 /**
- * The bound on the disk one layer's preparation may take: everything it has
- * written and still holds, whichever program wrote it. It is looked at while
- * the programs write, and once more after each of them and before the
- * result is put in place, because a quick one can be done between two looks.
+ * The bounds on one layer's preparation, as it answers when it is past one.
+ *
+ * The time of each stage is held by whoever runs it. The disk is held here:
+ * everything the preparation has written and still holds, whichever program
+ * wrote it. It is looked at while the programs write, and once more after
+ * each of them and before the result is put in place, because a quick one can
+ * be done between two looks.
  */
 
 const MB = 1024 * 1024;
@@ -21,6 +25,12 @@ export class TileBuildTooLarge extends ApiError {
       `Preparing this layer takes more than ${Math.round(limitBytes / MB).toLocaleString("en-US")} MB of disk space. Show fewer rows or columns. ${settingRemedy("tileBuildMaxMb")}`,
       422);
   }
+}
+
+/** A stage of the preparation, reading the rows or making the tiles, took
+ * longer than it may. */
+export class TileBuildTooSlow extends ApiError {
+  constructor(readonly limitMs: number) { super("tile_build_timeout", tilesTookTooLong(limitMs), 422); }
 }
 
 export interface SizeWatch {

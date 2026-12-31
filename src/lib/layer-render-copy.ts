@@ -67,7 +67,7 @@ export function tilerUnavailable(featureCount: number, overBytes?: number): stri
   return `${over}, and this server cannot split it into parts. Filter it, or ${serverAdvice("install the tile builder (tippecanoe)")}.`;
 }
 
-/** Why a layer's tiles were not made: they took longer than they may. */
+/** Why a layer's tiles were not made: a stage of it took longer than it may. */
 export const tilesTookTooLong = (limitMs: number): string =>
   `Preparing this layer for the map took longer than ${counted(Math.round(limitMs / 1000), "second")}. Filter it, or ${serverAdvice("raise DEZFIL_TILE_BUILD_TIMEOUT_S")}.`;
 

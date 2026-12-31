@@ -35,7 +35,7 @@ import {
   requireLayer,
   updateLayer,
 } from "@/lib/layer-service";
-import { resetTileBuilds, tileBuildsSettled } from "./build";
+import { ensureTiles, resetTileBuilds, tileBuildsSettled } from "./build";
 import { readTile, resetTileArchives } from "./serve";
 
 /**
@@ -257,4 +257,33 @@ it("reports a tiler's no-space failure without sticky state or scratch", async (
   expect((await render()).tiles?.state).toBe("building");
   await tileBuildsSettled();
   expect((await render()).tiles?.state).toBe("ready");
+});
+
+it("says of a preparation that took too long what helps, holds to it, and tries again once it may take longer", async () => {
+  process.env.DEZFIL_RENDER_CAP_FEATURES = "10";
+  process.env.DEZFIL_TILE_BUILD_TIMEOUT_S = "1";
+  const slow = path.join(dir, "slow-tippecanoe"), runs = path.join(dir, "runs");
+  await writeFile(slow, `#!/bin/sh\nif [ "$1" = "--version" ]; then echo "tippecanoe v0.0-test" >&2; exit 0; fi\necho run >> ${JSON.stringify(runs)}\nexec sleep 30\n`, { mode: 0o755 });
+  process.env.DEZFIL_TIPPECANOE = slow;
+  try {
+    await render(); await tileBuildsSettled();
+    const failed = { ok: false, error: { code: "tile_build_timeout", message: "Preparing this layer for the map took longer than 1 second. Filter it, or raise DEZFIL_TILE_BUILD_TIMEOUT_S." } };
+    expect(await render()).toMatchObject(failed);
+    expect(await render()).toMatchObject(failed);
+    expect((await readFile(runs, "utf8")).trim().split("\n")).toHaveLength(1);
+    process.env.DEZFIL_TILE_BUILD_TIMEOUT_S = "2";
+    expect((await render()).tiles?.state).toBe("building");
+    await tileBuildsSettled();
+  } finally { delete process.env.DEZFIL_TILE_BUILD_TIMEOUT_S; }
+});
+
+it("says of a preparation without enough memory what helps, and holds to it", async () => {
+  const access = privateTileAccess(testAccountScope(), layerId);
+  process.env.DEZFIL_QUERY_MEMORY_MB = "64";
+  resetQueryInstance();
+  const input = { layerId, sql: "SELECT geometry, hash(a.range) AS h FROM points, (SELECT * FROM range(50000000) ORDER BY hash(range)) a", filters: [], geometryColumn: "geometry", columns: ["h"], projection: "" };
+  try {
+    ensureTiles(access, input); await tileBuildsSettled();
+    for (const look of [1, 2]) expect(ensureTiles(access, input), String(look)).toMatchObject({ state: "failed", errorCode: "query_memory_exceeded", error: expect.stringMatching(/Narrow it down, or raise DEZFIL_QUERY_MEMORY_MB\.$/) });
+  } finally { delete process.env.DEZFIL_QUERY_MEMORY_MB; resetQueryInstance(); }
 });
