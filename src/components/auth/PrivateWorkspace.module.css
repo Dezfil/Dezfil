@@ -12,8 +12,8 @@
   pointer-events: none;
 }
 
-/* A step out of the page that waits for a save, or did not go. It stands
-   over whatever page this is, where nothing of a page stands. */
+/* A step out of the page that waits for a save, or did not go, over the foot
+   of whatever page this is. */
 .step {
   position: fixed;
   z-index: 130;
@@ -36,4 +36,12 @@
 
 .step[data-on] {
   visibility: visible;
+}
+
+/* A map and a workflow say it in the chip at the corner of their stage, where
+   it covers nothing of theirs. This one is still read out. A window over the
+   page covers that chip, so then this one is seen again. */
+:global(body:has([data-save-status="step"][data-on]):not(:has([aria-modal="true"]))) .step {
+  opacity: 0;
+  pointer-events: none;
 }
