@@ -8,7 +8,7 @@ import { HostElement, installDomHost } from "../testing/dom-host";
 import { wire, type Wire } from "../workflow-canvas/fetch-wire";
 import { legendItems } from "../map/LegendPanel";
 import { LegendTab } from "./LegendTab";
-import { AcceptedMapProvider } from "./unsaved/marks";
+import { SentMapProvider } from "./unsaved/marks";
 import { useBuilderMutations } from "./use-builder-mutations";
 import { useLegendLayers } from "./use-legend-layers";
 import { useLegendTab } from "./use-legend-tab";
@@ -30,8 +30,8 @@ vi.mock("../widgets/SortableCards", async () => {
  * elsewhere (another surface, an undo, the assistant). Every other field
  * takes the stored text; the one with the caret keeps what was typed, the
  * legend on the map shows the same, and leaving the field saves it. Escape
- * is the author's own way back: the text the server accepted last is in the
- * field and on the legend again, and with nothing on its way none is saved.
+ * is the author's own way back: the text that was sent last and not refused is
+ * in the field and on the legend again, and none is saved by it.
  *
  * Wired as the builder wires it: the editor's live text and saves, the
  * mutation lane, and the legend the panel draws from them (the panel's
@@ -72,9 +72,9 @@ function Builder() {
   useEffect(() => { shownRef.current = setShown; }, []);
   if (!shown) return null;
   return (
-    <AcceptedMapProvider value={editor.acceptedMap}>
+    <SentMapProvider value={editor.sentMap}>
       <LegendTab layers={map?.layers ?? []} corner={null} legendOrder={null} onLive={editor.onLegendLive} {...tab} />
-    </AcceptedMapProvider>
+    </SentMapProvider>
   );
 }
 
@@ -379,18 +379,29 @@ it.each([
   expect(field(name).value).toBe(text);
 });
 
-it("puts the stored text back on Escape while an earlier one is being saved, and stores that again on leaving", async () => {
+it("puts the text that is being saved back on Escape, and leaves it stored", async () => {
   await type(TITLE, "Title A");
   await leave(TITLE);
   await type(TITLE, "Title B");
   expect(await escape(TITLE)).toBe("the field's");
-  expect([field(TITLE).value, drawn().title]).toEqual(["Stored title", "Stored title"]);
-  await leave(TITLE);
+  expect([field(TITLE).value, drawn().title]).toEqual(["Title A", "Title A"]);
   answer().ok({ ...stored, legendTitle: "Title A", editRevision: "stored-a" });
   await settle();
-  expect(answer().body, "the field shows one title, and the server has another").toEqual({ legendTitle: "Stored title" });
-  answer().ok({ ...stored, editRevision: "stored-b" });
+  expect([field(TITLE).value, drawn().title]).toEqual(["Title A", "Title A"]);
+  await leave(TITLE);
   await settle();
+  expect(answer(), "the older title was saved over it").toBeUndefined();
+});
+
+it("puts the stored text back on Escape where the one being saved is refused after that", async () => {
+  await type(TITLE, "Title A");
+  await leave(TITLE);
+  await type(TITLE, "Title B");
+  await escape(TITLE);
+  answer().refuse(400, "invalid_request", "legendTitle is too long.");
+  await settle();
+  expect(field(TITLE).value, "the refused title stays with its mark").toBe("Title A");
+  expect(await escape(TITLE)).toBe("the field's");
   expect([field(TITLE).value, drawn().title]).toEqual(["Stored title", "Stored title"]);
 });
 

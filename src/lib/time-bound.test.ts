@@ -20,6 +20,13 @@ describe("a time bound in words", () => {
     expect(full(again)).toBe(full(bound));
   });
 
+  it("takes a day in numbers alone where they can be read in one way, with its time or without", () => {
+    expect(["31.12.25", "31/12/25", " 1.2.2025 ", "31.12.25 08:30", "31/12/2025, 08:30:15"].map(boundFromWords)).toEqual(
+      ["2025-12-31", "2025-12-31", "2025-02-01", "2025-12-31T08:30", "2025-12-31T08:30:15"]);
+    expect(endFromWords("31.12.25", "TIMESTAMP")).toBe("2025-12-31T23:59:59.999999");
+    expect(["25-12-31", "31-12-25", "1/2/25", "1/2/2025", "31.2.25", "31.12", "31.12-25", "31.12.225"].map(boundFromWords)).toEqual(Array(8).fill(null));
+  });
+
   it("names the end of a day by its hour 24, as the engine reads it", () => {
     expect([boundFromWords("2025-06-15T24:00"), boundFromWords("31 Jun 2025, 24:00")]).toEqual(["2025-06-15T24:00", null]);
   });

@@ -1,4 +1,4 @@
-import type { MapWithLayers } from "@/lib/metadata/maps";
+import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
 import { legendLabelsOf, withShownLabels } from "@/lib/style/legend-keys";
 import { typedParts, type TypedPart } from "../../ui/typed-parts";
 import { same } from "./layer-fields";
@@ -12,15 +12,14 @@ import type { MapChange } from "./map-changes";
  * may not.
  */
 type Values = Record<string, unknown>;
-const LABELS = "legendLabels";
+const LABELS = "legendLabelsByKey";
 const placeOf = (part: string): { layerId: string | null; path: string[] } => {
-  const cut = part.indexOf("/"), [setting, ...rest] = part.slice(cut + 1).split(".");
-  // The key of a legend's line names a column or a value, which can hold a point.
-  return { layerId: cut < 0 ? null : part.slice(0, cut), path: setting === LABELS ? [setting, rest.join(".")] : [setting, ...rest] };
+  const cut = part.indexOf("/"), path = part.slice(cut + 1);
+  // What a label is stored by names a column or a category, dots and all.
+  return { layerId: cut < 0 ? null : part.slice(0, cut), path: path.startsWith(`${LABELS}.`) ? [LABELS, path.slice(LABELS.length + 1)] : path.split(".") };
 };
-/** The labels are read by their lines, whichever form the layer carries. */
 const holder = (map: MapWithLayers, layerId: string | null): Values | undefined => {
-  if (layerId === null) return { ...map };
+  if (layerId === null) return map as unknown as Values;
   const layer = map.layers.find(({ id }) => id === layerId);
   return layer && { ...layer, [LABELS]: legendLabelsOf(layer) };
 };
@@ -61,10 +60,9 @@ export function withTypedParts(held: MapWithLayers, typed: readonly TypedPart[])
     }
     // A name left empty is no new name.
     if (path[0] === "name" && !text) continue;
-    const written = <T extends object>(at: T): T => (path[0] === LABELS && of
-      ? { ...at, legendLabelsByKey: withShownLabels(legendLabelsOf(of), new Map([[path[1], text || null]])) }
-      : { ...at, [path[0]]: put((at as Values)[path[0]], path.slice(1), text || null) });
-    map = of ? { ...map, layers: map.layers.map((layer) => (layer === of ? written(layer) : layer)) } : written(map);
+    const written = <T extends object>(at: T): T => ({ ...at, [path[0]]: put((at as Values)[path[0]], path.slice(1), text || null) });
+    const labelled = (layer: Layer): Layer => ({ ...layer, [LABELS]: withShownLabels(legendLabelsOf(layer), new Map([[path[1], text]])) });
+    map = of ? { ...map, layers: map.layers.map((layer) => (layer !== of ? layer : path[0] === LABELS ? labelled(layer) : written(layer))) } : written(map);
   }
   return { held: map, rows };
 }

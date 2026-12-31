@@ -100,7 +100,7 @@ export function useBuilderMutations({
   // writers converge).
   const reloadEpochRef = useRef(0);
   /** The map as the server last answered with it: what an unsaved change is
-   * told by, and what Escape in a field goes back to. */
+   * told by. */
   const acceptedMap = useSyncExternalStore(sequence.subscribe, () => serverMapRef.current, () => null);
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
@@ -193,6 +193,14 @@ export function useBuilderMutations({
     clearLegendLive,
     retireLegendLive,
   });
+
+  /** The same with what is on its way to the server, and nothing it refused:
+   * what Escape in a field goes back to. */
+  const subscribeSent = useCallback((listener: () => void) => {
+    const ends = [sequence.subscribe(listener), drafts.subscribe(listener)];
+    return () => ends.forEach((end) => end());
+  }, [sequence, drafts]);
+  const sentMap = useSyncExternalStore(subscribeSent, () => drafts.sent(serverMapRef.current), () => null);
 
   /** The same, once the page has stopped at an older version. */
   const savedMap = stale ? acceptedMap : null;
@@ -300,7 +308,7 @@ export function useBuilderMutations({
   });
 
   return {
-    stale, drafts, kept, dismissKept, acceptedMap, savedMap, goesOn, turn, request, write, drawTurn, drew, shapes, known, sequence, settledLayer, keepsLayer, heldLayer, history, setHistory, edited, reloadKey, reload, reloadDrawn, drawnHereRef,
+    stale, drafts, kept, dismissKept, acceptedMap, sentMap, savedMap, goesOn, turn, request, write, drawTurn, drew, shapes, known, sequence, settledLayer, keepsLayer, heldLayer, history, setHistory, edited, reloadKey, reload, reloadDrawn, drawnHereRef,
     authoritativeLayersRef, truthSeqRef, layerConfirmedAtRef, layerRemovedAtRef,
     mapFieldEditedAtRef, mapAppliedAtRef, serverMapRef, reloadEpochRef,
     legendLive, onLegendLive, failures, failureTitles, fail, clearFailure, pendingSaves,

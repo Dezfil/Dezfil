@@ -2567,6 +2567,13 @@ export function buildOpenApiDocument() {
                 "classification distribution, bins are equal on `axis` " +
                 "and bounded by `edges`.",
             },
+            wholeDays: {
+              type: "boolean",
+              description:
+                "Time fields only: whether the column holds plain days, " +
+                "with no time of day. A window on it is whole days, from " +
+                "`min` to `max` with both days in it.",
+            },
             values: { type: "array", items: { type: "string" } },
             truncated: { type: "boolean" },
             distribution: {

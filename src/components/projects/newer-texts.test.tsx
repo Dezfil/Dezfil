@@ -119,7 +119,7 @@ const openList = async () => {
 interface Place { open: () => Promise<void>; edit: () => Promise<void>; field: "name" | "note"; label: string }
 const PLACES: Record<string, Place> = {
   "the name on its card": { open: openList, edit: () => form.press(form.button("Rename Ports")), field: "name", label: "Project name" },
-  "the name in the path": { open: openHome, edit: () => form.press(form.document.querySelector('button[title="Rename Ports"]')!), field: "name", label: "Project name" },
+  "the name in the path": { open: openHome, edit: () => form.press(form.all("button").find((each) => each.getAttribute("title")?.startsWith("Rename "))!), field: "name", label: "Project name" },
   "the name in the head": { open: openHome, edit: async () => { await form.press(form.button("More")); await form.press(form.button("Rename")); }, field: "name", label: "Project name" },
   "the note": { open: openHome, edit: () => form.press(form.button("Edit")), field: "note", label: "Project note" },
 };

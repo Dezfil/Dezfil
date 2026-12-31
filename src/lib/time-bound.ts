@@ -1,10 +1,12 @@
-import { dayFromWords, writtenDate } from "./calendar-day";
+import { dayFromNumbers, dayFromWords, writtenDate } from "./calendar-day";
 import { isTimeBound } from "./viz";
+import { holdsDaysOnly } from "./whole-days";
 
 /**
  * One end of a time filter, as people read and type it. It is stored in ISO
  * form ("2025-06-15T08:30:00") and written like every other date in the app
- * ("15 Jun 2025, 08:30"). Both forms can be typed.
+ * ("15 Jun 2025, 08:30"). Both forms can be typed, and a day in numbers alone
+ * where it can be read in one way only.
  *
  * A day alone means the whole day at either end: the start is its first
  * moment, and the end is stored as its last. A stored end at midnight is that
@@ -15,7 +17,6 @@ import { isTimeBound } from "./viz";
 /** The time of day a day ends at, as fine as the engine keeps a time. */
 const LAST_MOMENT = "T23:59:59.999999";
 const DAYS_END = /[T ]23:59:59\.999\d*$/, MIDNIGHT = /^00:00(:00)?$/;
-const holdsDaysOnly = (columnType: string | undefined) => columnType === "DATE";
 
 /** A stored bound in words, as exact as it is: seconds only where it has some,
  * no time of day at midnight. A bound the words cannot name stays as stored. */
@@ -30,8 +31,8 @@ export function boundInWords(bound: string): string {
 export function boundFromWords(text: string): string | null {
   const typed = text.trim();
   if (isTimeBound(typed)) return isMoment(typed) ? typed : null;
-  const parts = /^(.+?\d{4})(?:(?:,\s*|\s+)(\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?))?$/.exec(typed);
-  const day = parts && dayFromWords(parts[1]);
+  const parts = /^(.+?\d{2})(?:(?:,\s*|\s+)(\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?))?$/.exec(typed);
+  const day = parts && (dayFromWords(parts[1]) ?? dayFromNumbers(parts[1]));
   if (!day) return null;
   const bound = parts[2] ? `${day}T${parts[2]}` : day;
   return isMoment(bound) ? bound : null;

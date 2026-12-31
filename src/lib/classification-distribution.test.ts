@@ -16,7 +16,8 @@ import { distributionAxis, distributionEdges, type ClassificationDistribution } 
  * edges and the whole-number fact. The bins are checked against counts
  * made here, over the same values, from the returned edges alone. A
  * request without the option answers the bytes it answered before the
- * option existed, recorded then.
+ * option existed, recorded then; a column of times has said since whether
+ * it holds plain days.
  */
 
 let dir: string;

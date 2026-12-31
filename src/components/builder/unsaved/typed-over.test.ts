@@ -13,7 +13,7 @@ vi.mock("../../ui/typed-parts", async (original) => ({ ...(await original<object
 
 const LINE = "fill:zone.code:=2.5", OTHER = "fill:zone.code:other";
 const map = (legendLabelsByKey: Layer["legendLabelsByKey"]) => aMap({ layers: [aLayer({ id: "roads", name: "Roads", legendLabelsByKey })] });
-beforeEach(() => { typed = [{ part: layerPart("roads", `legendLabels.${LINE}`), label: "Legend label 1, Roads", text: "Mine" }]; });
+beforeEach(() => { typed = [{ part: layerPart("roads", `legendLabelsByKey.${LINE}`), label: "Legend label 1, Roads", text: "Mine" }]; });
 
 it("asks for the line that is typed, and for no other", () => {
   expect(typedOver(map({ [OTHER]: "Rest" }), map({ [LINE]: "His", [OTHER]: "Rest" }))).toBe(true);

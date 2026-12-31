@@ -199,15 +199,21 @@ export async function deriveAndCommitUpdate(
   fields = { ...fields, ...clearedPaintFacts(layer, fields, sent) };
 
   // A label's source must match the visualization: aggregated cells label
-  // themselves with their value (no attribute), simple features need one. A
-  // viz switch would otherwise leave a stale attribute (cells silently
-  // unlabeled) or a dead attribute-less label — normalize here so the UI,
-  // the API, and the assistant all get the same rule.
+  // themselves with their value, simple features need a column. The one the
+  // features are labeled by stays while cells are drawn, as their colors do,
+  // and nothing reads it there (effectiveStyle). One sent along with cells was
+  // not checked, and is not stored. A label without a column has nothing to say
+  // on features. Normalized here so the UI, the API, and the assistant all get
+  // the same rule.
   {
     const nextViz = fields.viz ?? layer.viz;
     const nextStyle = fields.style ?? layer.style;
     if (nextStyle.label) {
-      if (isAggregated(nextViz) && nextStyle.label.attribute !== undefined) {
+      if (
+        isAggregated(nextViz) &&
+        nextStyle.label.attribute !== undefined &&
+        nextStyle.label.attribute !== layer.style.label?.attribute
+      ) {
         const label = { ...nextStyle.label };
         delete label.attribute;
         fields = { ...fields, style: { ...nextStyle, label } };

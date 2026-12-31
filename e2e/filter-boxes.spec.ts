@@ -62,6 +62,6 @@ for (const [speed, late] of [["at once", 0], ["late", 700]] as const) {
 
     await types("happened start", "quatsch", "");
     await expect(box(page, "happened start")).toHaveValue("quatsch");
-    await expect(box(page, "happened start")).toHaveAccessibleDescription("Type a date like 15 Jun 2025 or 2025-06-15.");
+    await expect(box(page, "happened start")).toHaveAccessibleDescription("This date cannot be read. Type it like 15 Jun 2025 or 2025-06-15.");
   });
 }

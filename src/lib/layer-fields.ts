@@ -10,6 +10,7 @@ import type { Layer } from "@/lib/metadata/maps";
 import { isAggregated, AGG_VALUE, AGG_COUNT, type LayerViz } from "@/lib/viz";
 import { layerEvaluation } from "@/lib/query/context";
 import { cappedText, cappedValue } from "@/lib/query/value-ceiling";
+import { holdsDaysOnly } from "@/lib/whole-days";
 
 function ident(s: string): string {
   return `"${s.replace(/"/g, '""')}"`;
@@ -162,6 +163,9 @@ export type FieldStats =
       field: string;
       kind: "time";
       numeric: false;
+      /** The column holds days with no time of day, so a window on it is whole
+       * days: its bounds are the first and the last of them. */
+      wholeDays?: boolean;
       /** ISO-8601 without timezone — the values as stored. */
       min: string | null;
       max: string | null;
@@ -303,6 +307,7 @@ export async function layerFieldStats(
         field,
         kind: "time" as const,
         numeric: false as const,
+        wholeDays: holdsDaysOnly(target.type),
         min: row?.lo_iso == null ? null : String(row.lo_iso),
         max: row?.hi_iso == null ? null : String(row.hi_iso),
         bins: await distribution(

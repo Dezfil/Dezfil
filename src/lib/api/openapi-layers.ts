@@ -92,7 +92,8 @@ export const LAYER_RESOURCE_PATHS = {
         "change to another viz type that sends no style gives " +
         "`pointRadius` and `strokeWidth` the size the new type starts " +
         "with, such as larger icons and wider arcs, where they still " +
-        "have the one the old type started with. A " +
+        "have the one the old type started with, and turns on a fill " +
+        "that is off for clusters and icons. A " +
         "paint sent is stored as sent, its `wholeNumbers` included; a " +
         "change of `sql` that sends no paint " +
         "removes `wholeNumbers` from the stored ramps it keeps, and a " +

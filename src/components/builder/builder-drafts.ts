@@ -84,11 +84,13 @@ export class BuilderDrafts {
   private failed = 0;
   private listeners = new Set<() => void>();
   private read: { stored: MapWithLayers; kept: KeptChanges | null } | null = null;
+  private way: { stored: MapWithLayers; sent: MapWithLayers } | null = null;
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
-  private tell() { this.read = null; this.listeners.forEach(listener => listener()); }
+  private tell() { this.read = this.way = null; this.listeners.forEach(listener => listener()); }
 
+  private begin() { this.way = null; return ++this.next; }
   layer(id: string, compose: (layer: Layer) => Record<string, unknown>) {
-    const ticket = ++this.next;
+    const ticket = this.begin();
     this.edits.set(ticket, { layerId: id, patch: map => {
       const layer = map.layers.find(layer => layer.id === id);
       return layer ? compose(layer) : {};
@@ -96,7 +98,7 @@ export class BuilderDrafts {
     return ticket;
   }
   map(compose: (map: MapWithLayers | null) => Record<string, unknown>) {
-    const ticket = ++this.next;
+    const ticket = this.begin();
     this.edits.set(ticket, { patch: compose });
     return ticket;
   }
@@ -220,8 +222,18 @@ export class BuilderDrafts {
     return this.read.kept;
   }
 
+  private onItsWay([ticket, edit]: [number, Draft]) { return !this.kept.has(ticket) || this.trying.has(laneOf(edit)); }
   /** Whether a layer has a change on its way. */
-  waits(id: string) { return [...this.edits].some(([ticket, edit]) => edit.layerId === id && (!this.kept.has(ticket) || this.trying.has(laneOf(edit)))); }
+  waits(id: string) { return [...this.edits].some((each) => each[1].layerId === id && this.onItsWay(each)); }
+  /** The stored map with what is on its way over it, and nothing that was
+   * refused. A page that has stopped sends nothing any more. */
+  sent(stored: MapWithLayers | null): MapWithLayers | null {
+    if (!stored || this.editor?.stale || !this.waitsAny) return stored;
+    if (this.way?.stored !== stored) {
+      this.way = { stored, sent: [...this.edits].filter((each) => this.onItsWay(each)).reduce((map, [, edit]) => apply(map, edit), stored) };
+    }
+    return this.way.sent;
+  }
   hasLayer(id: string) { return [...this.edits.values()].some(edit => edit.layerId === id); }
   apply = (map: MapWithLayers): MapWithLayers => [...this.edits.values()].reduce(apply, map);
 }

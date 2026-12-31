@@ -11,7 +11,7 @@ import { notStored } from "./not-stored";
 import { DraftChoicesProvider, useDraft } from "./publish/draft-choices";
 import { UndrawnLayers } from "./publish/undrawn";
 import type { LayerRenderData } from "./render-data";
-import { AcceptedMapProvider, UnsavedMapProvider, type UnsavedOnMap } from "./unsaved/marks";
+import { AcceptedMapProvider, SentMapProvider, UnsavedMapProvider, type UnsavedOnMap } from "./unsaved/marks";
 import type { useBuilderMutations } from "./use-builder-mutations";
 
 interface Built {
@@ -37,14 +37,16 @@ export function BuilderPreview({ unsaved, written = null, renders = NO_RENDERS, 
   const door = usePreviewDoor(built.map.id);
   return (
     <AcceptedMapProvider value={built.mutations.acceptedMap}>
-      <UnsavedMapProvider value={unsaved}>
-        <PreviewDoorProvider value={door}>
-          <DraftChoicesProvider map={built.map}>
-            <UndrawnLayers renders={renders}>{children}</UndrawnLayers>
-            {door.open && <OpenPreview {...built} listed={unsaved.changes} written={written} door={door} />}
-          </DraftChoicesProvider>
-        </PreviewDoorProvider>
-      </UnsavedMapProvider>
+      <SentMapProvider value={built.mutations.sentMap}>
+        <UnsavedMapProvider value={unsaved}>
+          <PreviewDoorProvider value={door}>
+            <DraftChoicesProvider map={built.map}>
+              <UndrawnLayers renders={renders}>{children}</UndrawnLayers>
+              {door.open && <OpenPreview {...built} listed={unsaved.changes} written={written} door={door} />}
+            </DraftChoicesProvider>
+          </PreviewDoorProvider>
+        </UnsavedMapProvider>
+      </SentMapProvider>
     </AcceptedMapProvider>
   );
 }

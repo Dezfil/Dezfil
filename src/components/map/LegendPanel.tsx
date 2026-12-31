@@ -79,6 +79,7 @@ export function legendItems(layers: NamedStyle[], drawn?: ReadonlyMap<string, Cl
             : constantSwatch(l.style, l.viz, l.geometryType),
         icon: legendIcon(l.viz),
         labels: legendLabelsOf(l),
+        sentLabels: l.sentLabels,
         attrs: l.legendAttrs ?? null,
       };
     })
@@ -105,6 +106,8 @@ export interface NamedStyle {
   legendTitle?: string | null;
   legendLabels?: (string | null)[] | null;
   legendLabelsByKey?: LegendLabels | null;
+  /** Where labels are edited: the same as they were sent last. */
+  sentLabels?: LegendLabels | null;
   /** Per-channel attribute-name overrides; null = automatic. */
   legendAttrs?: LegendAttrs | null;
 }
@@ -135,12 +138,15 @@ export interface LegendTextTarget {
 function InlineLabel({
   auto,
   override,
+  sent,
   onCommit,
   context,
   part,
 }: {
   auto: string;
   override: string | null;
+  /** The override as it was sent last. */
+  sent: string | null;
   onCommit: ((value: string | null) => void) | null;
   /** Names the edit affordance for assistive tech — the layer's
    *  name, so labels in different layers tell apart even when legend
@@ -187,6 +193,7 @@ function InlineLabel({
       className={styles.labelInput}
       data-legend-label
       value={draft}
+      accepted={sent?.trim() || auto}
       autoFocus
       aria-label={`Legend label${context ? `, ${context}` : ""}`}
       size={Math.max(draft.length, 4)}
@@ -214,6 +221,7 @@ function InlineLabel({
         restoreFocus.current = true;
         setDraft(null); // cancel — nothing commits
       }}
+      onTakeBack={(old) => onCommit(old === auto ? null : old)}
       onKeyUp={(e) => {
         // Commit on a release whose press STARTED here: a keydown-blur
         // let the same press's keyup re-activate the restored button
@@ -305,7 +313,7 @@ export function LegendPanel({
     >
       {items.map(
         (
-          { id, title, layerName, unavailable, heatmap, legend, constant, icon, labels, attrs },
+          { id, title, layerName, unavailable, heatmap, legend, constant, icon, labels, sentLabels, attrs },
           block,
         ) => (
         // By layer, so that a label being typed outlives a change above it.
@@ -319,6 +327,7 @@ export function LegendPanel({
             constant={constant}
             icon={icon}
             labels={labels}
+            sentLabels={sentLabels}
             attrs={attrs}
             onText={
               onTextClick && id
@@ -330,7 +339,7 @@ export function LegendPanel({
                 ? (line, value) => onLabelEdit(id, line, value)
                 : undefined
             }
-            partOf={(line) => (id ? layerPart(id, `legendLabels.${line}`) : undefined)}
+            partOf={(line) => (id ? layerPart(id, `legendLabelsByKey.${line}`) : undefined)}
           />
         </div>
         ),
@@ -348,6 +357,7 @@ function LegendBlock({
   constant,
   icon,
   labels,
+  sentLabels = labels,
   attrs,
   onText,
   onLabel,
@@ -365,10 +375,11 @@ function LegendBlock({
   /** The image of a layer's icons, which stand here for its colors. */
   icon: string | null;
   labels: LegendLabels | null;
+  sentLabels?: LegendLabels | null;
   attrs: LegendAttrs | null;
   onText?: (target: Omit<LegendTextTarget, "layerId">) => void;
   onLabel?: (line: string, value: string | null) => void;
-  /** Which part of the map a line's label is. */
+  /** Which part of the map the label of a line is. */
   partOf: (line: string) => string | undefined;
 }) {
   const clickable = onText !== undefined;
@@ -440,6 +451,7 @@ function LegendBlock({
             <InlineLabel
               auto="Density"
               override={labels?.[HEATMAP_KEY] ?? null}
+              sent={sentLabels?.[HEATMAP_KEY] ?? null}
               onCommit={onLabel ? (v) => onLabel(HEATMAP_KEY, v) : null}
               context={layerName}
               part={partOf(HEATMAP_KEY)}
@@ -514,6 +526,7 @@ function LegendBlock({
                       <InlineLabel
                         auto={e.label}
                         override={labels?.[e.key] ?? null}
+                        sent={sentLabels?.[e.key] ?? null}
                         onCommit={onLabel ? (v) => onLabel(e.key, v) : null}
                         context={layerName}
                         part={partOf(e.key)}
@@ -558,6 +571,7 @@ function LegendBlock({
                 <InlineLabel
                   auto={sizeRowText(s)}
                   override={labels?.[s.key] ?? null}
+                  sent={sentLabels?.[s.key] ?? null}
                   onCommit={onLabel ? (v) => onLabel(s.key, v) : null}
                   context={layerName}
                   part={partOf(s.key)}

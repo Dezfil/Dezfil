@@ -38,7 +38,7 @@ import {
 import { CardMouseSensor, CardTouchSensor } from "../reorder-sensors";
 import { layerUnavailable, missingTable } from "./layer-failure";
 import { HeldSettings } from "../document-states/waiting";
-import { UnsavedLayer, WithMark } from "./unsaved/marks";
+import { UnsavedLayer, useSentMap, WithMark } from "./unsaved/marks";
 import { useWaits } from "./unsaved/use-waits";
 import type { Layer } from "@/lib/metadata/maps";
 import type { MapWidget } from "@/lib/widgets";
@@ -281,6 +281,7 @@ export function LayerList({
   const pick = usePickMode();
   const phone = useBuilderPhone() !== null;
   const waits = useWaits();
+  const sent = useSentMap();
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
   // Left as it was opened it renames nothing: the layer may have another name by now.
@@ -423,6 +424,7 @@ export function LayerList({
                         tier="place"
                         className={styles.renameInput}
                         value={renameValue}
+                        accepted={sent?.layers.find(({ id }) => id === layer.id)?.name}
                         autoFocus
                         aria-label="Layer name"
                         part={layerPart(layer.id, "name")}
@@ -436,6 +438,7 @@ export function LayerList({
                           if (e.key === "Enter") e.currentTarget.blur();
                         }}
                         onCancel={() => setRenamingId(null)}
+                        onTakeBack={(old) => onRename(layer.id, old)}
                       />
                     ) : (
                       <button

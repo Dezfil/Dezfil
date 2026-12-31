@@ -1148,7 +1148,7 @@
     "layer": "digits",
     "id": "src/components/builder/add-layer/AddLayerCatalog.module.css :: .tableMeta",
     "elements": [
-      "src/components/builder/add-layer/CatalogTableBrowser.tsx :: CatalogTableBrowser <span.tableMeta> \"rows\" {formatCount(t.rowCount)}"
+      "src/components/builder/add-layer/CatalogTableBrowser.tsx :: CatalogTableBrowser <span.tableMeta> {counted(t.rowCount, \"row\")}"
     ]
   },
   {
@@ -1178,8 +1178,8 @@
     "layer": "digits",
     "id": "src/components/builder/drawer/ParameterForm.module.css :: .tableMeta",
     "elements": [
-      "src/components/builder/drawer/TablePicker.tsx :: TablePicker <span.tableMeta> \"features ·\" {formatCount(chosen.rowCoun",
-      "src/components/builder/drawer/TablePicker.tsx :: TableRows <span.tableMeta> \"features\" {formatCount(table.rowCount)}"
+      "src/components/builder/drawer/TablePicker.tsx :: TablePicker <span.tableMeta> \"·\" {counted(chosen.rowCount, \"feature\")",
+      "src/components/builder/drawer/TablePicker.tsx :: TableRows <span.tableMeta> {counted(table.rowCount, \"feature\")} {wh"
     ]
   },
   {
@@ -1196,7 +1196,7 @@
     "layer": "digits",
     "id": "src/components/builder/drawer/SuccessFace.module.css :: .table",
     "elements": [
-      "src/components/builder/drawer/SuccessFace.tsx :: SuccessFace <p.table> \"reading\" \"·\" \"rows\" {made.rows.toLocale"
+      "src/components/builder/drawer/SuccessFace.tsx :: SuccessFace <p.table> \"reading\" \"·\" {counted(made.rows, \"row\")"
     ],
     "inherits": [
       "src/components/builder/drawer/SuccessFace.tsx :: SuccessFace <code> {made.table}",
@@ -1546,7 +1546,7 @@
       "src/components/map/TimelineBar.tsx :: TimelineBar <div.extent>"
     ],
     "inherits": [
-      "src/components/map/TimelineBar.tsx :: TimelineBar <span> {formatTimeMs(hi0, granularity)}",
+      "src/components/map/TimelineBar.tsx :: TimelineBar <span> {formatTimeMs(extent[1], granularity)}",
       "src/components/map/TimelineBar.tsx :: TimelineBar <span> {formatTimeMs(lo0, granularity)}"
     ]
   },
@@ -1554,7 +1554,7 @@
     "layer": "digits",
     "id": "src/components/map/TimelineBar.module.css :: .readout",
     "elements": [
-      "src/components/map/TimelineBar.tsx :: TimelineBar <span.readout> \"–\" {formatTimeMs(win[0], granularity)} "
+      "src/components/map/TimelineBar.tsx :: TimelineBar <span.readout> {reads}"
     ]
   },
   {

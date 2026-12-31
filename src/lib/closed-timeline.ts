@@ -3,6 +3,7 @@ import { columnWords } from "@/lib/style/field-name";
 import { timeToMs } from "@/lib/time";
 import { boundInWords, endInWords, readsByColumn } from "@/lib/time-bound";
 import { isAggregated, type LayerFilter } from "@/lib/viz";
+import { holdsDaysOnly, wholeDays } from "@/lib/whole-days";
 
 /**
  * What a time filter leaves on the map while no timeline stands for it. The
@@ -51,7 +52,8 @@ export const unreadTypes = (lines: readonly TimeFilterLine[]): Layer[] =>
 export const allDates = ({ layer, field }: TimeFilterLine): LayerFilter[] =>
   layer.filters.map((filter) => (filter.kind === "timerange" && filter.field === field ? { ...filter, min: null, max: null } : filter));
 
-function datesOf({ min, max }: TimeFilter, columnType: string | undefined): string {
+function datesOf(filter: TimeFilter, columnType: string | undefined): string {
+  const { min, max } = wholeDays(filter, holdsDaysOnly(columnType));
   // The timeline stops at any second, which says something only where the
   // whole window is short.
   const short = min !== null && max !== null && timeToMs(max) - timeToMs(min) < HOUR;

@@ -49,6 +49,7 @@ export function ViewerTimeline({
     <TimelineBar
       title={columnWords(timeline.field)}
       extent={extent}
+      days={timeline.wholeDays}
       bins={timeline.bins}
       window={window}
       speed={speed}
