@@ -147,7 +147,7 @@ export function originState(table: Pick<DataTable, "id" | "source" | "sourcePara
   if (last?.state === "failed" && last.error) return { kind: "failed", text: `The last run failed: ${last.error.message}`, rerun };
   if (step.condition === "stale") {
     const causes = (step.causes as { reason: string; tableName: string }[])
-      .map((cause) => `${cause.tableName} ${cause.reason === "upstream_stale" ? "is out of date" : "changed"}`);
+      .map((cause) => cause.reason === "settings_changed" ? "made with other settings" : `${cause.tableName} ${cause.reason === "upstream_stale" ? "is out of date" : "changed"}`);
     return { kind: "stale", text: causes.length > 0 ? `Out of date: ${causes.join(", ")}` : "Out of date", rerun };
   }
   return { kind: "current", text: "Up to date", rerun };

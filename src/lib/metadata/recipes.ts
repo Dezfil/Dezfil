@@ -444,7 +444,7 @@ export function promoteProposal(id: string, db: Database = metadataDb()): void {
 
 /** One form for two definitions, so equality is of meaning: keys sorted at
  * every depth, arrays in their order. */
-function canonical(value: unknown): string {
+export function canonical(value: unknown): string {
   const sort = (v: unknown): unknown =>
     Array.isArray(v)
       ? v.map(sort)

@@ -32,6 +32,7 @@ export function stripCopy(status: OutputStatus): string | null {
   }
   if (status.condition !== "stale") return null;
   const causes = status.causes;
+  if (causes.some((cause) => cause.reason === "settings_changed")) return "Made with other settings · re-run";
   if (causes.length > 1) return `${causes.length} inputs changed · re-run`;
   const cause = causes[0];
   if (!cause) return null;
