@@ -345,11 +345,29 @@ interface MutationResult {
   drawing: DrawingChange;
 }
 
+/** Refuses a change that names the drawing's layer once that layer is gone
+ * from its map: its table can stay with its drawer, as when somebody else
+ * deletes the layer, and no map would show the change. */
+function requireDrawnLayer(sketch: DataTable, layerId: unknown): void {
+  if (layerId === undefined || layerId === null) return;
+  if (typeof layerId !== "string") throw new ApiError("invalid_request", "layerId must be a layer's id.", 400);
+  const { mapId, layerId: own } = ownerOf(sketch);
+  if (layerId !== own || !mapId || getLayer(layerId)?.mapId !== mapId)
+    throw new ApiError("sketch_gone", `The layer of "${sketch.name}" was deleted; nothing was written.`, 409);
+}
+
+/** What a change of a shape may bring besides itself. */
+interface ChangeOptions {
+  signal?: AbortSignal;
+  /** The drawing's layer, as whoever draws knows it. */
+  layerId?: unknown;
+}
+
 async function mutate(
   scope: AccountScope,
   name: string,
   transform: (features: StoredSketchFeature[]) => StoredSketchFeature[],
-  signal?: AbortSignal,
+  { signal, layerId }: ChangeOptions,
   /** What the change is answered with where it was made before. */
   before?: (sketch: DataTable) => Promise<MutationResult | null>,
 ): Promise<MutationResult> {
@@ -366,9 +384,11 @@ async function mutate(
           `"${name}" was deleted and its name reclaimed while this change was in flight; nothing was written.`,
           409,
         );
+      requireDrawnLayer(fresh, layerId);
       const made = await before?.(fresh);
       if (made) return made;
       return rewriteSketch(scope, fresh, operation, transform, (swap, features, next, db) => {
+        requireDrawnLayer(fresh, layerId);
         const table = swap();
         return { table, rowCount: table.rowCount, historyStep: recordShape(scope, fresh, features, next, db), drawing: drawingChange(table, fresh) };
       });
@@ -455,7 +475,7 @@ export async function appendFeature(
   scope: AccountScope,
   name: string,
   feature: unknown,
-  signal?: AbortSignal,
+  options: ChangeOptions = {},
   /** The id the shape was sent with: sent again, it is added once. */
   featureId?: unknown,
 ): Promise<MutationResult & { featureId: string }> {
@@ -464,7 +484,7 @@ export async function appendFeature(
   const refusal = sketchFeatureError(feature);
   if (refusal) throw new ApiError("invalid_sketch_feature", refusal, 400);
   const stored: StoredSketchFeature = { ...asSketchFeature(feature), id: sentId ?? randomUUID() };
-  const result = await mutate(scope, name, (features) => [...features, stored], signal,
+  const result = await mutate(scope, name, (features) => [...features, stored], options,
     sentId ? (sketch) => addedBefore(sketch, absOf(sketch.file), sentId, metadataDb()) : undefined);
   return { ...result, featureId: stored.id };
 }
@@ -473,7 +493,7 @@ export async function deleteFeature(
   scope: AccountScope,
   name: string,
   featureId: string,
-  signal?: AbortSignal,
+  options: ChangeOptions = {},
 ): Promise<MutationResult> {
   return mutate(scope, name, (features) => {
     if (!features.some((f) => f.id === featureId))
@@ -483,7 +503,7 @@ export async function deleteFeature(
         404,
       );
     return features.filter((f) => f.id !== featureId);
-  }, signal);
+  }, options);
 }
 
 /**
@@ -498,7 +518,7 @@ export async function moveVertex(
   featureId: string,
   vertexIndex: number,
   position: unknown,
-  signal?: AbortSignal,
+  options: ChangeOptions = {},
 ): Promise<MutationResult> {
   return mutate(scope, name, (features) => {
     const feature = features.find((f) => f.id === featureId);
@@ -539,7 +559,7 @@ export async function moveVertex(
     });
     if (refusal) throw new ApiError("invalid_sketch_feature", refusal, 400);
     return features.map((f) => (f.id === featureId ? next : f));
-  }, signal);
+  }, options);
 }
 
 /* ---------------- reads ---------------- */

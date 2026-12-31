@@ -7,8 +7,9 @@ import { drawingPage, type Beside, type DrawingPage } from "../../testing/drawin
 import { useBuilderLayerActions } from "../use-builder-layer-actions";
 
 /**
- * The drawing on the page was deleted in another window with its table. What
- * is drawn or changed then never lands in another drawing.
+ * The drawing on the page was deleted somewhere else: in another window with
+ * its table, or by somebody else, who takes the layer alone. What is drawn or
+ * changed then never lands in another drawing, nor where no map shows it.
  */
 
 let deleteLayer: (layerId: string) => Promise<void>;
@@ -52,5 +53,24 @@ describe("its name went to a drawing on another map", () => {
     const other = await elsewhere();
     await page.do(() => { void deleteLayer(old.layerId); });
     expect(await lngs("ada", other.table)).toEqual([50]);
+  });
+});
+
+describe.each([["ada", "bob"], ["bob", "ada"]] as const)("%s draws, and %s deletes the layer alone", (who, other) => {
+  beforeEach(async () => {
+    if (who === "ada") return;
+    page.close();
+    page = await drawingPage(who, on.mapId, Layers);
+  });
+
+  it("the next shapes begin a new layer, and none is stored where no map shows it", async () => {
+    await draw([10, 10]);
+    const old = session();
+    expect((await on.removeLayer(other, old.layerId)).status).toBe(200);
+    await draw([20, 20], [30, 30]);
+    expect(await lngs(who, old.table)).toEqual([10]);
+    expect(session().layerId).not.toBe(old.layerId);
+    expect([await lngs(who, session().table), layers()]).toEqual([[20, 30], [session().layerId]]);
+    expect([page.said, page.notSaved(), page.shown.mutations.stale]).toEqual([[], null, false]);
   });
 });

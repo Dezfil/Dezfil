@@ -28,6 +28,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - In the API, whoever draws can name a shape with `featureId`, a UUID, in the body of
   `POST /api/maps/{id}/sketches` and `POST /api/sketches/{name}/features`. A shape sent again
   under the same id is stored once, and answered as it was the first time.
+- In the API, a change of a drawn shape can name the drawing's layer as `layerId`: in the body
+  of `POST /api/sketches/{name}/features` and `PATCH …/features/{featureId}`, and in the
+  query of `DELETE …/features/{featureId}`. If that layer is gone from its map, the change is
+  refused with `409 sketch_gone` and nothing is stored.
 - In the API, `GET /api/maps/{id}/dependencies` answers with `unavailable`: how many names in
   the map's queries stand for no dataset you reach.
 - In the API, a dataset from a CSV behind a link records how its columns were read, in
@@ -75,8 +79,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   is not sent, and the result names what is missing. It came back as a syntax error.
 - A drawn shape that could not be saved stays on the map, marked, with the reason and **Try
   again**. It was gone. Over a short loss of the connection it is sent again by itself, and
-  never stored twice. After its layer was deleted while you draw, the next shape begins a new
-  layer.
+  never stored twice. After its layer was deleted while you draw, by you or by somebody else,
+  the next shape begins a new layer.
 - **Sign out** first saves what is on its way, and asks before it drops text you typed, a
   change that is not saved, or an upload, also in another tab. It ended the session at once.
   Settings keeps its page when you choose to stay.

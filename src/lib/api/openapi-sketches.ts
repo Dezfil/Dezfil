@@ -6,6 +6,16 @@ import { LOCAL_ADD, LOCAL_DELETE, LOCAL_READ, LOCAL_REPLACE } from "./operation-
 import { READ_ONLY, stepped, writes, resource } from "./operation-metadata";
 import { op, pathParam, ERROR_RESPONSE } from "./openapi-helpers";
 
+/** The layer a caller draws into. */
+const DRAWN_LAYER_ID = {
+  type: "string",
+  description:
+    "The layer the sketch was drawn with. Where that layer is gone from its " +
+    "map, as when somebody else deleted it and the dataset stayed, the " +
+    "change is refused with `sketch_gone` and nothing is stored that no " +
+    "map would show. Without it the change is stored all the same.",
+};
+
 /** The name a caller may give the shape it sends. */
 const SENT_SHAPE_ID = {
   type: "string",
@@ -203,7 +213,7 @@ export const SKETCH_PATHS = {
             schema: {
               type: "object",
               required: ["feature"],
-              properties: { feature: { type: "object" }, featureId: SENT_SHAPE_ID },
+              properties: { feature: { type: "object" }, featureId: SENT_SHAPE_ID, layerId: DRAWN_LAYER_ID },
             },
           },
         },
@@ -228,7 +238,7 @@ export const SKETCH_PATHS = {
         },
         "400": { description: "The feature failed the structural gate." },
         "409": {
-          description: "The sketch vanished mid-flight; nothing written.",
+          description: "`sketch_gone`: the sketch, or the layer that `layerId` names, was deleted; nothing written.",
         },
       },
     })),
@@ -270,6 +280,7 @@ export const SKETCH_PATHS = {
                   type: "array",
                   description: "[longitude, latitude], in range.",
                 },
+                layerId: DRAWN_LAYER_ID,
               },
             },
           },
@@ -278,7 +289,7 @@ export const SKETCH_PATHS = {
       responses: {
         "200": SKETCH_ROW_COUNT_RESPONSE,
         "400": { description: "Bad index or out-of-range position." },
-        "409": { description: "Not a polygon-kind feature." },
+        "409": { description: "Not a polygon-kind feature, or `sketch_gone`: the layer that `layerId` names was deleted." },
       },
     })),
     delete: op(datasetAccess({
@@ -296,10 +307,12 @@ export const SKETCH_PATHS = {
       parameters: [
         pathParam("name", "Sketch table name."),
         pathParam("featureId", "Drawn feature id."),
+        { name: "layerId", in: "query", required: false, schema: { type: "string" }, description: DRAWN_LAYER_ID.description },
       ],
       responses: {
         "200": SKETCH_ROW_COUNT_RESPONSE,
         "404": { description: "No such drawn feature." },
+        "409": { description: "`sketch_gone`: the layer that `layerId` names was deleted; nothing written." },
       },
     })),
   },

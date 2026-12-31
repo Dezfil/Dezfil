@@ -185,15 +185,17 @@ export function useDrawSession(opts: {
   const store = useCallback(
     (shape: UnsavedShape): Promise<void> => {
       const { id, kind, geometry, drawing } = shape;
-      const init = { method: "POST", headers: JSON_BODY, body: JSON.stringify({ feature: { kind, geometry }, featureId: id }) };
+      const init = (layerId?: string) => ({ method: "POST", headers: JSON_BODY, body: JSON.stringify({ feature: { kind, geometry }, featureId: id, layerId }) });
       return change<Made>(
         async () => {
           if (drawing.stored) {
-            const answer = await fetch(`/api/sketches/${drawing.stored.tableId}/features`, init);
+            // It names the layer, which somebody else can delete alone: the
+            // shape would be stored then where no map shows it.
+            const answer = await fetch(`/api/sketches/${drawing.stored.tableId}/features`, init(drawing.stored.layerId));
             if (!(await isDrawingGone(answer))) return answer;
             beginAnew(drawing);
           }
-          return request(`/api/maps/${mapId}/sketches`, init);
+          return request(`/api/maps/${mapId}/sketches`, init());
         },
         shape.made,
         async (answer, tell) => {
