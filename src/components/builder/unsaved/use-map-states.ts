@@ -8,27 +8,15 @@ import { askOwner } from "../../document-states/ask-owner";
 import type { Part } from "../../document-states/halt";
 import { saverOf } from "../../document-states/saver";
 import { DocumentGone, useLaterVersion, type DocumentAnswer } from "../../document-states/use-later-version";
-import type { LastChange } from "../../sharing/LastChanged";
 import type { PersonLabel } from "../../sharing/people";
 import { useSignedInSqlName } from "../../sharing/signed-in";
-import { historyOff, type HistoryOff, type SharedHistory } from "../shared-history";
+import { historyOff, type HistoryOff } from "../shared-history";
 import type { useBuilderMutations } from "../use-builder-mutations";
 import type { UnsavedOnMap } from "./marks";
 import { asDrawn } from "./as-drawn";
+import { removalOf } from "./removal-of";
 import { useUnsaved } from "./use-unsaved-map";
 import { useWaitingTimeline } from "./use-waiting-timeline";
-
-/** Who took a layer off the map, where that is the last thing that happened
- * to it. A change after it hides it, and then nobody is named: who changed the
- * map last did not remove the layer. Nor does the history say who took the
- * removal back and did it again, but that is later than the step it keeps. */
-async function removalOf(mapId: string, layerId: string): Promise<LastChange | null> {
-  const response = await fetch(`/api/maps/${mapId}/history`, { cache: "no-store" }).catch(() => null);
-  const { undoTarget, lastChangedAt }: SharedHistory & LastChange = response?.ok ? await response.json() : {};
-  const step = undoTarget?.steps.find(({ scope, targetId, op }) => scope === "layer" && targetId === layerId && op === "delete");
-  // The step is written right after the change it belongs to.
-  return step && lastChangedAt && step.createdAt >= lastChangedAt ? { lastChangedAt, lastChangedBy: step.author } : null;
-}
 
 /** Who changed the map last, and when, and whether a layer is still on it. */
 async function fetchMapChange(id: string, part: Part | null): Promise<DocumentAnswer> {
