@@ -211,7 +211,6 @@ For an existing map, first read `GET /api/maps/<MAP_ID>`: it carries the `editRe
 - A change without a valid revision answers `400 invalid_request` and changes nothing.
 - `409 stale_revision` means someone changed the item after you read it: "This item has changed. Reload it before trying again." Your change was not applied.
 - After `stale_revision`, read the item again and redo your change on that. Never resend the old change with the new revision.
-- Adding a map or workflow to a project, or taking it out, gives it a new revision too, though what it holds stays the same. A change to its content still goes through with the revision from before. Moving, transferring and deleting it need the newest one.
 - Moving only a map's `viewport` needs no revision, and running a workflow changes none.
 
 ### Undo a drawn shape
