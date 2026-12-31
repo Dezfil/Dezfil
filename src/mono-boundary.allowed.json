@@ -2033,13 +2033,15 @@
     "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .runDock",
     "elements": [
       "src/components/workflow-canvas/RunDock.tsx :: RunWords <span.runDock>",
+      "src/components/workflow-canvas/RunDock.tsx :: RunWords <span.runDock> #2",
       "src/components/workflow-canvas/RunDock.tsx :: RunWords <span.runDock> \"Cancelling…\"",
       "src/components/workflow-canvas/RunDock.tsx :: RunWords <span.runDock> {outcomeLine(active)}",
       "src/components/workflow-canvas/RunDock.tsx :: RunWords <span.runDock> {outcomeLine(ended)}"
     ],
     "inherits": [
       "src/components/workflow-canvas/RunDock.tsx :: RunWords <b> \"of\" {settledCount(active)} {active.memb",
-      "src/components/workflow-canvas/RunDock.tsx :: RunWords <span> \"Running ·\" \"done\""
+      "src/components/workflow-canvas/RunDock.tsx :: RunWords <span> \"Running ·\" \"done\"",
+      "src/components/workflow-canvas/RunDock.tsx :: RunWords <span> \"Waiting for your last change\""
     ]
   },
   {

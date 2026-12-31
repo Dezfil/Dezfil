@@ -265,6 +265,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - On a phone, nothing of the closed parts of the **SQL** page lies over the open one. After a
   look at a result's map, the map's credit stood on **Run query** and on **Add data** and took
   the tap.
+- **Run again** on one step of a workflow says when it waits for your last change to be saved,
+  and **Cancel** in the panel or at the top right stops it: then no run comes. The step could
+  not be typed in, nothing said why, and the run started by itself later.
 
 ## [0.13.1]
 

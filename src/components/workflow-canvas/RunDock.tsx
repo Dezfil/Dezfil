@@ -4,6 +4,7 @@ import { offWhile } from "../document-states/waiting";
 import { Button } from "../ui/Button";
 import { PlayIcon, XIcon } from "../ui/icons";
 import { outcomeLine, settledCount } from "./run-overlay";
+import { useRunWaits } from "./run-waits";
 import { useWorkflowWaits } from "./use-later-workflow";
 import type { WorkflowRunner } from "./use-workflow-run";
 import { useRunsOffered } from "./view-only";
@@ -19,7 +20,12 @@ export const NOTHING_TO_RUN = "Nothing to run yet. Add a node first.";
 export function RunWords({ runner }: { runner: WorkflowRunner }) {
   const { active, phase, ended } = runner.state;
   const inFlight = active !== null && active.outcome === null;
-  const words = phase === "cancelling" ? (
+  const words = useRunWaits(runner) !== null ? (
+    <span className={styles.runDock} data-run-dock="waiting">
+      <span className={styles.spin} aria-hidden="true" />
+      <span>Waiting for your last change</span>
+    </span>
+  ) : phase === "cancelling" ? (
     <span className={styles.runDock} data-run-dock="cancelling">Cancelling…</span>
   ) : inFlight ? (
     <span className={styles.runDock} data-run-dock="running">
@@ -37,7 +43,8 @@ export function RunWords({ runner }: { runner: WorkflowRunner }) {
 
 /**
  * The primary action at the header's far right: *Run all* until a run is in
- * flight, *Cancel* while one is. The spinner stands where the icon was, and
+ * flight, *Cancel* while one is, or waits for a change that is slow to be
+ * saved. The spinner stands where the icon was, and
  * both have one width, so the buttons beside it stay where they are. A
  * workflow that waits for a reload starts no run, and one under way can
  * still be cancelled.
@@ -52,15 +59,16 @@ export function RunDock({ runner, onRunAll, empty = false }: {
   const runs = useRunsOffered(), waits = useWorkflowWaits();
   const { active, phase } = runner.state;
   const inFlight = active !== null && active.outcome === null;
-  const busy = phase === "starting" || phase === "cancelling";
+  const busy = phase === "starting" || phase === "cancelling" || !!runner.state.waits;
+  const stands = useRunWaits(runner) !== null;
   return (
     <span className={styles.runChrome} data-run-chrome data-phase={phase}>
-      {!runs ? null : inFlight ? (
+      {!runs ? null : inFlight || stands ? (
         <Button
           variant="danger"
           size="chrome"
           className={styles.runAction}
-          onClick={() => void runner.cancel()}
+          onClick={() => (stands ? runner.letGo() : void runner.cancel())}
           busy={phase === "cancelling"}
           disabled={phase === "cancelling"}
           data-run-action="cancel"

@@ -5,6 +5,7 @@ import { Dialog } from "../ui/Dialog";
 import { ArrowRightIcon, PlayIcon } from "../ui/icons";
 import { useStanding } from "../ui/use-standing";
 import type { WorkflowStep } from "../workflow-model";
+import { RUN_WAITS, WAITS_AFTER_MS } from "./run-waits";
 import { useWorkflowWaits } from "./use-later-workflow";
 import type { RunPlan } from "./use-workflow-run";
 import { writtenDataset, type Whose } from "./whose-results";
@@ -37,7 +38,6 @@ export interface PlanRow {
 }
 
 /** So long a save may take before the question speaks of it. */
-const WAITS_AFTER_MS = 600;
 
 /** A plan's rows: each member as its host names it, with the plan's word on it. */
 export function planRows(plan: RunPlan, stepOf: (id: string) => WorkflowStep | undefined, labelOf: (step: WorkflowStep) => string, whose: Whose): PlanRow[] {
@@ -118,7 +118,7 @@ export function RunConfirmDialog({
       ) : null}
       {/* Always there, so that a screen reader hears the words when they come. */}
       <p className={styles.planWaits} role="status">
-        {saves ? "Your last change is not saved yet. The run starts as soon as it is." : null}
+        {saves ? RUN_WAITS : null}
       </p>
       <ol className={styles.planList} data-plan-list>
         {rows.map((r) => (

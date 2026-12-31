@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { offWhile } from "../document-states/waiting";
 import { Button } from "../ui/Button";
 import { PlayIcon } from "../ui/icons";
@@ -7,6 +8,7 @@ import { nodeWord } from "../workflow-model";
 import type { CanvasGraph, NodeMember } from "./graph";
 import { downstreamOf } from "./node-panel-model";
 import { useRunActions, useRunner } from "./run-context";
+import { RUN_WAITS, useRunWaits } from "./run-waits";
 import { useToldByHalt } from "./told-by-halt";
 import { useWorkflowWaits } from "./use-later-workflow";
 import { UNCONFIRMED, UNCONFIRMED_TITLE, useLookAgain } from "./use-look-again";
@@ -21,8 +23,8 @@ import styles from "./WorkflowCanvas.module.css";
  * as its own run, asking nothing; Run from here, offered when other nodes
  * depend on it, says on hover how many come after it and asks first when it
  * carries more than the node. Neither is the page's first action, which is
- * Run all, so both are secondary. Why they are held, and why a run asked
- * for here did not start, stand over them.
+ * Run all, so both are secondary. Why they are held, what a run asked for
+ * here waits for, and why one did not start, stand over them.
  */
 export function RunSection({ member, graph }: { member: NodeMember; graph: CanvasGraph }) {
   // A Viewer runs nothing: the foot is not drawn.
@@ -34,15 +36,20 @@ function RunControls({ member, graph }: { member: NodeMember; graph: CanvasGraph
   const { runFrom, refusalFor, runNode, dismissRefusal } = useRunActions();
   const after = downstreamOf(graph, member.id).length;
   const inFlight = runner.state.active !== null && runner.state.active.outcome === null;
-  const busy = runner.state.phase === "starting" || runner.state.phase === "cancelling" || runner.state.phase === "settling";
+  const waiting = runner.state.waits ?? null, own = waiting === member.id, stands = useRunWaits(runner) === member.id;
+  const busy = waiting !== null || runner.state.phase === "starting" || runner.state.phase === "cancelling" || runner.state.phase === "settling";
+  const again = useRef<HTMLButtonElement>(null);
   const refusal = refusalFor(member.id), told = useToldByHalt(refusal), waits = useWorkflowWaits();
   return (
     <section className={styles.inspFoot} aria-label="Run" data-run-section>
       {inFlight ? <p className={styles.help}>A run is in flight. Cancel it, or wait for it, to run again.</p> : null}
       {refusal && !told ? <Refused key={refusal.code} refusal={refusal} onDismiss={() => dismissRefusal(member.id)} /> : null}
+      {/* Always there, so that a screen reader hears the words when they come. */}
+      <p className={styles.runWaits} role="status">{stands ? RUN_WAITS : null}</p>
       <div className={styles.btnRow}>
-        <Button variant="secondary" size="compact" disabled={inFlight || busy} onClick={() => runNode(member)} data-run-node {...offWhile(waits)}>
-          <PlayIcon /> {member.step.output ? "Run again" : "Run this node"}
+        <Button ref={again} variant="secondary" size="compact" busy={own} keepsFocus disabled={inFlight || (busy && !own)}
+          onClick={() => { if (!own) runNode(member); }} data-run-node {...offWhile(waits)}>
+          {own ? null : <PlayIcon />} {member.step.output ? "Run again" : "Run this node"}
         </Button>
         {after > 0 ? (
           <Button
@@ -57,6 +64,8 @@ function RunControls({ member, graph }: { member: NodeMember; graph: CanvasGraph
             <PlayIcon /> Run from here
           </Button>
         ) : null}
+        {/* The focus goes back to the button that asked for the run. */}
+        {stands ? <Button variant="quiet" size="compact" onClick={() => { again.current?.focus(); runner.letGo(); }} data-run-let-go>Cancel</Button> : null}
       </div>
     </section>
   );
