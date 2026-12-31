@@ -46,7 +46,7 @@ import {
   type ShapeMode,
 } from "./aspect";
 import { composeAndDownload } from "./download";
-import { usePictureParts } from "./use-picture-parts";
+import { usePictureReady } from "./use-picture-ready";
 import { usePictureWait } from "./use-picture-wait";
 import styles from "./ExportImageCard.module.css";
 
@@ -425,11 +425,11 @@ export function ExportImageCard({
 
   const legendVisible = def.legend.visible && legendPresent;
 
-  const parts = usePictureParts({
+  const preview = usePictureReady({
     stage: !stage.coming.layers,
     values: !stage.coming.values || !shownWidgets.some((w) => w.layerId !== null),
   });
-  const whole = usePictureWait(initialWebGLFailure !== null || parts.waitsFor.length === 0);
+  const drawn = usePictureWait(initialWebGLFailure !== null || preview.whole);
 
   const take = useCallback(async () => {
     const capture = captureRef.current;
@@ -464,7 +464,7 @@ export function ExportImageCard({
     if (busy) return;
     setPicture("waits");
     setError(null);
-    const end = await whole();
+    const end = await drawn();
     if (end === "gone") return;
     if (end === "late") {
       setError(STILL_DRAWN);
@@ -473,7 +473,7 @@ export function ExportImageCard({
       await takeNow.current();
     }
     setPicture(null);
-  }, [busy, whole]);
+  }, [busy, drawn]);
 
   return (
     <Dialog
@@ -531,8 +531,8 @@ export function ExportImageCard({
                     onCameraHandle={(h) => {
                       cameraRef.current = h;
                     }}
-                    onReadiness={parts.onReadiness}
-                    onLegendPlacementReadiness={parts.onLegendPlacementReadiness}
+                    onReadiness={preview.onReadiness}
+                    onLegendPlacementReadiness={preview.onLegendPlacementReadiness}
                     onInitialWebGLFailure={(message) => {
                       captureRef.current = null;
                       setInitialWebGLFailure(message);

@@ -133,7 +133,7 @@ export const ExportComposition = drawnTogether(function ExportComposition({
   /** The map's imperative camera, so the card can hold the ground when
    * the composition's space changes. The route passes none. */
   onCameraHandle?: (h: CameraHandle | null) => void;
-  /** The map stands still with its layers drawn (use-picture-parts.ts). */
+  /** The map stands still with its layers drawn (use-picture-ready.ts). */
   onReadiness?: (ready: boolean) => void;
   /** Whoever takes the picture waits for bottom-right's rAF geometry decision,
    * so that it cannot hold the safe-default dock mid-transition. */

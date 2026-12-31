@@ -28,7 +28,7 @@ import { buildCompositionMapInputs } from "@/components/builder/export/compositi
 import { renderExportLegendLayers } from "@/components/builder/export/render-export-legend";
 import type { AnswerState } from "@/components/widgets/dashboard-state";
 import { boundToSnapshot } from "./state-binding";
-import { usePictureParts } from "@/components/builder/export/use-picture-parts";
+import { usePictureReady } from "@/components/builder/export/use-picture-ready";
 
 /**
  * The render route's view: assemble one map's stored state through the
@@ -427,7 +427,7 @@ export function RenderExportView({
   );
   // The image's labels draw in the workspace face, its cluster counts in
   // their own; the composition mounts once both may draw.
-  const { waitsFor, faces, onReadiness, onLegendPlacementReadiness } = usePictureParts({
+  const { whole, waitsFor, faces, onReadiness, onLegendPlacementReadiness } = usePictureReady({
     stage: stage !== null,
     values: (def?.widgets.length ?? 0) === 0 || values.state !== "loading",
   });
@@ -439,7 +439,7 @@ export function RenderExportView({
     (map.state === "failed" && map.message) ||
     initialWebGLFailure ||
     null;
-  const ready = !failed && !!def && waiting === "";
+  const ready = !failed && !!def && bound && whole;
   // What this page drew, declared beside its readiness: the map and layers
   // it fetched itself, the filters it applied, the legend order it laid
   // out, the widgets it placed, the attribution it credited, and every

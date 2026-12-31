@@ -5,7 +5,30 @@ import { documentFontsSettled, useCountFont, useLabelFont } from "../../map/labe
 
 /** What an exported picture can still be waiting for. The render driver's
  * page says these names while it waits. */
-export type PicturePart = "stage" | "map" | "fonts" | "values" | "legend-placement";
+export type PictureNeed = "stage" | "map" | "fonts" | "values" | "legend-placement";
+
+/** What has come can still move something, which nothing announces: numbers
+ * make the cards taller, a frame later the legend is measured against them
+ * and gets another place, and the credit a ground where it then lies on a
+ * part. That takes four frames; all has to stand a little longer. */
+const FRAMES = 6;
+
+/** Whether something is so, and has been for those frames. */
+function useStands(so: boolean): boolean {
+  const [stands, setStands] = useState(false);
+  useEffect(() => {
+    if (!so) return;
+    let left = FRAMES, frame = 0;
+    const next = () => {
+      left -= 1;
+      if (left < 0) setStands(true);
+      else frame = requestAnimationFrame(next);
+    };
+    next();
+    return () => { cancelAnimationFrame(frame); setStands(false); };
+  }, [so]);
+  return so && stands;
+}
 
 /**
  * When the export composition may be taken as a picture. One rule for both
@@ -18,8 +41,10 @@ export type PicturePart = "stage" | "map" | "fonts" | "values" | "legend-placeme
  * the two handlers: the map stands still with those layers drawn, and the
  * legend is in its place. The labels' faces are asked for here.
  */
-export function usePictureParts({ stage, values }: { stage: boolean; values: boolean }): {
-  waitsFor: PicturePart[];
+export function usePictureReady({ stage, values }: { stage: boolean; values: boolean }): {
+  /** Everything has come, and stands. */
+  whole: boolean;
+  waitsFor: PictureNeed[];
   /** The faces a map's labels and counts are drawn in may be used. */
   faces: boolean;
   onReadiness: (ready: boolean) => void;
@@ -35,9 +60,7 @@ export function usePictureParts({ stage, values }: { stage: boolean; values: boo
     return () => { gone = true; };
   }, []);
   const faces = labelFont !== null && countFont !== null;
-  const parts: Record<PicturePart, boolean> = { stage, map, fonts: settled && faces, values, "legend-placement": legend };
-  return {
-    waitsFor: (Object.keys(parts) as PicturePart[]).filter((part) => !parts[part]),
-    faces, onReadiness: setMap, onLegendPlacementReadiness: setLegend,
-  };
+  const has: Record<PictureNeed, boolean> = { stage, map, fonts: settled && faces, values, "legend-placement": legend };
+  const waitsFor = (Object.keys(has) as PictureNeed[]).filter((need) => !has[need]);
+  return { whole: useStands(waitsFor.length === 0), waitsFor, faces, onReadiness: setMap, onLegendPlacementReadiness: setLegend };
 }

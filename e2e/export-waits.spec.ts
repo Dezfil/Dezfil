@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { test, expect, type BrowserContext, type Download, type Page } from "@playwright/test";
 import { openBuilder, openCard, seed } from "./export-fixture";
 import { pngDifference } from "./png-probes";
-import { routeHouse, trackConsole } from "./support";
+import { patchMap, routeHouse, trackConsole } from "./support";
 import { isAllowedConsoleError } from "./console-allowlist";
 
 /** The widgets' answers wait from now on, until they are let go. */
@@ -52,6 +52,29 @@ test("a picture asked for early comes with the widgets' answer, and holds it", a
   expect(sameSize).toBe(true);
   expect(differing / (width * height), "the early picture is the one taken at rest").toBeLessThan(0.0005);
   expect(consoleErrors.filter((e) => !isAllowedConsoleError(e.text, e.url))).toEqual([]);
+});
+
+test("the legend is in the place that the widgets' numbers leave it", async ({ page, context }) => {
+  test.setTimeout(120_000);
+  await routeHouse(context);
+  const { mapId, layerId } = await seed(page);
+  // Lists that are a line high until they are counted, over a legend that
+  // stands in the lower right corner as long as there is room for it.
+  const list = (field: string) => ({ id: `w-${field}`, type: "category", layerId, title: `By ${field}`, field, agg: "count", aggField: null, unit: null, note: null, format: null, visible: true });
+  await patchMap(page, mapId, { legendCorner: "bottom-right", widgets: [list("name"), list("riders"), list("ts")] });
+  const letGo = await heldValues(context);
+  const { downloads } = await pressedEarly(page, mapId);
+  const frame = page.locator("[data-export-composition]");
+  await expect(frame).not.toHaveAttribute("data-legend-placement", "docked");
+
+  letGo();
+  await expect.poll(() => downloads.length, { timeout: 30_000 }).toBe(1);
+  await expect(frame).toHaveAttribute("data-legend-placement", "docked");
+  const early = readFileSync((await downloads[0].path())!);
+  const [again] = await Promise.all([page.waitForEvent("download"), page.locator("[data-export-download]").click()]);
+  const { sameSize, differing, width, height } = await pngDifference(page, early, readFileSync((await again.path())!));
+  expect(sameSize).toBe(true);
+  expect(differing / (width * height), "the early picture is the one taken at rest").toBeLessThan(0.0005);
 });
 
 test("closing the dialog ends the wait, and nothing is downloaded", async ({ page, context }) => {

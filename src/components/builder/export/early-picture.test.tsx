@@ -120,6 +120,17 @@ describe("a picture asked for before the preview holds the map", () => {
     expect(preview.taken).toHaveLength(1);
   });
 
+  it("gives what has come the frames to move the legend, which finds its place again after them", async () => {
+    await show(stage({ values: "loading" })); await canvas(); await drawn(); await placed(); await time(1_000);
+    await pressed(); await show(stage());
+    // One frame sees the taller cards, one measures, one draws the legend in
+    // its new place, and one gives the credit under it a ground.
+    await time(16 * 4);
+    expect(preview.taken).toHaveLength(0);
+    await time(1_000);
+    expect(preview.taken).toHaveLength(1);
+  });
+
   it("stops after half a minute, says that the map is still being drawn, and waits again on another try", async () => {
     await show(stage({ values: "loading" })); await canvas(); await drawn(); await placed(); await time(1_000);
     await pressed(); await time(29_000);
