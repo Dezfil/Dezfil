@@ -1125,8 +1125,12 @@
 :global(body[data-phone-page]) .row:is(:hover, :focus-within) .rowEnd {
   visibility: inherit;
 }
-:global(body[data-phone-page]) .cardActs {
+:global(body[data-phone-page]) :is(.cardActs, .card:is(:hover, :focus-within) .cardActs) {
   visibility: inherit;
+}
+/* The bar under it has a line of its own there. */
+.editorCard > div[data-replaced] {
+  border-bottom: 0;
 }
 :global(body[data-phone-page]) .cardMeta {
   min-height: 44px;
