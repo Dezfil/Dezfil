@@ -44,9 +44,9 @@ export function tableFileKey(file: string): string {
   return name.endsWith(TABLE_FILE) ? name.slice(0, -TABLE_FILE.length) : name;
 }
 
-/** The table and the name of the table's file that a kept picture is of, or
- * null for any other file. */
-export function picturedTable(name: string): { id: string; file: string } | null {
+/** The table and the name of the table's file that a kept picture is of, and
+ * its width, or null for any other file. */
+export function picturedTable(name: string): { id: string; file: string; width: number } | null {
   const parts = name.split(".");
-  return parts.length === 6 && parts[5] === "webp" ? { id: parts[0], file: parts[1] + TABLE_FILE } : null;
+  return parts.length === 6 && parts[5] === "webp" ? { id: parts[0], file: parts[1] + TABLE_FILE, width: Number(parts[4]) } : null;
 }
