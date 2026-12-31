@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useOpenPage } from "../auth/open-page";
 import { LastChanged } from "../sharing/LastChanged";
 import { DataMotif, geometryFamilies } from "../gallery-icons";
 import { MapStrip } from "../MapStrip";
@@ -205,7 +205,7 @@ function OpeningRow({
   groupOf: (operation: string) => string | null;
   withholdWhere: boolean;
 }) {
-  const router = useRouter();
+  const openPage = useOpenPage();
   const href = recentHref(it);
   return (
     <div
@@ -214,9 +214,9 @@ function OpeningRow({
       aria-label={it.owner ? `${it.name}, ${it.owner.name}` : it.name}
       className={`${styles.row} ${styles.opens}`}
       data-recent-row={it.kind}
-      onClick={() => router.push(href)}
+      onClick={() => openPage(href)}
       onKeyDown={(e) => {
-        if (e.key === "Enter") router.push(href);
+        if (e.key === "Enter") openPage(href);
       }}
     >
       <RowContent item={it} groupOf={groupOf} withholdWhere={withholdWhere} />

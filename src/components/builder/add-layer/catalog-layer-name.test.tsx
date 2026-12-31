@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { TableListing } from "../../api";
+import { closePrivateState } from "../../auth/private-state";
 import { mountForm } from "../../testing/field-host";
 import { AddLayerCatalog } from "./AddLayerCatalog";
 
@@ -31,7 +32,8 @@ beforeEach(async () => {
   );
   await form.press(form.all("button").find((b) => b.textContent.startsWith("Tables"))!);
 });
-afterEach(() => form.unmount());
+// A name typed here is kept with the query being written: each case starts without.
+afterEach(() => { form.unmount(); closePrivateState(); });
 
 const field = () => form.one('[placeholder="Layer name"]');
 const named = () => String(form.props(field()).value);
@@ -90,4 +92,13 @@ it("is kept as typed, also where a layer of the map has that name", async () => 
   await form.type(field(), "Berths");
   await form.press(form.button("Add layer"));
   expect(createLayer).toHaveBeenLastCalledWith("Berths", "SELECT * FROM collision_hotspots", { writtenIn: { kind: "console" }, distinctName: false });
+});
+
+it("has its number again after Escape, and goes on following the table picked", async () => {
+  await pick("wf_district_rates");
+  await form.typeIn(field(), "Where it happens");
+  expect(await form.pressKey("Escape")).toBe(true);
+  expect(named()).toBe("Wf district rates 2");
+  await pick("t2024_roads");
+  expect(named()).toBe("T2024 roads");
 });

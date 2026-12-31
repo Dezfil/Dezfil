@@ -253,6 +253,7 @@ export const MEMBERS: Member[] = [
     [C + "gallery.module.css", ".tip", FULL, "the gallery's tip"],
     [C + "shell/PauseMark.module.css", ".note", FULL, "the note of the paused sign"],
     [C + "ui/HintLayer.module.css", ".bubble", ["blur", "edge-strong", "shadow"], "the kit's hint"],
+    [C + "PlaceName.module.css", ".words", STRONG, "what is wrong with a name edited in its place"],
     [C + "map/search-marker.module.css", ".chip", FULL, "the search marker's name chip"],
     [C + "QueryDrawer.module.css", ".drawer", FULL, "the query drawer"],
     [C + "map/MapCanvas.module.css", ".tooltip", ["fill-raised", "blur", "edge-strong", "shadow"], "the map's tooltip"],

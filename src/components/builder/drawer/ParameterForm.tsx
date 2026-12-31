@@ -1,13 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { OperationDef } from "@/lib/operations/catalog";
 import type { TableListing } from "../../api";
 import { FieldLabel } from "../../ui/Field";
 import { layerNameFor } from "../../layer-name";
 import { acceptsTable, geometryClass } from "./derived-tables";
 import {
-  defaultOutputName,
   helpLine,
   activeParameters,
   initialParameters,
@@ -24,8 +23,10 @@ import { OutputName } from "./OutputName";
 import { ParameterRow } from "./parameter-controls";
 import { RunFoot } from "./RunFoot";
 import { TablePicker } from "./TablePicker";
+import type { ToolForm } from "./tool-drafts";
 import type { RunFailure } from "./use-author-step";
-import { useDryRun, type DryRunGate, type DryRunPreview } from "./use-dry-run";
+import { useOutputName } from "./use-output-name";
+import { useDryRun, useSteadyPreview, type DryRunGate } from "./use-dry-run";
 import { filteredSql } from "@/lib/query/compile";
 import type { LayerFilter } from "@/lib/viz";
 import styles from "./ParameterForm.module.css";
@@ -77,8 +78,10 @@ export function ParameterForm({
   originLayer,
   running,
   failure,
+  kept,
+  onKeep,
+  onStartFresh,
   onRun,
-  onDirtyChange,
 }: {
   operation: OperationDef;
   tables: TableListing[];
@@ -90,18 +93,25 @@ export function ParameterForm({
   /** The tool that runs now, by its label; null while none does. */
   running: string | null;
   failure: RunFailure | null;
+  /** The form as it was left, for one that goes on. */
+  kept?: ToolForm | null;
+  /** Hears of the form once something in it was typed, picked or run, and
+   * at every change after. */
+  onKeep?: (form: ToolForm) => void;
+  /** Empties the form; offered once it holds something. */
+  onStartFresh?: () => void;
   onRun: (step: AuthoredStep) => void;
-  /** Whether the form holds edits, so a dismissal can be tested against the
-   * rider that says it raises no blocking confirmation. */
-  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const prefilled = useMemo(
     () => (originLayer ? tablesNamedIn(originLayer.sql, tables) : []),
     [originLayer, tables],
   );
-  const [form] = useState(() => Symbol(operation.id));
+  const [form] = useState(() => kept?.form ?? Symbol(operation.id));
+  /** Whether a person changed something in it. */
+  const [touched, setTouched] = useState(!!kept);
   const firstInput = operation.inputs[0];
   const [params, setParams] = useState<Record<string, unknown>>(() => {
+    if (kept) return kept.params;
     const start = initialParameters(operation);
     // **The door pre-fills the input**: one resolved table, one
     // declared input, **and the table compatible with what the input
@@ -146,22 +156,14 @@ export function ParameterForm({
       tables.some((t) => t.name.toLowerCase() === name.toLowerCase()),
     [tables],
   );
-  const [name, setName] = useState(() =>
-    defaultOutputName(operation, inputName, taken),
-  );
-  // **The derived default follows the input until the user takes it over.**
-  // A name settled before an input was chosen reads `result_buffer` for ever,
-  // which is not the specified default. Once they type, it is theirs.
-  const [nameEdited, setNameEdited] = useState(false);
+  const naming = useOutputName(operation, inputName, taken, kept?.name);
+  const name = naming.name.text;
   /** The layer a Select pick arrived through (D1): a
    * topbar-started action whose input came from Select names its result
    * from the picked layer, not from the snake_case table. */
-  const [pickedLayer, setPickedLayer] = useState<string | null>(null);
-  const [namedFor, setNamedFor] = useState(inputName);
-  if (namedFor !== inputName) {
-    setNamedFor(inputName);
-    if (!nameEdited) setName(defaultOutputName(operation, inputName, taken));
-  }
+  const [pickedLayer, setPickedLayer] = useState<string | null>(kept?.pickedLayer ?? null);
+  const asItStands: ToolForm = { form, params, name: naming.name, pickedLayer };
+  useEffect(() => { if (touched) onKeep?.(asItStands); });
   const problem = nameProblem(name, taken);
   /**
    * D1's derived display name: the contextual layer's name when the input
@@ -223,38 +225,17 @@ export function ParameterForm({
       : null,
   );
   const preview = gate.state === "ready" ? gate.preview : null;
-  /**
-   * The steady display (field round): a slider drag fires one re-check per
-   * debounce, and a display tied to the gate flashed the row count and the
-   * assumed-CRS warning out and in on every notch. The last answer holds on
-   * screen while the next one is measured — only Run waits for fresh truth.
-   * The held answer belongs to the inputs it was measured on — every
-   * declared table input, since a Union's second table changing is as much
-   * a new measurement as its first — so a changed input drops
-   * it rather than showing another table's numbers.
-   */
-  const inputsKey = [
+  // The held answer belongs to the inputs it was measured on — every
+  // declared table input, since a Union's second table changing is as much
+  // a new measurement as its first.
+  const shown = useSteadyPreview(gate, [
     ...operation.inputs.map((input) => String(params[input.name] ?? "")),
     // The SQL verb declares no inputs — its source rides the query itself,
     // so an edited query is a new measurement too.
     operation.parameters.some((parameter) => parameter.name === "sql")
       ? String(params.sql ?? "")
       : "",
-  ].join("\u0000");
-  const [held, setHeld] = useState<{
-    inputs: string;
-    preview: DryRunPreview;
-  } | null>(null);
-  if (preview && held?.preview !== preview) {
-    setHeld({ inputs: inputsKey, preview });
-  } else if (held && held.inputs !== inputsKey) {
-    setHeld(null);
-  }
-  const shown =
-    preview ??
-    (gate.state === "checking" && held?.inputs === inputsKey
-      ? held.preview
-      : null);
+  ].join("\u0000"));
   /**
    * Why Run is disabled, in the words the form labels things with.
    *
@@ -277,7 +258,7 @@ export function ParameterForm({
         } to run this.`;
 
   const set = (key: string, value: unknown) => {
-    onDirtyChange?.(true);
+    setTouched(true);
     setParams((was) => ({ ...was, [key]: value }));
   };
 
@@ -349,10 +330,10 @@ export function ParameterForm({
           value={name}
           problem={problem}
           onChange={(typed) => {
-            onDirtyChange?.(true);
-            setNameEdited(true);
-            setName(typed);
+            setTouched(true);
+            naming.type(typed);
           }}
+          onTakeBack={naming.takeBack}
         />
         {/* **What the run makes, said before Run**. The
             table-only case is known from the catalog where the verb declares
@@ -380,7 +361,10 @@ export function ParameterForm({
         running={running}
         failure={failure}
         form={form}
-        onRun={(warnings) =>
+        onStartFresh={touched ? onStartFresh : undefined}
+        onRun={(warnings) => {
+          setTouched(true);
+          onKeep?.(asItStands);
           onRun({
             operation: operation.id,
             parameters: { ...sent, name },
@@ -388,8 +372,8 @@ export function ParameterForm({
             displayName,
             form,
             warnings,
-          })
-        }
+          });
+        }}
       />
     </div>
   );

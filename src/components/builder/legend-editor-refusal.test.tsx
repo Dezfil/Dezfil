@@ -8,6 +8,7 @@ import { HostElement, installDomHost } from "../testing/dom-host";
 import { wire, type Wire } from "../workflow-canvas/fetch-wire";
 import { legendItems } from "../map/LegendPanel";
 import { LegendTab } from "./LegendTab";
+import { AcceptedMapProvider } from "./unsaved/marks";
 import { useBuilderMutations } from "./use-builder-mutations";
 import { useLegendLayers } from "./use-legend-layers";
 import { useLegendTab } from "./use-legend-tab";
@@ -29,8 +30,8 @@ vi.mock("../widgets/SortableCards", async () => {
  * elsewhere (another surface, an undo, the assistant). Every other field
  * takes the stored text; the one with the caret keeps what was typed, the
  * legend on the map shows the same, and leaving the field saves it. Escape
- * is the author's own way back: the text from before is in the field and on
- * the legend again, and nothing is saved.
+ * is the author's own way back: the text the server accepted last is in the
+ * field and on the legend again, and with nothing on its way none is saved.
  *
  * Wired as the builder wires it: the editor's live text and saves, the
  * mutation lane, and the legend the panel draws from them (the panel's
@@ -70,7 +71,11 @@ function Builder() {
   useEffect(() => { builderRef.current = { ...editor, legend }; });
   useEffect(() => { shownRef.current = setShown; }, []);
   if (!shown) return null;
-  return <LegendTab layers={map?.layers ?? []} corner={null} legendOrder={null} onLive={editor.onLegendLive} {...tab} />;
+  return (
+    <AcceptedMapProvider value={editor.acceptedMap}>
+      <LegendTab layers={map?.layers ?? []} corner={null} legendOrder={null} onLive={editor.onLegendLive} {...tab} />
+    </AcceptedMapProvider>
+  );
 }
 
 beforeEach(async () => {
@@ -113,10 +118,9 @@ async function leave(name: string) {
 }
 /** Escape in a field, and whether something around it still hears the key. */
 async function escape(name: string) {
-  const event = { key: "Escape", currentTarget: field(name), taken: false, stopped: false,
-    preventDefault() { event.taken = true; }, stopPropagation() { event.stopped = true; } };
+  const event = { key: "Escape", currentTarget: field(name), taken: false, preventDefault() { event.taken = true; } };
   await act(async () => props(field(name)).onKeyDown(event));
-  return event.taken && event.stopped ? "the field's" : "for what is around it";
+  return event.taken ? "the field's" : "for what is around it";
 }
 const drawn = () => legendItems(builderRef.current.legend)[0];
 const answer = (index = 0) => w.pending("PATCH", "/api/layers/a")[index];
@@ -375,17 +379,38 @@ it.each([
   expect(field(name).value).toBe(text);
 });
 
-it("puts the last text it accepted back on Escape, also while that one is being saved", async () => {
+it("puts the stored text back on Escape while an earlier one is being saved, and stores that again on leaving", async () => {
   await type(TITLE, "Title A");
   await leave(TITLE);
   await type(TITLE, "Title B");
-  await escape(TITLE);
-  expect([field(TITLE).value, drawn().title]).toEqual(["Title A", "Title A"]);
+  expect(await escape(TITLE)).toBe("the field's");
+  expect([field(TITLE).value, drawn().title]).toEqual(["Stored title", "Stored title"]);
   await leave(TITLE);
-  answer().ok({ ...stored, legendTitle: "Title A", editRevision: "stored" });
+  answer().ok({ ...stored, legendTitle: "Title A", editRevision: "stored-a" });
   await settle();
-  expect(w.calls.filter((call) => call.method === "PATCH").map((call) => call.body).every((body) => JSON.stringify(body) === '{"legendTitle":"Title A"}')).toBe(true);
-  expect([field(TITLE).value, drawn().title]).toEqual(["Title A", "Title A"]);
+  expect(answer().body, "the field shows one title, and the server has another").toEqual({ legendTitle: "Stored title" });
+  answer().ok({ ...stored, editRevision: "stored-b" });
+  await settle();
+  expect([field(TITLE).value, drawn().title]).toEqual(["Stored title", "Stored title"]);
+});
+
+it.each([
+  { name: TITLE, text: "Stored title", legend: { title: "Stored title" } },
+  { name: FILL, text: "Stored fill", legend: { attrs: { fill: "Stored fill" } } },
+  { name: label(1), text: "", legend: { labels: null } },
+])("puts the stored text back on Escape in $name where the one it shows was refused", async ({ name, text, legend }) => {
+  await type(name, "Refused");
+  await leave(name);
+  answer().refuse(400, "invalid_request", "The legend text is not valid.");
+  await settle();
+  await type(name, "Refused as well");
+  expect(await escape(name)).toBe("the field's");
+  expect(field(name).value).toBe(text);
+  expect(drawn()).toMatchObject(legend);
+  await leave(name);
+  await settle();
+  expect(w.pending("PATCH", "/api/layers/a"), "what is stored already was sent").toEqual([]);
+  expect([field(name).value, await escape(name)]).toEqual([text, "for what is around it"]);
 });
 
 it("puts the stored text back on Escape once a refused one was taken back", async () => {

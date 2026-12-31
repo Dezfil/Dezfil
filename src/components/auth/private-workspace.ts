@@ -4,6 +4,7 @@ import { loadAnew } from "./load-anew";
 import { endTraversalsWith, traversalKept, traversalTaker } from "./kept-traversals";
 import { isLater, pause, retryAfterMs, waitAfter } from "../server-wait";
 import { forgetReloadsSoon, waitBeforeReload } from "./reload-count";
+import { watchStepsAway, type StepWords } from "./steps-away";
 
 /** How long a Back or Forward held for the session read keeps the page
  * on screen before hiding it: a session read on the same server answers
@@ -29,7 +30,9 @@ async function namedAccount(ask: () => Promise<Response>, asked: (ms: number) =>
 /** A document belongs to one account. A change ends that document, so Next's
  * route cache, React state, module caches and pending downloads cannot become
  * another person's workspace. No private children mount before the handshake. */
-export function watchPrivateWorkspace(accountId: string, ready: (value: boolean) => void, waiting: (value: boolean) => void = () => {}): () => void {
+export function watchPrivateWorkspace(accountId: string, ready: (value: boolean) => void, waiting: (value: boolean) => void = () => {},
+  /** What the page says about a Back or Forward that waits for a save. */
+  stepping: (words: StepWords) => void = () => {}): () => void {
   const transport = window.fetch.bind(window);
   const lifetime = new AbortController();
   let stopped = false, checking = 0, initialized = false;
@@ -93,6 +96,7 @@ export function watchPrivateWorkspace(accountId: string, ready: (value: boolean)
     if (stopped) return;
     loadAnew();
   };
+  const steps = watchStepsAway({ go: traverse, over: () => stopped, say: stepping });
   const guarded = privateFetch(accountId, window.location.origin, transport, lifetime.signal, reload);
   window.fetch = guarded;
   /** Read the session; a changed or ended account ends the document, a
@@ -121,10 +125,10 @@ export function watchPrivateWorkspace(accountId: string, ready: (value: boolean)
       if (named === undefined) { notBefore = Date.now() + waitAfter(++unanswered, asked); continue; }
       if (named !== accountId) { reload(); return; }
       if (!initialized) { openPrivateState(accountId); initialized = true; ready(true); }
-      const steps = held;
+      const agreed = held;
       release();
       reveal();
-      for (const step of steps) step();
+      for (const step of agreed) step();
       return;
     }
   };
@@ -150,7 +154,8 @@ export function watchPrivateWorkspace(accountId: string, ready: (value: boolean)
   //
   // Every step is stopped here. One nobody keeps or takes reloads the
   // document, so the router never starts restoring a route the reload
-  // throws away. One kept or taken stays in this document, so it waits
+  // throws away; what was typed and not left yet is saved first
+  // (steps-away.ts). One kept or taken stays in this document, so it waits
   // for a fresh read of the session, as on focus: when the read names
   // this document's account, a kept step goes on to the router and the
   // rest, and a taken one to the page that takes it; any other answer,
@@ -159,10 +164,12 @@ export function watchPrivateWorkspace(accountId: string, ready: (value: boolean)
   // took a step and lets it go on hands it back to the reload.
   const popstate = (event: Event) => {
     if (replaying) return;
+    // Part of a step that waits for a save, or the page's own way back.
+    if (steps.own()) { event.stopImmediatePropagation(); return; }
     const take = traversalTaker();
     const kept = !take && traversalKept();
     event.stopImmediatePropagation();
-    if (!take && !kept) { traverse(); return; }
+    if (!take && !kept) { steps.away(); return; }
     held.push(take ? () => take(event) : () => replay(event));
     grace ??= setTimeout(() => { grace = null; if (held.length && !stopped) conceal(); }, TRAVERSAL_GRACE_MS);
     void check(false);
@@ -183,6 +190,7 @@ export function watchPrivateWorkspace(accountId: string, ready: (value: boolean)
     say(false); if (again) clearTimeout(again);
     keepCount?.();
     withdraw();
+    steps.stop();
     if (window.fetch === guarded) window.fetch = transport;
     window.removeEventListener("storage", storage);
     window.removeEventListener(ACCOUNT_CHANGED_EVENT, reload);

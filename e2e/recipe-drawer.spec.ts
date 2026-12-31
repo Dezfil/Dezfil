@@ -291,7 +291,11 @@ let midRun = 0;
 
 async function enter(page: Page, state: (typeof STATES)[number]) {
   await openDrawer(page);
-  // The catalog IS the opening face since the cutover — no Add step exists.
+  // The catalog IS the opening face since the cutover — no Add step exists —
+  // unless a form was left unfinished on this map: then that one is there.
+  await expect(page.locator("[data-operation-picker], [data-parameter-form]")).toBeVisible();
+  const back = page.getByRole("button", { name: "Back to the tools" });
+  if (await back.isVisible()) await back.click();
   await expect(page.locator("[data-operation-picker]")).toBeVisible();
   if (state === "the catalog mid-choice") return;
   await page.locator("[data-operation='buffer']").click();

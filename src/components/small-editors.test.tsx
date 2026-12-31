@@ -7,6 +7,7 @@ import type { InstanceDefaults } from "@/lib/settings/defaults";
 import { installDomHost } from "./testing/dom-host";
 import { ScreenDefaultsProvider } from "./screen-defaults";
 import { CatalogWorkbench } from "./builder/add-layer/CatalogWorkbench";
+import { PreviewRun } from "./builder/add-layer/preview-run";
 import { OsmPane } from "./OsmPane";
 import { OverturePane } from "./OverturePane";
 
@@ -67,14 +68,14 @@ async function mount(pane: ReactNode) {
 describe("the smaller SQL editors", () => {
   it("keep the add-layer workbench's editor wrapped at the editor's own size", async () => {
     const { editor } = await mount(
-      <CatalogWorkbench listing={{} as never} mapId="m1" draft="SELECT 1" onDraft={() => {}} mode="add" busy={false}
+      <CatalogWorkbench listing={{} as never} mapId="m1" run={new PreviewRun()} draft="SELECT 1" onDraft={() => {}} mode="add" busy={false}
         error={null} onDismissError={() => {}} onCommit={() => {}} />,
     );
     expect(editor()).toEqual({ textSize: undefined, wrap: true });
   });
 
   it("keep the OpenStreetMap query editor unwrapped at the editor's own size", async () => {
-    const { press, editor } = await mount(<OsmPane onTableCreated={() => {}} />);
+    const { press, editor } = await mount(<OsmPane place="map m" onTableCreated={() => {}} />);
     // The query opens once there is an area to ask about.
     await act(async () => (probes.maps.at(-1)!.onShape as (shape: unknown) => void)({ kind: "bbox", bbox: [13.3, 52.45, 13.35, 52.5] }));
     expect(editor()).toBeNull();

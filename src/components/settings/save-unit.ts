@@ -462,12 +462,27 @@ export class SaveUnit {
     this.emit();
   }
 
+  /** Whether a change kept as it is made is on its way, a settling number
+   * among them. */
+  get open(): boolean { return !!this.flight || this.queue.length > 0 || this.settling.size > 0; }
+
+  /** Whether a change was refused and still shows: a red line, or the note. */
+  get refusing(): boolean { return this.note !== null || Object.keys(this.errors).length > 0; }
+
+  /** Sends a settling number now. */
+  send(): void {
+    if (!this.settleTimer) return;
+    clearTimeout(this.settleTimer);
+    this.settleTimer = null;
+    this.settle();
+  }
+
   /** The tab is left: Undo and the Saved marks go; a settling number is sent now. */
   leave(): void {
     this.dropUndo();
     for (const timer of this.saved.values()) clearTimeout(timer);
     this.saved.clear();
-    if (this.settleTimer) { clearTimeout(this.settleTimer); this.settleTimer = null; this.settle(); }
+    this.send();
     this.emit();
   }
 

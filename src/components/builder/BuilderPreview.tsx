@@ -9,7 +9,7 @@ import { MapPreview } from "../map-preview/MapPreview";
 import { PreviewDoorProvider, usePreviewDoor, type PreviewDoor } from "../map-preview/preview-door";
 import { notStored } from "./not-stored";
 import { DraftChoicesProvider, useDraft } from "./publish/draft-choices";
-import { UnsavedMapProvider, type UnsavedOnMap } from "./unsaved/marks";
+import { AcceptedMapProvider, UnsavedMapProvider, type UnsavedOnMap } from "./unsaved/marks";
 import type { useBuilderMutations } from "./use-builder-mutations";
 
 interface Built {
@@ -30,19 +30,21 @@ export function BuilderPreview({ unsaved, children, ...built }: Built & { unsave
   const tell = useCallback((open: MapWidget | null) => { setWidget(open); onOpenWidget(open); }, [onOpenWidget]);
   const told = useMemo(() => ({ ...unsaved, onOpenWidget: tell }), [unsaved, tell]);
   return (
-    <UnsavedMapProvider value={told}>
-      <PreviewDoorProvider value={door}>
-        <DraftChoicesProvider map={built.map}>
-          {children}
-          {door.open && <OpenPreview {...built} listed={unsaved.changes} widget={widget} door={door} />}
-        </DraftChoicesProvider>
-      </PreviewDoorProvider>
-    </UnsavedMapProvider>
+    <AcceptedMapProvider value={built.mutations.acceptedMap}>
+      <UnsavedMapProvider value={told}>
+        <PreviewDoorProvider value={door}>
+          <DraftChoicesProvider map={built.map}>
+            {children}
+            {door.open && <OpenPreview {...built} listed={unsaved.changes} widget={widget} door={door} />}
+          </DraftChoicesProvider>
+        </PreviewDoorProvider>
+      </UnsavedMapProvider>
+    </AcceptedMapProvider>
   );
 }
 
 function OpenPreview({ map, mutations, basemapUrl, basemaps, listed, widget, door }: Built & { listed: UnsavedOnMap["changes"]; widget: MapWidget | null; door: PreviewDoor }) {
-  const { choices } = useDraft(map);
+  const { choices, known, trouble } = useDraft(map);
   const { sequence, stale, pendingSaves, savedMap, legendLive, failures } = mutations;
   // The preview shows what is stored, so a save on its way goes first: the
   // ones that wait their turn, and then whatever is still in the air.
@@ -52,6 +54,8 @@ function OpenPreview({ map, mutations, basemapUrl, basemaps, listed, widget, doo
     void sequence.idle().then(() => { if (live) setIdle(true); });
     return () => { live = false; };
   }, [sequence]);
+  // The page is shown with one set of choices, so it waits for them.
+  if (!known && !trouble) return null;
   return (
     <MapPreview
       mapId={map.id}

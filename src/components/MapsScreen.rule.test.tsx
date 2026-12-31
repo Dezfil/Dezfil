@@ -59,6 +59,7 @@ beforeEach(() => {
         : Response.json({ rules: { "publishing.publish": rule } });
     }
     if (url === "/api/account") return Response.json({ account: { id: "a1", isAdmin: admin } });
+    if (url.endsWith("/publish/settings")) return Response.json({ published: false, theme: null, viewerControls: {}, revision: "s1" });
     if (url.endsWith("/publish")) return Response.json({ token: "t", publishedAt: "2026-10-08T00:00:00Z", editRevision: "r2" });
     return Response.json({ error: { code: "not_found", message: "Not found." } }, { status: 404 });
   });

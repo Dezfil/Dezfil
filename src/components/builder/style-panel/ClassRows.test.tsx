@@ -125,9 +125,9 @@ describe("the Style panel's class rows", () => {
 describe("Escape in a class boundary", () => {
   /** Whether the box used the key up. */
   const escape = (index: number) => {
-    const event = { key: "Escape", preventDefault: vi.fn(), stopPropagation: vi.fn() };
+    const event = { key: "Escape", currentTarget: boundaries()[index], preventDefault: vi.fn() };
     act(() => props(boundaries()[index]).onKeyDown(event));
-    return event.preventDefault.mock.calls.length > 0 && event.stopPropagation.mock.calls.length > 0;
+    return event.preventDefault.mock.calls.length > 0;
   };
   const type = (index: number, value: string) => act(() => props(boundaries()[index]).onChange({ target: { value } }));
   const leave = (index: number) => act(() => props(boundaries()[index]).onBlur({}));

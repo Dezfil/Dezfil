@@ -126,3 +126,18 @@ export function useDryRun(request: DryRunRequest | null): DryRunGate {
   if (answer === null || answer.for !== fingerprint) return { state: "checking" };
   return answer.gate;
 }
+
+/**
+ * The steady display (field round): a slider drag fires one re-check per
+ * debounce, and a display tied to the gate flashed the row count and the
+ * assumed-CRS warning out and in on every notch. The last answer holds on
+ * screen while the next one is measured — only Run waits for fresh truth.
+ * A changed input drops it rather than showing another table's numbers.
+ */
+export function useSteadyPreview(gate: DryRunGate, inputs: string): DryRunPreview | null {
+  const preview = gate.state === "ready" ? gate.preview : null;
+  const [held, setHeld] = useState<{ inputs: string; preview: DryRunPreview } | null>(null);
+  if (preview && held?.preview !== preview) setHeld({ inputs, preview });
+  else if (held && held.inputs !== inputs) setHeld(null);
+  return preview ?? (gate.state === "checking" && held?.inputs === inputs ? held.preview : null);
+}

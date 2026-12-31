@@ -1,14 +1,15 @@
 "use client";
 
 import { filingIntent, membershipBody, subjectBasis } from "./filing-intent";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { readApiError, readRecipes } from "../api";
 import { serverUnreachable } from "../failure-copy";
 import { GeometryIcon, geometryKind } from "../gallery-icons";
 import type { PersonLabel } from "../sharing/people";
 import { useProjectPeopleNow } from "../sharing/use-project-people";
 import { invalidateProjects } from "../shell/use-project-name";
-import { TextInput } from "../ui/Field";
+import { NAME_LIMIT, tooLong } from "../name-limit";
+import { fieldError, FieldMessage, TextInput } from "../ui/Field";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { ErrorNote } from "../ui/ErrorNote";
@@ -59,7 +60,6 @@ import styles from "./AddToProjectDialog.module.css";
    was removed from it) says so, and takes it out of there in one press: a
    withdrawal is always its owner's. */
 
-const NAME_MAX = 120;
 
 interface ProjectRowWire {
   id: string;
@@ -137,6 +137,7 @@ export function AddToProjectDialog({
   const [destination, setDestination] = useState<Destination>(null);
   const [query, setQuery] = useState("");
   const [newName, setNewName] = useState("");
+  const longId = useId();
   const [submitting, setSubmitting] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const inFlight = useRef(false);
@@ -257,7 +258,8 @@ export function AddToProjectDialog({
     subject.kind,
     movesOnFiling(subject),
   );
-  const canConfirm = ready !== null && foot.enabled && !submitting;
+  const long = destination?.kind === "new" ? tooLong(newName, NAME_LIMIT) : null;
+  const canConfirm = ready !== null && foot.enabled && !submitting && !long;
   const picked: { id: string | null; place: Place } | null =
     destination?.kind === "existing"
       ? { id: destination.id, place: placeOf(destination.id) }
@@ -444,6 +446,7 @@ export function AddToProjectDialog({
             aria-label="Find a project"
             autoFocus
             value={query}
+            accepted=""
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key !== "Enter") return;
@@ -515,7 +518,7 @@ export function AddToProjectDialog({
                     placeholder="Name the project"
                     aria-label="New project name"
                     autoFocus
-                    maxLength={NAME_MAX + 1}
+                    {...fieldError(long, longId)}
                     value={newName}
                     onChange={(e) => {
                       setNewName(e.target.value);
@@ -535,6 +538,7 @@ export function AddToProjectDialog({
                   {placeWords({ kind: "new" })}
                 </span>
               </label>
+              <FieldMessage id={longId} polite className={styles.newNameLong}>{long}</FieldMessage>
             </div>
           </div>
           {/* Always there, so what appears in it is read aloud. */}

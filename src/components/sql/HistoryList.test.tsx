@@ -26,7 +26,7 @@ const entry = (over: Partial<HistoryEntry>): HistoryEntry => ({
 
 const render = (entries: HistoryEntry[]) =>
   renderToStaticMarkup(
-    <HistoryList entries={entries} geometryOf={() => undefined} onLoad={() => {}} onRun={() => {}} onRemove={() => {}} onClear={() => {}} />,
+    <HistoryList entries={entries} geometryOf={() => undefined} onLoad={() => {}} onRun={() => {}} onRemove={() => {}} onClear={() => {}} cleared={0} onUndoClear={() => {}} />,
   );
 
 describe("a History card", () => {

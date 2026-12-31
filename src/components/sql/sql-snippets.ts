@@ -17,6 +17,10 @@ export interface Snippet {
   template: string;
 }
 
+/** What stands where a table or its geometry column is not known. */
+export const OPEN_TABLE = "<your_table>";
+export const OPEN_GEOMETRY = "<geometry_column>";
+
 export const SNIPPETS: readonly Snippet[] = [
   {
     id: "within",
@@ -101,10 +105,10 @@ export interface SnippetContext {
  * non-spatial table), an explicit angle-bracket placeholder that reads as
  * "replace me" rather than as a column that happens not to exist. */
 export function renderSnippet(snippet: Snippet, ctx: SnippetContext): string {
-  const table = ctx.table ? identifierFor(ctx.table) : "<your_table>";
+  const table = ctx.table ? identifierFor(ctx.table) : OPEN_TABLE;
   const geom = ctx.geometryColumn
     ? identifierFor(ctx.geometryColumn)
-    : "<geometry_column>";
+    : OPEN_GEOMETRY;
   return snippet.template.split("{table}").join(table).split("{geom}").join(geom);
 }
 

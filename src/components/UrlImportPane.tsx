@@ -133,6 +133,10 @@ export function UrlImportPane({
             setName(e.target.value);
             setNameEdited(true);
           }}
+          onTakeBack={(old) => {
+            setName(old);
+            setNameEdited(old !== suggestName(url));
+          }}
         />
       </label>
       <div className={styles.urlRow}>

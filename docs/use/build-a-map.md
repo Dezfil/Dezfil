@@ -29,7 +29,7 @@ A layer draws one dataset, or the result of one SQL query, on the map. In the **
 
 1. Under **Sources**, click **Tables**.
 2. Click a dataset in the list. Type in the search box above it to narrow the list. On a map in a project, the list starts on that project: pick **All projects** in the filter above it for the rest.
-3. Click **Add layer**. **Layer name** is filled in from the dataset's: `world_cities` gives **World cities**, and **World cities 2** the second time. Change it if you like.
+3. Click **Add layer**. **Layer name** is filled in from the dataset's: `world_cities` gives **World cities**, and **World cities 2** the second time.
 
 You should see a new card at the top of the layer list, with its style panel open.
 
@@ -47,7 +47,7 @@ You should see a new card at the top of the layer list, with its style panel ope
 3. Click **Run preview**, or press ⌘Enter (Ctrl+Enter). You should see the result's rows beside the query.
 4. Type a **Layer name** and click **Add layer**. Without a name, the layer is called **Untitled layer**.
 
-You should see the new layer at the top of the list. [Query with SQL](sql.md) covers the queries you can write.
+You should see the new layer at the top of the list. See [Query with SQL](sql.md). The dialog keeps an unfinished query.
 
 :::
 
@@ -64,22 +64,22 @@ You should see a layer for each table with geometry that the import makes, and a
 
 ## 2. Arrange the layers
 
-The list shows the layers in drawing order: the top card draws over the ones below it. A new layer starts at the top. **More actions** is the ⋮ on each card.
+The list shows the layers in drawing order: the top card draws over the ones below it. **More actions** is the ⋮ on each card.
 
 | To | Do this |
 |---|---|
-| Hide or show a layer | Click its eye, **Hide layer** or **Show layer**. A hidden layer also leaves the legend, and a pop-up about one of its features closes. |
+| Hide or show a layer | Click its eye, **Hide layer** or **Show layer**. A hidden layer also leaves the legend. |
 | Zoom to a layer | Click **Zoom to layer**, the target beside the eye. **Fit to data**, in the map's controls, shows every visible layer. |
 | Change the order | Drag the card by its grip. With the keyboard, focus the grip, press Space, move with the arrow keys and press Space again. |
 | Rename a layer | Double-click its name, type the new one and press Enter. |
 | Change its query | **More actions** › **Edit source** shows the query and its rows. Edit the SQL and click **Update layer**. |
 | Copy a layer | **More actions** › **Duplicate** › **Create a copy**. |
 | Download its data | **More actions** › **Export data** › **GeoParquet**, **GeoJSON** or **CSV**. |
-| Delete a layer | **More actions** › **Delete layer** › **Confirm delete**. The menu names the widgets on the layer, which go with it. Its dataset stays under **Data**. |
+| Delete a layer | **More actions** › **Delete layer** › **Confirm delete**. The menu names the widgets that go with it. Its dataset stays under **Data**. |
 
 ## 3. Style a layer
 
-A new layer's style panel is open under its card. Click a layer's name to open or close its panel, and a section's title to fold it away. [Short layer settings](settings.md#show-less-of-a-layers-settings) shows less.
+A new layer's style panel is open under its card. Click a layer's name to open or close its panel, and a section's title to fold it away. Escape takes back what you typed in a field. [Short layer settings](settings.md#show-less-of-a-layers-settings) shows less.
 
 A new layer starts in one color, the next in your instance's color cycle. The panel's sections depend on the layer's geometry and type:
 

@@ -61,10 +61,11 @@ it.each<[string, () => Promise<Response>, string]>([
 /** A preview asks the operations of somebody signed in, and says so each time. */
 const ON = { tilt: true, fit: true, tooltips: true, tooltipButton: true, basemap: true, coords: true };
 const preview = previewAddresses("m 1", "light", ON);
+const named = (controls: object) => Object.fromEntries(Object.entries(controls).map(([name, on]) => [`viewerControls[${name}]`, String(on)]));
 
 it.each([
-  ["every control on", "light" as const, ON, { theme: "light" }],
-  ["some of them off", "dark" as const, { ...ON, tilt: false, coords: false }, { theme: "dark", "viewerControls[tilt]": "false", "viewerControls[coords]": "false" }],
+  ["every control on", "light" as const, ON, { theme: "light", ...named(ON) }],
+  ["some of them off", "dark" as const, { ...ON, tilt: false, coords: false }, { theme: "dark", ...named({ ...ON, tilt: false, coords: false }) }],
 ])("asks for a draft as publishing it now would make it, with %s", (_, theme, controls, asked) => {
   const [path, query] = previewAddresses("m 1", theme, controls).view.split("?");
   expect([path, Object.fromEntries(new URLSearchParams(query))]).toEqual(["/api/maps/m%201/preview", asked]);

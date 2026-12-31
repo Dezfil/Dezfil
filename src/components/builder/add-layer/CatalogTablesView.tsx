@@ -15,6 +15,8 @@ interface Props {
   onPick: (table: TableListing) => void;
   name: string;
   onName: (value: string) => void;
+  /** Escape in the name: what stood there before the typing. */
+  onNameBack: (old: string) => void;
   busy: boolean;
   error: string | null;
   onDismissError?: () => void;
@@ -44,6 +46,7 @@ export function CatalogTablesView({
   onPick,
   name,
   onName,
+  onNameBack,
   busy,
   error,
   onDismissError,
@@ -88,6 +91,7 @@ export function CatalogTablesView({
             value={name}
             placeholder="Layer name"
             onChange={(e) => onName(e.target.value)}
+            onTakeBack={onNameBack}
           />
         </label>
         <Button

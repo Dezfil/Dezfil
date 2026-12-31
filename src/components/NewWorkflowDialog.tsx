@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useOpenPage } from "./auth/open-page";
 import { badName, NameField, namingRefusal, type NamingProblem } from "./NameField";
+import { NAME_LIMIT, tooLong } from "./name-limit";
 import { Button } from "./ui/Button";
 import { Dialog } from "./ui/Dialog";
 import styles from "./NewWorkflowDialog.module.css";
@@ -15,7 +16,6 @@ import styles from "./NewWorkflowDialog.module.css";
  * canvas opens on it.
  */
 
-const NAME_MAX = 120;
 
 export function NewWorkflowDialog({
   projectId,
@@ -25,7 +25,7 @@ export function NewWorkflowDialog({
   projectId: string | null;
   onClose: () => void;
 }) {
-  const router = useRouter();
+  const openPage = useOpenPage();
   const [draftName, setDraftName] = useState("Untitled workflow");
   const [nameProblem, setNameProblem] = useState<NamingProblem | null>(null);
   const [creating, setCreating] = useState(false);
@@ -36,8 +36,9 @@ export function NewWorkflowDialog({
       setNameProblem(badName("Give it a name."));
       return;
     }
-    if (name.length > NAME_MAX) {
-      setNameProblem(badName(`At most ${NAME_MAX} characters.`));
+    const long = tooLong(name, NAME_LIMIT);
+    if (long) {
+      setNameProblem(badName(long));
       return;
     }
     setCreating(true);
@@ -57,7 +58,7 @@ export function NewWorkflowDialog({
         return;
       }
       const { recipe } = (await response.json()) as { recipe: { id: string } };
-      router.push(`/workflows/${recipe.id}`);
+      openPage(`/workflows/${recipe.id}`);
     } catch (e) {
       setNameProblem({
         words: e instanceof Error ? e.message : "The workflow couldn't be created.",
@@ -85,7 +86,7 @@ export function NewWorkflowDialog({
         selects
         value={draftName}
         problem={nameProblem}
-        maxLength={NAME_MAX + 1}
+        limit={NAME_LIMIT}
         disabled={creating}
         onChange={(name) => {
           setDraftName(name);

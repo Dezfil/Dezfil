@@ -459,13 +459,13 @@ export function OverturePane({
   );
 
   // The suggestion follows the selection until the user types a name.
-  const name =
-    nameOverride ??
-    (theme === "divisions" && scopeLabel
+  const suggestedName =
+    theme === "divisions" && scopeLabel
       ? `${slug(scopeLabel)}_${effectiveLevel}`
       : scopeLabel
         ? `${slug(scopeLabel)}_${theme}`
-        : `overture_${theme}`);
+        : `overture_${theme}`;
+  const name = nameOverride ?? suggestedName;
 
   // Count preview for themes without levels: named scopes only — drawn
   // areas already show their extent (divisions use per-level counts).
@@ -876,6 +876,7 @@ export function OverturePane({
                             : "Type a name"
                         }
                         value={cityQuery}
+                        accepted=""
                         spellCheck={false}
                         onChange={(e) => setCityQuery(e.target.value)}
                       />
@@ -1075,6 +1076,7 @@ export function OverturePane({
               value={name}
               spellCheck={false}
               onChange={(e) => setNameOverride(e.target.value)}
+              onTakeBack={(old) => setNameOverride(old === suggestedName ? null : old)}
             />
           </div>
 

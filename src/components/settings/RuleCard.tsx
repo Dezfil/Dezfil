@@ -171,7 +171,7 @@ function Count({ row, field, index, setting, unit, snapshot }: {
   if (!setting) return null;
   const range = setting.write?.kind === "integer" ? setting.write : null;
   const error = snapshot.errors[field.key];
-  return <NumberField label={field.name ?? row.label} unitKey={field.key} value={String(snapshot.values[field.key] ?? "")} unit={field.unit}
+  return <NumberField label={field.name ?? row.label} unitKey={field.key} value={String(snapshot.values[field.key] ?? "")} kept={String(snapshot.kept[field.key] ?? "")} unit={field.unit}
     min={range?.min} max={range?.max} error={error ? ruleRefusalWords(error).text : null} errorId={errorId(row, saidBy(row, index, snapshot))}
     onStep={text => unit.step(field.key, text)} onType={text => unit.edit(field.key, text)} onCommit={() => unit.commit(field.key)} />;
 }
@@ -194,7 +194,7 @@ function SitesRow({ row, settings, unit, snapshot }: { row: RuleRow; settings: S
       onChange={next => next === "listed" && !sitesList(snapshot.kept[SITES]).length ? unit.hold(EMBEDDING, next) : unit.choose(EMBEDDING, next)} />
     {saved}
     {(listed || waiting) && settings[SITES] && <Textarea id={`${id}-sites`} className={styles.sites} aria-label={field.name} data-unit-key={SITES}
-      rows={3} placeholder="https://www.stadtwerke.example" spellCheck={false} value={text} disabled={snapshot.busy}
+      rows={3} placeholder="https://www.stadtwerke.example" spellCheck={false} value={text} accepted={String(snapshot.kept[SITES] ?? "")} disabled={snapshot.busy}
       {...invalid(row, sites, snapshot)} onChange={event => unit.edit(SITES, event.target.value)} />}
     <RowErrors row={row} snapshot={snapshot} />
     <Notes row={row} value={choice} />

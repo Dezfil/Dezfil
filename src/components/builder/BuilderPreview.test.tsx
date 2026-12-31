@@ -67,6 +67,10 @@ const drain = async () => {
   await new Promise((resolve) => setTimeout(resolve, 2));
 };
 
+/** The preview's question, which names every choice there is. */
+const asksWith = (theme: string, off: object = {}) => `GET /api/maps/m/preview?${[["theme", theme],
+  ...Object.entries({ ...view().viewerControls, ...off }).map(([name, on]) => [`viewerControls[${name}]`, String(on)])].map((pair) => pair.join("=")).join("&")}`;
+
 /** A widget's editor that stands open in the panel. */
 function Editor({ widget }: { widget: MapWidget | null }) {
   const { onOpenWidget } = useUnsavedMap();
@@ -110,7 +114,17 @@ async function builder({ me = LENA, shown = map(), mutations = {}, widget = null
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   vi.stubGlobal("requestAnimationFrame", () => 0);
   vi.stubGlobal("cancelAnimationFrame", () => {});
-  const w = wire(); vi.stubGlobal("fetch", w.fetch);
+  const w = wire();
+  // What was chosen for the draft's readers, which the server keeps.
+  let kept = { theme: null, viewerControls: view().viewerControls as object, revision: "s" };
+  vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+    if (!String(input).endsWith("/publish/settings")) return w.fetch(input as never, init as never);
+    if (init?.body) {
+      const { viewerControls, ...change } = JSON.parse(String(init.body)) as { viewerControls?: object };
+      kept = { ...kept, ...change, viewerControls: { ...kept.viewerControls, ...viewerControls } };
+    }
+    return Promise.resolve(Response.json(kept));
+  });
   const page = host.document.createElement("div");
   host.document.body.appendChild(page);
   const root = createRoot(page as unknown as Element);
@@ -188,7 +202,7 @@ describe("the preview over the builder", () => {
     expect(underPreview()).toBe(true);
     expect(b.host.document.activeElement?.textContent).toBe("Back to editing");
     expect(b.entry()).toBe(1);
-    expect(b.asked()).toEqual(["GET /api/maps/m/preview?theme=light"]);
+    expect(b.asked().map(decodeURIComponent)).toEqual([asksWith("light")]);
     await b.answer(view());
     expect(b.over()!.querySelector("h1")?.textContent).toBe("Harbour");
     // The card stands in another place now, and the focus stayed with it.
@@ -227,7 +241,7 @@ describe("the preview over the builder", () => {
     await b.step(() => trigger().click());
     await b.step(() => trigger().click());
     await b.press();
-    expect(b.asked().map(decodeURIComponent)).toEqual(["GET /api/maps/m/preview?theme=dark&viewerControls[tilt]=false"]);
+    expect(b.asked().map(decodeURIComponent)).toEqual([asksWith("dark", { tilt: false })]);
     expect(b.over()!.querySelector("[data-published-view]")!.getAttribute("data-view-theme")).toBe("dark");
     await b.answer({ ...view(), theme: "dark", viewerControls: { ...view().viewerControls, tilt: false } });
     const offered = b.over()!.querySelectorAll("button").map((el) => el.getAttribute("aria-label"));
@@ -330,7 +344,7 @@ describe("the preview over the builder", () => {
     expect(b.asked()).toEqual([]);
     stored();
     await b.draw({ pendingSaves: 0 });
-    expect(b.asked()).toEqual(["GET /api/maps/m/preview?theme=light"]);
+    expect(b.asked().map(decodeURIComponent)).toEqual([asksWith("light")]);
     // One that begins later does not take the page away again.
     await b.answer(view());
     await b.draw({ pendingSaves: 1 });

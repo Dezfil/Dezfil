@@ -764,13 +764,13 @@ describe("published theme", () => {
     expect(view!.theme).toBe("light");
   });
 
-  it("unpublish clears the default; the next publication captures fresh", async () => {
+  it("unpublish ends the link alone; the next publication opens as the last one did", async () => {
     const map = await mapWithLayer();
     publishMap(testAccountScope(), map.id, { theme: "light" }, { expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision });
     unpublishMap(testAccountScope(), map.id, { expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision });
     const { token } = publishMap(testAccountScope(), map.id, {}, { expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision });
     const view = await getPublishedView(token, Date.now());
-    expect(view!.theme).toBe("dark");
+    expect(view!.theme).toBe("light");
   });
 
   it("an ordinary map edit does not change the active publication's default", async () => {

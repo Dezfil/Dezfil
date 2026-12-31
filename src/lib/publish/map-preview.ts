@@ -76,18 +76,21 @@ interface Standing extends StoredPublication {
 const reach = (scope: AccountScope): string => JSON.stringify([...reachableDatasetIds(scope)].sort());
 
 /** The map as this person reaches it now, with its publication's settings: the
- * stored ones, or for a draft those that publishing it now would store. */
+ * stored ones, or for a draft those that publishing it now would store. What
+ * the owner saved for a draft is in the owner's own preview alone: anybody
+ * else sees what is stated, and nothing says that there is more. */
 function standing(scope: AccountScope, id: string, { theme, viewerControls: controls }: PreviewSettings): Standing {
   if (isTemplateDocumentId(id)) {
     const { layers, ...map } = mapWithLayers(scope, id);
     return { map, layers, publishedTheme: theme, viewerControls: controls, readersReach: true, revision: map.editRevision };
   }
   return metadataDb().transaction(() => {
-    const map = requireMap(scope, id), layers = listLayers(id), live = map.publishToken !== null;
-    const publishedTheme = live ? getPublishedTheme(id) : theme;
-    const viewerControls = live ? getViewerControls(id) : controls;
+    const map = requireMap(scope, id), layers = listLayers(id), live = map.publishToken !== null, owns = ownsMap(scope, id);
+    const saved = live || owns ? { theme: getPublishedTheme(id), controls: getViewerControls(id) } : { theme: null, controls: null };
+    const publishedTheme = live ? saved.theme : theme ?? saved.theme;
+    const viewerControls = live ? saved.controls : controls ?? saved.controls;
     const revision = JSON.stringify([map, layers, publishedTheme, viewerControls, reach(scope)]);
-    return { map, layers, publishedTheme, viewerControls, readersReach: ownsMap(scope, id), revision };
+    return { map, layers, publishedTheme, viewerControls, readersReach: owns, revision };
   })();
 }
 

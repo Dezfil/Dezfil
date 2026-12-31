@@ -53,7 +53,6 @@ export function useSettingsSearch(account: Account | null, live: LiveValues | nu
     setQuery(next);
   };
   const fieldKeys = (event: KeyboardEvent<HTMLInputElement>, choose: (hit: SearchHit) => void) => {
-    if (event.key === "Escape") { event.preventDefault(); onQuery(""); return; }
     if (event.key === "ArrowDown") {
       const first = list.current?.querySelector<HTMLElement>("button");
       if (first) { event.preventDefault(); first.focus(); }

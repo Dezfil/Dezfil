@@ -9,7 +9,13 @@ const ID = "recipe-output-name";
 /** The Result's Table name: typed as SQL will read it, with what is wrong
  * with it right under it, and the name it is registered as where that
  * differs. The check follows the typing, so it is said politely. */
-export function OutputName({ value, problem, onChange }: { value: string; problem: string | null; onChange: (value: string) => void }) {
+export function OutputName({ value, problem, onChange, onTakeBack }: {
+  value: string;
+  problem: string | null;
+  onChange: (value: string) => void;
+  /** Escape in the field: the name from before the typing. */
+  onTakeBack?: (old: string) => void;
+}) {
   const registered = registeredName(value);
   return (
     <div className={styles.field}>
@@ -24,6 +30,7 @@ export function OutputName({ value, problem, onChange }: { value: string; proble
             data-output-name
             value={value}
             onChange={(e) => onChange(e.target.value)}
+            onTakeBack={onTakeBack}
           />
           <FieldMessage id={`${ID}-problem`} polite data-name-problem>
             {problem}

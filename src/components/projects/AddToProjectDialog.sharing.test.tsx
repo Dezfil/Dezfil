@@ -319,6 +319,21 @@ describe("the last button", () => {
     await pick("Quay survey");
     expect(last()).toBe("Add 4 items to Quay survey");
   });
+
+  it("waits for a new project's name that is not too long, and says the limit", async () => {
+    await openMap();
+    await toggle(row("New project").querySelector('input[type="radio"]')!);
+    const field = () => all("input").find((each) => each.getAttribute("aria-label") === "New project name")!;
+    const name = async (value: string) => {
+      const key = Object.keys(field()).find((k) => k.startsWith("__reactProps$"))!;
+      await act(async () => (field() as unknown as Record<string, { onChange: (e: unknown) => void }>)[key].onChange({ target: { value } }));
+      const message = host.document.querySelector(`[id="${field().getAttribute("aria-describedby")}"]`)?.textContent ?? null;
+      const last = all("button").at(-1)! as unknown as { disabled: boolean };
+      return [(field() as unknown as { value: string }).value.length, message, last.disabled];
+    };
+    expect(await name("x".repeat(180))).toEqual([180, "At most 120 characters.", true]);
+    expect(await name("x".repeat(120))).toEqual([120, null, false]);
+  });
 });
 
 describe("the project-first picker as an Editor", () => {

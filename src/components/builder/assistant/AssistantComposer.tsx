@@ -74,6 +74,7 @@ export function AssistantComposer({ phase, input, setInput, onSubmit, onStop, bl
       {...{ [ASSISTANT_INPUT]: "" }}
       aria-label="Ask the assistant"
       value={working ? "" : input}
+      accepted={null}
       placeholder={phase === "parked" ? "Waiting for you…" : working ? "Working…" : "Ask the assistant…"}
       disabled={working || blocked}
       rows={2}

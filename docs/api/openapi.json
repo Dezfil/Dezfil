@@ -59669,7 +59669,7 @@
       },
       "post": {
         "summary": "Publish a map",
-        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Minting a publication and changing its theme or reader controls are the map owner's alone. Returns a stable, unguessable token. Idempotent while published. The optional `theme` (\"light\" | \"dark\") sets the published view's authored default: omitted on a first publication it records dark (existing callers keep their behavior); stated while already published it updates the stored default in place — the token never changes for a theme; omitted while published it changes nothing. The optional `viewerControls` sets which optional reader controls the publication exposes, on the same in-place rule: omitted it changes nothing, and on a publication that never stated one every control is on. Within a stated set an omitted member reads as enabled. The two settings are independent — stating one never rewrites the other. Unpublishing clears both with the token.",
+        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Minting a publication and changing its theme or reader controls are the map owner's alone. Returns a stable, unguessable token. Idempotent while published. The optional `theme` (\"light\" | \"dark\") sets the published view's authored default: omitted on a first publication it is the one saved with PATCH /api/maps/{id}/publish/settings or by an earlier publication, and dark where there is none; stated while already published it updates the stored default in place — the token never changes for a theme; omitted while published it changes nothing. The optional `viewerControls` sets which optional reader controls the publication exposes, on the same in-place rule: omitted it changes nothing, the saved set is used, and on a map that never stated one every control is on. Within a stated set an omitted member reads as enabled. The two settings are independent — stating one never rewrites the other. The optional `settingsRevision` is the `revision` of the settings you read before: when they were saved, published or unpublished since, the call answers 409 settings_changed and publishes nothing. Without it the settings are used as they are. Unpublishing ends the link and keeps both.",
         "tags": [
           "Publish"
         ],
@@ -59767,6 +59767,11 @@
                   },
                   "viewerControls": {
                     "$ref": "#/components/schemas/ViewerControlsInput"
+                  },
+                  "settingsRevision": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The `revision` that came with the settings, to publish them only as you read them."
                   }
                 }
               }
@@ -59912,7 +59917,7 @@
       },
       "delete": {
         "summary": "Unpublish a map",
-        "description": "Available while storage is full, using a fixed reserve after stopping disk-heavy writers when necessary. If the reserve is exhausted, answers 507 storage_exhausted. A sign-in that cannot commit its session and bookkeeping issues no session. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. The link stops resolving immediately. Revoking a publication is the map owner's alone.",
+        "description": "Available while storage is full, using a fixed reserve after stopping disk-heavy writers when necessary. If the reserve is exhausted, answers 507 storage_exhausted. A sign-in that cannot commit its session and bookkeeping issues no session. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. The link stops resolving immediately, and publishing again makes a new one. The settings for readers stay with the map: GET /api/maps/{id}/publish/settings reads them. Revoking a publication is the map owner's alone.",
         "x-storage": "recovery",
         "tags": [
           "Publish"
@@ -60326,6 +60331,531 @@
         ]
       }
     },
+    "/api/maps/{id}/publish/settings": {
+      "get": {
+        "summary": "What the map's owner chose for its readers",
+        "description": "A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. The mode the published page opens in and the controls on it, whether or not the map is published. The map owner's alone: anyone else who reaches the map gets forbidden, and reads the settings of a live publication from GET /api/maps/{id}/publish. A copy of the map starts without them.",
+        "tags": [
+          "Publish"
+        ],
+        "x-tool": "get_publication_settings",
+        "x-effects": {
+          "readOnly": true,
+          "writes": []
+        },
+        "x-mcp": {
+          "destructiveHint": false,
+          "openWorldHint": false,
+          "idempotentHint": true
+        },
+        "x-tool-output": {
+          "envelope": "result-history"
+        },
+        "x-display": {
+          "verb": "Read the publication settings of the map {subject}",
+          "subject": {
+            "resource": "maps",
+            "argument": "id"
+          }
+        },
+        "x-relevance": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Map id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicationSettings"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "method_not_allowed: the method is unsupported for this path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "description": "Exactly the documented methods for this path.",
+                "schema": {
+                  "type": "string",
+                  "const": "GET, HEAD, OPTIONS, PATCH"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "CookieSession": []
+          },
+          {
+            "BearerToken": []
+          }
+        ]
+      },
+      "patch": {
+        "summary": "Save the settings for readers without publishing",
+        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Saves what is stated and leaves the rest: `theme`, `viewerControls`, or both, each checked as POST /api/maps/{id}/publish checks it. A control left out of `viewerControls` stays as it is saved, where a publish call turns it on. The map does not become public. A map that is not published keeps the settings for its next publication, and its editRevision stays. On a published map they reach the page as a publish call's would, under the same rule on who may publish, and the editRevision moves. `settingsRevision` is the `revision` of the settings the change was made from: 409 settings_changed when they were saved, published or unpublished since. The map owner's alone.",
+        "tags": [
+          "Publish"
+        ],
+        "x-tool": "update_publication_settings",
+        "x-effects": {
+          "readOnly": false,
+          "writes": [
+            {
+              "resource": "publications",
+              "collection": true,
+              "argument": "id"
+            }
+          ]
+        },
+        "x-mcp": {
+          "destructiveHint": true,
+          "openWorldHint": false,
+          "repeatability": "Identical calls may update retained working state."
+        },
+        "x-tool-output": {
+          "envelope": "result-history"
+        },
+        "x-display": {
+          "verb": "Saved the publication settings of the map {subject}",
+          "subject": {
+            "resource": "maps",
+            "argument": "id"
+          }
+        },
+        "x-relevance": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Map id."
+          },
+          {
+            "name": "X-Edit-Revision",
+            "x-tool-name": "expected_revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$",
+              "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
+            },
+            "description": "The editRevision of the map you work on. Send it when you hold the map as well: on a published map the answer carries the map's next revision. Stale: 409 stale_revision, with no changes. Without it only settingsRevision is compared."
+          }
+        ],
+        "requestBody": {
+          "x-byte-limit": 16777216,
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "theme": {
+                    "type": "string",
+                    "enum": [
+                      "light",
+                      "dark"
+                    ],
+                    "description": "The mode the page opens in."
+                  },
+                  "viewerControls": {
+                    "$ref": "#/components/schemas/ViewerControlsInput"
+                  },
+                  "settingsRevision": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The `revision` that came with the settings."
+                  }
+                },
+                "required": [
+                  "settingsRevision"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "x-byte-error": "request_body_too_large"
+        },
+        "responses": {
+          "200": {
+            "description": "The settings as saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicationSettings"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "method_not_allowed: the method is unsupported for this path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "description": "Exactly the documented methods for this path.",
+                "schema": {
+                  "type": "string",
+                  "const": "GET, HEAD, OPTIONS, PATCH"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "CookieSession": []
+          },
+          {
+            "BearerToken": []
+          }
+        ]
+      },
+      "head": {
+        "summary": "Read response headers",
+        "description": "Automatic HEAD uses GET with no response body.",
+        "tags": [
+          "Publish"
+        ],
+        "x-tool": false,
+        "x-effects": {
+          "readOnly": true,
+          "writes": []
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Map id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success."
+          },
+          "401": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error with a machine-readable code and human message."
+          },
+          "405": {
+            "description": "Unsupported method. HEAD has no response body.",
+            "headers": {
+              "Allow": {
+                "description": "Exactly the documented methods for this path.",
+                "schema": {
+                  "type": "string",
+                  "const": "GET, HEAD, OPTIONS, PATCH"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "CookieSession": []
+          },
+          {
+            "BearerToken": []
+          }
+        ]
+      },
+      "options": {
+        "summary": "Read allowed methods",
+        "description": "Automatic OPTIONS returns no body and the Allow header. Authentication is required.",
+        "tags": [
+          "System"
+        ],
+        "x-tool": false,
+        "x-effects": {
+          "readOnly": true,
+          "writes": []
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Map id."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Allowed methods.",
+            "headers": {
+              "Allow": {
+                "description": "Exactly the documented methods for this path.",
+                "schema": {
+                  "type": "string",
+                  "const": "GET, HEAD, OPTIONS, PATCH"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "method_not_allowed: the method is unsupported for this path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "description": "Exactly the documented methods for this path.",
+                "schema": {
+                  "type": "string",
+                  "const": "GET, HEAD, OPTIONS, PATCH"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a machine-readable code and human message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "CookieSession": []
+          },
+          {
+            "BearerToken": []
+          }
+        ]
+      }
+    },
     "/api/maps/{id}/published-fields": {
       "get": {
         "summary": "What each layer shares when this map is published",
@@ -60654,7 +61184,7 @@
     "/api/maps/{id}/preview": {
       "get": {
         "summary": "Preview the page a map's readers would get",
-        "description": "A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. The map as its published page would show it, whether or not it is published: the answer of GET /api/published/{token}, assembled by the same code from the map as stored, for a caller who reaches the map and in the caller's own reach. Hidden layers are missing and feature properties carry exactly each layer's effective published field set. A draft is shown with the settings that publishing it now would store: `theme` and `viewerControls`, as POST /api/maps/{id}/publish takes them and under the same checks, so a choice can be looked at before the map is public. A published map is shown with its stored settings, so neither changes anything there. A layer whose data the caller may not read is an errored layer and is listed in `unavailableLayers`: readers get the map in its owner's reach, so they may see it. Nothing is written and nothing becomes public. No answer names a publication or an address of one: tiles and the satellite style are named at the addresses a signed-in caller uses. What a page asks next is asked with `preview` in the body: the widget values of POST /api/maps/{id}/widget-values, a computed layer under a selection of POST /api/layers/{id}/render, and a layer's extent of POST /api/layers/{id}/extent.",
+        "description": "A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. The map as its published page would show it, whether or not it is published: the answer of GET /api/published/{token}, assembled by the same code from the map as stored, for a caller who reaches the map and in the caller's own reach. Hidden layers are missing and feature properties carry exactly each layer's effective published field set. A draft is shown with the settings that publishing it now would store: `theme` and `viewerControls`, as POST /api/maps/{id}/publish takes them and under the same checks, so a choice can be looked at before the map is public. For the map's owner one that is left out is the saved one, as it is in publishing; nobody else is told what the owner saved. A published map is shown with its stored settings, so neither changes anything there. A layer whose data the caller may not read is an errored layer and is listed in `unavailableLayers`: readers get the map in its owner's reach, so they may see it. Nothing is written and nothing becomes public. No answer names a publication or an address of one: tiles and the satellite style are named at the addresses a signed-in caller uses. What a page asks next is asked with `preview` in the body: the widget values of POST /api/maps/{id}/widget-values, a computed layer under a selection of POST /api/layers/{id}/render, and a layer's extent of POST /api/layers/{id}/extent.",
         "tags": [
           "Publish"
         ],
@@ -60700,7 +61230,7 @@
                 "dark"
               ]
             },
-            "description": "The mode a draft is shown in, as publishing takes it: dark where none is given. A published map is shown in its stored mode whatever this says. Any other value is refused."
+            "description": "The mode a draft is shown in, as publishing takes it: dark where none is given or saved. A published map is shown in its stored mode whatever this says. Any other value is refused."
           },
           {
             "name": "viewerControls",
@@ -60836,7 +61366,7 @@
                 "dark"
               ]
             },
-            "description": "The mode a draft is shown in, as publishing takes it: dark where none is given. A published map is shown in its stored mode whatever this says. Any other value is refused."
+            "description": "The mode a draft is shown in, as publishing takes it: dark where none is given or saved. A published map is shown in its stored mode whatever this says. Any other value is refused."
           },
           {
             "name": "viewerControls",
@@ -87743,6 +88273,7 @@
                   "mcp_response_invalid",
                   "history_changed",
                   "stale_revision",
+                  "settings_changed",
                   "invalid_request",
                   "not_found",
                   "sql_rejected",
@@ -95670,7 +96201,7 @@
       },
       "ViewerControlsInput": {
         "type": "object",
-        "description": "Which optional reader controls a publication is to expose, and whether it opens with tooltips. Zoom and point-north are never listed: a published map a reader cannot navigate reads as broken, so they are not the author's to remove. Every member defaults to true.",
+        "description": "Which optional reader controls a publication is to expose, and whether it opens with tooltips. Zoom and point-north are never listed: a published map a reader cannot navigate reads as broken, so they are not the author's to remove. Publishing and the preview read a member left out as true; a save of the settings leaves it as it is.",
         "properties": {
           "tilt": {
             "type": "boolean",
@@ -95776,6 +96307,91 @@
           }
         }
       },
+      "PublicationSettings": {
+        "type": "object",
+        "description": "What the map's owner chose for its readers. It belongs to the map: publishing uses it, and it stays when the link ends.",
+        "properties": {
+          "editRevision": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$",
+            "description": "Opaque durable revision paired with this document state. Camera moves, runs and derived writes do not change it."
+          },
+          "lastChangedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Time of the last accepted covered change, independent of camera and cache clocks."
+          },
+          "lastChangedBy": {
+            "description": "A named actor has display and fixed SQL names. { deleted: true } explicitly identifies a deleted actor and carries no names or profile fields. Null explicitly means unknown. Never inferred from ownership.",
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "sqlName": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "sqlName"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "deleted": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "required": [
+                  "deleted"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "published": {
+            "type": "boolean",
+            "description": "Whether readers have these settings now."
+          },
+          "theme": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "light",
+              "dark",
+              null
+            ],
+            "description": "The mode the page opens in; null while nobody chose one, and publishing without one opens it dark."
+          },
+          "viewerControls": {
+            "$ref": "#/components/schemas/ViewerControls"
+          },
+          "revision": {
+            "type": "string",
+            "description": "Send it as `settingsRevision` with a change made from these settings, or to publish exactly these."
+          }
+        },
+        "required": [
+          "published",
+          "theme",
+          "viewerControls",
+          "revision"
+        ]
+      },
       "PublishedView": {
         "type": "object",
         "properties": {
@@ -95791,7 +96407,7 @@
               "light",
               "dark"
             ],
-            "description": "The authored default theme: the mode the publisher stated or was composing in when the map was published. Publications made before this field existed read dark until published anew. The page opens in it. A basemap that a reader picks takes the page's cards to its own tone for that page load only: the pick never changes this value, and the next load starts from it again."
+            "description": "The authored default theme: the mode the publisher stated or had saved when the map was published. Publications made before this field existed read dark until published anew. The page opens in it. A basemap that a reader picks takes the page's cards to its own tone for that page load only: the pick never changes this value, and the next load starts from it again."
           },
           "basemapUrl": {
             "type": [
@@ -97169,6 +97785,7 @@
               "mcp_response_invalid",
               "history_changed",
               "stale_revision",
+              "settings_changed",
               "invalid_request",
               "not_found",
               "sql_rejected",
@@ -97358,6 +97975,7 @@
     "mcp_response_invalid": "The instance returned a response that does not match this operation's documented result.",
     "history_changed": "The map's history or the drawing changed since you read it. Nothing was undone or redone. Read the map's history again.",
     "stale_revision": "This item has changed. Reload it before trying again.",
+    "settings_changed": "The choices for readers changed since you read them. Nothing was saved or published. Read them again.",
     "invalid_request": "The request was malformed or failed validation, including a missing or malformed required edit revision. Read the item before a covered write.",
     "not_found": "The requested resource was not found.",
     "sql_rejected": "The SQL was not an accepted read-only query.",

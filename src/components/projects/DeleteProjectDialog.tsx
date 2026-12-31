@@ -1,55 +1,44 @@
 "use client";
 
 import { useMemo } from "react";
+import { DeleteQuestion } from "../DeleteQuestion";
 import { peopleRead, useProjectPeopleNow } from "../sharing/use-project-people";
-import { Button } from "../ui/Button";
-import { Dialog } from "../ui/Dialog";
+import { invalidateProjects } from "../shell/use-project-name";
 import { losesAccess, ONLY_THE_PROJECT_GOES } from "./project-words";
-import styles from "./ProjectHome.module.css";
 
-/** The question before a project is deleted: who loses access, then what
- * stays. */
-export function DeleteProjectDialog({ projectId, projectName, deleting, onClose, onDelete }: {
+/** The question before a project is deleted, on its page and on the Projects
+ * page: who loses access, then what stays. */
+export function DeleteProjectDialog({ projectId, projectName, onClose, onDeleted }: {
   projectId: string;
   projectName: string;
-  deleting: boolean;
   onClose: () => void;
-  onDelete: () => void;
+  onDeleted: () => void;
 }) {
   const people = useProjectPeopleNow(useMemo(() => [projectId], [projectId]));
   const loses = losesAccess(peopleRead(people.get(projectId)));
   return (
-    <Dialog
-      label="Delete project"
-      onClose={() => {
-        if (!deleting) onClose();
+    <DeleteQuestion
+      name={projectName}
+      what="project"
+      remove={async () => {
+        const response = await fetch(`/api/projects/${projectId}`, { method: "DELETE" });
+        if (response.ok) invalidateProjects();
+        return response;
       }}
-      className={styles.dialog}
+      onClose={onClose}
+      onDeleted={onDeleted}
     >
-      <div className={styles.dialogHead}>
-        <strong>Delete {projectName}?</strong>
-        <small>
-          {loses && (
+      {loses && (
+        <>
+          {loses.who && (
             <>
-              {loses.who && (
-                <>
-                  <b>{loses.who}</b>{" "}
-                </>
-              )}
-              {loses.rest}{" "}
+              <b>{loses.who}</b>{" "}
             </>
           )}
-          {ONLY_THE_PROJECT_GOES}
-        </small>
-      </div>
-      <div className={styles.dialogFoot}>
-        <Button variant="quiet" onClick={onClose} disabled={deleting}>
-          Cancel
-        </Button>
-        <Button variant="danger" onClick={onDelete} busy={deleting}>
-          Delete project
-        </Button>
-      </div>
-    </Dialog>
+          {loses.rest}{" "}
+        </>
+      )}
+      {ONLY_THE_PROJECT_GOES}
+    </DeleteQuestion>
   );
 }

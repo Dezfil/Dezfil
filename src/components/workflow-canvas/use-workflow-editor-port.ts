@@ -5,7 +5,8 @@ import type { WorkflowRunner } from "./use-workflow-run";
 import { fetchWorkflow, fetchLayout, type PageRead } from "./workflow-read";
 
 /** Embedded turns share the editor's sequence and install a paired read
- * before later intent proceeds. Run observation follows that accepted state. */
+ * before later intent proceeds. A turn is no edit of the person's: what is
+ * typed behind it is. Run observation follows that accepted state. */
 export function useWorkflowEditorPort(
   id: string,
   document: WorkflowDocument,
@@ -25,6 +26,6 @@ export function useWorkflowEditorPort(
       void runner.observe();
       void refreshTables();
       setLive(current => current ? { ...current, recipe, layout } : current);
-    }),
+    }, "step"),
   }), [document, id, runner, refreshTables, setLive]);
 }

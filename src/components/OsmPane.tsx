@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import type { DataTable } from "./api";
 import { readApiError } from "./api";
@@ -24,7 +24,7 @@ import { QueryAreaPicker, type QueryAreaMode } from "./QueryAreaPicker";
 import { QueryDrawer } from "./QueryDrawer";
 import { Spinner } from "./Spinner";
 import { ErrorNote } from "./ui/ErrorNote";
-import { FieldBox } from "./ui/Field";
+import { BoxInput, FieldBox } from "./ui/Field";
 import type { DrawnShape, MiniViewport, AreaMode } from "./MiniMap";
 import {
   FORM_DRIVEN,
@@ -36,6 +36,7 @@ import {
   openDisclosure,
   regenerateDisclosure,
 } from "./osm-disclosure";
+import { keepOsmWork, osmQueryImported, osmWorkAt } from "./osm-kept-query";
 import { overpassLanguage } from "./overpass-language";
 import drawerStyles from "./QueryDrawer.module.css";
 import styles from "./OsmPane.module.css";
@@ -47,6 +48,8 @@ const MiniMap = dynamic(() => import("./MiniMap"), { ssr: false });
 const SqlEditor = dynamic(() => import("./SqlEditor"), { ssr: false });
 
 interface Props {
+  /** Where the import stands: a query written here is there at the next opening. */
+  place: string;
   initialViewport?: MiniViewport | null;
   onTableCreated: (table: DataTable) => void;
   /** The import's project context: a filed map's catalog
@@ -81,28 +84,31 @@ const PRESET_ICONS: Record<string, React.ReactNode> = {
 };
 
 export function OsmPane({
+  place,
   initialViewport,
   onTableCreated,
   projectId = null,
 }: Props) {
+  const [found] = useState(() => osmWorkAt(place));
   const [mode, setMode] = useState<QueryAreaMode>("rect");
   const [shape, setShape] = useState<DrawnShape | null>(null);
   const { limits, start } = useImportStart({ initialViewport, projectId });
   const [zoomFirst, setZoomFirst] = useState(false);
   const miniMode: AreaMode = mode === "layer" ? "pick" : (mode as AreaMode);
   // Overpass natively returns intersecting features — the OSM default.
-  const [semantics, setSemantics] = useState<AreaSemantics>("intersect");
-  const [entries, setEntries] = useState<string[]>(["amenity=restaurant"]);
+  const [semantics, setSemantics] = useState<AreaSemantics>(found?.semantics ?? "intersect");
+  const [entries, setEntries] = useState<string[]>(found?.entries ?? ["amenity=restaurant"]);
   const [chipInput, setChipInput] = useState("");
-  const [name, setName] = useState("osm_restaurant");
-  const [nameEdited, setNameEdited] = useState(false);
+  const [name, setName] = useState(found?.name ?? "osm_restaurant");
+  const [nameEdited, setNameEdited] = useState(found?.nameEdited ?? false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The query disclosure (identical in both hosts): closed and
   // form-driven by default; only acceptance arms a custom query. The
   // detach/regenerate semantics live underneath.
-  const [disclosure, setDisclosure] = useState(FORM_DRIVEN);
+  const [disclosure, setDisclosure] = useState(found?.disclosure ?? FORM_DRIVEN);
   const customQl = disclosure.custom;
+  useEffect(() => keepOsmWork(place, { disclosure, entries, semantics, name, nameEdited }), [place, disclosure, entries, semantics, name, nameEdited]);
 
   const selectors = useMemo(
     () =>
@@ -254,6 +260,7 @@ export function OsmPane({
         return;
       }
       const body = (await response.json()) as { tables: DataTable[] };
+      osmQueryImported(place, customQl);
       // Every created class bubbles up — the map view adds a layer per
       // table, and the datasets list shows all of them.
       for (const table of body.tables) onTableCreated(table);
@@ -262,7 +269,7 @@ export function OsmPane({
     } finally {
       setBusy(false);
     }
-  }, [busy, nothingToAsk, request, name, onTableCreated, projectId]);
+  }, [busy, nothingToAsk, request, name, onTableCreated, projectId, place, customQl]);
 
   return (
     <div className={styles.split}>
@@ -381,10 +388,11 @@ export function OsmPane({
                   </button>
                 </span>
               ))}
-              <input
+              <BoxInput
                 list="osm-tag-suggestions"
                 placeholder="key=value ⏎"
                 aria-label="Add a tag filter"
+                accepted=""
                 value={chipInput}
                 spellCheck={false}
                 onChange={(e) => setChipInput(e.target.value)}
@@ -412,6 +420,10 @@ export function OsmPane({
             onChange={(value) => {
               setName(value);
               setNameEdited(true);
+            }}
+            onTakeBack={(old) => {
+              setName(old);
+              setNameEdited(old !== suggestStem(selectors));
             }}
           />
 

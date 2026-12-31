@@ -37,6 +37,7 @@ const REFUSALS = [
 const PUBLICATION = [
   ["the map's widget publication toggle", "/api/maps/m", { widgetsPublished: true }],
   ["a layer's published fields", "/api/layers/l", { publishedFields: ["label"] }],
+  ["the choices for its readers", "/api/maps/m/publish/settings", { theme: "dark" }],
 ] as const;
 const OWNERS_ALONE = [403, "forbidden", "Only Lena can change how this map is published."] as const;
 

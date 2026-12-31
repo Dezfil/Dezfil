@@ -2,6 +2,7 @@ import { act, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mountForm } from "../../testing/field-host";
 import { CatalogWorkbench } from "./CatalogWorkbench";
+import { PreviewRun } from "./preview-run";
 
 /**
  * Add layer and Update layer after a run: off, with the reason beside it,
@@ -33,8 +34,9 @@ afterEach(() => {
 
 function Bench({ mode, start, onCommit }: { mode: "add" | "edit"; start: string; onCommit: () => void }) {
   const [draft, setDraft] = useState(start);
+  const [run] = useState(() => new PreviewRun());
   return (
-    <CatalogWorkbench listing={{} as never} mapId="m1" draft={draft} onDraft={setDraft} mode={mode}
+    <CatalogWorkbench listing={{} as never} mapId="m1" run={run} draft={draft} onDraft={setDraft} mode={mode}
       savedSql={mode === "edit" ? "SELECT 0" : undefined} busy={false} error={null} onCommit={onCommit} />
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment } from "react";
 import { Button } from "../ui/Button";
 import { EngineWords } from "../ui/EngineWords";
 import { ErrorNote } from "../ui/ErrorNote";
@@ -18,6 +19,8 @@ export interface RunFailure {
   runId: number;
   /** Which table it could not read, where that can be told. */
   missing: MissingTable | null;
+  /** Names a snippet left open that nobody wrote yet: it was not sent. */
+  open?: string[];
 }
 
 /** What the server said, for who opens it. */
@@ -45,11 +48,28 @@ function MissingWords({ missing }: { missing: MissingTable }) {
   );
 }
 
+/** What is still to be written, before there is anything to send. */
+function OpenWords({ names }: { names: string[] }) {
+  return (
+    <>
+      The query still has{" "}
+      {names.map((name, i) => (
+        <Fragment key={name}>
+          {i > 0 && (i === names.length - 1 ? " and " : ", ")}
+          <code className={styles.sqlName}>{name}</code>
+        </Fragment>
+      ))}
+      . Write {names.length === 1 ? "the name" : "the names"} from your data there, then run it.
+    </>
+  );
+}
+
 /** Why there is no result. A missing table is named, with the name that was
  * likely meant and a button that writes it; everything else has its code and
  * its words. `onUseName` is absent once the query was changed. */
 export function FailureNote({ failure, onUseName, onDismiss }: { failure: RunFailure; onUseName?: () => void; onDismiss: () => void }) {
-  const { missing } = failure;
+  const { missing, open } = failure;
+  if (open) return <ErrorNote message={<OpenWords names={open} />} onDismiss={onDismiss} />;
   if (missing)
     return (
       <ErrorNote message={<MissingWords missing={missing} />} detail={technicalDetail(failure)} onDismiss={onDismiss}>
