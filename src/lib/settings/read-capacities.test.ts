@@ -43,7 +43,7 @@ it.each([[600, 27, 13], [660, 30, 15], [80, 1, 0]])(
     for (const item of cases) {
       claimRows(item.table, item.bound + 1);
       await expect(compileOperation(scope, item.operation, { input: item.table, name: "result", ...item.params })).rejects.toMatchObject({
-        code: "invalid_request", message: expect.stringContaining(`accepts ${item.bound}`),
+        code: "invalid_request", message: expect.stringContaining(`one run takes at most ${item.bound}: `),
       });
       if (item.bound > 0) {
         claimRows(item.table, item.bound);
@@ -70,7 +70,7 @@ it.each([
   ]) {
     claimRows(item.table, item.bound + 1);
     await expect(compileOperation(scope, item.operation, { input: item.table, name: "result", ...item.params })).rejects.toMatchObject({
-      code: "invalid_request", message: expect.stringContaining(`accepts ${item.bound}`),
+      code: "invalid_request", message: expect.stringContaining(`one run takes at most ${item.bound}: `),
     });
     claimRows(item.table, item.bound);
     await expect(compileOperation(scope, item.operation, { input: item.table, name: "result", ...item.params })).resolves.toMatchObject({ name: "result" });
