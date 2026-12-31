@@ -86,10 +86,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   off, and raised shapes hid them.
 - Clusters, icons, arcs, lines and a heatmap are off for a layer with too many features to
   draw them, and say why. They could be chosen for a layer drawn from tiles, which then drew nothing.
-- A class boundary typed out of order, and a smallest size above the largest one or a filter's
-  minimum above its maximum, is refused in its box with the reason. The map and the legend
-  stay as they were. The boundary was drawn and then failed to save, the size moved the other
-  end along, and the filter emptied the map.
+- A class boundary typed out of order, a smallest size above the largest one, a size the layer
+  cannot have, and a filter's minimum above its maximum are refused in their box with the
+  reason. The map and the legend stay as they were. The boundary was drawn and then failed to
+  save, the size moved the other end along or became the nearest one allowed, and the filter
+  emptied the map.
 - In the API and for the assistant: a time filter with a date that does not exist, such as
   2025-02-31, is refused when it is written. It was stored, and the layer then failed to draw.
 - The range of a **Histogram** over whole numbers, such as hours of the day, has whole ends.
