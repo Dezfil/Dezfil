@@ -641,14 +641,13 @@ test("the Projects list and the project home", async ({
     await expect(callout2).toContainText(`Commute hexes ${runId}`);
     await expect(callout).toContainText("1 node to run again");
     await expect(callout).toContainText("an edit awaits a run");
-    // Run drives the shared interaction: the node is current, so the
-    // plan is wide and the SAME confirm dialog the canvas owns appears,
-    // naming the node and that it runs again; confirming starts it, and
-    // the settled world clears the callout.
+    // Run drives the shared interaction: the SAME confirm dialog the canvas
+    // owns appears, naming the node and that it runs with its change;
+    // confirming starts it, and the settled world clears the callout.
     await callout.getByRole("button", { name: `Run Lane density ${runId}` }).click();
     const dialog = page.getByRole("dialog", { name: "Run all" });
     await expect(dialog).toBeVisible();
-    await expect(dialog).toContainText("runs again");
+    await expect(dialog).toContainText("was changed and runs with the change.");
     await dialog.getByRole("button", { name: "Run 1 node" }).click();
     await expect(page.locator(`[data-attention="${wfId}"]`)).toHaveCount(0, {
       timeout: 60_000,
