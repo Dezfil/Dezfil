@@ -44,7 +44,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   the card turned into the one that deletes.
 - On a phone, the **SQL** page has **Sources**, **Query** and **Results** as tabs at the top,
   each with the whole screen, and **Run query** opens the results. The three shared one screen.
-  When something takes the place of a query you typed, a line says so, with **Undo**.
+  When something takes the place of a query you typed, a line says so, and **Undo** brings
+  yours back, also after a second and a third.
 - On a phone, **SQL** and a workflow take the whole screen, with an arrow back in place of the
   side menu. The assistant is not on these two pages there.
 - On a phone, **Settings** names its tab in one row that opens the list, **Users** has a card
@@ -68,10 +69,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   renaming a project threw it away.
 - A query on the **SQL** page that still holds a snippet's placeholder, such as `<areas_table>`,
   is not sent, and the result names what is missing. It came back as a syntax error.
-- On the **SQL** page, the way back to a query you typed stays when a second and a third old
-  query, **Clear** or **Open as SQL** takes the place of the first. It offered the one in
-  between. A reload of the page, opened with a dataset, keeps what you typed, in every window:
-  the starter query took its place.
+- A reload of the **SQL** page keeps the query you typed also where the page was opened with a
+  dataset. The starter query took its place.
 - The names the **SQL** editor suggests have a finger's height on a touch screen. They were
   half as high.
 - The question before a workflow runs says when it waits for your last change to be saved, and
