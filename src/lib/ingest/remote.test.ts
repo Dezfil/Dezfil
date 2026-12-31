@@ -331,7 +331,7 @@ describe("a refusal on the cloud-storage road", () => {
         setTimeout(() => res.socket?.destroy(), 20);
         return;
       }
-      res.writeHead(404);
+      res.writeHead(Number(/status-(\d{3})\.csv$/.exec(req.url ?? "")?.[1] ?? 404));
       res.end(`no such key under ${req.url}`);
     });
     await new Promise<void>((resolve) => store.listen(0, "127.0.0.1", () => resolve()));
@@ -372,8 +372,27 @@ describe("a refusal on the cloud-storage road", () => {
     use(address(), via);
     const error = await refusal("s3://bucket/missing.csv");
     expect(error).toMatchObject({ code: "remote_fetch_failed", status: 502 });
-    expect(error.message).toMatch(/^There is no file at s3:\/\/bucket\/missing\.csv \(HTTP 404\)\. Check the link\./);
+    expect(error.message).toMatch(/^There is no file at s3:\/\/bucket\/missing\.csv \(HTTP 404\)\. Check the link\.$/);
     namesOnlyTheLink(error, "s3://bucket/missing.csv");
+  });
+
+  const PRIVATE = " If the bucket is private, download the file and upload it here. Or let this server read with its own credentials: DEZFIL_OBJECT_STORE_CREDENTIALS.";
+  const REGION = ", as when the region set for it is not the one the bucket is in. If the file is public, use its https:// address.";
+  it.each([
+    [404, (link: string) => `There is no file at ${link} (HTTP 404). Check the link.`, null],
+    [401, (link: string) => `The server does not give out the file at ${link} (HTTP 401). It may need a sign-in, or the link may have expired.`, PRIVATE],
+    [403, (link: string) => `The server does not give out the file at ${link} (HTTP 403). It may need a sign-in, or the link may have expired.`, PRIVATE],
+    [400, (link: string) => `The server did not take the request for ${link} (HTTP 400). The link may be incomplete or have expired.`, REGION],
+    [301, (link: string) => `The server did not take the request for ${link} (HTTP 301). The link may be incomplete or have expired.`, REGION],
+    [503, (link: string) => `The server answered with an error for ${link} (HTTP 503). Try again later.`, null],
+  ])("advises what can help where a web address or a store answers %i", async (status, words, store) => {
+    const web = `${origin}/status-${status}.csv`, object = `s3://bucket/status-${status}.csv`;
+    expect((await refusal(web)).message).toBe(words(web));
+    use(address(), "variable");
+    const said = await refusal(object);
+    expect(said.message).toBe(store === REGION ? `The store did not take the request for ${object} (HTTP ${status})${REGION}` : words(object) + (store ?? ""));
+    expect(said).toMatchObject({ code: "remote_fetch_failed", status: 502 });
+    namesOnlyTheLink(said, object);
   });
 
   it.each(["variable", "stored"] as const)("names the link when the store cannot be reached (%s)", async (via) => {

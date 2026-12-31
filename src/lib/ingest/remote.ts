@@ -90,10 +90,21 @@ function tooLarge(budget: IngestBudget, bytes?: number): ApiError {
   );
 }
 
-/** What helps where a cloud store gives nothing out to everybody. The
- * variable is for whoever runs the server. */
-const privateBucket = () =>
-  `If the bucket is private, download the file and upload it here.${serverAdvice(" Or let this server read with its own credentials: DEZFIL_OBJECT_STORE_CREDENTIALS.", "")}`;
+/** The statuses with which a store turns a request away that went to the wrong
+ * region, and what is said of them. */
+const OTHER_REGION = [301, 400];
+const NOT_TAKEN = ", as when the region set for it is not the one the bucket is in";
+
+/** What a cloud store's answer without a file means. A bucket may be private
+ * or in another region, which a web address is not. The variable is for
+ * whoever runs the server. */
+function noObjectWords(status: number, link: string): string {
+  if (OTHER_REGION.includes(status)) return `The store did not take the request for ${link} (HTTP ${status})${NOT_TAKEN}. If the file is public, use its https:// address.`;
+  const said = noFileWords(status, link);
+  return status === 401 || status === 403
+    ? `${said} If the bucket is private, download the file and upload it here.${serverAdvice(" Or let this server read with its own credentials: DEZFIL_OBJECT_STORE_CREDENTIALS.", "")}`
+    : said;
+}
 
 /** Stream an http(s) file to a temp path, enforcing the cap mid-flight.
  * The fetch goes through the egress engine: every redirect hop re-enters
@@ -128,7 +139,7 @@ async function downloadHttp(url: string, tmpPath: string, budget: IngestBudget, 
     response.body.destroy();
     throw new ApiError(
       "remote_fetch_failed",
-      noFileWords(response.statusCode, shown),
+      (reached ? noFileWords : noObjectWords)(response.statusCode, shown),
       502,
     );
   }
@@ -214,7 +225,7 @@ export function storeRefusal(message: string): string {
   if (/\b404\b|Not Found|No files found/i.test(said)) return "there is no such file";
   // The engine's words for both of the next may speak of credentials and of a
   // region, so the number the store answered with goes first.
-  if (/\b(?:301|400)\b|PermanentRedirect|Bad Request/i.test(said)) return "the store did not take the request, as when the region set for it is not the one the bucket is in";
+  if (/\b(?:301|400)\b|PermanentRedirect|Bad Request/i.test(said)) return `the store did not take the request${NOT_TAKEN}`;
   if (/\b40[13]\b|credential|Access ?Denied|Forbidden/i.test(said)) return "the store does not give it out";
   if (/timed? ?out/i.test(said)) return "the store did not answer in time";
   return /resolve|connect/i.test(said) ? "the store cannot be reached" : "the store answered with an error";
@@ -372,20 +383,7 @@ export async function resolveRemoteSource(
         400,
       );
     }
-    try {
-      return await downloadToScratch(translateObjectUrl(ref), ref.filename, accountId, budget, ref.url);
-    } catch (error) {
-      // Not where the way to the store failed: that has a cause of its own,
-      // and says nothing of who may read the file.
-      if (error instanceof ApiError && error.code === "remote_fetch_failed" && error.cause === undefined) {
-        throw new ApiError(
-          error.code,
-          `${error.message} ${privateBucket()}`,
-          error.status,
-        );
-      }
-      throw error;
-    }
+    return downloadToScratch(translateObjectUrl(ref), ref.filename, accountId, budget, ref.url);
   }
 
   return resolveCredentialedObjectSource(ref, format, accountId, budget);
