@@ -134,9 +134,8 @@ export function MapsScreen({
   );
   const [busyId, setBusyId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  // The 14-A dialog's subject and the stated outcome.
+  // The 14-A dialog's subject.
   const [filing, setFiling] = useState<MapOverview | null>(null);
-  const [filedNote, setFiledNote] = useState<string | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const takeOut = useTakeOut({
@@ -146,7 +145,6 @@ export function MapsScreen({
       return at && projectsOf(at);
     },
     onMoved: ({ id }, change) => {
-      setFiledNote(null);
       if (change) mutate((w) => ({
         ...w,
         all: afterChange(w.all, id, change, me),
@@ -428,11 +426,6 @@ export function MapsScreen({
           message={actionError}
           onDismiss={() => setActionError(null)}
         />
-      )}
-      {filedNote && (
-        <p className={styles.filedNote} role="status">
-          {filedNote}
-        </p>
       )}
       {takeOut.note}
 
@@ -738,7 +731,7 @@ export function MapsScreen({
                     )
                   : w.scoped.filter((x) => x.id !== mapId),
             }));
-            setFiledNote(
+            takeOut.tell(
               `${filing.name} ${moved ? "moved" : "added"} to ${projectName}.`,
             );
             // Reconcile counts, memberships and the directory quietly.

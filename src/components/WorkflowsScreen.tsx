@@ -111,7 +111,6 @@ export function WorkflowsScreen() {
   const [busyId, setBusyId] = useState<string | null>(null);
   // Filing: the same dialog Maps opens, over a workflow.
   const [filing, setFiling] = useState<WorkflowListing | null>(null);
-  const [filedNote, setFiledNote] = useState<string | null>(null);
   // Creation lives in the shared name dialog.
   const [naming, setNaming] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -141,7 +140,6 @@ export function WorkflowsScreen() {
       return at && projectsOf(at);
     },
     onMoved: ({ id }, change) => {
-      setFiledNote(null);
       if (change) mutate((w) => ({
         ...w,
         all: afterChange(w.all, id, change, me),
@@ -314,11 +312,6 @@ export function WorkflowsScreen() {
         }}
       />
 
-      {filedNote && (
-        <div className={gallery.notice} role="status">
-          {filedNote}
-        </div>
-      )}
       {takeOut.note}
       {takeOut.question}
       {filing && (
@@ -358,7 +351,7 @@ export function WorkflowsScreen() {
                     )
                   : w.scoped.filter((x) => x.id !== workflowId),
             }));
-            setFiledNote(
+            takeOut.tell(
               `${filing.name} ${moved ? "moved" : "added"} to ${projectName}.`,
             );
             // Reconcile counts and the directory quietly.

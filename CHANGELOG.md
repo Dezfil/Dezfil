@@ -280,6 +280,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   With **Opens on hover** it stayed open while its button had the focus.
 - In a narrow window the open side menu names **Sign out**, as its other rows. It showed the
   sign alone.
+- After something is taken out of a project and added again on **Maps**, **Workflows** or
+  **Data**, only the last of the two notices stands there. Both have one look.
 
 ## [0.13.1]
 
