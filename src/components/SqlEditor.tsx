@@ -129,11 +129,11 @@ interface Props {
    * contract's focus must survive the gap). */
   onReady?: () => void;
   /** Wrap long lines instead of scrolling sideways — opt-in per
-   * host: the add-layer workbench sets it, and the SQL console as the
-   * instance's default says. Fixed for the mount. */
+   * host: the add-layer workbench sets it, and the SQL console on a phone
+   * and as the instance's default says. */
   wrap?: boolean;
   /** The text size in pixels, 12 where the host gives none: only the SQL
-   * console sets it, from the instance's default. Fixed for the mount. */
+   * console sets it, from the instance's default. */
   textSize?: number;
   /** Schema-driven completion — opt-in; the SQL workspace passes
    * what it knows and the editor reconfigures in place as it grows. Null
@@ -176,12 +176,13 @@ export default function SqlEditor({
 }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
-  // Compartments survive full state resets, so editable and hint swap in
-  // place without rebuilding the extension list.
+  // Compartments survive full state resets, so editable, hint and look swap
+  // in place without rebuilding the extension list.
   const compartments = useRef({
     editable: new Compartment(),
     hint: new Compartment(),
     language: new Compartment(),
+    look: new Compartment(),
   });
   const latest = useRef({
     value,
@@ -281,7 +282,7 @@ export default function SqlEditor({
               { key: "Mod-Space", run: startCompletion },
             ]),
           ),
-          editorLook({ textSize: latest.current.textSize, wrap: latest.current.wrap }),
+          c.look.of(editorLook({ textSize: latest.current.textSize, wrap: latest.current.wrap })),
           keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
           EditorView.updateListener.of((u) => {
             if (u.docChanged) {
@@ -384,6 +385,14 @@ export default function SqlEditor({
       ],
     });
   }, [editable, hint]);
+
+  // A phone that is turned, or a window that gets narrow, changes the look
+  // and keeps the text, its undo history and the caret.
+  useEffect(() => {
+    view.current?.dispatch({
+      effects: compartments.current.look.reconfigure(editorLook({ textSize, wrap })),
+    });
+  }, [textSize, wrap]);
 
   // Completion grows as the host learns the schema: swap the language
   // in place — never a state reset, which would drop the undo history

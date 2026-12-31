@@ -21,6 +21,8 @@ import type { SqlPosition } from "../sql-editor-extensions";
 import { ErrorNote } from "../ui/ErrorNote";
 import { Tabs } from "../ui/Tabs";
 import { DatabaseIcon, HistoryIcon, PlusIcon } from "../ui/icons";
+import { useConsolePart } from "./console-parts";
+import { ConsolePanel } from "./ConsolePanel";
 import { ConsoleTableBrowser } from "./ConsoleTableBrowser";
 import { EditorBar } from "./EditorBar";
 import type { RunFailure } from "./FailureNote";
@@ -55,6 +57,7 @@ import { SqlAssistantHost, useSqlAssistant } from "./SqlAssistantHost";
 import { executedSnapshot, failedSnapshot, sqlAssistantContext, sqlFacts, type SqlExecutionSnapshot } from "./assistant-context";
 import { insertProposal } from "./insert-rule";
 import styles from "./SqlConsole.module.css";
+import { usePhonePage } from "../phone/phone-page";
 import { useHeaderReach } from "../shell/use-header-reach";
 import { doorTable } from "../dataset-doors";
 
@@ -176,6 +179,11 @@ export function SqlConsole() {
   const [cleared, setCleared] = useState<HistoryEntry[]>([]);
   const [paneTab, setPaneTab] = useState<PaneTab>("tables");
 
+  /* ---- on a phone one part has the whole screen. All three stay mounted
+     here, so a part that is out of sight goes on as it was ---- */
+  const phone = usePhonePage("whole") !== null;
+  const { part, show: showPart, restore: restorePart } = useConsolePart(phone);
+
   /** The names saved from here, for the list may not have them yet. */
   const savedNames = useRef<string[]>([]);
 
@@ -213,6 +221,7 @@ export function SqlConsole() {
     }
     setHistory(validateHistory(readStored<unknown>(SQL_KEYS.history, [])));
     hydrateSizes();
+    restorePart();
   }
 
   // The draft is remembered as it changes (debounced), never on the
@@ -270,6 +279,7 @@ export function SqlConsole() {
     ) => {
       const trimmed = sql.trim();
       if (!trimmed) return;
+      showPart("results");
       // Where the sent text begins in the editor.
       const ran = ranIn(draftRef.current, trimmed, (meta?.from ?? 0) + sql.length - sql.trimStart().length);
       if (controller.current) cancel();
@@ -341,7 +351,7 @@ export function SqlConsole() {
         }
       }
     },
-    [cancel, inventory.completion.tables, refreshSources],
+    [cancel, inventory.completion.tables, refreshSources, showPart],
   );
 
   /* ---- the snippets' writes, under the ownership rule (Open as SQL
@@ -412,6 +422,7 @@ export function SqlConsole() {
     setErrorAt(null);
     setView(lastRun ? { kind: "result" } : { kind: "empty" });
     setStatus(NAME_CHANGED);
+    showPart("query");
   };
 
   /* Open as SQL: afterwards the editor holds exactly the statement that
@@ -431,10 +442,12 @@ export function SqlConsole() {
     [replaceDraft, execute],
   );
 
-  const insertAtCursor = useCallback((text: string) => {
+  const insertTable = useCallback((t: TableListing) => {
+    const text = quotedReference(t.qualifiedName);
     if (editorRef.current) editorRef.current.insertAtCursor(text);
     else pendingInserts.current.push(text);
-  }, []);
+    showPart("query");
+  }, [showPart]);
 
   /* The assistant's Insert into editor: one
      undoable editor write, replacing an unchanged draft or appending the
@@ -457,7 +470,8 @@ export function SqlConsole() {
     setSelected(t.qualifiedName);
     setView({ kind: "preview" });
     setErrorAt(null);
-  }, []);
+    showPart("results");
+  }, [showPart]);
 
   /* ---- the Data Explorer door, once the listing is here ---- */
   const doorDone = useRef(false);
@@ -482,12 +496,13 @@ export function SqlConsole() {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setPaneTab("tables");
+        showPart("sources");
         setTimeout(() => searchRef.current?.focus(), 0);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [showPart]);
 
   /* ---- add data (the existing dialog), refresh on completion ---- */
   const imports = useConsoleImports({ refresh: listing.refresh, invalidate: inventory.invalidate });
@@ -543,206 +558,219 @@ export function SqlConsole() {
         // its full policy may have added or deleted one.
         onMutate={listing.refresh}
       />
-      <aside ref={paneRef} className={styles.pane} aria-label="Sources and history">
-        <Tabs
-          group="sql-pane"
-          label="Sources and history"
-          className={styles.paneTabs}
-          fill
-          value={paneTab}
-          onChange={setPaneTab}
-          tabs={[
-            {
-              value: "tables" as const,
-              name: "Sources",
-              label: (
-                <>
-                  <DatabaseIcon />
-                  Sources
-                  {tables && <span className={styles.tabCount}>{tables.length}</span>}
-                </>
-              ),
-            },
-            {
-              value: "history" as const,
-              name: "History",
-              label: (
-                <>
-                  <HistoryIcon />
-                  History
-                  <span className={styles.tabCount}>{history.length}</span>
-                </>
-              ),
-            },
-          ]}
-        />
-        <div className={styles.paneBody}>
-          {paneTab === "tables" && (
-            <>
-              {listing.state.status === "pending" && (
-                <div className={styles.browserState}>
-                  <span className={styles.status}>
-                    <Spinner /> Reading your tables…
-                  </span>
-                </div>
-              )}
-              {listing.state.status === "failed" && (
-                <div className={styles.browserState}>
-                  <ErrorNote message={listing.state.error} onRetry={listing.retry} />
-                </div>
-              )}
-              {listing.state.status === "ready" && listing.state.value.length === 0 && (
-                <p className={styles.browserEmpty}>
-                  No tables yet. Add data below to query.
-                </p>
-              )}
-              {tables && tables.length > 0 && (
-                <ConsoleTableBrowser
-                  tables={tables}
-                  columnsOf={inventory.columnsOf}
-                  selected={selected}
-                  onActivate={activate}
-                  onOpenAsSql={openAsSql}
-                  onInsertTable={(t) => insertAtCursor(quotedReference(t.qualifiedName))}
-                  progress={inventory.progress}
-                  searchRef={searchRef}
-                />
-              )}
-            </>
-          )}
-          {paneTab === "history" && (
-            <HistoryList
-              entries={history}
-              geometryOf={geometryOf}
-              onLoad={(sql) => {
-                replaceDraft(sql, null);
-                setStatus("");
-              }}
-              onRun={(sql) => {
-                replaceDraft(sql, null);
-                void execute(sql);
-              }}
-              onRemove={(id) => setHistory((h) => removeRun(h, id))}
-              onClear={() => {
-                setCleared(history);
-                setHistory([]);
-              }}
-              cleared={cleared.length}
-              onUndoClear={() => {
-                setHistory((since) => restoreRuns(since, cleared));
-                setCleared([]);
-              }}
-            />
-          )}
-        </div>
-        <div className={styles.paneFoot}>
-          <button
-            type="button"
-            className={styles.addData}
-            onClick={imports.begin}
-            title="Upload a file or import from a source"
-          >
-            <PlusIcon /> Add data
-          </button>
-          {imports.note === null ? null : imports.note.tone === "ok" ? (
-            <p className={styles.footNote} role="status">
-              {imports.note.text}
-            </p>
-          ) : (
-            <ErrorNote className={styles.footWarn} tone={imports.note.tone} message={imports.note.text} onDismiss={imports.dismissNote} />
-          )}
-        </div>
-      </aside>
+      <ConsolePanel of="sources" open={part} phone={phone}>
+        <aside ref={paneRef} className={styles.pane} aria-label="Sources and history">
+          <Tabs
+            group="sql-pane"
+            label="Sources and history"
+            className={styles.paneTabs}
+            fill
+            value={paneTab}
+            onChange={setPaneTab}
+            tabs={[
+              {
+                value: "tables" as const,
+                name: "Sources",
+                label: (
+                  <>
+                    <DatabaseIcon />
+                    Sources
+                    {tables && <span className={styles.tabCount}>{tables.length}</span>}
+                  </>
+                ),
+              },
+              {
+                value: "history" as const,
+                name: "History",
+                label: (
+                  <>
+                    <HistoryIcon />
+                    History
+                    <span className={styles.tabCount}>{history.length}</span>
+                  </>
+                ),
+              },
+            ]}
+          />
+          <div className={styles.paneBody}>
+            {paneTab === "tables" && (
+              <>
+                {listing.state.status === "pending" && (
+                  <div className={styles.browserState}>
+                    <span className={styles.status}>
+                      <Spinner /> Reading your tables…
+                    </span>
+                  </div>
+                )}
+                {listing.state.status === "failed" && (
+                  <div className={styles.browserState}>
+                    <ErrorNote message={listing.state.error} onRetry={listing.retry} />
+                  </div>
+                )}
+                {listing.state.status === "ready" && listing.state.value.length === 0 && (
+                  <p className={styles.browserEmpty}>
+                    No tables yet. Add data below to query.
+                  </p>
+                )}
+                {tables && tables.length > 0 && (
+                  <ConsoleTableBrowser
+                    tables={tables}
+                    columnsOf={inventory.columnsOf}
+                    selected={selected}
+                    onActivate={activate}
+                    onOpenAsSql={openAsSql}
+                    onInsertTable={insertTable}
+                    progress={inventory.progress}
+                    searchRef={searchRef}
+                  />
+                )}
+              </>
+            )}
+            {paneTab === "history" && (
+              <HistoryList
+                entries={history}
+                geometryOf={geometryOf}
+                onLoad={(sql) => {
+                  replaceDraft(sql, null);
+                  setStatus("");
+                  showPart("query");
+                }}
+                onRun={(sql) => {
+                  replaceDraft(sql, null);
+                  void execute(sql);
+                }}
+                onRemove={(id) => setHistory((h) => removeRun(h, id))}
+                onClear={() => {
+                  setCleared(history);
+                  setHistory([]);
+                }}
+                cleared={cleared.length}
+                onUndoClear={() => {
+                  setHistory((since) => restoreRuns(since, cleared));
+                  setCleared([]);
+                }}
+              />
+            )}
+          </div>
+          <div className={styles.paneFoot}>
+            <button
+              type="button"
+              className={styles.addData}
+              onClick={imports.begin}
+              title="Upload a file or import from a source"
+            >
+              <PlusIcon /> Add data
+            </button>
+            {imports.note === null ? null : imports.note.tone === "ok" ? (
+              <p className={styles.footNote} role="status">
+                {imports.note.text}
+              </p>
+            ) : (
+              <ErrorNote className={styles.footWarn} tone={imports.note.tone} message={imports.note.text} onDismiss={imports.dismissNote} />
+            )}
+          </div>
+        </aside>
+      </ConsolePanel>
 
-      <div
-        className={styles.vsplit}
-        role="separator"
-        aria-orientation="vertical"
-        aria-label="Resize the tables pane"
-        title="Drag to resize"
-        onMouseDown={(e) => startDrag("x", e)}
-      />
+      {!phone && (
+        <div
+          className={styles.vsplit}
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize the tables pane"
+          title="Drag to resize"
+          onMouseDown={(e) => startDrag("x", e)}
+        />
+      )}
 
       <div className={styles.work}>
-        <section className={styles.editorCard} aria-label="Editor">
-          <div className={styles.editorHost}>
-            <SqlEditor
-              value={draft}
-              editable
-              hint="SELECT * FROM your_table LIMIT 100;"
-              ariaLabel="SQL editor"
-              handleRef={editorRef}
-              onReady={settleInserts}
-              onChange={(text) => {
-                setDraft(text);
-                setRestored(false);
-                setStatus((said) => (said === NAME_CHANGED ? "" : said));
+        <ConsolePanel of="query" open={part} phone={phone}>
+          <section className={styles.editorCard} aria-label="Editor">
+            <div className={styles.editorHost}>
+              <SqlEditor
+                value={draft}
+                editable
+                hint="SELECT * FROM your_table LIMIT 100;"
+                ariaLabel="SQL editor"
+                handleRef={editorRef}
+                onReady={settleInserts}
+                onChange={(text) => {
+                  setDraft(text);
+                  setRestored(false);
+                  setStatus((said) => (said === NAME_CHANGED ? "" : said));
+                }}
+                onRun={(text, meta) =>
+                  void execute(text, { selection: meta?.selection, from: meta?.from ?? 0 })
+                }
+                completion={inventory.completion}
+                runSelection
+                errorAt={errorAt}
+                onSelectionChange={setSelection}
+                textSize={Number(opening["sqlConsole.textSize"])}
+                // The page's width is a phone's: a long line would be read by
+                // pushing it from side to side.
+                wrap={phone || opening["sqlConsole.lineWrap"]}
+              />
+            </div>
+            <EditorBar
+              snippets={{ table: selected, geometryColumn: selectedGeometry }}
+              onSnippet={(sql) => {
+                writeSnippet(sql);
+                setStatus("");
               }}
-              onRun={(text, meta) =>
-                void execute(text, { selection: meta?.selection, from: meta?.from ?? 0 })
-              }
-              completion={inventory.completion}
-              runSelection
-              errorAt={errorAt}
-              onSelectionChange={setSelection}
-              textSize={Number(opening["sqlConsole.textSize"])}
-              wrap={opening["sqlConsole.lineWrap"]}
+              onClear={clearDraft}
+              says={[status, restored ? "Restored your last draft." : ""].filter(Boolean).join(" ")}
+              edited={edited}
+              running={running !== null}
+              selecting={selection.trim() !== ""}
+              onCancel={cancel}
+              onRun={() => {
+                const range = editorRef.current?.getSelectionRange() ?? null;
+                const sel = range ? draft.slice(range.from, range.to) : "";
+                void execute(sel.trim() ? sel : draft, {
+                  selection: !!sel.trim(),
+                  from: sel.trim() && range ? range.from : 0,
+                });
+              }}
             />
-          </div>
-          <EditorBar
-            snippets={{ table: selected, geometryColumn: selectedGeometry }}
-            onSnippet={(sql) => {
-              writeSnippet(sql);
-              setStatus("");
-            }}
-            onClear={clearDraft}
-            says={[status, restored ? "Restored your last draft." : ""].filter(Boolean).join(" ")}
-            edited={edited}
-            running={running !== null}
-            selecting={selection.trim() !== ""}
-            onCancel={cancel}
-            onRun={() => {
-              const range = editorRef.current?.getSelectionRange() ?? null;
-              const sel = range ? draft.slice(range.from, range.to) : "";
-              void execute(sel.trim() ? sel : draft, {
-                selection: !!sel.trim(),
-                from: sel.trim() && range ? range.from : 0,
-              });
-            }}
+          </section>
+        </ConsolePanel>
+
+        {!phone && (
+          <div
+            className={styles.hsplit}
+            role="separator"
+            aria-orientation="horizontal"
+            aria-label="Resize the editor"
+            title="Drag to resize"
+            onMouseDown={(e) => startDrag("y", e)}
           />
-        </section>
+        )}
 
-        <div
-          className={styles.hsplit}
-          role="separator"
-          aria-orientation="horizontal"
-          aria-label="Resize the editor"
-          title="Drag to resize"
-          onMouseDown={(e) => startDrag("y", e)}
-        />
-
-        <ResultsPane
-          shown={shown}
-          running={running}
-          tab={resultsTab}
-          onTab={setResultsTab}
-          draft={draft}
-          onOpenAsSql={openAsSql}
-          onRetrySchema={inventory.invalidate}
-          onBackToResult={() => setView({ kind: "result" })}
-          onDismissError={() => setView(lastRun ? { kind: "result" } : { kind: "empty" })}
-          onUseName={place === null ? undefined : useThatName}
-          onAddToMap={setMapSubject}
-          proposeName={(sql) => resultName(sql, tables ?? [], me, savedNames.current)}
-          onSaved={(name) => {
-            savedNames.current.push(name);
-            listing.refresh();
-            inventory.invalidate(name);
-          }}
-          onDownload={(format: LayerExportFormat) =>
-            lastRun ? downloadResult(lastRun.sql, format, "query_result") : Promise.resolve()
-          }
-        />
+        <ConsolePanel of="results" open={part} phone={phone}>
+          <ResultsPane
+            shown={shown}
+            running={running}
+            tab={resultsTab}
+            onTab={setResultsTab}
+            draft={draft}
+            onOpenAsSql={openAsSql}
+            onRetrySchema={inventory.invalidate}
+            onBackToResult={() => setView({ kind: "result" })}
+            onDismissError={() => setView(lastRun ? { kind: "result" } : { kind: "empty" })}
+            onUseName={place === null ? undefined : useThatName}
+            onAddToMap={setMapSubject}
+            proposeName={(sql) => resultName(sql, tables ?? [], me, savedNames.current)}
+            onSaved={(name) => {
+              savedNames.current.push(name);
+              listing.refresh();
+              inventory.invalidate(name);
+            }}
+            onDownload={(format: LayerExportFormat) =>
+              lastRun ? downloadResult(lastRun.sql, format, "query_result") : Promise.resolve()
+            }
+          />
+        </ConsolePanel>
       </div>
 
       <AddToMapDialog

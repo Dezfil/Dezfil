@@ -16,6 +16,12 @@
   --sql-top: 62px;
 }
 
+/* The three parts, each around its card. In a wide window they are not
+   there. */
+.part {
+  display: contents;
+}
+
 /* ---- the pane: the inspector's window ---------------------------- */
 .pane {
   position: fixed;

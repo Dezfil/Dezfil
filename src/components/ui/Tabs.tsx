@@ -10,8 +10,10 @@ export type TabSpec<T extends string> = {
   name?: string;
 };
 
-const tabId = (group: string, value: string) => `${group}-tab-${value}`;
-const panelId = (group: string, value: string) => `${group}-panel-${value}`;
+/** The ids that link a tab and its panel, for a surface that keeps all of its
+ * panels mounted and draws them itself. */
+export const tabId = (group: string, value: string) => `${group}-tab-${value}`;
+export const panelId = (group: string, value: string) => `${group}-panel-${value}`;
 
 /** A content tab strip: tablist/tab/tabpanel with real
  * linkage, one tab stop, and arrow/Home/End moving the selection. Selection
