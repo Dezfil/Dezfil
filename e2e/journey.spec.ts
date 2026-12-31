@@ -1084,7 +1084,7 @@ return fetch(`/api/maps/${mapId}/layers`, {
     await page.reload();
     await saveSettled(page);
     const largeRow = page.getByRole("button", { name: new RegExp(`^${largeName}`) });
-    await expect(largeRow).toContainText(/preparing tiles|tiled/, {
+    await expect(largeRow).toContainText(/Preparing the layer…|[\d,]+ features/, {
       timeout: 30_000,
     });
     await largeRow.click();

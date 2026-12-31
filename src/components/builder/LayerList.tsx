@@ -43,7 +43,7 @@ import { useWaits } from "./unsaved/use-waits";
 import type { Layer } from "@/lib/metadata/maps";
 import type { MapWidget } from "@/lib/widgets";
 import { useBuilderPhone } from "./phone/builder-phone";
-import { drawnWords, layerSwatch } from "@/lib/layer-summary";
+import { drawnWords, LAYER_PREPARING, layerSwatch } from "@/lib/layer-summary";
 import { ExceptionStrip } from "./ExceptionStrip";
 import { offerLayer, usePickMode } from "./drawer/pick-mode";
 import type { LayerRenderData } from "./render-data";
@@ -146,16 +146,15 @@ function LayerMeta({
   // **The card is quiet**: no recipe sentence, no state text. Attention
   // is exception-only — the strip on the card's bottom edge.
   return (
-    <span className={styles.meta}>
+    <span className={styles.meta} data-drawn={render?.ok && render.tiles?.state !== "building" ? render.mode : undefined}>
       {layerUnavailable(render) ? (
         <span className={styles.locked}><LockIcon /> Not available to you</span>
       ) : render && !render.ok ? (
         <LayerTrouble failure={render.error ?? null} />
       ) : render?.ok && render.tiles?.state === "building" ? (
-        <span className={styles.tileBadge}>preparing tiles…</span>
+        <span className={styles.tileBadge}>{LAYER_PREPARING}</span>
       ) : render?.ok ? (
-        sketchSentence ??
-        `${drawnWords(layer.viz, render.featureCount ?? 0)}${render.mode === "tiled" ? " · tiled" : ""}`
+        sketchSentence ?? drawnWords(layer.viz, render.featureCount ?? 0)
       ) : (
         <span className={styles.loading}><Spinner size={11} /> Loading…</span>
       )}

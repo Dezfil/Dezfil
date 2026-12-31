@@ -275,7 +275,7 @@ test("tiles the server had no time for come by themselves, in the builder and on
       }
     }, map);
     await page.goto(`${front.url}/maps/${map}`);
-    await expect(page.getByRole("button", { name: /^Berths/ }).first()).toContainText("features · tiled", { timeout: 120_000 });
+    await expect(page.getByRole("button", { name: /^Berths/ }).first().locator('[data-drawn="tiled"]')).toContainText("features", { timeout: 120_000 });
     const token = await publishMap(page, map);
 
     // Both open at the stored view, whose imagery goes no deeper than zoom 6.

@@ -24,14 +24,14 @@ const ready = (over: object = {}) => ({ layerId: "roads", ok: true, mode: "inlin
 describe("what a row says of its layer", () => {
   const row = (render: LayerRenderData | undefined, over: Partial<Layer> = {}) => {
     const html = renderToStaticMarkup(list([aLayer({ id: "roads", name: "Roads", ...over })], render ? { roads: render } : {}, null));
-    return /<span class="[^"]*meta[^"]*">(.*?)<\/span><\/button>/.exec(html)![1];
+    return /<span class="[^"]*meta[^"]*"[^>]*>(.*?)<\/span><\/button>/.exec(html)![1];
   };
   const words = (html: string) => html.replace(/<[^>]*>/g, "").trim();
   it.each<[string, LayerRenderData | undefined, string]>([
     ["no answer yet", undefined, "Loading…"],
     ["its count", ready(), "1,234 features"],
-    ["its count from tiles", ready({ mode: "tiled" }), "1,234 features · tiled"],
-    ["tiles being made", ready({ mode: "tiled", tiles: { state: "building" } }), "preparing tiles…"],
+    ["its count, however it is sent", ready({ mode: "tiled" }), "1,234 features"],
+    ["a large layer being prepared", ready({ mode: "tiled", tiles: { state: "building" } }), "Preparing the layer…"],
     ["a failure", ready({ ok: false, error: { code: "query_failed", message: "No such column." } }), "error"],
     ["a table that is gone", ready({ ok: false, error: { code: "table_missing", message: 'The table "trips" does not exist.' } }), "Table trips is gone"],
   ])("is right with %s", (_what, render, wanted) => {

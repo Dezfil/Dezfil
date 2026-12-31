@@ -31,6 +31,10 @@ describe("layerCount", () => {
     const cells: LayerViz = { type: "hexbin", cellKm: 1, aggregate: { fn: "count" } };
     expect([drawn(points, 1), drawn(points, 2), drawn(cells, 1), drawn(cells, 1200)]).toEqual(["1 feature", "2 features", "1 cell", "1,200 cells"]);
   });
+
+  it("says that a layer is being prepared, not how", () => {
+    expect(layerCount(points, { layerId: "l", ok: true, mode: "tiled", tiles: { state: "building" } } as never)).toBe("Preparing the layer…");
+  });
 });
 
 describe("layerSwatch — the swatch is the drawn thing (2026-08-10 field find)", () => {

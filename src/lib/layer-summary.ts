@@ -8,6 +8,9 @@ import { effectiveStyle, isAggregated, type LayerViz } from "@/lib/viz";
 export const drawnWords = (viz: LayerViz | null | undefined, count: number): string =>
   counted(count, viz && isAggregated(viz) ? "cell" : "feature");
 
+/** A large layer while the server gets it ready to be drawn. */
+export const LAYER_PREPARING = "Preparing the layer…";
+
 /**
  * What a layer is, in one line: how much it draws, and whether that is
  * features or aggregate cells. The layer list has said this; the export
@@ -23,7 +26,7 @@ export function layerCount(
 ): string | null {
   if (!render) return null;
   if (!render.ok) return "error";
-  if (render.tiles?.state === "building") return "preparing tiles…";
+  if (render.tiles?.state === "building") return LAYER_PREPARING;
   const count = render.featureCount;
   if (count === undefined || count === null) return null;
   return drawnWords(viz, count);
