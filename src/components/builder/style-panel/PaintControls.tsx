@@ -391,6 +391,7 @@ export function PaintControls({
               custom={method === "custom"}
               disabled={disabled}
               onPaint={onPaint}
+              stored={typeof field === "string" ? field : field?.at(-1)}
             />
           )}
         </>

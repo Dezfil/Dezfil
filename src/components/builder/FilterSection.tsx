@@ -21,6 +21,7 @@ import { useFieldStats } from "./filters/use-field-stats";
 import { useKnownFields } from "./filters/use-known-fields";
 import { keptValues } from "./filters/value-count";
 import { filterTally, filterWords } from "./style-panel/section-words";
+import { useLayerPart } from "./unsaved/marks";
 import styles from "./FilterSection.module.css";
 
 interface Props {
@@ -348,7 +349,7 @@ function TimeControl({
   onFilterPreviewStart?: () => void;
   onFilterPreviewEnd?: (accepted: boolean) => void;
 }) {
-  const stored = useAcceptedFilter(filter);
+  const stored = useAcceptedFilter(filter), part = useLayerPart("filters");
   const [type, setType] = useState(columnType);
   if (columnType !== undefined && columnType !== type) setType(columnType);
   /** Stored bounds as the boxes show them; an open end's box is empty. */
@@ -376,17 +377,20 @@ function TimeControl({
   const generationRef = useRef(0);
   const typedSavesRef = useRef(0);
 
+  useEffect(() => { authoritativeRef.current = filter; }, [filter]);
+  // By the bounds, as the numeric control does: what is being typed stays
+  // where the page goes on with a newer version of the map.
+  const { min: storedMin, max: storedMax } = filter;
   useEffect(() => {
-    authoritativeRef.current = filter;
     if (localRef.current || pendingRef.current > 0) return;
     const next: [number, number] = [
-      filter.min !== null ? isoToMs(filter.min) : (from ?? 0),
-      filter.max !== null ? isoToMs(filter.max) : (to ?? 0),
+      storedMin !== null ? isoToMs(storedMin) : (from ?? 0),
+      storedMax !== null ? isoToMs(storedMax) : (to ?? 0),
     ];
     selRef.current = next;
     setSel(next);
-    show(shown(filter));
-  }, [filter, from, to, show, shown]);
+    show(shown({ min: storedMin, max: storedMax }));
+  }, [storedMin, storedMax, from, to, show, shown]);
 
   if (!stats) return <span className={styles.loading}>Loading…</span>;
 
@@ -530,6 +534,7 @@ function TimeControl({
         accepted={shown(stored)}
         hints={[hints[0] || "from", hints[1] || "to"]}
         inFull={edges.map((edge) => (edge.includes(":") ? edge : undefined))}
+        part={part}
         names={[`${filter.field} start`, `${filter.field} end`]}
         refused={refused}
         onEnter={enter}

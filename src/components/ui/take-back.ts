@@ -36,6 +36,12 @@ export interface TakesBack {
   /** Ends an edit made in its place, such as a rename: what was typed goes
    * with the field, and Escape does it without a typed change too. */
   onCancel?: () => void;
+  /** Which part of the document a field changes that saves as it is left, as
+   * the page of that document names it (typed-parts.ts). */
+  part?: string;
+  /** What is typed here is not saved by leaving this field, only by leaving
+   * the whole it is a part of: it stands typed until then. */
+  typed?: boolean;
 }
 
 export interface Whole {
@@ -63,7 +69,25 @@ interface Given<T extends Typed> {
  * typed in it since it was entered. */
 const before = new WeakMap<object, { text: string; whole: unknown }>();
 
-const forget = (field: Typed | undefined) => { if (field) before.delete(field); };
+/** What a field held as its window went to the back: that leaves the field as
+ * well, and its text is on its way, but the cursor stays in it. */
+const behind = new WeakMap<object, string>();
+
+const forget = (field: Typed | undefined) => { if (field) { before.delete(field); behind.delete(field); } };
+
+/** Whether something was typed in a field that has not been left since. */
+export function typedSinceEntered(field: Typed): boolean {
+  const old = before.get(field);
+  return old !== undefined && (field.value !== (behind.get(field) ?? old.text) || field.validity?.badInput === true);
+}
+
+const listeners = new Set<() => void>();
+/** Hear of every change of what is typed in the fields. */
+export function watchTyping(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+const typing = () => listeners.forEach((listener) => listener());
 
 const composing = (event: KeyboardEvent): boolean => event.nativeEvent?.isComposing === true || event.keyCode === 229;
 
@@ -103,7 +127,7 @@ function asTyped<T extends Typed>(event: KeyboardEvent<T>, field: T): ChangeEven
 }
 
 /** The handlers and marks of a kit field, around the place's own. */
-export function takesBack<T extends Typed>(given: Given<T>, { accepted, whole, onTakeBack, onCancel }: TakesBack) {
+export function takesBack<T extends Typed>(given: Given<T>, { accepted, whole, onTakeBack, onCancel, part, typed }: TakesBack) {
   /** All it is a part of as it was, or undefined where nothing of it changed. */
   const wholeBefore = (field: T): { was: unknown } | undefined => {
     if (!whole) return undefined;
@@ -116,16 +140,21 @@ export function takesBack<T extends Typed>(given: Given<T>, { accepted, whole, o
     // What stands in it is taken as it is left (steps-away.ts asks).
     "data-on-leave": given.onBlur ? "" : undefined,
     "data-escape": onCancel ? "ends" : accepted === null ? "stays" : undefined,
+    "data-part": part,
+    "data-typed": typed ? "" : undefined,
     onBlur: (event: FocusEvent<T>) => {
       // The window going to the back leaves the field where it is.
       const field: T | undefined = event.currentTarget;
       if (field?.ownerDocument?.activeElement !== field) forget(field);
+      else if (field) behind.set(field, field.value);
       given.onBlur?.(event);
+      typing();
     },
     onChange: given.onChange && ((event: ChangeEvent<T>) => {
       const field: T | undefined = event.currentTarget;
       if (field && !before.has(field)) before.set(field, { text: String(given.value ?? ""), whole: whole?.now });
       given.onChange?.(event);
+      typing();
     }),
     onKeyDown: (event: KeyboardEvent<T>) => {
       given.onKeyDown?.(event);
@@ -136,12 +165,14 @@ export function takesBack<T extends Typed>(given: Given<T>, { accepted, whole, o
       if (whole ? !all : !changed(field)) return;
       // Consumed: the window or panel around the field stays.
       event.preventDefault();
-      if (onCancel) { onCancel(); return; }
-      if (whole && all) { before.delete(field); whole.giveBack(all.was as never); return; }
+      // The field goes with the next drawing, and its text with it.
+      if (onCancel) { forget(field); onCancel(); typing(); return; }
+      if (whole && all) { forget(field); whole.giveBack(all.was as never); typing(); return; }
       const old = oldValue(field)!;
-      before.delete(field);
+      forget(field);
       field.value = old;
       if (onTakeBack) onTakeBack(old); else given.onChange?.(asTyped(event, field));
+      typing();
     },
   };
 }

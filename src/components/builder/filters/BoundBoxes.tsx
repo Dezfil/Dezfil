@@ -28,6 +28,7 @@ export function BoundBoxes({
   hints,
   inFull,
   names,
+  part,
   refused,
   onEnter,
   onText,
@@ -43,6 +44,8 @@ export function BoundBoxes({
    * the box. */
   inFull?: readonly (string | undefined)[];
   names: readonly [string, string];
+  /** Which part of the map both are. */
+  part?: string;
   refused: Refused;
   onEnter: (side: Side, text: string) => void;
   onText: (side: Side, text: string) => void;
@@ -61,6 +64,7 @@ export function BoundBoxes({
       placeholder={hints[side]}
       title={texts[side] === "" ? inFull?.[side] : undefined}
       aria-label={names[side]}
+      part={part}
       {...fieldError(refused?.side === side && refused.words, messageId)}
       onFocus={(e) => onEnter(side, e.currentTarget.value)}
       onChange={(e) => onText(side, e.target.value)}

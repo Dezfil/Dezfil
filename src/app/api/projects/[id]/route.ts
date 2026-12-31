@@ -42,7 +42,7 @@ export async function PATCH(request: Request, { params }: Params) {
       throw new ApiError("invalid_request", "Expected a JSON object body.", 400);
     }
     const body = parsed as Record<string, unknown>;
-    updateProject(scope, id, { name: body.name, note: body.note });
+    updateProject(scope, id, { name: body.name, note: body.note, was: body.was });
     return NextResponse.json(await projectOverview(scope, id));
   } catch (error) {
     return errorResponse(error);

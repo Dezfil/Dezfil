@@ -3791,7 +3791,7 @@
     },
     {
       "name": "update_project",
-      "description": "Rename a project or edit its note. At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. A project is reached by its owner and by its people, its viewers and editors. Lists, counts and member lists cover exactly the reached projects and everything filed in them, whoever owns it, and name each project's owner and the caller's role (owner, editor or viewer). Renaming, the note, dissolution, adding people, changing their roles, removing other people and its transfer are the owner's; a member may leave their own grant, including in a frozen project; administrators reach nothing more. Filing follows its own rules: adding a map, workflow or dataset needs the destination's permission (the project's owner, or an editor filing their own resource) and a project whose owner is active; the owner of a resource may always withdraw it from any project, member or not; the project's owner may remove anything filed in their project, which never deletes it or changes its owner. Unreached or missing references return the same not_found before changes or archive assembly; a reached project whose change the caller may not make returns forbidden and changes nothing. Compound changes are atomic. Deleting a project unfiles its contents without deleting artifacts or changing their owners. Anyone who reaches a project may export it, viewers included: a selection names members filed in it that the caller reaches, whoever owns them. Renaming and the note follow the creation rules; a null note clears it. Membership is not edited here — that is the members operation.",
+      "description": "Rename a project or edit its note. At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. A project is reached by its owner and by its people, its viewers and editors. Lists, counts and member lists cover exactly the reached projects and everything filed in them, whoever owns it, and name each project's owner and the caller's role (owner, editor or viewer). Renaming, the note, dissolution, adding people, changing their roles, removing other people and its transfer are the owner's; a member may leave their own grant, including in a frozen project; administrators reach nothing more. Filing follows its own rules: adding a map, workflow or dataset needs the destination's permission (the project's owner, or an editor filing their own resource) and a project whose owner is active; the owner of a resource may always withdraw it from any project, member or not; the project's owner may remove anything filed in their project, which never deletes it or changes its owner. Unreached or missing references return the same not_found before changes or archive assembly; a reached project whose change the caller may not make returns forbidden and changes nothing. Compound changes are atomic. Deleting a project unfiles its contents without deleting artifacts or changing their owners. Anyone who reaches a project may export it, viewers included: a selection names members filed in it that the caller reaches, whoever owns them. Renaming and the note follow the creation rules; a null note clears it. Membership is not edited here — that is the members operation. A project has no revision: with `was`, the text you read last, a name or a note that is another one by now is refused with `stale_revision` and nothing is changed.",
       "input_schema": {
         "type": "object",
         "properties": {
@@ -3807,6 +3807,21 @@
               "string",
               "null"
             ]
+          },
+          "was": {
+            "type": "object",
+            "description": "The name or the note as you read it, so that a newer one is not written over.",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
           }
         },
         "required": [

@@ -845,7 +845,7 @@
     "id": "src/components/workflow-canvas/NoteNode.module.css :: .edit",
     "kind": "code",
     "elements": [
-      "src/components/workflow-canvas/NoteNode.tsx :: NoteEditor <textarea.edit>"
+      "src/components/workflow-canvas/NoteNode.tsx :: NoteEditor <TypedNote.edit>"
     ]
   },
   {

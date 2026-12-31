@@ -13,20 +13,28 @@ interface Edit {
   readonly from: string;
   readonly text: string;
   readonly problem: string | null;
+  /** Its field was left by Enter: the person is still at it. */
+  readonly byKey?: boolean;
 }
+
+/** Why a text was not taken. With `from`, another text is stored by now: the
+ * next attempt is made on that one, which the person has been told. */
+export type NotTaken = string | { problem: string; from: string };
 
 /**
  * A text edited in its place and saved when its field is left. One that is
  * not taken comes back into the field as it was typed, with the reason, so
  * it is never shown as saved and never has to be typed again. `save` answers
  * with that reason, or null once the text is stored or there is nothing to
- * store. A text longer than `limit` is not sent at all: it stays in its field.
+ * store. It is told the text that this one is to replace: the one the field
+ * was opened with, or the one saved from here before it. A text longer than
+ * `limit` is not sent at all: it stays in its field.
  *
  * Where a page has several, each text is held by what it is of: one that is
  * refused while another is edited waits for that one, and comes back into its
  * own field once the other has ended.
  */
-export function usePlaceEdit(save: (text: string, of: string) => Promise<string | null>, limit = Infinity) {
+export function usePlaceEdit(save: (text: string, of: string, from: string) => Promise<NotTaken | null>, limit = Infinity) {
   const [edit, show] = useState<Edit | null>(null);
   // As of now, not as last drawn: a field that goes can still be left.
   const now = useRef<Edit | null>(null);
@@ -38,6 +46,10 @@ export function usePlaceEdit(save: (text: string, of: string) => Promise<string 
   const kept = useRef(new Map<string, Edit>());
   /** How often each was saved: only the last attempt speaks for its text. */
   const tries = useRef(new Map<string, number>());
+  /** The save each waits for, and what the last one stored: a field that was
+   * opened before that shows the text from before it. */
+  const under = useRef(new Map<string, Promise<unknown>>());
+  const stored = useRef(new Map<string, { text: string; until: number }>());
 
   const end = () => {
     const [next] = kept.current.values();
@@ -73,8 +85,8 @@ export function usePlaceEdit(save: (text: string, of: string) => Promise<string 
       kept.current.delete(of);
       if (now.current?.of === of) end();
     },
-    /** The field is left. */
-    leave: () => {
+    /** The field is left, by Enter or by going elsewhere. */
+    leave: (byKey = false) => {
       const left = now.current;
       if (!left || left.nth !== edit?.nth) return;
       const long = tooLong(left.text, limit);
@@ -84,9 +96,18 @@ export function usePlaceEdit(save: (text: string, of: string) => Promise<string 
       out.current += 1;
       const attempt = (tries.current.get(left.of) ?? 0) + 1;
       tries.current.set(left.of, attempt);
-      void save(left.text, left.of).then((problem) => {
-        if (problem !== null && tries.current.get(left.of) === attempt) refuse({ ...left, problem });
-      }).finally(() => { out.current -= 1; });
+      const send = async () => {
+        const own = stored.current.get(left.of), from = own && left.nth <= own.until ? own.text : left.from;
+        const no = await save(left.text, left.of, from);
+        if (no === null) stored.current.set(left.of, { text: left.text, until: opened.current });
+        else if (tries.current.get(left.of) === attempt) refuse({ ...left, from, byKey, ...(typeof no === "string" ? { problem: no } : no) });
+      };
+      const before = under.current.get(left.of);
+      const saving = (before ? before.then(send) : send()).finally(() => {
+        out.current -= 1;
+        if (under.current.get(left.of) === saving) under.current.delete(left.of);
+      });
+      under.current.set(left.of, saving);
     },
   };
 }

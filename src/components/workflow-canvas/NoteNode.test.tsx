@@ -25,8 +25,6 @@ const open = (text: string, editing = true) =>
   );
 const title = () => form.one('[aria-label="Note title"]');
 const text = () => form.one('[aria-label="Note text"]');
-const box = () => form.one("[data-note-editor]");
-const leaveFor = (next: HostElement | null) => form.props(box()).onBlur!({ currentTarget: box(), relatedTarget: next });
 
 it("opens a new note with nothing in it, the caret in its text", async () => {
   await open("");
@@ -45,10 +43,10 @@ it("shows the title and the text of a note apart, with no line of the block that
 it("keeps both once the focus leaves the two, and not on the way from one to the other", async () => {
   await open("");
   await form.typeIn(title(), "intake");
-  leaveFor(text());
+  await form.leave(title(), text());
   expect(commit).not.toHaveBeenCalled();
   await form.typeIn(text(), "rows");
-  leaveFor(null);
+  await form.leave(text(), form.document.body);
   expect(commit.mock.calls).toEqual([["n", "---\nlabel: intake\n---\nrows", "blur"]]);
 });
 
@@ -68,6 +66,6 @@ it("counts the title into the limit of the whole note, and says so where a title
   expect(form.all("[data-note-limit]")).toHaveLength(0);
   await form.typeIn(title(), "intake");
   expect(form.one("[data-note-limit]").textContent).toBe("At the limit of 4,000 characters");
-  leaveFor(null);
+  await form.leave(title(), form.document.body);
   expect(commit.mock.calls).toEqual([["n", "x".repeat(3_990), "blur"]]);
 });

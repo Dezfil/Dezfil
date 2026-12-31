@@ -39,7 +39,7 @@ const SAID: Record<string, Escape> = {
   nothing: "nothing",
 };
 /** A note's title and its text. */
-const NOTE = ["", " #2"].map((which) => `src/components/workflow-canvas/NoteNode.tsx :: NoteEditor${which}`);
+const NOTE = ["TypedTitle", "TypedNote"].map((which) => `src/components/workflow-canvas/NoteNode.tsx :: ${which}`);
 
 describe("the fields a person types in", () => {
   it("are read from the tree (the check is not vacuous)", () => {

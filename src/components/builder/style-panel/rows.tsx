@@ -44,6 +44,7 @@ export function BreakInput({
   name,
   refusal,
   refusalId,
+  part,
 }: {
   value: number;
   disabled: boolean;
@@ -54,6 +55,8 @@ export function BreakInput({
   /** Why the typed boundary was not taken, shown under `refusalId`. */
   refusal?: string | null;
   refusalId: string;
+  /** Which part of the map it is. */
+  part?: string;
 }) {
   const shown = compactNumber(value);
   const [text, setText] = useState(shown);
@@ -79,6 +82,7 @@ export function BreakInput({
       disabled={disabled}
       aria-label={name}
       {...fieldError(refusal, refusalId)}
+      part={part}
       onChange={(e) => setText(e.target.value)}
       // The reason goes with the text it was about.
       onTakeBack={(old) => { setText(old); onCommit(value); }}

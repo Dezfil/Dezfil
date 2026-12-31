@@ -7,7 +7,7 @@ import { FieldMessage, NumberInput, Select, fieldError } from "../../ui/Field";
 import { wholeOf } from "../../ui/take-back";
 import { SliderRow } from "./rows";
 import { useSliderInteraction } from "./use-slider-interaction";
-import { UnsavedField, useAcceptedSetting } from "../unsaved/marks";
+import { UnsavedField, useAcceptedSetting, useLayerPart } from "../unsaved/marks";
 import styles from "../StylePanel.module.css";
 
 type Range = [number, number];
@@ -139,7 +139,7 @@ export function SizeControl({
   };
   const refusal = typed?.left ? problem(typed.end, typed.text) : null;
 
-  const stored = useAcceptedSetting<SizeScale>(field[1]);
+  const stored = useAcceptedSetting<SizeScale>(field[1]), part = useLayerPart(`${field[1]}.range`);
   // The other end is the one in force, also where it was changed meanwhile.
   const range = typed && !typed.left ? taken(typed.end, typed.text) : shown;
   // What is typed counts as a change, also where the map does not draw it.
@@ -157,6 +157,7 @@ export function SizeControl({
       step={fixedStep}
       value={typed?.end === end ? typed.text : range[end]}
       whole={both}
+      part={part}
       disabled={disabled}
       aria-label={`${label} ${end === 0 ? "minimum" : "maximum"}`}
       {...fieldError(typed?.end === end && refusal, messageId)}

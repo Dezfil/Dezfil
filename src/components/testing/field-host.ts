@@ -4,7 +4,7 @@ import { HostElement, HostEvent, installDomHost } from "./dom-host";
 
 /**
  * A form mounted in the node host, with what a browser would add for its
- * fields: what is removed or disabled takes no focus, the focus tells what
+ * fields: what is removed, disabled or hidden takes no focus, the focus tells what
  * is around it, and a letter typed or a key pressed reaches React.
  */
 export function mountForm() {
@@ -15,6 +15,7 @@ export function mountForm() {
   legacy.attachEvent = legacy.detachEvent = legacy.select = () => undefined;
   HostElement.prototype.focus = function (this: HostElement) {
     if (!this.isConnected || this.disabled) return;
+    for (let at = this.parentNode; at; at = at.parentNode) if (at instanceof HostElement && at.style.visibility === "hidden") return;
     hostFocus.call(this);
     this.dispatchEvent(new HostEvent("focusin", { bubbles: true }));
   };

@@ -11,6 +11,7 @@ import {
 } from "@/lib/numeric-precision";
 import { BoundBoxes, outOfOrder, type Side } from "./BoundBoxes";
 import { RangeBrush } from "./RangeBrush";
+import { useLayerPart } from "../unsaved/marks";
 import { useAcceptedFilter } from "./use-accepted-filter";
 import { useBoundTexts } from "./use-bound-texts";
 import styles from "../FilterSection.module.css";
@@ -42,7 +43,7 @@ export function NumericControl({
   onFilterPreviewStart?: () => void;
   onFilterPreviewEnd?: (accepted: boolean) => void;
 }) {
-  const stored = useAcceptedFilter(filter);
+  const stored = useAcceptedFilter(filter), part = useLayerPart("filters");
   const extent = stats?.kind === "numeric" ? stats : null;
   const from = extent?.min ?? null;
   const to = extent?.max ?? null;
@@ -89,12 +90,16 @@ export function NumericControl({
   const generationRef = useRef(0);
   const typedSavesRef = useRef(0);
 
+  useEffect(() => { authoritativeRef.current = filter; }, [filter]);
+  // By the bounds, not by the filter that holds them: a page that goes on with
+  // a newer version of the map gets a new one with the same bounds, and what
+  // is being typed here stays.
+  const { min: storedMin, max: storedMax } = filter;
   useEffect(() => {
-    authoritativeRef.current = filter;
     if (localRef.current || pendingRef.current > 0) return;
     const next: [number, number] = [
-      filter.min ?? from ?? 0,
-      filter.max ?? to ?? 0,
+      storedMin ?? from ?? 0,
+      storedMax ?? to ?? 0,
     ];
     selRef.current = next;
     // External authoritative changes (undo, agent/API edit) move the handles,
@@ -104,10 +109,10 @@ export function NumericControl({
     // render the way a fresh resolution object in its deps would make it.
     const external = resolutionFor(from ?? 0, to ?? 0, columnType);
     show([
-      filter.min === null ? "" : exactText(filter.min, external),
-      filter.max === null ? "" : exactText(filter.max, external),
+      storedMin === null ? "" : exactText(storedMin, external),
+      storedMax === null ? "" : exactText(storedMax, external),
     ]);
-  }, [filter, from, to, columnType, show]);
+  }, [storedMin, storedMax, from, to, columnType, show]);
 
   if (!stats) return <span className={styles.loading}>Loading…</span>;
 
@@ -251,6 +256,7 @@ export function NumericControl({
         texts={texts}
         accepted={[boundText(stored.min), boundText(stored.max)]}
         hints={[from !== null ? exactText(from, res) : "min", to !== null ? exactText(to, res) : "max"]}
+        part={part}
         names={[`${filter.field} minimum`, `${filter.field} maximum`]}
         refused={refused}
         onEnter={enter}

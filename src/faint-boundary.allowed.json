@@ -900,8 +900,8 @@
     "id": "src/components/workflow-canvas/NoteNode.module.css :: .edit::placeholder, .editTitle::placeholder",
     "kind": "placeholder",
     "elements": [
-      "src/components/workflow-canvas/NoteNode.tsx :: NoteEditor <input.editTitle> placeholder \"Title\"",
-      "src/components/workflow-canvas/NoteNode.tsx :: NoteEditor <textarea.edit>"
+      "src/components/workflow-canvas/NoteNode.tsx :: NoteEditor <TypedNote.edit>",
+      "src/components/workflow-canvas/NoteNode.tsx :: NoteEditor <TypedTitle.editTitle> placeholder \"Title\""
     ]
   },
   {

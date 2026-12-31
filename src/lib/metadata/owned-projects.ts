@@ -145,7 +145,7 @@ export function createProject(scope: AccountScope, input: {
   }).immediate();
 }
 /** Rename and note are the project owner's. */
-export function updateProject(scope: AccountScope, id: string, fields: { name?: unknown; note?: unknown }, db: Database = metadataDb()) {
+export function updateProject(scope: AccountScope, id: string, fields: projects.ProjectFields, db: Database = metadataDb()) {
   return db.transaction(() => {
     if (fields.name !== undefined || fields.note === undefined) requirePermitted(scope, "project", id, "rename", db);
     if (fields.note !== undefined) requirePermitted(scope, "project", id, "note", db);

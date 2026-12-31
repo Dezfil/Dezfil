@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { watchSaves } from "../auth/open-saves";
 import { SignedIn } from "../sharing/signed-in";
 import { HostElement } from "../testing/dom-host";
 import { mountForm } from "../testing/field-host";
@@ -14,7 +15,6 @@ import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 const page = vi.hoisted(() => ({ adding: false, tables: [{ id: "t1", name: "stops" }] as unknown[], push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: page.push, replace: vi.fn() }), usePathname: () => "/projects/p1" }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
-vi.mock("../auth/open-page", () => ({ useOpenPage: () => page.push }));
 vi.mock("../builder/drawer/use-operations", () => ({ useOperations: () => ({ operations: [] }) }));
 vi.mock("../shell/use-project-name", () => ({ invalidateProjects: vi.fn() }));
 vi.mock("../shell/ProjectCrumbTail", () => ({ ProjectCrumbTail: () => null }));
@@ -79,6 +79,21 @@ it("makes a map, a workflow or a table in it, as an empty one does", async () =>
   await choose("New map");
   expect(sent).toEqual([["POST", "/api/maps", expect.objectContaining({ projectId: "p1" })]]);
   expect(page.push).toHaveBeenCalledWith("/maps/m1");
+});
+
+it("asks about a name or a note that was refused before it makes a map", async () => {
+  const letGo = watchSaves({ open: () => false, refused: () => true });
+  try {
+    await open();
+    await choose("New map");
+    expect([sent, page.push.mock.calls]).toEqual([[], []]);
+    await form.press(form.button("Keep editing"));
+    expect(sent).toEqual([]);
+    await choose("New map");
+    await form.press(form.button("Discard changes"));
+    await form.settle();
+    expect([sent.length, page.push.mock.calls]).toEqual([1, [["/maps/m1"]]]);
+  } finally { letGo(); }
 });
 
 it("offers nothing new to somebody who may not add to it, and leaves it to the middle of an empty one", async () => {

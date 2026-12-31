@@ -103,6 +103,6 @@
   {"id":"src/components/workflow-canvas/CanvasPane.tsx :: ListingPane","field":"Search of a workflow's sources and tools","kept":"search","escape":"empties"},
   {"id":"src/components/workflow-canvas/InputPicker.tsx :: InputPicker","field":"Search of a step's sources","kept":"search","escape":"closes its list"},
   {"id":"src/components/workflow-canvas/NodeForm.tsx :: NodeForm","field":"Dataset name of a step","kept":"typing","escape":"old value"},
-  {"id":"src/components/workflow-canvas/NoteNode.tsx :: NoteEditor","field":"Title of a workflow's note","kept":"left","escape":"keeps the text"},
-  {"id":"src/components/workflow-canvas/NoteNode.tsx :: NoteEditor #2","field":"Text of a workflow's note","kept":"left","escape":"keeps the text"}
+  {"id":"src/components/workflow-canvas/NoteNode.tsx :: TypedNote","field":"Text of a workflow's note","kept":"left","escape":"keeps the text"},
+  {"id":"src/components/workflow-canvas/NoteNode.tsx :: TypedTitle","field":"Title of a workflow's note","kept":"left","escape":"keeps the text"}
 ]
