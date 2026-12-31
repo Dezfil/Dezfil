@@ -413,7 +413,7 @@ SELECT max(length(CAST(COLUMNS(*) AS VARCHAR))) FROM <TABLE>;
 
 It answers one row: the length of each column's longest value, in characters, under the column's name. The column to leave out shows a number in the millions. The table's own geometry column does not count.
 
-Keep a copy without that column: on the **SQL** page, run `SELECT * EXCLUDE (<COLUMN>) FROM <TABLE>` and click **Save as dataset**. If the page says **Too big to show here**, click **Save as dataset** there. From a script, save it as [Save every row as a table](#save-every-row-as-a-table) shows. The copy's page opens.
+Keep a copy without that column: on the **SQL** page, run `SELECT * EXCLUDE (<COLUMN>) FROM <TABLE>` and click **Save as table**. If the page says **Too big to show here**, click **Save as table** there. From a script, save it as [Save every row as a table](#save-every-row-as-a-table) shows. The copy's page opens.
 
 ### The message says more than the catalogue
 

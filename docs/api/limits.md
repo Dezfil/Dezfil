@@ -60,7 +60,7 @@ Run it with `node rows.mjs`.
 - `rowCount` counts every row of the result.
 - `preview` holds the first rows, up to **Rows shown in results**, and `previewTruncated` is `true` when rows were left out.
 
-On the **SQL** page the same query shows **Showing the first 1,000 of 1,001 rows. Save as dataset or Download to keep them all.** Both take every row.
+On the **SQL** page the same query shows **Showing the first 1,000 of 1,001 rows. Save as table or Download to keep them all.** Both take every row.
 
 ## What you get at a limit
 

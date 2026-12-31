@@ -1,6 +1,6 @@
 ---
 title: "Widgets and tools"
-summary: "Add widgets that count, chart and filter a map's data, and run a tool on a layer to make a new dataset and layer from it."
+summary: "Add widgets that count, chart and filter a map's data, and run a tool on a layer to make a new table and layer from it."
 read_when:
   - "you want a count, a chart or a note beside your map"
   - "you want readers to filter a map by clicking a category or dragging a range"
@@ -17,7 +17,7 @@ order: 3
 
 Widgets are cards at the right edge of the map. Each one counts or charts one layer's data, or holds a note, and a click or a drag on a chart filters that layer.
 
-Tools run one analysis step, such as a buffer or a join, on a layer's data. Each run saves a new dataset and, when it has geometry, adds it to the map as a layer.
+Tools run one analysis step, such as a buffer or a join, on a layer's data. Each run saves a new table and, when it has geometry, adds it to the map as a layer.
 
 - **You need:** a map you can edit, with at least one layer. The steps use the World cities map from [Your first map](../start/first-map.md).
 
@@ -98,21 +98,21 @@ Hidden widgets never go out. A widget on a hidden layer still shows its numbers,
 3. Click **Filter rows**, under **Data**. You should see its form, with **Rows to filter** set to **world_cities** and the line **Pre-filled from the layer “World cities”.**
 4. Set **Field** to **population**.
 5. Type `10000000` in **Value**.
-6. Set **Comparison** to **greater_than**. You should see **Makes 15 points** above **Run**, and **Saved as a dataset and added to the map.** under **Result**.
+6. Set **Comparison** to **is more than**. You should see **Makes 15 points** above **Run**, and **Saved as a table and added to the map.** under **Result**.
 7. Replace the text in **Table name** with `big_cities`.
 8. Click **Run**. You should see **World cities (Filter rows)** and **reading big_cities · 15 rows · Points** in the drawer, and the new layer at the top of the list.
 
-![The Tools drawer on the Filter rows form: Rows to filter set to world_cities, Field population, Comparison greater_than, Value 10000000, Table name big_cities, the line Makes 15 points and the Run button](../images/use/widgets-and-tools-tool-form.webp)
+![The Tools drawer on the Filter rows form: Rows to filter set to world_cities, Field population, Comparison is more than, Value 10000000, Table name big_cities, the line Makes 15 points and the Run button](../images/use/widgets-and-tools-tool-form.webp)
 
-The new layer opens with its style panel, ready to style as [Build a map](build-a-map.md) shows. The layer and dataset you started from stay as they were.
+The new layer opens with its style panel, ready to style as [Build a map](build-a-map.md) shows. The layer and table you started from stay.
 
-The new dataset is listed under **Data**, and under **Tool outputs** in **Add layer** › **Tables**.
+The new table is listed under **Data**, and under **Tool outputs** in **Add layer** › **Tables**.
 
 Click **Done** to close the drawer, or **Run another tool** to pick from the list. Escape, or the × at the top right, closes the drawer without stopping a run: the new layer still arrives, without its style panel open. What you filled in waits there until the run succeeds or **Start fresh**.
 
 Before **Run** turns on, Dezfil tries the tool on your data and shows the rows and geometry it would make.
 
-A result without geometry, such as a **Group & summarize** table, is saved as a dataset and adds no layer.
+A result without geometry, such as one of **Group & summarize**, is saved as a table and adds no layer.
 
 Tool runs from the builder stay off the **Workflows** page. To chain tools and run them again together, build a workflow there. See [Workflows](workflows.md).
 
@@ -129,7 +129,7 @@ A tool reads the whole table behind a layer, without the layer's **Filters**, an
 
 ### When the data changes
 
-When a dataset a tool read changes, the card of the layer it made says so, such as **world_cities changed · re-run**.
+When a table a tool read changes, the card of the layer it made says so, such as **world_cities changed · re-run**.
 
 Click **Re-run** to make the result again from the new data, or × to keep it as it is.
 
@@ -141,7 +141,7 @@ Each input takes points, lines or polygons unless the table says otherwise. A di
 
 | Group | Tool | What it makes | Inputs |
 |---|---|---|---|
-| Data | **SQL step** | The result of a query, kept as a dataset, and a layer when it has geometry | None: the query names the tables it reads |
+| Data | **SQL step** | The result of a query, kept as a table, and a layer when it has geometry | None: the query names the tables it reads |
 | Data | **Filter rows** | The rows that pass one condition on one column | **Rows to filter**: any table |
 | Data | **Join by key** | One row per row of the first input, with columns of the matching row of the second and a count of matches | **Rows to enrich** and **Rows to take values from**: any tables |
 | Data | **Geocode addresses** | Points from a column of addresses. Every row comes back, with a column saying which addresses did not resolve | **Table of addresses**: a table without geometry |
@@ -173,7 +173,7 @@ Each input takes points, lines or polygons unless the table says otherwise. A di
 
 **Run stays grayed out under a sentence such as "Choose a column and a value to run this."** Fill in what the sentence names. **Run** turns on once the check answers.
 
-**The form says "A table named … already exists."** A tool never replaces a dataset. Type another **Table name**.
+**The form says "A table named … already exists."** A tool never replaces a table. Type another **Table name**.
 
 **A tool refuses with "This data spans … of longitude".** Tools that measure in meters, such as **Buffer**, refuse data spread too far across the earth, and the message says how to split it. Run **Filter rows** first to keep a smaller region, then run the tool on its result.
 

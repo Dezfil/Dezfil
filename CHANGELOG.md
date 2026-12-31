@@ -76,23 +76,23 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   query of `DELETE …/features/{featureId}`. If that layer is gone from its map, the change is
   refused with `409 sketch_gone` and nothing is stored.
 - In the API, `GET /api/maps/{id}/dependencies` answers with `unavailable`: how many names in
-  the map's queries stand for no dataset you reach.
-- In the API, a dataset from a CSV behind a link records how its columns were read, in
+  the map's queries stand for no table you reach.
+- In the API, a table from a CSV behind a link records how its columns were read, in
   `sourceParams.csvColumns`. A stale workflow step can have the cause `settings_changed`: it
   ran with other settings since.
 - **Take out of the project** ends what people open through a project, and deletes nothing. It
   is on the cards and rows in **Maps**, **Workflows** and **Data**, on the project's page and in
   **Add to a project**. You can take your own work out of any project, and anything out of a
-  project you own. The question says what ends and what stays, and for a dataset which maps and
+  project you own. The question says what ends and what stays, and for a table which maps and
   workflows you can open use it. **Undo** puts your own work back while nobody has moved it
   since.
 - In the API, a change that takes something out of a project answers with a receipt in
   `undo` for each thing you may put back, and `POST /api/projects/{id}/members/undo` puts it
   back while nobody has moved it since. After that it answers `409 undo_unavailable`.
 - In the API, `GET /api/projects/{id}/members/removal` tells what taking something out would do
-  before you do it: for a dataset, the maps and workflows that use it and that you can open.
+  before you do it: for a table, the maps and workflows that use it and that you can open.
 - The publish panel names the layers that readers will not see, and why: a layer is hidden, it
-  reads a dataset that is not available to you, or its query fails. In the API, each layer of
+  reads a table that is not available to you, or its query fails. In the API, each layer of
   `GET /api/maps/{id}/published-fields` says so in `unseen`. The panel also names a layer that
   the open map could not draw, which readers may not see either.
 - **Undo** after you delete a palette of your own. It comes back with its name and its colors.
@@ -174,7 +174,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The cards of **Maps**, **Projects**, **Workflows**, **Templates** and **Data**, and those on a
   project's page, share the width of the page. They had one fixed width, with an empty strip
   beside them.
-- In a narrow window the path at the top of a workflow, a dataset or a project is cut before
+- In a narrow window the path at the top of a workflow, a table or a project is cut before
   the item's own name: the workspace's name goes first, then the project's, then the section's.
 - A project's buttons stand under its name where the row has no room for both, and a long name
   goes on in a second line. It was cut.
@@ -224,24 +224,24 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   written in another way: `2025-12-31`, `31.12.2025`, `31.12.25` and `12/31/2025` in one file are
   four columns of dates. Before, a file had one way of writing them, and the other columns were
   text, or times at midnight.
-- Compatibility: Datasets you have keep their dates until they are refreshed from their link.
+- Compatibility: Tables you have keep their dates until they are refreshed from their link.
   A column of dates between slashes, dashes or spaces whose new file says nothing stays one: it is
-  read as it was read last, and in a dataset imported before 0.14.0 with the year in front.
+  read as it was read last, and in a table imported before 0.14.0 with the year in front.
   Other columns then have the dates of the rule above, or become text where a value is no such
   date. Import an uploaded file again to correct it.
 - Compatibility: When a CSV is refreshed from its link, a column of numbers with a decimal
   comma is tried as one again every time. If a value does not fit, the column is text this
-  time only, and the dataset's page names the column and the value, as it does for a column of
+  time only, and the table's page names the column and the value, as it does for a column of
   dates. In a column with a decimal comma a point stands before thousands: `12.345` is 12345
-  there. A text column of a dataset imported before 0.14.0 stays text.
+  there. A text column of a table imported before 0.14.0 stays text.
 - The first shape you draw is stored also when somebody else changed the map since you opened
   it. The page shows the map as it is now, and goes on. While an editor is open, such as a
   widget's, or a change of yours is not saved, it asks you to load the map again first, and
   keeps the shape.
-- **Add to a project** names the projects a dataset, map or workflow of yours is in. Taking it
+- **Add to a project** names the projects a table, map or workflow of yours is in. Taking it
   out of a project you are not in asks first. It happened on the first click.
 - **Add items** on a project's page names the workflows that move with a map, the project
-  each one leaves, and who will no longer see what moves. It named the datasets alone.
+  each one leaves, and who will no longer see what moves. It named the tables alone.
 - **Add to a project** says who loses a workflow that moves along out of another project.
 - Deleting a workflow that other people can open says who loses it.
 - The assistant asks before it takes something out of a project, also where adding a map or
@@ -268,13 +268,14 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   there, without a name to choose. On the **SQL** page there is no **Technical detail** where it
   would only say the message again.
 - Compatibility: In the API, the `message` of many refusals reads differently: of a tool's
-  settings, of layers and tables that are too large to draw, of an address that the server does
-  not open or that gives no answer, of a basemap style that is added, of a legend text that is
-  too long, of a picture that is too large, at the limit of people, and of a run whose plan
-  changed. A client should go by the `code`, and those are as they
-  were but for one case: a layer whose preparation takes too long, needs more memory than queries
-  have, or meets an engine that stopped answers `tile_build_timeout`, `query_memory_exceeded` or
-  `query_engine_ended`. It was `tile_build_failed` for each, with the reason in the `message`.
+  settings, of layers and tables that are too large to draw, of an upload or a link import that is
+  too large, broke off or may not be read, of an address that the server does not open or that
+  gives no answer, of a basemap style that is added, of a legend text that is too long, of a picture
+  that is too large, at the limit of people, and of a run whose plan changed. A client should go
+  by the `code`, and those are as they were but for one case: a layer whose preparation takes too
+  long, needs more memory than queries have, or meets an engine that stopped answers
+  `tile_build_timeout`, `query_memory_exceeded` or `query_engine_ended`. It was
+  `tile_build_failed` for each, with the reason in the `message`.
 - **Sign in** with an empty field asks for what is missing. It said that the email or password
   is incorrect. In **Settings**, a wrong current password reads "This is not your current
   password." It read "Enter your current password.", as if the field had been empty.
@@ -374,7 +375,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - In the dark theme the page behind a dialog gets darker. It turned grey.
 - The box of a cell size is wide enough for "8.87 km".
 - In **Set geometry**, the line with the rows, the type and the projection stands above the
-  map's credit, which lay on it. So does the line under a dataset's **Map preview** where the
+  map's credit, which lay on it. So does the line under a table's **Map preview** where the
   window is too narrow for both.
 - A published map carries nothing of settings that its map type does not draw. The column an
   arc's, a line's or an icon's earlier fill, size, outline or height followed was still in the
@@ -406,20 +407,20 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   something of yours is not saved.
 - After a refused **Publish map** the keyboard stays on the button.
 - A window that asks for a name, such as **New project**, opens with the cursor in the field.
-  **Save as dataset** on the **SQL** page does too, with the name selected.
+  **Save as table** on the **SQL** page does too, with the name selected.
 - In a workflow a step's form is locked from the press on **Run**. It was locked once the run
   had started, and cut off what you were typing.
 - A query on the **SQL** page that still holds a snippet's placeholder, such as `<areas_table>`,
   is not sent, and the result names what is missing. It came back as a syntax error.
 - A reload of the **SQL** page keeps the query you typed also where the page was opened with a
-  dataset. The starter query took its place.
+  table. The starter query took its place.
 - The names the **SQL** editor suggests have a finger's height on a touch screen. They were
   half as high.
 - The question before a workflow runs says when it waits for your last change to be saved, and
   **Cancel** and Escape work meanwhile. The run goes on by itself once the change is saved, and
   the question stays busy while the run is planned again. If the change is refused, the
   question stays and says why. It stood there with nothing to press, and a run could start later.
-- In a workflow, a dataset that you cannot open is "no longer available" in every place. The
+- In a workflow, a table that you cannot open is "no longer available" in every place. The
   canvas said "missing" and "no longer exists", also of one that is only not shared with you.
 - On **Users**, a sign-in link stays in its person's row until you click **Done** or leave the
   page. It was gone when you opened another row, and could not be shown again.
@@ -456,7 +457,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The small bars of a column's values are there when the layer has a column named `b`.
 - A layer that needs more disk space than allowed shows what helps, and **Try again** prepares
   it once the limit is higher.
-- **Export project** says under **Review** which map reads a dataset that is not in the file,
+- **Export project** says under **Review** which map reads a table that is not in the file,
   and how many it reads that are deleted or not shared with you. Until it knows, it says that
   it is checking.
 - Drawn shapes could still be deleted, moved and added on a map that was waiting for a reload,
@@ -518,6 +519,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - What you upload, import or make with a tool is called a **table** everywhere. Some screens,
   messages and pages of the docs called it a dataset. A search for "dataset" among the tools
   still finds what is there for tables, and the assistant understands both words.
+- The tab **Provenance** under a workflow is called **How it was made**.
+- A choice in **Settings** › **Appearance** that could not be saved says so under its own row, in
+  sight. The message stood at the end of the card, often below the window.
+- A tool's setting that is one of a few choices is refused when it is something else, also when it
+  is a number, and the refusal names the choices. Compatibility: in the API, a filter with
+  `"comparison": 5` ran as `equals`.
 - Compatibility: In the API, descriptions and the `message` of refusals say table too. Paths,
   fields, tool names, codes, stored data and the files of a project's export are as they were.
 - An action of the assistant that was refused, or of which nobody knows the outcome, says what
@@ -582,7 +589,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   **Not allowed**, and what comes along with a picked map or workflow is shown as picked.
 - A page that was not found says so in the header and in the browser's tab.
 - Long names and long words stay in their box: a saved result's line on the **SQL** page, the
-  card that deletes a connection, the other projects of a dataset on its card, a project's note,
+  card that deletes a connection, the other projects of a table on its card, a project's note,
   the question before something is deleted, and the **Add data** card of a picked project.
 - The rows of the layer list stay in their place while a layer loads, and the credit of the small
   map in **Add layer** stays open once you opened it.

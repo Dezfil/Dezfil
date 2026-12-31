@@ -41,7 +41,7 @@ There is no Save button: each pick is kept the moment you click it. Every row wo
 | **Layout** | **Corners** | **Rounded**, **Soft** | The rounded edges of cards, fields, buttons and panels. **Soft** is tighter. |
 | | **Side menu** | **Opens on hover**, **Always open**, **Icons only** | How the side menu opens: when your pointer or focus rests on it, always open with labels, or icons only. In a window narrower than 760 pixels it always opens over the page, with the button at its top. |
 | **Extras** | **Short layer settings** | **Off**, **On** | [How much of a layer's settings](#show-less-of-a-layers-settings) the map builder shows at first. |
-| | **Small maps on data cards** | **Off**, **On** | Whether a dataset's card on **Data** [shows where its data lies](#see-where-your-data-lies). |
+| | **Small maps on data cards** | **Off**, **On** | Whether a table's card on **Data** [shows where its data lies](#see-where-your-data-lies). |
 
 To go back, click **Reset to defaults** at the top right of a card. It shows while one of the card's rows differs from the default, and returns every row of the card, **Transparency** too while it is out of sight.
 
@@ -62,13 +62,13 @@ A section you open or close yourself stays that way for that layer until you rel
 
 ### See where your data lies
 
-On **Data**, in **Grid view**, a dataset's card has a drawing of its kind of shapes, with its number of rows over it. For a small map instead, set **Small maps on data cards** in the **Extras** card to **On**. A **Data** page open in another tab of the same browser follows at once. With it on:
+On **Data**, in **Grid view**, a table's card has a drawing of its kind of shapes, with its number of rows over it. For a small map instead, set **Small maps on data cards** in the **Extras** card to **On**. A **Data** page open in another tab of the same browser follows at once. With it on:
 
-- The map shows the dataset's own shapes, light or dark as your theme is. The name comes first, and the number of rows and the size stand in small under it.
-- The server makes a map the first time its card is on somebody's screen, one after the other, and makes the pictures of maps and image exports first. So new cards get theirs bit by bit, on their own. A dataset that changed gets a new one.
-- A dataset without geometry, one without a single shape, and one whose map cannot be made keep the drawing.
+- The map shows the table's own shapes, light or dark as your theme is. The name comes first, and the number of rows and the size stand in small under it.
+- The server makes a map the first time its card is on somebody's screen, one after the other, and makes the pictures of maps and image exports first. So new cards get theirs bit by bit, on their own. A table that changed gets a new one.
+- A table without geometry, one without a single shape, and one whose map cannot be made keep the drawing.
 
-The map of a large dataset shows some of its rows, taken evenly from all of them.
+The map of a large table shows some of its rows, taken evenly from all of them.
 
 ## Switch between light and dark
 
@@ -109,7 +109,7 @@ Each screen keeps its own layout and sort. The next time you open it, it opens t
 
 You sign in with the new email from then on.
 
-Your **SQL name** stays as it is. Other people's queries name your datasets with it, as [Query with SQL](sql.md#other-peoples-datasets) shows.
+Your **SQL name** stays as it is. Other people's queries name your tables with it, as [Query with SQL](sql.md#other-peoples-tables) shows.
 
 If your Dezfil signs people in through a sign-in service, **Email** is read-only, with the line **Your email comes from the sign-in service.** Change it at that service; Dezfil takes the new email the next time you sign in. **Display name** works as above.
 
@@ -150,7 +150,7 @@ If your Dezfil signs people in through a sign-in service, **Account** has no **C
 | Your look | **Settings** › **Appearance** | With your account, in every browser you sign in on |
 | Layout and sort of a list | **Maps**, **Data**, **Workflows**, **Projects** | With your account, for each screen |
 | Layout of a project's page | **Grid view** or **List view** on the page | With your account, one for all projects |
-| SQL source grouping | **By person** or **By project** in **SQL**, as [Query with SQL](sql.md#other-peoples-datasets) shows | With your account |
+| SQL source grouping | **By person** or **By project** in **SQL**, as [Query with SQL](sql.md#other-peoples-tables) shows | With your account |
 | Light or dark | The theme button in the top bar | In this browser only |
 | Name, picture, email and password | **Settings** › **Account** | With your account |
 
@@ -162,7 +162,7 @@ Your SQL draft and query history stay in each browser too, as [Query with SQL](s
 
 **The card says "An account already uses this email address."** Another account has that email. Choose another one, or ask an admin.
 
-**The card says "Enter your current password."** The current password you typed is wrong. Type it again.
+**The card says "This is not your current password."** Type it again.
 
 **The card says "Too many wrong current passwords. Try again later."** After too many wrong current passwords, Dezfil pauses your password and email changes. Wait up to 15 minutes.
 
@@ -172,12 +172,12 @@ Your SQL draft and query history stay in each browser too, as [Query with SQL](s
 
 **The card says "The file is an SVG image. Choose a still JPEG, PNG or WebP image."** Dezfil keeps still JPEG, PNG and WebP pictures only, never an SVG, a GIF or an animated image. Save the picture as a JPEG or PNG and choose it again. Your picture stays as it was.
 
-**The card says "The file is over the 10 MB limit for a picture, which is fixed."** Choose a smaller file. [Limits](../api/limits.md) lists the picture's limits.
+**The card says "The file is over the 10 MB limit for a picture."** Choose a smaller file. [Limits](../api/limits.md) lists the picture's limits.
 
 **You forgot your password.** Ask an admin to open your account in **Users** and click **Reset password**. They get a sign-in link to pass to you. [Users](../self-host/users.md) has the details. If your Dezfil signs people in through a sign-in service, recover it at that service.
 
 ## Next steps
 
 - Build on what you see: [Build a map](build-a-map.md).
-- Query your datasets and other people's: [Query with SQL](sql.md).
+- Query your tables and other people's: [Query with SQL](sql.md).
 - Read and change the same preferences from a script with `GET /api/settings` and `PATCH /api/settings`: the [operation reference](https://dezfil.io/docs/api/reference/system/#get-api-settings).

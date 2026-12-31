@@ -42,7 +42,7 @@ Do things in the app: data, maps, SQL, workflows and sharing.
 - [Build a map](use/build-a-map.md)
   - path: `docs/use/build-a-map.md`
   - summary: Add layers to a map, style them, pick a basemap, edit the legend and draw your own points, lines and areas.
-  - read when: you want to add a dataset or a SQL query to a map as a layer, or hide, reorder, rename, copy or delete one; you want to change how a layer looks: its colors, size, labels, or a type such as a heatmap or hex bins; you want another basemap, or a map style of your own; you want to move the legend or change its text; you want to draw points, lines or areas on a map
+  - read when: you want to add a table or a SQL query to a map as a layer, or hide, reorder, rename, copy or delete one; you want to change how a layer looks: its colors, size, labels, or a type such as a heatmap or hex bins; you want another basemap, or a map style of your own; you want to move the legend or change its text; you want to draw points, lines or areas on a map
   - audience: user
 
 - [Dezfil on a phone](use/on-a-phone.md)
@@ -59,26 +59,26 @@ Do things in the app: data, maps, SQL, workflows and sharing.
 
 - [Widgets and tools](use/widgets-and-tools.md)
   - path: `docs/use/widgets-and-tools.md`
-  - summary: Add widgets that count, chart and filter a map's data, and run a tool on a layer to make a new dataset and layer from it.
+  - summary: Add widgets that count, chart and filter a map's data, and run a tool on a layer to make a new table and layer from it.
   - read when: you want a count, a chart or a note beside your map; you want readers to filter a map by clicking a category or dragging a range; you want to run a tool, such as a buffer, a join or a summary, on a layer; you want to know which tools there are, what each one makes and what it needs; a widget, a tool or a layer card shows a warning, or a tool is grayed out
   - audience: user
 
 - [Query with SQL](use/sql.md)
   - path: `docs/use/sql.md`
-  - summary: Query your datasets in the SQL workspace, see the result as a table or on a map, and keep it as a dataset, a file or a map layer.
-  - read when: you want to query your datasets, or ones shared with you, with SQL; you want to see a query result on a map; you want to keep a query result as a dataset, a file or a map layer; a query is refused, fails or takes too long; you want to run SQL from a script or an AI agent
+  - summary: Query your tables in the SQL workspace, see the result as rows or on a map, and keep it as a table, a file or a map layer.
+  - read when: you want to query your tables, or ones shared with you, with SQL; you want to see a query result on a map; you want to keep a query result as a table, a file or a map layer; a query is refused, fails or takes too long; you want to run SQL from a script or an AI agent
   - audience: user, agent
 
 - [Workflows](use/workflows.md)
   - path: `docs/use/workflows.md`
   - summary: Chain tools on a canvas into a workflow, run it, look at each result and run it again when its data or settings change.
-  - read when: you want to repeat the same analysis steps on a dataset without doing them by hand each time; you want to filter, join, buffer or summarize data and keep the result as a dataset; you want to see a step's result as a table or on a map, or add it to a map; you changed a node or its data, or a node says it is edited, stale, failed or cannot run; you can open a workflow someone shared but cannot change or run it
+  - read when: you want to repeat the same analysis steps on a table without doing them by hand each time; you want to filter, join, buffer or summarize data and keep the result as a table; you want to see a step's result as rows or on a map, or add it to a map; you changed a node or its data, or a node says it is edited, stale, failed or cannot run; you can open a workflow someone shared but cannot change or run it
   - audience: user
 
 - [Workflows with other people](use/shared-workflows.md)
   - path: `docs/use/shared-workflows.md`
   - summary: What you can do in a workflow of a shared project, whose results a run makes, and what the canvas says when somebody else saved first.
-  - read when: a workflow says that somebody saved a newer version of it, and your changes are marked unsaved; a workflow says View only or Read-only for now; you want your own copy of a workflow that belongs to someone else; you run someone else's workflow and want to know what happens to their datasets
+  - read when: a workflow says that somebody saved a newer version of it, and your changes are marked unsaved; a workflow says View only or Read-only for now; you want your own copy of a workflow that belongs to someone else; you run someone else's workflow and want to know what happens to their tables
   - audience: user
 
 - [Templates](use/templates.md)
@@ -95,8 +95,8 @@ Do things in the app: data, maps, SQL, workflows and sharing.
 
 - [Take something out of a project](use/take-out-of-a-project.md)
   - path: `docs/use/take-out-of-a-project.md`
-  - summary: Who can take a map, workflow or dataset out of a project, what ends and what stays, and how to put it back.
-  - read when: you want people to stop seeing one of your maps, workflows or datasets without deleting it; you left a project and want your own work out of it; a removal cannot be undone, or a call answers undo_unavailable
+  - summary: Who can take a map, workflow or table out of a project, what ends and what stays, and how to put it back.
+  - read when: you want people to stop seeing one of your maps, workflows or tables without deleting it; you left a project and want your own work out of it; a removal cannot be undone, or a call answers undo_unavailable
   - audience: user, agent
 
 - [The assistant](use/assistant.md)

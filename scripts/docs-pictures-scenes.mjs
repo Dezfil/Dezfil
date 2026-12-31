@@ -353,18 +353,18 @@ const SQL_PAGE_SCENES = [
     open: openSqlResult,
   },
   {
-    // Step 5's first tab: the Save as dataset panel under the result's
+    // Step 5's first tab: the Save as table panel under the result's
     // bar, the new name typed and not yet saved.
     id: "sql-save-as-dataset",
     file: "use/sql-save-as-dataset.webp",
     pages: ["docs/use/sql.md"],
     kind: "still",
     state: "sql",
-    crop: { selector: [`${SQL_RESULTS} > div:first-child`, '[role=group][aria-label="Save as dataset"]'], margin: 16 },
+    crop: { selector: [`${SQL_RESULTS} > div:first-child`, '[role=group][aria-label="Save as table"]'], margin: 16 },
     async open(page) {
       await openSqlResult(page);
-      await page.getByRole("button", { name: "Save as dataset", exact: true }).click();
-      await page.getByLabel("Name for the new dataset").fill("megacities");
+      await page.getByRole("button", { name: "Save as table", exact: true }).click();
+      await page.getByLabel("Name for the new table").fill("megacities");
     },
   },
   {

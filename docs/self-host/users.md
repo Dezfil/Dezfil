@@ -64,7 +64,7 @@ The line under the field names the shortest password, and very common passwords 
 | Changes the instance in the **Instance** tabs of **Settings** | Sees only **General** under **Instance**, and cannot change it |
 | Publishes maps, makes API tokens, adds database connections and imports from links when a rule says **Admins only** | Sees a line such as **Only admins can publish maps on this instance.** |
 
-Each account's maps, workflows and datasets are private, including from admins, until a project's owner shares the project. An admin reaches them as anyone does, through a project shared with them, as [Share and publish](../use/share-and-publish.md) describes.
+Each account's maps, workflows and tables are private, including from admins, until a project's owner shares the project. An admin reaches them as anyone does, through a project shared with them, as [Share and publish](../use/share-and-publish.md) describes.
 
 In password mode your own row offers **Change password**: you cannot remove your own admin access or deactivate yourself. Another admin does that, and Dezfil always keeps at least one active admin.
 
@@ -95,7 +95,7 @@ To close an account and keep its work:
 1. Open the person's row and click **Deactivate**. You should see **Browser sessions will end and API tokens will lose access. Their work stays here.**
 2. Click **Deactivate** again. You should see **Ana Diaz is deactivated. Their work stays, read-only.**, and the row under **Deactivated · 1**.
 
-The person cannot sign in. Their maps, workflows, datasets and projects stay where they are: people who reach them can open them and copy a map or workflow, but nobody can change them. Their published maps stay public.
+The person cannot sign in. Their maps, workflows, tables and projects stay where they are: people who reach them can open them and copy a map or workflow, but nobody can change them. Their published maps stay public.
 
 To take one offline and keep the account, an admin revokes its link through the API: `DELETE /api/publications/<PUBLISH_TOKEN>` with an admin's token, where `<PUBLISH_TOKEN>` ends the map's link, after `/v/`. The link stops working at once. An active owner's link answers 404 and stays.
 
@@ -124,7 +124,7 @@ The page follows it under **Being deleted**, also when you come back:
 > [!WARNING]
 > Deleting cannot be undone. It removes everything the account owns, wherever it is filed, and takes its published maps offline. To keep someone's work for the team, leave the account deactivated.
 
-Its projects close: work other people filed in them stays theirs, in no project. Other people's maps and workflows that read its datasets lose those inputs.
+Its projects close: work other people filed in them stays theirs, in no project. Other people's maps and workflows that read its tables lose those inputs.
 
 Changes the account made to other people's maps and workflows then show **Deleted account** as their author. Deleting also empties the caches of the address finder, travel time and OpenStreetMap.
 
