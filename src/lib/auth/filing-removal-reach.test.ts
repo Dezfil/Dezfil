@@ -21,10 +21,13 @@ import { addStep, createRecipe } from "@/lib/metadata/recipes";
 import { readDocumentRevision } from "@/lib/metadata/revisions";
 import { fileRecipe } from "@/lib/metadata/projects";
 import { publishMap, resetPublishCache } from "@/lib/publish/publish-service";
+import { createSketch } from "@/lib/sketch/store";
 import { testAccountRequest, testAccountScope } from "@/lib/test-support/accounts";
 import { readFilingRevisions } from "@/lib/test-support/edit-basis";
 import { fileDataset, shareProject, unfileDataset } from "@/lib/test-support/sharing";
-import { resetTileBuilds, tileBuildsSettled } from "@/lib/tiles/build";
+import { publishPictureFixture } from "@/lib/test-support/picture-fixture";
+import { privateTileAccess } from "@/lib/tiles/access";
+import { ensureTiles, resetTileBuilds, tileBuildsSettled } from "@/lib/tiles/build";
 import { createApiToken } from "./credentials";
 import { requireRequestAuth } from "./http";
 import { PERMISSION_REFUSAL } from "./reach";
@@ -100,6 +103,7 @@ async function call(account: string | null, method: string, address: string, bod
 type Kind = "map" | "workflow" | "dataset";
 const KINDS: Kind[] = ["map", "workflow", "dataset"];
 const REMOVED = { map: "removeMaps", workflow: "removeRecipes", dataset: "removeTables" } as const;
+const tableFile = () => (db().prepare("SELECT file FROM data_tables WHERE id = ?").get(D) as { file: string }).file;
 const idOf = (kind: Kind) => ({ map: M, workflow: W, dataset: D })[kind];
 const removal = (kind: Kind): MemberChange => ({ [REMOVED[kind]]: [idOf(kind)] });
 const takeOut = (account: string, kind: Kind, way: Way = "session") =>
@@ -203,6 +207,41 @@ describe("somebody who reached it through this project alone", () => {
         expect(plain(answer, ids), `${road.road} ${way}`).toEqual(plain(await ask("bob", nowhere[j], way), neverNamed[i]));
         expect(answer.status, `${road.road} ${way}`).toBeGreaterThanOrEqual(400);
       }
+    }
+  }, 120_000);
+
+  it("is sent nothing of what was made of it before: its picture, its tiles, a search in it, a run and a drawing", async () => {
+    await publishPictureFixture(scopes.ada, M, Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from("roads")]));
+    ensureTiles(privateTileAccess(scopes.ada, L), { layerId: L, sql: "SELECT sentinel, geometry FROM roads UNION ALL SELECT sentinel, ST_Point(3, 4) FROM roads", filters: [], geometryColumn: "geometry", columns: ["sentinel"], projection: "", inputs: { catalogue: false, datasets: [{ id: D, file: tableFile() }] } });
+    await tileBuildsSettled();
+    db().prepare("INSERT INTO cascade_runs (id, recipe_id, kind, outcome, started_at, finished_at, initiator_id) VALUES ('RUN', ?, 'run_all', 'completed', 'time', 'time', 'ada')").run(W);
+    const drawn = await createSketch(scopes.ada, M, { kind: "point", geometry: { type: "Point", coordinates: [1, 2] } }, { expectedRevision: readDocumentRevision({ kind: "map", id: M })?.editRevision });
+    const sketch = drawn.table.id;
+
+    const never = randomUUID();
+    const kept: [road: string, of: (thing: string) => string][] = [
+      ["the picture", (id) => `/api/maps/${id}/thumbnail`],
+      ["a search in it", (id) => `/api/maps/${id}/search?q=ada`],
+      ["a tile", (id) => `/api/layers/${id}/tiles/0/0/0`],
+      ["a run", (id) => `/api/recipes/${id}/runs/RUN`],
+      ["a drawing's shapes", (id) => `/api/sketches/${id}/features`],
+    ];
+    const thing: Record<string, string> = { "the picture": M, "a search in it": M, "a tile": L, "a run": W, "a drawing's shapes": sketch };
+    for (const [road, of] of kept) for (const way of WAYS) expect((await call("bob", "GET", of(thing[road]), undefined, way)).status, `${road} ${way}`).toBe(200);
+    for (const kind of KINDS) await takeOut("ada", kind);
+    await call("ada", "PATCH", "/api/projects/P/members", { removeTables: [sketch] });
+    for (const [road, of] of kept) for (const way of WAYS) {
+      const plain = (answer: Answer, id: string) => JSON.parse(JSON.stringify(answer).replaceAll(id, "<id>")) as Answer;
+      const answer = await call("bob", "GET", of(thing[road]), undefined, way);
+      expect(answer.status, `${road} ${way}`).toBe(404);
+      expect(plain(answer, thing[road]), `${road} ${way}`).toEqual(plain(await call("bob", "GET", of(never), undefined, way), never));
+    }
+    // Nor does a change of the drawing, asked for as the page asks for it.
+    const shape = { feature: { kind: "point", geometry: { type: "Point", coordinates: [3, 4] } } }, moved = { vertexIndex: 0, position: [3, 4] };
+    for (const [method, tail, body] of [["POST", "features", shape], ["PATCH", `features/${drawn.featureId}`, moved], ["DELETE", `features/${drawn.featureId}`, undefined]] as const) {
+      const [there, nowhere] = [await call("bob", method, `/api/sketches/${sketch}/${tail}`, body), await call("bob", method, `/api/sketches/${never}/${tail}`, body)];
+      expect(there.status, method).toBe(404);
+      expect(JSON.stringify(there).replaceAll(sketch, "<id>"), method).toBe(JSON.stringify(nowhere).replaceAll(never, "<id>"));
     }
   }, 120_000);
 
