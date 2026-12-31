@@ -112,6 +112,6 @@ describe("receiveUpload with a caller's bounds", () => {
   it("keeps the table upload's own wording when no bounds are given", async () => {
     vi.stubEnv("DEZFIL_UPLOAD_MAX_MB", "1");
     await expect(receiveUpload(multipart(new Uint8Array(2 * 1024 * 1024))))
-      .rejects.toMatchObject({ code: "upload_too_large", status: 413, message: expect.stringMatching(/^Upload exceeds the size cap of 1 MB\. /) });
+      .rejects.toMatchObject({ code: "upload_too_large", status: 413, message: expect.stringMatching(/^The file is larger than the 1 MB an upload takes\. /) });
   });
 });

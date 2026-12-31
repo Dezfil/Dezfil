@@ -2,7 +2,7 @@ import { admitStorageWrite, checkUndeclaredStorage } from "@/lib/system/storage-
 import { rethrowStorageFailure } from "@/lib/system/storage-errors";
 import { withTrustedMutation } from "@/lib/trusted-mutation";
 import { currentTrustedOperation, isTrustedOperationRefusal } from "@/lib/trusted-operation";
-import { settingRemedy } from "@/lib/settings/remedy";
+import { serverAdvice, settingRemedy } from "@/lib/settings/remedy";
 import { resolveServiceAddress } from "@/lib/settings/service-address";
 import { admitAccountWork } from "@/lib/auth/account-deletion-admission";
 import { registerAccountFile, removeAccountFile } from "./file-ownership";
@@ -20,7 +20,7 @@ import { captureIngestBudget, type IngestBudget } from "./budget";
 import { ApiError } from "@/lib/api/errors";
 import { counted } from "@/lib/counted";
 import { noFileWords } from "@/lib/net/unreached";
-import { openRemote, type OpenRemoteOptions, type RemoteResponse } from "@/lib/net/remote-fetch";
+import { openRemote, transportCode, type OpenRemoteOptions, type RemoteResponse } from "@/lib/net/remote-fetch";
 import type { DuckDBBlobValue } from "@duckdb/node-api";
 import { withConnection } from "@/lib/duckdb";
 import { detectFormat } from "./ingest";
@@ -79,9 +79,21 @@ export function parseRemoteUrl(raw: string): RemoteRef {
   return { url: raw, scheme: parsed.protocol as Scheme, filename };
 }
 
-function capMb(budget: IngestBudget): number {
-  return Math.round(budget.remoteMaxBytes / (1024 * 1024));
+/** A file over what a link import takes, with its size where it is known. */
+function tooLarge(budget: IngestBudget, bytes?: number): ApiError {
+  const mb = 1024 * 1024, most = Math.round(budget.remoteMaxBytes / mb);
+  return new ApiError(
+    "remote_too_large",
+    // Rounded up: a file just over the limit would read as large as it.
+    `The file ${bytes === undefined ? "is larger" : `has ${Math.ceil(bytes / mb).toLocaleString("en-US")} MB, more`} than the ${most.toLocaleString("en-US")} MB a link import takes. ${settingRemedy("remoteMaxMb")}`,
+    413,
+  );
 }
+
+/** What helps where a cloud store gives nothing out to everybody. The
+ * variable is for whoever runs the server. */
+const privateBucket = () =>
+  `If the bucket is private, download the file and upload it here.${serverAdvice(" Or let this server read with its own credentials: DEZFIL_OBJECT_STORE_CREDENTIALS.", "")}`;
 
 /** Stream an http(s) file to a temp path, enforcing the cap mid-flight.
  * The fetch goes through the egress engine: every redirect hop re-enters
@@ -108,7 +120,7 @@ async function downloadHttp(url: string, tmpPath: string, budget: IngestBudget, 
     });
   } catch (error) {
     if (!reached && error instanceof ApiError && error.code === "remote_fetch_failed") {
-      throw new ApiError("remote_fetch_failed", `Could not reach the cloud storage holding ${shown}.`, 502);
+      throw withCause(new ApiError("remote_fetch_failed", `Could not reach the cloud storage holding ${shown}.`, 502), error);
     }
     throw error;
   }
@@ -124,11 +136,7 @@ async function downloadHttp(url: string, tmpPath: string, budget: IngestBudget, 
   try { admitStorageWrite(declared); } catch (error) { response.body.destroy(); throw error; }
   if (declared > budget.remoteMaxBytes) {
     response.body.destroy();
-    throw new ApiError(
-      "remote_too_large",
-      `The remote file is ${Math.round(declared / (1024 * 1024))} MB; the cap is ${capMb(budget)} MB. ${settingRemedy("remoteMaxMb")}`,
-      413,
-    );
+    throw tooLarge(budget, declared);
   }
   let seen = 0;
   const counter = new Transform({
@@ -137,13 +145,7 @@ async function downloadHttp(url: string, tmpPath: string, budget: IngestBudget, 
       try { checkUndeclaredStorage(seen, chunk.length, declared); }
       catch (error) { cb(error as Error); return; }
       if (seen > budget.remoteMaxBytes) {
-        cb(
-          new ApiError(
-            "remote_too_large",
-            `The remote file exceeds the cap of ${capMb(budget)} MB. ${settingRemedy("remoteMaxMb")}`,
-            413,
-          ),
-        );
+        cb(tooLarge(budget));
       } else {
         cb(null, chunk);
       }
@@ -158,13 +160,10 @@ async function downloadHttp(url: string, tmpPath: string, budget: IngestBudget, 
     rethrowStorageFailure(error);
     if (error instanceof ApiError && error.code === "storage_full") throw error;
     if (isTrustedOperationRefusal(error)) throw error;
-    throw new ApiError(
-      "remote_fetch_failed",
-      `The download from ${shown} was interrupted${
-        reached ? `: ${error instanceof Error ? error.message : "stream error"}` : "."
-      }`,
-      502,
-    );
+    // The code tells whoever runs the server how; the engine's own words may
+    // repeat the address.
+    const code = transportCode({ cause: error });
+    throw withCause(new ApiError("remote_fetch_failed", `The download from ${shown} was interrupted${code ? ` (${code})` : ""}. Try again.`, 502), error);
   }
 }
 
@@ -368,17 +367,20 @@ export async function resolveRemoteSource(
     if (ref.scheme === "az:") {
       throw new ApiError(
         "invalid_request",
-        "az:// URLs need the credential opt-in (DEZFIL_OBJECT_STORE_CREDENTIALS). A public Azure blob imports anonymously via its https:// URL.",
+        `An az:// link needs credentials, and this server reads cloud storage without any. If the file is public, use its https:// address.${
+          serverAdvice(" To read with the server's own, set DEZFIL_OBJECT_STORE_CREDENTIALS.", "")}`,
         400,
       );
     }
     try {
       return await downloadToScratch(translateObjectUrl(ref), ref.filename, accountId, budget, ref.url);
     } catch (error) {
-      if (error instanceof ApiError && error.code === "remote_fetch_failed") {
+      // Not where the way to the store failed: that has a cause of its own,
+      // and says nothing of who may read the file.
+      if (error instanceof ApiError && error.code === "remote_fetch_failed" && error.cause === undefined) {
         throw new ApiError(
           error.code,
-          `${error.message} If this is a private bucket, credentialed reads can be enabled with DEZFIL_OBJECT_STORE_CREDENTIALS.`,
+          `${error.message} ${privateBucket()}`,
           error.status,
         );
       }
@@ -437,11 +439,7 @@ async function resolveCredentialedObjectSource(
   const probed = await probeObjectSize(ref);
   admitStorageWrite(probed ?? Number.NaN);
   if (probed !== null && probed > budget.remoteMaxBytes) {
-    throw new ApiError(
-      "remote_too_large",
-      `The remote object is ${Math.round(probed / (1024 * 1024))} MB; the cap is ${capMb(budget)} MB. ${settingRemedy("remoteMaxMb")}`,
-      413,
-    );
+    throw tooLarge(budget, probed);
   }
   await withConnection((conn) => ensureObjectStoreSupport(conn, ref.scheme));
   // Parquet/CSV read straight off the URL. GeoJSON — and the container
@@ -477,11 +475,7 @@ async function resolveCredentialedObjectSource(
       }
     });
     if (Number(blob.size) > budget.remoteMaxBytes) {
-      throw new ApiError(
-        "remote_too_large",
-        `The remote file is ${Math.round(Number(blob.size) / (1024 * 1024))} MB; the cap is ${capMb(budget)} MB. ${settingRemedy("remoteMaxMb")}`,
-        413,
-      );
+      throw tooLarge(budget, Number(blob.size));
     }
     // read_blob materializes the object in engine memory before this
     // write — the documented residual of the credentialed opt-in road

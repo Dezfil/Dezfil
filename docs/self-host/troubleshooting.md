@@ -166,13 +166,13 @@ The [door guide](sign-in-service.md) lists the ticket claims and browser exchang
 
 ## Uploads and imports
 
-### An upload says "Upload exceeds the size cap of … MB."
+### An upload says "The file is larger than the … MB an upload takes."
 
-The file is larger than **Largest upload**. Raise it in **Settings** > **Limits**, on the **Imports** card. If the row is locked, change `DEZFIL_UPLOAD_MAX_MB` instead and replace the container.
+The limit is **Largest upload**. Raise it in **Settings** > **Limits**, on the **Imports** card. If the row is locked, change `DEZFIL_UPLOAD_MAX_MB` instead and replace the container.
 
-A link import names its cap instead, as in "The remote file is … MB; the cap is … MB.": raise **Largest link import** the same way. [Limits](../api/limits.md) gives both ranges.
+A link import names its own limit, as in "The file has … MB, more than the … MB a link import takes.": raise **Largest link import** the same way. [Limits](../api/limits.md) gives both ranges.
 
-### An upload ends with "The connection dropped. The file may still have imported."
+### An upload says "The connection dropped. The file may still have imported."
 
 Something between the browser and Dezfil cut the upload, most often the proxy. nginx refuses any request over 1 MB unless its `client_max_body_size` allows more.
 

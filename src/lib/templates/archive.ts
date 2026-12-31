@@ -85,7 +85,7 @@ export async function readTemplateArchive(
     const unpackedBytes = expandedSize(listing.entries);
     const cap = limits.uploadMaxBytes;
     if (unpackedBytes > cap) {
-      refuse("template_unpacked_too_large", `The archive unpacks to ${megabytes(unpackedBytes)} MB; this instance's upload cap is ${megabytes(cap)} MB.`);
+      refuse("template_unpacked_too_large", `The archive unpacks to ${megabytes(unpackedBytes)} MB, more than the ${megabytes(cap)} MB an upload takes.`);
     }
 
     await mkdir(destination, { recursive: true });

@@ -192,7 +192,7 @@ it("keeps the credentialed-reads remedy when the anonymous road is refused", asy
   expect(outcome).toMatchObject({
     code: "remote_fetch_failed",
     status: 502,
-    message: expect.stringContaining("If this is a private bucket, credentialed reads can be enabled with DEZFIL_OBJECT_STORE_CREDENTIALS."),
+    message: expect.stringContaining("If the bucket is private, download the file and upload it here. Or let this server read with its own credentials: DEZFIL_OBJECT_STORE_CREDENTIALS."),
   });
   expect(listTables()).toEqual([]);
 });
