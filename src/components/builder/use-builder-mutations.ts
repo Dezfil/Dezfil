@@ -23,7 +23,10 @@ import { DocumentSequence } from "../document-sequence";
 import { useOpenSaves } from "../auth/open-saves";
 import { useSignedInSqlName } from "../sharing/signed-in";
 import { goesOnWith } from "./newer-version";
+import { sendOnNewestMap } from "./draw/on-newest-map";
+import type { DrawTurn } from "./draw/unsaved-shapes";
 import { readAgain } from "../read-again";
+import { typedKnown } from "../unsaved-note";
 
 type StateSetter<T> = Dispatch<SetStateAction<T>>;
 
@@ -220,9 +223,22 @@ export function useBuilderMutations({
     return false;
   }, [drafts, reader, sequence]);
 
-  const send = useCallback((kind: "edit" | "step", input: RequestInfo | URL, given?: RequestInit | (() => Promise<RequestInit>)) => sequence.enqueue(async () => {
+  /** Whether a drawing may begin on the map as somebody else left it: it is
+   * shown then. A change that waits for its turn was made on the older one,
+   * and an open editor holds a part of it. */
+  const drawnOn = useCallback((read: MapWithLayers): boolean => {
+    if (drafts.waitsAny || typedKnown()) sequence.halt();
+    if (sequence.stale || !goesOn(read)) return false;
+    known.moved();
+    applyMapResponse(read, false, truthSeqRef.current);
+    reload();
+    return true;
+  }, [drafts, sequence, goesOn, known, applyMapResponse, reload]);
+
+  /** One request in a turn of the map's sequence. */
+  const send = useCallback(async (kind: "edit" | "step", input: RequestInfo | URL, given?: RequestInit | (() => Promise<RequestInit>)) => {
     const init = typeof given === "function" ? await given() : given;
-    const response = await sequence.writeFetch(input, init);
+    const response = await (kind === "step" ? sendOnNewestMap(sequence, mapId, drawnOn, input, init) : sequence.writeFetch(input, init));
     if (response.ok) {
       const body: unknown = await response.clone().json().catch(() => null);
       sequence.accept(body);
@@ -231,12 +247,13 @@ export function useBuilderMutations({
       if ((init?.method ?? "GET") !== "GET" && kind === "edit") edited();
     }
     return response;
-  }, kind), [sequence, edited]);
-  const request = useCallback<typeof fetch>((input, init) => send("edit", input, init), [send]);
-  const write = useCallback((input: string, make: () => Promise<RequestInit>) => send("edit", input, make), [send]);
-  /** The same for the shape that makes a new drawing: an undo pressed
-   * meanwhile means that shape, and waits for it. */
-  const drawRequest = useCallback<typeof fetch>((input, init) => send("step", input, init), [send]);
+  }, [sequence, mapId, drawnOn, edited]);
+  const request = useCallback<typeof fetch>((input, init) => sequence.enqueue(() => send("edit", input, init)), [sequence, send]);
+  const write = useCallback((input: string, make: () => Promise<RequestInit>) => sequence.enqueue(() => send("edit", input, make)), [sequence, send]);
+  /** One turn for the shape that makes a new drawing, kept until the server
+   * has answered it: a change made meanwhile is sent on the map with that
+   * shape, and an undo pressed meanwhile means it. */
+  const drawTurn = useCallback<DrawTurn>((work) => sequence.enqueue(() => work((input, init) => send("step", input, init)), "step"), [sequence, send]);
 
   /** A shape drawn, moved or deleted here is stored, and this is its step:
    * the newest there is, unless the map was edited since the shape was sent. */
@@ -283,7 +300,7 @@ export function useBuilderMutations({
   });
 
   return {
-    stale, drafts, kept, dismissKept, acceptedMap, savedMap, goesOn, turn, request, write, drawRequest, drew, shapes, known, sequence, settledLayer, keepsLayer, heldLayer, history, setHistory, edited, reloadKey, reload, reloadDrawn, drawnHereRef,
+    stale, drafts, kept, dismissKept, acceptedMap, savedMap, goesOn, turn, request, write, drawTurn, drew, shapes, known, sequence, settledLayer, keepsLayer, heldLayer, history, setHistory, edited, reloadKey, reload, reloadDrawn, drawnHereRef,
     authoritativeLayersRef, truthSeqRef, layerConfirmedAtRef, layerRemovedAtRef,
     mapFieldEditedAtRef, mapAppliedAtRef, serverMapRef, reloadEpochRef,
     legendLive, onLegendLive, failures, failureTitles, fail, clearFailure, pendingSaves,

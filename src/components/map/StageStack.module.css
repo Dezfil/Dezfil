@@ -79,7 +79,7 @@
 
 /* Undo and Redo with nothing to do: the button stays whole, since a faded one
    cannot be told from the map under it. */
-:global([data-builder-phone]) .stageBtn:disabled {
+:global([data-builder-phone]) .stageBtn:is(:disabled, [aria-disabled="true"]) {
   color: var(--fg-faint);
   opacity: 1;
 }

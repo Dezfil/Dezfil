@@ -6,7 +6,7 @@ import { SaveWatch } from "../save-again";
 type Props = Parameters<typeof BuilderStageControls>[0];
 const draw = {
   mode: { open: false, tool: null, selected: null },
-  session: { session: null, commit: async () => {}, deleteFeature: async () => {} },
+  session: { session: null, waiting: [], commit: async () => {}, deleteFeature: async () => {} },
   selectedRing: null,
   moveVertex: () => {},
 } as unknown as Props["draw"];

@@ -89,6 +89,7 @@ function canvas() {
     runPress(direction, {
       screen: () => screen,
       edits: editor,
+      labelOf: (id) => (id === "n1" ? "Buffer" : id),
       record: () => history,
       seal: () => {
         sealed += 1;
@@ -97,7 +98,7 @@ function canvas() {
         applied.push({ step, direction: d });
       },
     });
-  return { w, recording, screen, said, applied, whispers, history: () => history, press, settledSaves: () => settledSaves, sealed: () => sealed };
+  return { w, drafts: editor.drafts, recording, screen, said, applied, whispers, history: () => history, press, settledSaves: () => settledSaves, sealed: () => sealed };
 }
 
 describe("a press lands what is pending first, as a run does", () => {
@@ -137,7 +138,7 @@ describe("a press lands what is pending first, as a run does", () => {
     expect((await typed).kind).toBe("refused");
     await undo;
     expect(c.applied).toEqual([]);
-    expect(c.said.at(-1)).toBe(`Not undone: ${REFUSED}`);
+    expect(c.said.at(-1)).toBe(`Not undone: Buffer holds a value that is not saved. ${REFUSED}`);
     expect(c.history().past.map((s) => s.label)).toEqual(["n1 edited"]);
   });
 
@@ -153,6 +154,30 @@ describe("a press lands what is pending first, as a run does", () => {
     expect(c.applied[0].step).toBe(c.history().past[1]);
     expect(c.settledSaves()).toBe(1);
     expect(c.sealed()).toBe(1);
+  });
+});
+
+describe("a wrong value that stands in one step", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const wrongIn = (c: ReturnType<typeof canvas>, id: string) => {
+    c.drafts.hold(id, { distance: -5 }, "distance");
+    c.drafts.invalid(id, "Fix the distance first: A distance is more than 0 metres.");
+  };
+
+  it("stops no press that takes a change of another step back", async () => {
+    const c = canvas();
+    wrongIn(c, "n2");
+    await c.press("undo");
+    expect(c.applied.map(({ step }) => step.label)).toEqual(["n1 edited"]);
+    expect(c.said).toEqual([]);
+  });
+
+  it("stops the press that takes a change of its own step back, and is named", async () => {
+    const c = canvas();
+    wrongIn(c, "n1");
+    await c.press("undo");
+    expect(c.applied).toEqual([]);
+    expect(c.said).toEqual(["Not undone: Buffer holds a value that is not saved. Fix the distance first: A distance is more than 0 metres."]);
   });
 });
 

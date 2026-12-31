@@ -72,6 +72,7 @@ describe("Connect an AI agent", () => {
     expect(listed("required")).toEqual(contacting.filter((tool) => tool.confirm).map((tool) => tool.name).sort());
     expect(listed("when_address")).toEqual(contacting.filter((tool) => tool.confirmWhen === "when_address").map((tool) => tool.name).sort());
     expect(listed("when_address")).not.toEqual([]);
+    expect(listed("when_removing")).toEqual(buildTools().filter((tool) => tool.confirmWhen === "when_removing").map((tool) => tool.name));
   });
 
   it("quotes the sentence a member reads while only admins may create tokens", () => {

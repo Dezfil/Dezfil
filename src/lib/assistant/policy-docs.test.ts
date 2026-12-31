@@ -33,9 +33,10 @@ import { POLICY_REFUSAL_CODE } from "./policy";
  * does not. What reads a table adds one read, offered to the owner before a
  * delete. The preview of the page a map's readers would get adds one read,
  * and where an area to import starts one. Bringing back a removed workflow
- * step adds one write. What is chosen for a map's readers adds a read and a
- * write, and coloring a paint anew one read. */
-const GENERATED_TOOLS = 172;
+ * step adds one write, and undoing a removal from a project another. What
+ * such a removal would do adds one read. What is chosen for a map's readers
+ * adds a read and a write, and coloring a paint anew one read. */
+const GENERATED_TOOLS = 174;
 
 describe("the page action policy is documented", () => {
   const document = buildOpenApiDocument();

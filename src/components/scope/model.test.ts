@@ -294,7 +294,7 @@ describe("the dataset Project cell", () => {
     ).toBe("also in a project you’re not in");
   });
 
-  const OUT = "The folder button takes it out";
+  const OUT = "You can take it out";
   it.each([
     ["one it is not in", ["ghost"], "in a project you’re not in", `Its people still see this dataset. ${OUT}.`],
     ["two", ["ghost", "wraith"], "in 2 projects you’re not in", `Their people still see this dataset. ${OUT}.`],
@@ -319,8 +319,8 @@ describe("the project on a card and in a map's row", () => {
     expect(projectFact(null, projects, "map")).toBeNull();
     expect(projectFact("ghost", projects, "map")).toEqual({
       text: "in a project you’re not in",
-      said: "In a project you’re not in. Its people still see this map. The folder button takes it out.",
-      hint: "Its people still see this map. The folder button takes it out.",
+      said: "In a project you’re not in. Its people still see this map. You can take it out.",
+      hint: "Its people still see this map. You can take it out.",
     });
     expect(projectFact("ghost", projects, "workflow")!.hint).toContain("this workflow");
   });

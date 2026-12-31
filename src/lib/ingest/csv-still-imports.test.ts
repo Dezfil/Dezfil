@@ -6,6 +6,7 @@ import { resetQueryInstance, withConnection } from "@/lib/duckdb";
 import { closeMetadataDb } from "@/lib/metadata/db";
 import type { DataTable } from "@/lib/metadata/tables";
 import { testAccountScope } from "@/lib/test-support/accounts";
+import { forgetCsvRecord } from "@/lib/test-support/csv-record";
 import { ingestFile } from "./ingest";
 import { importFromUrl } from "./remote";
 import { refreshTable } from "./refresh";
@@ -172,6 +173,7 @@ describe("a dataset whose file has changed is refreshed", () => {
     const file = path.join(dataDir(), table.file);
     await rm(file);
     await convert(text, file);
+    forgetCsvRecord(table);
   };
 
   it.each([

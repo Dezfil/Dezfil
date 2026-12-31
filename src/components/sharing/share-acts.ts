@@ -1,3 +1,5 @@
+import { noLongerAvailable } from "../document-states/no-longer-available";
+import { NO_LONGER_AVAILABLE } from "../failure-copy";
 import { failureFacts, saysNotFound, type FailureFacts } from "../read-failure";
 import type { PersonLabel, ProjectPersonWire } from "./people";
 import { readPeople, removePerson, setRole, transferProject } from "./share-client";
@@ -62,7 +64,9 @@ export async function carryOut(projectId: string, act: ShareAct, me: string | nu
     facts = failureFacts(cause);
   }
   if (refusedOutright(facts)) {
-    return { is: "refused", why: facts!.words!, ended: saysNotFound(facts) || facts!.code === "forbidden" };
+    // Beside a person's name "this" would be the person.
+    const why = facts!.words === NO_LONGER_AVAILABLE ? `${noLongerAvailable("project")}.` : facts!.words!;
+    return { is: "refused", why, ended: saysNotFound(facts) || facts!.code === "forbidden" };
   }
   let people: ProjectPersonWire[];
   try {

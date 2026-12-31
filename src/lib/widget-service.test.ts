@@ -213,6 +213,17 @@ describe("widget values", () => {
     expect([await whole("val"), await whole("hour"), await whole("half"), await whole("same")]).toEqual([true, true, false, undefined]);
   });
 
+  it("draws the bars of a layer whose column is called as one of the answer", async () => {
+    const { map } = await dashboard();
+    const layer = await createLayer(testAccountScope(), map.id, { name: "B", sql: "SELECT val, name AS b, 1 AS n, geometry FROM trips" },
+      { expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision });
+    const widget = { ...WIDGETS.find((w) => w.id === "wh")!, layerId: layer.id };
+    const values = await computeWidgetValues(testAccountScope(), getMap(map.id)!, [layer], [], widget);
+    const bars = values.widgets.find((w) => w.id === "wh");
+    if (!bars || !("bins" in bars)) throw new Error(`no histogram: ${JSON.stringify(bars)}`);
+    expect(bars.bins.reduce((a, b) => a + b, 0)).toBe(14);
+  });
+
   it("computes a request draft like a stored widget, never writing", async () => {
     const { map } = await dashboard();
 

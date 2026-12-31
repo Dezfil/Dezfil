@@ -1806,7 +1806,7 @@ textarea.kit-field-field {
   color: var(--accent);
 }
 
-.kit-iconbutton-iconBtn:disabled {
+.kit-iconbutton-iconBtn:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.3;
   cursor: default;
 }
@@ -2382,8 +2382,14 @@ textarea.kit-field-field {
   transition: transform 0.12s ease;
 }
 
-.kit-slider-slider:hover::-webkit-slider-thumb {
+.kit-slider-slider:hover:not(:disabled)::-webkit-slider-thumb {
   transform: scale(1.12);
+}
+
+/* Held, as while a map waits for its reload: the value stays readable. */
+.kit-slider-slider:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 .kit-slider-slider::-moz-range-track {

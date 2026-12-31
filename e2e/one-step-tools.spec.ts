@@ -563,7 +563,7 @@ test("a fresh table is offered without a reload, and an empty spatial result lan
   await expect(page.locator("[data-form-run]")).toBeEnabled({ timeout: 30_000 });
   await expect(page.locator("[data-dry-run]")).toHaveText("Makes no shapes");
   const layersBefore = await page
-    .locator('ul[class*="LayerList"] > li')
+    .locator("[data-layer-list] > li")
     .count();
   await page.locator("[data-form-run]").click();
 
@@ -575,7 +575,7 @@ test("a fresh table is offered without a reload, and an empty spatial result lan
     "0 rows · Geometry: no geometries to classify",
   );
   await expect(page.locator("[data-run-notice]")).toContainText(/is on the map/);
-  expect(await page.locator('ul[class*="LayerList"] > li').count()).toBe(
+  await expect(page.locator("[data-layer-list] > li")).toHaveCount(
     layersBefore + 1,
   );
   const registered = await page.evaluate(async (name) => {

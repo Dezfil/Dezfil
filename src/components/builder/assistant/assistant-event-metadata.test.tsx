@@ -33,7 +33,9 @@ describe("pane consumes declared metadata", () => {
     // every account's credentials and removing one's own AI key over MCP. So
     // is a call that gives an address to contact: reading a style, importing
     // a link, a map's own style, and adding or moving a database connection.
-    expect(gates).toHaveLength(46);
+    // Taking something out of a project is one too, and making a project of
+    // what leaves another.
+    expect(gates).toHaveLength(48);
     for (const tool of gates) {
       const confirmation = { target: tool.confirmation!.target.replace("{target}", "Original (id)"), button: tool.confirmation!.button, consequence: tool.confirmation!.consequence };
       const html = renderToStaticMarkup(<AssistantConfirmation pending={{ id: "pending", runId: "run", tool: tool.name, args: {}, confirmation }} promptId="prompt" busy={false} resolve={() => {}} />);

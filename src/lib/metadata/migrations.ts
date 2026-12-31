@@ -1,5 +1,6 @@
 import { DOOR_GENERATION_RESET_MIGRATION } from "./migrations-door-generation-reset";
 import { ASSISTANT_KEYS_MIGRATION } from "./migrations-assistant-keys";
+import { FILING_CHANGES_MIGRATION } from "./migrations-filing-changes";
 import { EXTERNAL_SIGN_IN_MIGRATION } from "./migrations-external-sign-in";
 import { DATASET_CONNECTION_MIGRATIONS } from "./migrations-datasets-connections";
 import { OWNERSHIP_MIGRATION, CONNECTION_NAMES_MIGRATION, DATASET_NAMES_MIGRATION } from "./migrations-ownership";
@@ -606,4 +607,5 @@ export const MIGRATIONS: string[] = [
   // owns the map that holds them.
   `ALTER TABLE map_history ADD COLUMN table_id TEXT REFERENCES data_tables(id) ON DELETE CASCADE;
    CREATE INDEX idx_map_history_table ON map_history(table_id);`,
+  FILING_CHANGES_MIGRATION,
 ];

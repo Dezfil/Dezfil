@@ -97,7 +97,7 @@ function transferFiled(kind: keyof typeof FILED, scope: AccountScope, id: string
       // What the previous owner took out of a workflow is not handed over.
       if (kind === "workflow") forgetRemovedSteps(resource.parentId, db);
     });
-    recordDocumentChanges(scope, [{ kind, id: resource.parentId }], db);
+    recordDocumentChanges(scope, [{ kind, id: resource.parentId, place: true }], db);
     return { ...result(resource.parentId, recipient.id, db),
       ...(canReach(scope, kind, resource.parentId, db)
         ? { editRevision: documentFacts({ kind, id: resource.parentId }, db).editRevision } : {}) };

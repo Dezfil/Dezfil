@@ -12,12 +12,13 @@ import { wire } from "./fetch-wire";
 /**
  * Undo and Redo in the workflow's header say why they are closed once the
  * workflow's writes have halted, in the halted status's own words: after
- * access has ended, that the person can no longer edit; after a stale
- * revision, that the item has changed. The canvas is mounted through its
- * screen, as its page mounts it.
+ * access has ended, that the person can no longer edit, or that the item is
+ * no longer available; after a stale revision, that the item has changed. The canvas is mounted through its
+ * screen, as its page mounts it. The canvas closes too: its pane, its panel
+ * and its name take nothing and say why.
  */
 
-const probe = vi.hoisted(() => ({ canvas: null as null | ComponentProps<typeof WorkflowCanvas> }));
+const probe = vi.hoisted(() => ({ canvas: null as null | ComponentProps<typeof WorkflowCanvas>, pane: null as string | null }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/workflows/w" }));
 vi.mock("next/dynamic", () => ({ default: () => function Canvas(props: ComponentProps<typeof WorkflowCanvas>) {
   probe.canvas = props;
@@ -27,7 +28,7 @@ vi.mock("./workflow-read", async importOriginal => ({ ...await importOriginal<ty
 vi.mock("../AddDataDialog", () => ({ AddDataDialog: () => null }));
 vi.mock("./WorkflowAssistantHost", () => ({ useWorkflowAssistant: () => ({ open: false, band: "two" }), WorkflowAssistantDoor: () => null }));
 vi.mock("./CanvasFurniture", async importOriginal => ({ ...await importOriginal<typeof import("./CanvasFurniture")>(), CanvasFurniture: () => null }));
-vi.mock("./CanvasPane", () => ({ CanvasPane: () => null }));
+vi.mock("./CanvasPane", () => ({ CanvasPane: (props: { lockReason?: string | null }) => { probe.pane = props.lockReason ?? null; return null; } }));
 vi.mock("./CanvasStage", () => ({ CanvasStage: () => null }));
 vi.mock("./CanvasResults", () => ({ CanvasResults: () => null }));
 vi.mock("./CanvasGrid", () => ({ CanvasGrid: () => null }));
@@ -48,11 +49,12 @@ vi.mock("@xyflow/react", async importOriginal => {
 });
 
 const SAYS_ENDED = "You can no longer edit this item. Reload the page to continue.";
+const SAYS_GONE = "This item is no longer available.";
 const SAYS_STALE = "This item has changed. Reload it before trying again.";
 const HALTS = [
-  ["access ended (no longer reached)", 404, "not_found", "The requested resource was not found.", SAYS_ENDED],
-  ["access ended (no longer theirs to change)", 403, "forbidden", "You are a Viewer here, so you can look but not change.", SAYS_ENDED],
-  ["a stale revision", 409, "stale_revision", SAYS_STALE, SAYS_STALE],
+  ["access ended (no longer reached)", 404, "not_found", "The requested resource was not found.", SAYS_GONE, "This workflow is no longer available."],
+  ["access ended (no longer theirs to change)", 403, "forbidden", "You are a Viewer here, so you can look but not change.", SAYS_ENDED, "You can no longer edit this workflow."],
+  ["a stale revision", 409, "stale_revision", SAYS_STALE, SAYS_STALE, "Reload the workflow to change it. Jonas saved a newer version of this workflow."],
 ] as const;
 
 const page: PageRead = {
@@ -68,14 +70,16 @@ const cleanups: (() => void)[] = [];
 afterEach(() => {
   cleanups.splice(0).forEach(cleanup => cleanup());
   vi.unstubAllGlobals(); vi.restoreAllMocks();
-  probe.canvas = null;
+  probe.canvas = null; probe.pane = null;
 });
 
-it.each(HALTS)("closes Undo and Redo in the halted status's words after %s", async (_name, status, code, message, says) => {
+it.each(HALTS)("closes Undo and Redo in the halted status's words after %s, and the canvas with them", async (_name, status, code, message, says, why) => {
   const host = installDomHost();
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   const container = host.document.createElement("div"); host.document.body.appendChild(container);
   const slot = host.document.createElement("div"); slot.setAttribute("id", "header-actions-left"); host.document.body.appendChild(slot);
+  const crumb = host.document.createElement("div"); crumb.setAttribute("id", "header-crumb-slot"); host.document.body.appendChild(crumb);
+  const name = () => { const button = crumb.querySelector("button")!; return [button.hasAttribute("disabled"), button.getAttribute("title")]; };
   const root = createRoot(container as unknown as Element);
   cleanups.push(() => { act(() => root.unmount()); host.uninstall(); });
   vi.mocked(readWorkflowPage).mockResolvedValue(page);
@@ -84,11 +88,19 @@ it.each(HALTS)("closes Undo and Redo in the halted status's words after %s", asy
   await flush(() => root.render(<WorkflowScreen id="w" />));
   const named = (selector: string) => host.document.querySelector(selector)?.getAttribute("aria-label");
   expect(named("[data-undo]")).toBe("Undo");
+  expect(probe.pane).toBeNull();
+  expect(name()).toEqual([false, "Rename Halting"]);
   const document = probe.canvas!.edits.document!;
   let edit!: Promise<Response>;
   await flush(() => { edit = document.request("/api/recipes/w/steps/n", { method: "PATCH", body: "{}" }); });
   await flush(async () => { w.pending("PATCH", "/api/recipes/w/steps/n")[0].refuse(status, code, message); await edit; });
   expect(document.stale).toBe(true);
+  // What is not there is asked of the workflow itself, which is not there either.
+  if (status === 409) await flush(() => w.pending("GET", "/api/recipes/w")[0].ok({ recipe: { ...page.recipe, lastChangedAt: "2026-12-30T10:00:00Z", lastChangedBy: { name: "Jonas Weber", sqlName: "jonas_weber" } } }));
+  if (status === 404) await flush(() => w.pending("GET", "/api/recipes/w")[0].refuse(status, code, message));
   expect(named("[data-undo]")).toBe(`Undo: ${says}`);
   expect(named("[data-redo]")).toBe(`Redo: ${says}`);
+  await flush(() => new Promise((done) => setTimeout(done, 5)));
+  expect(probe.pane).toBe(why);
+  expect(name()).toEqual([true, `Halting. ${why}`]);
 });

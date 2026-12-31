@@ -138,14 +138,14 @@ export class DraftChoiceStore {
   }
 
   /** One question to the server: what it has now, or why not. */
-  private async ask(failed: typeof NOT_READ | typeof NOT_SAVED, init: RequestInit): Promise<{ saved: Saved } | { trouble: ChoicesHeld["trouble"]; overtaken: boolean }> {
+  private async ask(failed: typeof NOT_READ | typeof NOT_SAVED, init: RequestInit): Promise<{ saved: Saved } | { trouble: ChoicesHeld["trouble"]; code?: string }> {
     try {
       const response = await (failed === NOT_SAVED ? this.save : fetch)(`/api/maps/${this.mapId}/publish/settings`, init);
       if (response.ok) return { saved: await response.json() as Saved };
       const { message, code } = await readApiFailure(response);
-      return { trouble: { about: failed.about, words: `${failed.refused} ${message}` }, overtaken: code === SETTINGS_CHANGED };
+      return { trouble: { about: failed.about, words: `${failed.refused} ${message}` }, code };
     } catch {
-      return { trouble: { about: failed.about, words: failed.silent }, overtaken: false };
+      return { trouble: { about: failed.about, words: failed.silent } };
     }
   }
 
@@ -167,10 +167,13 @@ export class DraftChoiceStore {
     if ("saved" in answer) {
       // What was picked again meanwhile is still to be stored.
       this.put({ saved: answer.saved, picked: notSent(this.held.picked, picked) });
-    } else if (answer.overtaken) {
+    } else if (answer.code === SETTINGS_CHANGED) {
       this.unread = this.overtaken = true;
       this.put({ saved: null, picked: NOTHING_PICKED });
       await this.load();
+    } else if (answer.code === "stale_revision") {
+      // The map waits for a reload, and the page says so once for all of it.
+      this.put({ picked: NOTHING_PICKED });
     } else this.put({ trouble: answer.trouble });
   };
 }

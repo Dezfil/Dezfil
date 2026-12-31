@@ -1,6 +1,6 @@
 import { unreachedProjects } from "../scope/model";
 import type { PersonLabel } from "../sharing/people";
-import { activeMembers, membersLine, namesWithMore } from "../sharing/share-model";
+import { activeMembers, listNames, membersLine, namesWithMore } from "../sharing/share-model";
 import type { PeopleRead } from "../sharing/use-project-people";
 import type { SubjectKind } from "./add-model";
 
@@ -12,14 +12,15 @@ import type { SubjectKind } from "./add-model";
  * are never said to gain or lose anything.
  */
 
-/** A project, as far as the reader may know who is in it. */
+/** A project, as far as the reader may know who is in it. Two are the same by
+ * their id alone, which is never shown: two of one owner can have one name. */
 export type Place =
   /** One's own: its people, once they are read. */
-  | { kind: "own"; name: string; people: PeopleRead }
+  | { kind: "own"; id: string; name: string; people: PeopleRead }
   /** Somebody else's: its owner, and nobody besides. */
-  | { kind: "theirs"; name: string; owner: PersonLabel | null }
+  | { kind: "theirs"; id: string; name: string; owner: PersonLabel | null }
   /** One the reader has left or was taken out of: not even its name. */
-  | { kind: "not-in" }
+  | { kind: "not-in"; id: string }
   /** One that is made with the change: only the reader is in it. */
   | { kind: "new" };
 
@@ -91,19 +92,57 @@ function gain(
   return [strong(namesWithMore(names)), { text: ` will see ${toSubject.size > 0 ? everything : along}.` }];
 }
 
-function loss(noun: SubjectKind, from: Place, to: Place): Phrase[] {
-  const end = { text: ` will no longer see the ${noun}.` };
+/** Whom the reader knows to lose what leaves a place: nobody, a list of
+ * names, or null where the reader cannot tell who loses it. */
+function losers(from: Place, to: Place): PersonLabel[] | null {
   const people = known(from);
-  if (people !== null) {
-    const after = seers([to]);
-    const losing = people.filter((p) => !after.has(p.sqlName));
-    if (losing.length === 0) return [];
-    if (to.kind === "new" || known(to) !== null) return [strong(namesWithMore(losing.map((p) => p.name))), end];
-  }
-  if (from.kind === "new") return [];
+  if (people === null) return from.kind === "new" ? [] : null;
+  const after = seers([to]), losing = people.filter((p) => !after.has(p.sqlName));
   // Some of them may be in the picked project too, which the reader cannot know.
-  const name = from.kind === "not-in" ? unreachedProjects(1) : from.name;
-  return [{ text: "People who are only in " }, strong(name), end];
+  return losing.length === 0 || to.kind === "new" || known(to) !== null ? losing : null;
+}
+type Filed = Exclude<Place, { kind: "new" }>;
+const filed = (places: readonly Place[]) => places.filter((place): place is Filed => place.kind !== "new");
+
+/** One sentence each for the places something leaves: the subject's own, and
+ * those of the workflows ticked to go along. Those the reader is not in share
+ * one, since nothing tells them apart. */
+function losses(noun: SubjectKind, from: readonly Place[], workflows: readonly Place[], to: Place): Phrase[] {
+  // What is in the picked project already leaves nothing.
+  const leaves = (places: readonly Place[]) => filed(places).filter((place) => to.kind === "new" || place.id !== to.id);
+  const [ofSubject, along] = [leaves(from), leaves(workflows)];
+  const groups = new Map<string, Filed[]>();
+  for (const place of new Map([...ofSubject, ...along].map((one) => [one.id, one])).values()) {
+    const group = place.kind === "not-in" ? "" : place.id;
+    groups.set(group, [...groups.get(group) ?? [], place]);
+  }
+  return [...groups.values()].flatMap((group) => {
+    const [place] = group, losing = losers(place, to);
+    if (losing?.length === 0) return [];
+    const name = place.kind === "not-in" ? unreachedProjects(group.length) : place.name;
+    const isHere = ({ id }: Filed) => group.some((one) => one.id === id);
+    const flows = along.filter(isHere).length, named = losing ? name : group.length === 1 ? "it" : "them";
+    const what = [
+      ofSubject.some(isHere) ? `the ${noun}` : null,
+      flows ? (flows === 1 ? `the workflow that leaves ${named}` : `the workflows that leave ${named}`) : null,
+    ].filter((part) => part !== null).join(" and ");
+    const who = losing ? [strong(namesWithMore(losing.map((p) => p.name)))] : [{ text: "People who are only in " }, strong(name)];
+    return [{ text: " " }, ...who, { text: ` will no longer see ${what}.` }];
+  }).slice(1);
+}
+
+/** The line where several things are added at once: who will no longer see
+ * what leaves the projects it was in, in one sentence for all of them. */
+export function leavingLine(from: readonly Place[], to: Place): Phrase[] {
+  const left = filed(from).map((place) => ({ place, losing: losers(place, to) })).filter(({ losing }) => losing?.length !== 0);
+  if (left.length === 0) return [];
+  const unnamed = left.filter(({ place }) => place.kind === "not-in").length;
+  const names = [...left.flatMap(({ place }) => (place.kind === "not-in" ? [] : [place.name])), ...(unnamed ? [unreachedProjects(unnamed)] : [])];
+  if (left.every(({ losing }) => losing !== null)) {
+    const people = new Map(left.flatMap(({ losing }) => losing!).map((p) => [p.sqlName, p.name]));
+    return [strong(namesWithMore([...people.values()])), { text: ` will no longer see what moves out of ${listNames(names)}.` }];
+  }
+  return [{ text: "People who are only in " }, strong(listNames(names, "or")), { text: ` will no longer see what moves out of ${left.length === 1 ? "it" : "them"}.` }];
 }
 
 /** The line under the projects: who will see what is being put into the
@@ -124,7 +163,7 @@ export function accessLine(input: {
   const { noun, from, to, data = [], workflows = [] } = input;
   if (!to) return [];
   const gained = gain(noun, from, to, { data, workflows });
-  const lost = noun === "dataset" ? [] : from.flatMap((place) => loss(noun, place, to));
+  const lost = noun === "dataset" ? [] : losses(noun, from, workflows.flat(), to);
   return gained.length && lost.length ? [...gained, { text: " " }, ...lost] : [...gained, ...lost];
 }
 

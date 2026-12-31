@@ -5,25 +5,42 @@ import type { MapWithLayers } from "@/lib/metadata/maps";
 import { acceptedDocumentFacts } from "../../accepted-document-facts";
 import { readApiError } from "../../api";
 import { askOwner } from "../../document-states/ask-owner";
+import type { Part } from "../../document-states/halt";
 import { saverOf } from "../../document-states/saver";
-import { useLaterVersion } from "../../document-states/use-later-version";
+import { DocumentGone, useLaterVersion, type DocumentAnswer } from "../../document-states/use-later-version";
 import type { LastChange } from "../../sharing/LastChanged";
 import type { PersonLabel } from "../../sharing/people";
 import { useSignedInSqlName } from "../../sharing/signed-in";
-import { historyOff, type HistoryOff } from "../shared-history";
+import { historyOff, type HistoryOff, type SharedHistory } from "../shared-history";
 import type { useBuilderMutations } from "../use-builder-mutations";
 import type { UnsavedOnMap } from "./marks";
 import { asDrawn } from "./as-drawn";
 import { useUnsaved } from "./use-unsaved-map";
+import { useWaitingTimeline } from "./use-waiting-timeline";
 
-/** Who changed the map last, and when. */
-async function fetchMapChange(id: string): Promise<LastChange> {
-  const response = await fetch(`/api/maps/${id}`, { cache: "no-store" });
-  if (!response.ok) throw new Error(await readApiError(response));
-  return acceptedDocumentFacts(await response.json());
+/** Who took a layer off the map, where that is the last thing that happened
+ * to it. A change after it hides it, and then nobody is named: who changed the
+ * map last did not remove the layer. Nor does the history say who took the
+ * removal back and did it again, but that is later than the step it keeps. */
+async function removalOf(mapId: string, layerId: string): Promise<LastChange | null> {
+  const response = await fetch(`/api/maps/${mapId}/history`, { cache: "no-store" }).catch(() => null);
+  const { undoTarget, lastChangedAt }: SharedHistory & LastChange = response?.ok ? await response.json() : {};
+  const step = undoTarget?.steps.find(({ scope, targetId, op }) => scope === "layer" && targetId === layerId && op === "delete");
+  // The step is written right after the change it belongs to.
+  return step && lastChangedAt && step.createdAt >= lastChangedAt ? { lastChangedAt, lastChangedBy: step.author } : null;
 }
 
-export interface MapStates {
+/** Who changed the map last, and when, and whether a layer is still on it. */
+async function fetchMapChange(id: string, part: Part | null): Promise<DocumentAnswer> {
+  const response = await fetch(`/api/maps/${id}`, { cache: "no-store" });
+  if (response.status === 404) throw new DocumentGone();
+  if (!response.ok) throw new Error(await readApiError(response));
+  const map = await response.json() as MapWithLayers;
+  const facts = acceptedDocumentFacts(map);
+  return !part || map.layers.some((layer) => layer.id === part.id) ? facts : { ...facts, without: await removalOf(id, part.id) };
+}
+
+export interface MapStates extends ReturnType<typeof useWaitingTimeline> {
   /** What is not saved, for the marks and the cards. */
   unsaved: UnsavedOnMap;
   askLater: () => void;
@@ -39,15 +56,18 @@ export interface MapStates {
 /** The state a map is in once somebody saved a newer version of it, or a save
  * of it was refused. */
 export function useMapStates(mapId: string, mutations: ReturnType<typeof useBuilderMutations>, map: MapWithLayers | null): MapStates {
-  const { sequence, stale, kept, savedMap, legendLive } = mutations;
-  const read = useCallback(() => fetchMapChange(mapId), [mapId]);
-  const { later, known, askLater } = useLaterVersion(sequence, stale, read);
-  useSyncExternalStore(sequence.subscribe, sequence.lost, sequence.lost);
+  const { sequence, stale, kept, savedMap, legendLive, serverMapRef } = mutations;
+  const read = useCallback((part: Part | null) => fetchMapChange(mapId, part), [mapId]);
+  // The last map this page was answered with still holds the layer.
+  const named = useCallback((part: Part) => serverMapRef.current?.layers.find((layer) => layer.id === part.id)?.name ?? null, [serverMapRef]);
   const reader = useSignedInSqlName();
-  const found = useUnsaved({ stale, kept, saved: savedMap, held: map, typed: legendLive });
+  const { later, known, askLater } = useLaterVersion(sequence, stale, read, { reader, named });
+  useSyncExternalStore(sequence.subscribe, sequence.why, sequence.why);
+  const found = useUnsaved({ stale, lost: sequence.accessLost, kept, saved: savedMap, held: map, typed: legendLive });
   const ask = askOwner({ noun: "map", owner: (map as { owner?: PersonLabel } | null)?.owner, reader });
   const unsaved = useMemo(() => ({ ...found, ask, saver: later === undefined ? undefined : saverOf(later, acceptedDocumentFacts(savedMap), reader) }), [found, ask, later, savedMap, reader]);
   const headed = useCallback(<M extends MapWithLayers>(shown: M): M => (known ? { ...shown, ...known } : shown), [known]);
-  const drawn = useMemo(() => asDrawn(map, stale ? null : kept), [map, stale, kept]);
-  return { unsaved, askLater, headed, drawn, off: historyOff(sequence, unsaved.saver) };
+  const timeline = useWaitingTimeline(map, savedMap), { timed } = timeline;
+  const drawn = useMemo(() => asDrawn(timed, stale ? null : kept), [timed, stale, kept]);
+  return { unsaved, askLater, headed, drawn, ...timeline, off: historyOff(sequence, unsaved.saver) };
 }

@@ -172,7 +172,7 @@ test("readouts converge, the two data faces answer, the UI face stays contained"
     '[data-widget-rail] [class*="caption"]',
     '[data-widget-rail] [class*="sub"]',
     '[data-widget-rail] [class*="range"]',
-    '[class*="LayerList"][class*="meta"]',
+    '[data-layer-list] [class*="meta"]',
   ];
   for (const sel of constrained) {
     const els = page.locator(sel);
@@ -193,7 +193,7 @@ test("readouts converge, the two data faces answer, the UI face stays contained"
     page.locator('[data-widget-rail] [class*="caption"]').first(),
   ).toBeVisible();
   await expect(
-    page.locator('[class*="LayerList"][class*="meta"]').first(),
+    page.locator('[data-layer-list] [class*="meta"]').first(),
   ).toBeVisible();
 
   // The UA-face escapes the source ratchet cannot see: a

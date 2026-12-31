@@ -1,4 +1,4 @@
-import { serverUnreachable, unexplainedAnswer } from "./failure-copy";
+import { screenWords, serverUnreachable, unexplainedAnswer } from "./failure-copy";
 
 /**
  * A read that did not come, with what is known of it. The message is the
@@ -36,7 +36,7 @@ export async function refusedRead(response: Response): Promise<ReadFailure> {
   } catch {
     // No words of the app's.
   }
-  const own = typeof words === "string" && words !== "" ? words : null;
+  const own = typeof words === "string" && words !== "" ? screenWords(words) : null;
   return new ReadFailure(own ?? unexplainedAnswer(response.status), {
     status: response.status,
     code: typeof code === "string" ? code : null,

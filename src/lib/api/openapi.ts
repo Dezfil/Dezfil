@@ -2616,6 +2616,17 @@ export function buildOpenApiDocument() {
                       "the published surface entirely; its statement " +
                       "carries an empty field set.",
                   },
+                  unseen: {
+                    type: "string",
+                    enum: ["hidden", "unavailable", "failed"],
+                    description:
+                      "Why readers will not see this layer: it is hidden, " +
+                      "its query reads a dataset that is not available to " +
+                      "the caller, or its query does not run. Readers see " +
+                      "what the map's owner can open, so for anybody else " +
+                      "`unavailable` is about the caller alone. Absent " +
+                      "where nothing is known to keep the layer back.",
+                  },
                   mode: {
                     type: "string",
                     enum: ["derived", "list"],

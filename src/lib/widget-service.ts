@@ -211,11 +211,12 @@ async function histogramValue(
     return { id: widget.id, type: "histogram", domain: null, bins: [] };
   }
   const step = (hi - lo) / WIDGET_HISTOGRAM_BINS;
+  // Grouped by place: a column of the layer may be called the same as the bin.
   const reader = await conn.runAndReadAll(
     await namedSql(conn, `SELECT least(floor((${expr} - (${lo})) / (${step})), ${WIDGET_HISTOGRAM_BINS - 1})::INT AS b,
             count(*) AS n
      FROM ${sub(layer.sql, [...layer.filters, ...constrained])}
-     WHERE ${expr} IS NOT NULL GROUP BY b`),
+     WHERE ${expr} IS NOT NULL GROUP BY 1`),
   );
   const bins = new Array<number>(WIDGET_HISTOGRAM_BINS).fill(0);
   for (const row of reader.getRowObjects() as { b: unknown; n: unknown }[]) {

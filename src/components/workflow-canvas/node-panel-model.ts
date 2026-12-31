@@ -78,6 +78,7 @@ export function changedValues(step: WorkflowStep, operation: OperationDef | null
 }
 
 function causeSentence(cause: { reason: string; tableName: string }): string {
+  if (cause.reason === "settings_changed") return "This result was made with other settings.";
   if (cause.reason === "source_changed") return `${cause.tableName} has new data since this ran.`;
   if (cause.reason === "upstream_re_ran") return `${cause.tableName} was written again after this ran.`;
   if (cause.reason === "upstream_stale") return `The node that writes ${cause.tableName} is itself stale.`;

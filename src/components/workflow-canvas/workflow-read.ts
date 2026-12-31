@@ -2,7 +2,8 @@ import { readApiError, readOperations, readTables } from "../api";
 import { acceptedDocumentFacts } from "../accepted-document-facts";
 import { serverUnreachable } from "../failure-copy";
 import { STALE_MESSAGE } from "../document-sequence";
-import type { LastChange } from "../sharing/LastChanged";
+import type { Part } from "../document-states/halt";
+import { DocumentGone, type DocumentAnswer } from "../document-states/use-later-version";
 import type { WorkflowListing } from "../workflow-model";
 import type { LayoutRead } from "./placement";
 
@@ -13,13 +14,16 @@ export async function fetchWorkflow(id: string): Promise<WorkflowListing> {
   } catch {
     throw new Error(serverUnreachable("load the workflow"));
   }
+  if (response.status === 404) throw new DocumentGone(await readApiError(response));
   if (!response.ok) throw new Error(await readApiError(response));
   return ((await response.json()) as { recipe: WorkflowListing }).recipe;
 }
 
-/** Who changed the workflow last, and when. */
-export async function fetchWorkflowChange(id: string): Promise<LastChange> {
-  return acceptedDocumentFacts(await fetchWorkflow(id));
+/** Who changed the workflow last, and when, and whether a step is still in it. */
+export async function fetchWorkflowChange(id: string, part: Part | null = null): Promise<DocumentAnswer> {
+  const recipe = await fetchWorkflow(id);
+  const facts = acceptedDocumentFacts(recipe);
+  return !part || recipe.steps.some((step) => step.id === part.id) ? facts : { ...facts, without: null };
 }
 
 export async function fetchLayout(id: string): Promise<LayoutRead> {

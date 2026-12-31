@@ -6,6 +6,7 @@ import { streamReply } from "./provider-step";
 import { ApiError } from "@/lib/api/errors";
 import { prepareConfirmation } from "./confirmation";
 import { requireSameNames } from "./subject-name";
+import { requireSameEndings } from "./removal-question";
 import { AddressRefusal } from "./given-address";
 import { actionEffects, noEffects, subjectFacts, type ActionEffects, type ResolvedConfirmation } from "./action-metadata";
 import { answeredLine, execAndRecord, words, type ActionBatch as Batch } from "./action-execution";
@@ -194,9 +195,11 @@ async function* resumeAssistantWork(
   if (approved && tool) {
     try {
       await ctx.revisions.readOnResume(tool, call.args, ctx.baseUrl, ctx.fetchImpl ?? fetch, ctx.signal, parked.runPlanRevision);
-      // After the revision: a name that changes later than this also changes
-      // that, and the write is refused.
-      await requireSameNames(parked.bareNames ?? [], (path) => (ctx.fetchImpl ?? fetch)(ctx.baseUrl.replace(/\/$/, "") + path, { signal: ctx.signal }));
+      // After the revision: a name or a place that changes later than this
+      // also changes that, and the write is refused.
+      const get = (path: string) => (ctx.fetchImpl ?? fetch)(ctx.baseUrl.replace(/\/$/, "") + path, { signal: ctx.signal });
+      await requireSameNames(parked.bareNames ?? [], get);
+      if (parked.endings) await requireSameEndings(tool, call.args, parked.endings, get);
     }
     catch (error) { yield ctx.signal?.aborted ? { type: "done", reason: "interrupted" } : errorEvent(error); return; }
     yield* observed(ctx, execAndRecord(ctx, tool, call, batch, { decision: "approved", historyMapId: parked.historyMapId, question: parked.confirmation }));
@@ -391,6 +394,7 @@ async function* processCalls(
       const parked = {
         confirmation: confirmation.words,
         bareNames: confirmation.bareNames,
+        endings: confirmation.endings,
         runPlanRevision: confirmation.runPlanRevision,
         historyMapId: subjectFacts(confirmation.subject)?.mapId,
         runId: ctx.runId,

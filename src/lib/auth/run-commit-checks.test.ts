@@ -9,6 +9,7 @@ import { resetQueryInstance } from "@/lib/duckdb";
 import { ingestFile } from "@/lib/ingest/ingest";
 import { addStep, createRecipe, editStep } from "@/lib/metadata/recipes";
 import { deleteProject, fileRecipe } from "@/lib/metadata/projects";
+import { changeMembers } from "@/lib/metadata/owned-projects";
 import { runnerOutput } from "@/lib/metadata/recipe-outputs";
 import { getJob } from "@/lib/metadata/jobs";
 import { cascadeSettled, readCascade, startCascade, startSingleRun } from "@/lib/operations/cascade";
@@ -18,6 +19,7 @@ import { removeTable } from "@/lib/table-service";
 import { createApiToken } from "./credentials";
 import { requireRequestAuth } from "./http";
 import { testAccountRequest, testAccountScope } from "@/lib/test-support/accounts";
+import { readFilingRevisions } from "@/lib/test-support/edit-basis";
 import { shareProject, unfileDataset } from "@/lib/test-support/sharing";
 import type { CascadeRun } from "@/lib/metadata/cascades";
 import type { AccountScope } from "./scope";
@@ -249,13 +251,16 @@ describe("an input withdrawn before the output commits", () => {
 });
 
 describe("cancelling a run after its initiator stops reaching the workflow", () => {
-  it("is still the initiator's, by the run's identifier, answered without the run", async () => {
+  it.each([
+    ["the runner removed from the project", () => { db().prepare("DELETE FROM project_people WHERE project_id = 'Q' AND account_id = 'bob'").run(); }],
+    ["the workflow taken out of the project", () => { changeMembers(scopes.pat, "Q", { removeRecipes: [V], expectedRevisions: readFilingRevisions({ removeRecipes: [V] }) }); }],
+  ])("is still the initiator's, by the run's identifier, answered without the run: %s", async (_label, change) => {
     db().prepare("UPDATE recipe_steps SET parameters = json_set(parameters, '$.sql', ?) WHERE id = ?")
       .run("SELECT count(*) AS n FROM range(200000) a, range(200000) b, bob.mine WHERE (a.range * b.range) % 7 = 3", VS);
     const run = await startSingleRun(scopes.bob, V, VS, { expectedRevision: readEditRevision({ kind: "workflow", id: V })?.editRevision });
     const jobId = member(run, VS).jobId!;
     try {
-    db().prepare("DELETE FROM project_people WHERE project_id = 'Q' AND account_id = 'bob'").run();
+    change();
     const call = async (account: string, recipe: string, method: "POST" | "GET") => {
       const load = method === "POST" ? await import("@/app/api/recipes/[id]/runs/[runId]/cancel/route") : await import("@/app/api/recipes/[id]/runs/[runId]/route");
       const handler = (load as unknown as Record<string, (r: Request, c: { params: Promise<{ id: string; runId: string }> }) => Promise<Response>>)[method];

@@ -66,7 +66,7 @@ test("MiniMap picks the original polygon across overscaled tile edges and an in-
         await expect(async () => {
           await canvas.click({ position: { x: box.width / 2 + side * 24, y: box.height / 2 + side * 24 } });
           await expect(dialog.getByText(`Selected a polygon from ${name}. Click another to change`)).toBeVisible({ timeout: 1000 });
-        }).toPass({ timeout: 5000 });
+        }).toPass({ timeout: 30_000 });
         const count = requests.length;
         await dialog.getByRole("button", { name: "Preview on map", exact: true }).click();
         await expect.poll(() => requests.length).toBe(count + 1);

@@ -245,6 +245,15 @@
   line-height: 1.45;
 }
 
+/* Why the lines that would change the map are off, once for all of them. */
+.menuWhy {
+  max-width: 220px;
+  padding: 6px 10px 8px;
+  color: var(--fg-muted);
+  font-size: var(--text-label);
+  line-height: 1.4;
+}
+
 /* The Export row expands rather than acts; the chevron says so, and
    which way. */
 .menuChevron {

@@ -22,7 +22,7 @@ import { listTablesWithSize, type TableListing } from "@/lib/table-service";
  * layer's statement analyzed strictly through the hardened boundary;
  * each reference resolved to a dataset identity in the map's SQL home
  * within the reader's reach, and deduplicated by identity. A reference
- * the reader cannot reach is left out, never named and never guessed at
+ * the reader cannot reach is counted, never named and never guessed at
  * through a same-named dataset of the reader's own. A layer that cannot
  * be analyzed fails the WHOLE read — a partial answer must never present
  * as a complete checklist. Sketch provenance is identity evidence only;
@@ -116,20 +116,23 @@ export function dependencyOf(
 }
 
 /** The dataset identities a statement's analyzed references bind in a
- * namespace: plain names in the home, qualified names as that person's. A
- * reference that binds nothing in reach is left out. */
-function boundIdentities(namespace: Namespace, inputs: { tables: string[]; external?: string[] }): string[] {
+ * namespace: plain names in the home, qualified names as that person's; and
+ * the names that bind nothing in reach, for counting them alone. */
+function boundIdentities(namespace: Namespace, inputs: { tables: string[]; external?: string[] }): { ids: string[]; unseen: string[] } {
   const references = [...inputs.tables.map((name) => [name]), ...(inputs.external ?? []).map((written) => qualifiedNameParts(written) ?? [written])];
-  return references.flatMap((parts) => {
+  const ids: string[] = [], unseen: string[] = [];
+  for (const parts of references) {
     const resolution = resolveReference(namespace, parts);
-    return resolution.status === "bound" ? [resolution.dataset.id] : [];
-  });
+    if (resolution.status === "bound") ids.push(resolution.dataset.id);
+    else if (resolution.status !== "engine") unseen.push(JSON.stringify(parts.map((part) => part.toLowerCase())));
+  }
+  return { ids, unseen };
 }
 
 export async function readMapDependencies(
   scope: AccountScope,
   mapId: string,
-): Promise<DocumentFacts & { datasets: MapDependency[] }> {
+): Promise<DocumentFacts & { datasets: MapDependency[]; unavailable: number }> {
   // A template's datasets are listed in no one's data.
   refuseTemplateDocument(mapId);
   const { layers, facts } = metadataDb().transaction(() => {
@@ -146,11 +149,11 @@ export async function readMapDependencies(
   const evaluation = mapEvaluation(scope, mapId);
   const namespace = namespaceFor(evaluation);
 
-  const found = new Map<string, MapDependency>();
+  const found = new Map<string, MapDependency>(), unavailable = new Set<string>();
   for (const layer of layers) {
-    let ids: string[];
+    let bound: ReturnType<typeof boundIdentities>;
     try {
-      ids = boundIdentities(namespace, await boundedEvaluation(async (conn) =>
+      bound = boundIdentities(namespace, await boundedEvaluation(async (conn) =>
         queryInputsStrict(conn, layer.sql, () => null), { scope: evaluation, again: true },
       ));
     } catch (cause) {
@@ -162,14 +165,15 @@ export async function readMapDependencies(
         422,
       );
     }
-    for (const id of ids) {
+    for (const name of bound.unseen) unavailable.add(name);
+    for (const id of bound.ids) {
       const table = byId.get(id);
       if (!table || found.has(table.id)) continue;
       found.set(table.id, dependencyOf(table, producers, reader));
     }
   }
   requireMap(scope, mapId);
-  return { ...facts, datasets: [...found.values()].sort((a, b) => a.qualifiedName.localeCompare(b.qualifiedName)) };
+  return { ...facts, datasets: [...found.values()].sort((a, b) => a.qualifiedName.localeCompare(b.qualifiedName)), unavailable: unavailable.size };
 }
 
 export async function mapDependencies(scope: AccountScope, mapId: string): Promise<MapDependency[]> {

@@ -19,7 +19,8 @@ import { coveredWidth, KEPT_SHAPE, PICTURE_SHAPE } from "../src/lib/pictures/sha
  * large as the screen area the picture covers and, at a whole density,
  * the browser took one, read from the file's own pixels, never capped at
  * the widest size kept, so a smaller master fails rather than passes; a straight edge of the
- * fixture rises from 10 to 90 percent within two screen pixels. A 692 pixel
+ * fixture rises from 10 to 90 percent within two screen pixels, or 2.2 where
+ * the picture is drawn at less than half its file's size. A 692 pixel
  * picture enlarged and served in its place fails that bound wherever it
  * would cover at least twice its width. Where Home's Continue card is at
  * least as wide as the picture's proportion, the fixture's outermost marks
@@ -48,6 +49,12 @@ const FIXTURE = [
 ];
 const BASE_WIDTHS = [360, 414, 560, 641, 699, 701, 900, 1024, 1280, 1440, 1920, 2560];
 const DENSITIES = [1, 2, 3];
+/** The most screen pixels a sharp edge rises over. */
+const SHARP = 2;
+/** The same for a picture drawn at less than half its file's size, where
+ * the browser's own scaling down spreads the edge: a 360 pixel file in a 62
+ * point row rises over 2.05. */
+const SHARP_FAR_DOWN = 2.2;
 const HIDE_HOST_CHROME = `
   :has(> img[src*="/thumbnail?"])::after, :has(> img[src*="/thumbnail?"])::before { content: none !important; }
   :has(> img[src*="/thumbnail?"]) > :not(img):not(svg) { visibility: hidden !important; }`;
@@ -57,7 +64,6 @@ interface Seen { host: Host; index: number; box: { x: number; y: number; width: 
 
 let ground: Awaited<ReturnType<typeof pictureBasemap>>;
 let mapId = "", projectId = "", table = "";
-test.describe.configure({ mode: "serial" });
 
 test.beforeAll(async ({ browser }) => {
   ground = await pictureBasemap();
@@ -182,7 +188,7 @@ async function judge(page: Page, picture: Seen, where: string) {
   // to one point; a capture read at another density differs by far more.
   expect(Math.abs(shot.width - visible.width * dpr), `${label}: the capture holds the picture at its screen pixels`).toBeLessThanOrEqual(dpr + 1);
   const rise = eastEdgeRise(shot);
-  if (rise !== null) expect(rise, `${label}: the edge's rise in screen pixels`).toBeLessThanOrEqual(2);
+  if (rise !== null) expect(rise, `${label}: the edge's rise in screen pixels`).toBeLessThanOrEqual(taken > 2 * covers ? SHARP_FAR_DOWN : SHARP);
   if (picture.host === "continue" && visible.width / visible.height >= PICTURE_SHAPE.frame.width / PICTURE_SHAPE.frame.height) {
     const radius = (10 * coveredWidth(box) / PICTURE_SHAPE.frame.width) * dpr;
     for (const colour of [ORANGE, MUSTARD]) {
@@ -225,7 +231,7 @@ for (const { name, open } of PAGES) {
     const sweep = await browser.newContext({ deviceScaleFactor: 1, viewport: { width: 360, height: 900 } });
     const widths = [...new Set([...BASE_WIDTHS, ...(await switchesOf(await sweep.newPage(), open))])].sort((a, b) => a - b);
     await sweep.close();
-    const record: unknown[] = [];
+    const record: Awaited<ReturnType<typeof judge>>[] = [];
     for (const dpr of DENSITIES) {
       const context = await browser.newContext({ deviceScaleFactor: dpr, viewport: { width: widths[0], height: 900 } });
       const page = await context.newPage();
@@ -237,7 +243,10 @@ for (const { name, open } of PAGES) {
       }
       await context.close();
     }
-    if (name === "Home") expect(record.some(entry => (entry as { label: string }).label.includes(", continue ")), "the fixture leads Home's Continue card").toBe(true);
+    if (name === "Home") expect(record.some(entry => entry.label.includes(", continue ")), "the fixture leads Home's Continue card").toBe(true);
+    // How near the bound the page came, for whoever has to move it.
+    const softest = record.filter(entry => entry.rise !== null).sort((a, b) => b.rise! - a.rise!)[0];
+    console.log(`[sharpness] ${name}: the softest edge rises over ${softest?.rise?.toFixed(2)} pixels (${softest?.label})`);
     await test.info().attach(`${name} measurements`, { body: JSON.stringify({ widths, record }, null, 1), contentType: "application/json" });
   });
 }
@@ -283,27 +292,33 @@ test("a 692 pixel picture enlarged in place fails the sharpness bound where it c
         if (covers < 2 * 692) continue;
         const rise = eastEdgeRise(await pixels(await page.screenshot({ clip: visible })));
         expect(rise, `${name} ${picture.host} at ${dpr}: the enlarged picture's edge`).not.toBeNull();
-        expect(rise!).toBeGreaterThan(2);
+        expect(rise!, `${name} ${picture.host} at ${dpr}: the enlarged picture's rise in screen pixels`).toBeGreaterThan(SHARP);
         controls.push(`${name} ${picture.host} at ${dpr}: ${rise!.toFixed(2)}`);
       }
     }
     await context.close();
   }
   expect(controls.length, "some host covers twice 692 pixels").toBeGreaterThan(0);
+  console.log(`[control] enlarged 692 pixel pictures rise over: ${controls.join("; ")}`);
   await test.info().attach("controls", { body: controls.join("\n"), contentType: "text/plain" });
 });
 
 test("a page opened again receives none of the picture bytes the browser holds", async ({ page }) => {
   await page.goto("/maps");
   await seen(page);
-  const answers: { status: number; asked: boolean }[] = [];
-  page.on("response", response => {
-    if (response.url().includes(`/api/maps/${mapId}/thumbnail?`)) answers.push({ status: response.status(), asked: !!response.request().headers()["if-none-match"] });
-  });
+  // The picture is drawn at once from the browser's copy and checked behind
+  // the drawing, so what the page is told is the copy's 200. What the server
+  // answered is read from the wire.
+  const wire = await page.context().newCDPSession(page);
+  const pictureReads = new Set<string>(), answers: number[] = [];
+  wire.on("Network.requestWillBeSent", ({ requestId, request }) => { if (request.url.includes(`/api/maps/${mapId}/thumbnail?`)) pictureReads.add(requestId); });
+  wire.on("Network.responseReceivedExtraInfo", ({ requestId, statusCode }) => { if (pictureReads.has(requestId)) answers.push(statusCode); });
+  await wire.send("Network.enable");
   await page.goto("/maps");
   await seen(page);
-  expect(answers.length).toBeGreaterThan(0);
-  expect(answers).toEqual(answers.map(() => ({ status: 304, asked: true })));
+  await expect.poll(() => answers.length, { message: "the server is asked whether the copy still holds" }).toBeGreaterThan(0);
+  await page.waitForLoadState("networkidle");
+  expect(answers, "every answer says so and sends no picture").toEqual(answers.map(() => 304));
 });
 
 test("a reader who lost reach, and another account on the same browser, are refused the picture they held", async ({ browser, baseURL }) => {

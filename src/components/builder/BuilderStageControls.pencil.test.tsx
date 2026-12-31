@@ -15,7 +15,7 @@ const camera = {} as CameraHandle;
 const drawWith = (open: boolean) =>
   ({
     mode: { open, tool: null, selected: null },
-    session: { session: null, commit: async () => {}, deleteFeature: async () => {} },
+    session: { session: null, waiting: [], commit: async () => {}, deleteFeature: async () => {} },
     selectedRing: null,
     moveVertex: () => {},
   }) as unknown as Props["draw"];

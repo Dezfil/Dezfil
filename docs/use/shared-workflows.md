@@ -46,15 +46,25 @@ Your last changes are then not saved. They stay on the canvas, marked **Unsaved*
 
 **Not now** closes the question and keeps everything on the page.
 
+Until you reload, the canvas takes no change. A node's settings stay readable and are off, and so are **Run all** and a node's run buttons. You can still cancel a run, and move and zoom the canvas.
+
 A run is not a newer version. When one ends, yours or somebody else's, your next change is saved as usual.
 
 ## Troubleshooting
 
 **A panel says "You don’t see this result".** The dataset is not in a project you can open. Ask the workflow's owner to add it to the project.
 
+**A panel says "This result is not in the project".** The dataset is yours, but the steps here cannot read it. You took it out, or it was made while the project's owner was deactivated. Add it to the project with **Add to a project** on its card on the **Data** page.
+
+**A result says "This result was made with other settings".** Somebody changed the node and ran it since. Run it again for your own copy.
+
 **The canvas says "Read-only for now".** The account of the workflow's owner is deactivated, so nobody can change the workflow. An admin can turn the account back on. Editors can still run it.
 
-**The canvas says "You can no longer edit this workflow".** You were made a **Viewer**, or taken out of the project. Click **Reload…** and copy what you want to keep.
+**The canvas says that a step was removed.** You changed a step that somebody deleted. Click **Reload…** to get the workflow without it. A workflow keeps no record of who deleted a step, so nobody is named.
+
+**The canvas says "This workflow is no longer available".** It was deleted, or you were taken out of its project. The card does not say which. Click **Go to Workflows…** and copy what you want to keep.
+
+**The canvas says "You can no longer edit this workflow".** You were made a **Viewer**. Click **Reload…** and copy what you want to keep.
 
 **The canvas says that you saved a newer version somewhere else.** You changed the workflow in another window, or through the assistant or a script. Click **Reload…** to continue from that version.
 

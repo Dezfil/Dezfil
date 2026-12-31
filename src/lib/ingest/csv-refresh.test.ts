@@ -7,6 +7,7 @@ import { geometryRevision } from "@/lib/geometry/read";
 import { inspectGeometry, setGeometry } from "@/lib/geometry/service";
 import type { DataTable } from "@/lib/metadata/tables";
 import { testAccountScope } from "@/lib/test-support/accounts";
+import { forgetCsvRecord } from "@/lib/test-support/csv-record";
 import { cleanupGeometryTest, setupGeometryTest } from "@/lib/test-support/geometry";
 import { ingestFile } from "./ingest";
 import { importFromUrl } from "./remote";
@@ -47,6 +48,7 @@ async function asBefore(table: DataTable, texts: string[]) {
   const written = texts.map((name) => `replace(CAST(${ident(name)} AS VARCHAR), '.', ',') AS ${ident(name)}`);
   await withConnection((conn) => conn.run(`COPY (SELECT * REPLACE (${written.join(", ")}) FROM read_parquet(${lit(file)})) TO ${lit(earlier)} (FORMAT PARQUET)`));
   await rm(file); await rename(earlier, file);
+  forgetCsvRecord(table);
 }
 
 const DEGREES = "ort;lon;lat;wert\nZoo;13,3301;52,5102;1.234,5\nMitte;13,41;52,52;7\n";
@@ -103,6 +105,7 @@ describe("refreshed from the file it came from", () => {
       await rm(fileOf(table));
       await conn.run(`COPY (SELECT * FROM read_csv(${lit(csv)})) TO ${lit(fileOf(table))} (FORMAT PARQUET)`);
     });
+    forgetCsvRecord(table);
     const before = await held(table);
     expect(Object.keys(before.kinds)).toEqual(["column0", "column1", "column2"]);
     expect(await held(await refreshTable(scope(), table.name))).toEqual(before);
@@ -135,6 +138,117 @@ describe("a column of texts stays one, whatever the file brings", () => {
     const table = await fromLink("ort;wert\nZoo;1,234\n");
     remote = "ort;wert;neu\nZoo;1,234;1,5\n";
     expect((await held(await refreshTable(scope(), table.name))).kinds).toEqual({ ort: "VARCHAR", wert: "VARCHAR", neu: "DOUBLE" });
+  });
+});
+
+describe("a column of numbers with a decimal comma stays one", () => {
+  const refreshed = async (table: DataTable, text: string) => { remote = text; return refreshTable(scope(), table.name); };
+  /** Which columns are text for this time, and the value that made them so. */
+  const asText = (table: DataTable) => (table.sourceParams!.csvColumns as { asText: unknown }).asText;
+
+  it("after a file with a word in it, which makes it text for that time only", async () => {
+    const table = await fromLink(DEGREES), before = await held(table);
+    expect(asText(table)).toEqual([]);
+    const spoiled = await refreshed(table, DEGREES.replace("52,52;7", "k. A.;7"));
+    expect((await held(spoiled)).kinds).toMatchObject({ lon: "DOUBLE", lat: "VARCHAR", wert: "DOUBLE" });
+    expect([spoiled.geometryColumn, asText(spoiled)]).toEqual([null, [{ column: "lat", value: "k. A." }]]);
+    // The same once more: it is still the file that is wrong.
+    expect(asText(await refreshed(table, DEGREES.replace("52,52;7", "n/a;7")))).toEqual([{ column: "lat", value: "n/a" }]);
+    const right = await refreshed(table, DEGREES);
+    expect(await held(right)).toEqual(before);
+    expect([right.geometryType, asText(right)]).toEqual(["POINT", []]);
+  });
+
+  it("under a geometry chosen by hand", async () => {
+    const table = await fromLink(METRES);
+    await setGeometry(scope(), table.name, geometryRevision(table), { format: "pair", columns: ["ost", "nord"], epsg: 25833 });
+    const before = await held(await current(table));
+    const spoiled = await refreshed(table, METRES.replace("392779,75", "fehlt"));
+    expect((await held(spoiled)).kinds).toMatchObject({ ost: "VARCHAR", nord: "DOUBLE", wert: "DOUBLE" });
+    expect(asText(spoiled)).toEqual([{ column: "ost", value: "fehlt" }]);
+    expect(await held(await refreshed(table, METRES))).toEqual(before);
+  });
+
+  it.each([
+    ["three decimals in every value", "ort;wert\nZoo;1,234\nMitte;2,345\n", [["Zoo", 1.234], ["Mitte", 2.345]]],
+    ["points before the thousands, and no comma", "ort;wert\nZoo;1.234\nMitte;5.678\n", [["Zoo", 1234], ["Mitte", 5678]]],
+    ["no value at all", "ort;wert\nZoo;\nMitte;\n", [["Zoo", null], ["Mitte", null]]],
+  ])("with %s", async (_, text, rows) => {
+    const table = await fromLink("ort;wert\nZoo;1.234,5\nMitte;2,5\n");
+    expect(await held(await refreshed(table, text))).toEqual({ kinds: { ort: "VARCHAR", wert: "DOUBLE" }, rows });
+  });
+
+  it("with three decimals in every value, in a dataset that was imported before", async () => {
+    const table = await fromLink("ort;wert\nZoo;1,5\nMitte;2,5\n");
+    forgetCsvRecord(table);
+    const unclear = "ort;wert\nZoo;1,234\nMitte;2,345\n", numbers = (of: DataTable) => (of.sourceParams!.csvColumns as { commaNumbers: string[] }).commaNumbers;
+    // The same file says the same again, and never that the comma is settled.
+    for (let turn = 0; turn < 2; turn += 1) {
+      const now = await refreshed(table, unclear);
+      expect([(await held(now)).rows, numbers(now)]).toEqual([[["Zoo", 1.234], ["Mitte", 2.345]], []]);
+    }
+    // So a file with decimal points is not read in thousands.
+    expect((await held(await refreshed(table, "ort;wert\nZoo;12.345\nMitte;23.456\n"))).rows).toEqual([["Zoo", 12.345], ["Mitte", 23.456]]);
+    const settled = await refreshed(table, "ort;wert\nZoo;1,5\nMitte;2,345\n");
+    expect([(await held(settled)).rows, numbers(settled)]).toEqual([[["Zoo", 1.5], ["Mitte", 2.345]], ["wert"]]);
+  });
+
+  it("and one of whole numbers is no text for good either", async () => {
+    const table = await fromLink("ort;wert\nZoo;7\nMitte;8\n");
+    const unclear = await refreshed(table, "ort;wert\nZoo;1,234\nMitte;2,345\n");
+    expect((await held(unclear)).kinds.wert).toBe("VARCHAR");
+    expect(asText(unclear)).toEqual([{ column: "wert", value: null }]);
+    expect((await held(await refreshed(table, "ort;wert\nZoo;1,5\nMitte;2,345\n"))).rows).toEqual([["Zoo", 1.5], ["Mitte", 2.345]]);
+  });
+
+  it("and a number with a decimal point keeps its point", async () => {
+    const table = await fromLink("ort;wert\nZoo;1.5\nMitte;2.25\n");
+    forgetCsvRecord(table);
+    for (let turn = 0; turn < 2; turn += 1)
+      expect((await held(await refreshed(table, "ort;wert\nZoo;1.234\nMitte;5.678\n"))).rows).toEqual([["Zoo", 1.234], ["Mitte", 5.678]]);
+  });
+});
+
+it("reads the short dates of a dataset right that has them wrong", async () => {
+  const table = await fromLink("ort;tag\nZoo;31.12.25\nMitte;15.02.26\n");
+  expect((await held(await refreshTable(scope(), table.name))).rows).toEqual([["Zoo", "2025-12-31"], ["Mitte", "2026-02-15"]]);
+});
+
+describe("a column of dates with a short year stays one", () => {
+  const file = (...days: string[]) => `ort;tag\n${days.map((day) => `Zoo;${day}\n`).join("")}`;
+  const days = async (table: DataTable) => { const { kinds, rows } = await held(table); return [kinds.tag, ...rows.map(([, day]) => day)]; };
+  const refreshed = async (table: DataTable, ...of: string[]) => { remote = file(...of); return days(await refreshTable(scope(), table.name)); };
+
+  it.each([
+    ["the day in front", ["31/12/25", "01/02/26"], "2026-04-03"],
+    ["the day in front of whole years", ["31/12/2025", "01/02/2026"], "2026-04-03"],
+    ["the month in front", ["12/31/25", "01/02/26"], "2026-03-04"],
+  ])("with %s, also after a file that does not say it", async (_, first, then) => {
+    const table = await fromLink(file(...first));
+    for (let turn = 0; turn < 2; turn += 1) expect(await refreshed(table, "03/04/26")).toEqual(["DATE", then]);
+  });
+
+  it("as a file that says otherwise has it", async () => {
+    const table = await fromLink(file("31/12/25"));
+    expect(await refreshed(table, "12/31/25", "01/02/26")).toEqual(["DATE", "2025-12-31", "2026-01-02"]);
+  });
+
+  it("with the year in front, where that is how it was read before", async () => {
+    const table = await fromLink(file("2025-12-31", "2026-02-15"));
+    forgetCsvRecord(table);
+    for (let turn = 0; turn < 2; turn += 1) expect(await refreshed(table, "25-12-31", "25-11-30")).toEqual(["DATE", "2025-12-31", "2025-11-30"]);
+  });
+
+  it("and is right now where it was wrong before and the file says it", async () => {
+    const table = await fromLink(file("2031-12-25"));
+    forgetCsvRecord(table);
+    expect(await refreshed(table, "31/12/25", "15/02/26")).toEqual(["DATE", "2025-12-31", "2026-02-15"]);
+  });
+
+  it("while a column that is no date yet waits for a file that says it", async () => {
+    const table = await fromLink(file("25-12-31"));
+    expect(await days(table)).toEqual(["VARCHAR", "25-12-31"]);
+    expect(await refreshed(table, "25-12-31", "99-12-31")).toEqual(["DATE", "2025-12-31", "1999-12-31"]);
   });
 });
 

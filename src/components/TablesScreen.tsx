@@ -46,7 +46,6 @@ import {
   inScope,
   pickedProject,
   tileSubLine,
-  unreachedProjects,
 } from "./scope/model";
 import { useProjectScope } from "./scope/use-scope";
 import { useScopeWorld } from "./scope/use-scope-world";
@@ -65,6 +64,8 @@ import { listShown, scopeAt } from "./list-states";
 import { ErrorNote } from "./ui/ErrorNote";
 import { BoxInput, FieldBox, Select } from "./ui/Field";
 import { AddToProjectDialog } from "./projects/AddToProjectDialog";
+import { afterChange, takeOutPlaces } from "./projects/take-out-model";
+import { TakeOutButton, useTakeOut } from "./projects/use-take-out";
 import { ListCount, ListHeading } from "./ListHeading";
 import { PlusIcon } from "./ui/icons";
 import { useAsyncCollection } from "./use-async-collection";
@@ -225,6 +226,22 @@ export function TablesScreen({
       );
     }
   }, [refresh, retry, listState.status]);
+  const takeOut = useTakeOut({
+    landing: titleRef,
+    whereNow: ({ id }) => world?.all.find((t) => t.id === id)?.projectIds,
+    onMoved: ({ id }, change) => {
+      setFiledNote(null);
+      if (change) mutate((w) => ({
+        ...w,
+        all: afterChange(w.all, id, change, me),
+        scoped: afterChange(w.scoped, id, change, me).filter((t) => inScope(scope, t.projectIds, w.projects)),
+      }));
+      return refresh().then(() => true, () => false);
+    },
+  });
+  // A page that shows one project takes out of that one.
+  const placesOf = (t: TableListing) => takeOutPlaces(t, me, world?.projects ?? null, scopeProjectId ?? undefined);
+  const subjectOf = (t: TableListing) => ({ kind: "dataset", id: t.id, name: t.name, owner: othersOwner(t) }) as const;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -446,6 +463,7 @@ export function TablesScreen({
     onQuery: () => router.push(datasetQueryHref(t)),
     onAddToMap: () => setAddToMap(t.qualifiedName),
     onFile: () => setFiling(t),
+    takeOut: <TakeOutButton name={t.name} places={placesOf(t)} onAsk={() => takeOut.ask(subjectOf(t), placesOf(t))} />,
     onDelete: (opener) => tableDelete.ask(t, opener),
   });
 
@@ -504,6 +522,8 @@ export function TablesScreen({
           {filedNote}
         </div>
       )}
+      {takeOut.note}
+      {takeOut.question}
       {tableDelete.dialog}
       {filing && (
         <AddToProjectDialog
@@ -514,23 +534,9 @@ export function TablesScreen({
             projectIds: filing.projectIds,
           }}
           onClose={() => setFiling(null)}
-          onWithdrawn={({ projectIds, refusal }) => {
-            const tableId = filing.id;
+          onTakeOut={(places) => {
             setFiling(null);
-            // Out of the projects one is not in: the dataset keeps
-            // its other memberships, before the reconciling read answers.
-            const out = (t: TableListing) =>
-              t.id === tableId
-                ? { ...t, projectIds: t.projectIds.filter((id) => !projectIds.includes(id)) }
-                : t;
-            mutate((w) => ({
-              ...w,
-              all: w.all.map(out),
-              scoped: w.scoped.map(out).filter((t) => inScope(scope, t.projectIds, w.projects)),
-            }));
-            if (refusal) setActionError(refusal);
-            else setFiledNote(`${filing.name} taken out of ${unreachedProjects(projectIds.length)}.`);
-            void refresh().catch(() => {});
+            takeOut.ask(subjectOf(filing), places);
           }}
           onDone={({ projectId, projectName }) => {
             const tableId = filing.id;

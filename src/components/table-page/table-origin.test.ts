@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { OPERATIONS } from "@/lib/operations/catalog";
 import type { RecipeSummary } from "../builder/drawer/recipe-model";
-import { originLine, originState, toolName } from "./table-origin";
+import { asTextLines, originLine, originState, toolName } from "./table-origin";
 
 const from = (source: string, sourceParams: Record<string, unknown> | null = null, sourceFilename: string | null = null) =>
   ({ source, sourceParams, sourceFilename }) as Parameters<typeof originLine>[0];
@@ -84,5 +84,23 @@ describe("how a table stands to its origin", () => {
 
   it("says nothing more of an upload", () => {
     expect(originState({ id: "u", source: "upload", sourceParams: null }, { own: true, recipes: [] })).toBeNull();
+  });
+});
+
+describe("columns that a refresh brought as text", () => {
+  const read = (asText: { column: string; value: string | null }[]) =>
+    ({ sourceParams: { url: "https://example.test/a.csv", csvColumns: { commaNumbers: [], texts: [], asText } } });
+  it("are named with the value that made them so, and with what helps, for the owner", () => {
+    expect(asTextLines(read([{ column: "wert", value: "k. A." }]), true)).toEqual([
+      "The column “wert” came as text this time, because “k. A.” is not a number like the others. Correct the file at its link, then refresh again."]);
+    expect(asTextLines(read([{ column: "wert", value: null }]), false)).toEqual([
+      "The column “wert” came as text this time, because its commas can stand before decimals or before thousands."]);
+  });
+  it("are counted from the fourth on", () => {
+    const lines = asTextLines(read(["a", "b", "c", "d", "e"].map((column) => ({ column, value: "x" }))), false);
+    expect([lines.length, lines.at(-1)]).toEqual([4, "2 more columns came as text too."]);
+  });
+  it("are none on any other table", () => {
+    expect([null, { url: "x" }, { csvColumns: "y" }].map((sourceParams) => asTextLines({ sourceParams }, true))).toEqual([[], [], []]);
   });
 });

@@ -37,7 +37,9 @@ import {
 } from "../reorder-a11y";
 import { CardMouseSensor, CardTouchSensor } from "../reorder-sensors";
 import { layerUnavailable, missingTable } from "./layer-failure";
+import { HeldSettings } from "../document-states/waiting";
 import { UnsavedLayer, WithMark } from "./unsaved/marks";
+import { useWaits } from "./unsaved/use-waits";
 import type { Layer } from "@/lib/metadata/maps";
 import type { MapWidget } from "@/lib/widgets";
 import { useBuilderPhone } from "./phone/builder-phone";
@@ -200,6 +202,7 @@ function FloatingCard({
 
 function SortableCard({
   id,
+  held,
   selected,
   errored,
   dropping,
@@ -208,6 +211,8 @@ function SortableCard({
   foot,
 }: {
   id: string;
+  /** The map takes no new order now. */
+  held: boolean;
   selected: boolean;
   errored: boolean;
   dropping: boolean;
@@ -224,7 +229,7 @@ function SortableCard({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id });
+  } = useSortable({ id, disabled: held });
   const open = expanded !== null && !isDragging && !dropping;
   const row = useRowAtTop(open);
   const style: CSSProperties = {
@@ -274,6 +279,7 @@ export function LayerList({
   // The armed Select mode, for the cards' pick affordance.
   const pick = usePickMode();
   const phone = useBuilderPhone() !== null;
+  const waits = useWaits();
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
   // Confirm-before-acting (nothing happens silently) moved into the row's
@@ -386,10 +392,11 @@ export function LayerList({
               <SortableCard
                 key={layer.id}
                 id={layer.id}
+                held={waits !== null}
                 selected={selected}
                 errored={!!errored}
                 dropping={droppingId === layer.id}
-                expanded={selected ? stylePanel(layer) : null}
+                expanded={selected ? <HeldSettings waits={waits}>{stylePanel(layer)}</HeldSettings> : null}
                 foot={<ExceptionStrip layer={layer} />}
                 head={(handle) => (
                   <>
@@ -398,7 +405,8 @@ export function LayerList({
                       ref={handle.ref}
                       {...handle.attributes}
                       className={`${styles.grip} ${panel.hint}`}
-                      data-hint="Drag or Space to reorder"
+                      disabled={waits !== null}
+                      data-hint={waits ?? "Drag or Space to reorder"}
                       aria-label={`Reorder ${layer.name}`}
                     >
                       <GripIcon />
@@ -441,6 +449,7 @@ export function LayerList({
                           });
                         }}
                         onDoubleClick={() => {
+                          if (waits) return;
                           setRenameValue(layer.name);
                           setRenamingId(layer.id);
                         }}
@@ -472,13 +481,15 @@ export function LayerList({
                       <IconButton
                         className={styles.eye}
                         tone={layer.visible ? "accent" : "default"}
-                        action={layer.visible ? "Hide layer" : "Show layer"}
+                        action={`${layer.visible ? "Hide layer" : "Show layer"}${waits ? `: ${waits}` : ""}`}
+                        disabled={waits !== null}
                         icon={layer.visible ? <EyeIcon /> : <EyeOffIcon />}
                         onClick={() => onToggle(layer.id, !layer.visible)}
                       />
                       <LayerRowMenu
                         layerId={layer.id}
                         layerName={layer.name}
+                        waits={waits}
                         onEditSource={() => onEditSource(layer.id)}
                         onRename={() => {
                           setRenameValue(layer.name);

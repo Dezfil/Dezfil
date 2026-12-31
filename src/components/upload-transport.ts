@@ -1,6 +1,7 @@
 import { ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
 import type { DataTable } from "./api";
-import { unexplainedAnswer } from "./failure-copy";
+import { noLongerAvailable } from "./document-states/no-longer-available";
+import { NO_LONGER_AVAILABLE, screenWords, unexplainedAnswer } from "./failure-copy";
 import type { SkippedMember } from "./skipped-members";
 import type { UploadTransport } from "./upload-queue";
 
@@ -38,7 +39,9 @@ export const xhrTransport: UploadTransport = (file, handlers, context) => {
       const body = JSON.parse(xhr.responseText);
       if (xhr.status >= 400) {
         if (typeof body?.error?.code === "string" && Object.hasOwn(ERROR_CATALOGUE, body.error.code) && typeof body.error.message === "string") {
-          handlers.refused(body.error.message);
+          // What an upload names, and the server may not find, is its project.
+          const words = screenWords(body.error.message);
+          handlers.refused(words === NO_LONGER_AVAILABLE ? `${noLongerAvailable("project")}.` : words);
         } else unexplained();
       } else {
         // Container formats answer with every table they created; each

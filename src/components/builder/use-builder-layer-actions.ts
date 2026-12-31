@@ -98,14 +98,15 @@ export function useBuilderLayerActions({ mutations, draw, mapId, selectedId, set
   const deleteLayer = useCallback(
     async (layerId: string) => {
       // the provenance-named owner cascades to its dataset through the
-      // sketch route; every other layer keeps the ordinary delete.
+      // sketch route, by id: the name of a drawing that is gone already can
+      // be another one's. Every other layer keeps the ordinary delete.
       const sketchTable = draw.sketchTableFor(layerId);
       let response: Response;
       try {
         response = await track(
           request(
             sketchTable
-              ? `/api/sketches/${sketchTable}`
+              ? `/api/sketches/${sketchTable.tableId}`
               : `/api/layers/${layerId}`,
             { method: "DELETE" },
           ),

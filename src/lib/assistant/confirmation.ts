@@ -11,10 +11,16 @@ import { givesAddress, shownAddress } from "./given-address";
 import type { AssistantContext } from "./context";
 import { runQuestion, type PlannedStep } from "./run-question";
 import { subjectName, type BareName } from "./subject-name";
+import { endingsOf, removalQuestion, type Ending } from "./removal-question";
 
 interface ConfirmationDeps { context?: AssistantContext; revisions?: AssistantRevisions; baseUrl: string; fetchImpl?: typeof fetch; signal?: AbortSignal }
 /** The recipe API owns membership. Bind its current ordered plan, never model-supplied membership. */
-export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: ConfirmationDeps): Promise<{ words: ResolvedConfirmation; subject?: unknown; bareNames?: BareName[]; runPlanRevision?: string } | undefined> {
+export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: ConfirmationDeps): Promise<{ words: ResolvedConfirmation; subject?: unknown; bareNames?: BareName[]; runPlanRevision?: string; endings?: (Ending & { name: string })[] } | undefined> {
+  const get = (path: string) => (deps.fetchImpl ?? fetch)(deps.baseUrl.replace(/\/$/, "") + path, { signal: deps.signal });
+  if (tool.confirmWhen === "when_removing") {
+    const endings = await endingsOf(tool, call.args, get);
+    return endings.length ? await removalQuestion(tool, call.args, endings, get) : undefined;
+  }
   let required = tool.confirm || (tool.confirmWhen === "when_address" && givesAddress(tool, call.args));
   let runPlanRevision: string | undefined;
   let planned: PlannedStep[] | undefined;
@@ -58,7 +64,6 @@ export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: C
   };
   if (words.subject.path === null) return { runPlanRevision, words: wordsWith({ target: shown }) };
   const pathname = words.subject.path.replace(/\{([^}]+)\}/g, (_, key: string) => encodeURIComponent(String(call.args[key] ?? "")));
-  const get = (path: string) => (deps.fetchImpl ?? fetch)(deps.baseUrl.replace(/\/$/, "") + path, { signal: deps.signal });
   try {
     const response = await get(pathname);
     if (response.ok) {

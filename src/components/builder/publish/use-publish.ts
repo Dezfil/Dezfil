@@ -2,7 +2,7 @@
 
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import { readApiFailure } from "../../api";
-import { useEditorRequest } from "../../document-editor-context";
+import { useEditorRequest, useRefusalWords } from "../../document-editor-context";
 import { serverUnreachable } from "../../failure-copy";
 import type { Draft } from "./draft-choices";
 import { answerLost, NOT_KNOWN, NOT_PUBLISHED, readStanding } from "./publish-ends";
@@ -17,7 +17,7 @@ import { SETTINGS_CHANGED } from "./saved-choices";
  * Publishing answers with the link's token once the server has given it.
  */
 export function usePublish(map: MapWithLayers, { stated, outdated, publishing, tell, ended }: Draft, onChange: () => void) {
-  const request = useEditorRequest();
+  const request = useEditorRequest(), words = useRefusalWords();
   const send = async (path: string, method: string, body: unknown): Promise<{ answer: Response } | { refused: string; code: string } | "lost"> => {
     const response = await request(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
     if (!response) return "lost";
@@ -36,7 +36,7 @@ export function usePublish(map: MapWithLayers, { stated, outdated, publishing, t
     tell({ note: null });
     const renamed = await rename(typed);
     if (renamed === "as it is") return;
-    if (renamed === "lost" || "refused" in renamed) tell({ note: renamed === "lost" ? serverUnreachable("name the map") : renamed.refused });
+    if (renamed === "lost" || "refused" in renamed) tell({ note: renamed === "lost" ? serverUnreachable("name the map") : words(renamed.refused) });
     // The server may hold the name where only its answer was lost.
     if (renamed === "lost" || "answer" in renamed) onChange();
   };
@@ -51,7 +51,7 @@ export function usePublish(map: MapWithLayers, { stated, outdated, publishing, t
       changed = renamed === "lost" || (renamed !== "as it is" && "answer" in renamed);
       if (renamed === "lost" || (renamed !== "as it is" && "refused" in renamed)) {
         // Nothing was asked to be published yet, whatever became of the name.
-        tell({ note: renamed === "lost" ? NOT_PUBLISHED : renamed.refused });
+        tell({ note: renamed === "lost" ? NOT_PUBLISHED : words(renamed.refused) });
         return null;
       }
       const choices = await stated();
@@ -73,7 +73,7 @@ export function usePublish(map: MapWithLayers, { stated, outdated, publishing, t
       if ("refused" in sent) {
         const instead = sent.code === SETTINGS_CHANGED ? await outdated() : null;
         changed ||= instead === "published";
-        if (instead !== "published") tell({ note: instead ? `The map is not published. ${instead.why}` : sent.refused });
+        if (instead !== "published") tell({ note: instead ? `The map is not published. ${instead.why}` : words(sent.refused) });
         return null;
       }
       changed = true;

@@ -23,19 +23,26 @@ import type { RecipeStep } from "@/lib/metadata/recipes";
  *    artifacts, so the causes it answered disappear and an unresolved upstream
  *    does not.
  *
+ * **One cause is no generation at all.** Each person who runs a step has a
+ * result of their own, and the step means what its last changed run meant,
+ * whoever ran it. So a result can be older than the settings: it was made with
+ * others, and no input tells.
+ *
  * **Every active cause is reported**, each naming its source. A step can read a
  * refreshed table *and* sit downstream of a re-run step, and discarding one to
  * show the other would leave the API unable to say why an output is stale.
  */
 
 export type StaleReasonKind =
+  | "settings_changed"
   | "source_changed"
   | "upstream_stale"
   | "upstream_re_ran";
 
 export interface StaleCause {
   reason: StaleReasonKind;
-  /** The table this cause came from. */
+  /** The table this cause came from: an input, or with `settings_changed` the
+   * step's own output. */
   tableId: string;
   tableName: string;
   /** The step that produces that table, when one does. */
@@ -50,6 +57,9 @@ export interface StalenessInput {
   edges: LineageEdge[];
   /** The artifact each table currently holds; absent means the table is gone. */
   currentArtifact: Map<string, string>;
+  /** The steps whose output was made with other settings than the step has
+   * now, a change that waits for its first run not counted. */
+  otherSettings?: ReadonlySet<string>;
 }
 
 /** Which step, if any, produces each output table id. */
@@ -88,6 +98,10 @@ export function deriveStaleness(input: StalenessInput): Map<string, StaleCause[]
     if (step.outputTableId === null) {
       causes.set(step.id, found);
       continue;
+    }
+
+    if (input.otherSettings?.has(step.id)) {
+      found.push({ reason: "settings_changed", tableId: step.outputTableId, tableName: step.outputTableName ?? "" });
     }
 
     for (const edge of edgesByStep.get(step.id) ?? []) {

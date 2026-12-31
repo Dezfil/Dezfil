@@ -83,7 +83,7 @@ const CHROME_MASKS = [
   '[class*="stageStack"]',
   '[class*="overlayCorner"]',
   '[class*="offline"]',
-  '[class*="BasemapCredit-module"]',
+  '[class*="mapCredit"]',
   "[data-hint-bubble]",
 ];
 

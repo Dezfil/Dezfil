@@ -4,6 +4,7 @@ import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { ArrowRightIcon, PlayIcon } from "../ui/icons";
 import type { WorkflowStep } from "../workflow-model";
+import { useWorkflowWaits } from "./use-later-workflow";
 import type { RunPlan } from "./use-workflow-run";
 import { writtenDataset, type Whose } from "./whose-results";
 import styles from "./WorkflowCanvas.module.css";
@@ -90,7 +91,7 @@ export function RunConfirmDialog({
   onClose: () => void;
 }) {
   const n = rows.filter((r) => r.stopped === null).length;
-  const title = from ? `Run from ${from}` : "Run all";
+  const title = from ? `Run from ${from}` : "Run all", waits = useWorkflowWaits();
   return (
     <Dialog label={title} onClose={onClose} className={styles.confirm} data-run-confirm data-plan-kind={plan.kind}>
       <div className={styles.confirmHead}>
@@ -98,10 +99,11 @@ export function RunConfirmDialog({
         <small>{headline(rows)}</small>
       </div>
       {notice ? (
-        <p className={styles.problem} role="alert" data-plan-notice>
+        <p className={`${styles.problem} ${styles.confirmNotice}`} role="alert" data-plan-notice>
           {notice}
         </p>
       ) : null}
+      {waits ? <p className={styles.problem} role="alert">{waits}</p> : null}
       <ol className={styles.planList} data-plan-list>
         {rows.map((r) => (
           <li key={r.id} data-current={r.current || undefined} data-changed={r.changed || undefined} data-plan-stopped={r.stopped !== null || undefined}>
@@ -121,7 +123,7 @@ export function RunConfirmDialog({
         <Button variant="quiet" onClick={onClose} disabled={busy} data-cancel-run>
           Cancel
         </Button>
-        <Button variant="primary" onClick={onConfirm} busy={busy} data-confirm-run>
+        <Button variant="primary" onClick={onConfirm} busy={busy} disabled={waits !== null} data-confirm-run>
           <PlayIcon /> Run {n} node{n === 1 ? "" : "s"}
         </Button>
       </div>

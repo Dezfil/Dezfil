@@ -2,8 +2,8 @@ import type { Database } from "better-sqlite3";
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { ApiError } from "@/lib/api/errors";
 import { resourceAbsent } from "@/lib/auth/owned-resource";
-import { canReach } from "@/lib/auth/reach";
-import type { AccountScope } from "@/lib/auth/scope";
+import { canReach, REACHED_PROJECTS } from "@/lib/auth/reach";
+import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
 import { requireOwnDataset } from "@/lib/dataset-address";
 import { accountSqlNames } from "@/lib/metadata/accounts";
 import { metadataDb } from "@/lib/metadata/db";
@@ -97,7 +97,7 @@ export interface ReadersOptions {
  * answer: the scan is over for a caller who needs one, and goes on without it
  * for a caller who does not. */
 type OnUnread = (document: DocumentRef) => void;
-interface DocumentRef { kind: "map" | "workflow"; id: string }
+export interface DocumentRef { kind: "map" | "workflow"; id: string }
 
 interface MapRow { id: string; name: string; home: string | null }
 interface LayerRow { id: string; map_id: string; name: string; sql: string; ordinal: number }
@@ -114,19 +114,26 @@ interface Candidate {
   definition: { sql: string } | { references: string[][] };
 }
 
+/** The maps `d` or the workflows `d` that the account `@me` can open. */
+const OPEN_TO_ME = `(d.owner_id = @me OR d.project_id IN (${REACHED_PROJECTS}))
+  AND d.owner_id IN (SELECT id FROM accounts WHERE status NOT IN ('deleting', 'deleted'))`;
+
 /** The question's world, read at once: the target, every candidate
- * definition and the namespace each binds in. */
-function capture(scope: AccountScope, address: string, onUnread: OnUnread, db: Database) {
+ * definition and the namespace each binds in. `targetId` says which table is
+ * asked about, and refuses who may not ask. With an `opener`, only the maps
+ * and workflows that account can open: no other one is read at all. */
+function capture(targetId: () => string, onUnread: OnUnread, db: Database, opener?: AccountScope) {
   return db.transaction(() => {
-    const reached = requireOwnDataset(scope, address, "readers");
-    const target = reachableDatasets([reached.table.id], db)[0];
+    const target = reachableDatasets([targetId()], db)[0];
     if (!target) throw resourceAbsent();
-    const maps = db.prepare("SELECT id, name, home_account_id AS home FROM maps").all() as MapRow[];
-    const layers = db.prepare("SELECT id, map_id, name, sql, ordinal FROM layers ORDER BY map_id, ordinal").all() as LayerRow[];
-    const recipes = db.prepare("SELECT id, name, home_account_id AS home FROM recipes WHERE origin = 'workflow'").all() as RecipeRow[];
+    const asked = opener ? [{ me: requireAccountScope(opener, db) }] : [], open = opener ? OPEN_TO_ME : "TRUE";
+    const maps = db.prepare(`SELECT d.id, d.name, d.home_account_id AS home FROM maps d WHERE ${open}`).all(...asked) as MapRow[];
+    const layers = db.prepare(`SELECT l.id, l.map_id, l.name, l.sql, l.ordinal FROM layers l JOIN maps d ON d.id = l.map_id
+      WHERE ${open} ORDER BY l.map_id, l.ordinal`).all(...asked) as LayerRow[];
+    const recipes = db.prepare(`SELECT d.id, d.name, d.home_account_id AS home FROM recipes d WHERE d.origin = 'workflow' AND ${open}`).all(...asked) as RecipeRow[];
     const steps = db.prepare(`SELECT s.id, s.recipe_id, s.ordinal, s.operation, s.parameters, s.proposed_parameters
-      FROM recipe_steps s JOIN recipes r ON r.id = s.recipe_id WHERE r.origin = 'workflow'
-      ORDER BY s.recipe_id, s.ordinal`).all() as StepRow[];
+      FROM recipe_steps s JOIN recipes d ON d.id = s.recipe_id WHERE d.origin = 'workflow' AND ${open}
+      ORDER BY s.recipe_id, s.ordinal`).all(...asked) as StepRow[];
     const sqlNames = accountSqlNames([...maps.map((m) => m.home), ...recipes.map((r) => r.home)], db);
     const home = (id: string | null, document: DocumentRef) => {
       // Homes are stamped when a document is made; one without is never
@@ -360,10 +367,37 @@ export async function readTableReaders(
     if (!options.allowIncomplete) throw unresolved(document, scope, db);
     unread.push(document);
   };
-  const { target, candidates } = capture(scope, address, onUnread, db);
+  const { target, candidates } = capture(() => requireOwnDataset(scope, address, "readers").table.id, onUnread, db);
   const found = await readerIds(scope, target, candidates, options);
   for (const document of found.unread) onUnread(document);
   const answer = disclose(scope, target.id, found.ids, db);
   if (!options.allowIncomplete) return answer;
   return { ...answer, complete: unread.length === 0, unread: discloseUnread(scope, unread, db) };
+}
+
+/** The maps and workflows that read a table, each once, of those the acting
+ * account can open. Only they are looked at, so what others keep to themselves
+ * changes neither the answer nor how long it takes. Who may ask about the
+ * table is the caller's to decide, and what may still be shown when the scan
+ * ends: reach can change while it runs.
+ *
+ * Never a refusal for a query: `unread` has the documents with one that could
+ * not be read, and `finished` is false where the scan outlived its budget. */
+export async function documentsReading(
+  scope: AccountScope,
+  tableId: string,
+  { signal }: { signal?: AbortSignal } = {},
+  db: Database = metadataDb(),
+): Promise<{ documents: DocumentRef[]; unread: DocumentRef[]; finished: boolean }> {
+  const unread: DocumentRef[] = [];
+  const { target, candidates } = capture(() => tableId, (document) => unread.push(document), db, scope);
+  try {
+    const found = await readerIds(scope, target, candidates, { signal, allowIncomplete: true });
+    const documents = new Map(candidates.filter((candidate) => found.ids.has(candidate.id))
+      .map(({ document }) => [`${document.kind} ${document.id}`, document]));
+    return { documents: [...documents.values()], unread: [...unread, ...found.unread], finished: true };
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "dependencies_unresolved") return { documents: [], unread, finished: false };
+    throw error;
+  }
 }

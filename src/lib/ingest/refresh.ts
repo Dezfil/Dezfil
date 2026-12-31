@@ -1,5 +1,5 @@
 import { withTrustedMutation } from "@/lib/trusted-mutation";
-import { currentTrustedOperation, isTrustedOperationRefusal } from "@/lib/trusted-operation";
+import { currentTrustedOperation } from "@/lib/trusted-operation";
 import { admitAccountWork } from "@/lib/auth/account-deletion-admission";
 import { registerAccountFile, removeAccountFile } from "@/lib/ingest/file-ownership";
 import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
@@ -43,7 +43,9 @@ import {
 import { isBbox } from "@/lib/bbox";
 import { isRing } from "@/lib/overture/query";
 import { isPolygonalGeometry, geometryParts } from "@/lib/geo-shape";
-import { heldColumns, type HeldColumns } from "./csv-reading";
+import { heldColumns } from "./csv-reading";
+import { CSV_RECORD } from "@/lib/csv-columns";
+import type { HeldColumns } from "./csv-record";
 import { buildArtifact, type ArtifactMeta } from "./ingest";
 import { isGdalFormat } from "./gdal-formats";
 import { refreshUrlSpatial } from "./refresh-spatial";
@@ -99,15 +101,9 @@ export function postCommitCleanup(scope: AccountScope, name: string, oldArtifact
   }
 }
 
-/** What the dataset holds now, or nothing where its own file cannot be read:
- * a refresh is what brings such a one back. */
-async function heldBy(table: DataTable): Promise<HeldColumns | undefined> {
-  try { return await withConnection((conn) => heldColumns(conn, path.join(dataDir(), table.file))); }
-  catch (error) {
-    if (isTrustedOperationRefusal(error)) throw error;
-    return undefined;
-  }
-}
+/** What the dataset holds now, for a file that is read by it. */
+const heldBy = (table: DataTable): Promise<HeldColumns | undefined> =>
+  withConnection((conn) => heldColumns(conn, path.join(dataDir(), table.file), table.sourceParams));
 
 async function rebuildFromUrl(
   accountId: string,
@@ -300,6 +296,7 @@ async function performRefresh(
           return refreshUrlSpatial(scope, table, name);
         }
         meta = await rebuildFromUrl(scope.accountId, table, artifact);
+        if (meta.csvColumns) newParams = { ...table.sourceParams, [CSV_RECORD]: meta.csvColumns };
         break;
       }
       case "postgis": {

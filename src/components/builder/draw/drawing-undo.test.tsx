@@ -20,7 +20,7 @@ let on: DrawnMap, page: DrawingPage;
 beforeEach(async () => { on = await drawnMap(); page = await drawingPage("ada", on.mapId); });
 afterEach(async () => { page.close(); vi.restoreAllMocks(); vi.unstubAllGlobals(); await on.close(); });
 
-const table = () => page.shown.draw.session.session!.table;
+const table = () => page.shown.draw.session.session!.table, tableId = () => page.shown.draw.session.session!.tableId;
 /** A tool taken up, and the places clicked with it one after the other. */
 const draw = async (tool: Parameters<DrawingPage["tool"]>[0], ...at: [number, number][]) => {
   await page.do(() => page.tool(tool));
@@ -41,9 +41,9 @@ describe.each(["button", "key"] as const)("by the %s", (road) => {
     const sketch = table();
     const states = [await on.shapes("ada", sketch)];
     const layer = page.shown.map!.layers[0].id;
-    await page.do(() => { void page.shown.draw.session.deleteFeature({ layerId: layer, table: sketch, featureId: states[0][1].id, kind: "point" }); });
+    await page.do(() => { void page.shown.draw.session.deleteFeature({ layerId: layer, table: sketch, tableId: tableId(), featureId: states[0][1].id, kind: "point" }); });
     states.push(await on.shapes("ada", sketch));
-    await page.do(() => { void page.shown.draw.moveVertex({ layerId: layer, table: sketch, featureId: states[0][0].id, kind: "polygon" }, 1, [25, 5]); });
+    await page.do(() => { void page.shown.draw.moveVertex({ layerId: layer, table: sketch, tableId: tableId(), featureId: states[0][0].id, kind: "polygon" }, 1, [25, 5]); });
     states.push(await on.shapes("ada", sketch));
     expect(states.map((shapes) => shapes.length)).toEqual([3, 2, 2]);
     expect(states[1]).not.toEqual(states[2]);
@@ -158,7 +158,7 @@ describe.each(["button", "key"] as const)("by the %s", (road) => {
     await page.act(() => page.press[road]("undo"));
     way.resolve();
     await page.settle();
-    expect(page.said).toEqual(["This sketch is full."]);
+    expect(page.notSaved()!.textContent).toContain("This sketch is full.");
     expect(await stored()).toEqual([10, 20]);
     await press("undo");
     expect(await stored()).toEqual([10]);
@@ -229,7 +229,7 @@ describe.each(["button", "key"] as const)("by the %s", (road) => {
 it("lets go of a selected shape that an undo takes away, and keeps one that comes back", async () => {
   await points([10, 10], [20, 20]);
   const [, second] = await on.shapes("ada", table());
-  const selection = { layerId: page.shown.map!.layers[0].id, table: table(), featureId: second.id, kind: "point" };
+  const selection = { layerId: page.shown.map!.layers[0].id, table: table(), tableId: tableId(), featureId: second.id, kind: "point" };
   await page.do(() => setDrawSelection(selection));
   expect(page.shown.draw.selectedRing!.geometry).toEqual(second.geometry);
   await page.do(() => page.press.key("undo"));
@@ -239,17 +239,61 @@ it("lets go of a selected shape that an undo takes away, and keeps one that come
   expect(page.shown.draw.selectedRing!.geometry).toEqual(second.geometry);
 });
 
+describe("a shape that another window has deleted", () => {
+  const selection = (featureId: string, kind = "point") => ({ layerId: page.shown.map!.layers[0].id, table: table(), tableId: tableId(), featureId, kind });
+
+  it("goes when it is deleted here as well, and a line says that it was", async () => {
+    await points([10, 10], [20, 20]);
+    const [first] = await on.shapes("ada", table());
+    await page.do(() => setDrawSelection(selection(first.id)));
+    await on.erase("ada", table(), first.id);
+    await page.do(() => { void page.shown.draw.session.deleteFeature(selection(first.id)); });
+    expect(page.said.at(-1)).toBe("This shape was already deleted.");
+    expect(drawState().selected).toBeNull();
+    expect(page.shown.draw.session.session!.committed).toHaveLength(1);
+    // What took it is known now, and an undo brings the shape back.
+    await page.do(() => page.press.key("undo"));
+    expect((await stored()).sort()).toEqual([10, 20]);
+  });
+
+  it("goes when a corner of it is moved here", async () => {
+    await points([10, 10]);
+    const { featureId } = (await on.add("ada", table(), { kind: "polygon", geometry: { type: "Polygon", coordinates: [[[1, 1], [2, 1], [2, 2], [1, 1]]] } })).body;
+    await page.do(() => page.shown.mutations.reload());
+    await page.do(() => setDrawSelection(selection(featureId, "polygon")));
+    await on.erase("ada", table(), featureId);
+    await page.do(() => { void page.shown.draw.moveVertex(selection(featureId, "polygon"), 0, [3, 3]); });
+    expect(page.said.at(-1)).toBe("This shape was deleted, so its corner did not move.");
+    expect(drawState().selected).toBeNull();
+    expect(await stored()).toEqual([10]);
+  });
+});
+
 it("says whose a shape is that only somebody else can take back, to a key as well, and does nothing", async () => {
   await on.draw("bob", point(10));
   await page.reload();
   expect(page.words("undo")).toBe("Can’t undo bob drawing a shape in Sketch: only bob can change these shapes.");
-  expect(page.historyButton("undo").disabled).toBe(true);
+  expect(page.historyButton("undo").getAttribute("aria-disabled")).toBe("true");
   const before = on.steps();
   await page.do(() => page.press.key("undo"));
   expect(page.sent.some((line) => line.endsWith("/undo"))).toBe(false);
   expect(on.steps()).toEqual(before);
   // The button has the reason in its hint; a key has only this.
   expect(page.warned()).toBe(page.words("undo"));
+});
+
+it.each(["key", "button"] as const)("goes on by the %s once the other person has taken their own shape back", async (way) => {
+  await points([10, 10]);
+  const mine = table();
+  await on.draw("bob", point(50));
+  await page.reload();
+  expect(page.words("undo")).toBe("Can’t undo bob drawing a shape in Sketch: only bob can change these shapes.");
+  expect((await on.replay("bob", "undo")).status).toBe(200);
+  await page.do(() => page.press[way]("undo"));
+  await page.settle();
+  expect(await stored(mine)).toEqual([10]);
+  await page.do(() => page.press[way]("undo"));
+  expect(await stored(mine)).toEqual([]);
 });
 
 it("counts what is left when the bar closes on an undo", async () => {
@@ -279,10 +323,10 @@ describe("only what the map shows is taken", () => {
   const onScreen = () => (Object.values(page.shown.renders) as { geojson?: { features: unknown[] } }[])
     .reduce((all, { geojson }) => all + (geojson?.features.length ?? 0), 0);
   const press = (way: Way = "undo") => page.do(() => page.press.key(way));
-  let sketch: string, layer: string;
+  let sketch: string, drawn: string, layer: string;
   beforeEach(async () => {
     await points([10, 10], [20, 20]);
-    sketch = table(); layer = page.shown.map!.layers[0].id;
+    sketch = table(); drawn = tableId(); layer = page.shown.map!.layers[0].id;
   });
   /** A press that takes nothing, says so, and brings the map up to date. */
   const refused = async (way: Way = "undo", words = `Nothing was ${way === "undo" ? "undone" : "redone"}, because the map had a newer change.`) => {
@@ -519,7 +563,7 @@ describe("only what the map shows is taken", () => {
     page.close();
     page = await drawingPage("ada", other);
     expect(onScreen()).toBe(2);
-    await page.do(() => { void page.shown.draw.session.deleteFeature({ layerId: page.shown.map!.layers[0].id, table: sketch, featureId: second[1].id, kind: "point" }); });
+    await page.do(() => { void page.shown.draw.session.deleteFeature({ layerId: layer, table: sketch, tableId: drawn, featureId: second[1].id, kind: "point" }); });
     expect(onScreen()).toBe(1);
     // The step stands in the history of the map it was drawn on, not here.
     await press();
@@ -645,6 +689,23 @@ describe("a press that takes nothing says so", () => {
     expect(await stored()).toEqual([10]);
   });
 
+  it("until the next change, which makes it something else that a press would take", async () => {
+    await points([10, 10]);
+    refuse("input_changed", "The dataset changed.");
+    await page.do(() => page.press.key("undo"));
+    expect(page.warned()).toBe("The dataset changed.");
+    await points([20, 20]);
+    expect(page.warned()).toBe("");
+    // The same where somebody else saved a newer version, which has words of its own.
+    await on.add("ada", table(), point(99));
+    await page.do(() => page.press.key("undo"));
+    expect(page.warned()).toBe(`${newer} The map shows it now. Press Undo again to go on.`);
+    await on.rename("bob", "Renamed");
+    await page.do(() => page.press.key("undo"));
+    expect(page.shown.mutations.sequence.stale).toBe(true);
+    expect(page.warned()).toBe("");
+  });
+
   it("but not where there is nothing to undo any more", async () => {
     await points([10, 10]);
     refuse("invalid_request", "Nothing to undo.");
@@ -663,7 +724,7 @@ describe("a press that takes nothing says so", () => {
     const at = async () => lngs(await on.shapes("bob", drawn.table));
     // His page is open. He is a viewer now, and still takes his shapes away and moves on.
     role("viewer");
-    await page.do(() => { void page.shown.draw.session.deleteFeature({ layerId: drawn.layerId, table: drawn.table, featureId: second.id, kind: "point" }); });
+    await page.do(() => { void page.shown.draw.session.deleteFeature({ layerId: drawn.layerId, table: drawn.table, tableId: drawn.tableId, featureId: second.id, kind: "point" }); });
     expect(await at()).toEqual([10, 30]);
     await page.do(() => page.press.key("undo"));
     expect(await at()).toEqual([10, 30]);

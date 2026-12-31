@@ -51,6 +51,8 @@ export interface TableActionsProps {
   /** Filing: the add-to-project dialog over this
    * dataset — on loose and nested rows alike, never on a folder's. */
   onFile: () => void;
+  /** The button that takes it out of a project, where this person may. */
+  takeOut?: ReactNode;
   /** The delete asks first, in a dialog; it is handed the button pressed,
    * so focus can move on once the deleted item has gone. */
   onDelete: (opener: HTMLElement) => void;
@@ -61,6 +63,7 @@ export function TableActions({
   onQuery,
   onAddToMap,
   onFile,
+  takeOut,
   onDelete,
   rowStyle,
   mine = true,
@@ -83,6 +86,7 @@ export function TableActions({
           <IconFolderPlus />
         </button>
       )}
+      {takeOut}
       <button
         data-hint="Query in SQL"
         aria-label={`Query ${t.name} in SQL`}

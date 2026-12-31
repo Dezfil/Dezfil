@@ -189,7 +189,8 @@ test.describe("the thumbnail opens exactly the retained image", () => {
     await expect(dialog).toBeVisible();
     const opened = dialog.locator("img");
     await expect(opened).toHaveAttribute("src", new RegExp(`/api/maps/look/${renderId}(?!.*thumbnail)`));
-    expect(await opened.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([1024, 640]);
+    // Nothing is read of an image that is still on its way: its size is 0.
+    await expect.poll(() => opened.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([1024, 640]);
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
     expect(await thumb(page, run).evaluate((el) => el === document.activeElement), "focus returns to the thumbnail").toBe(true);
@@ -302,6 +303,11 @@ test.describe("recovery and retention", () => {
     // The transcript is the tab's working state: it survives a navigation, and the pane re-reads every thumbnail on the way back.
     await page.getByRole("link", { name: "SQL", exact: true }).click();
     await expect(page.getByLabel("SQL editor")).toBeVisible();
+    // Inside one document the browser hands out an image it still holds in memory and asks the server for nothing,
+    // evicted or not: turning its cache off drops what it holds, so that the pane's read reaches the server.
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Network.enable");
+    await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
     await page.getByRole("link", { name: "Maps", exact: true }).click();
     await page.getByRole("link", { name: `turn ${runId}` }).first().click();
     await page.waitForSelector("[data-map-layer]");

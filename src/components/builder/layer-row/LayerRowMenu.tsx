@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Menu, MenuItem, MenuLine, useAskAgain } from "../../ui/Menu";
 import {
   ChevronIcon,
@@ -32,6 +32,9 @@ interface Actions {
   /** The titles of the widgets on this layer, which go with it. */
   widgets?: readonly string[];
   layerDataDownloads: LayerDataDownloadPort;
+  /** Why the map takes no change now: the lines that would make one are off
+   * and say it. */
+  waits?: string | null;
 }
 
 /** How many widgets the confirm names before it counts the rest. */
@@ -59,6 +62,7 @@ function Body({
   cascadeDataset,
   widgets = [],
   layerDataDownloads,
+  waits = null,
 }: Actions) {
   const { asked, ask, cancel, body } = useAskAgain<"duplicate" | "delete">();
   // The three formats fold behind one Export row (field round:
@@ -67,11 +71,12 @@ function Body({
   // there, Export data here, the same fold both times.
   const [exportsOpen, setExportsOpen] = useState(false);
   const phone = useBuilderPhone() !== null;
+  const why = useId(), off = waits ? { disabled: true, why } : {};
 
   // Both confirms survive the move from the row into the menu, as menu
   // states rather than inline icon pairs: a destructive action still takes
   // a second, deliberate press.
-  if (asked === "delete") {
+  if (asked === "delete" && !waits) {
     return (
       <span ref={body} role="none" className={styles.menuBody}>
         {widgets.length > 0 && <span className={styles.menuWords} role="none">{widgetsGo(widgets)}</span>}
@@ -86,7 +91,7 @@ function Body({
       </span>
     );
   }
-  if (asked === "duplicate") {
+  if (asked === "duplicate" && !waits) {
     return (
       <span ref={body} role="none" className={styles.menuBody}>
         <MenuItem onSelect={onDuplicate}>Create a copy</MenuItem>
@@ -100,13 +105,14 @@ function Body({
   // end of the list of layers says so.
   return (
     <span ref={body} role="none" className={styles.menuBody}>
+      {waits && <span id={why} className={styles.menuWhy}>{waits}</span>}
       {!phone && <MenuItem onSelect={onEditSource} icon={<CodeIcon />}>
         Edit source
       </MenuItem>}
-      <MenuItem onSelect={onRename} icon={<PencilIcon />}>
+      <MenuItem {...off} onSelect={onRename} icon={<PencilIcon />}>
         Rename
       </MenuItem>
-      <MenuItem keepOpen onSelect={(row) => ask("duplicate", row)} icon={<CopyIcon />}>
+      <MenuItem {...off} keepOpen onSelect={(row) => ask("duplicate", row)} icon={<CopyIcon />}>
         Duplicate
       </MenuItem>
       {/* A group, not loose rows — the kit's menus expect items, groups or
@@ -147,7 +153,7 @@ function Body({
         )}
       </div>}
       <MenuLine />
-      <MenuItem danger keepOpen onSelect={(row) => ask("delete", row)} icon={<TrashIcon />}>
+      <MenuItem {...off} danger keepOpen onSelect={(row) => ask("delete", row)} icon={<TrashIcon />}>
         {cascade ? "Delete layer + dataset…" : "Delete layer"}
       </MenuItem>
     </span>

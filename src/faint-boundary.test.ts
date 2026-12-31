@@ -92,6 +92,8 @@ const UNREAD = [
   "src/components/builder/LayerList.tsx :: spread :: handle.attributes",
   "src/components/builder/LegendTab.tsx :: spread :: handle?.attributes",
   "src/components/builder/WidgetsTab.tsx :: spread :: handle?.attributes",
+  // A section heading's class, handed to the button that also works among settings that are off.
+  "src/components/document-states/waiting.tsx :: class :: className",
   // The note tool's pointer handlers on the canvas pane, from the canvas's notes hook.
   "src/components/workflow-canvas/WorkflowCanvas.tsx :: spread :: notesCtl.pane",
   // The pointer and keyboard handlers of a small screen's card, from its pull hook.

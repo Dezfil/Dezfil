@@ -3685,7 +3685,7 @@
     },
     {
       "name": "create_project",
-      "description": "Create a project. At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Created resources belong to the authenticated account. Submitted owner identities cannot assign or transfer ownership. A project is reached by its owner and by its people, its viewers and editors. Lists, counts and member lists cover exactly the reached projects and everything filed in them, whoever owns it, and name each project's owner and the caller's role (owner, editor or viewer). Renaming, the note, dissolution, adding people, changing their roles, removing other people and its transfer are the owner's; a member may leave their own grant, including in a frozen project; administrators reach nothing more. Filing follows its own rules: adding a map, workflow or dataset needs the destination's permission (the project's owner, or an editor filing their own resource) and a project whose owner is active; the owner of a resource may always withdraw it from any project, member or not; the project's owner may remove anything filed in their project, which never deletes it or changes its owner. Unreached or missing references return the same not_found before changes or archive assembly; a reached project whose change the caller may not make returns forbidden and changes nothing. Compound changes are atomic. Deleting a project unfiles its contents without deleting artifacts or changing their owners. Anyone who reaches a project may export it, viewers included: a selection names members filed in it that the caller reaches, whoever owns them. Creation is admitted under one immediate write transaction. At the instance limit it answers 409 instance_limit_reached with key, limit and count and creates nothing. The message names the editable setting, or its locking variable and a restart. A zero limit is unbounded. A duplicate or template copy consumes a place, and a template copy also creates a project; a refusal rolls back the whole copy. The name is trimmed, must not be empty, and is at most 120 characters; two projects may share one. `members` files initial members in the same act — one invalid member means nothing is created at all. Only workflows can be project members.",
+      "description": "Create a project. At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Created resources belong to the authenticated account. Submitted owner identities cannot assign or transfer ownership. A project is reached by its owner and by its people, its viewers and editors. Lists, counts and member lists cover exactly the reached projects and everything filed in them, whoever owns it, and name each project's owner and the caller's role (owner, editor or viewer). Renaming, the note, dissolution, adding people, changing their roles, removing other people and its transfer are the owner's; a member may leave their own grant, including in a frozen project; administrators reach nothing more. Filing follows its own rules: adding a map, workflow or dataset needs the destination's permission (the project's owner, or an editor filing their own resource) and a project whose owner is active; the owner of a resource may always withdraw it from any project, member or not; the project's owner may remove anything filed in their project, which never deletes it or changes its owner. Unreached or missing references return the same not_found before changes or archive assembly; a reached project whose change the caller may not make returns forbidden and changes nothing. Compound changes are atomic. Deleting a project unfiles its contents without deleting artifacts or changing their owners. Anyone who reaches a project may export it, viewers included: a selection names members filed in it that the caller reaches, whoever owns them. Creation is admitted under one immediate write transaction. At the instance limit it answers 409 instance_limit_reached with key, limit and count and creates nothing. The message names the editable setting, or its locking variable and a restart. A zero limit is unbounded. A duplicate or template copy consumes a place, and a template copy also creates a project; a refusal rolls back the whole copy. The name is trimmed, must not be empty, and is at most 120 characters; two projects may share one. `members` files initial members in the same act — one invalid member means nothing is created at all. Only workflows can be project members. A map or workflow that is in another project moves out of it, which ends the access people have through that one: ask the person first, as for update_project_members.",
       "input_schema": {
         "type": "object",
         "properties": {
@@ -3822,7 +3822,7 @@
     },
     {
       "name": "update_project_members",
-      "description": "Change a project's members. At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. A project is reached by its owner and by its people, its viewers and editors. Lists, counts and member lists cover exactly the reached projects and everything filed in them, whoever owns it, and name each project's owner and the caller's role (owner, editor or viewer). Renaming, the note, dissolution, adding people, changing their roles, removing other people and its transfer are the owner's; a member may leave their own grant, including in a frozen project; administrators reach nothing more. Filing follows its own rules: adding a map, workflow or dataset needs the destination's permission (the project's owner, or an editor filing their own resource) and a project whose owner is active; the owner of a resource may always withdraw it from any project, member or not; the project's owner may remove anything filed in their project, which never deletes it or changes its owner. Unreached or missing references return the same not_found before changes or archive assembly; a reached project whose change the caller may not make returns forbidden and changes nothing. Compound changes are atomic. Deleting a project unfiles its contents without deleting artifacts or changing their owners. Anyone who reaches a project may export it, viewers included: a selection names members filed in it that the caller reaches, whoever owns them. One atomic change: adds and removes for maps, recipes and datasets together — everything applies or nothing does. Only workflows can be project members. Adding a map or eligible recipe moves it from any previous project; adding a dataset adds another membership; repeated adds are idempotent. Each part follows the filing rules, so a caller may add only their own resources, and a removal of what is not filed there changes nothing. An owner who no longer reaches the project may still withdraw their own resources from it; anyone else is answered as for an unknown project. Answers the updated composite as the caller reads it, empty for an owner who withdrew from a project they do not reach.",
+      "description": "Change a project's members. At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. A project is reached by its owner and by its people, its viewers and editors. Lists, counts and member lists cover exactly the reached projects and everything filed in them, whoever owns it, and name each project's owner and the caller's role (owner, editor or viewer). Renaming, the note, dissolution, adding people, changing their roles, removing other people and its transfer are the owner's; a member may leave their own grant, including in a frozen project; administrators reach nothing more. Filing follows its own rules: adding a map, workflow or dataset needs the destination's permission (the project's owner, or an editor filing their own resource) and a project whose owner is active; the owner of a resource may always withdraw it from any project, member or not; the project's owner may remove anything filed in their project, which never deletes it or changes its owner. Unreached or missing references return the same not_found before changes or archive assembly; a reached project whose change the caller may not make returns forbidden and changes nothing. Compound changes are atomic. Deleting a project unfiles its contents without deleting artifacts or changing their owners. Anyone who reaches a project may export it, viewers included: a selection names members filed in it that the caller reaches, whoever owns them. One atomic change: adds and removes for maps, recipes and datasets together — everything applies or nothing does. Only workflows can be project members. Adding a map or eligible recipe moves it from any previous project; adding a dataset adds another membership; repeated adds are idempotent. Each part follows the filing rules, so a caller may add only their own resources, and a removal of what is not filed there changes nothing. An owner who no longer reaches the project may still withdraw their own resources from it; anyone else is answered as for an unknown project. Taking something out ends the access that came through this project alone, for people and for links to private tiles and pictures; it deletes nothing, and owner, SQL home and contents stay. Answers the updated composite as the caller reads it, empty for an owner who withdrew from a project they do not reach, and in `undo` a receipt for each thing taken out that the caller may put back. Ask the person before anything leaves a project, by a remove or because an add moves it: read `projectId` of what you add, call preview_project_removal for what leaves, and name what it lists.",
       "input_schema": {
         "type": "object",
         "description": "One atomic membership change: adds and removes together — all applied or none. Ids name existing objects; one unknown id changes nothing. Only workflows can be project members.",
@@ -3871,6 +3871,58 @@
         },
         "required": [
           "id"
+        ]
+      }
+    },
+    {
+      "name": "preview_project_removal",
+      "description": "What taking something out of a project would do. A project is reached by its owner and by its people, its viewers and editors. Lists, counts and member lists cover exactly the reached projects and everything filed in them, whoever owns it, and name each project's owner and the caller's role (owner, editor or viewer). Renaming, the note, dissolution, adding people, changing their roles, removing other people and its transfer are the owner's; a member may leave their own grant, including in a frozen project; administrators reach nothing more. Filing follows its own rules: adding a map, workflow or dataset needs the destination's permission (the project's owner, or an editor filing their own resource) and a project whose owner is active; the owner of a resource may always withdraw it from any project, member or not; the project's owner may remove anything filed in their project, which never deletes it or changes its owner. Unreached or missing references return the same not_found before changes or archive assembly; a reached project whose change the caller may not make returns forbidden and changes nothing. Compound changes are atomic. Deleting a project unfiles its contents without deleting artifacts or changing their owners. Anyone who reaches a project may export it, viewers included: a selection names members filed in it that the caller reaches, whoever owns them. Ask before taking a map, workflow or dataset out of the project. Whoever may take it out may ask: its owner, from any project it is in, and the project's owner. Nothing changes. For a dataset, `readers` lists the maps and workflows that use it and that the caller can open. Nothing is said of others, not even that there are some, so always tell the person that people who rely on the project may no longer be able to open the thing. `complete` is false where the check ran out of time, or a query in a map or workflow the caller can open could not be read: the list may then lack some. Taking out deletes nothing and changes no owner: a dataset stays in its other projects, the datasets of a map stay where they are, and the public link of a published map keeps working.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the project the thing is in."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "map",
+              "workflow",
+              "dataset"
+            ],
+            "description": "What it is."
+          },
+          "item": {
+            "type": "string",
+            "description": "Its id."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "item"
+        ]
+      }
+    },
+    {
+      "name": "undo_project_removal",
+      "description": "Undo a removal from a project. At most 65,536 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. A project is reached by its owner and by its people, its viewers and editors. Lists, counts and member lists cover exactly the reached projects and everything filed in them, whoever owns it, and name each project's owner and the caller's role (owner, editor or viewer). Renaming, the note, dissolution, adding people, changing their roles, removing other people and its transfer are the owner's; a member may leave their own grant, including in a frozen project; administrators reach nothing more. Filing follows its own rules: adding a map, workflow or dataset needs the destination's permission (the project's owner, or an editor filing their own resource) and a project whose owner is active; the owner of a resource may always withdraw it from any project, member or not; the project's owner may remove anything filed in their project, which never deletes it or changes its owner. Unreached or missing references return the same not_found before changes or archive assembly; a reached project whose change the caller may not make returns forbidden and changes nothing. Compound changes are atomic. Deleting a project unfiles its contents without deleting artifacts or changing their owners. Anyone who reaches a project may export it, viewers included: a selection names members filed in it that the caller reaches, whoever owns them. Puts a map, workflow or dataset back into the project it was taken out of, by the receipt the removal answered with. The right to add it and the state of its place are checked in the same transaction that puts it back. Editing the map or workflow in between does not matter; once it was moved, to another project or there and back, the receipt is refused with undo_unavailable and nothing changes. A receipt sent again answers as the first time, while nothing has changed since.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the project the thing was taken out of."
+          },
+          "receipt": {
+            "type": "string",
+            "description": "Opaque. It names the thing, the project and the state of its place there right after the removal, and is no permission."
+          }
+        },
+        "required": [
+          "id",
+          "receipt"
         ]
       }
     },
@@ -4736,7 +4788,7 @@
     },
     {
       "name": "get_map_dependencies",
-      "description": "The datasets a map draws from. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Each layer's references resolve to dataset identities in the map's SQL home within the caller's reach, and each one is listed with its owner and the name the caller would type: a dataset the caller cannot reach is left out rather than named, and a same-named dataset of the caller's own never stands in for the map's. Memberships name the projects the caller reaches, and on the caller's own datasets every project they are in, one the caller no longer reaches included; producers only workflows the caller reaches, each marked with whether the caller owns it. The 14-A filing checklist's subject: every registered dataset used by at least one of the map's saved layers, exactly once, with its source, row count, project memberships, and the workflow-origin recipe that currently produces it (null otherwise), and its geometry column and sampled geometry type (both null for a non-spatial dataset; a column with no sampled type is still spatial). A layer whose statement cannot be analyzed fails the whole read with `dependencies_unresolved` — a partial answer never presents as a complete checklist.",
+      "description": "The datasets a map draws from. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Each layer's references resolve to dataset identities in the map's SQL home within the caller's reach, and each one is listed with its owner and the name the caller would type: a dataset the caller cannot reach is left out rather than named, `unavailable` counting such references, and a same-named dataset of the caller's own never stands in for the map's. Memberships name the projects the caller reaches, and on the caller's own datasets every project they are in, one the caller no longer reaches included; producers only workflows the caller reaches, each marked with whether the caller owns it. The 14-A filing checklist's subject: every registered dataset used by at least one of the map's saved layers, exactly once, with its source, row count, project memberships, and the workflow-origin recipe that currently produces it (null otherwise), and its geometry column and sampled geometry type (both null for a non-spatial dataset; a column with no sampled type is still spatial). A layer whose statement cannot be analyzed fails the whole read with `dependencies_unresolved` — a partial answer never presents as a complete checklist.",
       "input_schema": {
         "type": "object",
         "properties": {
@@ -4867,6 +4919,11 @@
                 "description": "GeoJSON Point, LineString or Polygon matching the kind."
               }
             }
+          },
+          "featureId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The shape's id, a UUID of your own; without one the server gives it one. When no answer comes, send the same request again with the same id: a shape that is stored already is answered as it was the first time and is not drawn twice."
           }
         }
       }
@@ -4903,6 +4960,15 @@
           },
           "feature": {
             "type": "object"
+          },
+          "featureId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The shape's id, a UUID of your own; without one the server gives it one. When no answer comes, send the same request again with the same id: a shape that is stored already is answered as it was the first time and is not drawn twice."
+          },
+          "layerId": {
+            "type": "string",
+            "description": "The layer the sketch was drawn with. Where that layer is gone from its map, as when somebody else deleted it and the dataset stayed, the change is refused with `sketch_gone` and nothing is stored that no map would show. Without it the change is stored all the same."
           }
         }
       }
@@ -4934,6 +5000,10 @@
           "position": {
             "type": "array",
             "description": "[longitude, latitude], in range."
+          },
+          "layerId": {
+            "type": "string",
+            "description": "The layer the sketch was drawn with. Where that layer is gone from its map, as when somebody else deleted it and the dataset stayed, the change is refused with `sketch_gone` and nothing is stored that no map would show. Without it the change is stored all the same."
           }
         }
       }
@@ -4951,6 +5021,10 @@
           "featureId": {
             "type": "string",
             "description": "Drawn feature id."
+          },
+          "layerId": {
+            "type": "string",
+            "description": "The layer the sketch was drawn with. Where that layer is gone from its map, as when somebody else deleted it and the dataset stayed, the change is refused with `sketch_gone` and nothing is stored that no map would show. Without it the change is stored all the same."
           }
         },
         "required": [
