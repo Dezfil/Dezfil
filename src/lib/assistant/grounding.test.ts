@@ -107,10 +107,10 @@ describe("bounded grounding projections", () => {
     expect(value.run.members).toMatchObject({ total: 65, incomplete: true });
     expect(value.run.members.items[0]).toMatchObject({ stepId: "s", state: "failed", stoppedBy: "cancelled", stoppedReason: "Cancelled by the user.", attempt: { state: "cancelled", error: { code: "operation_interrupted" } } });
   });
-  it("says of a step that the page holds a wrong value for it, which its settings here do not have", async () => {
+  it("says of a step that the page holds a change for it that is not saved", async () => {
     const value = await ground({ ...workflow, heldBackStepIds: ["other", "removed_meanwhile"] }, api({ steps: [step("s"), step("other")] }));
     const [selected, other] = value.recipe.steps.items;
-    expect(other).toMatchObject({ id: "other", parameters: { sql: "SELECT 1" }, heldBack: "A value typed for this step is wrong and is not saved. Correct it, then run again." });
+    expect(other).toMatchObject({ id: "other", parameters: { sql: "SELECT 1" }, heldBack: "The change typed for this step is not saved. Open the step to see why, then run again." });
     expect(selected).not.toHaveProperty("heldBack");
   });
   it("carries a copied step's template result, so its output reads as the template's and never as a run's", async () => {

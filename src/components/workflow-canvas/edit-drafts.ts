@@ -79,9 +79,10 @@ export class EditDrafts {
     if (revision === undefined || draft?.revision === revision) this.records.delete(key);
     this.changed();
   }
-  /** The steps that hold a wrong value nobody could save, each with what is
-   * wrong. A run leaves them out, and is not stopped by them. A change that
-   * failed on the way is not one of them: nothing says that it is wrong. */
+  /** The steps that hold a change that was refused, each with the reason: a
+   * wrong value, or one whose check took too long. A run leaves them out, and
+   * is not stopped by them. A change that failed on the way is not one of
+   * them: nobody refused it. */
   heldBack = (): Map<string, string> => new Map([...this.failures].flatMap(([id, { outcome }]) =>
     outcome.kind === "refused" && !OF_THE_DOCUMENT.has(outcome.code) && outcome.message !== NOT_SENT ? [[id, outcome.message] as const] : []));
   /** The newest rejection; `besidesHeldBack` leaves those out that a run

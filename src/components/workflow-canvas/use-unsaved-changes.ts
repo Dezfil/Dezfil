@@ -11,7 +11,7 @@ const NONE: UnsavedChange[] = [];
 const subscribeNever = () => () => {};
 const zero = () => 0;
 
-/** The steps that hold a wrong value nobody could save, as they change. */
+/** The steps that hold a change that was refused, as they come and go. */
 export function useHeldBackSteps(): string[] {
   const { drafts } = useWorkflowFacts();
   const version = useSyncExternalStore(drafts?.subscribe ?? subscribeNever, drafts ? () => drafts.version : zero, zero);

@@ -504,7 +504,7 @@ test("one wrong step: the question says so, Run all runs the rest, and a wrong v
     await expect(dock(page)).toHaveText("Completed · 1 node", { timeout: 60_000 });
     await runAll(page).click();
     await expect(words).toHaveText("1 node runs. SQL step is up to date and runs again. Buffer, SQL step cannot run.");
-    await expect(rows.nth(0)).toContainText("A value typed for this step is wrong and is not saved.");
+    await expect(rows.nth(0)).toContainText("The change typed for this step is not saved. Open the step to see why, then run again.");
     await expect(rows.nth(1)).toContainText(`It needs ${near}, which does not run.`);
     await confirmDialog(page).getByRole("button", { name: "Run 1 node" }).click();
     await expect(dock(page)).toHaveText("Partly completed · 1 of 3 succeeded", { timeout: 60_000 });

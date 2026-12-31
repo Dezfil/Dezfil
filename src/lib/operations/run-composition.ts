@@ -38,7 +38,6 @@ import { planPublication } from "./step-run";
  * code, and then `reason` says in words what is wrong. */
 export interface Stop { by: string; reason: string | null }
 
-
 /** How many steps are checked at once: each check opens a connection. */
 const AT_ONCE = 4;
 /** A query is bound, not run. One that takes this long to bind is left to its run. */

@@ -265,7 +265,7 @@ describe("a step with a waiting change", () => {
 });
 
 describe("a step held back by whoever asks", () => {
-  const HELD = "A value typed for this step is wrong and is not saved. Correct it, then run again.";
+  const HELD = "The change typed for this step is not saved. Open the step to see why, then run again.";
   it("does not run with its older settings, and stops only what needs it", async () => {
     const held = buffer("stations", "held"), needs = add("centroid", { input: "held", name: "needs" }), free = buffer("stops", "free");
     const body = { heldBack: [held] };

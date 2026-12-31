@@ -103,6 +103,18 @@ describe.each([["the form refuses", async () => typedWrong(), -5], ["the server 
   });
 });
 
+it("holds a step back too whose change the server could not check in time, with the server's words", async () => {
+  const slow = "The query exceeded the 30s timeout. Narrow it down.";
+  const panel = panelOf(); panel.value.set("distance", 7, true); panel.render();
+  const flushed = runner.value.flushPanel();
+  w.pending("PATCH", "/api/recipes/w/steps/a")[0].refuse(422, "query_timeout", slow);
+  await flushed; panel.render();
+  expect(await runner.value.runNode("a")).toEqual({ kind: "save_failed", message: slow });
+  const running = runner.value.start({ members: ["a", "b"] }); await w.settle();
+  expect(w.pending("POST", RUNS)[0].body).toEqual({ members: ["a", "b"], heldBack: ["a"] });
+  w.pending("POST", RUNS)[0].ok(started("run_all")); await running;
+});
+
 it("is known to the assistant as long as it is not saved", async () => {
   const held = new HookHarness(() => useHeldBackSteps()); cleanups.push(() => held.unmount());
   expect(held.value).toEqual([]);

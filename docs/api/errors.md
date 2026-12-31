@@ -124,6 +124,9 @@ Agents can read the same list from the [API description](openapi.json):
 | `name_taken` | 409, or 400 when you save a workflow step | A dataset of that name exists already, or you have a connection of that name. | Choose another name. |
 | `run_in_flight` | 409 | The workflow is already running, and a workflow runs one run at a time. | Wait for the run to finish, or cancel it, then start again. |
 | `no_step_can_run` | 409 | Every step of the run has something wrong, or needs one that has. Nothing started. | Correct the step the message names, then start again. With `plan: true` the answer says what stops each step. |
+| `plan_changed` | 409 | The run would carry other steps than the `members` or `stopped` you sent. Nothing started. | Ask for the plan again with `plan: true`, then start what it says. |
+| `no_pending_edit` | 409 | You discarded a change of a workflow step, and none is waiting. A run that finished since has made it count. | Read the workflow again. |
+| `removed_step_gone` | 404 | The workflow has no record of the removed step you want back. It keeps the last 50, and none after a move to another project or owner. | Add the step again. |
 | `refresh_in_flight` | 409 | A refresh of this dataset is already running. | Retry when it finishes. |
 | `request_body_too_large` | 413 | The body is over the operation's byte limit. | Send a smaller body. The [operation reference](https://dezfil.io/docs/api/reference/) gives each operation's limit. |
 | `upload_too_large` | 413 | The file is over the instance's largest upload, or a picture is over its fixed 10 MB. | Send a smaller file, or ask an admin to raise the limit. A picture's limit is fixed. See [Limits](limits.md). |
