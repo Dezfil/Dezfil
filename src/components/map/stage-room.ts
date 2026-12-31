@@ -174,9 +174,11 @@ function arrange(parts: StageParts, where: LegendTry): { places: StagePlaces; cu
   const rightLine = W - edges.right;
   const cardsRight = rightLine - (buttonsRight ? BUTTON + CARD_GAP : 0);
   const cardsLeft = cardsRight - (cards?.width ?? 0);
-  const hidden = { left: parts.covered?.left ?? 0, right: parts.covered?.right ?? 0 };
-  const laneStart = Math.max(edges.left, hidden.left);
+  // Beside a pane that leaves less than this nothing can stand clear of it.
+  const open = (side: "left" | "right") => { const covers = parts.covered?.[side] ?? 0; return W - covers - INSET >= LEAST_LEGEND.width ? covers : 0; };
+  const hidden = { left: open("left"), right: open("right") };
   const laneEnd = Math.min(cards ? cardsLeft - BESIDE_CARDS : rightLine, W - hidden.right);
+  const laneStart = laneEnd - hidden.left < LEAST_LEGEND.width ? edges.left : Math.max(edges.left, hidden.left);
 
   // ---- the credit, before anything lifts it
   const creditFoot = FEET.credit[page];

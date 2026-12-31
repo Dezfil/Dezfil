@@ -25,6 +25,12 @@
   width: 100%;
 }
 
+/* Higher than the room the map leaves it, it scrolls inside itself. */
+.legend[data-scrolls] {
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
 /* The section divider: each layer after the first opens
    under a thin rule, so a grown card stays legible. */
 .block + .block {

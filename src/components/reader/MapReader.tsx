@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import type { Bounds } from "@/lib/geo-bounds";
@@ -13,6 +13,7 @@ import { acceptedDocumentFacts } from "../accepted-document-facts";
 import { PlainCrumbTail } from "../shell/PlainCrumbTail";
 import { StageButton, StageStack } from "../map/StageStack";
 import { TooltipButton, useTooltipChoice } from "../map/tooltips";
+import { useStageRoom } from "../map/use-stage-room";
 import type { CameraHandle } from "../map/camera-handle";
 import { useAsync } from "../ui/AsyncState";
 import { ErrorNote } from "../ui/ErrorNote";
@@ -32,7 +33,6 @@ import type { PersonLabel } from "../sharing/people";
 import { useSignedInSqlName } from "../sharing/signed-in";
 import { askOwner } from "../document-states/ask-owner";
 import { StandingCard } from "../document-states/StandingCard";
-import { leadRoom } from "./lead-room";
 import styles from "./MapReader.module.css";
 
 /**
@@ -88,6 +88,12 @@ export function MapReader({ mapId, ...basemap }: BasemapProps & { mapId: string 
 export function hiddenWords(names: readonly string[]): string {
   return names.length === 1 ? `${names[0]} is not available to you.`
     : names.length === 2 ? `${names[0]} and ${names[1]} are not available to you.` : `${names.length} layers are not available to you.`;
+}
+
+/** The map's buttons at the right, which the parts beside them keep clear of. */
+function ReaderButtons({ children }: { children: ReactNode }) {
+  const room = useStageRoom();
+  return <div className={styles.stack} data-reader-stack="top-right" ref={room.hold("buttons")}>{children}</div>;
 }
 
 /** Writes the reader never makes: the timeline's window, speed and dock
@@ -249,7 +255,7 @@ export function ReaderStage({
         audience="reader"
         lead={
           !besidePanel || broken.length > 0 || fitFailure ? (
-            <div className={styles.states} ref={leadRoom} data-reader-states>
+            <div className={styles.states} data-reader-states>
               {!besidePanel && <StandingCard noun="map" id={mapId} owner={owner} ownerDeactivated={ownerDeactivated} />}
               {hidden.length > 0 && (
                 <StateChip icon={<LockIcon />} data-reader-layers-hidden>
@@ -274,12 +280,12 @@ export function ReaderStage({
           ) : null
         }
         controls={
-          <div className={styles.stack} data-reader-stack="top-right">
+          <ReaderButtons>
             <StageStack cameraRef={cameraRef} bearing={stage.bearing} pitch={stage.pitch}>
               <StageButton action="Fit to data" icon={<FitIcon />} onClick={stage.fitAll} />
               <TooltipButton shown={tooltips} onChange={showTooltips} />
             </StageStack>
-          </div>
+          </ReaderButtons>
         }
       />
     </>

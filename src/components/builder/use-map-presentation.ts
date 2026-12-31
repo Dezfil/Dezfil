@@ -22,9 +22,6 @@ import {
 import { readApiFailure } from "../api";
 import type { HeatmapPreviewSetter, RenderedLayer } from "../map/MapCanvas";
 import type { CameraHandle } from "../map/camera-handle";
-import { useDockStart } from "../map/use-dock-start";
-import { useLiftClearance } from "../map/use-lift-clearance";
-import { useLegendPlacement } from "../map/use-legend-placement";
 import { NETWORK_FAILURE, type EndpointResult } from "../widgets/dashboard-state";
 import {
   useWidgetDashboard,
@@ -132,9 +129,9 @@ export interface MapPresentationInput {
   /** Fitting's failure lane: an extent the server could not give. */
   fail: (lane: "fit", message: string) => void;
   clearFailure: (lane: "fit") => void;
-  /** The status pill is the host's choice; the legend's lift reads it. */
+  /** The status pill is the host's choice; what stands over it reads it. */
   statusPillHidden?: boolean;
-  /** Fullscreen moves the stage's corners, so placement re-measures. */
+  /** The map has the whole window, and the page's head and panel float over it. */
   fullscreen?: boolean;
   /** Where the legend stands while the author has not placed it. */
   defaultLegendCorner?: Corner;
@@ -193,46 +190,10 @@ export function useMapPresentation({
     },
     [cameraRef],
   );
-  // The bottom corner lifts above the docked timeline only when their
-  // horizontal extents would actually collide, as a field round found.
-  const [timelineDockEl, setTimelineDockEl] = useState<HTMLElement | null>(
-    null,
-  );
-  const [bottomCornerEl, setBottomCornerEl] = useState<HTMLElement | null>(
-    null,
-  );
-  const [legendCandidateEl, setLegendCandidateEl] =
-    useState<HTMLElement | null>(null);
-  const [widgetStackEl, setWidgetStackEl] = useState<HTMLElement | null>(null);
-  // The widget cards' whole column, a docked legend with it.
+  // What the status pill keeps clear of in its band.
   const [cardsEl, setCardsEl] = useState<HTMLElement | null>(null);
   const [creditEl, setCreditEl] = useState<HTMLElement | null>(null);
-  const [bottomLeftCornerEl, setBottomLeftEl] = useState<HTMLElement | null>(
-    null,
-  );
-  const setBottomLeftCornerEl = useCallback((node: HTMLElement | null) => {
-    setBottomCornerEl(node);
-    setBottomLeftEl(node);
-  }, []);
-  const [bottomRightCornerEl, setBottomRightEl] = useState<HTMLElement | null>(
-    null,
-  );
-  const setBottomRightCornerEl = useCallback((node: HTMLElement | null) => {
-    setBottomCornerEl(node);
-    setLegendCandidateEl(node);
-    setBottomRightEl(node);
-  }, []);
-  // A docked bottom-right candidate is the hidden corner itself. Its lift
-  // only repositions that probe for placement measurement; the visible
-  // credit has its own element, measurement, and `creditLift` consumer.
-  // Beside the cards the dock begins past a lower-left legend where the
-  // whole bar fits there, and the legend stays on the ground.
-  const dockStart = useDockStart(timelineDockEl, bottomLeftCornerEl, cardsEl);
-  const dockPlace = `${dockStart}:${cardsEl !== null}`;
-  const cornerLift = useLiftClearance(timelineDockEl, bottomCornerEl, dockPlace);
-  // The credit shares the bottom band the dock reclaims when the status
-  // pill hides; CSS applies its lift only in that state.
-  const creditLift = useLiftClearance(timelineDockEl, creditEl, dockPlace);
+  const [legendEl, setLegendEl] = useState<HTMLElement | null>(null);
   // Live canvas → status bar stream; only the bar re-renders.
   const [statusChannel] = useState(createStatusChannel);
 
@@ -315,14 +276,6 @@ export function useMapPresentation({
   );
   const railVisible = visibleWidgets.length > 0;
   const legendCorner = map?.legendCorner ?? defaultLegendCorner;
-  const legendPlacement = useLegendPlacement(
-    legendCorner,
-    railVisible,
-    widgetStackEl,
-    legendCandidateEl,
-    `${cornerLift}:${creditLift && statusPillHidden}:${fullscreen}`,
-  );
-  const legendDocked = legendPlacement.docked;
   const dashboardLayers: DashboardLayer[] = useMemo(
     () =>
       (map?.layers ?? []).map((l) => {
@@ -416,32 +369,19 @@ export function useMapPresentation({
     dash,
     widgetRecords,
     legendCorner,
-    legendPlacement,
-    legendDocked,
-    cornerLift,
-    creditLift,
-    /** Where the stage's foot begins past a lower-left legend, in px. */
-    dockStart,
     /** A visible layer's first drawing is under way. */
     layersLoading,
     onCanvasFailed,
-    setTimelineDockEl,
-    setBottomLeftCornerEl,
-    setBottomRightCornerEl,
-    setWidgetStackEl,
+    /** The widget cards, the credit and the legend's corner: the status
+     * pill keeps clear of each. */
     setCardsEl,
-    /** The widget cards' column: the status pill keeps clear of it. */
     cardsEl,
     setCreditEl,
-    /** The credit's element: the status pill keeps clear of it. */
     creditEl,
-    /** The lower-left corner, a legend's when one stands there: the
-     * status pill keeps clear of it too. */
-    bottomLeftCornerEl,
-    /** The lower-right corner, above the credit: the pill keeps clear of a
-     * legend standing there as well. */
-    bottomRightCornerEl,
+    setLegendEl,
+    legendEl,
     statusChannel,
     statusPillHidden,
+    fullscreen,
   };
 }

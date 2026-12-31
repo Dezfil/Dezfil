@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useStageRoom } from "../map/use-stage-room";
 
 // Status-bar priority sizing. The bar drops items whole, lowest priority
 // first, when width runs out — never clipping mid-item. Capacity and
@@ -156,11 +157,7 @@ export function useStatusPriority(
     const box = probe.getBoundingClientRect();
     const creditBox = creditRef.current?.getBoundingClientRect() ?? null;
     const legendBox = legendRef.current?.getBoundingClientRect() ?? null;
-    // A legend docked in the rail leaves a hidden copy in its corner for
-    // placement; nothing is drawn there.
-    const right = legendRightRef.current;
-    const rightBox = right && !right.hasAttribute("data-legend-placement-probe")
-      ? right.getBoundingClientRect() : null;
+    const rightBox = legendRightRef.current?.getBoundingClientRect() ?? null;
     const cardsBox = cardsRef.current?.getBoundingClientRect() ?? null;
     const { room } = creditClearance(box, creditBox, 0, legendBox, rightBox, cardsBox);
     const next = pickStatusItems(
@@ -249,6 +246,10 @@ export function useStatusPriority(
       }
     };
   }, [legend, legendRight, cards, compute]);
+
+  // What the pill stands between has been placed.
+  const room = useStageRoom();
+  useLayoutEffect(() => room.onPlaced(compute), [room, compute]);
 
   // Re-pick after every commit: presence changes (pitch appearing, a
   // failed records readout) land here even when nothing resized.

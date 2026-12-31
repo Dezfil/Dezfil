@@ -8,30 +8,24 @@ import { BuilderStageControls } from "../BuilderStageControls";
 import { openDraw, resetDraw, useDrawMode } from "./draw-mode";
 
 /**
- * Where the draw bar stands: in the middle of the stage and never over the
- * map's buttons, with what the map says of its saves under it and not
- * behind it. And where the focus goes when it leaves.
+ * What lies over what while drawing is on, and on a phone, which places its
+ * parts itself, where the draw bar stands: what the map says of its saves is
+ * under it and not behind it. On a wide screen `stage-room.test.ts` holds its
+ * place. And where the focus goes when it leaves.
  */
 
 const BAR = "src/components/builder/draw/draw.module.css", STAGE = "src/components/builder/MapBuilder.module.css";
 const value = (file: string, selector: string, name: string) =>
   cssRules(file).filter((rule) => rule.selector === selector)
     .map(({ body }) => new RegExp(`(?:^|;)\\s*${name}:\\s*([^;]+)`).exec(body)?.[1].replace(/\s+/g, " ").trim()).find(Boolean);
-const FULL = ":global(body[data-map-full]) ", PHONE = ":global(body[data-builder-phone]) ";
+const PHONE = ":global(body[data-builder-phone]) ";
 
-it("starts where the corner beside the buttons starts, and leaves as much at the other side", () => {
-  const beside = value(STAGE, ".statusCorner", "left");
-  expect(beside).toBe("calc(16px + var(--stage-stack-left))");
-  expect([value(BAR, ".dock", "left"), value(BAR, ".dock", "right")]).toEqual([beside, beside]);
-  // As wide as its words ask for, up to that room.
+it("is as wide as its words ask for, and breaks them where its room is narrower", () => {
   expect([value(BAR, ".dock", "width"), value(BAR, ".dock", "margin-inline")]).toEqual(["fit-content", "auto"]);
   for (const part of [".dockTools", ".dockGroup"]) expect(value(BAR, part, "flex-wrap"), part).toBe("wrap");
-  // Fullscreen: the same room between the floating panels.
-  expect(value(BAR, `${FULL}.dock`, "left")).toBe(value(STAGE, `${FULL}.statusCorner`, "left"));
-  expect(value(BAR, `${FULL}.dock`, "right")).toBe("calc(var(--stage-right) + var(--stage-stack-left))");
 });
 
-it.each([["", "16px"], [FULL, "62px"], [PHONE, "68px"]])("has the corner under it, by its own height: %s", (page, top) => {
+it.each([["", "16px"], [PHONE, "68px"]])("has the corner under it, by its own height: %s", (page, top) => {
   expect(value(BAR, `${page}.dock`, "top")).toBe(top);
   expect(value(STAGE, `${page}.statusCorner`, "top")).toBe(`calc(${top} + var(--bar-room, 0px))`);
   expect(value(STAGE, ".statusCorner[data-under-draw-bar]", "--bar-room")).toBe("calc(var(--draw-bar-height, 75px) + 8px)");
