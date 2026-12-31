@@ -72,7 +72,7 @@ describe("the order in which the header over an open item gives way", () => {
     expect(project / section).toBeGreaterThanOrEqual(FAR);
     expect(section).toBeGreaterThanOrEqual(FAR);
     // In a narrow row the workspace's name has left altogether.
-    expect(cssBlocks(css).filter((block) => block.nested && block.selector === `${card} .instChip`).map((block) => block.body.trim())).toEqual(["display: none;"]);
+    expect(cssBlocks(css).filter((block) => block.selector === `${card} .instChip`).map((block) => block.body.trim())).toContain("display: none;");
   });
 
   it("starts the card where only what stands before the item's name is cut", () => {

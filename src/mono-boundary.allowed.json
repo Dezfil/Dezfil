@@ -1123,6 +1123,16 @@
   },
   {
     "layer": "unread",
+    "id": "src/components/map/use-stage-room.ts :: style :: el.style[key] = styles[key] ?? \"\"",
+    "note": "The place of a part over the map: its offsets, its greatest size and its margin, typed as those properties alone. No font and no digits."
+  },
+  {
+    "layer": "unread",
+    "id": "src/components/map/use-stage-room.ts :: style :: el.style[key] = \"\"",
+    "note": "The same offsets and sizes given back to the stylesheet when a page places its parts itself. No font and no digits."
+  },
+  {
+    "layer": "unread",
     "id": "src/components/viewer/small/SmallCard.tsx :: SmallCard <button.handle> :: spread :: pull",
     "note": "The pointer and keyboard handlers of a small screen's card, from its pull hook: no class, no style."
   },
