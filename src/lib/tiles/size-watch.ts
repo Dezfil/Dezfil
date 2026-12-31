@@ -26,7 +26,8 @@ export class TileBuildTooLarge extends ApiError {
 export interface SizeWatch {
   /** Names the program at work, whose open files count as well. */
   program(pid: number | undefined): void;
-  /** Looks now, and throws where it is too much. */
+  /** Looks now, and throws where it is too much, or was at any earlier look:
+   * a program that has ended has taken its temporary files along. */
   check(): Promise<void>;
   close(): void;
 }
@@ -36,13 +37,17 @@ export interface SizeWatch {
 export function watchSize(folder: string, stop: (reason: TileBuildTooLarge) => void): SizeWatch {
   let pid: number | undefined, closed = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const look = async () => {
+  let tooLarge: TileBuildTooLarge | undefined, underWay: Promise<void> = Promise.resolve();
+  const once = async () => {
     const limit = limits.tileBuildMaxBytes;
-    if (await bytesOnDisk(folder, pid) <= limit || closed) return;
-    const reason = new TileBuildTooLarge(limit);
-    stop(reason);
-    throw reason;
+    if (!tooLarge) {
+      if (await bytesOnDisk(folder, pid) <= limit || closed) return;
+      stop(tooLarge = new TileBuildTooLarge(limit));
+    }
+    throw tooLarge;
   };
+  // One after the other, so that the last one knows what each has found.
+  const look = () => underWay = underWay.then(once, once);
   const again = () => {
     if (closed) return;
     // A look that finds too much has stopped the work, and one that could

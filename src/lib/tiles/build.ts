@@ -301,8 +301,10 @@ async function runBuild(attempt: BuildAttempt): Promise<void> {
     if (!attemptCanCommit(attempt)) return;
     await runTippecanoe(exportFile, archiveFile, attempt.signal, size);
     // Both files stand complete here, and nothing is waited for between this
-    // look and the archive's move into place.
+    // look and the archive's move into place. What stopped the attempt during
+    // the look stops it still.
     await size.check();
+    attempt.signal.throwIfAborted();
     attempt.storage.assertCanCommit();
     if (!attemptCanCommit(attempt)) return;
     // The record names the data the archive actually holds.

@@ -8562,6 +8562,16 @@
         "memory:src/lib/tiles/build.ts#active"
       ]
     },
+    "memory:src/lib/tiles/size-watch.ts#watchSize.tooLarge": {
+      "stores": [
+        "memory:src/lib/tiles/build.ts#active"
+      ]
+    },
+    "memory:src/lib/tiles/size-watch.ts#watchSize.underWay": {
+      "stores": [
+        "memory:src/lib/tiles/build.ts#active"
+      ]
+    },
     "location:src/lib/ingest/refresh.ts#heldBy:dataDir": {
       "stores": [
         "file:tables"
