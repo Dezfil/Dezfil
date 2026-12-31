@@ -932,7 +932,7 @@
     "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .planList code",
     "kind": "sql-name",
     "elements": [
-      "src/components/workflow-canvas/RunConfirmDialog.tsx :: RunConfirmDialog <code> {r.dataset || \"unnamed\"}"
+      "src/components/workflow-canvas/RunConfirmDialog.tsx :: RunConfirmDialog <code> {r.dataset || \"no name yet\"}"
     ]
   },
   {

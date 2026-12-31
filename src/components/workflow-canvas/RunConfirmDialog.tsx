@@ -1,5 +1,6 @@
 "use client";
 
+import { listNames } from "../sharing/share-model";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { ArrowRightIcon, PlayIcon } from "../ui/icons";
@@ -58,7 +59,7 @@ export function planRows(plan: RunPlan, stepOf: (id: string) => WorkflowStep | u
   });
 }
 
-const named = (rows: PlanRow[]) => rows.map((r) => r.label).join(", ");
+const named = (rows: PlanRow[]) => listNames(rows.map((r) => r.label));
 
 /** What a run of these does, in the head of the question. */
 function headline(rows: PlanRow[]): string {
@@ -125,7 +126,7 @@ export function RunConfirmDialog({
           <li key={r.id} data-current={r.current || undefined} data-changed={r.changed || undefined} data-plan-stopped={r.stopped !== null || undefined}>
             <b>{r.label}</b>
             <span className={styles.planArrow}><ArrowRightIcon /></span>
-            <code>{r.dataset || "unnamed"}</code>
+            <code>{r.dataset || "no name yet"}</code>
             {r.stopped !== null ? <p className={styles.planWhy}>{r.stopped}</p> : null}
           </li>
         ))}
