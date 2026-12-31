@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { pictureFaults, type Box } from "../../map/stage-room";
+import { creditOnPart, pictureFaults, type Box } from "../../map/stage-room";
 
 /**
  * What a person who makes an image is told before they download it: which of
  * its parts lie on each other. The parts are measured where they are drawn,
  * in the image's own pixels, so the size the preview is shown at plays no
  * part. Nothing is moved here: an image stands as it was composed.
+ *
+ * The same boxes say whether the credit lies on a part instead of the map. It
+ * then gets a ground of its own, in every image, so that it can be read.
  */
 
 /** The boxes of the image's parts, in the image's own pixels. */
@@ -35,28 +38,35 @@ function boxesOf(picture: HTMLElement) {
   };
 }
 
-/** Tells `onFaults` what a reader of the image would miss, whenever that
- * changes. Does nothing for a host that does not ask. */
+/** Gives the credit a ground where it needs one, and tells `onFaults`, where a
+ * host asks, what a reader of the image would miss, whenever that changes. */
 export function usePictureFaults(picture: HTMLElement | null, onFaults: ((faults: string[]) => void) | undefined): void {
   const told = useRef("");
   const tell = useRef(onFaults);
   useEffect(() => { tell.current = onFaults; });
-  const asked = onFaults !== undefined;
   const watch = useRef<(() => void) | null>(null);
 
   useEffect(() => {
-    if (!picture || !asked) return;
+    if (!picture) return;
     let frame = 0;
     const measure = () => {
       frame = 0;
-      const faults = pictureFaults(boxesOf(picture));
+      const parts = boxesOf(picture);
+      // On the element itself: a render of the composition per answer would
+      // come a frame later, and an image may be taken in that frame.
+      const credit = picture.querySelector('[data-picture-part="credit"]');
+      if (creditOnPart(parts)) credit?.setAttribute("data-on-part", "");
+      else credit?.removeAttribute("data-on-part");
+      if (!tell.current) return;
+      const faults = pictureFaults(parts);
       const words = faults.join(" ");
       if (words === told.current) return;
       told.current = words;
-      tell.current?.(faults);
+      tell.current(faults);
     };
     const queue = () => { if (!frame) frame = requestAnimationFrame(measure); };
-    const sizes = new ResizeObserver(queue);
+    // It answers after the layout and before the paint.
+    const sizes = new ResizeObserver(measure);
     watch.current = () => {
       sizes.observe(picture);
       for (const part of picture.querySelectorAll("[data-picture-part], [data-widget-rail], [data-widget-stack]")) {
@@ -71,7 +81,7 @@ export function usePictureFaults(picture: HTMLElement | null, onFaults: ((faults
       sizes.disconnect();
       watch.current = null;
     };
-  }, [picture, asked]);
+  }, [picture]);
 
   // A part that came, went, moved to another corner or took another size step
   // did so in a render of the composition, and a corner is no size.

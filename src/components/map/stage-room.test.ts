@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CORNERS } from "@/lib/corners";
-import { BUTTON, BUTTON_GAP, FULL_STRIP, pictureFaults, placeParts, touches, type Box, type PartName, type PictureParts, type StageParts, type StagePlaces } from "./stage-room";
+import { BUTTON, BUTTON_GAP, creditOnPart, FULL_STRIP, pictureFaults, placeParts, touches, type Box, type PartName, type PictureParts, type StageParts, type StagePlaces } from "./stage-room";
 
 /** The builder's stage in a window of this size, with nothing on its map but
  * the buttons and the credit: the panel at its left is narrower from 1120
@@ -246,6 +246,7 @@ describe("in a picture nothing gives way, and what lies on what is named", () =>
     ["widgets cut by a legend under them", { column: box(340, 12, 588, 380), legend: box(340, 390, 588, 560) }, ["The widgets run out of the picture."]],
     ["a legend higher than the picture", { legend: box(12, -80, 226, 588), title: null }, ["The legend runs out of the picture."]],
     ["the credit on the legend", { credit: box(200, 570, 390, 592) }, ["The credit lies on the legend."]],
+    ["a long title that reaches the credit", { credit: box(280, 8, 330, 30) }, ["The credit lies on the title."]],
     ["the parts that are off", { title: null, legend: null, credit: null, column: null, widgets: [] }, []],
   ])("%s", (_, more, words) => {
     expect(pictureFaults({ ...whole, ...more })).toEqual(words);
@@ -255,6 +256,14 @@ describe("in a picture nothing gives way, and what lies on what is named", () =>
     const column = box(400, 12, 588, 580), legend = box(400, 12, 588, 586);
     expect(pictureFaults({ picture: whole.picture, widgets: [], legend })).toEqual([]);
     expect(pictureFaults({ picture: whole.picture, widgets: [], legend, legendRoom: column })).toEqual(["The legend runs out of the picture."]);
+  });
+
+  it("knows when the credit has no map of its own to stand on", () => {
+    expect(creditOnPart(whole)).toBe(false);
+    expect(creditOnPart({ ...whole, credit: null })).toBe(false);
+    expect(creditOnPart({ ...whole, legend: box(12, 380, 420, 588) })).toBe(true);
+    expect(creditOnPart({ ...whole, widgets: [box(340, 12, 588, 580)] })).toBe(true);
+    expect(creditOnPart({ ...whole, column: box(340, 12, 588, 500), widgets: [box(340, 12, 588, 580)] }), "a widget is not there where its column cuts it").toBe(false);
   });
 
   it("names every one of them", () => {

@@ -81,8 +81,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   them, and in a right corner it keeps the top or the foot of the widgets' column while the
   widgets scroll in the rest. The timeline is never wider than the map, the drawing bar keeps
   to the part the widgets leave free, and the widgets end above the credit.
-- In an exported image the credit lies on top of everything else. Its top left corner is off
-  while the image has a title, and a **Histogram** shows its range without the handles.
+- In an exported image the credit lies on top of everything else, on a ground of its own where
+  it meets another part. Its top left corner is off while the image has a title, and a
+  **Histogram** shows its range without the handles.
 - The cards of **Maps**, **Projects**, **Workflows**, **Templates** and **Data** share the width
   of the page. They had one fixed width, with an empty strip beside them.
 - In a narrow window the path at the top of a workflow, a dataset or a project is cut before

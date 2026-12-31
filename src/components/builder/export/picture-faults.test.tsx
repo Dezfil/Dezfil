@@ -81,7 +81,20 @@ it("says when a legend is higher than the column it stands in", () => {
   expect(told.mock.lastCall![0]).toContain("The legend runs out of the picture.");
 });
 
-it("measures nothing for a host that does not ask", () => {
+it("gives the credit a ground of its own only while it lies on another part, also where nobody is told", () => {
+  const plated = () => host.document.querySelector('[data-picture-part="credit"]')!.hasAttribute("data-on-part");
+  show({ stack: at(280, 8, 112, 200) }, undefined);
+  expect(plated()).toBe(false);
   show({ legend: at(6, 150, 300, 140) }, undefined);
-  expect(frames).toEqual([]);
+  expect(plated()).toBe(true);
+  show({ title: at(6, 6, 290, 14) }, undefined);
+  expect(plated()).toBe(false);
+});
+
+it("gives the credit its ground in the frame that brought the part, before an image is taken of it", () => {
+  show({}, undefined);
+  act(() => root.render(<Picture legend={at(6, 150, 300, 140)} onFaults={undefined} />));
+  frames = [];
+  act(() => resized());
+  expect(host.document.querySelector('[data-picture-part="credit"]')!.hasAttribute("data-on-part")).toBe(true);
 });

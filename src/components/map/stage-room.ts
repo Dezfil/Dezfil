@@ -475,21 +475,32 @@ export interface PictureParts {
   widgets: Box[];
 }
 
+// Half a pixel is a rounded edge, not an overlap.
+const onto = (a: Box | null | undefined, b: Box | null | undefined): boolean => Boolean(a && b && touches(a, b, -0.5));
+/** The widgets as far as their column shows them. */
+const seenWidgets = ({ column, widgets }: PictureParts): Box[] =>
+  column ? widgets.map((box) => ({ ...box, bottom: Math.min(box.bottom, column.bottom) })).filter((box) => box.bottom > box.top) : widgets;
+
+/** Whether the credit lies on another part instead of the map, where its ink
+ * and halo are chosen for the map and not for what is written there. */
+export const creditOnPart = (parts: PictureParts): boolean =>
+  [parts.title, parts.legend, ...seenWidgets(parts)].some((box) => onto(parts.credit, box));
+
 /** What a reader of the picture would miss, in words for the person who makes
  * it. Empty where every part can be read whole. */
-export function pictureFaults({ picture, title, legend, credit, column, legendRoom, widgets }: PictureParts): string[] {
-  // Half a pixel is a rounded edge, not an overlap.
-  const on = (a: Box | null | undefined, b: Box | null | undefined) => Boolean(a && b && touches(a, b, -0.5));
+export function pictureFaults(parts: PictureParts): string[] {
+  const { picture, title, legend, credit, column, legendRoom, widgets } = parts;
   const out = (box: Box, room: Box) => box.bottom > room.bottom + 1 || box.top < room.top - 1 || box.left < room.left - 1 || box.right > room.right + 1;
-  const seen = column ? widgets.map((box) => ({ ...box, bottom: Math.min(box.bottom, column.bottom) })).filter((box) => box.bottom > box.top) : widgets;
+  const seen = seenWidgets(parts);
   const faults: [boolean, string][] = [
-    [seen.some((box) => on(legend, box)), "The legend covers the widgets."],
-    [seen.some((box) => on(title, box)), "The title covers the first widget."],
-    [on(title, legend), "The legend covers the title."],
+    [seen.some((box) => onto(legend, box)), "The legend covers the widgets."],
+    [seen.some((box) => onto(title, box)), "The title covers the first widget."],
+    [onto(title, legend), "The legend covers the title."],
     [widgets.some((box) => out(box, column ?? picture)), "The widgets run out of the picture."],
     [Boolean(legend && out(legend, legendRoom ?? picture)), "The legend runs out of the picture."],
-    [on(credit, legend), "The credit lies on the legend."],
-    [seen.some((box) => on(credit, box)), "The credit lies on a widget."],
+    [onto(credit, title), "The credit lies on the title."],
+    [onto(credit, legend), "The credit lies on the legend."],
+    [seen.some((box) => onto(credit, box)), "The credit lies on a widget."],
   ];
   return faults.filter(([wrong]) => wrong).map(([, words]) => words);
 }

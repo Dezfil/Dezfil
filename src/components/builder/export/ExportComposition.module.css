@@ -129,6 +129,14 @@
     0 1px 4px var(--bg-panel);
 }
 
+/* Over a widget, the legend or the title the halo alone would leave its words
+ * among theirs. The ground is a shadow, so the words stand where they stood. */
+.credit[data-on-part] {
+  border-radius: var(--radius-sm);
+  background: var(--bg-panel);
+  box-shadow: 0 0 0 4px var(--bg-panel);
+}
+
 .credit[data-corner="top-left"] {
   top: calc(8px * var(--chrome-scale, 1));
   left: calc(10px * var(--chrome-scale, 1));
