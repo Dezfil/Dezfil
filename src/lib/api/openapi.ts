@@ -705,7 +705,8 @@ export function buildOpenApiDocument() {
               "Success. Private, no-cache with an entity tag of everything the published map is made from: the link, the map and its " +
               "layers, the data they draw, hidden ones among them, and this instance's limits, basemaps and settings for the page. An " +
               "If-None-Match that names the current tag is answered 304, after the same checks of the link and before anything is " +
-              "drawn. The map as it stands decides that; without If-None-Match, a view may be as old as DEZFIL_PUBLISH_FRESHNESS_S. " +
+              "drawn. The map as it stands decides that; without If-None-Match, the data of a view may be as old as " +
+              "DEZFIL_PUBLISH_FRESHNESS_S, but a shape drawn, changed or undone on the map shows at once. " +
               "While the tag stands, so do the page at /v/{token} as it was under this tag and the numbers its cards open with " +
               "(GET /api/published/{token}/widget-values) whose tag is this one with `.numbers` before its closing quote. Under " +
               "another tag neither does. Refusals are private, no-store, and so is a view that may " +
