@@ -140,6 +140,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   2025-02-31, is refused when it is written. It was stored, and the layer then failed to draw.
 - The range of a **Histogram** over whole numbers, such as hours of the day, has whole ends.
   It read 10.4 to 23.
+- The colors beside a layer's name are the ones on the map: the ramp of clusters and of a
+  heatmap, one color for clusters of one color, and the outline's where nothing is filled.
+  They kept the colors the points had.
 - A widget's editor says when a layer has no column that fits, where its list was empty.
 - Settings and widgets that need numbers, such as **Scale by** for a size, do not offer time
   differences and lists any more. They offered them and refused them once chosen. A filter

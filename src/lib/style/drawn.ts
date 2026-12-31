@@ -89,7 +89,8 @@ export function endColors(style: Pick<LayerStyle, "stroke" | "strokeBy">, viz: O
   return { from: style.strokeBy ?? { type: "constant", color: style.stroke }, to: viz.targetColor ?? null };
 }
 
-/** The colors of clusters that follow a number, from the lowest up. */
+/** The colors of clusters that follow a number, from the lowest up. A heatmap
+ * is drawn in the same ones. */
 export const CLUSTER_COLORS: readonly RgbaColor[] = sequentialColors(6, DEFAULT_SEQUENTIAL);
 
 /** The lowest and the highest number among the clusters on the map: the ends
