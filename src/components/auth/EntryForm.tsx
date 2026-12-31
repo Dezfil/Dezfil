@@ -26,6 +26,14 @@ export interface Entry {
 }
 type Failure = ApiErrorBody["error"] & { retryAt?: string };
 
+/** What a sign-in still needs before it is sent, or null. Asked here, because
+ * the server's answer to an empty field is the one to a wrong password: it
+ * tells nobody which of the two it was. */
+function stillEmpty(email: string, password: string): string | null {
+  const asked = [email.trim() ? null : "your email", password ? null : "your password"].filter(Boolean);
+  return asked.length ? `Enter ${asked.join(" and ")}.` : null;
+}
+
 /** The form of an entry screen: the first account, a sign-in, or the password
  * that a sign-in link lets somebody choose. A refused link is the screen's to
  * tell; everything else is said above the fields. */
@@ -41,7 +49,10 @@ export function EntryForm({ mode, entry, unread, secret, onDeadLink }: {
   const setup = mode === "setup", redeem = mode === "redeem";
   const name = typedName ?? entry?.prefillName ?? "";
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setFailure(null);
+    event.preventDefault();
+    const missing = mode === "sign-in" ? stillEmpty(email, password) : null;
+    if (missing) { setFailure(missing); return; }
+    setBusy(true); setFailure(null);
     try {
       const endpoint = setup ? "/api/auth/setup" : redeem ? "/api/auth/redeem" : "/api/auth/sign-in";
       const body = setup ? { name, email, password } : redeem ? { secret, password } : { email, password };
