@@ -21,10 +21,6 @@ on:
       compare_with:
         description: "A second version to compare it with (optional)"
         required: false
-  # While the workflow is made. GitHub starts one by hand only when its file
-  # is on the default branch.
-  push:
-    branches: [ci/browser-suite]
 
 permissions:
   contents: read
@@ -56,8 +52,8 @@ jobs:
         run: node .github/scripts/browser-suite/plan.mjs >> "$GITHUB_OUTPUT"
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ inputs.version || 'v0.13.0' }}
-          COMPARE_WITH: ${{ inputs.compare_with || (github.event_name == 'push' && 'main' || '') }}
+          VERSION: ${{ inputs.version }}
+          COMPARE_WITH: ${{ inputs.compare_with }}
           SHARDS: 12
 
   # The build, with the tiler and the engine's extensions beside it, so the
