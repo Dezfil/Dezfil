@@ -2326,6 +2326,14 @@
         "*"
       ]
     },
+    "location:src/lib/sketch/store.ts#appendFeature.result:absOf": {
+      "stores": [
+        "file:tables"
+      ],
+      "roots": [
+        "*"
+      ]
+    },
     "location:src/lib/sketch/store.ts#cascadeDeleteSketch:absOf": {
       "stores": [
         "file:tables"
@@ -7447,6 +7455,14 @@
       ]
     },
     "writer:src/lib/sketch/store.ts#rewriteSketch.features:readFeatures": {
+      "stores": [
+        "file:trusted-spill"
+      ],
+      "roots": [
+        "*"
+      ]
+    },
+    "writer:src/lib/sketch/store.ts#appendFeature.result:addedBefore": {
       "stores": [
         "file:trusted-spill"
       ],
