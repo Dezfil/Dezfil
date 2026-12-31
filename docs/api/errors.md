@@ -72,6 +72,8 @@ Some codes add a field beside the two:
 | Field | Comes with | What it holds |
 |---|---|---|
 | `position` | `sql_error`, when the engine reports where | The `line` and `column` of the problem in your SQL, counted from 1. |
+| `closestNames` | `sql_error`, when a column is not there | The one or two columns with the nearest names, from the tables your SQL reads. It is left out when no name is near. |
+| `parameter` | `invalid_request` and `not_found` from an operation | The parameter the refusal is about, by its name in `GET /api/operations`. The message speaks of it in words. |
 | `queryAtFault` | `sql_rejected`, and `sql_error` from `POST /api/query` | `true` when the text of your SQL is wrong: it cannot be read, asks for what is not accepted, or names a table, column or function that is not there for you. Change the query before you send it again. It is left out when something else failed, such as a file that cannot be read or a value in the data. |
 | `retryAfter` | `rate_limited` from sign-in or a password check, and `authentication_busy` | The seconds to wait before you try again. The `Retry-After` header carries the same number. |
 | `retryAt` | `rate_limited` from sign-in or a password check | The time you may try again. |
@@ -143,7 +145,7 @@ Agents can read the same list from the [API description](openapi.json):
 | Code | Status | What happened | What to do |
 |---|---|---|---|
 | `sql_rejected` | 400 | The SQL is not one read-only `SELECT`, or it reads a file directly. | Send one `SELECT` over your datasets. |
-| `sql_error` | 400 | The SQL failed to parse or run, or it names a dataset you cannot reach. | Fix the SQL. `position` points at the problem when the engine gives one. Another person's dataset is `<sql name>.<dataset>`: see [Who may do what](http-api.md#who-may-do-what). |
+| `sql_error` | 400 | The SQL failed to parse or run, or it names a dataset you cannot reach. | Fix the SQL. `position` points at the problem when the engine gives one, and `closestNames` holds the columns whose names come near one that is not there. Another person's dataset is `<sql name>.<dataset>`: see [Who may do what](http-api.md#who-may-do-what). |
 | `table_missing` | 400 | A layer's SQL names a table that does not exist. You get this for a map whose SQL reads your own space; for a table that is not yours to see, `sql_error` says only that it is not available to you. | Import the table again under this name, or change the layer's SQL. |
 | `query_timeout` | 422 | The query ran past the instance's query time limit. | Narrow the query, with a `WHERE` or fewer columns. The message names the setting that raises the limit. See [Limits](limits.md). |
 | `query_engine_ended` | 500 | The query engine stopped while it ran the query. It starts again for the next query. | Send the query once more. If it ends the engine again, change it. |

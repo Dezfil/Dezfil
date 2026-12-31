@@ -90,6 +90,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   the open map could not draw, which readers may not see either.
 - In the API, `PATCH /api/projects/{id}` takes `was`, the name or the note as you read it. If
   it is another one by now, the answer is `409 stale_revision` and nothing is changed.
+- In the API: a `sql_error` about a column that is not there names up to two columns with a
+  similar name in `closestNames`, from the tables that the query reads. The refusal of a tool's
+  setting names the setting in `parameter`.
 
 ### Changed
 
@@ -200,6 +203,25 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - What was deleted or is no longer shared with you is "no longer available", without which
   of the two, when you add to a project, make a copy, upload into a project or open a
   connection. It was "The requested resource was not found.", often with **Try again**.
+- Messages about something that failed say what is wrong and what helps. The database's own
+  words are under **Technical detail**. This is so for SQL, layers that cannot be drawn, tools
+  and their previews, workflow runs, and addresses of basemap styles. For a misspelled column
+  the message names the closest one that you can see.
+- Compatibility: In the API, the `message` of many refusals reads differently: of a tool's
+  settings, of layers and tables that are too large to draw, of an address the server does not
+  open, and of a run whose plan changed. Every `code` is as it was, and a client should go by that.
+- The question before a workflow runs says of a step that cannot run what to choose, such as
+  "Choose the second table." It named the setting as the API does.
+- **Filter rows** asks for one of "is", "is not", "is more than", "is less than", "contains",
+  "is empty" and "is not empty". **Union** calls its inputs **First table** and **Second table**,
+  and **Negate**, **Aggregates** and **Measures** have names that say what they do.
+- The assistant does not ask before it changes or deletes something that is not there any more.
+  It says so, and nothing changes. A question about a node, a connection or a person uses the
+  name and leaves out the identifier where the name is clear, and so do the lines about
+  what it did.
+- The assistant's answers show tables as tables and lists within lists.
+- Messages of a workflow's runs from an earlier day show their date.
+- While a published map is made ready, it says **Loading the map…** to its readers.
 
 ### Fixed
 
@@ -353,6 +375,19 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The Add window says that there is no project to add to yet, in place of "No
   project named .".
 - The box around "Saved" goes together with its word.
+- Under the field for a name there is one message at a time, and **Save** is off while the name
+  cannot be used. A name without a letter from a to z or a digit is refused with these words.
+- A projection that cannot be used is refused at the field for its code, in **Set geometry**.
+- A date in a filter can be typed with spaces between its numbers, such as `31 12 2025`. It is
+  read as an import reads it.
+- The legend of a layer colored by time differences says them in the words of the pop-up, such
+  as "1 hour 30 minutes", also in an exported picture.
+- One of a thing is counted as one: "1 feature", "1 cell", "1 row".
+- Deleting a table that was deleted meanwhile in another window says that it is gone. It
+  showed an error and stayed in the list.
+- A node of a workflow that could not be removed is named in the notice, with the reason and
+  what comes first when somebody saved a newer version.
+- A layer whose table lost its geometry says so, and names **Set geometry**.
 
 ## [0.13.1]
 

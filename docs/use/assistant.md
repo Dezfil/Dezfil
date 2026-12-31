@@ -58,20 +58,22 @@ When an action makes a file, a button such as **Download the PNG** downloads it.
 
 ![A confirmation card in the Assistant pane: the question to delete the dataset world_cities, the sentence on what follows, and the Delete table and Cancel buttons](../images/use/assistant-confirm.webp)
 
-Before some actions, the assistant stops and shows a card. The card names the action and its target, and says what follows from it.
+Before some actions, the assistant stops and shows a card. It names the action and its target, and says what follows.
 
 1. Read the card.
-2. Click the button that says what will happen, such as **Delete table**, or **Cancel** to leave it undone. You should see the card go and the reply go on.
+2. Click the button that says what will happen, such as **Delete table**, or **Cancel** to leave it undone. The card goes and the reply goes on.
 
-While a card waits, the box reads **Waiting for you…**. Click **Stop** to end the whole request instead.
+While a card waits, the box reads **Waiting for you…**. Click **Stop** to end the request.
 
 A card stays on the map where you asked, whatever it is about, in every browser. A green dot on **Assistant** says that one waits. Elsewhere the assistant is free for your next message.
 
-**Undo** in the top bar takes back only changes to a map. A dataset the assistant deleted, for example, stays deleted.
+**Undo** in the top bar takes back only changes to a map. A dataset the assistant deleted stays deleted.
 
 When the assistant gives Dezfil an address to contact, the card shows it and
 names its host. Of a service address, which can hold a key, it shows only the
-scheme and host. Nothing goes there before you agree on the card.
+scheme and host. Nothing goes there before you agree.
+
+Something that is gone gets no card: the assistant says so.
 
 The assistant asks before it:
 

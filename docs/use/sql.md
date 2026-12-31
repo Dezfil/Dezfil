@@ -197,9 +197,9 @@ To let an agent call these tools, see [Connect an AI agent](../api/mcp.md). [Err
 
 **The result shows `sql_rejected`.** Dezfil runs one read-only `SELECT` at a time. Remove statements that write, and run several statements one by one: select one and click **Run selection**.
 
-**`sql_rejected` on `read_csv` or another file reader.** A query reads datasets by name, never files by path. Add the file as a dataset with **Add data** at the foot of the pane, then query it by its name.
+**`sql_rejected` on `read_csv`.** A query reads datasets, never files. Add the file with **Add data** at the foot of the pane, then query it by its name.
 
-**The result shows `sql_error` and the editor marks a line.** The message names the problem. Fix the marked place and run again.
+**The query fails and the editor marks a line.** The message says what is wrong and what helps. **Technical detail** has the code, such as `sql_error`, and the database's own words.
 
 **There is no table called … in your Sources.** Check the name. If the message suggests one, click **Use that name** and run the query again. A dataset that left **Sources** was deleted or is not shared with you.
 

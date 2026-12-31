@@ -3932,7 +3932,11 @@
             "argument": "id",
             "name": "name",
             "collection": "tokens",
-            "identity": "id"
+            "identity": "id",
+            "peers": {
+              "path": "/api/account/tokens",
+              "collection": "tokens"
+            }
           }
         },
         "x-display": {
@@ -6598,7 +6602,11 @@
             "argument": "id",
             "name": "name",
             "collection": "users",
-            "identity": "id"
+            "identity": "id",
+            "peers": {
+              "path": "/api/users",
+              "collection": "users"
+            }
           }
         },
         "x-display": {
@@ -6918,7 +6926,11 @@
             "argument": "id",
             "name": "name",
             "collection": "users",
-            "identity": "id"
+            "identity": "id",
+            "peers": {
+              "path": "/api/users",
+              "collection": "users"
+            }
           }
         },
         "x-display": {
@@ -15780,7 +15792,11 @@
             "argument": "id",
             "name": "name",
             "collection": "basemapStyles",
-            "identity": "id"
+            "identity": "id",
+            "peers": {
+              "path": "/api/instance/settings",
+              "collection": "basemapStyles"
+            }
           }
         },
         "x-display": {
@@ -15967,7 +15983,11 @@
             "argument": "id",
             "name": "name",
             "collection": "basemapStyles",
-            "identity": "id"
+            "identity": "id",
+            "peers": {
+              "path": "/api/instance/settings",
+              "collection": "basemapStyles"
+            }
           }
         },
         "x-display": {
@@ -27867,7 +27887,11 @@
             "argument": "id",
             "name": "name",
             "collection": "",
-            "identity": "id"
+            "identity": "id",
+            "peers": {
+              "path": "/api/connections/postgis",
+              "collection": ""
+            }
           }
         },
         "x-display": {
@@ -28083,7 +28107,11 @@
             "argument": "id",
             "name": "name",
             "collection": "",
-            "identity": "id"
+            "identity": "id",
+            "peers": {
+              "path": "/api/connections/postgis",
+              "collection": ""
+            }
           }
         },
         "x-display": {
@@ -36856,7 +36884,20 @@
           "subject": {
             "path": "/api/recipes/{id}/steps/{stepId}",
             "argument": "stepId",
-            "name": "step.parameters.name"
+            "name": "step.parameters.name",
+            "peers": {
+              "path": "/api/recipes/{step.recipeId}",
+              "collection": "recipe.steps",
+              "entry": "parameters.name",
+              "of": {
+                "id": "step.recipeId",
+                "name": "recipe.name",
+                "peers": {
+                  "path": "/api/recipes?origin=workflow",
+                  "collection": "recipes"
+                }
+              }
+            }
           }
         },
         "x-display": {
@@ -46923,7 +46964,11 @@
             "argument": "id",
             "name": "name",
             "collection": "users",
-            "identity": "id"
+            "identity": "id",
+            "peers": {
+              "path": "/api/users",
+              "collection": "users"
+            }
           }
         },
         "x-display": {
@@ -89192,6 +89237,18 @@
                   "column"
                 ]
               },
+              "closestNames": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 2,
+                "description": "With a sql_error for a column that is not there: the columns of the tables the query reads whose names are nearest to it. Absent where none is near."
+              },
+              "parameter": {
+                "type": "string",
+                "description": "The parameter of the operation that the refusal is about, by its name in GET /api/operations. The message speaks of it in words."
+              },
               "queryAtFault": {
                 "type": "boolean",
                 "enum": [
@@ -98981,11 +99038,11 @@
     "query_engine_ended": "The query engine stopped while it ran this query. It starts again by itself. If this query stops it once more, change the query.",
     "query_memory_exceeded": "The query exceeded the configured engine memory budget for user SQL.",
     "query_result_too_large": "The result is too large to return: more than 32 MB in total, or one non-geometry value over 2 MB. Select fewer rows or columns, or shorten the value.",
-    "tile_build_timeout": "A tile-build stage exceeded the configured tile-build timeout.",
-    "tile_build_too_large": "Preparing the layer's tiles took more disk space than this instance allows for one layer.",
-    "render_cap_exceeded": "The layer's result exceeds the inline render cap; tiled rendering is unavailable for this geometry or configuration.",
-    "tiler_unavailable": "The result is too large for inline rendering and no tile builder is installed on this instance.",
-    "tile_build_failed": "The layer's tile archive could not be built.",
+    "tile_build_timeout": "Preparing the layer for the map took longer than this server allows.",
+    "tile_build_too_large": "Preparing the layer for the map took more disk space than this server allows for one layer.",
+    "render_cap_exceeded": "The layer has more features or cells than can be drawn at once, and the way it is drawn cannot be split into tiles. Filter it, or draw it as hex bins or a grid with larger cells.",
+    "tiler_unavailable": "The layer has more than can be drawn at once, and this server has no tile builder to split it into tiles. Filter the layer, or install the tile builder.",
+    "tile_build_failed": "The layer could not be prepared for the map.",
     "render_unavailable": "The image renderer's browser is not available on this instance, so image export cannot run.",
     "render_timeout": "The image render exceeded the configured export render budget (queue wait included).",
     "render_failed": "The image could not be rendered. Retry; if it persists, the instance's renderer needs attention.",
@@ -98996,7 +99053,7 @@
     "operation_timeout": "The operation exceeded the configured execution budget for a run. Time spent waiting for the lane is not counted against it.",
     "operation_queue_full": "Too many operations are already queued; the run was refused rather than accepted into a queue that would not drain. Retry once some complete.",
     "run_in_flight": "This workflow already has a run in flight; a workflow runs one at a time. Wait for it, or cancel it, then run again.",
-    "plan_changed": "The workflow or a dataset changed since the run was confirmed, so the nodes it would run are not the ones confirmed. Nothing started; look at the plan again.",
+    "plan_changed": "The workflow or one of its tables changed since this run was confirmed, so nothing started. Check what will run now, then confirm again.",
     "no_step_can_run": "No step can run, so nothing started. The answer names the first step and what is wrong with it.",
     "no_pending_edit": "No change is waiting for a run on this step, so nothing was discarded. If you saw one waiting, a run has finished since and the change counts now.",
     "removed_step_gone": "There is no record of that step for you to bring back. A workflow keeps the last 50 steps removed from it, each for the person who removed it and for the workflow's owner, and none when it changes hands or its project changes. Add the step again instead.",
@@ -99025,7 +99082,7 @@
     "assistant_run_state": "This operation is not available in the current run state.",
     "assistant_submission_too_large": "The assistant submission exceeds 128 KiB.",
     "assistant_recovery_limit": "Further work stopped before the live recovery bound could be exceeded.",
-    "assistant_plan_unavailable": "The current workflow membership could not be established. No run was approved or started.",
+    "assistant_plan_unavailable": "What this run would do could not be read, so nothing started. Send a new message.",
     "assistant_target_renamed": "What the question named was renamed or moved after it was asked, so the approved action did not run. The message says which. Send a new message.",
     "assistant_action_uncertain": "The action outcome could not be established. Its declared resources may have changed.",
     "assistant_action_interrupted": "The read was interrupted before completion.",

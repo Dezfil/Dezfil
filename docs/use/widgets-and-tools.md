@@ -148,7 +148,7 @@ Each input takes points, lines or polygons unless the table says otherwise. A di
 | Overlay | **Spatial join** | One row per feature of the first input, with counts, sums or other summaries of the features of the second that it meets | **Features to enrich** and **Features to take values from** |
 | Overlay | **Intersect / clip** | The features of the first input, cut to the shapes of the second | **Features to cut**, and **Shape to cut to**: polygons |
 | Overlay | **Difference** | The parts of the first input's features that fall outside the second's shapes | **Features to erase from**, and **Shape to erase**: polygons |
-| Overlay | **Union** | The shared and the separate areas of two inputs as polygons, each with a `source` column saying where it came from | **First input** and **Second input**: polygons |
+| Overlay | **Union** | The shared and the separate areas of two inputs as polygons, each with a `source` column saying where it came from | **First table** and **Second table**: polygons |
 | Proximity | **Buffer** | A polygon around each feature, at a distance | **Features to buffer** |
 | Proximity | **Nearest join** | One row per feature of the first input, with columns of its nearest feature in the second and the distance | **Features to enrich** and **Features to find** |
 | Proximity | **Filter by location** | The features of the first input that touch or overlap any feature of the second, are inside it, contain it or are within a distance of it, or that do not | **Features to filter** and **Features to test against** |
