@@ -68,7 +68,7 @@ test.describe("where the picker stands", () => {
       expect(chipBox.y, "the chip is not under the input").toBeGreaterThan(inputBox.y + inputBox.height - 2);
       expect(chipBox.x + chipBox.width).toBeLessThanOrEqual(formBox.x + formBox.width + 1);
       // The model line the picker replaces.
-      await expect(pane(page).getByText("gpt-5.6-terra", { exact: true })).toHaveCount(0);
+      await expect(pane(page).getByText("gpt-5.6-terra · instance key", { exact: true })).toHaveCount(0);
       await expect(chip(page)).toContainText("Terra");
     });
 

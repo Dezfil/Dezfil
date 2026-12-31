@@ -1069,24 +1069,18 @@ test.describe("the dialog's room", () => {
     await openBuilder(page, mapId);
     await openCard(page);
 
-    const settled = async (dialog: Locator) => {
-      let last = "";
-      await expect
+    // The size a dialog comes to, not the one it is first seen at: it grows
+    // into its frame, slowly at the end.
+    const comesTo = (dialog: Locator, size: { width: number; height: number }) =>
+      expect
         .poll(async () => {
           const b = await dialog.boundingBox();
-          const now = b ? `${Math.round(b.width)}:${Math.round(b.height)}` : "";
-          const stable = now !== "" && now === last;
-          last = now;
-          return stable;
+          return b && { width: Math.round(b.width), height: Math.round(b.height) };
         })
-        .toBe(true);
-      return (await dialog.boundingBox())!;
-    };
+        .toEqual(size);
+    const WIDEST = { width: 1320, height: 820 };
 
-    const card = page.getByRole("dialog", { name: "Export image" });
-    const box = await settled(card);
-    expect(Math.round(box.width)).toBe(1320);
-    expect(Math.round(box.height)).toBe(820);
+    await comesTo(page.getByRole("dialog", { name: "Export image" }), WIDEST);
 
     const rail = await page
       .locator('[data-export-card] [class*="rail"]')
@@ -1104,9 +1098,7 @@ test.describe("the dialog's room", () => {
     await page.getByRole("button", { name: "Add layer", exact: true }).click();
     const catalog = page.getByRole("dialog", { name: "Add layer" });
     await catalog.getByRole("button", { name: /^SQL query/ }).click();
-    const catalogBox = await settled(catalog);
-    expect(Math.round(catalogBox.width)).toBe(Math.round(box.width));
-    expect(Math.round(catalogBox.height)).toBe(Math.round(box.height));
+    await comesTo(catalog, WIDEST);
     await page.keyboard.press("Escape");
 
     expect(

@@ -20,6 +20,7 @@ import {
   patchLayer,
   patchMap,
   publishMap,
+  routeHouse,
   seedCsv,
   trackConsole,
 } from "./support";
@@ -30,6 +31,10 @@ const table = `fid_${runId}`;
 
 const WIDE = { width: 1440, height: 900 };
 test.use({ viewport: WIDE });
+
+// The legend is what is measured here. The ground under the map is a fixed
+// answer, so no case waits on a public map server.
+test.beforeEach(({ context }) => routeHouse(context, { basemapStyleStub: true }));
 
 /** One unbroken token per value kind, longer than the card's cap in
  * EITHER face — the wrap fixture the spec names (80 glyphs: ~528px in
