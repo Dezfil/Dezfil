@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { Account } from "@/lib/metadata/accounts";
 import { Button } from "@/components/ui/Button";
 import { StatusDot } from "@/components/ui/Status";
@@ -14,7 +14,7 @@ import { SignInHandOver, signsInAtTheService, type HandOver } from "./SignInHand
 import { formatDay } from "../when";
 import styles from "./UsersScreen.module.css";
 
-export function UserRow({ account, own, open, busy, handOver, external = false, phone = false, problem = null, arrived = false, onArrived, onToggle, onAccess, onReset, onRemovePicture, onDone, onDelete }: {
+export function UserRow({ account, own, open, busy, handOver, external = false, phone = false, problem = null, answer = null, arrived = false, onArrived, onToggle, onAccess, onReset, onRemovePicture, onDone, onDelete }: {
   account: Account; own: boolean; open: boolean; busy: boolean; handOver: HandOver | null;
   /** People sign in through a sign-in service: no password or link to offer. */
   external?: boolean;
@@ -22,6 +22,8 @@ export function UserRow({ account, own, open, busy, handOver, external = false, 
   phone?: boolean;
   /** Why the server refused what was last asked of it on this page. */
   problem?: string | null;
+  /** What came of the last act on the person, where it stands at their row. */
+  answer?: { words: string; lines: ReactNode } | null;
   /** The person came into the list by what the admin just did: the row comes
    * into view, and takes the focus where nothing in it is next. */
   arrived?: boolean; onArrived?: () => void;
@@ -95,5 +97,14 @@ export function UserRow({ account, own, open, busy, handOver, external = false, 
     </div>}
     {open && question && phone && <PersonQuestion {...question} act={action} danger={confirm === "deactivate"} busy={busy} problem={refused ? problem : null}
       onAct={() => void act()} onClose={() => ask(null)} />}
+    {answer && <RowAnswer words={answer.words}>{answer.lines}</RowAnswer>}
   </div>;
+}
+
+/** Stands under what was pressed, and comes into view with every new answer:
+ * the row may have moved to another part of the list. */
+function RowAnswer({ words, children }: { words: string; children: ReactNode }) {
+  const at = useRef<HTMLDivElement>(null);
+  useEffect(() => { at.current?.scrollIntoView({ block: "nearest" }); }, [words]);
+  return <div ref={at} className={styles.answer} data-answer>{children}</div>;
 }

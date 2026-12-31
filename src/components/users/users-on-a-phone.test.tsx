@@ -14,7 +14,8 @@ import { UsersScreen } from "./UsersScreen";
  */
 
 vi.mock("next/link", () => ({ default: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a> }));
-Object.assign(HostElement.prototype, { scrollIntoView() {} });
+let scrolled: HostElement[] = [];
+Object.assign(HostElement.prototype, { scrollIntoView(this: HostElement) { scrolled.push(this); } });
 
 const base = { isAdmin: false, isOriginal: false, createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z", lastSignInAt: "2026-02-03T00:00:00Z" };
 let users: Account[], refuse: string | null, calls: string[];
@@ -27,7 +28,7 @@ beforeEach(() => {
     { ...base, id: "aylin", name: "Aylin Demir", email: "aylin@example.test", sqlName: "aylin", status: "invited", lastSignInAt: null },
     { ...base, id: "tom", name: "Tom Berger", email: "tom@example.test", sqlName: "tom", status: "deactivated" },
   ];
-  refuse = null; calls = [];
+  refuse = null; calls = []; scrolled = [];
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     const asks = (init?.method ?? "GET") !== "GET";
     if (asks) calls.push(`${init!.method} ${url}`);
@@ -53,7 +54,6 @@ const press = async (name: string, within: HostElement = form.document.body) => 
 /** The window that asks on a phone; a wide window asks in the row. */
 const question = () => form.all('[role="dialog"]')[0];
 
-describe("Users on a phone", () => {
 describe.each([["phone", 390, 844], ["wide window", 1280, 720]])("a sign-in link in a %s", (_, clientWidth, clientHeight) => {
   const link = () => form.all("input").find((input) => (input.value ?? "").includes("#secret="));
   const reset = async (name: string) => {
@@ -94,6 +94,7 @@ describe.each([["phone", 390, 844], ["wide window", 1280, 720]])("a sign-in link
   });
 });
 
+describe("Users on a phone", () => {
   it("says on each card who a person is and how they stand, with no table over it", async () => {
     await show();
     expect(form.document.body.getAttribute("data-phone-page")).toBe("beside");
@@ -146,6 +147,47 @@ describe.each([["phone", 390, 844], ["wide window", 1280, 720]])("a sign-in link
     await press("Cancel", question());
     await press("Deactivate");
     expect(question().querySelector('[role="alert"]')).toBeNull();
+  });
+
+  describe("the answer to an act on a person", () => {
+    const answer = () => form.all("[data-answer]");
+    const row = (name: string) => card(name).parentNode as unknown as HostElement;
+
+    it("stands at their card with its Undo, comes into view, and leaves the focus there", async () => {
+      await show(); await open("Mara"); await press("Make admin");
+      expect(answer().map((a) => a.querySelector('[role="status"]')!.textContent)).toEqual(["Mara Klein-Ostermann is now an admin."]);
+      expect(row("Mara").querySelectorAll("[data-answer]")).toHaveLength(1);
+      expect(form.all('[role="status"]').filter((s) => s.textContent.includes("is now an admin"))).toHaveLength(1);
+      expect(scrolled.at(-1)).toBe(answer()[0]);
+      await press("Undo");
+      expect(answer()[0].textContent).toBe("Mara Klein-Ostermann is no longer an admin.");
+      expect(scrolled).toContain(answer()[0]);
+      expect(form.document.activeElement).toBe(card("Mara"));
+    });
+
+    it("goes with the card to where the person stands now", async () => {
+      await show(); await open("Mara"); await press("Deactivate"); await press("Deactivate", question());
+      expect(row("Mara").querySelector("[data-answer]")!.textContent).toContain("Mara Klein-Ostermann is deactivated.");
+      expect(scrolled.at(-1)).toBe(answer()[0]);
+    });
+
+    it("stands at their card where the server refused, until it is dismissed", async () => {
+      await show(); await open("Lena"); await open("Mara");
+      refuse = "The service is busy.";
+      await press("Make admin");
+      expect(row("Mara").querySelector('[role="alert"]')!.textContent).toContain("The service is busy.");
+      expect(form.all('[role="alert"]')).toHaveLength(1);
+      expect(scrolled.at(-1)).toBe(answer()[0]);
+      await form.press(form.button("Dismiss")); await form.settle();
+      expect(answer()).toHaveLength(0);
+    });
+
+    it("stands over the list where a search has left the person out", async () => {
+      await show(); await open("Mara"); await press("Make admin");
+      await form.typeIn(form.one('[aria-label="Search users"]'), "aylin"); await form.settle();
+      expect(answer()).toHaveLength(0);
+      expect(form.all('[role="status"]').map((s) => s.textContent)).toContain("Mara Klein-Ostermann is now an admin.");
+    });
   });
 
   it("asks nothing of a person whose card is closed, as the window gets narrow", async () => {

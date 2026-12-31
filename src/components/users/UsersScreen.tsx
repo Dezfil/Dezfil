@@ -59,6 +59,8 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
   const { notice, action, show } = useTransientNotice();
   // Whom the notice is about, and whether what it says of them still holds.
   const about = useRef<{ id: string; holds: (now: Account) => boolean } | null>(null);
+  // At whose card a phone says it, and why the server refused something.
+  const [noticeAt, setNoticeAt] = useState<string | null>(null), [errorAt, setErrorAt] = useState<string | null>(null);
   const focusSearch = useRef(false), finishing = useRef(false);
   const { data, unread, forgetUnread, pending, waiting, again, write, showDeleting } = useUsersList({
     onClosed,
@@ -76,7 +78,7 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
       }
       // Two lists can come before the page is drawn again, and both tell.
       if (over.length > 0) setDone(current => [...current, ...over.filter(one => !current.some(said => said.id === one.id))]);
-      if (ended.neverBegan.length > 0) setError(ended.neverBegan.map(one => neverBeganNote(leaving(one))).join(" "));
+      if (ended.neverBegan.length > 0) wrong(ended.neverBegan.map(one => neverBeganNote(leaving(one))).join(" "));
     },
   });
   // On a phone the table is a card per person.
@@ -91,10 +93,11 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
   });
   function putAway(id: string) { setDeleting(null); putLinkAway(id); setOpen(null); focusSearch.current = true; }
   function say(id: string, words: string, holds: (now: Account) => boolean, offers: NoticeAction | null = null) {
-    about.current = { id, holds }; setDone([]); show(words, "ok", offers);
+    about.current = { id, holds }; setNoticeAt(id); setDone([]); show(words, "ok", offers);
   }
+  function wrong(words: string, id: string | null = null) { setErrorAt(id); setError(words); }
   /** What the server refused may be old news to this page. */
-  function refused(cause: unknown) { setError(failureMessage(cause)); void again(true); }
+  function refused(cause: unknown, id: string | null = null) { wrong(failureMessage(cause), id); void again(true); }
   async function takenInHand(one: Pick<ReadablePendingDeletion, "account" | "invited">, status: DeletionStatus) {
     setDone([]);
     await showDeleting(one, status);
@@ -114,17 +117,19 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
       const { account } = await accountRequest<{ account: Account }>(`/api/users/${encodeURIComponent(id)}`, "PATCH", patch);
       const back = undoes ? null : undoOf(patch);
       write(account);
-      say(id, changeWords(account, patch), now => stillSo(now, account, patch), back && { label: "Undo", onAct: () => { show(null); focusSearch.current = true; void change(id, back, true); } });
+      say(id, changeWords(account, patch), now => stillSo(now, account, patch), back && { label: "Undo", onAct: () => { show(null); focusSearch.current = !phone; void change(id, back, true); } });
       return true;
-    } catch (cause) { refused(cause); return false; }
-    finally { setBusy(false); }
+    } catch (cause) { refused(cause, id); return false; }
+    // Undo is gone with its line. On a phone the person's card is next, where
+    // the answer stands: the search would open the keyboard, far above it.
+    finally { setBusy(false); if (undoes && phone) setArrived(id); }
   }
   async function removePicture(id: string) {
     setBusy(true); setError(null);
     try {
       const { account } = await accountRequest<{ account: Account }>(`/api/users/${encodeURIComponent(id)}/picture`, "DELETE");
       write(account); say(id, pictureWords(account), now => now.pictureVersion === undefined);
-    } catch (cause) { refused(cause); }
+    } catch (cause) { refused(cause, id); }
     finally { setBusy(false); }
   }
   async function reset(id: string) {
@@ -132,7 +137,7 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
     try {
       const issued = await accountRequest<HandOver>(`/api/users/${encodeURIComponent(id)}/sign-in-link`, "POST");
       write(issued.account); handOver(issued); return true;
-    } catch (cause) { refused(cause); return false; }
+    } catch (cause) { refused(cause, id); return false; }
     finally { setBusy(false); }
   }
   function invited(id: string) { setInviting(false); setQuery(""); setOpen(id); setArrived(id); }
@@ -147,19 +152,28 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
     left: shown.length + shownPending.length,
     query,
   });
-  const note = error ?? (data ? unread?.error : null);
+  // On a phone an act's answer stands at the person's card: the page's top is
+  // out of sight from there.
+  const atCard = (id: string | null) => phone && shown.some(user => user.id === id);
+  const errorNote = error && <ErrorNote message={error} onDismiss={() => { setError(null); forgetUnread(); }} />;
+  const noticeLine = <TransientNotice notice={notice} tone="ok" action={action} onDismiss={() => show(null)} />;
+  function answerAt(id: string) {
+    const refusal = errorAt === id && error, said = noticeAt === id && notice;
+    return atCard(id) && (refusal || said) ? { words: `${refusal} ${said}`, lines: <>{refusal && errorNote}{said && noticeLine}</> } : null;
+  }
+  const note = data ? unread?.error : null;
   const running = runningLine(pending.filter(value => value.state === "pending").map(leaving));
   function row(account: Account) {
     return <UserRow key={account.id} account={account} own={account.id === data?.own} open={open === account.id} busy={busy}
       handOver={handOvers.get(account.id) ?? null} external={data?.external} phone={phone} problem={error} arrived={arrived === account.id} onArrived={onArrived}
-      onToggle={() => { setOpen(open === account.id ? null : account.id); keepLinks(); }}
+      answer={answerAt(account.id)} onToggle={() => { setOpen(open === account.id ? null : account.id); keepLinks(); }}
       onAccess={patch => change(account.id, patch)} onReset={() => reset(account.id)} onRemovePicture={() => void removePicture(account.id)}
       onDone={() => putLinkAway(account.id)} onDelete={() => setDeleting(account)} />;
   }
   return <div className={styles.screen}>
     <ListHeading title="Users" titleRef={title} line={null} mark={limit} action={{ label: "Invite", disabled: !data || busy || inviting,
       onClick: () => { setInviting(true); setOpen(null); keepLinks(); } }} />
-    {note && <ErrorNote message={note} onDismiss={() => { setError(null); forgetUnread(); }} />}
+    {error ? !atCard(errorAt) && errorNote : note && <ErrorNote message={note} onDismiss={forgetUnread} />}
     {pending.filter(value => value.state === "needs-retry").map(value => <ErrorNote key={value.id} message={stuckNote(leaving(value))}>
       <Button disabled={busy} onClick={() => void finish(value)}>Finish deleting</Button>
     </ErrorNote>)}
@@ -167,7 +181,7 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
     {/* It follows from the list, so it stands after a reload too. */}
     {running && <div className={gallery.notice} role="status" data-deletions-running>{running}</div>}
     <TransientNotice notice={doneLine(done)} tone="ok" stays onDismiss={() => setDone([])} />
-    <TransientNotice notice={notice} tone="ok" action={action} onDismiss={() => show(null)} />
+    {!atCard(noticeAt) && noticeLine}
     <div className={gallery.toolbar}><FieldBox as="label" className={gallery.search}><IconSearch /><BoxInput ref={search} accepted="" aria-label="Search users"
       placeholder="Search users…" value={query} onChange={event => setQuery(event.target.value)} /><kbd>/</kbd></FieldBox></div>
     <ListArea shown={place} keep={inviting} icon={<UsersIcon />} title={title} search={search}

@@ -48,9 +48,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - On a phone, **SQL** and a workflow take the whole screen, with an arrow back in place of the
   side menu. The assistant is not on these two pages there.
 - On a phone, **Settings** names its tab in one row that opens the list, **Users** has a card
-  for each person with all of their buttons, whose questions name the person, and **Add data**
-  shows its four sources two by two. The tab you chose opened below the list, the buttons and
-  two of the sources were out of sight. Everything to press there has a finger's height.
+  for each person with all of their buttons, whose questions name the person and which says
+  what came of them, with **Undo**, and **Add data** shows its four sources two by two. The tab
+  you chose opened below the list, the buttons and two of the sources were out of sight.
+  Everything to press there has a finger's height.
 - A snippet on the **SQL** page that lands below your query is selected, so **Run** runs it
   alone. One undo takes it out.
 

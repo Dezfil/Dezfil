@@ -74,6 +74,14 @@ for (const frame of FRAMES) {
     await question.getByRole("button", { name: "Cancel" }).tap();
     await expect(question).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Deactivate", exact: true })).toBeFocused();
+    // What came of a tap is in view with its Undo, where the page is by then.
+    await page.getByRole("button", { name: "Make admin", exact: true }).tap();
+    const said = page.locator("[data-answer]");
+    await expect(said).toContainText(`${marta!.name} is now an admin.`);
+    await expect(said).toBeInViewport({ ratio: 1 });
+    await said.getByRole("button", { name: "Undo" }).tap();
+    await expect(said).toContainText(`${marta!.name} is no longer an admin.`);
+    await expect(card).toBeFocused();
     await page.getByRole("button", { name: "Invite", exact: true }).tap();
     expect(await faults(page), "an invitation").toEqual([]);
   });

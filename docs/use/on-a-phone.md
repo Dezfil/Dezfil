@@ -61,7 +61,7 @@ Adding and changing steps needs a wider window. A canvas you had open there come
 ## Lists and settings
 
 - **Settings** has one row at the top that names the tab you are on. Tap it to choose another, or to search.
-- **Users** shows a card for each person. Tap it for their buttons.
+- **Users** shows a card for each person. Tap it for their buttons. What came of a tap stands on the card, with **Undo** where there is one.
 - **Add data** shows its four sources two by two, with the chosen one's form under them. On its side, a phone has them beside the form.
 
 The assistant is not on the **SQL** page or in a workflow on a phone. An answer on its way as a window gets narrow goes on out of sight.
