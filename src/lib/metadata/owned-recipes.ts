@@ -10,7 +10,7 @@ import { NO_PROJECT, UNREACHED_PROJECT } from "@/lib/project-filter";
 import { metadataDb } from "./db";
 import * as recipes from "./recipes";
 import { getLayout, putLayout } from "./recipe-layouts";
-import { attachOutputs, recordReturn, rememberRemovedStep, type RemovedOutput, type RemovedStep } from "./removed-steps";
+import { attachOutputs, recordReturn, rememberRemovedStep, type RemovedOutput, type RemovedStep, type ReturnedOutput } from "./removed-steps";
 export { fileRecipe } from "./owned-projects";
 export { createRecipe } from "./recipes";
 export type { Recipe, RecipeStep, NewStep, RecipeOrigin } from "./recipes";
@@ -147,12 +147,12 @@ export function removeStep(scope: AccountScope, id: string, db: Database = metad
  * a copied step's is, and stays when that layer is gone.
  */
 export function returnStep(scope: AccountScope, recipeId: string, back: {
-  removed: RemovedStep; step: recipes.RecipeStep; outputs: readonly RemovedOutput[]; order: readonly string[]; answer: object;
+  removed: RemovedStep; step: recipes.RecipeStep; outputs: readonly RemovedOutput[]; order: readonly string[]; output: ReturnedOutput;
 }, db: Database = metadataDb(), options: WriteBasis = {}): string {
   return db.transaction(() => {
     requirePermitted(scope, "workflow", recipeId, "edit", db);
     requireDocumentRevision(scope, { kind: "workflow", id: recipeId, expectedRevision: options.expectedRevision }, db);
-    const { removed, step, outputs, order, answer } = back;
+    const { removed, step, outputs, order, output } = back;
     const revision = () => readDocumentRevision({ kind: "workflow", id: recipeId }, db)?.editRevision ?? null, from = revision();
     const id = recordWorkflowEdit(scope, recipeId, () => {
       const added = recipes.addStep(recipeId, step, db).id;
@@ -166,7 +166,7 @@ export function returnStep(scope: AccountScope, recipeId: string, back: {
       }
       return added;
     }, db);
-    recordReturn(removed.id, { stepId: id, answer, from, to: revision() }, db);
+    recordReturn(removed.id, { stepId: id, output, from, to: revision() }, db);
     return id;
   })();
 }

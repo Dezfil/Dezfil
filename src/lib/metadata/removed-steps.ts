@@ -25,8 +25,11 @@ import { recordOutput } from "./recipe-outputs";
 
 /** How many removed steps a workflow keeps, the newest. */
 export const REMOVED_STEPS_KEPT = 50;
-/** The most one record may hold. A step beyond it is removed without one. */
+/** The most one record may hold, with everything in it. A step beyond it is
+ * removed without one. */
 export const REMOVED_STEP_MAX_BYTES = 256 * 1024;
+/** What a removal leaves free of that, for the receipt of the step's return. */
+const RECEIPT_BYTES = 1024;
 
 export interface RemovedRead {
   inputTableId: string;
@@ -63,11 +66,15 @@ export interface RemovedStep {
   cameBack: StepReturn | null;
 }
 
-/** A step that is back: which step it is now, what its return was answered
- * with, and the workflow's edit revisions before and after it. */
+/** What came of the result a caller saw on a step that was removed. */
+export type ReturnedOutput = "back" | "deleted" | "lost" | "none";
+
+/** The receipt of a return: which step it is now, what came of its result,
+ * and the workflow's edit revisions before and after it. Names are not
+ * repeated here: the steps have them. */
 export interface StepReturn {
   stepId: string;
-  answer: object;
+  output: ReturnedOutput;
   from: string | null;
   to: string | null;
 }
@@ -91,16 +98,23 @@ export function rememberRemovedStep(stepId: string, db: Database = metadataDb())
     FROM step_runner_outputs o
     JOIN data_tables t ON t.id = o.output_table_id AND t.name = o.output_table_name AND t.owner_id = o.runner_id
     WHERE o.step_id = ?`).run(stepId);
-  const { bytes } = db.prepare(`SELECT
-      (SELECT COALESCE(length(CAST(parameters AS BLOB)), 0) + COALESCE(length(CAST(proposed_parameters AS BLOB)), 0)
-        + COALESCE(length(CAST(origin AS BLOB)), 0) + COALESCE(length(CAST(proposed_origin AS BLOB)), 0)
-        FROM removed_steps WHERE id = @id)
-      + (SELECT COALESCE(SUM(length(CAST(reads AS BLOB))), 0) FROM removed_step_outputs WHERE step_id = @id) AS bytes`)
-    .get({ id: stepId }) as { bytes: number };
-  if (bytes > REMOVED_STEP_MAX_BYTES) forgetRemovedStep(stepId, db);
+  keepWithin(REMOVED_STEP_MAX_BYTES - RECEIPT_BYTES, stepId, db);
   db.prepare(`DELETE FROM removed_steps WHERE recipe_id = @recipe AND id NOT IN
     (SELECT id FROM removed_steps WHERE recipe_id = @recipe ORDER BY removed_at DESC, rowid DESC LIMIT ${REMOVED_STEPS_KEPT})`)
     .run({ recipe: step.recipe_id });
+}
+
+const STEP_TEXTS = ["id", "recipe_id", "operation", "parameters", "proposed_parameters", "origin", "proposed_origin", "position", "removed_at", "came_back"];
+const OUTPUT_TEXTS = ["step_id", "runner_id", "output_table_id", "output_table_name", "job_id", "run_id", "succeeded_at", "reads"];
+const bytesOf = (columns: string[]) => columns.map((column) => `COALESCE(length(CAST(${column} AS BLOB)), 0)`).join(" + ");
+
+/** Drop a record that has grown past what it may hold. Asked after every
+ * write of one. */
+function keepWithin(limit: number, stepId: string, db: Database): void {
+  const { bytes } = db.prepare(`SELECT (SELECT ${bytesOf(STEP_TEXTS)} FROM removed_steps WHERE id = @id)
+      + (SELECT COALESCE(SUM(${bytesOf(OUTPUT_TEXTS)}), 0) FROM removed_step_outputs WHERE step_id = @id) AS bytes`)
+    .get({ id: stepId }) as { bytes: number };
+  if (bytes > limit) forgetRemovedStep(stepId, db);
 }
 
 interface Row {
@@ -163,11 +177,12 @@ export function attachOutputs(stepId: string, outputs: readonly RemovedOutput[],
   }
 }
 
-/** The step is back. Its record keeps what that was answered with, so that
- * a request sent again learns which step it is, and gives up the results. */
+/** The step is back. Its record keeps a receipt, so that a request sent again
+ * learns which step it is, and gives up the results. */
 export function recordReturn(stepId: string, cameBack: StepReturn, db: Database = metadataDb()): void {
   db.prepare("UPDATE removed_steps SET came_back = ? WHERE id = ?").run(JSON.stringify(cameBack), stepId);
   db.prepare("DELETE FROM removed_step_outputs WHERE step_id = ?").run(stepId);
+  keepWithin(REMOVED_STEP_MAX_BYTES, stepId, db);
 }
 
 function forgetRemovedStep(stepId: string, db: Database): void {

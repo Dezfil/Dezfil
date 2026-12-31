@@ -4,7 +4,7 @@ import { POST as restoreRoute } from "@/app/api/recipes/[id]/steps/[stepId]/rest
 import { fileRecipe } from "@/lib/metadata/owned-projects";
 import { addStep, reorderSteps } from "@/lib/metadata/owned-recipes";
 import * as recipes from "@/lib/metadata/recipes";
-import { forgetRemovedSteps } from "@/lib/metadata/removed-steps";
+import { forgetRemovedSteps, REMOVED_STEP_MAX_BYTES } from "@/lib/metadata/removed-steps";
 import { deleteTable } from "@/lib/metadata/tables";
 import { testAccountRequest } from "@/lib/test-support/accounts";
 import { shareProject } from "@/lib/test-support/sharing";
@@ -248,6 +248,30 @@ describe("the name of a step that others have results of", () => {
     await remove(f.first, "carla");
     await restore(f.first, "carla");
     expect(restored).toMatchObject({ name: "first_2", renamedFrom: "first" });
+  }, 60_000);
+});
+
+describe("the record of a step that is back", () => {
+  const LONG = "n".repeat(140_000);
+  const bytes = () => (db().prepare("SELECT * FROM removed_steps").all() as Record<string, string | number | null>[])
+    .flatMap((row) => Object.values(row)).reduce<number>((sum, value) => sum + Buffer.byteLength(String(value ?? "")), 0);
+
+  it.each([
+    ["a step that reads it has a very long name", () => {
+      addStep(f.scope(), f.id, { operation: "sql_step", parameters: { sql: "SELECT n FROM second", name: LONG } }, undefined, f.basis());
+    }],
+    ["its own name is very long", () => { recipes.editStep(f.second, { sql: "SELECT n FROM first", name: LONG }); }],
+  ])("stays within its limit when %s, and still answers the request sent again", async (_case, long) => {
+    long();
+    const { name } = f.step(f.second).parameters;
+    await remove(f.second);
+    addStep(f.scope(), f.id, { operation: "sql_step", parameters: { sql: "SELECT 5 AS n", name } }, undefined, f.basis());
+    const asked = now(), back = await restore(f.second), told = restored;
+    expect(told).toMatchObject({ name: `${name}_2`, renamedFrom: name });
+    expect(bytes()).toBeLessThanOrEqual(REMOVED_STEP_MAX_BYTES);
+    const again = await ask(f.second, "runner", asked);
+    expect(again.status).toBe(200);
+    expect(await again.json()).toMatchObject({ step: { id: back }, restored: told });
   }, 60_000);
 });
 

@@ -108,6 +108,15 @@ it("keeps no record of a step larger than the limit, and removes the step all th
   expect(kept()).toEqual([]);
 });
 
+it("counts everything the record holds, so also the names of the results and the people's number", () => {
+  const long = "n".repeat(REMOVED_STEP_MAX_BYTES / 2);
+  const step = addStep(id, { operation: "sql_step", parameters: { sql: "SELECT 1", name: "both" } }, db).id;
+  for (const [i, account] of ["ann", "ben"].entries()) { dataset(`long-${account}`, long, account); ran(step, account, `long-${account}`, long, `2026-01-0${i + 4}T00:00:00.000Z`); }
+  remove(step);
+  expect(kept()).toEqual([]);
+  expect(db.prepare("SELECT COUNT(*) AS n FROM removed_step_outputs").get()).toEqual({ n: 0 });
+});
+
 it("goes with the workflow", () => {
   remove(middle);
   deleteRecipe(id, db);

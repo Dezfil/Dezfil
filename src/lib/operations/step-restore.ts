@@ -5,16 +5,16 @@ import { reachableDatasetIds, requirePermitted } from "@/lib/auth/reach";
 import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
 import { deriveTableName } from "@/lib/ingest/naming";
 import { metadataDb } from "@/lib/metadata/db";
-import { getStep, listSteps, recipeStanding, returnStep, type RecipeStep } from "@/lib/metadata/owned-recipes";
+import { listSteps, recipeStanding, returnStep, type RecipeStep } from "@/lib/metadata/owned-recipes";
 import { tableNamesOf } from "@/lib/metadata/owned-tables";
 import { documentFacts } from "@/lib/metadata/document-facts";
-import { removedStep, takeableOutputs, type RemovedOutput, type RemovedStep } from "@/lib/metadata/removed-steps";
+import { removedStep, takeableOutputs, type RemovedOutput, type RemovedStep, type ReturnedOutput } from "@/lib/metadata/removed-steps";
 import { requireDocumentRevision } from "@/lib/metadata/revisions";
 import { findOperation } from "./catalog";
 import { wordsOf } from "./copy-references";
 import { registeredOutputName, siblingNames } from "./output-names";
 import { nearestValidOrder, tolerantReadsByStep } from "./recipe-order";
-import { currentDefinition, stepReads } from "./step-reads";
+import { currentDefinition, stepReads, type StepDefinition } from "./step-reads";
 
 /**
  * Bringing a removed step back.
@@ -51,7 +51,7 @@ export interface StepRestoration {
   renamedFrom: string | null;
   /** The result the caller saw on the step: `back` with it, `deleted` since,
    * `lost` when its table is no longer this step's, or `none` to give back. */
-  output: "back" | "deleted" | "lost" | "none";
+  output: ReturnedOutput;
   /** The steps that still read the old name, when there is a new one. */
   readers: { id: string; operation: string; label: string; name: string | null }[];
   message: string;
@@ -70,7 +70,7 @@ function orderWith(step: RecipeStep, others: RecipeStep[], readsOf: Map<string, 
 
 /** What the caller saw of the step's result: their own, else the workflow
  * owner's while they reach it. */
-function outputSeen(scope: AccountScope, ownerId: string | null, removed: RemovedStep, back: readonly RemovedOutput[], db: Database): StepRestoration["output"] {
+function outputSeen(scope: AccountScope, ownerId: string | null, removed: RemovedStep, back: readonly RemovedOutput[], db: Database): ReturnedOutput {
   const me = requireAccountScope(scope, db);
   const own = removed.outputs.find((output) => output.runnerId === me);
   const seen = own ?? removed.outputs.find((output) => output.runnerId === ownerId);
@@ -93,18 +93,35 @@ function sentence({ name, renamedFrom, output, readers }: Omit<StepRestoration, 
   return "The step is back.";
 }
 
+/** The answer to a return: what the step was, against what it is now. */
+function told(removed: RemovedStep, now: StepDefinition, output: ReturnedOutput, others: RecipeStep[], readsOf: Map<string, string[]>): StepRestoration {
+  const old = declaredName(currentDefinition(removed)), name = declaredName(currentDefinition(now));
+  const about = {
+    name, renamedFrom: name === old ? null : old, output,
+    readers: name === old || old === null ? [] : others.filter((other) => (readsOf.get(other.id) ?? []).includes(old))
+      .map((other) => ({ id: other.id, operation: other.operation, label: findOperation(other.operation).label, name: declaredName(currentDefinition(other)) })),
+  };
+  return { removed: removed.id, ...about, message: sentence(about) };
+}
+
 /** What the step's return was answered with, when it is back already and this
  * is that request again, its answer lost: made on the version the return was
  * made on, or on the one it left. The step is told only while the workflow
  * is still at that version, so that nobody goes on from it past a change
- * they have not seen. */
-function answeredBefore(scope: AccountScope, recipeId: string, removedId: string, expected: unknown, db: Database) {
+ * they have not seen; and so the answer is still what it was, told again
+ * from the steps rather than kept. */
+async function answeredBefore(scope: AccountScope, recipeId: string, removedId: string, expected: unknown, db: Database) {
   requirePermitted(scope, "workflow", recipeId, "edit", db);
-  const cameBack = removedStep(recipeId, removedId, db)?.cameBack;
-  if (!cameBack || getStep(scope, cameBack.stepId, db)?.recipeId !== recipeId) return null;
+  if (!removedStep(recipeId, removedId, db)?.cameBack) return null;
+  const steps = listSteps(scope, recipeId, db);
+  const readsOf = await tolerantReadsByStep(steps, (step) => stepReads(scope, step));
+  requirePermitted(scope, "workflow", recipeId, "edit", db);
+  const removed = removedStep(recipeId, removedId, db), cameBack = removed?.cameBack;
+  const step = steps.find(({ id }) => id === cameBack?.stepId);
+  if (!removed || !cameBack || !step) return null;
   const { editRevision } = documentFacts({ kind: "workflow", id: recipeId }, db);
   if (expected !== editRevision && !(expected === cameBack.from && editRevision === cameBack.to)) return null;
-  return { stepId: cameBack.stepId, restored: cameBack.answer as StepRestoration, added: false };
+  return { stepId: step.id, restored: told(removed, step, cameBack.output, steps.filter((other) => other !== step), readsOf), added: false };
 }
 
 /** Bring back the step a workflow lost. Answers which step it is now, what
@@ -119,7 +136,7 @@ export async function restoreStep(scope: AccountScope, recipeId: string, removed
     if (!removed || removed.cameBack) throw gone();
     return removed;
   };
-  const earlier = answeredBefore(scope, recipeId, removedId, options.expectedRevision, db);
+  const earlier = await answeredBefore(scope, recipeId, removedId, options.expectedRevision, db);
   if (earlier) return earlier;
   const asked = record();
 
@@ -148,7 +165,6 @@ export async function restoreStep(scope: AccountScope, recipeId: string, removed
     const counted = outputs.length ? [home] : [...spaces];
     const held = old !== null && (siblingNames(scope, recipeId, null, db).has(old) || counted.some((account) =>
       (db.prepare("SELECT id FROM data_tables WHERE owner_id = ? AND lower(name) = ?").all(account, old) as { id: string }[]).some((table) => !mine.has(table.id))));
-    let name = old;
     let order = held ? null : orderWith(step, others, readsOf);
     if (order === null && old !== null) {
       // A free name is one no table of these spaces has, no step declares and
@@ -156,20 +172,15 @@ export async function restoreStep(scope: AccountScope, recipeId: string, removed
       const taken = new Set([...spaces].flatMap((account) => tableNamesOf(account, db)).map((table) => table.toLowerCase()));
       for (const other of [step, ...others]) { wordsOf(other.parameters, taken); wordsOf(other.proposedParameters, taken); }
       for (const sibling of siblingNames(scope, recipeId, null, db).keys()) taken.add(sibling);
-      name = deriveTableName(old, taken);
+      const name = deriveTableName(old, taken);
       outputs = [];
       const renamed = (parameters: Record<string, unknown>) => ({ ...parameters, name });
       step.parameters = renamed(step.parameters);
       step.proposedParameters = step.proposedParameters && renamed(step.proposedParameters);
       order = orderWith(step, others, readsOf);
     }
-    const about = {
-      name, renamedFrom: name === old ? null : old, output: outputSeen(scope, standing?.ownerId ?? null, removed, outputs, db),
-      readers: name === old ? [] : others.filter((other) => old !== null && (readsOf.get(other.id) ?? []).includes(old))
-        .map((other) => ({ id: other.id, operation: other.operation, label: findOperation(other.operation).label, name: declaredName(currentDefinition(other)) })),
-    };
-    const restored: StepRestoration = { removed: removed.id, ...about, message: sentence(about) };
-    const stepId = returnStep(scope, recipeId, { removed, step, outputs, order: order ?? [...others.map((other) => other.id), step.id], answer: restored }, db, options);
-    return { stepId, restored, added: true };
+    const output = outputSeen(scope, standing?.ownerId ?? null, removed, outputs, db);
+    const stepId = returnStep(scope, recipeId, { removed, step, outputs, order: order ?? [...others.map((other) => other.id), step.id], output }, db, options);
+    return { stepId, restored: told(removed, step, output, others, readsOf), added: true };
   }).immediate();
 }
