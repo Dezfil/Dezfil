@@ -86,8 +86,9 @@ export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: C
       gone = response.status === 404;
     }
   } catch { /* Identity remains exact if the optional display name cannot be read. */ }
-  // Nobody is asked about a thing that is not there.
-  if (gone) throw new SubjectNotThere(tool);
+  // Nobody is asked about a thing that is not there. A read that says more
+  // than that ends the turn in its own words.
+  if (gone) throw refused && refused.code !== "not_found" ? refused : new SubjectNotThere(tool);
   const { text: target, bare } = name && name !== identity
     ? await subjectName(words.subject, { id: shown, name, path: pathname, read }, deps.context?.page === "builder" ? deps.context.mapId : null, async (path) => {
       try { const response = await get(path); return response.ok ? await response.json() : undefined; }

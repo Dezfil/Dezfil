@@ -264,12 +264,12 @@ describe("the recorded subject and inputs", () => {
       { text: "Done", toolCalls: [] },
     ], builder, "Colour and rename");
     const [fill, rename] = results(stream);
-    expect(fill).toMatchObject({ ok: true, label: `Computed a quantile fill by value on the layer ${layer.id}`, subject: { resource: "layers", id: layer.id } });
+    expect(fill).toMatchObject({ ok: true, label: "Computed a quantile fill by value on the layer Facts", subject: { resource: "layers", id: layer.id } });
     expect(rename).toMatchObject({ ok: true, label: "Updated the layer Facts renamed", subject: { resource: "layers", id: layer.id, name: "Facts renamed" } });
     const receipt = await receiptOf(runId);
     const actions = receipt.actions as { tool: string; args?: Record<string, unknown>; label?: string }[];
     // No SQL, but the retained inputs are exactly the call's own.
-    expect(actions[0]).toMatchObject({ tool: "compute_fill", args: { id: layer.id, attribute: "value", method: "quantile", classes: 3 }, label: `Computed a quantile fill by value on the layer ${layer.id}` });
+    expect(actions[0]).toMatchObject({ tool: "compute_fill", args: { id: layer.id, attribute: "value", method: "quantile", classes: 3 }, label: "Computed a quantile fill by value on the layer Facts" });
     expect(actions[1]).toMatchObject({ tool: "update_layer", args: { id: layer.id, name: "Facts renamed" } });
   });
   it("renaming the subject afterwards leaves the recorded subject unchanged", async () => {
@@ -387,13 +387,12 @@ describe("the history association and the planning call", () => {
     const [planned] = results(stream);
     expect(planned.ok).toBe(true);
     expect(planned.effects).toEqual({ readOnly: true, writes: [] });
-    // The plan response carries no name, so the subject reads by its identity, as the label rule
-    // documents.
-    expect(planned.label).toBe(`Planned the workflow ${recipe.id}`);
+    // Nothing the turn has read names it, and a made-up id says nothing in a sentence.
+    expect(planned.label).toBe("Planned the workflow");
     expect(planned.subject).toEqual({ resource: "recipes", id: recipe.id });
     expect(stream.some((e) => e.type === "confirm_required")).toBe(false);
     const receipt = await receiptOf(runId);
-    expect((receipt.actions as { label?: string }[])[0].label).toBe(`Planned the workflow ${recipe.id}`);
+    expect((receipt.actions as { label?: string }[])[0].label).toBe("Planned the workflow");
   });
 });
 

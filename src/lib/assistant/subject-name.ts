@@ -1,5 +1,6 @@
 import { ApiError } from "@/lib/api/errors";
 import type { ConfirmationWords, SubjectPeers } from "@/lib/api/operation-metadata";
+import { isAdminRequest } from "@/lib/auth/request-policy";
 import { valuesAt } from "./action-metadata";
 import { shortWords } from "./short-words";
 
@@ -78,11 +79,13 @@ export async function subjectName({ peers, name: at, collection }: ConfirmationW
 
 /** Refuses an approved action whose question named something that is called
  * something else by now: the person agreed to a name, and it may be another
- * thing's. One that is gone is left to the action, which will not find it. */
+ * thing's. One that is gone is left to the action, which will not find it,
+ * and so is one in a list for admins alone where the person is none by now:
+ * the action asks for an admin as well, and says so. */
 export async function requireSameNames(bare: readonly BareName[], get: (path: string) => Promise<Response>): Promise<void> {
   for (const { name, path, at, entry } of bare) {
     const response = await get(path);
-    if (response.status === 404) continue;
+    if (response.status === 404 || (response.status === 403 && isAdminRequest(path))) continue;
     if (!response.ok) throw new ApiError("internal", "What this question names could not be read, so nothing was started. Send a new message.", 502);
     let now: unknown = await response.json();
     if (entry) {

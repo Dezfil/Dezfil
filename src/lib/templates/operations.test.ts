@@ -521,8 +521,8 @@ describe("fetch", () => {
       expect(asked.args).toEqual({ id: "harbour-stations", version: 2 });
     });
 
-    it("a fetch whose template cannot be read is not asked, and the read's refusal ends the turn", async () => {
-      const { events } = await turn({ name: "fetch_template", args: { id: "no-such" } });
+    it.each([{}, { version: 1 }])("a fetch whose template cannot be read is not asked, and the read's refusal ends the turn: %j", async (more) => {
+      const { events } = await turn({ name: "fetch_template", args: { id: "no-such", ...more } });
       expect(events.some((e) => e.type === "confirm_required")).toBe(false);
       expect(events).toContainEqual(expect.objectContaining({ type: "error", code: "template_not_listed" }));
       expect(catalogue.requests).toEqual([]);

@@ -3,6 +3,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetQueryInstance } from "@/lib/duckdb";
 import { ingestFile } from "@/lib/ingest/ingest";
+import { isAdminRequest } from "@/lib/auth/request-policy";
 import { createLayer } from "@/lib/layer-service";
 import { createMap } from "@/lib/map-service";
 import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
@@ -11,11 +12,13 @@ import { insertConnection } from "@/lib/metadata/connections";
 import { addStep, createRecipe } from "@/lib/metadata/recipes";
 import { readDocumentRevision } from "@/lib/metadata/revisions";
 import { shareProject } from "@/lib/test-support/sharing";
+import { buildTools } from "@/lib/tools/tools";
 import type { AssistantContext } from "./context";
 import { pendingActions } from "./pending";
 import type { ModelProvider } from "./provider";
 import { stubProvider } from "./providers/stub";
 import { assistantRuns } from "./runs";
+import { requireSameNames } from "./subject-name";
 import { askingPerson, callsTools, onMap, says } from "./testing/asking-person";
 import { dispatchAssistantTestRoute } from "./testing/route-dispatch";
 
@@ -283,6 +286,16 @@ describe("an approval of a question that named something without its id", () => 
     const record = await approve(who, "publish_map", { id: roads.id }, () => { failing = [`/api/maps/${roads.id}`]; });
     expect(record).toMatchObject({ state: "failed", error: { message: "What this question names could not be read, so nothing was started. Send a new message." }, actions: [] });
     expect(published(roads.id)).toBe(false);
+  });
+  it("is left to an action for admins where the list with the name is refused, and to no other", async () => {
+    const forbidden = async () => Response.json({ error: { code: "forbidden", message: "An admin account is required." } }, { status: 403 });
+    const bare = (path: string) => [{ name: "Ada", path, at: "name", entry: { collection: "", id: "a1" } }];
+    await expect(requireSameNames(bare("/api/users"), forbidden)).resolves.toBeUndefined();
+    await expect(requireSameNames(bare("/api/connections/postgis"), forbidden)).rejects.toMatchObject({ code: "internal" });
+    // What such a list names is changed by an admin alone, too.
+    const named = buildTools().filter(({ confirmation }) => confirmation?.subject.path && isAdminRequest(confirmation.subject.path));
+    expect(named.map(({ name }) => name)).toContain("update_user_access");
+    expect(named.filter(({ path }) => !isAdminRequest(path)).map(({ name }) => name)).toEqual([]);
   });
   it("runs as approved while the name stands, also beside a new one of the name", async () => {
     const who = ada(), roads = createMap(who.scope, "Roads");
