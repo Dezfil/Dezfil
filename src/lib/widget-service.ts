@@ -12,7 +12,7 @@ import {
   type RenderLayerOpts,
 } from "@/lib/layer-service";
 import { publishedFieldsFor } from "@/lib/publish/published-fields";
-import { ApiError, EvaluationCancelled, type ErrorCode } from "@/lib/api/errors";
+import { ApiError, EvaluationCancelled, isSqlFailure, type ErrorCode } from "@/lib/api/errors";
 import type { Layer, MapRecord } from "@/lib/metadata/maps";
 import { isAggregated, type LayerFilter } from "@/lib/viz";
 import { mapEvaluation } from "@/lib/query/context";
@@ -369,7 +369,7 @@ export async function assertPublishedSelections(
       // memory refusal here must surface, not roll into a second full
       // evaluation downstream. Only a genuine schema
       // failure skips the gate into per-widget degradation.
-      if (error instanceof EvaluationCancelled || (error instanceof ApiError && error.code !== "sql_error")) {
+      if (error instanceof EvaluationCancelled || (error instanceof ApiError && !isSqlFailure(error))) {
         throw error;
       }
       continue;

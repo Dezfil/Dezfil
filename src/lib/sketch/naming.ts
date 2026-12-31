@@ -1,3 +1,5 @@
+import { plainName } from "@/lib/plain-name";
+
 /**
  * Sketch dataset naming: normalize the MAP NAME first, then append
  * `_sketch`. The standing filename deriver strips a trailing `.ext`, which
@@ -10,12 +12,6 @@
  */
 
 export function sketchBaseName(mapName: string): string {
-  const stem = mapName
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "")
-    .replace(/^(?=[0-9])/, "t");
+  const stem = plainName(mapName).replace(/^(?=[0-9])/, "t");
   return `${stem || "map"}_sketch`;
 }

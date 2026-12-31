@@ -58,7 +58,7 @@ it.each(["completed", "failed"] as const)("ends a canvas-started run when an emb
   expect(host.document.querySelector("[data-run-dock]")?.getAttribute("data-run-dock")).toBe("running");
   await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
   const poll = w.pending("GET", "/api/recipes/w/runs/r")[0];
-  const after = outcome === "completed" ? { ...recipe, editRevision: "promoted", steps: [{ ...recipe.steps[0], parameters: { sql: "SELECT 2" }, proposedParameters: null }] } : recipe;
+  const after = outcome === "completed" ? { ...recipe, steps: [{ ...recipe.steps[0], parameters: { sql: "SELECT 2" }, proposedParameters: null }] } : recipe;
   let turn!: Promise<void>;
   await flush(() => { turn = embedded.turn(async () => {}); });
   await flush(() => {

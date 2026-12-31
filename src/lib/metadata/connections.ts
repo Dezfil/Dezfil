@@ -244,6 +244,19 @@ export function connectionPassword(
   return row ? decryptSecret(row.password_encrypted) : null;
 }
 
+/** Whether another of the account's connections has this name. */
+export function connectionNameTaken(
+  scope: AccountScope,
+  name: string,
+  exceptId: string | null = null,
+  db: Database = metadataDb(),
+): boolean {
+  const owner = requireAccountScope(scope, db);
+  return db
+    .prepare(`SELECT 1 FROM pg_connections WHERE owner_id = ? AND name = ? AND id IS NOT ?`)
+    .get(owner, name, exceptId) !== undefined;
+}
+
 export function renameConnection(
   scope: AccountScope,
   id: string,

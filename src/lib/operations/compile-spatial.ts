@@ -3,7 +3,7 @@ import type { DatasetScope } from "@/lib/query/access";
 import { ApiError } from "@/lib/api/errors";
 import type { CompiledVerb } from "./compile";
 import { resolveMeasurementCrs } from "./measurement";
-import { assumedCrsOf, carriedFields, columnsOf, extentOf, inputTable, refusePastCeiling, required, str } from "./compile-support";
+import { UNMEASURED, assumedCrsOf, carriedFields, columnsOf, crsFor, extentOf, geometryToMeasure, inputTable, refusePastCeiling, required, str } from "./compile-support";
 import { bufferSql, measureColumnsSql, parseMeasures, MEASURE_KIND } from "./metric-verbs";
 import { spatialJoinSql, validateSpatialJoin, type Predicate, type SpatialJoinParams } from "./spatial-join";
 
@@ -70,6 +70,7 @@ export async function compileBuffer(
   params: Record<string, unknown>,
   label: string,
   requireName: boolean,
+  rows = true,
 ): Promise<CompiledVerb> {
   const inputName = str(params, "input");
   const name = str(params, "name");
@@ -91,7 +92,7 @@ export async function compileBuffer(
 
   const table = inputTable(scope, inputName, "buffer's");
   // A distance: a local projection or a refusal, never a fallback.
-  const crs = resolveMeasurementCrs(await extentOf(scope, table, "a buffer"), "distance");
+  const crs = await crsFor(scope, [table], "a buffer", rows);
   return {
     sql: bufferSql(table, distance, crs),
     name,
@@ -109,6 +110,7 @@ export async function compileMeasureColumns(
   params: Record<string, unknown>,
   label: string,
   requireName: boolean,
+  rows = true,
 ): Promise<CompiledVerb> {
   const inputName = str(params, "input");
   const name = str(params, "name");
@@ -117,18 +119,16 @@ export async function compileMeasureColumns(
   const measures = parseMeasures(params.measures);
 
   const table = inputTable(scope, inputName, "measured");
-  const extent = await extentOf(scope, table, "measure columns");
+  geometryToMeasure(table, "measure columns");
+  const extent = rows ? await extentOf(scope, table, "measure columns") : null;
   // **Both halves of the strategy, in one run.** A length is a distance and
   // may not take the area fallback, so a dataset too wide for a local
   // projection is refused for length and answered for area — which is why
   // this operation is a proof operation rather than a convenience.
   const needs = new Set(measures.map((m) => MEASURE_KIND[m]));
-  const area = needs.has("area")
-    ? resolveMeasurementCrs(extent, "area")
-    : undefined;
-  const distance = needs.has("distance")
-    ? resolveMeasurementCrs(extent, "distance")
-    : undefined;
+  const measured = (kind: "area" | "distance") => extent ? resolveMeasurementCrs(extent, kind) : UNMEASURED;
+  const area = needs.has("area") ? measured("area") : undefined;
+  const distance = needs.has("distance") ? measured("distance") : undefined;
 
   const crs: Record<string, string> = {};
   if (area) crs.area = area.crs;

@@ -2,12 +2,12 @@ import type { DuckDBConnection } from "@duckdb/node-api";
 import { namedSql } from "@/lib/query/named-sql";
 import { isGeometryColumn } from "@/lib/geometry-column";
 import { recordedInputs } from "@/lib/query/evaluation-inputs";
-import { tiledRender, errored } from "./tiles/render";
+import { tiledRender, errored, intervalFieldsAmong } from "./tiles/render";
 import type { TileAccess } from "./tiles/access";
 import type { DatasetScope } from "./query/access";
 import { limits } from "./limits";
 import { ApiError } from "./api/errors";
-import { DatasetUnavailable, safeEngineMessage } from "./query/engine-message";
+import { namesReference, safeEngineMessage } from "./query/engine-message";
 import { boundedEvaluation, EvaluationCancelled } from "./query/bounded";
 import { effectiveSql, filteredSql, wrappable, OD_GEOMETRY } from "./query/compile";
 import type { Layer } from "./metadata/maps";
@@ -75,6 +75,10 @@ export interface LayerRenderData {
    * tiles the one they were made from, and absent while they are being made.
    * Only for a caller that asked, and only where the layer reads one. */
   drawings?: DrawingVersion[];
+  /** Present when any of the properties is a time difference: their names.
+   * The values are the engine's text, `1 day 02:00:00`, which for a short one
+   * looks like a time of day, so whoever shows them has to be told. */
+  intervalFields?: string[];
   /** Present when not ok: why the layer cannot render right now. */
   error?: { code: string; message: string };
 }
@@ -160,7 +164,7 @@ export async function renderLayer(
       layer.id,
       error instanceof ApiError ? error.code : "sql_error",
       error instanceof Error
-        ? error instanceof DatasetUnavailable ? error.message : safeEngineMessage(error.message)
+        ? namesReference(error) ? error.message : safeEngineMessage(error.message)
         : "The layer could not render.",
     );
   }
@@ -247,6 +251,8 @@ export async function layerAnswer(
     const publishedFields = opts.published
       ? { publishedFields: propsCols.map((c) => c.name) }
       : null;
+    const intervals = aggregated ? [] : nonGeometry.filter((c) => c.type === "INTERVAL").map((c) => c.name);
+    const intervalFields = intervalFieldsAmong(intervals, propsCols.map((c) => c.name));
     const subFor = (fs: LayerFilter[]) =>
       `(${effectiveSql(
         { sql: compiledSql, filters: fs, viz: layer.viz },
@@ -293,6 +299,7 @@ export async function layerAnswer(
         {
           liveFiltered,
           published: opts.published !== undefined,
+          intervals,
           tileAccess: opts.tileAccess,
           inputs: recordedInputs(conn),
           ...(overBytes === undefined ? null : { overBytes }),
@@ -342,7 +349,7 @@ export async function layerAnswer(
         layerId: layer.id,
         from: sub,
         properties: propsCols.map((c) => c.name),
-        envelope: [geometryType, liveFiltered, publishedFields],
+        envelope: [geometryType, liveFiltered, publishedFields, intervalFields],
         inputs: recordedInputs(conn),
         limit: caps.bytes,
       };
@@ -358,6 +365,7 @@ export async function layerAnswer(
         ...(liveFiltered ? { liveFiltered } : null),
         ...publishedFields,
         ...drawings(),
+        ...intervalFields,
       });
       try {
         const text = opts.written && await buildInlineText(conn, rows, compose, caps.bytes, bounds.interrupted);

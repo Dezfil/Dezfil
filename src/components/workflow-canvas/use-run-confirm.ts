@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import type { RunPlan, WorkflowRunner } from "./use-workflow-run";
+import type { RunAsk, RunPlan, WorkflowRunner } from "./use-workflow-run";
 
 /**
  * The start flow's one owner, extracted from the workflow screen so the
@@ -35,6 +35,16 @@ export interface RunConfirmState {
   from: RunFrom | null;
   notice: string | null;
 }
+
+/** What a start repeats of the plan it was confirmed on, so that it is that
+ * run or none: the server compares the steps, and which of them do not run. */
+const confirmed = (plan: RunPlan): RunAsk => ({
+  members: plan.members,
+  ...(plan.steps ? { stopped: plan.steps.filter((step) => !step.runs).map((step) => step.stepId) } : {}),
+  preview: plan.preview,
+  basis: plan.basis,
+  ...(plan.editRevision ? { editRevision: plan.editRevision } : {}),
+});
 
 export function useRunConfirm(opts: {
   runner: Pick<WorkflowRunner, "plan" | "start">;
@@ -74,12 +84,7 @@ export function useRunConfirm(opts: {
       return;
     }
     if (!plan.wide && !asks?.(plan.members)) {
-      const outcome = await runner.start({
-        fromStepId: from?.id,
-        members: plan.members,
-        preview: plan.preview,
-        ...(plan.editRevision ? { editRevision: plan.editRevision } : {}),
-      });
+      const outcome = await runner.start({ fromStepId: from?.id, ...confirmed(plan) });
       if (outcome.kind === "refused")
         // The refusal and its Retry are this owner's: Retry asks again here.
         refuse(from, {
@@ -97,12 +102,7 @@ export function useRunConfirm(opts: {
     if (!confirm) return;
     setRefusal(null);
     setConfirming(true);
-    const outcome = await runner.start({
-      fromStepId: confirm.from?.id,
-      members: confirm.plan.members,
-      preview: confirm.plan.preview,
-      ...(confirm.plan.editRevision ? { editRevision: confirm.plan.editRevision } : {}),
-    });
+    const outcome = await runner.start({ fromStepId: confirm.from?.id, ...confirmed(confirm.plan), heldBack: confirm.plan.heldBack });
     setConfirming(false);
     if (outcome.kind === "started") {
       setConfirm(null);

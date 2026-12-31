@@ -206,12 +206,12 @@ You should see a map named `Survey map` on your **Maps** page. Delete it there w
 
 For an existing map, first read `GET /api/maps/<MAP_ID>`: it carries the `editRevision` too.
 
-- Send the revision on every change to a map or workflow, its layers and steps included. The reference marks each operation that takes `X-Edit-Revision`.
+- Send the revision on every change to a map or workflow, its layers and steps included. The reference marks operations that take `X-Edit-Revision`.
 - Make one change at a time: wait for its answer, then send the next with the revision it gave.
-- A change without a revision, or with a malformed one, answers `400 invalid_request` and changes nothing.
+- A change without a valid revision answers `400 invalid_request` and changes nothing.
 - `409 stale_revision` means someone changed the item after you read it: "This item has changed. Reload it before trying again." Your change was not applied.
-- After `stale_revision`, read the item again and redo your change on what you find. Never resend the old change with the new revision.
-- Moving only a map's `viewport` needs no revision.
+- After `stale_revision`, read the item again and redo your change on that. Never resend the old change with the new revision.
+- Moving only a map's `viewport` needs no revision, and running a workflow changes none.
 
 ### Undo a drawn shape
 
@@ -308,14 +308,15 @@ curl -s -w "\n%{http_code}\n" http://localhost:3000/api/maps/no-such-map -H "Aut
 
 `POST /api/connections/postgis` saves a PostGIS connection, and `PATCH /api/connections/postgis/<CONNECTION_ID>` changes one. Both take a `url`: a Postgres URL, such as `postgres://ana@db.example.com:5432/gis`, or a key-value string, such as `host=db.example.com dbname=gis user=ana`.
 
-- Dezfil reads the string once and never stores or returns it. It keeps the host, port, database, user name, password and SSL choices, and leaves out the rest.
-- A field you send on its own, such as `password`, wins over the string's.
+- Dezfil reads the string once and never stores or returns it. It keeps the host, port, database, user name, password and SSL choices alone.
+- A field sent on its own wins over the string's.
+- No port means 5432, also in a change. There, a host, database or user name left out stays saved.
 - `sslmode=verify-full` requires SSL and a certificate a trusted authority issued for the host. `require` requires SSL alone. `prefer`, `disable` and `allow` don't.
-- Without a mode, a new connection is `verify-full` and a change keeps the saved `ssl` and `sslVerify`. A saved check goes only with `sslVerify: false`: dropping SSL alone is refused.
+- Without a mode, a new connection is `verify-full` and a change keeps the saved `ssl` and `sslVerify`. Only `sslVerify: false` ends a saved check.
 - `verify-ca`, an unknown mode, or two different modes are refused.
 - `channel_binding=require` is left out, with SSL and the certificate check on in its place; `leftOut` in the answer names it. With `ssl` or `sslVerify` false, a mode without SSL or a second value, it is refused.
 
-Some parameters ask for a protection Dezfil can't give. A value not listed here is refused before any contact:
+Dezfil can't give every protection, and refuses a value not listed here before any contact:
 
 | Parameter | Values Dezfil accepts and leaves out |
 |---|---|
@@ -332,7 +333,7 @@ Some parameters ask for a protection Dezfil can't give. A value not listed here 
 | `scram_client_key`, `scram_server_key` | none |
 | `oauth_issuer`, `oauth_client_id`, `oauth_client_secret`, `oauth_scope` | none |
 
-- An empty value counts as left out. Names match in any case, and a later value can't hide a refused one.
+- An empty value counts as left out. Names match in any case. A later value can't hide a refused one.
 - The answer is `400 invalid_request`: "This connection string uses the unsupported protection parameter sslrootcert; Dezfil supports connection fields, SSL and the certificate check." `sslrootcert` stands for the first refused parameter.
 
 ## Next steps

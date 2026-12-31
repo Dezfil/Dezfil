@@ -249,6 +249,66 @@ describe("the batch-captured import context", () => {
  * plain table). No gate, no step: the catalog's queue and a closed
  * dialog land as today.
  */
+describe("the place of a folder that is still being read", () => {
+  const states = (queue: ReturnType<typeof createUploadQueue>) => queue.getSnapshot().entries.map((e) => `${e.name} ${e.state}`);
+
+  it("belongs to the project of the moment it was kept, whatever the host shows later", () => {
+    const { calls, transport } = fakeTransport();
+    const queue = createUploadQueue(transport, { projectId: "own" });
+    const deliver = queue.reserve("survey");
+    expect(queue.getSnapshot()).toMatchObject({ projectId: "own", settled: false, active: null });
+    queue.setOptions({ projectId: "shared" });
+    // A file added meanwhile joins the batch, and does not wait for the folder.
+    queue.add(files("late.csv"));
+    expect(deliver(files("a.csv", "b.csv"))).toBe(true);
+    calls[0].handlers.imported([], []);
+    calls[1].handlers.imported([], []);
+    expect(calls.map((c) => [c.name, c.context.projectId])).toEqual([["late.csv", "own"], ["a.csv", "own"], ["b.csv", "own"]]);
+  });
+
+  it("keeps the batch open until its files are known, and points at the running file when they come in before it", () => {
+    const { calls, transport } = fakeTransport();
+    const settled = vi.fn();
+    const queue = createUploadQueue(transport, { onSettled: settled });
+    const deliver = queue.reserve("survey"), empty = queue.reserve("nothing");
+    queue.add(files("late.csv", "last.csv"));
+    calls[0].handlers.imported([], []);
+    deliver(files("a.csv", "b.csv"));
+    expect(states(queue)).toEqual(["a.csv queued", "b.csv queued", "nothing reading", "late.csv imported", "last.csv uploading"]);
+    expect(queue.getSnapshot().active).toBe(4);
+    for (const call of [1, 2, 3]) calls[call].handlers.imported([], []);
+    expect(settled).not.toHaveBeenCalled();
+    queue.reset(); // a folder is still being read: refused
+    expect(queue.getSnapshot().entries).toHaveLength(5);
+    expect(empty([])).toBe(true);
+    expect(settled).toHaveBeenCalledTimes(1);
+    expect(settled.mock.calls[0][0]).toMatchObject({ files: 4, imported: 4, notStarted: 0 });
+  });
+
+  it("is given up when the host is closed: its files are not taken, and it counts as one not started", () => {
+    const { calls, transport } = fakeTransport();
+    const settled = vi.fn();
+    const queue = createUploadQueue(transport, { onSettled: settled });
+    const deliver = queue.reserve("survey");
+    expect(queue.dismiss()).toBe(1);
+    expect(settled.mock.calls[0][0]).toMatchObject({ files: 1, notStarted: 1, dismissed: true });
+    queue.reset();
+    expect(deliver(files("a.csv"))).toBe(false);
+    queue.add(files("new.csv"));
+    expect(deliver(files("a.csv"))).toBe(false);
+    expect(calls.map((c) => c.name)).toEqual(["new.csv"]);
+  });
+
+  it("leaves nothing behind where the folder had no files", () => {
+    const { transport } = fakeTransport();
+    const settled = vi.fn();
+    const queue = createUploadQueue(transport, { onSettled: settled });
+    expect(queue.reserve("empty")([])).toBe(true);
+    expect(queue.getSnapshot()).toMatchObject({ entries: [], settled: false, projectId: null });
+    expect(settled).not.toHaveBeenCalled();
+  });
+});
+
 describe("the batch's matching steps", () => {
   /** The gate the dialog registers: which of a file's tables needs the
    * step. Here by name, so the test's expectations stand apart from the

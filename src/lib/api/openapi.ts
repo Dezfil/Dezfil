@@ -2135,7 +2135,7 @@ export function buildOpenApiDocument() {
             "shrink in place). A widget whose layer is gone or whose query " +
             "failed answers {id, error, errorCode} — the rest keep " +
             "working, and truth surfaces key their prose on errorCode " +
-            "(widget_layer_missing, query_timeout, sql_error, …)" +
+            "(widget_layer_missing, query_timeout, table_missing, sql_error, …)" +
             " while error keeps the detail. layers carries per-layer " +
             "constrained/total row counts.",
           properties: {
@@ -2701,12 +2701,21 @@ export function buildOpenApiDocument() {
                 "building, and where the layer reads no drawing.",
               items: DRAWING_VERSION_SCHEMA,
             },
+            intervalFields: {
+              type: "array",
+              items: { type: "string" },
+              description:
+                "Present when any feature property is a time difference " +
+                "(INTERVAL): their names. Their values are text such as " +
+                "`1 day 02:00:00`, inline and in tiles; a short one, " +
+                "`02:00:00`, reads like a time of day.",
+            },
             error: {
               type: "object",
               description:
                 "Present when ok is false: why the layer cannot render " +
                 "right now. code is one of the documented error codes " +
-                "(query_timeout, sql_error, render_cap_exceeded, " +
+                "(query_timeout, table_missing, sql_error, render_cap_exceeded, " +
                 "render_bytes_exceeded, tiler_unavailable, " +
                 "tile_build_failed, …) and is what " +
                 "truth surfaces present; message carries the " +

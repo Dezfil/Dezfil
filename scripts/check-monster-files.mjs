@@ -34,8 +34,9 @@ const CEILINGS = {
   // for use-label-look. The card picture's snapshot handle is gone with the
   // builder's capture, and the view padding's glide has joined the other
   // camera requests in use-camera-requests. The hand-over of the layers to
-  // deck is use-place-mark's.
-  "src/components/map/MapCanvas.tsx": 1157,
+  // deck is use-place-mark's, and what a layer says of its fields is
+  // popup-card's.
+  "src/components/map/MapCanvas.tsx": 1154,
   // Layer service. Extractions so far: layer geometry inspection, the
   // deletion cascade, field/schema/statistics queries, creation, access, rendering and slider previews,
   // and the write admission.
@@ -52,7 +53,7 @@ const CEILINGS = {
   // use-canvas-editing beside the lock, how it opens (the view and the
   // minimap's rule) for canvas-opening, and how it moves by itself for
   // use-canvas-view.
-  "src/components/workflow-canvas/WorkflowCanvas.tsx": 476,
+  "src/components/workflow-canvas/WorkflowCanvas.tsx": 475,
 };
 
 let failed = false;

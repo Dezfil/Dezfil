@@ -1,6 +1,7 @@
 import { bubbleCounts } from "@/lib/cluster";
 import { AUTO_TOOLTIP_FIELDS } from "@/lib/field-dependencies";
 import { cellCounts, wordsTogether } from "@/lib/style/field-name";
+import { readsIntervals } from "@/lib/interval-text";
 import { fieldText, isEmptyValue, namesSomething } from "@/lib/style/field-text";
 import { formatCompact } from "@/lib/style/legend";
 import type { RenderedLayer } from "./MapCanvas";
@@ -11,7 +12,17 @@ import type { RenderedLayer } from "./MapCanvas";
  */
 
 type Fields = Record<string, unknown>;
-type SaidLayer = Pick<RenderedLayer, "name" | "style" | "viz" | "popup" | "tooltip">;
+type SaidLayer = Pick<RenderedLayer, "name" | "style" | "viz" | "popup" | "tooltip" | "intervals">;
+
+/** What a layer says of its fields where somebody reads them. */
+export interface FieldsSaid {
+  /** Tooltip fields; null/undefined = automatic (first few properties). */
+  tooltip?: string[] | null;
+  /** Click pop-up fields; null/undefined = automatic. */
+  popup?: string[] | null;
+  /** The fields that hold time differences, whose text is the engine's. */
+  intervals?: readonly string[];
+}
 
 /** A field by its own name, then its name and its value as they are written. */
 export type FieldRow = [field: string, words: string, text: string];
@@ -69,8 +80,12 @@ function written(layer: SaidLayer, entries: [string, unknown][], bubble = false)
     counts: bubble && viz?.type === "cluster" ? bubbleCounts(viz.color, name) : cellCounts(viz, name),
   })));
   return entries.map(([field, value]) =>
-    [field, words(field), cells(layer) && typeof value === "number" ? formatCompact(value) : fieldText(field, value)]);
+    [field, words(field), cells(layer) && typeof value === "number" ? formatCompact(value) : fieldText(field, inWords(layer, field, value))]);
 }
+
+const holdsIntervals = (layer: SaidLayer, field: string) => layer.intervals?.includes(field) ?? false;
+const inWords = (layer: SaidLayer, field: string, value: unknown) =>
+  typeof value === "string" && holdsIntervals(layer, field) ? readsIntervals(value) : value;
 
 /** The hint under the pointer: the layer's hover fields. `bubble` says that
  * the pointer is on a cluster, whose fields are counts and not a row's. */
@@ -96,7 +111,7 @@ function labelField(layer: SaidLayer): string | null {
 /**
  * The card a click opens: the layer, the place's own title and the other
  * fields. The title is what stands on the map as the place's label, else the
- * first text among the card's fields that is no id or code; a place with
+ * first text among the card's fields that is no id, code or time difference; a place with
  * neither goes by its layer's name. Null where the layer's pop-up shows no
  * field: no card opens.
  */
@@ -108,9 +123,9 @@ export function popupCard(layer: SaidLayer, props: Fields, tiled: boolean): Popu
     ? undefined
     : labelled !== null && isName(props[labelled])
       ? labelled
-      : entries.find(([field, value]) => isName(value) && !namesSomething(field))?.[0];
+      : entries.find(([field, value]) => isName(value) && !namesSomething(field) && !holdsIntervals(layer, field))?.[0];
   const rows = written(layer, entries.filter(([field]) => field !== titled));
   return titled === undefined
     ? { layer: null, title: layer.name, rows }
-    : { layer: layer.name, title: String(props[titled]).trim(), rows };
+    : { layer: layer.name, title: String(inWords(layer, titled, props[titled])).trim(), rows };
 }

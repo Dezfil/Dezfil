@@ -27,6 +27,7 @@ import { RefusedFile } from "./json-system";
 import { asOneList, whereBroken } from "./json-texts";
 import { geometryColumnOfSelect, planSource, requireTurned } from "./file-source";
 import { requireCsvContent } from "./csv-content";
+import type { HeldColumns } from "./csv-reading";
 import { lackingOfTopology, unseenIn } from "./left-out";
 import { ingestScratchDir } from "./scratch";
 import { replayFileGeometry, type GeometryReplay } from "@/lib/geometry/replay";
@@ -73,19 +74,21 @@ export interface ArtifactMeta extends GeometryStorage {
 
 /**
  * Convert a source file into a GeoParquet artifact at the given path and
- * measure it. Shared by first imports and refresh re-imports; the caller
- * owns cleanup of the artifact on any subsequent failure.
+ * measure it. Shared by first imports and refresh re-imports, which say what
+ * the dataset holds already; the caller owns cleanup of the artifact on any
+ * subsequent failure.
  */
 export async function buildArtifact(
   sourcePath: string,
   filenameForFormat: string,
   artifact: string,
   replay?: GeometryReplay,
+  held?: HeldColumns,
 ): Promise<ArtifactMeta> {
   const format = detectFormat(filenameForFormat);
   if (format === "csv") await requireCsvContent(sourcePath);
   await mkdir(path.dirname(artifact), { recursive: true });
-  if (format !== "geojson") return convertFile(format, sourcePath, artifact, replay);
+  if (format !== "geojson") return convertFile(format, sourcePath, artifact, replay, held);
   const listed = await asOneList(sourcePath).catch((error) => { rethrowStorageFailure(error); throw error instanceof RefusedFile ? unreadable(format, error) : error; });
   let meta: ArtifactMeta;
   try {
@@ -140,13 +143,13 @@ function lacksGeometry(artifact: string, column: string | null): Promise<boolean
     (await conn.runAndReadAll(`SELECT 1 FROM read_parquet(${lit(artifact)}) WHERE ${ident(column)} IS NULL LIMIT 1`)).currentRowCount > 0);
 }
 
-async function convertFile(format: TableFormat, sourcePath: string, artifact: string, replay?: GeometryReplay): Promise<ArtifactMeta> {
+async function convertFile(format: TableFormat, sourcePath: string, artifact: string, replay?: GeometryReplay, held?: HeldColumns): Promise<ArtifactMeta> {
   return withConnection(async (conn) => {
     let plan: Awaited<ReturnType<typeof planSource>>;
     let geometryColumn: string | null;
     try {
-      if (replay) return await replayFileGeometry(conn, format, sourcePath, artifact, replay);
-      plan = await planSource(conn, format, sourcePath);
+      if (replay) return await replayFileGeometry(conn, format, sourcePath, artifact, replay, held);
+      plan = await planSource(conn, format, sourcePath, held);
       geometryColumn = plan.geometryColumn !== undefined ? plan.geometryColumn : await geometryColumnOfSelect(conn, plan.select);
       await conn.run(
         `COPY (${plan.select}) TO ${lit(artifact)} (FORMAT PARQUET)`,

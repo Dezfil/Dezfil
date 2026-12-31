@@ -313,9 +313,9 @@ try {
     const afterPromotion = await api("GET", `/api/recipes/${recipeId}`);
     if (promoted.outcome !== "completed" || promoted.members.some(m => m.state !== "succeeded") ||
         afterPromotion.json.recipe.steps.some(s => s.proposedParameters !== null) ||
-        afterPromotion.json.editRevision === secondProposal.json.editRevision)
+        afterPromotion.json.editRevision !== secondProposal.json.editRevision)
       bad("own promotion did not continue the new run after recovery", JSON.stringify(promoted));
-    else ok("after restart, own promotions advanced the editing revision and the remaining member completed");
+    else ok("after restart, own promotions left the editing revision alone and the remaining member completed");
     const answer = await api("POST", "/api/query", { sql: "SELECT n FROM interrupted_cascade_downstream" });
     if (Number(answer.json?.preview?.[0]?.n) !== 2) bad("the downstream member did not read the promoted output", JSON.stringify(answer.json));
     else ok("the downstream member read the promoted upstream generation");

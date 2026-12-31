@@ -3,7 +3,6 @@ import { assertStorageWritersOpen } from "@/lib/system/storage-fence";
 import type { AccountActor } from "@/lib/account-actor";
 import { accountActors } from "@/lib/metadata/account-actors";
 import { readDocumentRevision, requireDocumentRevision } from "@/lib/metadata/revisions";
-import type { DatasetScope } from "@/lib/query/access";
 import { settleInactiveCascade } from "./cascade-inactive";
 import { resourceAbsent } from "@/lib/auth/owned-resource";
 import { driveCascade, cancelAdmittedMember, settleCoordinatorFailure, type Graph } from "./cascade-driver";
@@ -20,6 +19,7 @@ import {
   type CascadeRun,
   activeCascade,
   deleteCascade,
+  newestCascadeId,
   type MemberIdentity,
   readReachedCascade,
 } from "@/lib/metadata/owned-cascades";
@@ -32,13 +32,14 @@ import { isTerminal } from "@/lib/metadata/jobs";
 // Planning and starting a run are for whoever may run the workflow; its
 // definition is read as they reach it.
 import { getRecipe, listSteps, type RecipeStep } from "@/lib/metadata/owned-recipes";
-import { dependenciesWithin } from "./recipe-order";
 import {
   markAndSignalMemberCancellation,
   pruneRunCancellation,
   waitForRunCancellation,
   type RunCancellation,
 } from "./run";
+import { nothingRuns, stoppedMembers, type Stop } from "./run-composition";
+import { producersOf } from "./run-reads";
 import { startStepRun } from "./step-execution";
 import { readsByStep } from "./step-reads";
 
@@ -50,6 +51,10 @@ import { readsByStep } from "./step-reads";
  * whole set and trusting the lane's first-in-first-out arrival order would work
  * at the default concurrency of one and interleave the moment an administrator
  * raised it — which is why the ordering criteria run with it raised.
+ *
+ * **A step that cannot run is told before the run starts.** Each is checked for
+ * itself when the run is composed (`run-composition.ts`); a wrong one enters
+ * the run as `not_run` with its reason and is never admitted.
  *
  * **A step whose dependency failed is not attempted, and mints no job.** It is
  * reported `not_run` in the cascade's own result, naming what stopped it.
@@ -77,14 +82,11 @@ export function cascadeSettled(id: string): Promise<void> {
   return driving.get(id) ?? Promise.resolve();
 }
 
-async function dependencyGraph(scope: DatasetScope, steps: RecipeStep[]): Promise<Graph> {
-  const reads = await readsByStep(scope, steps);
+async function dependencyGraph(scope: AccountScope, steps: RecipeStep[], unreadable: Map<string, ApiError>): Promise<Graph> {
+  const reads = await readsByStep(scope, steps, (stepId, refusal) => unreadable.set(stepId, refusal));
   const graph: Graph = new Map();
   for (const step of steps) {
-    graph.set(
-      step.id,
-      dependenciesWithin(steps, reads.get(step.id) ?? []).map((d) => d.id),
-    );
+    graph.set(step.id, producersOf(scope, steps, step, reads.get(step.id) ?? []));
   }
   return graph;
 }
@@ -120,6 +122,23 @@ export interface CascadeRequest {
   /** The members a confirmation named, in order: the run starts
    * only when the plan at start is exactly that set in that order. */
   members?: string[];
+  /** The members the same confirmation said do not run: the run starts only
+   * when exactly these cannot. */
+  stopped?: string[];
+  /** Steps the caller holds back, because it has a change for them that it
+   * could not save: they do not run with the settings from before. */
+  heldBack?: string[];
+}
+
+/** One member as the question before the run says it. */
+export interface PlannedStep {
+  stepId: string;
+  runs: boolean;
+  /** Whether it has a change that waits for a run, and would run with it. */
+  changed: boolean;
+  /** What stops it: the id of the step it needs, or a code with its reason. */
+  stoppedBy: string | null;
+  stoppedReason: string | null;
 }
 
 /**
@@ -133,6 +152,12 @@ export interface CascadePlan {
   editRevision: string;
   kind: CascadeKind;
   members: MemberIdentity[];
+  /** The same members in the same order, with what becomes of each. */
+  steps: PlannedStep[];
+  /** The members that do not run, each with what stops it. */
+  stops: ReadonlyMap<string, Stop>;
+  /** What a start would be refused with, because none of them can run. */
+  refusal: ApiError | null;
   graph: Graph;
   /** True when this would carry other steps with it — the property the
    * published description declares as needing confirmation. */
@@ -151,11 +176,16 @@ function identityOf(step: RecipeStep): MemberIdentity {
   };
 }
 
+const sameSteps = (a: readonly string[], b: readonly string[]) => {
+  const one = new Set(a), other = new Set(b);
+  return one.size === other.size && [...one].every((id) => other.has(id));
+};
+
 /** Resolve every referenced child before comparing the parent revision. */
 function authorizedSteps(scope: AccountScope, request: CascadeRequest): RecipeStep[] {
   requirePermitted(scope, "workflow", request.recipeId, "run");
   const steps = listSteps(scope, request.recipeId);
-  for (const id of [...(request.fromStepId ? [request.fromStepId] : []), ...(request.members ?? [])]) {
+  for (const id of [...(request.fromStepId ? [request.fromStepId] : []), ...(request.members ?? []), ...(request.stopped ?? []), ...(request.heldBack ?? [])]) {
     if (!steps.some(step => step.id === id)) throw resourceAbsent();
   }
   return steps;
@@ -171,35 +201,36 @@ export async function planCascade(scope: AccountScope, request: CascadeRequest):
   if (steps.length === 0) {
     throw new ApiError("invalid_request", "This recipe has no steps to run.", 400);
   }
-  const graph = await dependencyGraph(scope, steps);
+  const unreadable = new Map<string, ApiError>();
+  const graph = await dependencyGraph(scope, steps, unreadable);
   requirePermitted(scope, "workflow", request.recipeId, "run");
 
-  if (!request.fromStepId) {
-    return {
-      editRevision,
-      kind: "run_all",
-      members: steps.map(identityOf),
-      graph,
-      wide: true,
-    };
-  }
-
   const from = steps.find((s) => s.id === request.fromStepId);
-  if (!from) {
+  if (request.fromStepId && !from) {
     throw new ApiError(
       "not_found",
       "The requested resource was not found.",
       404,
     );
   }
-  const chosen = dependentsOf(graph, from.id);
+  const chosen = from ? dependentsOf(graph, from.id) : null;
+  const carried = chosen ? steps.filter((s) => chosen.has(s.id)) : steps;
+  const members = carried.map(identityOf);
+  const stops = await stoppedMembers(scope, { recipeId: request.recipeId, members: carried, graph, unreadable, heldBack: new Set(request.heldBack) });
+  requirePermitted(scope, "workflow", request.recipeId, "run");
   return {
     editRevision,
-    kind: "from_step",
-    members: steps.filter((s) => chosen.has(s.id)).map(identityOf),
+    kind: from ? "from_step" : "run_all",
+    members,
+    steps: carried.map((step) => {
+      const stop = stops.get(step.id);
+      return { stepId: step.id, runs: !stop, changed: step.proposedParameters !== null, stoppedBy: stop?.by ?? null, stoppedReason: stop?.reason ?? null };
+    }),
+    stops,
+    refusal: nothingRuns(members, stops),
     graph,
     // The same control on a leaf — a step nothing reads — carries only itself.
-    wide: chosen.size > 1,
+    wide: from === undefined || members.length > 1,
   };
 }
 
@@ -216,30 +247,38 @@ function readStartedRun(scope: AccountScope, started: StartedRun): StartedRun {
   return { ...current, editRevision: started.editRevision };
 }
 
-export function recordUnderLock(scope: AccountScope, recipeId: string, kind: CascadeKind, members: MemberIdentity[], expectedRevision: unknown): StartedRun {
+function refuseWhileRunning(scope: AccountScope, recipeId: string, db = metadataDb()): void {
+  const active = activeCascade(scope, recipeId, db);
+  if (!active) return;
+  throw new ApiError("run_in_flight", `${publishedMessage("run_in_flight")} The run in flight is ${active.id}.`, 409);
+}
+
+export function recordUnderLock(scope: AccountScope, recipeId: string, kind: CascadeKind, members: MemberIdentity[], expectedRevision: unknown,
+  stops: ReadonlyMap<string, Stop> = new Map()): StartedRun {
   assertStorageWritersOpen(); admitStorageWrite();
   const db = metadataDb();
   return db.transaction(() => {
     authorizedSteps(scope, { recipeId, members: members.map(member => member.stepId) });
     requireDocumentRevision(scope, { kind: "workflow", id: recipeId, action: "run", expectedRevision }, db);
-    const active = activeCascade(scope, recipeId, db);
-    if (active) {
-      throw new ApiError(
-        "run_in_flight",
-        `${publishedMessage("run_in_flight")} The run in flight is ${active.id}.`,
-        409,
-      );
+    refuseWhileRunning(scope, recipeId, db);
+    const created = createCascade(scope, recipeId, kind, members, db);
+    // What cannot run says so from the start. What only needs its result waits
+    // and is told by the driver, like the followers of a member that failed.
+    for (const [stepId, { by, reason }] of stops) {
+      if (reason !== null) setMember(scope, created.id, stepId, { state: "not_run", stoppedBy: by, stoppedReason: reason }, db);
     }
-    return { ...createCascade(scope, recipeId, kind, members, db), editRevision: readDocumentRevision({ kind: "workflow", id: recipeId }, db)!.editRevision! };
+    return { ...created, editRevision: readDocumentRevision({ kind: "workflow", id: recipeId }, db)!.editRevision! };
   })();
 }
 
 export async function startCascade(scope: AccountScope, request: CascadeRequest): Promise<StartedRun> {
   // The caller's read is the sole start basis. Planning may await the parser,
   // but a changed document refuses rather than recomposing that intent.
-  metadataDb().transaction(() => {
+  const before = metadataDb().transaction(() => {
     authorizedSteps(scope, request);
     requireDocumentRevision(scope, { kind: "workflow", id: request.recipeId, action: "run", expectedRevision: request.expectedRevision });
+    refuseWhileRunning(scope, request.recipeId);
+    return newestCascadeId(scope, request.recipeId);
   })();
   const plan = await planCascade(scope, request);
   const cascade = metadataDb().transaction(() => {
@@ -249,11 +288,26 @@ export async function startCascade(scope: AccountScope, request: CascadeRequest)
     if (request.members && (planned.length !== request.members.length || planned.some((id, i) => id !== request.members![i]))) {
       throw new ApiError("plan_changed", publishedMessage("plan_changed"), 409);
     }
-    return recordUnderLock(scope, request.recipeId, plan.kind, plan.members, request.expectedRevision);
+    // The steps were checked one by one before this. A run that started in the
+    // meantime is the one of the two that counts, also when it has ended: its
+    // results are not what the steps were checked against.
+    refuseWhileRunning(scope, request.recipeId);
+    const newest = newestCascadeId(scope, request.recipeId);
+    if (newest !== null && newest !== before) {
+      throw new ApiError("run_in_flight", `Another run of this workflow started while this one was being prepared, so this one did not start. That run is ${newest}. Run again if you still need to.`, 409);
+    }
+    if (plan.refusal) throw plan.refusal;
+    // What can run is not only the workflow's to change: a dataset that came
+    // back or went would make this another run than the one confirmed.
+    if (request.stopped && !sameSteps(request.stopped, [...plan.stops.keys()])) {
+      throw new ApiError("plan_changed", publishedMessage("plan_changed"), 409);
+    }
+    return recordUnderLock(scope, request.recipeId, plan.kind, plan.members, request.expectedRevision, plan.stops);
   }).immediate();
   const { members, graph } = plan;
+  const stopped = new Set([...plan.stops].flatMap(([stepId, { reason }]) => reason === null ? [] : [stepId]));
 
-  const drive = driveCascade(scope, cascade.id, members, graph).finally(() => {
+  const drive = driveCascade(scope, cascade.id, members, graph, { stopped }).finally(() => {
     driving.delete(cascade.id);
   });
   driving.set(cascade.id, drive);
@@ -345,7 +399,7 @@ export async function startSingleRun(scope: AccountScope, recipeId: string, step
       setMember(scope, cascade.id, stepId, { state: "running", jobId: job.id });
       resolveStarted(readStartedRun(scope, cascade));
       const graph: Graph = new Map([[stepId, []]]);
-      await driveCascade(scope, cascade.id, [identity], graph, { stepId, jobId: job.id });
+      await driveCascade(scope, cascade.id, [identity], graph, { preadmitted: { stepId, jobId: job.id } });
     })
     .catch(async error => {
       try {

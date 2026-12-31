@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { TableReader, TableReaders } from "@/lib/table-readers";
+import type { TableReader, TableReaders, UnreadDocument } from "@/lib/table-readers";
 import { formatCount, readApiError } from "./api";
 import { serverUnreachable } from "./failure-copy";
 import { IconMap, IconWorkflow } from "./gallery-icons";
@@ -18,7 +18,7 @@ export type DeletableTable = { id: string; name: string; rowCount: number };
 /** What reads the table, as far as the check has got. An answer carries the
  * table it is for, so one that arrives for another table never shows. */
 type Check =
-  | { for: string; state: "answered"; readers: TableReader[]; unlisted: number }
+  | { for: string; state: "answered"; readers: TableReader[]; unlisted: number; complete: boolean; unread: UnreadDocument[] }
   | { for: string; state: "failed" };
 
 /**
@@ -30,8 +30,10 @@ type Check =
  * new one of the same name is gone for this dialog, never swapped for the
  * newcomer. Each opening is its own request, aborted when the dialog closes.
  *
+ * The dialog takes a list that could not be completed, since the readers it
+ * does name are the reason to think twice, and says that it may be incomplete.
  * A check that fails leaves Delete table available: the owner can still
- * decide, and the dialog never shows a partial list as if it were whole.
+ * decide.
  */
 export function DeleteTableDialog({
   table,
@@ -52,7 +54,7 @@ export function DeleteTableDialog({
   useEffect(() => {
     const controller = new AbortController();
     readReaders(id, controller.signal).then(
-      (answer) => setCheck({ for: id, state: "answered", readers: answer.readers, unlisted: answer.unlisted }),
+      ({ readers, unlisted, complete = true, unread = [] }) => setCheck({ for: id, state: "answered", readers, unlisted, complete, unread }),
       () => {
         if (!controller.signal.aborted) setCheck({ for: id, state: "failed" });
       },
@@ -97,11 +99,15 @@ export function DeleteTableDialog({
         <p>
           This deletes the table and its {rowsPhrase(table.rowCount)}.
           {current?.state === "answered" && current.readers.length > 0 && " These read from it and will stop working:"}
-          {current?.state === "answered" && current.readers.length === 0 && current.unlisted === 0 && " No map layer or workflow step reads from it."}
+          {current?.state === "answered" && current.readers.length === 0 && current.unlisted === 0 &&
+            (current.complete ? " No map layer or workflow step reads from it." : " No map layer or workflow step that reads from it was found.")}
         </p>
         {!current && <p role="status">Checking what reads it…</p>}
         {current?.state === "failed" && <ErrorNote tone="warn" message="Couldn't check what reads this table." />}
         {current?.state === "answered" && <Readers readers={current.readers} unlisted={current.unlisted} />}
+        {current?.state === "answered" && !current.complete && (
+          <ErrorNote tone="warn" message={incompleteLine(current.readers.length + current.unlisted > 0, current.unread)} />
+        )}
         {error && <ErrorNote message={error} />}
       </div>
       <div className={home.dialogFoot}>
@@ -148,12 +154,21 @@ function Readers({ readers, unlisted }: { readers: TableReader[]; unlisted: numb
   );
 }
 
+/** What the list lacks, naming the queries the person can go and finish. */
+function incompleteLine(listed: boolean, unread: UnreadDocument[]): string {
+  const what = `This ${listed ? "list" : "check"} may be incomplete.`;
+  if (unread.length === 0) return `${what} Not every query in the maps and workflows could be read.`;
+  const names = unread.map((one) => `the ${one.kind} “${one.name}”`);
+  const where = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+  return `${what} ${names.length === 1 ? "A query" : "Queries"} in ${where} could not be read.`;
+}
+
 function rowsPhrase(count: number): string {
   return count === 1 ? "1 row" : `${formatCount(count)} rows`;
 }
 
 async function readReaders(id: string, signal: AbortSignal): Promise<TableReaders> {
-  const response = await fetch(`/api/tables/${encodeURIComponent(id)}/readers`, { signal });
+  const response = await fetch(`/api/tables/${encodeURIComponent(id)}/readers?allowIncomplete=true`, { signal });
   if (!response.ok) throw new Error(await readApiError(response));
   const answer = (await response.json()) as TableReaders;
   if (answer.table?.id !== id) throw new Error("The answer is for another table.");

@@ -149,6 +149,15 @@ describe("the render decision", () => {
     expect(render.tiles).toBeUndefined();
   });
 
+  it("tells which of the tiles' fields are time differences, while they are made and after", async () => {
+    process.env.DEZFIL_RENDER_CAP_FEATURES = "10";
+    const waited = await updateLayer(testAccountScope(), layerId, { sql: "SELECT id, kind, to_hours(id) AS waited, geometry FROM points" }, { expectedRevision: readEditRevision({ kind: "map", id: readEditLayer(layerId)!.mapId })?.editRevision });
+    const render = () => renderLayer(testAccountScope(), waited, undefined, { tileAccess: privateTileAccess(testAccountScope(), layerId) });
+    expect(await render()).toMatchObject({ tiles: { state: "building" }, intervalFields: ["waited"] });
+    await tileBuildsSettled();
+    expect(await render()).toMatchObject({ ok: true, tiles: { state: "ready" }, intervalFields: ["waited"] });
+  });
+
   it("a missing tiler degrades h3-style: only this layer errors", async () => {
     process.env.DEZFIL_RENDER_CAP_FEATURES = "10";
     process.env.DEZFIL_TIPPECANOE = "/nonexistent/tippecanoe";

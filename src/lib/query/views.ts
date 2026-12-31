@@ -68,6 +68,7 @@ export async function registerTableViews(
   else if (owners.some(owner => !accountMaterialAvailable(owner))) throw resourceAbsent();
   if (publication?.withheld) plan.withheld = "publication";
   else if (context.workflow && recipeStanding(context.workflow)?.projectId) plan.withheld = "workflow";
+  if (plan.callerIsHome && !publication && context.resource?.kind === "maps") plan.tellsMissing = true;
   const relations = artifactRelations(catalogGenerationOf(conn));
   const previous = mounted.get(conn) ?? new Set<string>();
   mounted.set(conn, previous);

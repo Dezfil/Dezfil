@@ -167,7 +167,7 @@ export async function newerJourney(journey, sourceUrl) {
   const output = await call('run_sql', { sql: 'SELECT name, ST_GeometryType(geometry)::VARCHAR kind FROM mcp_buffer' });
   assert.equal(output.rowCount, 1); assert.equal(output.preview[0].name, 'remote_fixture'); assert.equal(output.preview[0].kind, 'POLYGON');
   const recipe = (await call('create_recipe', { name: 'MCP diagnosis' })).recipe;
-  const firstResult = await call('add_recipe_step', { id: recipe.id, operation: 'sql_step', parameters: { name: 'mcp_broken', sql: 'SELECT missing_column FROM mcp_imported' } }, undefined, null, captureBasis(recipe));
+  const firstResult = await call('add_recipe_step', { id: recipe.id, operation: 'sql_step', parameters: { name: 'mcp_broken', sql: 'SELECT CAST(name AS INTEGER) AS n FROM mcp_imported' } }, undefined, null, captureBasis(recipe));
   const first = firstResult.step;
   const nextResult = await call('add_recipe_step', { id: recipe.id, operation: 'sql_step', parameters: { name: 'mcp_downstream', sql: 'SELECT * FROM mcp_broken' } }, undefined, null, captureBasis(firstResult));
   const next = nextResult.step;

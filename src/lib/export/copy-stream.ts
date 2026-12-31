@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import type { AccountScope } from "@/lib/auth/scope";
 import { admitResourceWork, inDeletionWork, observeDeletionCleanup } from "@/lib/auth/account-deletion-work";
 import { trackInflight } from "@/lib/query/inflight";
+import { attachment } from "./download-name";
 import { openPrivateExport } from "./private-file";
 import { savedLength } from "./saved-length";
 interface Copy { path: string; filename: string; contentType: string; cleanup(): Promise<void> }
@@ -29,7 +30,7 @@ export async function streamPrivateCopy(scope: AccountScope, resources: Paramete
     if (signal?.aborted) abort();
     return new NextResponse(Readable.toWeb(stream) as ReadableStream, { headers: {
       "content-type": file.contentType, ...savedLength(opened.size),
-      "content-disposition": `attachment; filename="${file.filename}"`,
+      "content-disposition": attachment(file.filename),
     } });
   } catch (error) {
     try { await handle?.close(); if (file) await inDeletionWork(lease, () => observeDeletionCleanup(() => file!.cleanup())); }

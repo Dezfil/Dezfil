@@ -23,7 +23,7 @@ export async function tiledRender(
   nonGeometryColumns: string[],
   featureCount: number,
   geometryType: LayerRenderGeometryType,
-  opts: { liveFiltered?: boolean; published?: boolean; tileAccess?: TileAccess; inputs?: ArtifactInputs; overBytes?: number } = {},
+  opts: { liveFiltered?: boolean; published?: boolean; intervals?: readonly string[]; tileAccess?: TileAccess; inputs?: ArtifactInputs; overBytes?: number } = {},
 ): Promise<LayerRenderData> {
   requireTileAccess(opts.tileAccess, layer.id);
   if (!(await tilerAvailable())) {
@@ -74,6 +74,7 @@ export async function tiledRender(
     geometryType,
     ...(opts.liveFiltered ? { liveFiltered: true } : null),
     ...(opts.published ? { publishedFields: archiveColumns } : null),
+    ...intervalFieldsAmong(opts.intervals ?? [], archiveColumns),
   };
   if (status.state === "building") {
     return { ...base, tiles: { state: "building" } };
@@ -92,6 +93,13 @@ export async function tiledRender(
       ...(info ?? {}),
     },
   };
+}
+
+/** The answer's word on which of the fields it carries are time differences;
+ * nothing where none is. A field it does not carry is not named. */
+export function intervalFieldsAmong(intervals: readonly string[], carried: readonly string[]): { intervalFields: string[] } | null {
+  const names = carried.filter((name) => intervals.includes(name));
+  return names.length ? { intervalFields: names } : null;
 }
 
 export function errored(

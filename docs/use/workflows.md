@@ -45,13 +45,13 @@ For a dataset that is not in the list yet, click **Add data** at the foot of the
 
 You should see a **Filter rows** tile beside the source, linked to it. Under it stands the dataset it will write, `world_cities_filter_rows`.
 
-A tool you add while a tile is selected reads that tile's dataset, when it can.
+A tool you add while a tile is selected reads that tile's dataset, when it can. Press **Esc** first to add one without a link.
 
 To link two tiles yourself, drag from the port on the right of one tile to an input port on the left of another. A line at the foot of the canvas names the link, such as **Linked world_cities into Rows to filter.**
 
 ## 4. Set the tool
 
-Click the **Filter rows** tile. Its panel opens at the right of the canvas.
+The new tile is selected, and its panel is open at the right of the canvas.
 
 1. Under **Parameters**, set **Field** to **population**.
 2. Set **Comparison** to **greater_than**.
@@ -59,16 +59,15 @@ Click the **Filter rows** tile. Its panel opens at the right of the canvas.
 
 ![The Filter rows panel: Rows to filter set to world_cities, Field population, Comparison greater_than, Value 10000000, the dataset name world_cities_filter_rows, and Preview with Makes 15 points](../images/use/workflows-node-panel.webp)
 
-You should see **Makes 15 points** under **Preview**. Dezfil tries the node on your data while you set it, so you see what it makes before you run it.
+You should see **Makes 15 points** under **Preview**. Dezfil tries the node on your data before you run it.
 
 Every change saves as you make it. **Dataset name** under **Output** is the name the result gets in **Data**. Change it before the first run: after that, the dataset keeps its name.
 
 ## 5. Chain a second tool
 
-1. With **Filter rows** still selected, click **Assign H3 cells** in **Tools**.
-2. Click the new tile.
-3. Set **Resolution** to `3`.
-4. Turn on **Boundary**.
+1. With **Filter rows** still selected, click **Assign H3 cells** in **Tools**. Its panel opens.
+2. Set **Resolution** to `3`.
+3. Turn on **Boundary**.
 
 You should see an **Assign H3 cells** tile linked to the filter, writing `world_cities_filter_rows_h3_cell`. Its panel says **The preview comes after world_cities_filter_rows is produced.** A node can read a result that is not made yet.
 
@@ -85,6 +84,8 @@ You should see **Running · 0 of 2 done** at the top, left of the undo button, t
 
 While a run is going, **Run all** turns into **Cancel**. A workflow runs one run at a time.
 
+A node with a wrong or missing value stops only itself and the nodes that need its result: the dialog says why, and the rest run. A wrong value you typed stays in its field, unsaved.
+
 Each node's result is a dataset in **Data**, where a workflow's results sit together in one folder card. Its **Open workflow** brings you back to the canvas.
 
 ## 7. Look at a result
@@ -92,11 +93,11 @@ Each node's result is a dataset in **Data**, where a workflow's results sit toge
 1. Click the **Assign H3 cells** tile.
 2. In the results band, click **Map**.
 
-You should see 15 small marks on the map, one cell for each city of more than ten million people, and 15 features in the corner. At this size each cell is a few pixels wide: scroll on one to zoom in on its hexagon.
+You should see 15 small marks on the map, one cell for each city of more than ten million people, and 15 features in the corner. Scroll on one to zoom in on its hexagon.
 
 **Data** shows the same dataset's first rows. **Provenance** names the tool that made it, when it ran, what it read and the SQL it ran.
 
-To draw the result on a map, click **Add to a map**, then **New map** or one of your maps. The map builder opens with the result as a layer, ready to style as [Build a map](build-a-map.md) shows.
+To draw the result on a map, click **Add to a map**, then **New map** or one of your maps. The map builder opens with the result as a layer, ready to [style](build-a-map.md).
 
 ## 8. Change a node and run it again
 
@@ -137,19 +138,19 @@ On the **Workflows** page, each card sums up its workflow in one chip, such as *
 
 ## The tools
 
-**Tools** lists the tools in six groups: **Data**, **Overlay**, **Proximity**, **Geometry**, **Aggregation** and **Statistics**. Click a tool to add it in view, or drag it to the spot you want. Its search box finds a tool by its name or by what it does: type `join`, `buffer` or `summarize`, for example. [Widgets and tools](widgets-and-tools.md#the-tools) lists what each tool makes and the inputs it takes.
+**Tools** lists the tools in six groups: **Data**, **Overlay**, **Proximity**, **Geometry**, **Aggregation** and **Statistics**. Click a tool to add it in view, or drag it to the spot you want. Its search box finds a tool by name or by what it does: type `join`, for example. [Widgets and tools](widgets-and-tools.md#the-tools) lists what each tool makes and the inputs it takes.
 
 ## Save a query with a SQL step
 
 **SQL step** keeps the whole result of a query as a dataset, even one too large for the **SQL** page to return. It has no input ports: it reads the datasets its query names, listed under **Reads** in its panel: change the query to change them.
 
 1. Open a workflow, or [create one](#1-create-a-workflow).
-2. In **Tools**, click **SQL step** under **Data**, then click its tile.
+2. In **Tools**, click **SQL step** under **Data**. Its panel opens.
 3. In its panel, under **Parameters**, type your query in **SQL**. [Query with SQL](sql.md) covers writing one.
 4. Under **Output**, type a name in **Dataset name**.
 5. Click **Run this node**.
 
-To download the dataset, click the workflow's card in **Data**, hover the dataset's card and click **Export this table**, the download icon. Then click **GeoParquet**, **GeoJSON** or **CSV**: the file holds every row. **GeoJSON** shows only for a dataset with geometry.
+To download the dataset with every row, click the workflow's card in **Data**, hover the dataset's card and click **Export this table**. Then click **GeoParquet**, **CSV** or, with geometry, **GeoJSON**.
 
 ## Arrange the canvas
 
@@ -157,7 +158,7 @@ The buttons at the top left of the canvas change how it looks, never what it run
 
 | Button | What it does |
 |---|---|
-| **Arrange by dependency** | Lays the tiles out in the order they read each other. |
+| **Arrange by dependency** | Lays the tiles out in the order they read each other, all in view. |
 | **Add a note** (N) | Lets you click or drag on the canvas to place a note, for whoever reads the workflow. |
 | **Fill the screen**, **Framed view** | Lets the canvas fill the window, or puts it back in its frame. |
 | **Lock canvas** | Stops every change until you unlock it, so nothing moves or links by accident. |
@@ -174,11 +175,11 @@ Hover a card for its buttons, and point at one to read its name. **Add to a proj
 
 | Button | What it does |
 |---|---|
-| **Duplicate** | Makes a copy with `copy` after its name. The copy's nodes write datasets of their own, and it has not run. |
+| **Duplicate** | Makes a copy with `copy` after its name. The copy's nodes write datasets of their own, and it has not run. An edit not run yet is left out. |
 | **Add to a project**, or **Move to another project** once it is in one | Files the workflow in a project, for the people you share it with. See [Share and publish](share-and-publish.md). |
 | **Delete workflow** | Deletes it on a second click. The datasets it made stay in **Data**. |
 
-To take one node out, click **Remove node** at the end of its panel. The dialog says whether its dataset stays.
+To take one node out, click **Remove node** at the end of its panel. The dialog says whether its dataset stays. **Undo** brings the node back with its settings and dataset, or without the dataset once that name is taken.
 
 ## Troubleshooting
 

@@ -11,20 +11,12 @@ import {
   type ExportImageDefinition,
 } from "@/lib/export/image-definition";
 import { validateAgainstSchema } from "@/lib/export/schema-validate";
+import { attachment, downloadName } from "@/lib/export/download-name";
 import { renderMapImage } from "@/lib/export/render-image";
 import { requireRenderStanding } from "@/lib/export/render-standing";
 import { selfBaseUrl } from "@/lib/self-url";
 
 type Params = { params: Promise<{ id: string }> };
-
-/** A content-disposition-safe download name from the free-text map name. */
-function pngFilename(name: string): string {
-  const base = name
-    .replace(/[^A-Za-z0-9._ -]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return `${base || "map"}.png`;
-}
 
 /**
  * Render a map to PNG: the moment image export becomes an agent
@@ -77,7 +69,7 @@ export async function POST(request: Request, { params }: Params) {
     const headers: Record<string, string> = {
       "content-type": "image/png",
       "content-length": String(png.byteLength),
-      "content-disposition": `attachment; filename="${pngFilename(map.name)}"`,
+      "content-disposition": attachment(downloadName(map.name, "png", "map")),
     };
     if (abandoned.length > 0) {
       // Said, never silent: the count and the hosts on the answer

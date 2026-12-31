@@ -14,9 +14,9 @@ function landed(over: Partial<DataTable> = {}): DataTable {
   };
 }
 const weakPair: GeometryCandidate = {
-  columns: ["a", "b"], format: "pair", signal: "content", rule: "content", strength: "weak",
+  columns: ["lon", "lat"], format: "pair", signal: "content", rule: "content", strength: "weak",
   sample: { rows: 3, nonNull: 3, readable: 3 }, crs: { stance: "assumed", srid: null, label: "WGS 84 assumed" },
-  degreeCompatible: true, reasons: [], applied: false, sourceRetained: true, orientations: [{ lon: "a", lat: "b" }],
+  degreeCompatible: true, reasons: [], applied: false, sourceRetained: true, orientations: [{ lon: "lon", lat: "lat" }],
 };
 const applied: GeometryRecord = {
   columns: ["column01"], format: "wkt", signal: "content", rule: "content",
@@ -25,7 +25,9 @@ const applied: GeometryRecord = {
 
 it("says why the step asks: columns that may be coordinates, or none that look like them", () => {
   expect(whyItAsks([weakPair])).toBe("Dezfil could not tell for sure which columns hold the coordinates. Check the choice below.");
-  expect(whyItAsks([])).toBe("No columns look like coordinates. Choose them, or keep the file as a plain table.");
+  const none = "No columns look like coordinates. Choose them, or keep the file as a plain table.";
+  expect(whyItAsks([{ ...weakPair, columns: ["age", "share"], orientations: [{ lon: "age", lat: "share" }] }]), "numbers that only fall into the range of degrees").toBe(none);
+  expect(whyItAsks([])).toBe(none);
 });
 
 describe("the needs-step rule", () => {

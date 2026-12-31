@@ -51,6 +51,8 @@ export async function consumeExpected(
  * beside its panel and back when the panel closes, so a place read before a
  * raw pointer press is stale until it stands: two reads alike, 80 ms apart. */
 export async function canvasAtRest(page: Page): Promise<void> {
+  // While the tiles glide after an Arrange the view has its own move ahead.
+  await expect(page.locator("[data-workflow-canvas][data-animating]")).toHaveCount(0);
   let last = "";
   await expect
     .poll(

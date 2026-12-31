@@ -13,9 +13,14 @@ export interface UnresolvedDraft {
   refusals?: Record<string, string>;
   local?: boolean;
 }
-/** Refusals of the whole document, or of nothing yet: the canvas's card says
- * them once. Only what is wrong with a value stands at its field. */
-const SAID_ELSEWHERE = new Set(["unsaved_draft", "stale_revision", "page_ended", "forbidden", "not_found"]);
+/** Refusals of the whole document: nothing on this page can be saved, whatever
+ * its value. The canvas's card says them once. */
+const OF_THE_DOCUMENT = new Set(["stale_revision", "page_ended", "authentication_required", "forbidden", "not_found"]);
+/** Those, and the refusal of nothing yet. Only what is wrong with a value
+ * stands at its field. */
+const SAID_ELSEWHERE = new Set(["unsaved_draft", ...OF_THE_DOCUMENT]);
+/** A valid change on its way to the server, until it is sent. */
+const NOT_SENT = "The change has not been saved.";
 /** Node-owned records outlive panels. A landing may resolve only the
  * revision it sent; a successor's draft remains visible until it lands. */
 export class EditDrafts {
@@ -47,7 +52,7 @@ export class EditDrafts {
     const draft = this.records.get(id)!;
     const refusals = Object.fromEntries(Object.entries(draft.refusals ?? {}).filter(([name]) => name !== field));
     this.records.set(id, { ...draft, local: true, displayValues: parameters, refusals });
-    this.reject(id, { kind: "refused", code: "unsaved_draft", message: "The change has not been saved." }, () => {}, revision);
+    this.reject(id, { kind: "refused", code: "unsaved_draft", message: NOT_SENT }, () => {}, revision);
   }
   invalid(id: string, message: string | null) {
     const draft = this.records.get(id);
@@ -74,8 +79,17 @@ export class EditDrafts {
     if (revision === undefined || draft?.revision === revision) this.records.delete(key);
     this.changed();
   }
-  rejected = (window: EditRejection | null = null): Rejected | null => {
-    const draft = [...this.failures.values()].at(-1);
+  /** The steps that hold a change that was refused, each with the reason: a
+   * wrong value, or one whose check took too long. A run leaves them out, and
+   * is not stopped by them. A change that failed on the way is not one of
+   * them: nobody refused it. */
+  heldBack = (): Map<string, string> => new Map([...this.failures].flatMap(([id, { outcome }]) =>
+    outcome.kind === "refused" && !OF_THE_DOCUMENT.has(outcome.code) && outcome.message !== NOT_SENT ? [[id, outcome.message] as const] : []));
+  /** The newest rejection; `besidesHeldBack` leaves those out that a run
+   * answers by holding their step back. */
+  rejected = (window: EditRejection | null = null, besidesHeldBack = false): Rejected | null => {
+    const apart = besidesHeldBack ? this.heldBack() : null;
+    const draft = [...this.failures].filter(([id]) => !apart?.has(id)).at(-1)?.[1];
     return (draft && (!window || draft.order > window.order) ? draft : window)?.outcome ?? null;
   };
   failure = (): Extract<SaveState, { kind: "failed" }> | null => {

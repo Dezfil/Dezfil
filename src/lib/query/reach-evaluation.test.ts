@@ -9,6 +9,8 @@ import { testAccountScope } from "@/lib/test-support/accounts";
 import { fileDataset, shareProject } from "@/lib/test-support/sharing";
 import { createMap } from "@/lib/map-service";
 import { createLayer, renderLayer, baseFields, layerFieldStats } from "@/lib/layer-service";
+import { fieldsForWrite } from "@/lib/layer-fields";
+import { removeTable } from "@/lib/table-service";
 import { layerExtent } from "@/lib/extent-service";
 import { computeWidgetValues } from "@/lib/widget-service";
 import { exportLayerResult } from "@/lib/export/layer-export";
@@ -103,10 +105,38 @@ describe("the resource diagnostic", () => {
     for (const message of [...Object.values(hidden), ...Object.values(missing)]) expect(message).not.toMatch(/ada|project|exist|unknown|parquet|tables\//i);
   });
 
-  it("keeps the home's own refusal for a name it does not hold, and names a qualified reference outside its reach", async () => {
+  it("says to the home that a table its map reads is not there, with a code of its own, everywhere the map is read", async () => {
+    const all = await resourceFailures(scopes.ada, "SELECT * FROM nothing");
+    // A step belongs to a workflow, whose words stay.
+    expect(all).toEqual({ ...everywhere('The table "nothing" does not exist.'), step: "The query refers to an unknown table." });
+    const refusal = { code: "table_missing", message: 'The table "nothing" does not exist.', status: 400 };
+    const saved = { ...layer, sql: "SELECT * FROM nothing" };
+    expect(await failure(() => baseFields(scopes.ada, saved))).toEqual(refusal);
+    expect(await failure(() => baseFields(scopes.ada, { ...saved, sql: "SELECT * FROM query_table('noth' || 'ing')" }))).toEqual(refusal);
+    // Also by the person's own qualified name, and beside a table that is there.
+    expect(await failure(() => baseFields(scopes.ada, { ...saved, sql: "SELECT * FROM ada.nothing" }))).toEqual({ ...refusal, message: 'The table "ada.nothing" does not exist.' });
+    expect(await failure(() => baseFields(scopes.ada, { ...saved, sql: "SELECT * FROM main.parks JOIN nothing USING (lon)" }))).toEqual(refusal);
+    // What is wrong with the SQL itself keeps its own words.
+    expect(await failure(() => baseFields(scopes.ada, { ...saved, sql: "SELECT nothing FROM parks" }))).toMatchObject({ code: "sql_error" });
+    expect(await baseFields(scopes.ada, { ...saved, sql: "WITH nothing AS (SELECT * FROM parks) SELECT * FROM nothing" })).toHaveLength(3);
+  });
+
+  it("tells anyone else only that it is not available, also after a table they could read is deleted", async () => {
+    const saved = { ...layer, sql: "SELECT * FROM roads" };
+    expect(await renderLayer(scopes.bob, saved)).toMatchObject({ ok: true });
+    await removeTable(scopes.ada, "roads");
+    expect(await renderLayer(scopes.ada, saved)).toMatchObject({ ok: false, error: { code: "table_missing", message: 'The table "roads" does not exist.' } });
+    expect(await renderLayer(scopes.bob, saved)).toMatchObject({ ok: false, error: { code: "sql_error", message: 'The dataset "roads" is not available to you.' } });
+  });
+
+  it("refuses a change that needs the columns of a missing table as before", async () => {
+    await removeTable(scopes.ada, "roads");
+    expect(await failure(() => fieldsForWrite(mapEvaluation(scopes.ada, map.id), layer.sql, layer.viz))).toMatchObject({ code: "column_unavailable" });
+  });
+
+  it("keeps the engine's words where no table is missing, and names a qualified reference outside its reach", async () => {
     const render = async (sql: string) => renderLayer(scopes.ada, { ...layer, sql });
     expect(await render("SELECT * FROM parks")).toMatchObject({ ok: true });
-    expect(await render("SELECT * FROM nothing")).toMatchObject({ ok: false, error: { code: "sql_error", message: "The query refers to an unknown table." } });
     expect(await render("SELECT * FROM cyd.roads")).toMatchObject({ ok: false, error: { code: "sql_error", message: 'The dataset "cyd.roads" is not available to you.' } });
     expect(await renderLayer(scopes.bob, layer)).toMatchObject({ ok: true, geojson: { features: [{ properties: { sentinel: "ada roads" } }] } });
   });

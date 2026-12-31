@@ -1,3 +1,4 @@
+import { geojsonColumn } from "./geojson-columns";
 import { withTrustedMutation } from "@/lib/trusted-mutation";
 import { rethrowStorageFailure } from "@/lib/system/storage-errors";
 import { copyFileWork } from "@/lib/auth/account-deletion-work";
@@ -21,6 +22,7 @@ import { isAggregated, isOdViz } from "@/lib/viz";
 import type { Layer } from "@/lib/metadata/maps";
 import { ensureTileDirs, tileScratchDir } from "@/lib/tiles/paths";
 import { layerEvaluation } from "@/lib/query/context";
+import { downloadName } from "./download-name";
 
 /**
  * Layer data export: the layer's effective result — SQL, then stored
@@ -67,15 +69,6 @@ export type ExportableLayer = Pick<Layer, "name" | "sql" | "filters" | "viz"> & 
 
 function ident(s: string): string {
   return `"${s.replace(/"/g, '""')}"`;
-}
-
-/** A content-disposition-safe download name from a free-text layer name. */
-function safeFilename(name: string, ext: string): string {
-  const base = name
-    .replace(/[^A-Za-z0-9._ -]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return `${base || "layer"}.${ext}`;
 }
 
 const EXT: Record<LayerExportFormat, string> = {
@@ -165,7 +158,7 @@ async function exportLayerResultWork(
           .map((c) =>
             asWkt.has(c.name)
               ? `ST_AsText(${ident(c.name)}) AS ${ident(c.name)}`
-              : ident(c.name),
+              : format === "geojson" ? geojsonColumn(c) : ident(c.name),
           )
           .join(", ");
 
@@ -199,7 +192,7 @@ async function exportLayerResultWork(
 
   return {
     path: outFile,
-    filename: safeFilename(layer.name, EXT[format]),
+    filename: downloadName(layer.name, EXT[format], "layer"),
     contentType: CONTENT_TYPE[format],
     cleanup: () => removeAccountFile(outFile, { force: true }),
   };
@@ -255,7 +248,7 @@ async function exportQueryResultWork(
           .map((c) =>
             asWkt.has(c.name)
               ? `ST_AsText(${ident(c.name)}) AS ${ident(c.name)}`
-              : ident(c.name),
+              : format === "geojson" ? geojsonColumn(c) : ident(c.name),
           )
           .join(", ");
         const target = outFile.replace(/'/g, "''");
@@ -287,7 +280,7 @@ async function exportQueryResultWork(
 
   return {
     path: outFile,
-    filename: safeFilename(name, EXT[format]),
+    filename: downloadName(name, EXT[format], "layer"),
     contentType: CONTENT_TYPE[format],
     cleanup: () => removeAccountFile(outFile, { force: true }),
   };

@@ -36,6 +36,8 @@ export const COORDINATE_PAIRS: readonly {
   { lon: "lng", lat: "lat" },
   { lon: "long", lat: "lat" },
   { lon: "longitude", lat: "latitude" },
+  { lon: "längengrad", lat: "breitengrad" },
+  { lon: "laengengrad", lat: "breitengrad" },
 ];
 
 export interface CsvColumn {

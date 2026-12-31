@@ -59,7 +59,7 @@ function canvas() {
     runWord: () => null,
     stored: () => ({}),
     dropNode: () => undefined,
-    placeNode: () => undefined,
+    placeNode: () => undefined, freeName: (name) => name,
   };
   const retryPorts = { lockReason: () => screen.lockReason, say: screen.say };
   const editor = new RecipeEditor(W, { onState: (s) => whispers.push(s), onAccepted: () => undefined }, retryPorts);

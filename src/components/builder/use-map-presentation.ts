@@ -268,6 +268,7 @@ export function useMapPresentation({
         visible: l.visible,
         tooltip: preview?.approximate ? [] : l.tooltip,
         popup: preview?.approximate ? [] : l.popup,
+        intervals: r?.intervalFields,
         viz,
         geojson: preview?.geojson ?? (r?.ok ? r.geojson : null),
         tiles,

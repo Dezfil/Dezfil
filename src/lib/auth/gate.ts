@@ -7,6 +7,7 @@ import { isAnonymousAsset } from "./public-assets";
 import { keptLayerAnswer } from "./kept-answers";
 import { NextResponse } from "next/server";
 import { setupComplete } from "@/lib/metadata/accounts";
+import { askedPage, signInAddress } from "./asked-page";
 import { AuthError } from "./errors";
 import { NO_PAGE } from "./page-presence";
 import { pausedAnswer, publicAccessPaused } from "./public-pause";
@@ -44,9 +45,19 @@ function savedFile(pathname: string, method: string): boolean {
   return method === "GET" && /^\/api\/(?:(?:tables|projects)\/[^/]+\/export|layers\/[^/]+\/export\/[^/]+|query\/export)$/.test(pathname);
 }
 
+/** Where a visit without a session goes on to: the sign-in page, which is told
+ * the page that was asked for and opens it afterwards. A sign-in service
+ * brings people back in its own way, and only a visit asks for a page. */
+function wayIn(request: Request, origin: string): string {
+  if (externalSignIn().enabled) return "/sign-in";
+  if (!setupComplete()) return "/setup";
+  const { pathname, search } = new URL(request.url);
+  return request.method === "GET" || request.method === "HEAD" ? signInAddress(pathname + search, origin) : "/sign-in";
+}
+
 /** Early refusal only. Handlers needing identity reauthenticate the credential. */
 export function gateRequest(request: Request): Response {
-  const pathname = new URL(request.url).pathname;
+  const { pathname, search } = new URL(request.url);
   // Before any credential is examined and anything is looked up: a pause is
   // about the address, not about who asks.
   if (publicAccessPaused() && isPausedRequest(pathname, request.method)) return pausedAnswer(request);
@@ -82,7 +93,8 @@ export function gateRequest(request: Request): Response {
         if (setupRequired && pathname !== "/setup") return redirect("/setup");
         if (!setupRequired) {
           const context = requestAuth(request);
-          if (context) return redirect("/");
+          // Signed in by now, in another window perhaps.
+          if (context) return redirect((!externalSignIn().enabled && askedPage(search, ingress.origin)) || "/");
           if (pathname === "/setup") return redirect("/sign-in");
         }
       }
@@ -101,7 +113,8 @@ export function gateRequest(request: Request): Response {
     return response;
   } catch (error) {
     if (error instanceof AuthError && error.code === "authentication_required" && pathname !== "/api" && !pathname.startsWith("/api/")) {
-      return privateResponse(NextResponse.redirect(new URL(!externalSignIn().enabled && !setupComplete() ? "/setup" : "/sign-in", requestIngress(request).origin)));
+      const { origin } = requestIngress(request);
+      return privateResponse(NextResponse.redirect(new URL(wayIn(request, origin), origin)));
     }
     return authFailure(error);
   }

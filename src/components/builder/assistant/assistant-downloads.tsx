@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { attachmentName } from "@/lib/export/download-name";
 import { readApiError } from "../../api";
 import { isLayerDataFormat, layerDataFormatLabel, type LayerDataFormat } from "../export/formats";
 import type { LayerDataDownloadPort } from "../use-layer-data-downloads";
@@ -11,7 +12,6 @@ export interface ImageActionDownload {
   label: string;
   /** The image definition body the click re-sends. */
   post: unknown;
-  filename?: string;
 }
 
 interface LayerActionDownload {
@@ -49,7 +49,6 @@ export function downloadFor(
       kind: "image",
       href: `/api/maps/${encodeURIComponent(id)}/export/image`,
       post: { definition: args.definition },
-      filename: "map.png",
       label: "Download the PNG",
     };
   }
@@ -111,7 +110,7 @@ async function runPostDownload(door: ImageActionDownload): Promise<void> {
   try {
     const a = document.createElement("a");
     a.href = url;
-    a.download = door.filename ?? "download";
+    a.download = attachmentName(r.headers.get("content-disposition")) ?? "map.png";
     a.click();
   } finally {
     setTimeout(() => URL.revokeObjectURL(url), 10_000);

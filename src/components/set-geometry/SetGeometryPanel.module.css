@@ -149,6 +149,7 @@
   font-size: var(--text-label);
   color: var(--fg-muted);
   line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .notice {

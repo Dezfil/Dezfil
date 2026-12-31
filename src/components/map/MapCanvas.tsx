@@ -77,6 +77,7 @@ import type { FitPadding } from "@/lib/fit-camera";
 import type { MapStatus } from "@/lib/map-status";
 import { startingStyle, useBasemapStyle } from "./use-basemap-style";
 import { MapPopup, MapTooltip } from "./MapPopup";
+import type { FieldsSaid } from "./popup-card";
 import styles from "./MapCanvas.module.css";
 import { cameraHandle, type CameraHandle } from "./camera-handle";
 import { attemptInitialWebGLMap } from "./initial-webgl-failure";
@@ -85,17 +86,13 @@ import { attachCanvasMotion, attachCanvasNotifications } from "./canvas-notifica
 import { attachCanvasCamera, CANVAS_CAMERA_OPTIONS } from "./canvas-camera";
 import { BasemapOfflineNotice } from "./BasemapOfflineNotice";
 
-export interface RenderedLayer {
+export interface RenderedLayer extends FieldsSaid {
   id: string;
   /** What the legend calls it, which is what its pop-ups say. */
   name: string;
   /** Ready to draw — an aggregated layer's fill is already its cell fill. */
   style: LayerStyle;
   visible: boolean;
-  /** Tooltip fields; null/undefined = automatic (first few properties). */
-  tooltip?: string[] | null;
-  /** Click pop-up fields; null/undefined = automatic. */
-  popup?: string[] | null;
   /** Client-drawn viz types (heatmap) need their config; others render as
    * plain GeoJSON. Absent = points. */
   viz?: LayerViz;

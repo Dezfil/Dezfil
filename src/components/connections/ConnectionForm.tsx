@@ -14,7 +14,7 @@ import { certificateHelp } from "@/lib/postgis/certificate-failure";
 import { CHANNEL_BINDING, demandsChannelBinding } from "@/lib/postgis/protection-parameters";
 import { ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
 import { readApiError } from "@/components/api";
-import { CHECK_NOTE, LEFT_OUT_NOTICE, LOCKED_BY_URL, missingFields, stillMissing, switchesAfter, type MissingFields, type Switches } from "./connection-form-model";
+import { addressOf, CHECK_NOTE, DEFAULT_PORT, LEFT_OUT_NOTICE, LOCKED_BY_URL, missingFields, namedIn, stillMissing, switchesAfter, type MissingFields, type Switches } from "./connection-form-model";
 import { shortServerVersion } from "./connection-view";
 import { serverUnreachable } from "@/components/failure-copy";
 import { CheckIcon, WarnIcon } from "@/components/ui/icons";
@@ -41,7 +41,7 @@ type Phase =
 const EMPTY: ConnectionFormFields = {
   name: "",
   host: "",
-  port: "5432",
+  port: DEFAULT_PORT,
   database: "",
   username: "",
   password: "",
@@ -228,25 +228,12 @@ export function ConnectionForm({
     }
     try {
       const parsed = parseConnectionUrl(value);
-      // A saved check stays when a string asks for less, as the server keeps it.
-      const keeps = Boolean(connection?.sslVerify) && fields.sslVerify && parsed.ssl !== undefined && !parsed.sslVerify;
-      const { ssl, sslVerify } = keeps ? fields : switchesAfter(parsed, fields, own);
-      const named = ["host", "database", "username", "password"].filter(
-        (field) => parsed[field as keyof typeof parsed],
-      );
-      const filled = named.length + (parsed.port ? 1 : 0);
-      setFields((current) => {
-        const next = { ...current, ssl, sslVerify };
-        for (const field of ["host", "database", "username", "password"] as const) {
-          if (parsed[field] !== undefined && parsed[field] !== "") {
-            next[field] = parsed[field] as string;
-          }
-        }
-        if (parsed.port) {
-          next.port = parsed.port;
-        }
-        return next;
-      });
+      // A saved check stays when a string asks for less, as the server keeps
+      // it, unless the person switched it off.
+      const keeps = Boolean(connection?.sslVerify) && own.sslVerify && parsed.ssl !== undefined && !parsed.sslVerify;
+      const { ssl, sslVerify } = keeps ? own : switchesAfter(parsed, own);
+      const named = namedIn(parsed);
+      setFields((current) => ({ ...current, ...addressOf(parsed), ssl, sslVerify }));
       setMissing((current) => stillMissing(current, named));
       setLeftOut(parsed.leftOut ?? []);
       const sslMessage = keeps
@@ -255,7 +242,7 @@ export function ConnectionForm({
           ? "SSL not required"
           : sslVerify ? "SSL, certificate checked" : "SSL, certificate not checked";
       if (!parsed.leftOut) setUrlFilled(
-        `Filled ${filled} field${filled === 1 ? "" : "s"} from the URL; ${sslMessage}. Check them, then test.`,
+        `Filled ${named.length} field${named.length === 1 ? "" : "s"} from the URL; ${sslMessage}. Check them, then test.`,
       );
       setPhase({ kind: "idle" });
     } catch (error) {

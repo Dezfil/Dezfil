@@ -127,6 +127,16 @@
       "rule": "Erase workflows owned by the target. Keep other owners definitions, fixed homes, actor facts and independently owned outputs.",
       "fixture": "table:recipes"
     },
+    "table:removed_step_outputs": {
+      "action": "erase",
+      "rule": "Erase the target's results from the records of removed steps, with the target's own datasets, children of erased workflows and children of the steps the target removed. Preserve the results of other runners in every other record, unless the workflow's project goes with the target.",
+      "fixture": "table:removed_step_outputs"
+    },
+    "table:removed_steps": {
+      "action": "erase",
+      "rule": "Erase children of erased workflows and the records of the steps the target removed from other workflows. The record of a step somebody else removed from a surviving workflow stays with it, as the step's definition would have, unless its project goes with the target.",
+      "fixture": "table:removed_steps"
+    },
     "table:step_runner_outputs": {
       "action": "erase",
       "rule": "Erase target runner output associations and children of erased workflows. Preserve independent outputs owned by other runners.",
@@ -985,6 +995,8 @@
     "recipe_layouts": "table:recipe_layouts",
     "recipe_steps": "table:recipe_steps",
     "recipes": "table:recipes",
+    "removed_step_outputs": "table:removed_step_outputs",
+    "removed_steps": "table:removed_steps",
     "step_runner_outputs": "table:step_runner_outputs",
     "workspace_settings": "table:workspace_settings",
     "map_pictures": "table:map_pictures",
@@ -4975,7 +4987,7 @@
         "file:tile-scratch"
       ],
       "roots": [
-        "tiles/scratch/*.*"
+        "tiles/scratch/*.*/layer.geojsonl"
       ]
     },
     "writer:src/lib/tiles/evidence.ts#writeTileEvidence:mkdirSync": {
@@ -6718,6 +6730,11 @@
         "memory:immutable-configuration"
       ]
     },
+    "memory:src/lib/api/openapi-tool-responses.ts#DRAWING_CHANGE_SCHEMA": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
     "memory:src/lib/api/openapi-tool-responses.ts#SKETCH_ROW_COUNT_RESPONSE": {
       "stores": [
         "memory:immutable-configuration"
@@ -8151,7 +8168,7 @@
         "file:tiles"
       ],
       "roots": [
-        "tiles/scratch/*.*"
+        "tiles/scratch/*.*/layer.pmtiles"
       ]
     },
     "writer:src/lib/tiles/publish-archive.ts#publishTileArchive:renameSync": {
@@ -8497,6 +8514,101 @@
       "roots": [
         "table-pictures/*"
       ]
+    },
+    "memory:src/lib/export/download-name.ts#FOREIGN": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
+    "memory:src/lib/export/project-archive.ts#BETWEEN_WORDS": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
+    "memory:src/lib/plain-name.ts#WHOLE": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
+    "memory:src/lib/engine/remote.ts#RemoteInstance.left": {
+      "stores": [
+        "memory:src/lib/duckdb.ts#queryInstancePromise"
+      ]
+    },
+    "memory:src/lib/query/bounded.ts#open": {
+      "stores": [
+        "memory:provider-scheduling"
+      ]
+    },
+    "memory:src/lib/tiles/build.ts#start.stop": {
+      "stores": [
+        "memory:src/lib/tiles/build.ts#active"
+      ]
+    },
+    "location:src/lib/tiles/build.ts#runBuild.archiveFile:path.join": {
+      "stores": [
+        "file:tile-scratch"
+      ],
+      "roots": [
+        "tiles/scratch/*.*/layer.pmtiles"
+      ]
+    },
+    "location:src/lib/tiles/build.ts#runBuild.exportFile:path.join": {
+      "stores": [
+        "file:tile-scratch"
+      ],
+      "roots": [
+        "tiles/scratch/*.*/layer.geojsonl"
+      ]
+    },
+    "writer:src/lib/tiles/build.ts#runBuild:mkdirSync": {
+      "stores": [
+        "file:tile-scratch"
+      ],
+      "roots": [
+        "tiles/scratch/*.*"
+      ]
+    },
+    "memory:src/lib/tiles/size-watch.ts#watchSize.closed": {
+      "stores": [
+        "memory:src/lib/tiles/build.ts#active"
+      ]
+    },
+    "memory:src/lib/tiles/size-watch.ts#watchSize.pid": {
+      "stores": [
+        "memory:src/lib/tiles/build.ts#active"
+      ]
+    },
+    "memory:src/lib/tiles/size-watch.ts#watchSize.timer": {
+      "stores": [
+        "memory:src/lib/tiles/build.ts#active"
+      ]
+    },
+    "memory:src/lib/tiles/size-watch.ts#watchSize.tooLarge": {
+      "stores": [
+        "memory:src/lib/tiles/build.ts#active"
+      ]
+    },
+    "memory:src/lib/tiles/size-watch.ts#watchSize.underWay": {
+      "stores": [
+        "memory:src/lib/tiles/build.ts#active"
+      ]
+    },
+    "location:src/lib/ingest/refresh.ts#heldBy:dataDir": {
+      "stores": [
+        "file:tables"
+      ],
+      "roots": [
+        "."
+      ]
+    },
+    "location:src/lib/ingest/refresh.ts#heldBy:path.join": {
+      "stores": [
+        "file:tables"
+      ],
+      "roots": [
+        "*"
+      ]
     }
   },
   "files": {
@@ -8592,6 +8704,8 @@
     "recipes.home_account_id": "sql-home",
     "recipes.last_changed_by": "actor",
     "recipes.owner_id": "owner",
+    "removed_step_outputs.runner_id": "owner",
+    "removed_steps.removed_by": "actor",
     "step_runner_outputs.runner_id": "owner"
   },
   "identityColumns": {

@@ -21,6 +21,8 @@ export type {
 
 export interface UploadQueue extends UploadQueueSnapshot {
   add: (files: File[]) => void;
+  /** A place for the files of a dropped folder, kept from the drop on. */
+  reserve: UploadQueueEngine["reserve"];
   dismiss: () => number;
   reset: () => void;
   /** The engine's LIVE snapshot — for async consumers (the builder's
@@ -62,6 +64,7 @@ export function useUploadQueue(options: UploadQueueOptions): UploadQueue {
   return {
     ...snapshot,
     add: engine.add,
+    reserve: engine.reserve,
     dismiss: engine.dismiss,
     reset: engine.reset,
     current: engine.getSnapshot,

@@ -1,8 +1,9 @@
 import type { DuckDBConnection } from "@duckdb/node-api";
 import type { AccountScope } from "@/lib/auth/scope";
-import { ident, lit } from "@/lib/ingest/sql";
+import { lit } from "@/lib/ingest/sql";
 import type { DataTable } from "@/lib/metadata/tables";
 import { reachableTableBoxes } from "@/lib/table-extents";
+import type { PairNumbers } from "./pair-numbers";
 import { IN_METRES } from "./projections";
 import { mostlyNotDegrees, suggestProjection, tellingPairs, type Pair, type Place } from "./suggest-projection";
 import type { GeometryChoice, ProjectionSuggestion } from "./types";
@@ -11,9 +12,9 @@ import type { GeometryChoice, ProjectionSuggestion } from "./types";
  * for a pair without one, and only when most of its sampled rows are not
  * degrees. The boxes are those of the tables the caller can open, so the
  * answer never depends on a table they cannot. */
-export async function pairSuggestion(scope: AccountScope, conn: DuckDBConnection, from: string, table: Pick<DataTable, "id">, choice: GeometryChoice, sampleRows: number): Promise<ProjectionSuggestion | null> {
-  if (choice.format !== "pair" || choice.epsg !== undefined) return null;
-  const [x, y] = choice.columns.map(column => `TRY_CAST(${ident(column)} AS DOUBLE)`);
+export async function pairSuggestion(scope: AccountScope, conn: DuckDBConnection, from: string, table: Pick<DataTable, "id">, choice: GeometryChoice, pair: PairNumbers | null, sampleRows: number): Promise<ProjectionSuggestion | null> {
+  if (pair === null || choice.epsg !== undefined) return null;
+  const [x, y] = pair.sql;
   const rows = (await conn.runAndReadAll(`SELECT ${x}, ${y} FROM (SELECT * FROM ${from} LIMIT ${sampleRows})`)).getRows();
   const pairs = tellingPairs(rows as [unknown, unknown][]);
   if (!mostlyNotDegrees(pairs)) return null;

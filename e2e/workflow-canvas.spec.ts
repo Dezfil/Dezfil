@@ -162,8 +162,17 @@ test("opening writes nothing, then moves and Arrange write the layout; the failu
 
   await test.step("Arrange moves every member, keeps the notes, fits, and reopening finds it", async () => {
     const before = await readLayout(page, id);
+    // Close up, most of the workflow is outside the canvas.
+    for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Zoom in" }).click();
     await page.getByRole("button", { name: "Arrange by dependency" }).click();
     await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+    // Its own end is the whole workflow in view, clear of the pane.
+    await expect.poll(async () => {
+      const pane = (await page.locator("[data-canvas-pane]").boundingBox())!;
+      const area = (await page.locator("[data-flow-area]").boundingBox())!;
+      const tiles = await page.locator("[data-node] [data-v]").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON() as { left: number; right: number; top: number; bottom: number }));
+      return tiles.length > 0 && tiles.every((t) => t.left >= pane.x + pane.width && t.right <= area.x + area.width && t.top >= area.y && t.bottom <= area.y + area.height);
+    }).toBe(true);
     const after = await readLayout(page, id);
     expect(after.notes).toEqual(before.notes);
     const steps = after.steps as Record<string, { x: number; y: number }>;

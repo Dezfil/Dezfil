@@ -1,4 +1,5 @@
 import { limits } from "@/lib/limits";
+import { attachmentName } from "@/lib/export/download-name";
 import { serverAdvice } from "@/lib/settings/remedy";
 import type { ToolDef } from "./tools";
 import { toolRequest } from "./request";
@@ -145,8 +146,7 @@ export async function executeTool(
       }
     }
     const bytes = Buffer.concat(chunks);
-    const filename =
-      /filename="([^"]+)"/.exec(disposition)?.[1] ?? "download";
+    const filename = attachmentName(disposition) ?? "download";
     const body: AttachmentEnvelope = {
       attachment: {
         filename,

@@ -45,7 +45,7 @@ export const MAX_BANDS = 4;
 
 /** The travel-time bands, refused on every rule the catalog serves: present, at most four, each a positive whole number of
  * minutes, no duplicates. */
-function bandsOf(params: Record<string, unknown>, label: string): number[] {
+export function bandsOf(params: Record<string, unknown>, label: string): number[] {
   const raw = params.bands;
   if (raw === undefined || raw === null || (Array.isArray(raw) && raw.length === 0)) {
     required(label, "bands");
@@ -93,7 +93,7 @@ function bandsOf(params: Record<string, unknown>, label: string): number[] {
   return bands;
 }
 
-function modeOf(
+export function modeOf(
   operation: OperationDef,
   params: Record<string, unknown>,
   label: string,

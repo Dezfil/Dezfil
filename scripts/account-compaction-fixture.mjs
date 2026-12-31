@@ -7,12 +7,13 @@ import Database from 'better-sqlite3';
 
 // Load the product's current schema, not a measurement-only replacement.
 const metadataUrl = new URL('../src/lib/metadata/', import.meta.url).href;
+const plainNameUrl = new URL('../src/lib/plain-name.ts', import.meta.url).href;
 const loader = registerHooks({ resolve(specifier, context, next) {
-  if (context.parentURL?.startsWith(metadataUrl) && specifier.startsWith('./') && !path.extname(specifier)) {
+  if (context.parentURL?.startsWith(metadataUrl) && (specifier.startsWith('./') || specifier === '../plain-name') && !path.extname(specifier)) {
     return { ...next(specifier + '.ts', context), format: 'module-typescript' };
   }
   const result = next(specifier, context);
-  return result.url.startsWith(metadataUrl) && result.url.endsWith('.ts') ? { ...result, format: 'module-typescript' } : result;
+  return result.url === plainNameUrl || result.url.startsWith(metadataUrl) && result.url.endsWith('.ts') ? { ...result, format: 'module-typescript' } : result;
 } });
 let MIGRATIONS, rebuildIdentities, IDENTITIES_MIGRATION, allocateSqlNames;
 try {
