@@ -176,6 +176,25 @@ describe("a dataset whose file has changed is refreshed", () => {
     expect((await stored(await refreshTable(testAccountScope(), table.name))).names).toEqual(["column0", "column1", "column2", "column3"]);
   });
 
+  it.each([
+    ["a line that names the separator, above a name the engine gives itself", "sep=;\ncolumn1;value\nA;one\nB;two\n",
+      { names: ["sep=", "column1"], rows: [["column1", "value"], ["A", "one"], ["B", "two"]] }],
+    ["its numbers cut at their commas, under a name the engine gives itself", "column0;b\n1,5;2,5\n3,5;4,5\n",
+      { names: ["column0", "column1", "column2"], rows: [["1", "5;2", "5"], ["3", "5;4", "5"]] }],
+  ])("unchanged, and keeps all columns and rows of its import, with %s", async (_, text, expected) => {
+    const table = await fromLink(text);
+    await asBefore(table, text);
+    expect(await stored(table)).toMatchObject(expected);
+    expect(await stored(await refreshTable(testAccountScope(), table.name))).toMatchObject(expected);
+  });
+
+  it("unchanged, and keeps the names of its first line where they are those the engine gives itself", async () => {
+    const text = "column0;column1\n1,5;2,5\n3,5;4,5\n", expected = { names: ["column0", "column1"], rows: [["1.5", "2.5"], ["3.5", "4.5"]] };
+    const table = await fromLink(text);
+    expect(await stored(table)).toMatchObject(expected);
+    expect(await stored(await refreshTable(testAccountScope(), table.name))).toMatchObject(expected);
+  });
+
   it("with other names in its first line", async () => {
     const table = await fromLink("a;b\n1,5;2,5\n3,5;4,5\n");
     remote = "breite;laenge\n1,5;2,5\n3,5;4,5\n";

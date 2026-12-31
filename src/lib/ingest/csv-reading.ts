@@ -113,11 +113,12 @@ function headerOf(lines: readonly string[]): { separator: string; above: number 
   return line.split(separator).some((name) => isValue(name.replaceAll('"', "").trim())) ? null : { separator, above };
 }
 
-/** Whether a dataset has columns of the plain reading, and none of this one:
- * it stays with the reading it was imported with. */
+/** Whether the plain reading keeps more of a dataset's columns than this one:
+ * the dataset stays with the reading it was imported with. A single name says
+ * nothing, as a file can use one that the engine gives by itself. */
 function heldOtherwise(held: HeldColumns | undefined, plain: CsvReading, columns: readonly Column[]): boolean {
-  const has = (column: Column) => held?.names.includes(column.name) === true;
-  return plain.columns.some(has) && !columns.some(has);
+  const kept = (all: readonly Column[]) => all.filter(({ name }) => held?.names.includes(name)).length;
+  return kept(plain.columns) > kept(columns);
 }
 
 /** The file below a first line that names its separator, where all of it can
