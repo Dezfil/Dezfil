@@ -72,7 +72,7 @@ Some codes add a field beside the two:
 | Field | Comes with | What it holds |
 |---|---|---|
 | `position` | `sql_error`, when the engine reports where | The `line` and `column` of the problem in your SQL, counted from 1. |
-| `closestNames` | `sql_error`, when a column is not there | The one or two columns with the nearest names, from the tables your SQL reads. It is left out when no name is near. |
+| `closestNames` | `sql_error` in the answer to a query, a tool's preview or a change to a layer's SQL, when a column is not there | The one or two columns with the nearest names, from the tables your SQL reads. It is left out when no name is near. |
 | `parameter` | `invalid_request` and `not_found` from an operation | The parameter the refusal is about, by its name in `GET /api/operations`. The message speaks of it in words. |
 | `queryAtFault` | `sql_rejected`, and `sql_error` from `POST /api/query` | `true` when the text of your SQL is wrong: it cannot be read, asks for what is not accepted, or names a table, column or function that is not there for you. Change the query before you send it again. It is left out when something else failed, such as a file that cannot be read or a value in the data. |
 | `retryAfter` | `rate_limited` from sign-in or a password check, and `authentication_busy` | The seconds to wait before you try again. The `Retry-After` header carries the same number. |

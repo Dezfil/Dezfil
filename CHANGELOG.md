@@ -92,9 +92,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   the open map could not draw, which readers may not see either.
 - In the API, `PATCH /api/projects/{id}` takes `was`, the name or the note as you read it. If
   it is another one by now, the answer is `409 stale_revision` and nothing is changed.
-- In the API: a `sql_error` about a column that is not there names up to two columns with a
-  similar name in `closestNames`, from the tables that the query reads. The refusal of a tool's
-  setting names the setting in `parameter`.
+- In the API: when a query, a tool's preview or a change to a layer's SQL is refused for a
+  column that is not there, the `sql_error` names up to two columns with a similar name in
+  `closestNames`, from the tables that the query reads. What is kept of a failed layer or run
+  does not name them. The refusal of a tool's setting names the setting in `parameter`.
 
 ### Changed
 
@@ -233,7 +234,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Messages about something that failed say what is wrong and what helps. The database's own
   words are under **Technical detail**. This is so for SQL, layers that cannot be drawn, tools
   and their previews, workflow runs, and addresses of basemap styles. For a misspelled column
-  the message names the closest one that you can see.
+  in a query, in a tool's preview or in a changed query of a layer, the message names the
+  closest one that you can see. A layer or a run that failed before says that the column is not
+  there, without a name to choose.
 - Compatibility: In the API, the `message` of many refusals reads differently: of a tool's
   settings, of layers and tables that are too large to draw, of an address the server does not
   open, and of a run whose plan changed. A client should go by the `code`, and those are as they
