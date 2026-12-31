@@ -27,7 +27,7 @@ it("publishes project reach, owner and role, atomic member checks and delete-unf
 it("documents the archive's per-owner dataset entries and the homes its documents carry", () => {
   const document = buildOpenApiDocument() as unknown as { paths: Record<string, Record<string, { description: string }>> };
   const exporting = document.paths["/api/projects/{id}/export"].post.description;
-  expect(exporting).toContain("<sql name>.<name> for another owner's, so two people's same-named datasets never collide");
+  expect(exporting).toContain("<sql name>.<name> for another owner's, so two people's same-named tables never collide");
   expect(exporting).toContain("Map and workflow documents carry their SQL home");
   expect(exporting).toContain("No connection facts travel");
 });

@@ -65,7 +65,7 @@ const sourceGroupingSchema = () => ({
   ...accountChoiceSchema("sourceGrouping"),
   default: settingDefinition("sourceGrouping").defaultValue,
   description:
-    "How the SQL console's source list groups datasets: by person (your own, then each other person's " +
+    "How the SQL console's source list groups tables: by person (your own, then each other person's " +
     "under their name and SQL name) or by project. Your own choice, never another account's; person " +
     "until you choose otherwise.",
 });
@@ -78,7 +78,7 @@ export function settingsContract() {
           summary: "Workspace settings",
           description:
             "The signed-in account's display name, per-screen view/sort preferences, " +
-            "how the SQL console's source list groups datasets and its look (color, contrast, typeface, " +
+            "how the SQL console's source list groups tables and its look (color, contrast, typeface, " +
             "background, corners, side menu, panels, how short a layer's settings are and " +
             "whether data cards have a small map), " +
             "plus the instance name shown beside the wordmark and in browser titles " +

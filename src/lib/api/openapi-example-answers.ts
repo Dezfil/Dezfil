@@ -182,7 +182,7 @@ export const TABLES = [
   },
 ];
 
-/** The first page of one dataset, once Save as dataset has made big_cities. */
+/** The first page of one dataset, once Save as table has made big_cities. */
 export const CATALOGUE_PAGE = {
   tables: [
     {
@@ -858,7 +858,7 @@ export const NIGHTLY_TOKEN = {
   secret: "<NEW_TOKEN>",
 };
 
-/** The run Save as dataset starts, as it is accepted. */
+/** The run Save as table starts, as it is accepted. */
 export const SAVE_RUN = {
   run: {
     id: "e4a7c2b9-1f3d-4e6a-9c85-7b0d2f4a6e13",

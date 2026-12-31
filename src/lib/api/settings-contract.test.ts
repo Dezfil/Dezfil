@@ -146,5 +146,5 @@ it("documents the source-list grouping on the read, always present, and on the u
   const { get, patch } = settingsOps();
   const body = (((patch.requestBody as Json).content as Json)["application/json"] as Json).schema as Json;
   expect(((body.properties as Json).sourceGrouping as Json).enum).toEqual(["person", "project"]);
-  expect(get.description as string).toContain("how the SQL console's source list groups datasets");
+  expect(get.description as string).toContain("how the SQL console's source list groups tables");
 });

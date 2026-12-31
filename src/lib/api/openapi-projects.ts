@@ -37,8 +37,8 @@ export const PROJECT_PATHS = {
       description:
         "Every project the caller reaches, its own and those shared with it, with its member counts (maps, workflows as " +
         "workflow-origin recipes, " +
-        "datasets, published maps), its size total — `sizeComplete` " +
-        "is false when a member dataset's size is unknown, so the sum " +
+        "tables, published maps), its size total — `sizeComplete` " +
+        "is false when a member table's size is unknown, so the sum " +
         "is honest about being partial — and when it last changed. " +
         "Most recent first.",
       tag: "Projects",
@@ -151,13 +151,13 @@ export const PROJECT_PATHS = {
       summary: "Delete a project",
       description:
         "The set dissolves: memberships are removed and every map, " +
-        "workflow, dataset and artifact remains, unfiled unless " +
+        "workflow, table and artifact remains, unfiled unless " +
         "another project holds it. The response says so explicitly.",
       tag: "Projects",
       storage: "recovery", tool: "delete_project", mcp: LOCAL_DELETE,
       display: {"verb": "Deleted the project {subject}", "subject": {"resource": "projects", "argument": "id"}},
       effects: writes(resource("projects", "id")),
-      confirmation: {"target": "Delete {target}?", "button": "Delete project", "consequence": "This dissolves the project. Its maps, workflows and datasets remain.", "subject": projectSubject},
+      confirmation: {"target": "Delete {target}?", "button": "Delete project", "consequence": "This dissolves the project. Its maps, workflows and tables remain.", "subject": projectSubject},
       confirm: true,
       parameters: [pathParam("id", "Project id.")],
       responses: {
@@ -186,7 +186,7 @@ export const PROJECT_PATHS = {
       summary: "Read a project's members",
       description:
         "The composite: the project's maps, workflow-origin recipes " +
-        "and datasets, each in its ordinary listing shape and order. " +
+        "and tables, each in its ordinary listing shape and order. " +
         "The response field remains `recipes`.",
       tag: "Projects",
       tool: "get_project_members", mcp: LOCAL_READ,
@@ -199,10 +199,10 @@ export const PROJECT_PATHS = {
       summary: "Change a project's members",
       description:
         "One atomic change: adds and removes for maps, " +
-        "recipes and datasets together — everything applies or " +
+        "recipes and tables together — everything applies or " +
         "nothing does. Only workflows can be project " +
         "members. Adding a map or eligible recipe moves it from any " +
-        "previous project; adding a dataset adds another membership; " +
+        "previous project; adding a table adds another membership; " +
         "repeated adds are idempotent. Each part follows the filing " +
         "rules, so a caller may add only their own resources, and a " +
         "removal of what is not filed there changes nothing. An owner " +
@@ -248,22 +248,22 @@ export const PROJECT_PATHS = {
       summary: "Export a project as one archive",
       description:
         "A chosen subset of the project's members as one zip: " +
-        "datasets byte for byte as their stored " +
+        "tables byte for byte as their stored " +
         "GeoParquet artifacts — or, with datasetFormat, " +
-        "every dataset converted to GeoJSON or CSV, a dataset without " +
+        "every table converted to GeoJSON or CSV, a table without " +
         "geometry going as CSV under GeoJSON and the manifest naming " +
-        "each dataset's effective format — maps and workflows " +
+        "each table's effective format — maps and workflows " +
         "(workflow-origin recipes) as portable JSON " +
         "projections (publication state, membership and runtime " +
         "stripped; the workflow carries its canvas layout), and a " +
         "versioned project.json manifest naming every included " +
-        "member. Every dataset has its own entry under the name the " +
+        "member. Every table has its own entry under the name the " +
         "exporter types for it, its qualifiedName: the plain name for " +
         "the exporter's own, <sql name>.<name> for another owner's, so " +
-        "two people's same-named datasets never collide; the manifest " +
+        "two people's same-named tables never collide; the manifest " +
         "names each one's qualifiedName and owner and the exporter's " +
         "SQL name (exportedBy). Map and workflow documents carry their " +
-        "SQL home, the account whose datasets their plain names mean. " +
+        "SQL home, the account whose tables their plain names mean. " +
         "No connection facts travel. The archive is assembled and finalized before any " +
         "success is claimed — a failed assembly is a coded refusal, " +
         "never a truncated file. Refuses an unknown project, an " +
@@ -299,7 +299,7 @@ export const PROJECT_PATHS = {
                 datasets: {
                   type: "array",
                   items: { type: "string" },
-                  description: "Member dataset ids to include.",
+                  description: "Member table ids to include.",
                 },
                 file: {
                   type: "string",
@@ -319,12 +319,12 @@ export const PROJECT_PATHS = {
                   enum: ["geoparquet", "geojson", "csv"],
                   default: "geoparquet",
                   description:
-                    "One format for every dataset in the archive" +
+                    "One format for every table in the archive" +
                     ". Omitted or geoparquet: the stored " +
-                    "artifact byte for byte. geojson: spatial datasets " +
-                    "as GeoJSON, a dataset without geometry as CSV. " +
+                    "artifact byte for byte. geojson: spatial tables " +
+                    "as GeoJSON, a table without geometry as CSV. " +
                     "csv: geometry as WKT text. The manifest records " +
-                    "each dataset's effective format beside its file; " +
+                    "each table's effective format beside its file; " +
                     "the format version stays 1.",
                 },
               },
@@ -397,7 +397,7 @@ export const PROJECT_DEPENDENCY_SCHEMAS = {
   DependencyDataset: {
     type: "object",
     description:
-      "One dataset a map or workflow depends on — the facts both " +
+      "One table a map or workflow depends on — the facts both " +
       "filing checklists carry.",
     properties: {
       id: { type: "string" },
@@ -406,13 +406,13 @@ export const PROJECT_DEPENDENCY_SCHEMAS = {
         type: "string",
         description:
           "The name the caller would type: the plain name for the " +
-          "caller's own dataset, <sql name>.<name> for another owner's.",
+          "caller's own table, <sql name>.<name> for another owner's.",
       },
       owner: { $ref: "#/components/schemas/Person" },
       owned: {
         type: "boolean",
         description:
-          "True when the caller owns the dataset: a filing checklist " +
+          "True when the caller owns the table: a filing checklist " +
           "offers only these. Another person's dependency is listed as " +
           "not the caller's to add.",
       },
@@ -422,14 +422,14 @@ export const PROJECT_DEPENDENCY_SCHEMAS = {
         type: "array",
         items: { type: "string" },
         description:
-          "Every project the dataset is in that the caller reaches, and " +
-          "for the caller's own dataset every project it is in, one they " +
+          "Every project the table is in that the caller reaches, and " +
+          "for the caller's own table every project it is in, one they " +
           "no longer reach included; order carries no meaning.",
       },
       geometryColumn: {
         type: ["string", "null"],
         description:
-          "The geometry column; null for a non-spatial dataset.",
+          "The geometry column; null for a table without geometry.",
       },
       geometryType: {
         type: ["string", "null"],
@@ -442,7 +442,7 @@ export const PROJECT_DEPENDENCY_SCHEMAS = {
         type: ["object", "null"],
         description:
           "The workflow-origin recipe a run of which recorded this " +
-          "dataset as its output, when the caller reaches that " +
+          "table as its output, when the caller reaches that " +
           "workflow; null otherwise.",
         properties: {
           ...DOCUMENT_FACT_PROPERTIES,
@@ -476,7 +476,7 @@ export const PROJECT_SCHEMAS = {
   Project: {
     type: "object",
     description:
-      "An optional named set over maps, workflows and datasets" +
+      "An optional named set over maps, workflows and tables" +
       ", with its member counts and size composed in. " +
       "Workflows are workflow-origin recipes.",
     properties: {
@@ -502,12 +502,12 @@ export const PROJECT_SCHEMAS = {
       sizeBytes: {
         type: "integer",
         description:
-          "The sum of the member datasets' known artifact sizes.",
+          "The sum of the known sizes of its tables.",
       },
       sizeComplete: {
         type: "boolean",
         description:
-          "False when a member dataset's size is unknown — the sum " +
+          "False when a member table's size is unknown — the sum " +
           "is partial and says so.",
       },
       owner: {
@@ -583,7 +583,7 @@ export const PROJECT_SCHEMAS = {
     properties: {
       expectedRevisions: {
         type: "object", additionalProperties: { type: "string", pattern: "^[0-9a-f]{32}$" },
-        description: "Required for every named map and workflow, including no-op adds or removals. Keys are map:<id> or workflow:<id>; values are the editRevision paired with the caller’s read. Missing or malformed values answer 400; any stale value refuses the whole change with 409 stale_revision. Datasets need no revision.",
+        description: "Required for every named map and workflow, including no-op adds or removals. Keys are map:<id> or workflow:<id>; values are the editRevision paired with the caller’s read. Missing or malformed values answer 400; any stale value refuses the whole change with 409 stale_revision. Tables need no revision.",
       },
       addMaps: { type: "array", items: { type: "string" } },
       removeMaps: { type: "array", items: { type: "string" } },

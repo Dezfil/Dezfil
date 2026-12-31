@@ -3,7 +3,7 @@
   "info": {
     "title": "Dezfil API",
     "version": "0.13.1",
-    "description": "Upload files, query them with SQL, compose styled map layers, and publish read-only shareable views. Every capability the UI offers is one of these documented calls; the whole journey can be driven headlessly. Protected operations require a current cookie session or account bearer token. Every map, dataset, workflow, connection and project has one owner and is private to its owner unless a project shares it: a project's owner gives people the viewer or editor role, and they reach the project and everything filed in it, whoever owns it. A viewer reads; an editor also changes the content of its maps and workflows and runs its workflows; deletion, publication, sharing and transfer stay the owner's, and datasets change only by their owner. Connections are never shared, and standalone jobs, renders and downloads stay with the account that started them. Administrators have no additional content access. Dataset and connection names are owner-local: in SQL another person's reachable dataset is <sql name>.<dataset>, and a map's or workflow's SQL reads in its SQL home. Unreached and missing resources share the same refusal. Instance catalogues and saved palettes remain shared. User SQL reads named datasets only; direct or indirect file reads and path discovery are refused. Cookie mutations require the same trusted Origin. Identity-bearing responses, including authentication refusals, are private, no-store. Only entry, readiness and the token-scoped read-only published projection permit anonymous access. While public access is paused, the published projection answers public_access_paused to everyone; entry and readiness stay open. Maps and workflows have one durable editRevision, paired with state on document, child and list reads. Covered writes require X-Edit-Revision (MCP expected_revision); order writes and chain the accepted JSON result. Missing or malformed revisions return 400 invalid_request. Stale revisions return 409 stale_revision: This item has changed. Reload it before trying again. Refusal changes nothing. Reload explicitly and compose a new edit, never replay an old payload under a fresh token. This breaks unversioned writers and clients expecting bodyless covered successes. Whole-document deletion has no surviving revision. Viewport-only saves, picture refresh and run cancellation keep their documented exceptions. Attribution names the last accepted actor, not the owner; legacy authors can be unknown. Shared map undo retains original authors. Run starts use the plan revision; admitted runs track executable definitions, preserving concurrent layout and lifecycle changes. Unsupported methods on documented paths return 405 method_not_allowed with an exact Allow header after authentication. HEAD is bodyless and OPTIONS reports Allow."
+    "description": "Upload files, query them with SQL, compose styled map layers, and publish read-only shareable views. Every capability the UI offers is one of these documented calls; the whole journey can be driven headlessly. Protected operations require a current cookie session or account bearer token. Every map, table, workflow, connection and project has one owner and is private to its owner unless a project shares it: a project's owner gives people the viewer or editor role, and they reach the project and everything filed in it, whoever owns it. A viewer reads; an editor also changes the content of its maps and workflows and runs its workflows; deletion, publication, sharing and transfer stay the owner's, and tables change only by their owner. Connections are never shared, and standalone jobs, renders and downloads stay with the account that started them. Administrators have no additional content access. Table and connection names are owner-local: in SQL another person's reachable table is <sql name>.<table>, and a map's or workflow's SQL reads in its SQL home. Unreached and missing resources share the same refusal. Instance catalogues and saved palettes remain shared. User SQL reads named tables only; direct or indirect file reads and path discovery are refused. Cookie mutations require the same trusted Origin. Identity-bearing responses, including authentication refusals, are private, no-store. Only entry, readiness and the token-scoped read-only published projection permit anonymous access. While public access is paused, the published projection answers public_access_paused to everyone; entry and readiness stay open. Maps and workflows have one durable editRevision, paired with state on document, child and list reads. Covered writes require X-Edit-Revision (MCP expected_revision); order writes and chain the accepted JSON result. Missing or malformed revisions return 400 invalid_request. Stale revisions return 409 stale_revision: This item has changed. Reload it before trying again. Refusal changes nothing. Reload explicitly and compose a new edit, never replay an old payload under a fresh token. This breaks unversioned writers and clients expecting bodyless covered successes. Whole-document deletion has no surviving revision. Viewport-only saves, picture refresh and run cancellation keep their documented exceptions. Attribution names the last accepted actor, not the owner; legacy authors can be unknown. Shared map undo retains original authors. Run starts use the plan revision; admitted runs track executable definitions, preserving concurrent layout and lifecycle changes. Unsupported methods on documented paths return 405 method_not_allowed with an exact Allow header after authentication. HEAD is bodyless and OPTIONS reports Allow."
   },
   "tags": [
     {
@@ -44,23 +44,23 @@
     },
     {
       "name": "Sketches",
-      "description": "Drawing as data: a draw session becomes one ordinary GeoParquet dataset plus one layer on its map. Features carry a stable id and drawn kind; the owning-layer cascade deletes layer and dataset together and is deliberately not undoable."
+      "description": "Drawing as data: a draw session becomes one ordinary GeoParquet table plus one layer on its map. Features carry a stable id and drawn kind; the owning-layer cascade deletes layer and table together and is deliberately not undoable."
     },
     {
       "name": "Operations",
-      "description": "Spatial and data operations. Each produces a durable dataset with recorded provenance; the catalog describes the verbs this instance offers."
+      "description": "Spatial and data operations. Each produces a durable table with recorded provenance; the catalog describes the verbs this instance offers."
     },
     {
       "name": "Recipes",
-      "description": "A recipe is a named, ordered list of steps whose dependencies point only backwards. It records what each step was made from, so when the data underneath changes the answer to 'what is now out of date' is a fact rather than a guess. Recipes are workspace objects like datasets — not owned by a map."
+      "description": "A recipe is a named, ordered list of steps whose dependencies point only backwards. It records what each step was made from, so when the data underneath changes the answer to 'what is now out of date' is a fact rather than a guess. Recipes are workspace objects like tables — not owned by a map."
     },
     {
       "name": "Projects",
-      "description": "An optional named set over maps, workflows and datasets. A map or workflow is in at most one project; a dataset can be in several. Project workflows are workflow-origin recipes; builder-origin recipes cannot be project members. A project is also the one boundary of sharing: its owner gives people the viewer or editor role, and they reach everything filed in it, whoever owns it. Filing never changes who owns a resource or what a plain table name means in a map's or workflow's SQL. Deleting one dissolves the set, ends every person's reach through it and deletes nothing."
+      "description": "An optional named set over maps, workflows and tables. A map or workflow is in at most one project; a table can be in several. Project workflows are workflow-origin recipes; builder-origin recipes cannot be project members. A project is also the one boundary of sharing: its owner gives people the viewer or editor role, and they reach everything filed in it, whoever owns it. Filing never changes who owns a resource or what a plain table name means in a map's or workflow's SQL. Deleting one dissolves the set, ends every person's reach through it and deletes nothing."
     },
     {
       "name": "Templates",
-      "description": "Finished maps and workflow examples with their data, shipped in the image or listed by the template catalogue, for every signed-in account. A template belongs to no one and is listed among no one's maps, workflows or datasets."
+      "description": "Finished maps and workflow examples with their data, shipped in the image or listed by the template catalogue, for every signed-in account. A template belongs to no one and is listed among no one's maps, workflows or tables."
     },
     {
       "name": "Agents",
@@ -16705,7 +16705,7 @@
     "/api/templates/downloads": {
       "delete": {
         "summary": "Remove the downloaded templates",
-        "description": "Requires a current admin through cookie or bearer authentication, rechecked on every call. Cookie requests require the same trusted Origin; an admin bearer token calls directly. Responses, including refusals, are private, no-store. Removes every template version downloaded to this server when the call began, with the engine's copies of its data that no installed version needs any more; shipped templates, and every copy anyone made, are untouched. Each version is retired as a dataset's file is: no open, copy or render begun after the call finds it, readers already under way finish first, and only then are its files removed; a download that lands meanwhile stays. A removed template downloads again at its next open or copy while the catalogue lists it. Sends nothing outside this server. Removing when nothing is downloaded answers the same, with nothing removed. Answers how many versions went and the bytes their folders took. The embedded assistant asks for confirmation before calling; SQL and workflow assistants refuse this operation. MCP advertises that policy and adds no confirmation step.",
+        "description": "Requires a current admin through cookie or bearer authentication, rechecked on every call. Cookie requests require the same trusted Origin; an admin bearer token calls directly. Responses, including refusals, are private, no-store. Removes every template version downloaded to this server when the call began, with the engine's copies of its data that no installed version needs any more; shipped templates, and every copy anyone made, are untouched. Each version is retired as a table's file is: no open, copy or render begun after the call finds it, readers already under way finish first, and only then are its files removed; a download that lands meanwhile stays. A removed template downloads again at its next open or copy while the catalogue lists it. Sends nothing outside this server. Removing when nothing is downloaded answers the same, with nothing removed. Answers how many versions went and the bytes their folders took. The embedded assistant asks for confirmation before calling; SQL and workflow assistants refuse this operation. MCP advertises that policy and adds no confirmation step.",
         "tags": [
           "Templates"
         ],
@@ -16938,7 +16938,7 @@
     "/api/templates/{id}": {
       "get": {
         "summary": "Read a template",
-        "description": "Every signed-in account, through cookie or bearer authentication; an anonymous request is refused. Responses, including refusals, are private, no-store. Answers one template's card, as the list draws it, how it is made and, once its version is installed on this server, what that version holds: its map's id (read through GET /api/maps/{id}), its datasets as measured and a workflow example's steps with their parameters and its saved canvas arrangement. Sends nothing. Reads the version the query names, else the one its card takes now. An id no shipped, downloaded or listed template has, or a version that is neither installed nor the one the catalogue's last list names, answers 404 template_not_listed; a version that is not a whole number from 1, 400 invalid_request.",
+        "description": "Every signed-in account, through cookie or bearer authentication; an anonymous request is refused. Responses, including refusals, are private, no-store. Answers one template's card, as the list draws it, how it is made and, once its version is installed on this server, what that version holds: its map's id (read through GET /api/maps/{id}), its tables as measured and a workflow example's steps with their parameters and its saved canvas arrangement. Sends nothing. Reads the version the query names, else the one its card takes now. An id no shipped, downloaded or listed template has, or a version that is neither installed nor the one the catalogue's last list names, answers 404 template_not_listed; a version that is not a whole number from 1, 400 invalid_request.",
         "tags": [
           "Templates"
         ],
@@ -17304,7 +17304,7 @@
     "/api/templates/{id}/fetch": {
       "post": {
         "summary": "Fetch a template",
-        "description": "At most 65,536 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. At or below 512 MB free on the data volume, refuses before writing with 409 storage_full. A declared transfer must fit above that threshold; an undeclared transfer is stopped at the threshold and its partial file removed. An admitted write refused by the volume answers 507 storage_exhausted; previous artifacts survive. The threshold does not reserve capacity for overlapping work or conversion output. Every signed-in account, through cookie or bearer authentication; an anonymous request is refused. Responses, including refusals, are private, no-store. Cookie requests require the same trusted Origin; a bearer token calls directly. Downloads one version of a template so it opens and copies with no further request: the version the body names, else the one its card takes now. An installed version (shipped, or downloaded before) answers at once and sends nothing; a shipped template has its shipped version alone. Otherwise the version must be the one the catalogue list this process last read names (POST /api/templates/refresh reads it again). Its archive is read from its address through the egress check, redirects included, within the link import's time bound (DEZFIL_REMOTE_TIMEOUT_S), with no credential on any request, or from the catalogue's folder; its size and SHA-256 are checked against the index; then it is unpacked and admitted as a client's documents are, every dataset read through the upload's reader, every layer and step bound to the template's own data and nothing else, each layer drawing within the defaults of the render cap and of Bytes drawn per layer as its view renders it, whatever this instance sets (template_invalid names the limit); and only then is it installed. Two calls for one version download it once, and downloads run one at a time on this instance. A version installed before stays as it is. Refused, coded, leaving nothing installed: 404 template_not_listed for a version neither installed nor listed; 409 templates_catalogue_off while an admin has turned the catalogue off; 400 service_address_unreadable for a saved address the instance's key no longer opens; 413 template_archive_too_large (over the declared size or 150 MB), template_unpacked_too_large or template_picture_too_large; 422 template_checksum_mismatch and the template reader's other codes, template_reference_outside among them for a layer or step naming a dataset that is not the template's; 403 egress_blocked; 502 remote_fetch_failed; 504 remote_timeout. Answers the version installed.",
+        "description": "At most 65,536 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. At or below 512 MB free on the data volume, refuses before writing with 409 storage_full. A declared transfer must fit above that threshold; an undeclared transfer is stopped at the threshold and its partial file removed. An admitted write refused by the volume answers 507 storage_exhausted; previous artifacts survive. The threshold does not reserve capacity for overlapping work or conversion output. Every signed-in account, through cookie or bearer authentication; an anonymous request is refused. Responses, including refusals, are private, no-store. Cookie requests require the same trusted Origin; a bearer token calls directly. Downloads one version of a template so it opens and copies with no further request: the version the body names, else the one its card takes now. An installed version (shipped, or downloaded before) answers at once and sends nothing; a shipped template has its shipped version alone. Otherwise the version must be the one the catalogue list this process last read names (POST /api/templates/refresh reads it again). Its archive is read from its address through the egress check, redirects included, within the link import's time bound (DEZFIL_REMOTE_TIMEOUT_S), with no credential on any request, or from the catalogue's folder; its size and SHA-256 are checked against the index; then it is unpacked and admitted as a client's documents are, every table read through the upload's reader, every layer and step bound to the template's own data and nothing else, each layer drawing within the defaults of the render cap and of Bytes drawn per layer as its view renders it, whatever this instance sets (template_invalid names the limit); and only then is it installed. Two calls for one version download it once, and downloads run one at a time on this instance. A version installed before stays as it is. Refused, coded, leaving nothing installed: 404 template_not_listed for a version neither installed nor listed; 409 templates_catalogue_off while an admin has turned the catalogue off; 400 service_address_unreadable for a saved address the instance's key no longer opens; 413 template_archive_too_large (over the declared size or 150 MB), template_unpacked_too_large or template_picture_too_large; 422 template_checksum_mismatch and the template reader's other codes, template_reference_outside among them for a layer or step naming a table that is not the template's; 403 egress_blocked; 502 remote_fetch_failed; 504 remote_timeout. Answers the version installed.",
         "x-storage": "write",
         "tags": [
           "Templates"
@@ -17661,7 +17661,7 @@
     "/api/templates/{id}/copy": {
       "post": {
         "summary": "Copy a template",
-        "description": "At most 65,536 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. At or below 512 MB free on the data volume, refuses before writing with 409 storage_full. A declared transfer must fit above that threshold; an undeclared transfer is stopped at the threshold and its partial file removed. An admitted write refused by the volume answers 507 storage_exhausted; previous artifacts survive. The threshold does not reserve capacity for overlapping work or conversion output. Created resources belong to the authenticated account. Submitted owner identities cannot assign or transfer ownership. Creation is admitted under one immediate write transaction. At the instance limit it answers 409 instance_limit_reached with key, limit and count and creates nothing. The message names the editable setting, or its locking variable and a restart. A zero limit is unbounded. A duplicate or template copy consumes a place, and a template copy also creates a project; a refusal rolls back the whole copy. Every signed-in account, through cookie or bearer authentication; an anonymous request is refused. Responses, including refusals, are private, no-store. Cookie requests require the same trusted Origin; a bearer token calls directly. Makes a copy of one installed version of a template into a new project of the caller's, private under the ownership rules, all of it or nothing: the version the body names, else the installed one. The copy is local and sends nothing: an installed version is copied whether the catalogue still lists it or not, and with the catalogue off; a listed version that is not installed is refused with 409 template_not_installed, so fetch it first (POST /api/templates/{id}/fetch). The project is named as the body says (trimmed, 1 to 120 characters), else after the template's title, numbered where the caller has a project of that name, and its note carries a line naming the template, its version and the day. Filed in it, under fresh identities: the template's map with every layer, widget, the legend order, camera, basemap and timeline, each widget, the legend order and the timeline bound to the copied layers, its SQL home the caller's; a workflow example's workflow, each step the caller's own, reading the datasets and the earlier outputs as landed and declaring its output as landed, each bundled result recorded as the caller's output of its step by no job and no run (the workflow read gives such a step no lastSuccessAt and its templateResult until the step's first run replaces it), its canvas layout with every position under the copy's step or the dataset as landed and every note; and every dataset and bundled result of the template, the caller's, under its name in the template or the next free name by the suffix rule (`_2`, `_3`), reserved against the caller's datasets and every output name their workflows declare, each layer's SQL naming the dataset as landed. A copied dataset's source reads `template`, with the template's id and version in its sourceParams, and it is never refreshed. The map's card images are the template's pictures, saved after the copy with evidence naming the copied datasets; when they cannot be saved the copy stands and its card shows the placeholder until the map's first capture. A second copy makes a second project, the title numbered (`Trams 2`) and its datasets suffixed, the first unchanged; copies made at once each land whole under distinct names. Refused, coded, with nothing created: 404 template_not_listed for a version neither installed nor listed; 409 template_not_installed; 409 templates_catalogue_off for a version not installed while an admin has turned the catalogue off; 400 service_address_unreadable for a saved address the instance's key no longer opens; 422 template_reference_unbound for a layer naming a dataset the copy does not make, or a step reading one; 422 template_record_mismatch and the template reader's other codes for an installed version that changed on disk; 400 invalid_request for a body that is not an optional name, distinctName and version; 413 request_body_too_large. Answers the project with its members.",
+        "description": "At most 65,536 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. At or below 512 MB free on the data volume, refuses before writing with 409 storage_full. A declared transfer must fit above that threshold; an undeclared transfer is stopped at the threshold and its partial file removed. An admitted write refused by the volume answers 507 storage_exhausted; previous artifacts survive. The threshold does not reserve capacity for overlapping work or conversion output. Created resources belong to the authenticated account. Submitted owner identities cannot assign or transfer ownership. Creation is admitted under one immediate write transaction. At the instance limit it answers 409 instance_limit_reached with key, limit and count and creates nothing. The message names the editable setting, or its locking variable and a restart. A zero limit is unbounded. A duplicate or template copy consumes a place, and a template copy also creates a project; a refusal rolls back the whole copy. Every signed-in account, through cookie or bearer authentication; an anonymous request is refused. Responses, including refusals, are private, no-store. Cookie requests require the same trusted Origin; a bearer token calls directly. Makes a copy of one installed version of a template into a new project of the caller's, private under the ownership rules, all of it or nothing: the version the body names, else the installed one. The copy is local and sends nothing: an installed version is copied whether the catalogue still lists it or not, and with the catalogue off; a listed version that is not installed is refused with 409 template_not_installed, so fetch it first (POST /api/templates/{id}/fetch). The project is named as the body says (trimmed, 1 to 120 characters), else after the template's title, numbered where the caller has a project of that name, and its note carries a line naming the template, its version and the day. Filed in it, under fresh identities: the template's map with every layer, widget, the legend order, camera, basemap and timeline, each widget, the legend order and the timeline bound to the copied layers, its SQL home the caller's; a workflow example's workflow, each step the caller's own, reading the tables and the earlier outputs as landed and declaring its output as landed, each bundled result recorded as the caller's output of its step by no job and no run (the workflow read gives such a step no lastSuccessAt and its templateResult until the step's first run replaces it), its canvas layout with every position under the copy's step or the table as landed and every note; and every table and bundled result of the template, the caller's, under its name in the template or the next free name by the suffix rule (`_2`, `_3`), reserved against the caller's tables and every output name their workflows declare, each layer's SQL naming the table as landed. A copied table's source reads `template`, with the template's id and version in its sourceParams, and it is never refreshed. The map's card images are the template's pictures, saved after the copy with evidence naming the copied tables; when they cannot be saved the copy stands and its card shows the placeholder until the map's first capture. A second copy makes a second project, the title numbered (`Trams 2`) and its tables suffixed, the first unchanged; copies made at once each land whole under distinct names. Refused, coded, with nothing created: 404 template_not_listed for a version neither installed nor listed; 409 template_not_installed; 409 templates_catalogue_off for a version not installed while an admin has turned the catalogue off; 400 service_address_unreadable for a saved address the instance's key no longer opens; 422 template_reference_unbound for a layer naming a table the copy does not make, or a step reading one; 422 template_record_mismatch and the template reader's other codes for an installed version that changed on disk; 400 invalid_request for a body that is not an optional name, distinctName and version; 413 request_body_too_large. Answers the project with its members.",
         "x-storage": "write",
         "tags": [
           "Templates"
@@ -17710,7 +17710,7 @@
         "x-confirmation": {
           "target": "Copy version {version} of {target} into a new project?",
           "button": "Make a copy",
-          "consequence": "Its map, its workflow if it has one, and its datasets (an archive of {size}) become yours in a new project; the template stays as it is.",
+          "consequence": "Its map, its workflow if it has one, and its tables (an archive of {size}) become yours in a new project; the template stays as it is.",
           "subject": {
             "path": "/api/templates/{id}",
             "argument": "id",
@@ -21902,7 +21902,7 @@
     "/api/settings": {
       "get": {
         "summary": "Workspace settings",
-        "description": "The signed-in account's display name, per-screen view/sort preferences, how the SQL console's source list groups datasets and its look (color, contrast, typeface, background, corners, side menu, panels, how short a layer's settings are and whether data cards have a small map), plus the instance name shown beside the wordmark and in browser titles (null when unnamed). Cookie or bearer authentication is required. Responses, including refusals, are private, no-store.",
+        "description": "The signed-in account's display name, per-screen view/sort preferences, how the SQL console's source list groups tables and its look (color, contrast, typeface, background, corners, side menu, panels, how short a layer's settings are and whether data cards have a small map), plus the instance name shown beside the wordmark and in browser titles (null when unnamed). Cookie or bearer authentication is required. Responses, including refusals, are private, no-store.",
         "tags": [
           "System"
         ],
@@ -22199,7 +22199,7 @@
                       "project"
                     ],
                     "default": "person",
-                    "description": "How the SQL console's source list groups datasets: by person (your own, then each other person's under their name and SQL name) or by project. Your own choice, never another account's; person until you choose otherwise."
+                    "description": "How the SQL console's source list groups tables: by person (your own, then each other person's under their name and SQL name) or by project. Your own choice, never another account's; person until you choose otherwise."
                   },
                   "look": {
                     "type": "object",
@@ -39737,7 +39737,7 @@
     "/api/query": {
       "post": {
         "summary": "Run read-only SQL",
-        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Only one read-only SELECT over named tables is accepted. File readers, file-relation shorthand and engine path or definition discovery are refused before binding with sql_rejected, including nested SQL and computed targets. File-referencing PROJ coordinate definitions are also refused before native projection use, including computed or per-row values; so is an inline definition with a part Dezfil does not know, one written loosely and one that contradicts itself. EPSG identifiers are supported, and inline definitions whose every part is known: give the code where there is one. Unknown tables receive the same sql_error whether hidden or nonexistent, without catalogue suggestions. Engine errors do not expose filesystem paths or internal statements; input positions are retained when available. Existing saved SQL is retained unchanged; affected saved and published queries fail. Named datasets resolve only within the caller's reach: a plain name, and its catalog-qualified forms, is the caller's own dataset; another person's dataset the caller reaches through a project is <sql name>.<dataset>, and the caller's own SQL name qualifies their own. Both hold in query()/query_table() expressions and nested SQL. Each evaluation uses fresh connection-local views on one shared hardened engine. Returns a capped preview plus the exact total row count. Geometry cells in the preview are WKT text by default; pass geometry: \"geojson\" to receive GeoJSON geometry objects instead. The complete UTF-8 JSON answer is limited to 33,554,432 bytes (32 MiB), and each non-geometry cell to 2,097,152 bytes (2 MiB), including JSON escaping. Equality is admitted. Native GEOMETRY columns, including CRS-qualified types, count toward the result limit only. Geometry-looking text and explicit WKT/GeoJSON text remain non-geometry. An oversized answer is refused in full with HTTP 422 query_result_too_large, without partial rows. These fixed limits do not change row limits, engine budgets or exports. A failing statement answers with the engine's message and, when the location maps to the submitted text, a 1-based line and column into the submitted SQL.",
+        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Only one read-only SELECT over named tables is accepted. File readers, file-relation shorthand and engine path or definition discovery are refused before binding with sql_rejected, including nested SQL and computed targets. File-referencing PROJ coordinate definitions are also refused before native projection use, including computed or per-row values; so is an inline definition with a part Dezfil does not know, one written loosely and one that contradicts itself. EPSG identifiers are supported, and inline definitions whose every part is known: give the code where there is one. Unknown tables receive the same sql_error whether hidden or nonexistent, without catalogue suggestions. Engine errors do not expose filesystem paths or internal statements; input positions are retained when available. Existing saved SQL is retained unchanged; affected saved and published queries fail. Named tables resolve only within the caller's reach: a plain name, and its catalog-qualified forms, is the caller's own table; another person's table the caller reaches through a project is <sql name>.<table>, and the caller's own SQL name qualifies their own. Both hold in query()/query_table() expressions and nested SQL. Each evaluation uses fresh connection-local views on one shared hardened engine. Returns a capped preview plus the exact total row count. Geometry cells in the preview are WKT text by default; pass geometry: \"geojson\" to receive GeoJSON geometry objects instead. The complete UTF-8 JSON answer is limited to 33,554,432 bytes (32 MiB), and each non-geometry cell to 2,097,152 bytes (2 MiB), including JSON escaping. Equality is admitted. Native GEOMETRY columns, including CRS-qualified types, count toward the result limit only. Geometry-looking text and explicit WKT/GeoJSON text remain non-geometry. An oversized answer is refused in full with HTTP 422 query_result_too_large, without partial rows. These fixed limits do not change row limits, engine budgets or exports. A failing statement answers with the engine's message and, when the location maps to the submitted text, a 1-based line and column into the submitted SQL.",
         "tags": [
           "Query"
         ],
@@ -41238,7 +41238,7 @@
     "/api/projects": {
       "get": {
         "summary": "List projects",
-        "description": "A project is reached by its owner and by its people, its viewers and editors. Lists, counts and member lists cover exactly the reached projects and everything filed in them, whoever owns it, and name each project's owner and the caller's role (owner, editor or viewer). Renaming, the note, dissolution, adding people, changing their roles, removing other people and its transfer are the owner's; a member may leave their own grant, including in a frozen project; administrators reach nothing more. Filing follows its own rules: adding a map, workflow or table needs the destination's permission (the project's owner, or an editor filing their own resource) and a project whose owner is active; the owner of a resource may always withdraw it from any project, member or not; the project's owner may remove anything filed in their project, which never deletes it or changes its owner. Unreached or missing references return the same not_found before changes or archive assembly; a reached project whose change the caller may not make returns forbidden and changes nothing. Compound changes are atomic. Deleting a project unfiles its contents without deleting artifacts or changing their owners. Anyone who reaches a project may export it, viewers included: a selection names members filed in it that the caller reaches, whoever owns them. Every project the caller reaches, its own and those shared with it, with its member counts (maps, workflows as workflow-origin recipes, datasets, published maps), its size total — `sizeComplete` is false when a member dataset's size is unknown, so the sum is honest about being partial — and when it last changed. Most recent first.",
+        "description": "A project is reached by its owner and by its people, its viewers and editors. Lists, counts and member lists cover exactly the reached projects and everything filed in them, whoever owns it, and name each project's owner and the caller's role (owner, editor or viewer). Renaming, the note, dissolution, adding people, changing their roles, removing other people and its transfer are the owner's; a member may leave their own grant, including in a frozen project; administrators reach nothing more. Filing follows its own rules: adding a map, workflow or table needs the destination's permission (the project's owner, or an editor filing their own resource) and a project whose owner is active; the owner of a resource may always withdraw it from any project, member or not; the project's owner may remove anything filed in their project, which never deletes it or changes its owner. Unreached or missing references return the same not_found before changes or archive assembly; a reached project whose change the caller may not make returns forbidden and changes nothing. Compound changes are atomic. Deleting a project unfiles its contents without deleting artifacts or changing their owners. Anyone who reaches a project may export it, viewers included: a selection names members filed in it that the caller reaches, whoever owns them. Every project the caller reaches, its own and those shared with it, with its member counts (maps, workflows as workflow-origin recipes, tables, published maps), its size total — `sizeComplete` is false when a member table's size is unknown, so the sum is honest about being partial — and when it last changed. Most recent first.",
         "tags": [
           "Projects"
         ],
@@ -42044,7 +42044,7 @@
       },
       "delete": {
         "summary": "Delete a project",
-        "description": "Available while storage is full, using a fixed reserve after stopping disk-heavy writers when necessary. If the reserve is exhausted, answers 507 storage_exhausted. A sign-in that cannot commit its session and bookkeeping issues no session. A project is reached by its owner and by its people, its viewers and editors. Lists, counts and member lists cover exactly the reached projects and everything filed in them, whoever owns it, and name each project's owner and the caller's role (owner, editor or viewer). Renaming, the note, dissolution, adding people, changing their roles, removing other people and its transfer are the owner's; a member may leave their own grant, including in a frozen project; administrators reach nothing more. Filing follows its own rules: adding a map, workflow or table needs the destination's permission (the project's owner, or an editor filing their own resource) and a project whose owner is active; the owner of a resource may always withdraw it from any project, member or not; the project's owner may remove anything filed in their project, which never deletes it or changes its owner. Unreached or missing references return the same not_found before changes or archive assembly; a reached project whose change the caller may not make returns forbidden and changes nothing. Compound changes are atomic. Deleting a project unfiles its contents without deleting artifacts or changing their owners. Anyone who reaches a project may export it, viewers included: a selection names members filed in it that the caller reaches, whoever owns them. The set dissolves: memberships are removed and every map, workflow, dataset and artifact remains, unfiled unless another project holds it. The response says so explicitly.",
+        "description": "Available while storage is full, using a fixed reserve after stopping disk-heavy writers when necessary. If the reserve is exhausted, answers 507 storage_exhausted. A sign-in that cannot commit its session and bookkeeping issues no session. A project is reached by its owner and by its people, its viewers and editors. Lists, counts and member lists cover exactly the reached projects and everything filed in them, whoever owns it, and name each project's owner and the caller's role (owner, editor or viewer). Renaming, the note, dissolution, adding people, changing their roles, removing other people and its transfer are the owner's; a member may leave their own grant, including in a frozen project; administrators reach nothing more. Filing follows its own rules: adding a map, workflow or table needs the destination's permission (the project's owner, or an editor filing their own resource) and a project whose owner is active; the owner of a resource may always withdraw it from any project, member or not; the project's owner may remove anything filed in their project, which never deletes it or changes its owner. Unreached or missing references return the same not_found before changes or archive assembly; a reached project whose change the caller may not make returns forbidden and changes nothing. Compound changes are atomic. Deleting a project unfiles its contents without deleting artifacts or changing their owners. Anyone who reaches a project may export it, viewers included: a selection names members filed in it that the caller reaches, whoever owns them. The set dissolves: memberships are removed and every map, workflow, table and artifact remains, unfiled unless another project holds it. The response says so explicitly.",
         "x-storage": "recovery",
         "tags": [
           "Projects"
@@ -42071,7 +42071,7 @@
         "x-confirmation": {
           "target": "Delete {target}?",
           "button": "Delete project",
-          "consequence": "This dissolves the project. Its maps, workflows and datasets remain.",
+          "consequence": "This dissolves the project. Its maps, workflows and tables remain.",
           "subject": {
             "path": "/api/projects/{id}",
             "argument": "id",
@@ -42455,7 +42455,7 @@
     "/api/projects/{id}/members": {
       "get": {
         "summary": "Read a project's members",
-        "description": "A project is reached by its owner and by its people, its viewers and editors. Lists, counts and member lists cover exactly the reached projects and everything filed in them, whoever owns it, and name each project's owner and the caller's role (owner, editor or viewer). Renaming, the note, dissolution, adding people, changing their roles, removing other people and its transfer are the owner's; a member may leave their own grant, including in a frozen project; administrators reach nothing more. Filing follows its own rules: adding a map, workflow or table needs the destination's permission (the project's owner, or an editor filing their own resource) and a project whose owner is active; the owner of a resource may always withdraw it from any project, member or not; the project's owner may remove anything filed in their project, which never deletes it or changes its owner. Unreached or missing references return the same not_found before changes or archive assembly; a reached project whose change the caller may not make returns forbidden and changes nothing. Compound changes are atomic. Deleting a project unfiles its contents without deleting artifacts or changing their owners. Anyone who reaches a project may export it, viewers included: a selection names members filed in it that the caller reaches, whoever owns them. The composite: the project's maps, workflow-origin recipes and datasets, each in its ordinary listing shape and order. The response field remains `recipes`.",
+        "description": "A project is reached by its owner and by its people, its viewers and editors. Lists, counts and member lists cover exactly the reached projects and everything filed in them, whoever owns it, and name each project's owner and the caller's role (owner, editor or viewer). Renaming, the note, dissolution, adding people, changing their roles, removing other people and its transfer are the owner's; a member may leave their own grant, including in a frozen project; administrators reach nothing more. Filing follows its own rules: adding a map, workflow or table needs the destination's permission (the project's owner, or an editor filing their own resource) and a project whose owner is active; the owner of a resource may always withdraw it from any project, member or not; the project's owner may remove anything filed in their project, which never deletes it or changes its owner. Unreached or missing references return the same not_found before changes or archive assembly; a reached project whose change the caller may not make returns forbidden and changes nothing. Compound changes are atomic. Deleting a project unfiles its contents without deleting artifacts or changing their owners. Anyone who reaches a project may export it, viewers included: a selection names members filed in it that the caller reaches, whoever owns them. The composite: the project's maps, workflow-origin recipes and tables, each in its ordinary listing shape and order. The response field remains `recipes`.",
         "tags": [
           "Projects"
         ],
@@ -42582,7 +42582,7 @@
       },
       "patch": {
         "summary": "Change a project's members",
-        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. A project is reached by its owner and by its people, its viewers and editors. Lists, counts and member lists cover exactly the reached projects and everything filed in them, whoever owns it, and name each project's owner and the caller's role (owner, editor or viewer). Renaming, the note, dissolution, adding people, changing their roles, removing other people and its transfer are the owner's; a member may leave their own grant, including in a frozen project; administrators reach nothing more. Filing follows its own rules: adding a map, workflow or table needs the destination's permission (the project's owner, or an editor filing their own resource) and a project whose owner is active; the owner of a resource may always withdraw it from any project, member or not; the project's owner may remove anything filed in their project, which never deletes it or changes its owner. Unreached or missing references return the same not_found before changes or archive assembly; a reached project whose change the caller may not make returns forbidden and changes nothing. Compound changes are atomic. Deleting a project unfiles its contents without deleting artifacts or changing their owners. Anyone who reaches a project may export it, viewers included: a selection names members filed in it that the caller reaches, whoever owns them. One atomic change: adds and removes for maps, recipes and datasets together — everything applies or nothing does. Only workflows can be project members. Adding a map or eligible recipe moves it from any previous project; adding a dataset adds another membership; repeated adds are idempotent. Each part follows the filing rules, so a caller may add only their own resources, and a removal of what is not filed there changes nothing. An owner who no longer reaches the project may still withdraw their own resources from it; anyone else is answered as for an unknown project. Taking something out ends the access that came through this project alone, for people and for links to private tiles and pictures; it deletes nothing, and owner, SQL home and contents stay. Answers the updated composite as the caller reads it, empty for an owner who withdrew from a project they do not reach, and in `undo` a receipt for each thing taken out that the caller may put back. Ask the person before anything leaves a project, by a remove or because an add moves it: read `projectId` of what you add, call preview_project_removal for what leaves, and name what it lists.",
+        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. A project is reached by its owner and by its people, its viewers and editors. Lists, counts and member lists cover exactly the reached projects and everything filed in them, whoever owns it, and name each project's owner and the caller's role (owner, editor or viewer). Renaming, the note, dissolution, adding people, changing their roles, removing other people and its transfer are the owner's; a member may leave their own grant, including in a frozen project; administrators reach nothing more. Filing follows its own rules: adding a map, workflow or table needs the destination's permission (the project's owner, or an editor filing their own resource) and a project whose owner is active; the owner of a resource may always withdraw it from any project, member or not; the project's owner may remove anything filed in their project, which never deletes it or changes its owner. Unreached or missing references return the same not_found before changes or archive assembly; a reached project whose change the caller may not make returns forbidden and changes nothing. Compound changes are atomic. Deleting a project unfiles its contents without deleting artifacts or changing their owners. Anyone who reaches a project may export it, viewers included: a selection names members filed in it that the caller reaches, whoever owns them. One atomic change: adds and removes for maps, recipes and tables together — everything applies or nothing does. Only workflows can be project members. Adding a map or eligible recipe moves it from any previous project; adding a table adds another membership; repeated adds are idempotent. Each part follows the filing rules, so a caller may add only their own resources, and a removal of what is not filed there changes nothing. An owner who no longer reaches the project may still withdraw their own resources from it; anyone else is answered as for an unknown project. Taking something out ends the access that came through this project alone, for people and for links to private tiles and pictures; it deletes nothing, and owner, SQL home and contents stay. Answers the updated composite as the caller reads it, empty for an owner who withdrew from a project they do not reach, and in `undo` a receipt for each thing taken out that the caller may put back. Ask the person before anything leaves a project, by a remove or because an add moves it: read `projectId` of what you add, call preview_project_removal for what leaves, and name what it lists.",
         "tags": [
           "Projects"
         ],
@@ -43660,7 +43660,7 @@
     "/api/projects/{id}/export": {
       "post": {
         "summary": "Export a project as one archive",
-        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. At or below 512 MB free on the data volume, refuses before writing with 409 storage_full. A declared transfer must fit above that threshold; an undeclared transfer is stopped at the threshold and its partial file removed. An admitted write refused by the volume answers 507 storage_exhausted; previous artifacts survive. The threshold does not reserve capacity for overlapping work or conversion output. Private execution retains the initiating account through completion. Retained images and download receipts belong only to that account, including for administrators, even after the source or output is deleted. A copied result identifier has the same refusal as an unknown identifier and cannot consume or release the owner's result. Account activity is checked before returning bytes or retaining a new result; deactivation freezes access until reactivation. Reach is asked again where the work commits. A prepared layer download is refused on the claim when its layer, on a map the claimant does not own, or a table it drew that someone else owns has left the claimant's reach since the ticket, with the same answer as an expired ticket. A server render and a look check ask at every phase whether the caller still reaches the map and are refused as absent otherwise. A project export checks every selected member against the caller's reach as the archive completes and fails with export_failed naming the first one withdrawn rather than delivering a thinner archive. Results already issued (a query download, a retained look image, a project archive, an assistant answer) remain the initiator's for their retention lifetime after reach is withdrawn, as a copy they hold; they grant no new access to the source. A project is reached by its owner and by its people, its viewers and editors. Lists, counts and member lists cover exactly the reached projects and everything filed in them, whoever owns it, and name each project's owner and the caller's role (owner, editor or viewer). Renaming, the note, dissolution, adding people, changing their roles, removing other people and its transfer are the owner's; a member may leave their own grant, including in a frozen project; administrators reach nothing more. Filing follows its own rules: adding a map, workflow or table needs the destination's permission (the project's owner, or an editor filing their own resource) and a project whose owner is active; the owner of a resource may always withdraw it from any project, member or not; the project's owner may remove anything filed in their project, which never deletes it or changes its owner. Unreached or missing references return the same not_found before changes or archive assembly; a reached project whose change the caller may not make returns forbidden and changes nothing. Compound changes are atomic. Deleting a project unfiles its contents without deleting artifacts or changing their owners. Anyone who reaches a project may export it, viewers included: a selection names members filed in it that the caller reaches, whoever owns them. A chosen subset of the project's members as one zip: datasets byte for byte as their stored GeoParquet artifacts — or, with datasetFormat, every dataset converted to GeoJSON or CSV, a dataset without geometry going as CSV under GeoJSON and the manifest naming each dataset's effective format — maps and workflows (workflow-origin recipes) as portable JSON projections (publication state, membership and runtime stripped; the workflow carries its canvas layout), and a versioned project.json manifest naming every included member. Every dataset has its own entry under the name the exporter types for it, its qualifiedName: the plain name for the exporter's own, <sql name>.<name> for another owner's, so two people's same-named datasets never collide; the manifest names each one's qualifiedName and owner and the exporter's SQL name (exportedBy). Map and workflow documents carry their SQL home, the account whose datasets their plain names mean. No connection facts travel. The archive is assembled and finalized before any success is claimed — a failed assembly is a coded refusal, never a truncated file. Refuses an unknown project, an empty selection, and any id that is not a current member. The response is an attachment named <file>.zip; through the agent tool it arrives as a base64 attachment envelope. With prepare, a single-use ticket instead — the page's road; redeem it with GET within a minute.",
+        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. At or below 512 MB free on the data volume, refuses before writing with 409 storage_full. A declared transfer must fit above that threshold; an undeclared transfer is stopped at the threshold and its partial file removed. An admitted write refused by the volume answers 507 storage_exhausted; previous artifacts survive. The threshold does not reserve capacity for overlapping work or conversion output. Private execution retains the initiating account through completion. Retained images and download receipts belong only to that account, including for administrators, even after the source or output is deleted. A copied result identifier has the same refusal as an unknown identifier and cannot consume or release the owner's result. Account activity is checked before returning bytes or retaining a new result; deactivation freezes access until reactivation. Reach is asked again where the work commits. A prepared layer download is refused on the claim when its layer, on a map the claimant does not own, or a table it drew that someone else owns has left the claimant's reach since the ticket, with the same answer as an expired ticket. A server render and a look check ask at every phase whether the caller still reaches the map and are refused as absent otherwise. A project export checks every selected member against the caller's reach as the archive completes and fails with export_failed naming the first one withdrawn rather than delivering a thinner archive. Results already issued (a query download, a retained look image, a project archive, an assistant answer) remain the initiator's for their retention lifetime after reach is withdrawn, as a copy they hold; they grant no new access to the source. A project is reached by its owner and by its people, its viewers and editors. Lists, counts and member lists cover exactly the reached projects and everything filed in them, whoever owns it, and name each project's owner and the caller's role (owner, editor or viewer). Renaming, the note, dissolution, adding people, changing their roles, removing other people and its transfer are the owner's; a member may leave their own grant, including in a frozen project; administrators reach nothing more. Filing follows its own rules: adding a map, workflow or table needs the destination's permission (the project's owner, or an editor filing their own resource) and a project whose owner is active; the owner of a resource may always withdraw it from any project, member or not; the project's owner may remove anything filed in their project, which never deletes it or changes its owner. Unreached or missing references return the same not_found before changes or archive assembly; a reached project whose change the caller may not make returns forbidden and changes nothing. Compound changes are atomic. Deleting a project unfiles its contents without deleting artifacts or changing their owners. Anyone who reaches a project may export it, viewers included: a selection names members filed in it that the caller reaches, whoever owns them. A chosen subset of the project's members as one zip: tables byte for byte as their stored GeoParquet artifacts — or, with datasetFormat, every table converted to GeoJSON or CSV, a table without geometry going as CSV under GeoJSON and the manifest naming each table's effective format — maps and workflows (workflow-origin recipes) as portable JSON projections (publication state, membership and runtime stripped; the workflow carries its canvas layout), and a versioned project.json manifest naming every included member. Every table has its own entry under the name the exporter types for it, its qualifiedName: the plain name for the exporter's own, <sql name>.<name> for another owner's, so two people's same-named tables never collide; the manifest names each one's qualifiedName and owner and the exporter's SQL name (exportedBy). Map and workflow documents carry their SQL home, the account whose tables their plain names mean. No connection facts travel. The archive is assembled and finalized before any success is claimed — a failed assembly is a coded refusal, never a truncated file. Refuses an unknown project, an empty selection, and any id that is not a current member. The response is an attachment named <file>.zip; through the agent tool it arrives as a base64 attachment envelope. With prepare, a single-use ticket instead — the page's road; redeem it with GET within a minute.",
         "x-storage": "write",
         "tags": [
           "Projects"
@@ -43727,7 +43727,7 @@
                     "items": {
                       "type": "string"
                     },
-                    "description": "Member dataset ids to include."
+                    "description": "Member table ids to include."
                   },
                   "file": {
                     "type": "string",
@@ -43745,7 +43745,7 @@
                       "csv"
                     ],
                     "default": "geoparquet",
-                    "description": "One format for every dataset in the archive. Omitted or geoparquet: the stored artifact byte for byte. geojson: spatial datasets as GeoJSON, a dataset without geometry as CSV. csv: geometry as WKT text. The manifest records each dataset's effective format beside its file; the format version stays 1."
+                    "description": "One format for every table in the archive. Omitted or geoparquet: the stored artifact byte for byte. geojson: spatial tables as GeoJSON, a table without geometry as CSV. csv: geometry as WKT text. The manifest records each table's effective format beside its file; the format version stays 1."
                   }
                 }
               },
@@ -87598,14 +87598,14 @@
                 },
                 "output": {
                   "type": "string",
-                  "description": "The name of the dataset it makes."
+                  "description": "The name of the table it makes."
                 },
                 "reads": {
                   "type": "array",
                   "items": {
                     "type": "string"
                   },
-                  "description": "The names it reads: datasets of the template and earlier steps' outputs, never anything outside the template."
+                  "description": "The names it reads: tables of the template and earlier steps' outputs, never anything outside the template."
                 }
               },
               "required": [
@@ -87765,14 +87765,14 @@
                 },
                 "output": {
                   "type": "string",
-                  "description": "The name of the dataset it makes."
+                  "description": "The name of the table it makes."
                 },
                 "reads": {
                   "type": "array",
                   "items": {
                     "type": "string"
                   },
-                  "description": "The names it reads: datasets of the template and earlier steps' outputs, never anything outside the template."
+                  "description": "The names it reads: tables of the template and earlier steps' outputs, never anything outside the template."
                 }
               },
               "required": [
@@ -87841,7 +87841,7 @@
                   "properties": {
                     "dataset": {
                       "type": "string",
-                      "description": "A dataset of the template."
+                      "description": "A table of the template."
                     },
                     "source": {
                       "type": "string",
@@ -87915,7 +87915,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "Its id as a template's dataset or bundled result, never a stored dataset's: no dataset operation answers it."
+            "description": "Its id as a template's table or bundled result, never a stored table's: no table operation answers it."
           },
           "name": {
             "type": "string",
@@ -87949,7 +87949,7 @@
           "geometryType"
         ],
         "additionalProperties": false,
-        "description": "A dataset of an installed template version, or a step's bundled result."
+        "description": "A table of an installed template version, or a step's bundled result."
       },
       "TemplateContents": {
         "type": "object",
@@ -87977,7 +87977,7 @@
             "items": {
               "$ref": "#/components/schemas/TemplateDataset"
             },
-            "description": "The template's own datasets."
+            "description": "The template's own tables."
           },
           "workflow": {
             "anyOf": [
@@ -88015,7 +88015,7 @@
                           "items": {
                             "type": "string"
                           },
-                          "description": "The names it reads: the template's datasets and earlier steps' outputs."
+                          "description": "The names it reads: the template's tables and earlier steps' outputs."
                         }
                       },
                       "required": [
@@ -88044,7 +88044,7 @@
                         "additionalProperties": {
                           "$ref": "#/components/schemas/LayoutPosition"
                         },
-                        "description": "A position per dataset read, keyed by its name."
+                        "description": "A position per table read, keyed by its name."
                       },
                       "notes": {
                         "type": "array",
@@ -88094,7 +88094,7 @@
           "workflow"
         ],
         "additionalProperties": false,
-        "description": "What an installed template version holds, read from this server: its map's id, its datasets and a workflow example's workflow."
+        "description": "What an installed template version holds, read from this server: its map's id, its tables and a workflow example's workflow."
       },
       "TemplateCatalogueState": {
         "type": "object",
@@ -88219,7 +88219,7 @@
           "members"
         ],
         "additionalProperties": false,
-        "description": "The project a copy made, with its members: the copied map, the copied workflow of a workflow example, and the copied datasets."
+        "description": "The project a copy made, with its members: the copied map, the copied workflow of a workflow example, and the copied tables."
       },
       "TemplateDownloads": {
         "type": "object",
@@ -89361,7 +89361,7 @@
       },
       "DependencyDataset": {
         "type": "object",
-        "description": "One dataset a map or workflow depends on — the facts both filing checklists carry.",
+        "description": "One table a map or workflow depends on — the facts both filing checklists carry.",
         "properties": {
           "id": {
             "type": "string"
@@ -89371,14 +89371,14 @@
           },
           "qualifiedName": {
             "type": "string",
-            "description": "The name the caller would type: the plain name for the caller's own dataset, <sql name>.<name> for another owner's."
+            "description": "The name the caller would type: the plain name for the caller's own table, <sql name>.<name> for another owner's."
           },
           "owner": {
             "$ref": "#/components/schemas/Person"
           },
           "owned": {
             "type": "boolean",
-            "description": "True when the caller owns the dataset: a filing checklist offers only these. Another person's dependency is listed as not the caller's to add."
+            "description": "True when the caller owns the table: a filing checklist offers only these. Another person's dependency is listed as not the caller's to add."
           },
           "source": {
             "type": "string"
@@ -89391,14 +89391,14 @@
             "items": {
               "type": "string"
             },
-            "description": "Every project the dataset is in that the caller reaches, and for the caller's own dataset every project it is in, one they no longer reach included; order carries no meaning."
+            "description": "Every project the table is in that the caller reaches, and for the caller's own table every project it is in, one they no longer reach included; order carries no meaning."
           },
           "geometryColumn": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The geometry column; null for a non-spatial dataset."
+            "description": "The geometry column; null for a table without geometry."
           },
           "geometryType": {
             "type": [
@@ -89412,7 +89412,7 @@
               "object",
               "null"
             ],
-            "description": "The workflow-origin recipe a run of which recorded this dataset as its output, when the caller reaches that workflow; null otherwise.",
+            "description": "The workflow-origin recipe a run of which recorded this table as its output, when the caller reaches that workflow; null otherwise.",
             "properties": {
               "editRevision": {
                 "type": "string",
@@ -89619,7 +89619,7 @@
           },
           "datasets": {
             "type": "array",
-            "description": "The distinct registered datasets the workflow reads and writes, every runner's recorded output the caller reaches included, alphabetical by the name the caller would type.",
+            "description": "The distinct registered tables the workflow reads and writes, every runner's recorded output the caller reaches included, alphabetical by the name the caller would type.",
             "items": {
               "$ref": "#/components/schemas/DependencyDataset"
             }
@@ -89754,7 +89754,7 @@
               "project"
             ],
             "default": "person",
-            "description": "How the SQL console's source list groups datasets: by person (your own, then each other person's under their name and SQL name) or by project. Your own choice, never another account's; person until you choose otherwise."
+            "description": "How the SQL console's source list groups tables: by person (your own, then each other person's under their name and SQL name) or by project. Your own choice, never another account's; person until you choose otherwise."
           },
           "look": {
             "type": "object",
@@ -90704,7 +90704,7 @@
                 },
                 "inputs": {
                   "type": "array",
-                  "description": "The datasets this verb takes and what each is for. A verb with two inputs has two that are not interchangeable — a spatial join's left and right mean different things, and the output's geometry comes from one of them. A verb that declares none takes its input from whatever its own SQL names, which is a different thing from taking no input at all.",
+                  "description": "The tables this verb takes and what each is for. A verb with two inputs has two that are not interchangeable — a spatial join's left and right mean different things, and the output's geometry comes from one of them. A verb that declares none takes its input from whatever its own SQL names, which is a different thing from taking no input at all.",
                   "items": {
                     "type": "object",
                     "properties": {
@@ -91018,7 +91018,7 @@
                   "string",
                   "null"
                 ],
-                "description": "The class the registered dataset would carry, in the same words an imported table holding that geometry does."
+                "description": "The class the registered table would carry, in the same words an imported table holding that geometry does."
               },
               "geometry": {
                 "type": "string",
@@ -91096,7 +91096,7 @@
           },
           "output": {
             "type": "object",
-            "description": "The dataset the run wrote, by id and by name. Present only on a succeeded run.",
+            "description": "The table the run wrote, by id and by name. Present only on a succeeded run.",
             "properties": {
               "id": {
                 "type": "string"
@@ -91317,7 +91317,7 @@
               "object",
               "null"
             ],
-            "description": "The output of the run this view describes: the caller's own latest output of the step when they have one, else the workflow owner's, each runner's output being their own dataset. The step's conditions, inputs and last success describe the same run. Shown when the caller reaches the dataset; one since deleted only to its runner and the workflow's owner. Null when neither has produced one or the caller does not reach it.",
+            "description": "The output of the run this view describes: the caller's own latest output of the step when they have one, else the workflow owner's, each runner's output being their own table. The step's conditions, inputs and last success describe the same run. Shown when the caller reaches the table; one since deleted only to its runner and the workflow's owner. Null when neither has produced one or the caller does not reach it.",
             "properties": {
               "id": {
                 "type": "string"
@@ -91350,13 +91350,13 @@
           },
           "otherOutputs": {
             "type": "array",
-            "description": "Other people's latest outputs of this step, the newest first. A workflow's run writes to its runner's own datasets, so each of its people has their own copy of a result, and a run by one refreshes nobody else's. Only the ones the caller reaches; the one in `output` is not repeated. Empty when nobody else has one.",
+            "description": "Other people's latest outputs of this step, the newest first. A workflow's run writes to its runner's own tables, so each of its people has their own copy of a result, and a run by one refreshes nobody else's. Only the ones the caller reaches; the one in `output` is not repeated. Empty when nobody else has one.",
             "items": {
               "type": "object",
               "properties": {
                 "id": {
                   "type": "string",
-                  "description": "The dataset."
+                  "description": "The table."
                 },
                 "name": {
                   "type": "string"
@@ -91414,7 +91414,7 @@
           },
           "missingInputs": {
             "type": "array",
-            "description": "What it lost, when it is broken — with the id and name it recorded, which is how the row explains itself after a deletion. `throughStepId` is set when the break arrived from a producer upstream rather than from this step's own input. Conditions are read within the caller's reach: an input the caller cannot reach is missing to them, named as written, and for a caller whose own space is not the workflow's SQL home it carries `message`, the sentence a resource evaluation gives, the same for a hidden and a nonexistent dataset.",
+            "description": "What it lost, when it is broken — with the id and name it recorded, which is how the row explains itself after a deletion. `throughStepId` is set when the break arrived from a producer upstream rather than from this step's own input. Conditions are read within the caller's reach: an input the caller cannot reach is missing to them, named as written, and for a caller whose own space is not the workflow's SQL home it carries `message`, the sentence a resource evaluation gives, the same for a hidden and a nonexistent table.",
             "items": {
               "type": "object",
               "properties": {
@@ -91499,7 +91499,7 @@
               "template",
               "version"
             ],
-            "description": "Set when the output this step's view describes is a template's bundled result that came with a copy of the template (its dataset's source is `template`). No run of this workflow made it, so `lastSuccessAt` is null and the output names no job or run. The step's first run replaces it, and this is null from then on."
+            "description": "Set when the output this step's view describes is a template's bundled result that came with a copy of the template (its table's source is `template`). No run of this workflow made it, so `lastSuccessAt` is null and the output names no job or run. The step's first run replaces it, and this is null from then on."
           }
         }
       },
@@ -91649,7 +91649,7 @@
           },
           "home": {
             "type": "string",
-            "description": "The SQL name of the workflow's SQL home: the account whose datasets its plain table names mean, whoever reads or runs it."
+            "description": "The SQL name of the workflow's SQL home: the account whose tables its plain names mean, whoever reads or runs it."
           },
           "createdAt": {
             "type": "string"
@@ -91688,7 +91688,7 @@
           },
           "liveOutputs": {
             "type": "integer",
-            "description": "Outputs whose dataset currently exists — what deleting the recipe leaves behind."
+            "description": "Outputs whose table currently exists — what deleting the recipe leaves behind."
           },
           "status": {
             "type": "string",
@@ -91836,7 +91836,7 @@
                   "deleted",
                   "never"
                 ],
-                "description": "`exists`: the dataset remains; `deleted`: it was produced but has since been deleted; `never`: the step never produced one."
+                "description": "`exists`: the table remains; `deleted`: it was produced but has since been deleted; `never`: the step never produced one."
               }
             }
           },
@@ -91860,7 +91860,7 @@
           },
           "outputsRemain": {
             "type": "boolean",
-            "description": "True only when the dataset exists."
+            "description": "True only when the table exists."
           },
           "message": {
             "type": "string"
@@ -91918,7 +91918,7 @@
                   "lost",
                   "none"
                 ],
-                "description": "The dataset the caller saw on the step. `back`: the step has it again; `deleted`: it was deleted since; `lost`: it is no longer this step's; `none`: there was none to give back."
+                "description": "The table the caller saw on the step. `back`: the step has it again; `deleted`: it was deleted since; `lost`: it is no longer this step's; `none`: there was none to give back."
               },
               "readers": {
                 "type": "array",
@@ -92188,7 +92188,7 @@
           },
           "outputsRemain": {
             "type": "boolean",
-            "description": "Always true: a recipe's datasets survive its deletion."
+            "description": "Always true: a recipe's tables survive its deletion."
           },
           "message": {
             "type": "string"
@@ -92243,7 +92243,7 @@
               "object",
               "null"
             ],
-            "description": "Null when the caller does not reach the dataset.",
+            "description": "Null when the caller does not reach the table.",
             "properties": {
               "id": {
                 "type": "string"
@@ -92276,14 +92276,14 @@
               "string",
               "null"
             ],
-            "description": "The name the node was called by when the run was planned — its dataset's, or the one it declared — kept after the node is removed."
+            "description": "The name the node was called by when the run was planned — its table's, or the one it declared — kept after the node is removed."
           },
           "output": {
             "type": [
               "object",
               "null"
             ],
-            "description": "The dataset this member published; null until it has.",
+            "description": "The table this member published; null until it has.",
             "properties": {
               "id": {
                 "type": "string"
@@ -92390,7 +92390,7 @@
           },
           "outputs": {
             "type": "array",
-            "description": "Every dataset this run produced: its runner's own.",
+            "description": "Every table this run produced: its runner's own.",
             "items": {
               "type": "object",
               "properties": {
@@ -94685,7 +94685,7 @@
       },
       "Project": {
         "type": "object",
-        "description": "An optional named set over maps, workflows and datasets, with its member counts and size composed in. Workflows are workflow-origin recipes.",
+        "description": "An optional named set over maps, workflows and tables, with its member counts and size composed in. Workflows are workflow-origin recipes.",
         "properties": {
           "id": {
             "type": "string"
@@ -94721,11 +94721,11 @@
           },
           "sizeBytes": {
             "type": "integer",
-            "description": "The sum of the member datasets' known artifact sizes."
+            "description": "The sum of the known sizes of its tables."
           },
           "sizeComplete": {
             "type": "boolean",
-            "description": "False when a member dataset's size is unknown — the sum is partial and says so."
+            "description": "False when a member table's size is unknown — the sum is partial and says so."
           },
           "owner": {
             "$ref": "#/components/schemas/Person",
@@ -95121,7 +95121,7 @@
               "type": "string",
               "pattern": "^[0-9a-f]{32}$"
             },
-            "description": "Required for every named map and workflow, including no-op adds or removals. Keys are map:<id> or workflow:<id>; values are the editRevision paired with the caller’s read. Missing or malformed values answer 400; any stale value refuses the whole change with 409 stale_revision. Datasets need no revision."
+            "description": "Required for every named map and workflow, including no-op adds or removals. Keys are map:<id> or workflow:<id>; values are the editRevision paired with the caller’s read. Missing or malformed values answer 400; any stale value refuses the whole change with 409 stale_revision. Tables need no revision."
           },
           "addMaps": {
             "type": "array",
@@ -96872,7 +96872,7 @@
                     "unavailable",
                     "failed"
                   ],
-                  "description": "Why readers will not see this layer: it is hidden, its query reads a dataset that is not available to the caller, or its query does not run. Readers see what the map's owner can open, so for anybody else `unavailable` is about the caller alone. Absent where nothing is known to keep the layer back."
+                  "description": "Why readers will not see this layer: it is hidden, its query reads a table that is not available to the caller, or its query does not run. Readers see what the map's owner can open, so for anybody else `unavailable` is about the caller alone. Absent where nothing is known to keep the layer back."
                 },
                 "mode": {
                   "type": "string",

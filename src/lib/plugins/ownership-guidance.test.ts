@@ -45,7 +45,7 @@ it("describes ownership and sharing in the published API introduction", () => {
   expect(description).toContain("private to its owner unless a project shares it: a project's owner gives people the viewer or editor role, and they reach the project and everything filed in it, whoever owns it.");
   expect(description).toContain("Administrators");
   expect(description).toContain("owner-local");
-  expect(description).toContain("<sql name>.<dataset>");
+  expect(description).toContain("<sql name>.<table>");
 });
 it("removes the obsolete shared-data upgrade claim and documents local draft disposal", () => {
   for (const file of ["docs/self-host/users.md", "docs/self-host/what-leaves-the-instance.md", "docs/use/share-and-publish.md"]) {
