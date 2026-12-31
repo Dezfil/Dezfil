@@ -98,11 +98,11 @@ export function NodeForm({
   const unsettled = member.run !== null && (member.run.word === "waiting" || member.run.word === "queued" || member.run.word === "running");
   // Inert for the run in flight, from the press that asks for it on, or the
   // lock: the fieldsets are disabled, each with its reason.
-  const asked = useContext(RunContext)?.state.asked;
+  const { asked, waits: runWaits } = useContext(RunContext)?.state ?? {};
   const starting = asked === "all" || !!asked?.includes(step.id);
   const locked = lockReason !== null;
   const inert = unsettled || starting || locked;
-  const inertReason = unsettled ? "It is part of the run in flight." : starting ? "Its run is starting." : lockReason;
+  const inertReason = unsettled ? "It is part of the run in flight." : starting ? (runWaits === step.id ? "Its run waits for the last change to be saved." : "Its run is starting.") : lockReason;
   // ---- the name rule ----
   const produced = step.output !== null;
   const typedName = typeof values.name === "string" ? values.name : "";

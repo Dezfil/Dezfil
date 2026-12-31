@@ -179,11 +179,10 @@ function AttentionRun({
           rows={rows}
           notice={confirm.notice}
           copiesOf={otherOwner(whose)}
-          busy={confirming}
+          busy={confirming !== null}
+          saving={confirming === "saving"}
           onConfirm={() => void confirmRun()}
-          onClose={() => {
-            if (!confirming) closeConfirm();
-          }}
+          onClose={closeConfirm}
         />
       )}
     </>

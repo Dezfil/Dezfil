@@ -51,7 +51,8 @@ vi.mock("./ui/Dialog", () => ({
 }));
 // The URL pane's own road is's; here it lands the prepared answer on a
 // press, so the dialog's wrapping of its hand-off is what is held.
-vi.mock("./UrlImportPane", () => ({
+vi.mock("./UrlImportPane", async (original) => ({
+  ...(await original<typeof import("./UrlImportPane")>()),
   UrlImportPane: ({ onTableCreated }: { onTableCreated: (t: DataTable) => void }) => (
     <button data-land onClick={() => { if (fake.url.capture) fake.url.landing = onTableCreated; else if (fake.url.answer) onTableCreated(fake.url.answer); }}>land</button>
   ),

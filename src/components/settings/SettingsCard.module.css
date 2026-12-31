@@ -254,3 +254,13 @@
   font-size: var(--text-body);
   color: var(--fg);
 }
+
+/* On a phone the line that opens the details has a finger's height. */
+:global([data-phone-page]) .details {
+  padding-top: 0;
+}
+
+:global([data-phone-page]) .details > summary {
+  margin-bottom: 0;
+  padding: 12px 0;
+}

@@ -161,3 +161,8 @@
     color: HighlightText;
   }
 }
+
+/* On a page with a phone's form every control is a finger's size. */
+:global([data-phone-page]) .item {
+  min-height: 44px;
+}

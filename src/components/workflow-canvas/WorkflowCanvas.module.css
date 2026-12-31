@@ -1374,6 +1374,17 @@ button.tableRow {
   color: var(--fg-muted);
 }
 
+/* It is always in the page, and takes no room until it says something. */
+.runWaits {
+  margin: 0;
+  font-size: var(--text-label);
+  line-height: 1.45;
+  color: var(--fg);
+}
+.runWaits:empty {
+  position: absolute;
+}
+
 .problem {
   font-size: 11px;
   line-height: 1.45;
@@ -1707,11 +1718,18 @@ span.chip {
   line-height: 1.5;
 }
 
-/* Why it cannot be answered any more, and what became of the plan, under the text. */
-.confirm > .problem {
+/* What the question has to say besides its plan stands in line with its head. */
+.confirm > .problem,
+.planWaits:not(:empty) {
   margin: 0;
   padding: 0 18px 8px;
   font-size: var(--text-label);
+  line-height: 1.5;
+}
+
+.planWaits {
+  margin: 0;
+  color: var(--fg);
 }
 
 .confirmFoot {

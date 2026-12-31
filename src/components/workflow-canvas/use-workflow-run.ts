@@ -6,6 +6,9 @@ import { editHeaders } from "@/lib/edit-basis";
 import { readApiFailure, type ApiErrorBody } from "../api";
 import { serverUnreachable } from "../failure-copy";
 import type { EditOutcome } from "./use-recipe-edits";
+import { HELD_REASON } from "@/lib/operations/held-back";
+import { notSaved } from "./edit-drafts";
+import { haltWhereGone } from "./run-not-found";
 import { mergeRun, type WorkflowRun } from "./run-overlay";
 
 /**
@@ -62,10 +65,21 @@ export type StartOutcome =
   /** The API's refusal; `retryable` when a retry can succeed (the lane, a
    * server that failed). The caller that owns the refusal owns its Retry. A
    * start whose answer was lost is `unconfirmed_start`: it may be running, so
-   * it is never offered again before somebody has looked. */
-  | { kind: "refused"; code: string; message: string; retryable: boolean }
+   * it is never offered again before somebody has looked. `own`: what changed
+   * the plan is this page's own save. */
+  | { kind: "refused"; code: string; message: string; retryable: boolean; own?: true }
   | { kind: "save_failed"; message: string }
+  /** The caller let it go before it was sent. */
+  | { kind: "let_go" }
   | { kind: "nothing_to_run" };
+
+/** The caller's hand on a start that waits for the page's saves. */
+export interface StartHold {
+  /** Aborted, nothing is sent any more. */
+  signal: AbortSignal;
+  /** The start goes to the server now. */
+  sent: () => void;
+}
 
 /** What the page could not do about its runs, and how to go on. */
 export interface RunReadFailure {
@@ -91,13 +105,18 @@ export interface WorkflowRunState {
   /** The steps a press on Run has asked for, until the server has answered
    * it; "all" while nobody knows yet which they are. */
   asked?: readonly string[] | "all" | null;
+  /** The step whose run waits for the page's last change with no question
+   * open to say so; "all" for a run of more than one. */
+  waits?: string | null;
 }
 
 export interface WorkflowRunner {
   state: WorkflowRunState;
   plan: (fromStepId?: string, preview?: boolean) => Promise<RunPlan | PlanRefusal>;
-  start: (request: RunAsk) => Promise<StartOutcome>;
+  start: (request: RunAsk, hold?: StartHold) => Promise<StartOutcome>;
   runNode: (stepId: string) => Promise<StartOutcome>;
+  /** Lets the run go that `state.waits` tells of: none comes. */
+  letGo: () => void;
   cancel: () => Promise<void>;
   /** Whether a member of the run in flight has not settled. */
   unsettled: (stepId: string) => boolean;
@@ -132,6 +151,7 @@ interface Ports {
 }
 
 const POLL_MS = 1000;
+const CHANGED_MEANWHILE = "The workflow changed just now, so nothing started. Run it again.";
 
 const terminal = (run: WorkflowRun) => run.outcome !== null;
 
@@ -213,11 +233,18 @@ class Runner implements WorkflowRunner {
   private flush: (() => Promise<EditOutcome | null>) | null = null;
   private listeners = new Set<() => void>();
 
+  private readonly document: WorkflowDocument;
+
   constructor(
     private readonly id: string,
     private ports: Ports,
-    private document = new WorkflowDocument(id),
-  ) {}
+    /** The document of the workflow's own page. A row of a list has none: no
+     * page waits there, so no refusal stands, and the next press asks about the
+     * workflow as it is then. */
+    private readonly page?: WorkflowDocument,
+  ) {
+    this.document = page ?? new WorkflowDocument(id);
+  }
 
   setPorts(ports: Ports) {
     this.ports = ports;
@@ -350,11 +377,38 @@ class Runner implements WorkflowRunner {
     this.set({ runs: (result.body as { runs: WorkflowRun[] }).runs });
   }
 
+  /** The newest press, whose steps are the ones held. */
+  private press = {};
+
   /** What a press on Run does, with its steps held still from the press on:
-   * a form that is locked only by the answer cuts off what is typed until then. */
-  private async held<T>(asked: WorkflowRunState["asked"], work: () => Promise<T>): Promise<T> {
+   * a form that is locked only by the answer cuts off what is typed until then.
+   * A start that is let go lets them go too, though its save is still on its
+   * way, and leaves those of a later press alone. */
+  private async held<T>(asked: WorkflowRunState["asked"], work: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+    const press = (this.press = {});
+    const letGo = () => { if (this.press === press) this.set({ asked: null }); };
+    signal?.addEventListener("abort", letGo, { once: true });
     this.set({ asked });
-    try { return await work(); } finally { this.set({ asked: null }); }
+    try { return await work(); } finally { letGo(); }
+  }
+
+  private waiting: AbortController | null = null;
+  letGo = () => this.waiting?.abort();
+
+  /** A start that nobody was asked about, so no question over it says what it
+   * waits for or lets it go: until it is sent, the page does. */
+  private async unasked(of: string, work: (hold: StartHold) => Promise<StartOutcome>): Promise<StartOutcome> {
+    // The last press is the one that counts.
+    this.letGo();
+    const own = (this.waiting = new AbortController());
+    const over = () => {
+      if (this.waiting !== own) return;
+      this.waiting = null;
+      this.set({ waits: null });
+    };
+    own.signal.addEventListener("abort", over, { once: true });
+    this.set({ waits: of });
+    try { return await work({ signal: own.signal, sent: over }); } finally { over(); }
   }
 
   plan = (fromStepId?: string, preview = false) => this.held(fromStepId ? [fromStepId] : "all", () => this.planned(fromStepId, preview));
@@ -368,21 +422,29 @@ class Runner implements WorkflowRunner {
     if (wrong) return { refused: `Couldn't save the change, so nothing started. ${wrong}`, code: "save_failed", retryable: false };
     const readPlan = async (): Promise<RunPlan | PlanRefusal> => {
       if (this.document.stale) return { refused: this.document.haltMessage, code: "stale_revision", retryable: false };
-      const heldBack = [...this.heldBack().keys()], basis = this.document.revision;
+      const held = this.heldBack(), heldBack = [...held.keys()], basis = this.document.revision;
       const result = await call(`/api/recipes/${this.id}/runs`,
-        { method: "POST", body: JSON.stringify({ plan: true, ...(fromStepId ? { fromStepId } : {}), ...(heldBack.length ? { heldBack } : {}) }) }, "plan the run");
+        { method: "POST", body: JSON.stringify({ plan: true, ...(fromStepId ? { fromStepId } : {}), ...(heldBack.length ? { heldBack } : {}) }) }, "plan the run", this.watched);
       if (!result.ok) {
         const { message, ...why } = refusalOf(result);
         return { refused: message, ...why };
       }
       const body = result.body as { plan: RunPlan & { refusal?: { code: string; message: string } | null }; editRevision?: string };
       const { refusal, ...plan } = body.plan;
-      if (refusal) return { refused: refusal.message, code: refusal.code, retryable: false };
-      return { ...plan, heldBack, ...(basis ? { basis } : {}), ...(body.editRevision ? { editRevision: body.editRevision } : {}), ...(preview ? { preview: true } : {}) };
+      // The server only knows that a step was held back; what is wrong with
+      // its value stands here.
+      if (refusal) {
+        const first = plan.steps?.find((step) => step.stoppedReason === HELD_REASON);
+        return { refused: refusal.message.replace(HELD_REASON, () => notSaved(held.get(first?.stepId ?? ""))), code: refusal.code, retryable: false };
+      }
+      const steps = plan.steps?.map((step) => (!step.runs && held.has(step.stepId) ? { ...step, stoppedReason: notSaved(held.get(step.stepId)) } : step));
+      return { ...plan, ...(steps ? { steps } : {}), heldBack, ...(basis ? { basis } : {}), ...(body.editRevision ? { editRevision: body.editRevision } : {}), ...(preview ? { preview: true } : {}) };
     };
     // The confirmation can be opened while a save waits or has failed.
     // Only starting consumes the barrier and the displayed revision.
-    return preview ? readPlan() : this.document.enqueue(readPlan, "step");
+    const plan = await (preview ? readPlan() : this.document.enqueue(readPlan, "step"));
+    if ("refused" in plan) await this.lookFor(plan, fromStepId);
+    return plan;
   };
 
   private heldBack = (): ReadonlyMap<string, string> => this.ports.heldBack?.() ?? new Map<string, string>();
@@ -412,13 +474,30 @@ class Runner implements WorkflowRunner {
     void this.poll(run.id, gen);
   }
 
+  /** Sends what asks for a run. Its refusal tells of the workflow what that of
+   * a save does: that it has a newer version, or that it is no longer this
+   * person's. What was not found is asked for afterwards. */
+  private watched: typeof fetch = async (path, init) => {
+    const response = await fetch(path, init);
+    return this.page && response.status !== 404 ? this.page.observe(response, "POST", String(path), undefined, "run") : response;
+  };
+  /** The same for a start, which a halted workflow no longer sends. */
+  private asks: typeof fetch = (path, init) =>
+    this.document.stale ? Promise.resolve(this.document.refusal()) : this.watched(path, init);
+
+  /** Before a refusal is told: whether it is the workflow that is not there. */
+  private async lookFor(refusal: { code: string }, from?: string): Promise<void> {
+    const { page } = this;
+    if (page && refusal.code === "not_found") await page.enqueue(() => haltWhereGone(page, from), "step").catch(() => {});
+  }
+
   private closedStart(lifetime: number): StartOutcome | null {
     return this.disposed || lifetime !== this.lifetime
       ? { kind: "refused", code: "screen_closed", message: "The workflow was closed before the action finished.", retryable: false }
       : null;
   }
 
-  private async finishStart(result: Answer, lifetime: number): Promise<StartOutcome> {
+  private async finishStart(result: Answer, lifetime: number, from?: string): Promise<StartOutcome> {
     const closed = this.closedStart(lifetime);
     if (closed) return closed;
     if (!result.ok) {
@@ -430,25 +509,35 @@ class Runner implements WorkflowRunner {
         this.set({ phase: this.state.active ? "running" : "idle" });
         return { kind: "refused", code: "unconfirmed_start", message: "Couldn’t confirm that the run started. It may be running.", retryable: false };
       }
+      const refusal = refusalOf(result);
+      await this.lookFor(refusal, from);
       this.set({ phase: this.state.active ? "running" : "idle" });
-      return { kind: "refused", ...refusalOf(result) };
+      // Where no page waits there is nothing to reload: the run is asked for
+      // again, on the workflow as it is then.
+      const anew = !this.page && refusal.code === "stale_revision" ? { code: "plan_changed", message: CHANGED_MEANWHILE } : {};
+      return this.closedStart(lifetime) ?? { kind: "refused", ...refusal, ...anew };
     }
     const run = (result.body as { run: WorkflowRun }).run;
     this.adopt(run);
     return { kind: "started", run };
   }
 
-  start = (request: RunAsk) => this.held(
-    request.members?.filter((id) => !request.stopped?.includes(id)) ?? (request.fromStepId ? [request.fromStepId] : "all"),
-    () => this.startRun(request),
-  );
+  start = (request: RunAsk, asked?: StartHold): Promise<StartOutcome> => {
+    const go = (hold: StartHold) => this.held(
+      request.members?.filter((id) => !request.stopped?.includes(id)) ?? (request.fromStepId ? [request.fromStepId] : "all"),
+      () => this.startRun(request, hold),
+      hold.signal,
+    );
+    return asked ? go(asked) : this.unasked(request.fromStepId ?? (request.members?.length === 1 ? request.members[0] : "all"), go);
+  };
 
-  private startRun = async (request: RunAsk): Promise<StartOutcome> => {
+  private startRun = async (request: RunAsk, hold: StartHold): Promise<StartOutcome> => {
     const lifetime = this.lifetime;
     const beforeSaving = this.document.revision;
     const blocked = await this.barrier();
     const closed = this.closedStart(lifetime);
     if (closed) return closed;
+    if (hold.signal.aborted) return { kind: "let_go" };
     if (blocked) return blocked;
     const { editRevision, preview, heldBack: planned, basis = beforeSaving, ...input } = request;
     const held = this.heldBack(), wrong = input.fromStepId && held.get(input.fromStepId);
@@ -460,27 +549,37 @@ class Runner implements WorkflowRunner {
     const savedMeanwhile = preview && editRevision && this.document.revision !== basis && editRevision !== this.document.revision;
     // So can a value that turned out wrong: the question said its step runs.
     if (savedMeanwhile || (planned && (planned.length !== held.size || planned.some((id) => !held.has(id))))) {
-      return { kind: "refused", code: "plan_changed", message: "The workflow changed while saving. Check the run again.", retryable: false };
+      return { kind: "refused", code: "plan_changed", message: "The workflow changed while saving. Check the run again.", retryable: false, own: true };
     }
-    this.set({ phase: "starting" });
     const body = JSON.stringify({ ...input, ...(held.size ? { heldBack: [...held.keys()] } : {}) });
-    const result = await this.document.enqueue(() => call(`/api/recipes/${this.id}/runs`, { method: "POST", headers: editRevision ? editHeaders({ editRevision }) : this.document.headers(), body }, "start the run", (path, init) => this.document.stale ? Promise.resolve(this.document.refusal()) : fetch(path, init).then(response => this.document.observe(response))), "step");
-    return this.finishStart(result, lifetime);
+    const result = await this.sendStart(hold, () =>
+      call(`/api/recipes/${this.id}/runs`, { method: "POST", headers: editRevision ? editHeaders({ editRevision }) : this.document.headers(), body }, "start the run", this.asks));
+    return result ? this.finishStart(result, lifetime, input.fromStepId) : { kind: "let_go" };
   };
 
-  runNode = (stepId: string) => this.held([stepId], () => this.startNode(stepId));
+  /** Sends a start in its turn; null where it was let go before that, for
+   * another change of the page can have been in front of it. */
+  private sendStart = (hold: StartHold, send: () => Promise<Answer>): Promise<Answer | null> =>
+    this.document.enqueue(async () => {
+      if (hold.signal.aborted) return null;
+      this.set({ phase: "starting" });
+      hold.sent();
+      return send();
+    }, "step");
 
-  private startNode = async (stepId: string): Promise<StartOutcome> => {
+  runNode = (stepId: string) => this.unasked(stepId, (hold) => this.held([stepId], () => this.startNode(stepId, hold), hold.signal));
+
+  private startNode = async (stepId: string, hold: StartHold): Promise<StartOutcome> => {
     const lifetime = this.lifetime;
     const blocked = await this.barrier();
     const closed = this.closedStart(lifetime);
     if (closed) return closed;
+    if (hold.signal.aborted) return { kind: "let_go" };
     if (blocked) return blocked;
     const wrong = this.heldBack().get(stepId);
     if (wrong) return { kind: "save_failed", message: wrong };
-    this.set({ phase: "starting" });
-    const result = await this.document.enqueue(() => call(`/api/recipes/${this.id}/steps/${stepId}/run`, { method: "POST", headers: this.document.headers() }, "run the node", (path, init) => this.document.stale ? Promise.resolve(this.document.refusal()) : fetch(path, init).then(response => this.document.observe(response))), "step");
-    return this.finishStart(result, lifetime);
+    const result = await this.sendStart(hold, () => call(`/api/recipes/${this.id}/steps/${stepId}/run`, { method: "POST", headers: this.document.headers() }, "run the node", this.asks));
+    return result ? this.finishStart(result, lifetime, stepId) : { kind: "let_go" };
   };
 
   cancel = async () => {

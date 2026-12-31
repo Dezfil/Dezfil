@@ -73,6 +73,19 @@ describe("the write sequence", () => {
     expect(sequence.stale).toBe(false);
   });
 
+  it.each([["was stored", 200], ["was refused for its own reason", 400]] as const)("does not count a halt that comes later as the undo's which %s", async (_name, status) => {
+    const w = wire(); vi.stubGlobal("fetch", w.fetch);
+    const sequence = new DocumentSequence("w");
+    sequence.accept({ editRevision: "seen" });
+    const undone = sequence.enqueue(() => sequence.writeFetch("/api/recipes/w/steps/s", { method: "PATCH", body: "{}" }), "edit", "undo");
+    const answer = w.pending("PATCH", "/api/recipes/w/steps/s")[0];
+    if (status === 200) answer.ok({ editRevision: "next" }); else answer.refuse(status, "invalid_request", "Bad.");
+    expect([(await undone).status, sequence.stale]).toEqual([status, false]);
+    // Told by a reading of the page, outside of every turn.
+    sequence.halt({ kind: "gone" });
+    expect([sequence.stale, sequence.haltedStep]).toEqual([true, null]);
+  });
+
   it.each(PUBLICATION)("does not halt when an Editor's change to %s is refused as the owner's, and sends the next edit", async (_name, path, body) => {
     const w = wire(); vi.stubGlobal("fetch", w.fetch);
     const sequence = new DocumentSequence("m");

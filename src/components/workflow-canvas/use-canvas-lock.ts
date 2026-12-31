@@ -20,6 +20,8 @@ export function canvasLock(viewOnly: string | null, locked: boolean) {
   return { locked, reason: locked ? LOCK_REASON : null, canToggle: true };
 }
 
+/** The page's lock, and with it the API's refusal where the page is
+ * view-only, which nobody here can lift. */
 export function useCanvasLock() {
   const viewOnly = useViewOnlyReason();
   const [chosen, setLocked] = useState(false);
@@ -30,5 +32,5 @@ export function useCanvasLock() {
   const unlock = useCallback(() => {
     if (canToggle) setLocked(false);
   }, [canToggle]);
-  return { locked, toggle, unlock, reason };
+  return { locked, toggle, unlock, reason, viewOnly };
 }

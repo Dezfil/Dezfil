@@ -107,6 +107,44 @@ describe("the project home's rows to run again, as it draws them", () => {
   });
 });
 
+describe("a row whose workflow somebody saved in between", () => {
+  const RUNS = "/api/recipes/w-bo/runs", STALE = [409, "stale_revision", "This item has changed. Reload it before trying again."] as const;
+  const posts = () => w.calls.filter((c) => c.method === "POST").map((c) => [c.body, c.headers.get("X-Edit-Revision")]);
+  const press = async (run = () => runOf("w-bo")!) => { await act(async () => run().click()); await settle(); };
+  const answered = async (body: object) => { await act(async () => w.pending("POST", RUNS)[0].ok(body)); await settle(); };
+  const refused = async () => { await act(async () => w.pending("POST", RUNS)[0].refuse(...STALE)); await settle(); };
+
+  // A row has no page that could be read again: it asks anew at every press.
+  it("says that nothing started, and starts from what the workflow is then at the next press", async () => {
+    await render(ROWS);
+    const plan = (editRevision: string) => ({ plan: { wide: false, kind: "run_all", members: ["a"] }, editRevision });
+    await press();
+    await answered(plan("one"));
+    await refused();
+    expect(container.querySelector("[role=\"alert\"]")!.textContent).toContain("The workflow changed just now, so nothing started. Run it again.");
+    await press();
+    expect(container.querySelectorAll("[role=\"alert\"]")).toHaveLength(0);
+    await answered(plan("two"));
+    expect(posts()).toEqual([[{ plan: true }, null], [{ members: ["a"] }, "one"], [{ plan: true }, null], [{ members: ["a"] }, "two"]]);
+  });
+
+  it("keeps the question open over the run as it is now", async () => {
+    await render(ROWS);
+    const plan = (editRevision: string, members: string[]) => ({ plan: { wide: true, kind: "run_all", members }, editRevision });
+    const dialog = () => host.document.querySelector("[data-run-confirm]");
+    const confirm = () => press(() => host.document.querySelector("[data-confirm-run]")!);
+    await press();
+    await answered(plan("one", ["a", "b"]));
+    await confirm();
+    await refused();
+    expect(onChanged).toHaveBeenCalledOnce();
+    await answered(plan("two", ["b"]));
+    expect(dialog()!.textContent).toContain("The workflow changed just now, so nothing started. Run it again.");
+    await confirm();
+    expect(posts().at(-1)).toEqual([{ members: ["b"] }, "two"]);
+  });
+});
+
 describe("a row's options for another host", () => {
   it("wear the owner's pill right after the name on someone else's workflow", async () => {
     await render([ROWS[0], { ...ROWS[1], owner: ada }]);

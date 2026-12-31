@@ -28,7 +28,7 @@ export const STATUS: Record<Exclude<Shown["kind"], "dataset">, { big: string; sm
   nothing: { big: "Select a node or a table to see its data", small: null },
   unproduced: { big: "No output yet", small: "Run the node to see its rows here." },
   deleted: { big: "This dataset no longer exists.", small: null },
-  missing: { big: "This table no longer exists.", small: null },
+  missing: { big: "This table is no longer available.", small: null },
 };
 
 export const SELECT_LEAD = "Select a node or a table to see its data";
@@ -69,7 +69,7 @@ export function availability(shown: Shown): Availability {
     case "deleted":
       return { data: null, map: "The dataset is gone", provenance: "The dataset is gone" };
     case "missing":
-      return { data: null, map: "The table is gone", provenance: "The table is gone" };
+      return { data: null, map: "The table is no longer available", provenance: "The table is no longer available" };
     case "dataset":
       return { data: null, map: shown.table.geometryColumn === null ? NO_GEOMETRY_MAP : null, provenance: null };
   }

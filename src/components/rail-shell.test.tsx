@@ -19,7 +19,8 @@ type Nav = { props: Record<string, unknown> & { children: { props: { value: stri
 const RAIL_BOX = { left: 14, width: 54 };
 
 function shell() {
-  const h = new HookHarness(() => RailShell({ className: "rail", children: null }) as unknown as Nav);
+  // What stands beside it comes and goes; the rail itself is the last.
+  const h = new HookHarness(() => (RailShell({ className: "rail", children: null }) as unknown as { props: { children: Nav[] } }).props.children.at(-1)!);
   (h.value.props.ref as { current: unknown }).current = { getBoundingClientRect: () => RAIL_BOX };
   return h;
 }

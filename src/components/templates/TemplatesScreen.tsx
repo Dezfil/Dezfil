@@ -152,7 +152,7 @@ export function TemplatesScreen() {
   });
 
   return (
-    <div className={styles.screen}>
+    <div className={`${styles.screen} ${gallery.listPage}`}>
       <ListHeading
         title="Templates"
         titleRef={titleRef}

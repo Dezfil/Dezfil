@@ -21,6 +21,7 @@ import { notRemoved, refusedChange } from "./refused-change";
 import { sourceKeptBecause } from "./removal-model";
 import { baselineAfterRead, nudgeDiagonal, nudgeFree, screenPositions, unechoedPlacements } from "./screen-positions";
 import { isMemberNode, isNoteNode, noteNodeId, type FlowNode, type ReadFlowEdge } from "./to-flow";
+import { useOutOfSight } from "./CanvasAside";
 import { useCanvasClipboard, type CopyAnswer } from "./use-canvas-clipboard";
 import { useCanvasHistory, type HistoryPorts } from "./use-canvas-history";
 import { useCanvasLinks } from "./use-canvas-links";
@@ -47,9 +48,9 @@ import { readRailShift } from "../rail-mode";
  * The gate is the one place that answers "may this person edit the canvas
  * now": every mutating interaction here reads it, and so does every flag
  * the renderer sets for editing (dragging, linking, reconnecting, the
- * note menu, the refused controls' reason). The canvas lock closes it, and a
- * workflow that waits for a reload. The lock's own button and its Unlock
- * stay the lock's.
+ * note menu, the refused controls' reason). The canvas lock closes it, a
+ * workflow that waits for a reload, and a page that stands over the canvas in
+ * a narrow window. The lock's own button and its Unlock stay the lock's.
  */
 
 /** What the header's Undo and Redo read, and the press they make. */
@@ -75,6 +76,8 @@ export interface CanvasEditGate {
   locked: boolean;
   reason: string | null;
 }
+
+const OUT_OF_SIGHT = "The canvas needs a wider window.";
 
 /** The names a new result may not take: the tables', and those this
  * workflow's nodes declare or hold. */
@@ -156,13 +159,17 @@ export function useCanvasEditing({
   const waits = useWorkflowWaits(), held = useHeld(waits, hostRef);
   // May this person edit the canvas now, and if not, why: the one gate
   // every mutating interaction below reads, and every flag the renderer
-  // sets for editing. The lock closes it, and a workflow that takes no more
-  // changes until it is reloaded.
+  // sets for editing: the lock closes it, and so do a workflow that takes no
+  // more changes until it is reloaded and a page over the canvas.
+  const outOfSight = useOutOfSight();
   const gate = useMemo<CanvasEditGate>(
-    () => (held ? { locked: true, reason: waits } : { locked: lock.locked, reason: lock.reason }),
-    [held, lock.locked, lock.reason, waits],
+    () => (held ? { locked: true, reason: waits } : { locked: lock.locked || outOfSight, reason: lock.reason ?? (outOfSight ? OUT_OF_SIGHT : null) }),
+    [held, lock.locked, lock.reason, outOfSight, waits],
   );
-  const readLockReason = useCallback(() => gate.reason, [gate.reason]);
+  // And may a change that was made before be sent now: out of sight it may,
+  // also past the person's own lock, which nobody can open there.
+  const heldBack = held ? waits : outOfSight ? lock.viewOnly : lock.reason;
+  const readLockReason = useCallback(() => heldBack, [heldBack]);
   // This page's record of its own steps. Its ports are filled by the
   // commit below, so the record can stand before the screen's own
   // callbacks exist, as the edit coordinator's are.
@@ -439,23 +446,25 @@ export function useCanvasEditing({
   // Several tables from one import (a container) each take their own spot.
   const addSources = useCallback(
     (names: string[]) => {
-      if (gate.reason) {
-        say(gate.reason, "bad");
+      if (heldBack) {
+        say(heldBack, "bad");
         return;
       }
       const given: Positions = {};
       for (const name of names) given[`src:${name.trim().toLowerCase()}`] = addSource(name, null, given);
     },
-    [addSource, gate.reason, say],
+    [addSource, heldBack, say],
   );
   // A table the dialog brought in, placed as a loose source in view.
   const lastImport = useRef<number>(0);
   useEffect(() => {
     if (!addSourceRequest || addSourceRequest.seq === lastImport.current) return;
+    // The person's own lock keeps it off the canvas, and says so once they see it.
+    if (outOfSight && lock.reason) return;
     lastImport.current = addSourceRequest.seq;
     const names = addSourceRequest.names;
     queueMicrotask(() => addSources(names));
-  }, [addSources, addSourceRequest]);
+  }, [addSources, addSourceRequest, lock.reason, outOfSight]);
 
   // connections, the canvas's own hook ----
   const { isValidConnection, onConnect, onConnectEnd, onReconnectStart, onReconnect, onReconnectEnd } = useCanvasLinks({
@@ -616,7 +625,8 @@ export function useCanvasEditing({
   useEffect(() => {
     historyPorts.current = {
       positionOf,
-      lockReason: gate.reason,
+      lockReason: heldBack,
+      outOfSight,
       say,
       failed: (message, retry) => onEditState({ kind: "failed", message, retry }),
       recovered: () => onEditState({ kind: "saved" }),
@@ -789,7 +799,7 @@ export function useCanvasEditing({
     // dialog is open (as reference 13 does): the pane, the
     // panel, a tile, the frame's whisper.
     const onEscape = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (e.key !== "Escape" || e.defaultPrevented || outOfSight) return;
       // With focus inside the assistant pane the press is the pane's.
       if (assistantOwnsEscape(e.target)) return;
       if (document.querySelector("[data-dialog-host] [role='dialog']")) return;
@@ -821,7 +831,7 @@ export function useCanvasEditing({
       host.removeEventListener("keydown", onKey);
       document.removeEventListener("keydown", onEscape);
     };
-  }, [askRemoval, deselect, graph, hostRef, nodesRef, notesCtl, tryRemoveSource]);
+  }, [askRemoval, deselect, graph, hostRef, nodesRef, notesCtl, outOfSight, tryRemoveSource]);
 
   // The stage's Arrange press: each press is one request.
   const arrange = () => setArrangeRequest((n) => n + 1);

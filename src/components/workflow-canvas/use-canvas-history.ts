@@ -64,6 +64,9 @@ export interface HistoryPorts {
   /** The canvas lock's reason while it is locked: a press
    * is inert and says it. */
   lockReason: string | null;
+  /** Another page stands over the canvas: no press is taken. A step that was
+   * taken before, and could not be saved, can still be tried again. */
+  outOfSight?: boolean;
   /** The canvas's notice at its foot. */
   say: (text: string, tone?: "bad") => void;
   /** The frame's whisper: a failure this operation owns, with the Retry
@@ -487,9 +490,10 @@ export function useCanvasHistory({
 
   const press = useCallback(
     (direction: Direction) => {
+      if (ports.current?.outOfSight) return;
       queue.current = queue.current.then(() => edits.document?.stale || edits.document?.disposed ? undefined : take(direction)).catch(() => undefined);
     },
-    [take, edits.document],
+    [take, edits.document, ports],
   );
 
   // The chord, at the document while the canvas is mounted: the whole workflow page counts, the

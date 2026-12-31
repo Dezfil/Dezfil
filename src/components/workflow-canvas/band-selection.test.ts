@@ -98,8 +98,8 @@ describe("the band's selection", () => {
     expect(missing.missing).toBe(true);
     const shown = resolveShown(missing, live);
     expect(shown).toEqual({ kind: "missing" });
-    expect(availability(shown)).toEqual({ data: null, map: "The table is gone", provenance: "The table is gone" });
-    expect(STATUS.missing.big).toBe("This table no longer exists.");
+    expect(availability(shown)).toEqual({ data: null, map: "The table is no longer available", provenance: "The table is no longer available" });
+    expect(STATUS.missing.big).toBe("This table is no longer available.");
     expect(notesFor(read, resolveShown(read, live))).toEqual([]);
     // The listing as last read decides: a table imported since the graph was
     // built is present the moment the listing holds it, whatever the graph's flag.

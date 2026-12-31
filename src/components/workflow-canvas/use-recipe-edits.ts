@@ -9,6 +9,7 @@ import { WorkflowDocument } from "./workflow-document";
 import { fieldIntent } from "../document-sequence";
 import type { SaveState } from "./use-layout-saves";
 import { additionRecovery } from "./addition-recovery";
+import type { Direction } from "./canvas-history";
 
 /**
  * The recipe-edit coordinator: every change is one documented call — add a
@@ -99,7 +100,11 @@ export const savesForRun = (edits: RecipeEdits) => ({
 /** The coordinator the screen made: the calls above, and a view of them
  * that carries a caller's own continuation. */
 export interface RecipeCoordinator extends RecipeEdits {
-  /** The same calls, each offering *this* continuation to the frame's
+  /** `step` says that the calls make an undo or a redo: none of them is the
+   * person's own change, so one that the workflow refuses leaves nothing
+   * unsaved behind.
+   *
+   * The same calls, each offering *this* continuation to the frame's
    * whisper when it fails, instead of the coordinator's own re-issue of
    * the raw call: an inverse's Retry resumes the history operation,
    * which reads the recipe first and applies no stage twice, and a
@@ -109,7 +114,7 @@ export interface RecipeCoordinator extends RecipeEdits {
    * issues its request after a read, and the canvas stays editable
    * meanwhile), and a failure must be offered its own caller's Retry,
    * never whichever caller's block happened to stand open. */
-  owned: (retry: () => void) => RecipeEdits;
+  owned: (retry: () => void, step?: Direction) => RecipeEdits;
   /** The canvas-local lock and notice read when a Retry re-enters a raw
    * coordinator road. The coordinator is made by the screen above the
    * canvas, so the canvas fills this seat after it mounts. */
@@ -139,7 +144,7 @@ const UNBOUND_RETRY_PORTS: RetryPorts = {
 };
 
 type Outcome = EditOutcome | RemovalOutcome | RestorationOutcome;
-type Pending = { revision: number; made: number; parameters: Record<string, unknown>; owner: (() => void) | null };
+type Pending = { revision: number; made: number; parameters: Record<string, unknown>; owner: (() => void) | null; step?: Direction };
 type ParameterIntent = (accepted: Record<string, unknown> | undefined) => Record<string, unknown> | undefined;
 
 /** The coordinator as a plain object: its methods call one another for
@@ -244,7 +249,7 @@ export class RecipeEditor implements RecipeCoordinator {
   }
 
   private async sendEdit(stepId: string, pending: Pending): Promise<EditOutcome> {
-    const { parameters, owner, revision, made } = pending;
+    const { parameters, owner, revision, made, step } = pending;
     this.publish({ kind: "saving" });
     const result = await call(`/api/recipes/${this.id}/steps/${stepId}`, { method: "PATCH", body: JSON.stringify({ parameters }) }, "save the change",
       (path, init) => this.document.save(String(path), init ?? {}, made, () => storedEdit(this.document, stepId, parameters)));
@@ -257,17 +262,24 @@ export class RecipeEditor implements RecipeCoordinator {
       this.ports().onAccepted();
       return { kind: "accepted", step: body.step, applied: body.applied };
     }
-    return this.settle(result, owner ?? this.retry(() => {
+    const outcome = this.settle(result, owner ?? this.retry(() => {
       const again = this.latest.get(stepId);
       if (again) void this.edit(stepId, again.parameters);
     }), stepId, revision);
+    if (step && this.document.stale) {
+      // Nothing was undone, and nobody typed these values: the step shows what
+      // is saved. What was typed after them is a later draft and stays.
+      this.latest.get(stepId)?.intents.delete(revision);
+      this.drafts.accept(stepId, revision);
+    }
+    return outcome;
   }
 
-  private editWith(stepId: string, parameters: Record<string, unknown>, owner: (() => void) | null, note?: EditNote): Promise<EditOutcome> {
+  private editWith(stepId: string, parameters: Record<string, unknown>, owner: (() => void) | null, note?: EditNote, step?: Direction): Promise<EditOutcome> {
     if (this.document.disposed) return Promise.resolve({ kind: "superseded" });
     const previous = this.latest.get(stepId);
-    const step = this.document.step(stepId);
-    const before = previous?.parameters ?? step?.proposedParameters ?? step?.parameters;
+    const stored = this.document.step(stepId);
+    const before = previous?.parameters ?? stored?.proposedParameters ?? stored?.parameters;
     const revision = this.drafts.offer(stepId, parameters, note?.field);
     const intents = previous?.intents ?? new Map<number, ParameterIntent>();
     intents.set(revision, fieldIntent(before, parameters));
@@ -279,8 +291,8 @@ export class RecipeEditor implements RecipeCoordinator {
       // Earlier failures remain part of this edit. Successful predecessors
       // retire their intent before this turn, so their returned values win.
       for (const [ticket, compose] of intents) if (ticket <= revision) next = compose(next);
-      return this.sendEdit(stepId, { parameters: next ?? parameters, owner, revision, made });
-    }));
+      return this.sendEdit(stepId, { parameters: next ?? parameters, owner, revision, made, step });
+    }, "edit", step));
   }
 
   edit = (stepId: string, parameters: Record<string, unknown>, note?: EditNote): Promise<EditOutcome> => this.editWith(stepId, parameters, null, note);
@@ -354,18 +366,21 @@ export class RecipeEditor implements RecipeCoordinator {
 
   /** The calls, each carrying this continuation: the view a caller that
    * owns its Retry makes its calls on. Nothing is held between calls. */
-  owned = (retry: () => void): RecipeEdits => ({
-    document: this.document,
-    drafts: this.drafts,
-    add: (input) => this.track(this.document.enqueue(() => this.addNow(input, retry))),
-    edit: (stepId, parameters, note) => this.editWith(stepId, parameters, retry, note),
-    discard: (stepId) => this.track(this.document.enqueue(() => this.discardNow(stepId, retry))),
-    remove: (stepId) => this.track(this.document.enqueue(() => this.removeNow(stepId, retry))),
-    restore: (stepId) => this.track(this.document.enqueue(() => this.restoreNow(stepId, retry))),
-    reorder: (stepId, ordinal) => this.track(this.document.enqueue(() => this.reorderNow(stepId, ordinal, retry))),
-    idle: this.idle,
-    settled: this.settled,
-  });
+  owned = (retry: () => void, step?: Direction): RecipeEdits => {
+    const turn = <T extends Outcome>(work: () => Promise<T>) => this.track(this.document.enqueue(work, "edit", step));
+    return {
+      document: this.document,
+      drafts: this.drafts,
+      add: (input) => turn(() => this.addNow(input, retry)),
+      edit: (stepId, parameters, note) => this.editWith(stepId, parameters, retry, note, step),
+      discard: (stepId) => turn(() => this.discardNow(stepId, retry)),
+      remove: (stepId) => turn(() => this.removeNow(stepId, retry)),
+      restore: (stepId) => turn(() => this.restoreNow(stepId, retry)),
+      reorder: (stepId, ordinal) => turn(() => this.reorderNow(stepId, ordinal, retry)),
+      idle: this.idle,
+      settled: this.settled,
+    };
+  };
 
   idle = async (): Promise<void> => {
     await this.document.idle();

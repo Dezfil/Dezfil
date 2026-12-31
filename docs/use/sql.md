@@ -64,7 +64,7 @@ As you type, the editor offers dataset names, column names and spatial functions
 
 Select part of the text and the button reads **Run selection**: only the selected text runs. While a query runs, the button reads **Cancel**.
 
-Your editor text stays in this browser. When you come back, the line under the editor says **Restored your last draft.** **Clear** empties the editor, and an undo brings the text back.
+Your text stays in this browser. When you come back, the line under the editor says **Restored your last draft.** **Clear** empties it. An undo, or **Undo** on a phone, brings the text back.
 
 ## 4. See the result on a map
 
@@ -201,7 +201,7 @@ To let an agent call these tools, see [Connect an AI agent](../api/mcp.md). [Err
 
 **The query fails and the editor marks a line.** The message says what is wrong and what helps. **Technical detail** has the code, such as `sql_error`, and the database's own words.
 
-**There is no table called … in your Sources.** Check the name. If the message suggests one, click **Use that name** and run the query again. A dataset that left **Sources** was deleted or is not shared with you.
+**There is no table called … in your Sources.** Check the name. If the message suggests one, click **Use that name** and run again. A dataset that left **Sources** was deleted or is not shared with you.
 
 **The result shows `query_timeout`.** The query ran past your instance's time limit. Narrow it with `WHERE` or `LIMIT`, or ask an admin to raise **Query time limit** in **Settings** › **Limits**.
 
@@ -217,10 +217,11 @@ LIMIT 100;
 
 From a script, download or save it, as [Errors](../api/errors.md#answers-too-large-to-return) shows.
 
-**Save as dataset says a table with that name already exists.** Dezfil never replaces a dataset when you save. Choose another name.
+**Save as dataset says a table with that name already exists.** Choose another name: saving never replaces a dataset.
 
 ## Next steps
 
+- [SQL on a phone](on-a-phone.md#run-a-query).
 - Chain queries and tools into steps that run again: [Workflows](workflows.md).
 - Put more data in reach: [Import data](import-data.md).
 - Style a layer you made from a query: [Build a map](build-a-map.md).

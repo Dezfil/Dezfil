@@ -124,6 +124,15 @@ describe("the completion list", () => {
     }
   });
 
+  it("has lines of a finger's size on a touch screen, 44 px with their padding", () => {
+    const state = EditorState.create({ extensions: [completionLook] });
+    const css = state.facet(EditorView.styleModule).map((module) => module.getRules()).join("\n");
+    const touch = /@media \(pointer: coarse\)\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    const px = (property: string) => Number(new RegExp(`${property}:\\s*(\\d+)px`).exec(touch)?.[1] ?? 0);
+    expect(touch).toMatch(/\.cm-tooltip\.cm-tooltip-autocomplete > ul > li/);
+    expect(2 * px("padding") + px("line-height")).toBeGreaterThanOrEqual(44);
+  });
+
   it("is the editor's own, and the rule the page's lens finds among the menus", () => {
     expect(list().rule).toMatch(/var\(\s*--surface-menu-blur\s*[,)]/);
     const editor = readFileSync("src/components/SqlEditor.tsx", "utf8");

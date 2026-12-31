@@ -146,7 +146,6 @@ export function TablesScreen({
   const [addToMap, setAddToMap] = useState<string | null>(null);
   // Filing: the same dialog Maps opens, over a dataset.
   const [filing, setFiling] = useState<TableListing | null>(null);
-  const [filedNote, setFiledNote] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<SourceFilter>("all");
   const { view, sort, settled, setView, setSort } = useViewPrefs<DataSort>(
@@ -230,7 +229,6 @@ export function TablesScreen({
     landing: titleRef,
     whereNow: ({ id }) => world?.all.find((t) => t.id === id)?.projectIds,
     onMoved: ({ id }, change) => {
-      setFiledNote(null);
       if (change) mutate((w) => ({
         ...w,
         all: afterChange(w.all, id, change, me),
@@ -478,7 +476,7 @@ export function TablesScreen({
 
   return (
     <div
-      className={styles.screen}
+      className={`${styles.screen} ${gallery.listPage}`}
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes("Files")) e.preventDefault();
       }}
@@ -517,11 +515,6 @@ export function TablesScreen({
         </p>
       )}
 
-      {filedNote && (
-        <div className={gallery.notice} role="status">
-          {filedNote}
-        </div>
-      )}
       {takeOut.note}
       {takeOut.question}
       {tableDelete.dialog}
@@ -559,7 +552,7 @@ export function TablesScreen({
                   ? w.scoped.filter((t) => t.id !== tableId)
                   : w.scoped.map(join),
             }));
-            setFiledNote(`${filing.name} added to ${projectName}.`);
+            takeOut.tell(`${filing.name} added to ${projectName}.`);
             // Reconcile counts and the directory quietly.
             void refresh().catch(() => {});
           }}

@@ -186,7 +186,7 @@ describe("Escape in the builder's fields", () => {
   it("the title of an exported image", async () => {
     function Rail() {
       const [def, setDef] = useState<ExportImageDefinition>({ size: { width: 1920, height: 1440 }, title: null, legend: { visible: false, corner: "bottom-left", size: "m" }, widgets: [] } as unknown as ExportImageDefinition);
-      const props = { def, setDef, aspect: "4:3", onAspect() {}, onWidth() {}, onLegendCorner: (d: ExportImageDefinition) => d, aspectLabel: "4:3", mapStep: "m", onMapStep() {}, mapStepReasons: {}, legendPresent: false, widgets: [], basemapKind: "vector" };
+      const props = { def, setDef, aspect: "4:3", onAspect() {}, onWidth() {}, aspectLabel: "4:3", mapStep: "m", onMapStep() {}, mapStepReasons: {}, legendPresent: false, widgets: [], basemapKind: "vector" };
       return <ExportOptionsRail {...(props as unknown as Parameters<typeof ExportOptionsRail>[0])} />;
     }
     await page.render(<Rail />);

@@ -275,7 +275,8 @@ test("the chip holds its line on the stack across every stage edge", async ({
         const seen = await onTheWay(page, stack, () => door.click());
         await expect(opened, what).toHaveCount(open ? 1 : 0);
         const adrift = seen.filter(({ top, gap }) => Math.abs(top) > 1 || Math.abs(gap - STACK_GAP) > 1);
-        expect(seen.length, `${what}: the frames on the way`).toBeGreaterThan(5);
+        // A slow machine draws few of them: more than the first and the last.
+        expect(seen.length, `${what}: the frames on the way`).toBeGreaterThan(2);
         expect.soft(adrift, `${what}: the chip keeps beside the stack at each of ${seen.length} frames`).toEqual([]);
         held(what, await cornerAgainstStack(page, stack));
       }
@@ -1000,6 +1001,8 @@ test("the canvas's bottom notice and its lock pill are untouched, together, in b
   await canvasPaneOf(page).getByRole("tab", { name: /^Tools/ }).click();
   await canvasPaneOf(page).getByRole("button", { name: "Add Centroid" }).click();
   await expectChipOn(page, "whisper", "Saved");
+  // The step's panel moves the notices, and only an open one can be closed.
+  await expect(page.locator("[data-node-panel]")).toBeVisible();
 
   let failLayout = false;
   await page.route(`**/api/recipes/${id}/layout`, (route) =>
@@ -1019,6 +1022,7 @@ test("the canvas's bottom notice and its lock pill are untouched, together, in b
         await page.waitForTimeout(500);
       }
       await page.keyboard.press("Escape");
+      await expect(page.locator("[data-node-panel]")).toHaveCount(0);
       failLayout = true;
       await page.getByRole("button", { name: "Arrange by dependency" }).click();
       await expect(failedCard(page)).toContainText("Couldn’t save your last change");

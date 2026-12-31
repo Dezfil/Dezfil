@@ -381,7 +381,7 @@ test.describe("account entry", () => {
     await form.getByLabel("Email", { exact: true }).fill(recipientEmail);
     await expect(form.locator("..").getByText("Dezfil sends no email. Next you get a sign-in link to pass on yourself.", { exact: true })).toBeVisible();
     await form.getByRole("button", { name: "Create account" }).click();
-    await expect(page.getByRole("status").filter({ hasText: `${name} is invited. Give them the link below.` })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: `${name} is invited. Give them the sign-in link.` })).toBeVisible();
     await expect(page.getByRole("button", { name: "Copy link", exact: true })).toBeFocused();
     await expect(page.getByText("Copy this link now and give it to Invited yourself. It will not be shown again.", { exact: true })).toBeVisible();
     const link = await page.getByLabel("Sign-in link").inputValue();

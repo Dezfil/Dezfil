@@ -1,5 +1,7 @@
+import { act } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { mountForm } from "../testing/field-host";
 import { RunConfirmDialog, planRows, type PlanRow } from "./RunConfirmDialog";
 import type { PlannedStep, RunPlan } from "./use-workflow-run";
 import type { WorkflowStep } from "../workflow-model";
@@ -42,6 +44,35 @@ describe("what a wide run says before it starts", () => {
     expect(html).toContain("Run 1 node</button>");
     expect(html.match(/data-plan-stopped/g)).toHaveLength(2);
     expect(html).toContain("It needs buffer, which does not run.");
+  });
+});
+
+describe("a confirmed run that waits for the page's last save", () => {
+  const WAITS = "Your last change is not saved yet. The run starts as soon as it is.";
+  const show = async (saving: boolean, onClose = () => {}) => {
+    const form = mountForm();
+    await form.render(<RunConfirmDialog plan={{ kind: "run_all" } as unknown as RunPlan} from={null} rows={[row("Buffer")]} notice={null} busy saving={saving} onConfirm={() => {}} onClose={onClose} />);
+    return form;
+  };
+  const wait = (ms: number) => act(async () => { await new Promise((next) => setTimeout(next, ms)); });
+
+  it("says so once that takes a moment, and can be cancelled all the while", async () => {
+    const close = vi.fn(), form = await show(true, close);
+    expect(form.one('[role="status"]').textContent).toBe("");
+    expect(form.button("Cancel").hasAttribute("disabled")).toBe(false);
+    await wait(700);
+    expect(form.one('[role="status"]').textContent).toBe(WAITS);
+    await form.press(form.button("Cancel"));
+    expect(close).toHaveBeenCalledOnce();
+    form.unmount();
+  });
+
+  it("neither says so nor can be cancelled once it has started", async () => {
+    const form = await show(false);
+    await wait(700);
+    expect(form.one('[role="status"]').textContent).toBe("");
+    expect(form.button("Cancel").hasAttribute("disabled")).toBe(true);
+    form.unmount();
   });
 });
 

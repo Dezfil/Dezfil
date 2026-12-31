@@ -75,3 +75,8 @@
   border-radius: 2px;
   background: var(--accent);
 }
+
+/* On a phone a tab has a finger's height. */
+:global([data-phone-page]) .tab {
+  height: 44px;
+}

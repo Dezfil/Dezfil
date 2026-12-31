@@ -34,6 +34,20 @@ describe("the steps a press on Run asks for", () => {
     expect(c.h.value.state.asked).toBeNull();
   });
 
+  it("are let go at once with a run that is let go, and those of the next press stay held", async () => {
+    const c = setup(); c.w.pending("GET", list)[0].ok({ runs: [] }); await setImmediate();
+    const saves: (() => void)[] = [];
+    c.ports.settle = () => new Promise((resolve) => { saves.push(() => resolve(null)); });
+    const hold = new AbortController();
+    void c.h.value.start({ members: ["a"] }, { signal: hold.signal, sent: () => {} });
+    expect(c.h.value.state.asked).toEqual(["a"]);
+    hold.abort();
+    expect(c.h.value.state.asked).toBeNull();
+    void c.h.value.runNode("b");
+    saves[0](); await setImmediate();
+    expect(c.h.value.state.asked).toEqual(["b"]);
+  });
+
   it("are all of them until the plan names them, and then those it runs", async () => {
     const c = setup(); c.w.pending("GET", list)[0].ok({ runs: [] }); await setImmediate();
     void c.h.value.plan(undefined, true);
@@ -132,6 +146,18 @@ describe("a quiet runner's lifetime", () => {
     const c = quiet(); c.h.unmount(); c.h.remount(); await setImmediate(); await vi.advanceTimersByTimeAsync(5000);
     expect(c.w.calls).toHaveLength(0);
     expect(c.h.value.state).toEqual({ runs: [], active: null, phase: "idle", ended: null, readFailure: null, overlaid: false });
+  });
+
+  // A row of a list has no page that waits: its workflow can be back.
+  it("starts a run after one that was refused because the workflow was not there", async () => {
+    const c = quiet();
+    for (const again of [() => c.h.value.plan(undefined, true), () => c.h.value.start({})]) {
+      void again(); await setImmediate();
+      c.w.pending("POST", list)[0].refuse(404, "not_found", "The requested resource was not found."); await setImmediate();
+    }
+    const outcome = outcomeOf(c.h.value.start({})); await setImmediate();
+    c.w.pending("POST", list)[0].ok({ run }); await setImmediate();
+    expect(outcome.value).toEqual({ kind: "started", run });
   });
 
   it("refuses a start after a real unmount and sends nothing", async () => {
