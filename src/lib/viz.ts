@@ -131,6 +131,10 @@ export function isOdViz(viz: LayerViz): viz is OdViz {
   return viz.type === "arc" || viz.type === "line";
 }
 
+/** An arc or a line that has no two ends yet: it can be styled, not drawn. */
+export const lacksEnds = (viz: LayerViz): boolean => isOdViz(viz) && !(viz.origin && viz.dest);
+export const LACKS_ENDS = "Choose the origin and destination fields for this visualization.";
+
 /** One shared, continuous cell-size range for both aggregations. */
 export const HEX_CELL_KM = { min: 0.02, max: 1000, default: 1.2 } as const;
 export const GRID_CELL_KM = { min: 0.02, max: 1000, default: 5 } as const;

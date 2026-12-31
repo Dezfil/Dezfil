@@ -43,6 +43,10 @@ export function missingTable(failure: LayerFailure | null): string | null {
   return failure?.code === "table_missing" ? /^The table "([^"\n]+)" does not exist\.$/.exec(failure.message)?.[1] ?? null : null;
 }
 
+/** What a layer says for itself where it cannot be drawn as it is set up. Such
+ * a refusal is the product's own, and to an author it says what to do. */
+const SET_UP = "This layer cannot be drawn as it is set up.";
+
 export function layerFailureCopy(
   failure: LayerFailure | null,
   audience: "author" | "reader",
@@ -54,6 +58,7 @@ export function layerFailureCopy(
     const help = audience === "author" ? " Import it again under this name, or change the layer’s query." : "";
     return { message: `The table “${gone}” is gone.${help}`, detail: null };
   }
+  if (failure?.code === "invalid_request") return { message: (audience === "author" && failure.message) || SET_UP, detail: null };
   return {
     message: failureProse(failure, "reader"),
     detail: audience === "author" ? (failure?.message ?? null) : null,

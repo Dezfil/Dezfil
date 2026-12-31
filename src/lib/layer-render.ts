@@ -11,7 +11,7 @@ import { namesReference, safeEngineMessage } from "./query/engine-message";
 import { boundedEvaluation, EvaluationCancelled } from "./query/bounded";
 import { effectiveSql, filteredSql, wrappable, OD_GEOMETRY } from "./query/compile";
 import type { Layer } from "./metadata/maps";
-import { AGG_COUNT, AGG_ELEV, isAggregated, isOdViz, type LayerFilter, type LayerViz } from "./viz";
+import { AGG_COUNT, AGG_ELEV, isAggregated, isOdViz, LACKS_ENDS, lacksEnds, type LayerFilter, type LayerViz } from "./viz";
 import { DRAWS_EVERY_FEATURE } from "./viz-limits";
 import { publishedFieldsFor, type PublishedMapContext } from "./publish/published-fields";
 import { renderCapRefusal, templateRenderBytesRefusal, templateRenderCapRefusal } from "./layer-render-copy";
@@ -217,6 +217,7 @@ export async function layerAnswer(
         "This layer's query no longer returns a geometry column.",
       );
     }
+    if (lacksEnds(layer.viz)) return errored(layer.id, "invalid_request", LACKS_ENDS);
 
     // The effective query is the layer's SQL refined by its filters, then
     // aggregated by its viz. Live filters stay out of the query and ship

@@ -47,6 +47,15 @@ describe("the missing-dataset failure note", () => {
     expect([missingTable(engine), missingTable(unavailable), missingTable(null)]).toEqual([null, null, null]);
   });
 
+  it("leads with what the layer still needs, where its own setup is the reason", () => {
+    const ends = { code: "invalid_request", message: "Choose the origin and destination fields for this visualization." };
+    const note = html(ends);
+    expect(note).toContain(ends.message);
+    expect(note).not.toContain("Technical detail");
+    expect(note).not.toContain(ERROR_CATALOGUE.invalid_request);
+    expect(layerFailureCopy(ends, "reader")).toEqual({ message: "This layer cannot be drawn as it is set up.", detail: null });
+  });
+
   it("keeps any other failure in the catalogue's words with the detail behind the disclosure", () => {
     const note = html(engine);
     expect(note).toContain(ERROR_CATALOGUE.sql_error);

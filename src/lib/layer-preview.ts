@@ -4,7 +4,7 @@ import { boundedEvaluation } from "./query/bounded";
 import { effectiveSql, filteredSql } from "./query/compile";
 import { inspectLayerGeometry } from "./layer-geometry";
 import { baseFields } from "./layer-fields";
-import { isAggregated } from "./viz";
+import { isAggregated, lacksEnds, POINTS_VIZ } from "./viz";
 import { limits } from "./limits";
 import type { Layer } from "./metadata/maps";
 import type { SliderPreviewData } from "./slider-preview";
@@ -26,10 +26,10 @@ export async function layerEffectiveSql(
 ): Promise<string> {
   scope = layerEvaluation(scope, layer);
   if (!isAggregated(layer.viz)) {
-    return effectiveSql(
-      { sql: layer.sql, filters: layer.filters, viz: layer.viz },
-      null,
-    );
+    // An arc without its two ends draws nothing yet, and its columns are
+    // there to be colored by as on points.
+    const viz = lacksEnds(layer.viz) ? POINTS_VIZ : layer.viz;
+    return effectiveSql({ sql: layer.sql, filters: layer.filters, viz }, null);
   }
   const { geometryColumn } = await inspectLayerGeometry(scope, layer.sql, signal);
   return effectiveSql(

@@ -143,6 +143,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The colors beside a layer's name are the ones on the map: the ramp of clusters and of a
   heatmap, one color for clusters of one color, and the outline's where nothing is filled.
   They kept the colors the points had.
+- An arc or a line without an origin and a destination asks for them. The panel said that the
+  SQL failed, and the chart over the class boundaries was missing.
 - A widget's editor says when a layer has no column that fits, where its list was empty.
 - Settings and widgets that need numbers, such as **Scale by** for a size, do not offer time
   differences and lists any more. They offered them and refused them once chosen. A filter

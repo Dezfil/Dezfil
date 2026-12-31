@@ -149,6 +149,16 @@ describe("the classification distribution", () => {
     expect(value.mean).toBeCloseTo(plain.mean, 9);
   });
 
+  it("reads an arc that has no origin and destination yet as its points, which it does not draw", async () => {
+    const l = await layer(valuesSql(COLLISIONS));
+    const points = await distribution(l);
+    const { editRevision } = await journey.call("get_layer", { id: l.id });
+    await journey.call("update_layer", { id: l.id, expected_revision: editRevision, viz: { type: "arc", origin: null, dest: null, height: 0.5 } });
+    expect(await distribution(l)).toEqual(points);
+    const drawn = await (await get(`/api/layers/${l.id}/render`)).json();
+    expect(drawn).toMatchObject({ ok: false, error: { code: "invalid_request", message: "Choose the origin and destination fields for this visualization." } });
+  });
+
   it("finds a decimal column not whole, on whichever axis its values ask for", async () => {
     const d = await distribution(await layer(valuesSql(POPULATION.map((p) => p / 7), "DOUBLE")));
     expect(d).toMatchObject({ wholeNumbers: false, axis: "linear" });
