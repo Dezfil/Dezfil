@@ -7,6 +7,7 @@ import type { InstanceDefaults } from "@/lib/settings/defaults";
 import { installDomHost } from "./testing/dom-host";
 import { ScreenDefaultsProvider } from "./screen-defaults";
 import { CatalogWorkbench } from "./builder/add-layer/CatalogWorkbench";
+import { PreviewRun } from "./builder/add-layer/preview-run";
 import { OsmPane } from "./OsmPane";
 import { OverturePane } from "./OverturePane";
 
@@ -67,7 +68,7 @@ async function mount(pane: ReactNode) {
 describe("the smaller SQL editors", () => {
   it("keep the add-layer workbench's editor wrapped at the editor's own size", async () => {
     const { editor } = await mount(
-      <CatalogWorkbench listing={{} as never} mapId="m1" draft="SELECT 1" onDraft={() => {}} mode="add" busy={false}
+      <CatalogWorkbench listing={{} as never} mapId="m1" run={new PreviewRun()} draft="SELECT 1" onDraft={() => {}} mode="add" busy={false}
         error={null} onDismissError={() => {}} onCommit={() => {}} />,
     );
     expect(editor()).toEqual({ textSize: undefined, wrap: true });

@@ -8,25 +8,15 @@ import { CopyIcon } from "../../ui/icons";
 import { saverWords } from "../../document-states/saver";
 import { useCopied } from "../../document-states/use-copied";
 import { useUnsavedMap } from "../unsaved/marks";
-import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useId, useRef, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
-import { formatCount, readApiFailure } from "../../api";
+import { formatCount } from "../../api";
 import type { CatalogListing } from "./use-catalog-tables";
-import type { QueryResult } from "../../query-types";
 import { ResultGrid } from "../../ResultGrid";
 import { Spinner } from "../../Spinner";
 import type { SqlEditorHandle } from "../../sql-editor-handle";
-import {
-  IDLE_PREVIEW,
-  beginPreview,
-  commitBlock,
-  dismissFailure,
-  impliedQuery,
-  previewCurrency,
-  previewRequest,
-  settlePreview,
-  type PreviewState,
-} from "./catalog-state";
+import { commitBlock, impliedQuery, previewCurrency } from "./catalog-state";
+import type { PreviewRun } from "./preview-run";
 import { CatalogTableBrowser } from "./CatalogTableBrowser";
 import { ErrorNote } from "../../ui/ErrorNote";
 import styles from "./AddLayerCatalog.module.css";
@@ -46,6 +36,8 @@ interface Props {
   /** The map the layer belongs to: the preview runs in its SQL home, the
    * context the saved layer is read in, so what is saved is what ran. */
   mapId?: string;
+  /** The query's preview, which goes on while no window shows it. */
+  run: PreviewRun;
   draft: string;
   onDraft: (sql: string) => void;
   mode: "add" | "edit";
@@ -64,6 +56,8 @@ interface Props {
    * carries no dismiss: dismissal belongs to the lane. */
   errorMirrored?: boolean;
   onCommit: () => void;
+  /** Gives up what was typed; offered while something was. */
+  onStartFresh?: () => void;
 }
 
 /**
@@ -75,14 +69,13 @@ interface Props {
  * 6). Preview responses are fenced by run order and judged current only
  * against the exact text that ran.
  *
- * An existing layer opens on its data: its stored query runs once, and
- * nothing typed after runs by itself. A run nobody waits for any more, since
- * a newer one began or the window closed, is broken off, and with the
- * request the server stops its query.
+ * The text and its preview are the query's (query-draft.ts), and outlive
+ * this window.
  */
 export function CatalogWorkbench({
   listing,
   mapId,
+  run,
   draft,
   onDraft,
   mode,
@@ -92,6 +85,7 @@ export function CatalogWorkbench({
   onDismissError,
   errorMirrored = false,
   onCommit,
+  onStartFresh,
 }: Props) {
   const editor = useContext(DocumentEditorContext);
   // The map can save nothing more, so neither can this window.
@@ -108,63 +102,8 @@ export function CatalogWorkbench({
     pendingStatementRef.current = null;
     if (pending !== null) editorHandle.current?.replaceAll(pending);
   }, []);
-  const [preview, setPreview] = useState<PreviewState>(IDLE_PREVIEW);
-  const previewRef = useRef(preview);
-  previewRef.current = preview;
-  const callRef = useRef<AbortController | null>(null);
-
-  const runPreview = useCallback(
-    (sqlText: string) => {
-      const sql = sqlText.trim();
-      if (sql === "") return;
-      callRef.current?.abort();
-      const { signal } = (callRef.current = new AbortController());
-      const [begun, seq] = beginPreview(previewRef.current);
-      setPreview(begun);
-      void (async () => {
-        try {
-          const response = await fetch("/api/query", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify(previewRequest(sqlText, mapId)),
-            signal,
-          });
-          const result = response.ok ? ((await response.json()) as QueryResult) : null;
-          const failure = response.ok ? null : await readApiFailure(response);
-          if (signal.aborted) return;
-          setPreview((s) =>
-            settlePreview(s, {
-              seq,
-              sql: sqlText,
-              result,
-              error: failure?.message ?? null,
-              queryAtFault: failure?.queryAtFault,
-              ms: result?.runtimeMs ?? null,
-            }),
-          );
-        } catch (e) {
-          if (signal.aborted) return;
-          setPreview((s) =>
-            settlePreview(s, {
-              seq,
-              sql: sqlText,
-              result: null,
-              error:
-                e instanceof Error ? e.message : "The preview request failed.",
-              ms: null,
-            }),
-          );
-        }
-      })();
-    },
-    [mapId],
-  );
-  // `savedSql` is what the window opened with, so this is one run an opening.
-  // Before the first paint: the half never says that nothing was run.
-  useLayoutEffect(() => {
-    if (mode === "edit" && savedSql !== undefined) runPreview(savedSql);
-    return () => callRef.current?.abort();
-  }, [mode, savedSql, runPreview]);
+  const preview = useSyncExternalStore(run.subscribe, run.snapshot, run.snapshot);
+  const runPreview = useCallback((sql: string) => run.start(sql, mapId), [run, mapId]);
 
   const dirty =
     mode === "edit" && savedSql !== undefined
@@ -241,6 +180,9 @@ export function CatalogWorkbench({
           {mode === "edit" && dirty && !busy && !halted && block === null && (
             <span className={styles.dirtyMark}>edited</span>
           )}
+          {onStartFresh && dirty && !busy && (
+            <Button variant="quiet" onClick={onStartFresh}>Start fresh</Button>
+          )}
           {/* It stands from the start, so a reason that appears after a run is read out. */}
           <span id={blockId} className={styles.blockNote} role="status" data-commit-block>
             {block}
@@ -276,7 +218,7 @@ export function CatalogWorkbench({
           previewError === null ? null : (
             <ErrorNote
               message={previewError}
-              onDismiss={() => setPreview(dismissFailure)}
+              onDismiss={run.dismiss}
             />
           )
         ) : (
