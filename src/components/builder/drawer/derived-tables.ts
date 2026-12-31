@@ -16,6 +16,11 @@ import type { RecipeSummary } from "./recipe-model";
  * an output *without opening the drawer*.
  */
 
+/** The name that reaches a table: another person's has its owner's before it. */
+export const typedName = (table: TableListing): string => table.qualifiedName ?? table.name;
+/** The table's own name, without its owner's. */
+export const bareName = (tables: readonly TableListing[], typed: string): string => tables.find((table) => typedName(table) === typed)?.name ?? typed;
+
 /** The step that wrote a derived table, as a row says it. */
 export interface StepReference {
   recipeId: string;

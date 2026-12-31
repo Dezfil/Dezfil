@@ -9,6 +9,7 @@ import {
   geometryClass,
   groupTables,
   refusalFor,
+  typedName,
   whyNotOffered,
 } from "./derived-tables";
 import { tablesNamedIn } from "./operation-form";
@@ -79,7 +80,7 @@ export function TablePicker({
           return `“${layer.name}” holds ${geometryClass(named[0])}. ${refusalFor(accepts, named[0])}`;
         }
         onPickContext?.(layer.name);
-        onPick(named[0].name);
+        onPick(typedName(named[0]));
         return null;
       },
     });
@@ -105,7 +106,7 @@ export function TablePicker({
   );
 
   if (value !== null) {
-    const chosen = tables.find((t) => t.name === value);
+    const chosen = tables.find((t) => typedName(t) === value);
     return (
       <div
         className={styles.locked}
@@ -235,6 +236,9 @@ export function TablePicker({
   );
 }
 
+/** Whose a table is that belongs to somebody else. */
+const byOwner = (table: TableListing): string => (typedName(table) === table.name ? "" : `by ${table.owner.name}`);
+
 /**
  * The grouped rows, focused-list half of Search — a pure piece of the
  * picker, exported so the capability tests can hold the catalog's metadata
@@ -255,7 +259,8 @@ export function TableRows({
         <div key={group.key} className={styles.group} data-table-group={group.key}>
           <p className={styles.eyebrow}>{group.label}</p>
           {group.tables.map(({ table }) => {
-            const usable = acceptsTable(accepts, table);
+            const usable = acceptsTable(accepts, table), whose = byOwner(table);
+            const reason = `table-reason-${typedName(table)}`;
             return (
               <button
                 key={table.id}
@@ -263,19 +268,17 @@ export function TableRows({
                 className={styles.tableRow}
                 data-table-row={table.name}
                 disabled={!usable}
-                aria-describedby={
-                  usable ? undefined : `table-reason-${table.name}`
-                }
+                aria-describedby={usable ? undefined : reason}
                 // The glyph is aria-hidden, so the class it shows joins the
                 // accessible name — a screen reader hears what a sighted
                 // user sees before choosing.
-                aria-label={`${table.name}, ${formatCount(table.rowCount)} features, ${geometryChipLabel(table)}`}
+                aria-label={`${table.name}${whose && ` ${whose}`}, ${formatCount(table.rowCount)} features, ${geometryChipLabel(table)}`}
                 // Pointer: mousedown only holds focus so the blur that
                 // closes the list waits for the click; the pick itself is
                 // the click, which is also what Enter and Space dispatch —
                 // keyboard users choose exactly like pointer users.
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => onPick(table.name)}
+                onClick={() => onPick(typedName(table))}
               >
                 <span className={styles.tableGlyph}>
                   <GeometryGlyph geometryType={geometryGlyphType(table)} />
@@ -286,10 +289,10 @@ export function TableRows({
                 <span className={styles.tableText}>
                   <span className={styles.tableName}>{table.name}</span>
                   <span className={styles.tableMeta}>
-                    {formatCount(table.rowCount)} features
+                    {formatCount(table.rowCount)} features{whose && ` · ${whose}`}
                   </span>
                   {!usable && (
-                    <span id={`table-reason-${table.name}`} className={styles.tableWhy}>
+                    <span id={reason} className={styles.tableWhy}>
                       {whyNotOffered(accepts, table)}
                     </span>
                   )}

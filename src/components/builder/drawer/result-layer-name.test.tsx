@@ -50,3 +50,8 @@ it("takes the name of the layer it was opened from as it is", async () => {
 it("takes the name of the layer clicked on the map as it is", async () => {
   expect(await run(null, () => { pick.layer("my_layer"); pick.table("collision_hotspots"); })).toBe("my_layer (Buffer)");
 });
+
+it("reads another person's table without its owner's name", async () => {
+  tables.push({ ...tables[0], id: "t2", name: "bus_stops", qualifiedName: "jonas.bus_stops", owner: { name: "Jonas Weber", sqlName: "jonas" } } as TableListing);
+  expect(await run(null, () => pick.table("jonas.bus_stops"))).toBe("Bus stops (Buffer)");
+});
