@@ -62,7 +62,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A name that is too long stays in its field, with the limit under it. Some fields cut it, and
   renaming a project threw it away.
 - Why a project's name or note was not saved stands under its field until you change it. It
-  stood at the top of the page and went when you renamed another project.
+  stood at the top of the page and went when you renamed another project. After Enter the
+  cursor is back in the field.
 - When somebody saved a newer version of a map, the browser asks before you leave only if
   something of yours is not saved.
 - After a refused **Publish map** the keyboard stays on the button.

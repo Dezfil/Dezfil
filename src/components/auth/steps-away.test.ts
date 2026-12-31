@@ -259,6 +259,24 @@ describe("a reload or a Back into another document", () => {
     doc.activeElement = field; touch();
     expect(unload()).toBe(true);
   });
+  it("leaves the cursor in the field of whoever stays, also once the text has come back into another, and never takes it from elsewhere", async () => {
+    const field = savingField(() => undefined);
+    field.setAttribute("aria-invalid", "true");
+    doc.activeElement = field;
+    expect([unload(), doc.activeElement]).toEqual([true, null]);
+    await after(100);
+    expect(doc.activeElement).toBe(field);
+    const save = saves(), gone = savingField(save.sent), back = savingField(() => undefined);
+    doc.activeElement = gone;
+    expect(unload()).toBe(true);
+    gone.isConnected = false; doc.querySelector = () => back; save.refuse(); await after(100);
+    expect(doc.activeElement).toBe(back);
+    const search = {};
+    expect(unload()).toBe(true);
+    doc.activeElement = search; await after(100);
+    expect(doc.activeElement).toBe(search);
+  });
+
   it("sends what waits for a pause in the typing", () => {
     let out = false;
     letGo.push(watchSaves({ send: () => { out = true; }, open: () => out, refused: () => false }));

@@ -167,6 +167,11 @@ export function watchStepsAway({ go, over, say }: {
     await pause(DRAWN_MS);
     return savesRefused() || wrong(field) ? "refused" : "taken";
   };
+  /** Into the field, or the one that the text has come back into. */
+  const cursorInto = (field: HTMLElement | null) => {
+    const at = field?.isConnected ? field : document.querySelector<HTMLElement>(WRONG_TYPED);
+    at?.focus({ preventScroll: true });
+  };
   /** The page says that a save is out for as long as it is. */
   const sayUntilSaved = async () => {
     say("unsaved");
@@ -202,8 +207,7 @@ export function watchStepsAway({ go, over, say }: {
       if (how === "taken") { end(); return; }
       broughtBack = true;
       back();
-      const at = field?.isConnected ? field : document.querySelector<HTMLElement>(WRONG_TYPED);
-      at?.focus({ preventScroll: true });
+      cursorInto(field);
       if (how === "open") void sayUntilSaved();
     });
   };
@@ -234,7 +238,15 @@ export function watchStepsAway({ go, over, say }: {
     return waiting;
   };
 
-  const ask = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+  /** Has the browser ask. Whoever stays has the cursor where it was, once
+   * it is known what became of the text, unless it is elsewhere by then. */
+  const ask = (event: BeforeUnloadEvent, field: HTMLElement | null) => {
+    event.preventDefault(); event.returnValue = "";
+    if (field && "value" in field && field.tagName !== "BUTTON") void takenBy(field).then(() => {
+      const nowhere = !document.activeElement || document.activeElement === document.body;
+      if (nowhere && !waiting && !stopped && !over()) cursorInto(field);
+    });
+  };
   // A reload, a closed tab, or a Back into another document cannot wait, also
   // while a step does: what was typed is sent, and the browser asks while
   // anything is on its way, wherever the focus is by now, and while a text
@@ -244,10 +256,11 @@ export function watchStepsAway({ go, over, say }: {
     if (over()) return;
     asked = event;
     if (departure() === "asked") return;
-    if (departure() === "to ask") { ask(event); return; }
-    const typedWrong = wrong(document.activeElement) && leavesTyped(document.activeElement);
+    const field = document.activeElement as HTMLElement | null;
+    if (departure() === "to ask") { ask(event, field); return; }
+    const typedWrong = wrong(field) && leavesTyped(field);
     if (!broughtBack) { leaveField(); sendSaves(); }
-    if (typedWrong || unsaved()) ask(event);
+    if (typedWrong || unsaved()) ask(event, field);
   };
   const touches = ["pointerdown", "keydown", "focusin"] as const, presses = ["pointerdown", "keydown"] as const;
   for (const touch of touches) document.addEventListener(touch, stand, true);
