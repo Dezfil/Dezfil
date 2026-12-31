@@ -191,6 +191,15 @@ describe("the Projects list's view preferences", () => {
     expect((read.viewPrefs as Json).maps).toEqual({ view: "list", sort: "name" });
   });
 
+  it("remembers the view of a project's own page apart from the Projects list, and no sort of it", async () => {
+    await patch({ viewPrefs: { projects: { view: "grid" } } });
+    expect((await patch({ viewPrefs: { project: { view: "list" } } })).status).toBe(200);
+    const read = (await (await get()).json()) as Json;
+    expect(read.viewPrefs).toMatchObject({ projects: { view: "grid" }, project: { view: "list" } });
+    expect((await patch({ viewPrefs: { project: { sort: "name" } } })).status).toBe(400);
+    expect((await patch({ viewPrefs: { project: { view: "tiles" } } })).status).toBe(400);
+  });
+
   it("refuses a sort the Projects list does not have, with the slices' sentence", async () => {
     const bad = await patch({ viewPrefs: { projects: { sort: "rows" } } });
     expect(bad.status).toBe(400);

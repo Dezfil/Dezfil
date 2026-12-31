@@ -7,7 +7,7 @@ import { IconButton } from "../ui/IconButton";
 import { CheckIcon, PlayIcon, XIcon } from "../ui/icons";
 import { formatClock } from "../when";
 import { SqlExcerpt } from "./SqlExcerpt";
-import { counted } from "./counted";
+import { counted } from "@/lib/counted";
 import { failureWords } from "./failure-reason";
 import {
   groupByDay,

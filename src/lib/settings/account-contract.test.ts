@@ -24,6 +24,7 @@ const cases = [
   ["data.view", "grid", "list"], ["data.sort", "updated", "size"],
   ["workflows.view", "grid", "list"], ["workflows.sort", "edited", "created"],
   ["projects.view", "grid", "list"], ["projects.sort", "updated", "largest"],
+  ["project.view", "grid", "list"],
   ["sourceGrouping", "person", "project"],
   ["look.color", "kelp", "harbor"], ["look.contrast", "standard", "more"], ["look.font", "inter", "system"],
   ["look.background", "atlantic", "hex"], ["look.corners", "rounded", "soft"], ["look.rail", "hover", "icons"],

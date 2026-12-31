@@ -5,7 +5,7 @@ import {
   type LayerStyle,
   type RgbaColor,
 } from "@/lib/style/style";
-import { isValidEndpoint, type OdEndpoint } from "@/lib/od";
+import { isValidEndpoint, sameEndpoint, type OdEndpoint } from "@/lib/od";
 import { DEFAULT_GLYPH, isMakiGlyph } from "@/lib/maki";
 
 /**
@@ -131,9 +131,16 @@ export function isOdViz(viz: LayerViz): viz is OdViz {
   return viz.type === "arc" || viz.type === "line";
 }
 
-/** An arc or a line that has no two ends yet: it can be styled, not drawn. */
-export const lacksEnds = (viz: LayerViz): boolean => isOdViz(viz) && !(viz.origin && viz.dest);
 export const LACKS_ENDS = "Choose the origin and destination fields for this visualization.";
+export const SAME_ENDS = "Origin and destination must be two different fields.";
+/** What an arc or a line still needs of its two ends, in a sentence; null
+ * where it can be drawn. Until then it can be styled, and nothing runs. */
+export function endsNeeded(viz: LayerViz): string | null {
+  if (!isOdViz(viz)) return null;
+  if (!viz.origin || !viz.dest) return LACKS_ENDS;
+  return sameEndpoint(viz.origin, viz.dest) ? SAME_ENDS : null;
+}
+export const lacksEnds = (viz: LayerViz): boolean => endsNeeded(viz) !== null;
 
 /** One shared, continuous cell-size range for both aggregations. */
 export const HEX_CELL_KM = { min: 0.02, max: 1000, default: 1.2 } as const;

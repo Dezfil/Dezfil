@@ -14,7 +14,7 @@ import { withTypedParts } from "./typed-over";
 /** What a refused save left on this page, for the cards, their list and the
  * marks. Nothing before a refusal: a save on its way is not unsaved work, and
  * neither is what is being typed while the map can still be saved. */
-export function useUnsaved({ stale, lost, kept, saved, held, typed }: {
+export function useUnsaved({ stale, lost, kept, saved, held, typed, open }: {
   stale: boolean;
   /** No reload brings the map back to this page to be changed. */
   lost: boolean;
@@ -23,15 +23,16 @@ export function useUnsaved({ stale, lost, kept, saved, held, typed }: {
   saved: MapWithLayers | null;
   held: MapWithLayers | null;
   typed: Record<string, LegendLiveText>;
+  /** What is typed for the widgets. */
+  open: readonly MapWidget[] | null;
 }): Omit<UnsavedOnMap, "saver" | "ask"> {
-  const [open, setOpen] = useState<MapWidget | null>(null);
   const drawing = useUnsavedDrawing();
   const [name, setName] = useState<{ of?: string; typed: string } | null>(null);
   const of = held?.id, typedName = name && name.of === of ? name.typed : null;
   const onTypeName = useCallback((typed: string) => setName({ of, typed }), [of]);
   const parts = useTypedParts(stale);
   return useMemo(() => {
-    const told = { onOpenWidget: setOpen, typedName, onTypeName };
+    const told = { typedName, onTypeName };
     const said = held && withTypedParts(held, parts);
     const now = stale ? (saved && said ? { saved, held: said.held, typed, open } : null) : kept && { saved: kept.saved, held: kept.held, typed: {}, open: null };
     if (!now) return { ...NOTHING_UNSAVED, ...told };

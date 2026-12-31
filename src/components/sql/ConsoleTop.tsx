@@ -5,7 +5,7 @@ import { PhoneTop, phoneTabs } from "../phone/PhoneTop";
 import { Spinner } from "../Spinner";
 import { Tabs } from "../ui/Tabs";
 import { PARTS_GROUP, type ConsolePart } from "./console-parts";
-import { counted } from "./counted";
+import { counted } from "@/lib/counted";
 import styles from "./SqlConsole.module.css";
 
 /** The row at the top of the SQL page on a phone: the way back, and a tab

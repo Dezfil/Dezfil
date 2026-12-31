@@ -29,7 +29,7 @@ Tools run one analysis step, such as a buffer or a join, on a layer's data. Each
 4. Set **Group by** to **country**. You should see the title **By country**, and the widget at the right of the map with **United States of America** first.
 5. Click **Add widget**. You should see a **By country** row in the tab.
 
-While the editor is open, the widget on the map follows your changes. Nothing is kept until you click **Add widget**, **Add note** or **Save**, and **Cancel** drops the changes.
+While the editor is open, the widget on the map follows your changes. Nothing is saved until you click **Add widget**, **Add note** or **Save**, and **Cancel** drops the changes.
 
 | Kind | What you set | What it shows |
 |---|---|---|
@@ -45,6 +45,7 @@ The title follows your choices until you type your own.
 | To | Do this |
 |---|---|
 | Change a widget | Click its row in the tab, change it and click **Save**. **Widget options** in the ⋮ menu of its row, or of its card on the map, opens the same editor (**Note options** on a note) |
+| Finish it later | Close the editor, or open another one. While the map is open, what you typed stays with its widget, whose row says **Unsaved**, and leaving the page asks first. If **Undo** takes the widget off the map, its text stays in the editor, to be added again |
 | Hide or show it | Click the eye on its row, **Hide widget** or **Show widget**. A hidden widget keeps its settings and leaves the map |
 | Reorder | Drag the row by its grip, or drag the card on the map |
 | Delete it | **Delete widget** in the ⋮ menu of its row or its card (**Delete note** on a note). **Undo** takes it back |

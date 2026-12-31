@@ -16,7 +16,7 @@ import type { ViewData } from "../viewer/PublishedView";
 import { wire } from "../workflow-canvas/fetch-wire";
 import { BuilderPreview } from "./BuilderPreview";
 import { PublishControl } from "./publish/PublishControl";
-import { NOTHING_UNSAVED, useUnsavedMap, type UnsavedOnMap } from "./unsaved/marks";
+import { NOTHING_UNSAVED, type UnsavedOnMap } from "./unsaved/marks";
 import { useMapStates } from "./unsaved/use-map-states";
 import { useBuilderMutations } from "./use-builder-mutations";
 
@@ -70,13 +70,6 @@ const drain = async () => {
 /** The preview's question, which names every choice there is. */
 const asksWith = (theme: string, off: object = {}) => `GET /api/maps/m/preview?${[["theme", theme],
   ...Object.entries({ ...view().viewerControls, ...off }).map(([name, on]) => [`viewerControls[${name}]`, String(on)])].map((pair) => pair.join("=")).join("&")}`;
-
-/** A widget's editor that stands open in the panel. */
-function Editor({ widget }: { widget: MapWidget | null }) {
-  const { onOpenWidget } = useUnsavedMap();
-  useEffect(() => { onOpenWidget(widget); }, [widget, onOpenWidget]);
-  return null;
-}
 
 /** The builder's own saves in the place of a stand-in for them, so that a
  * failure counts here however they keep it. */
@@ -136,8 +129,8 @@ async function builder({ me = LENA, shown = map(), mutations = {}, widget = null
   const step = (work: () => void) => act(async () => { work(); await drain(); });
   const sequence = new DocumentSequence("m");
   const built = (held: MapWithLayers, saves: Mutations, unsaved: UnsavedOnMap = NOTHING_UNSAVED) => (
-    <BuilderPreview map={held} mutations={saves} unsaved={unsaved} basemapUrl={BASEMAPS[0].url} basemaps={BASEMAPS}>
-      <main><PublishControl map={held} onChange={() => {}} /><Editor widget={widget} /></main>
+    <BuilderPreview map={held} mutations={saves} unsaved={unsaved} written={widget && [widget]} basemapUrl={BASEMAPS[0].url} basemaps={BASEMAPS}>
+      <main><PublishControl map={held} onChange={() => {}} /></main>
     </BuilderPreview>
   );
   let saves!: Mutations;

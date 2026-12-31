@@ -3,7 +3,7 @@ import type { RemovalPreview } from "@/lib/project-removal";
 import { noLongerAvailable } from "../document-states/no-longer-available";
 import { unreachedProjects, type ScopeProject } from "../scope/model";
 import { ownedByOther, type PersonLabel } from "../sharing/people";
-import { namesakesOf } from "./told-apart";
+import { nameWithMark, namesakesOf, numbered } from "./told-apart";
 
 /**
  * Taking a map, a workflow or a dataset out of a project: from where one may,
@@ -64,7 +64,7 @@ export const placeName = (place: TakeOutPlace): string => place.name ?? unreache
  * a number: that is all there is to say of them. */
 export function placeOptions(places: readonly TakeOutPlace[]): string[] {
   const unnamed = places.filter((place) => place.name === null), one = unreachedProjects(1), words = `${one[0].toUpperCase()}${one.slice(1)}`;
-  return places.map((place) => place.name ?? (unnamed.length > 1 ? `${words} (${unnamed.indexOf(place) + 1} of ${unnamed.length})` : words));
+  return places.map((place) => place.name ?? (unnamed.length > 1 ? nameWithMark(words, numbered(unnamed.indexOf(place))) : words));
 }
 
 /** What the action is called: its button's hint, and before the thing's name. */

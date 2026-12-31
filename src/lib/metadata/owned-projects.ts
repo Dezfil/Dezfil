@@ -7,6 +7,7 @@ import type { Database } from "better-sqlite3";
 import { randomUUID } from "node:crypto";
 import { ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
 import { ApiError } from "@/lib/api/errors";
+import { distinctName } from "@/lib/distinct-name";
 import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
 import { resourceAbsent } from "@/lib/auth/owned-resource";
 import { canReach, REACHED_PROJECTS, requireFilingAddition, requireFilingRemoval, requirePermitted, requireReachable,
@@ -120,11 +121,17 @@ function checkMembers(scope: AccountScope, projectId: string, change: projects.M
     }
   }
 }
-export function createProject(scope: AccountScope, input: { name: unknown; note?: unknown; members?: projects.MemberChange }, db: Database = metadataDb()): projects.ProjectRecord {
+export function createProject(scope: AccountScope, input: {
+  name: unknown; note?: unknown; members?: projects.MemberChange;
+  /** Whether a name one of the account's projects has already, its own or one
+   * it belongs to, gets a number. */
+  distinctName?: boolean;
+}, db: Database = metadataDb()): projects.ProjectRecord {
   return db.transaction(() => {
     const owner = requireAccountScope(scope, db);
     const now = new Date().toISOString();
-    const project = { id: randomUUID(), name: projects.projectName(input.name),
+    const name = projects.projectName(input.name);
+    const project = { id: randomUUID(), name: input.distinctName ? distinctName(name, listProjects(scope, db).map(one => one.name), projects.PROJECT_NAME_MAX) : name,
       note: input.note === undefined ? null : projects.projectNote(input.note), createdAt: now, updatedAt: now };
     admitInstanceCreation("projects", db);
     db.prepare("INSERT INTO projects (owner_id, id, name, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)")

@@ -74,6 +74,14 @@ describe("GET /api/maps/[id]/search", () => {
     expect(layers[0].sql).toContain("SELECT 1");
   });
 
+  it("answers for the other layers where an arc has no two ends yet", async () => {
+    mapWithLayers.mockReturnValue({ id: "m1", layers: [layer({}), layer({ id: "l4", name: "Trips", viz: { type: "arc", origin: null, dest: null } })] });
+    const answer = await get("q=trips");
+    expect(answer.status).toBe(200);
+    expect((await answer.json()).layers).toEqual([{ layerId: "l4", name: "Trips", viz: "arc" }]);
+    expect(searchValues.mock.calls[0][1].map((l: { layerId: string }) => l.layerId)).toEqual(["l1"]);
+  });
+
   it("applies the layer's filters to the effective SQL it hands over", async () => {
     mapWithLayers.mockReturnValue({
       id: "m1",

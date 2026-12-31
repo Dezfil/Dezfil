@@ -41,6 +41,9 @@ export interface TakesBack {
   /** Which part of the document a field changes that saves as it is left, as
    * the page of that document names it (typed-parts.ts). */
   part?: string;
+  /** What is typed here is not saved by leaving this field, only by leaving
+   * the whole it is a part of: it stands typed until then. */
+  typed?: boolean;
 }
 
 export interface Whole {
@@ -126,7 +129,7 @@ function asTyped<T extends Typed>(event: KeyboardEvent<T>, field: T): ChangeEven
 }
 
 /** The handlers and marks of a kit field, around the place's own. */
-export function takesBack<T extends Typed>(given: Given<T>, { accepted, whole, onTakeBack, onCancel, part }: TakesBack) {
+export function takesBack<T extends Typed>(given: Given<T>, { accepted, whole, onTakeBack, onCancel, part, typed }: TakesBack) {
   /** All it is a part of as it was, or undefined where nothing of it changed. */
   const wholeBefore = (field: T): { was: unknown } | undefined => {
     if (!whole) return undefined;
@@ -140,6 +143,7 @@ export function takesBack<T extends Typed>(given: Given<T>, { accepted, whole, o
     "data-on-leave": given.onBlur ? "" : undefined,
     "data-escape": onCancel ? "ends" : accepted === null ? "stays" : undefined,
     "data-part": part,
+    "data-typed": typed ? "" : undefined,
     onBlur: (event: FocusEvent<T>) => {
       // The window going to the back leaves the field where it is.
       const field: T | undefined = event.currentTarget;

@@ -5,7 +5,7 @@ import { boundedEvaluation } from "@/lib/query/bounded";
 import { effectiveSql, OD_GEOMETRY, wrappable } from "@/lib/query/compile";
 import { namedSql } from "@/lib/query/named-sql";
 import { NUMERIC_SETTINGS } from "@/lib/settings/numeric";
-import { isAggregated, isOdViz, type LayerFilter, type LayerViz } from "@/lib/viz";
+import { isAggregated, isOdViz, lacksEnds, type LayerFilter, type LayerViz } from "@/lib/viz";
 import type { PrivateMapContext } from "@/lib/field-dependencies";
 import { layerAnswer, type LayerRenderData } from "@/lib/layer-render";
 import type { Layer } from "@/lib/metadata/maps";
@@ -70,6 +70,8 @@ export async function drawnFeatures(
   cap: number,
   signal?: AbortSignal,
 ): Promise<number> {
+  // It draws nothing, and the layer's own answer says what it needs.
+  if (lacksEnds(layer.viz)) return 0;
   return boundedEvaluation(async (conn) => {
     const sql = await namedSql(conn, layer.sql);
     const described = await conn.runAndReadAll(`DESCRIBE SELECT * FROM (${wrappable(sql)}) AS q`);

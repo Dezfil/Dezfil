@@ -29,6 +29,11 @@ function viewPrefsSchema() {
       data: slice("data", "The Data page."),
       workflows: slice("workflows", "The workflows list."),
       projects: slice("projects", "The Projects list."),
+      project: {
+        type: "object",
+        description: "One project's page, the same for every project.",
+        properties: { view: accountChoiceSchema("project.view") },
+      },
     },
   };
 }

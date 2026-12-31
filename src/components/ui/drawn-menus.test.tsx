@@ -19,6 +19,7 @@ import { ConnectionMenu } from "../connections/ConnectionMenu";
 import { ExportMenu } from "../ExportMenu";
 import { PlaceMenu } from "../map/coordinates-menu";
 import type { ProjectRecordWire } from "../projects/home-read";
+import { NewInProject } from "../projects/NewInProject";
 import { ProjectHeadActs } from "../projects/ProjectHeadActs";
 import { ProjectHomeScreen } from "../projects/ProjectHomeScreen";
 import { scopeRows, type ProjectScope } from "../scope/model";
@@ -186,7 +187,7 @@ const picker = (
   }} />
 );
 
-/* ---- the fifteen, each state with the way into it ---- */
+/* ---- the sixteen, each state with the way into it ---- */
 
 type State = {
   /** What stands on the page. */
@@ -215,6 +216,9 @@ const MENUS: Record<string, Record<string, State>> = {
     "shared with one": { draw: () => projectHome("editor"), trigger: "More" },
     "one's own, on a phone": { draw: () => headActs(true), trigger: "More", phone: true },
     "shared with one, on a phone": { draw: () => headActs(false), trigger: "More", phone: true },
+  },
+  "New in a project": {
+    "at rest": { draw: () => <NewInProject busy={false} onMap={nothing} onWorkflow={nothing} onData={nothing} /> },
   },
   Connection: {
     "in the list": { draw: () => connectionMenu(0) },
@@ -378,8 +382,8 @@ function lines(drawn: HostElement): string[] {
 }
 
 describe("the menus, drawn", () => {
-  it("are fifteen", () => {
-    expect(Object.keys(MENUS)).toHaveLength(15);
+  it("are sixteen", () => {
+    expect(Object.keys(MENUS)).toHaveLength(16);
     // Menu by menu, no state is written down that is not drawn, and none is drawn that is not written down.
     const states = (of: Record<string, object>) => Object.entries(of).map(([menu, held]) => [menu, Object.keys(held)]);
     expect(states(RECORD)).toEqual(states(MENUS));
@@ -551,11 +555,12 @@ describe("one sheet and one row", () => {
 /* ---- where they are ---- */
 
 /** Every file that opens a menu or a list, with how many it opens. The
- * fifteen, and the list that answers a form's field and is none of them. */
+ * sixteen, and the list that answers a form's field and is none of them. */
 const OPENERS: Record<string, { opens: number; menu: string }> = {
   "ExportMenu.tsx": { opens: 1, menu: "Dataset Export" },
   "builder/export/ExportControl.tsx": { opens: 1, menu: "Builder Export" },
   "projects/ProjectHeadActs.tsx": { opens: 1, menu: "Project" },
+  "projects/NewInProject.tsx": { opens: 1, menu: "New in a project" },
   "connections/ConnectionMenu.tsx": { opens: 1, menu: "Connection" },
   "builder/layer-row/LayerRowMenu.tsx": { opens: 1, menu: "Layer" },
   "widgets/WidgetRail.tsx": { opens: 1, menu: "Widget" },
@@ -573,7 +578,7 @@ const OPENERS: Record<string, { opens: number; menu: string }> = {
 /** How many menus and lists a file's text opens. */
 const opensIn = (text: string) => text.match(/<Menu(?=[\s>])|role=(\{\s*)?["'`](menu|listbox)["'`]/g)?.length ?? 0;
 
-it("no menu stands outside the fifteen", () => {
+it("no menu stands outside the sixteen", () => {
   const found: Record<string, number> = {};
   const walk = (dir: string) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {

@@ -1,7 +1,9 @@
+import { readFileSync } from "node:fs";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MapOverview, TableListing } from "../api";
+import { cssBlocks } from "../testing/css-rules";
 import { HostEvent, installDomHost, type HostElement } from "../testing/dom-host";
 import { SignedIn } from "../sharing/signed-in";
 import type { WorkflowListing } from "../workflow-model";
@@ -59,11 +61,11 @@ afterEach(() => {
   host.uninstall();
 });
 
-const mount = (view: HomeView, lastRuns: LastRuns = new Map([["w-ada", "unreadable"]])) => act(async () => {
+const mount = (view: HomeView, lastRuns: LastRuns = new Map([["w-ada", "unreadable"]]), tables = [roads], names = new Map<string, string>()) => act(async () => {
   root.render(
     <SignedIn account={bo}>
       <HomeSections pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS}
-        projectId="p" maps={MAPS} workflows={WORKFLOWS} tables={[roads]} names={new Map()}
+        projectId="p" maps={MAPS} workflows={WORKFLOWS} tables={tables} names={names}
         lastRuns={lastRuns} view={view} groupOf={() => null}
       />
     </SignedIn>,
@@ -71,6 +73,7 @@ const mount = (view: HomeView, lastRuns: LastRuns = new Map([["w-ada", "unreadab
 });
 const cards = () => container.querySelectorAll("[data-sec-card]");
 const card = (name: string) => cards().find((c) => c.querySelector(`[aria-label="Open ${name}"]`))!;
+const ruleIn = (file: string, selector: string) => cssBlocks(readFileSync(file, "utf8")).find((rule) => rule.selector === selector)!.body;
 const press = (el: HostElement, key: string) =>
   act(async () => { el.dispatchEvent(Object.assign(new HostEvent("keydown", { bubbles: true, cancelable: true }), { key })); });
 
@@ -150,4 +153,17 @@ describe("the lines under a card's picture", () => {
     expect(card("Mine").querySelector("[data-last-run]")).toBeNull();
     expect(card("Mine").textContent).not.toContain("Never run");
   });
+});
+
+it("a dataset card ends a long project name after \"also in\" with an ellipsis, and holds it whole", async () => {
+  const long = "Kommunale Wärmeplanung und Leitungsnetze der Stadt Dortmund";
+  await mount("cards", new Map(), [{ ...roads, projectIds: ["p", "q"] }], new Map([["q", long]]));
+  // An ellipsis is drawn for the text of a block, not for text that stands bare beside a glyph.
+  const tag = container.querySelector("[data-also-in]")!, words = tag.querySelector("span")!;
+  expect(tag.textContent).toBe(`also in ${long}`);
+  expect([words.textContent, words.getAttribute("title")]).toEqual([`also in ${long}`, long]);
+  const of = (name: string) => ruleIn("src/components/projects/HomeSections.module.css", name);
+  expect(words.className).toContain("ellipsis");
+  expect(of(".ellipsis")).toMatch(/min-width: 0;[^]*overflow: hidden;[^]*text-overflow: ellipsis;[^]*white-space: nowrap;/);
+  expect(of(".sharedTag")).toContain("max-width: 100%");
 });

@@ -94,6 +94,7 @@ interface Case { open?: [string, "click" | "dblclick"]; at: string; typed: strin
 const filters = async () => (await layer("Stations")).filters as unknown as { field: string; min: unknown; max: unknown }[];
 const bobFilters = (patch: Record<string, object>) => async () => patched("bob", "Stations", { filters: (await filters()).map((each) => ({ ...each, ...patch[each.field] })) });
 const bound = (field: string, end: "min" | "max") => async () => (await filters()).find((each) => each.field === field)![end];
+/** By the field in the list, and by what it stands for where one field stands for more. */
 const CASES: Record<string, Case> = {
   "src/components/builder/BuilderChrome.tsx :: MapName": { open: ['button[title="Rename Survey"]', "click"], at: "Map name", typed: "Harbours", bob: () => patched("bob", null, { name: "Ports" }),
     stored: async () => (await map()).name, his: "Ports", hers: "Harbours", listed: ["Map name", "Renamed to “Harbours”."] },

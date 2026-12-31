@@ -1,17 +1,19 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, useMemo } from "react";
 import { IconCaret, IconFolder } from "../gallery-icons";
+import { isNumbered, nameWithMark, useToldApart } from "../projects/told-apart";
 import { Menu, MenuHeading, MenuItem, MenuLine } from "../ui/Menu";
 import { CheckIcon } from "../ui/icons";
 import {
+  ALL_SCOPE,
   activeRow,
   menuRows,
   printedCount,
   type ProjectScope,
   type ScopeRow,
 } from "./model";
-import { NO_PROJECT } from "@/lib/project-filter";
+import { NO_PROJECT, UNREACHED_PROJECT } from "@/lib/project-filter";
 import styles from "./ScopeFilter.module.css";
 
 /**
@@ -28,7 +30,8 @@ import styles from "./ScopeFilter.module.css";
  * count itself: a row's text is its project's name followed by its
  * number, and a bare `toContainText("2")` against it matches any name
  * holding a 2 — which is how a count assertion passes with the count
- * gone.
+ * gone. Projects of one name are told apart as everywhere: by who is in
+ * them, or by a number.
  */
 export function ScopeFilter({
   rows,
@@ -44,6 +47,8 @@ export function ScopeFilter({
   size?: "chrome" | "compact";
 }) {
   const active = activeRow(rows, scope);
+  const apart = useToldApart(useMemo(() => rows.filter(({ id }) => !NO_ONES.has(id)).map(asProject), [rows]));
+  const mark = apart.get(active.id ?? "");
   const faceCount = printedCount(active);
   const scoped = scope.kind !== "all";
   const triggerClass = [
@@ -56,7 +61,7 @@ export function ScopeFilter({
   return (
     <Menu
       label="Filter by project"
-      triggerLabel={scoped ? `Filter by project: ${active.name}` : undefined}
+      triggerLabel={scoped ? `Filter by project: ${nameWithMark(active.name, mark)}` : undefined}
       className={styles.wrap}
       align="start"
       triggerClassName={triggerClass}
@@ -65,6 +70,7 @@ export function ScopeFilter({
         <span className={styles.face} data-on={scoped || undefined}>
           <IconFolder />
           <span className={styles.faceName}>{active.name}</span>
+          {mark && <span className={styles.faceMark}>({mark})</span>}
           {scoped && (
             <span className={styles.faceCount} data-scope-count={faceCount !== null || undefined}>
               {faceCount !== null && <>· {faceCount}</>}
@@ -76,9 +82,22 @@ export function ScopeFilter({
         </span>
       }
     >
-      <ScopeMenuRows rows={rows} scope={scope} onPick={onPick} />
+      <ScopeMenuRows rows={rows} scope={scope} apart={apart} onPick={onPick} />
     </Menu>
   );
+}
+
+/** The rows that are no project. */
+const NONE: ReadonlyMap<string, string> = new Map();
+const NO_ONES = new Set<string>([ALL_SCOPE, NO_PROJECT, UNREACHED_PROJECT]);
+const asProject = ({ id, name, shared, owner }: ScopeRow) =>
+  ({ id, name, role: shared ? "editor" : "owner", ...(owner && { owner: { name: owner, sqlName: owner } }) }) as const;
+
+/** What stands beside a row's name: the owner of a shared project, and what
+ * tells it from another of that name, unless that is the owner once more. */
+function besideName({ id, shared, owner }: ScopeRow, apart: ReadonlyMap<string, string>): string {
+  const mark = apart.get(id);
+  return [owner && `by ${owner}`, mark && (!shared || isNumbered(mark)) && mark].filter(Boolean).join(" · ");
 }
 
 /** The popover's rows: All projects, the reader's own projects, then the
@@ -88,10 +107,13 @@ export function ScopeFilter({
 export function ScopeMenuRows({
   rows,
   scope,
+  apart = NONE,
   onPick,
 }: {
   rows: ScopeRow[];
   scope: ProjectScope;
+  /** What tells the projects apart whose name is not theirs alone. */
+  apart?: ReadonlyMap<string, string>;
   onPick: (id: string) => void;
 }) {
   const active = activeRow(rows, scope);
@@ -101,6 +123,7 @@ export function ScopeMenuRows({
       {menuRows(rows).map((row) => {
         const count = printedCount(row);
         const isActive = row.id === active.id;
+        const beside = besideName(row, apart);
         return (
           <Fragment key={row.id}>
             {row.id === firstShared && (
@@ -129,10 +152,10 @@ export function ScopeMenuRows({
             >
               <span className={styles.rowWords}>
                 <span className={styles.rowName}>{row.name}</span>
-                {row.owner && (
+                {beside && (
                   <>
                     {" "}
-                    <span className={styles.rowOwner}>by {row.owner}</span>
+                    <span className={styles.rowOwner}>{beside}</span>
                   </>
                 )}
               </span>

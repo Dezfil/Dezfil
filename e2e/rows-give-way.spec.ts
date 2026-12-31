@@ -85,7 +85,8 @@ test("a workflow's own name is cut after its project's, however long both are", 
   await context.close();
 });
 
-for (const [width, menu, under] of [[768, false, true], [899, false, true], [900, false, true], [960, false, false], [1023, false, false], [1024, false, false], [900, true, true], [1024, true, true], [1180, true, false]] as const) {
+// Add items, New, Export project, Share and More are 518 wide together, and the name keeps 320 beside them.
+for (const [width, menu, under] of [[768, false, true], [899, false, true], [900, false, true], [960, false, true], [1024, false, true], [1040, false, false], [1100, false, false], [900, true, true], [1024, true, true], [1180, true, true], [1280, true, false]] as const) {
   test(`a project's name is whole at ${width}${menu ? " beside an open side menu" : ""}, its buttons ${under ? "under" : "beside"} it`, async ({ browser, baseURL }) => {
     const { context, page } = await open(browser, baseURL!, width, 800);
     for (const [project, title] of [[at.project, PROJECT], [at.long, LONG]] as const) {

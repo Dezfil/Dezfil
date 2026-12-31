@@ -17,9 +17,6 @@ export interface WorkspaceTablesPort {
   tables: TableListing[] | null;
   error: string | null;
   reload: () => void;
-  /** Whether a name is already registered — the comparison the registry makes,
-   * which is case-insensitive. */
-  taken: (name: string) => boolean;
 }
 
 export function useWorkspaceTables(): WorkspaceTablesPort {
@@ -55,13 +52,5 @@ export function useWorkspaceTables(): WorkspaceTablesPort {
     };
   }, [attempt]);
 
-  const taken = useCallback(
-    (name: string) =>
-      (tables ?? []).some(
-        (t) => t.name.toLowerCase() === name.trim().toLowerCase(),
-      ),
-    [tables],
-  );
-
-  return { tables, error, reload, taken };
+  return { tables, error, reload };
 }

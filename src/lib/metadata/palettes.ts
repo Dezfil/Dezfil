@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Database } from "better-sqlite3";
+import { ApiError } from "@/lib/api/errors";
+import { distinctName } from "@/lib/distinct-name";
 import { metadataDb } from "./db";
 
 /**
@@ -26,11 +28,15 @@ export interface CustomPalette {
 const MAX_STOPS = 16;
 const MAX_LABEL = 60;
 
+const SAVED_NAME = /^custom-[0-9a-f]{8}$/;
+
 /** Why a palette payload is invalid, in one sentence — or null when fine. */
 export function customPaletteProblem(value: unknown): string | null {
   if (!value || typeof value !== "object")
     return "Expected a palette object.";
   const p = value as Record<string, unknown>;
+  if (p.name !== undefined && (typeof p.name !== "string" || !SAVED_NAME.test(p.name)))
+    return "name must be the one the deleted palette had.";
   if (
     typeof p.label !== "string" ||
     p.label.trim().length === 0 ||
@@ -99,21 +105,29 @@ export function getCustomPalette(
 }
 
 /** Persist a validated palette; the caller has already run
- * customPaletteProblem. Stops are stored sorted by position. */
+ * customPaletteProblem. Stops are stored sorted by position. A label another
+ * saved palette has gets a number, since the label is all a person sees of
+ * it. With the `name` of a deleted palette it is that one again, for the
+ * layers that still name it. */
 export function createCustomPalette(
-  input: { label: string; stops: CustomPaletteStop[] },
+  input: { label: string; stops: CustomPaletteStop[]; name?: string },
   db: Database = metadataDb(),
 ): CustomPalette {
-  const name = `custom-${randomUUID().slice(0, 8)}`;
-  const now = new Date().toISOString();
   const stops = [...input.stops]
     .sort((a, b) => a.position - b.position)
     .map((s) => ({ color: s.color.toLowerCase(), position: s.position }));
-  db.prepare(
-    `INSERT INTO custom_palettes (name, label, stops, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?)`,
-  ).run(name, input.label.trim(), JSON.stringify(stops), now, now);
-  return { name, label: input.label.trim(), stops };
+  return db.transaction(() => {
+    const there = input.name === undefined ? null : getCustomPalette(input.name, db);
+    if (there) throw new ApiError("invalid_request", `The palette "${there.label}" is in the list already.`, 409);
+    const name = input.name ?? `custom-${randomUUID().slice(0, 8)}`;
+    const now = new Date().toISOString();
+    const label = distinctName(input.label.trim(), listCustomPalettes(db).map((one) => one.label), MAX_LABEL);
+    db.prepare(
+      `INSERT INTO custom_palettes (name, label, stops, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?)`,
+    ).run(name, label, JSON.stringify(stops), now, now);
+    return { name, label, stops };
+  }).immediate();
 }
 
 export function deleteCustomPalette(

@@ -108,6 +108,8 @@ const NAMED_EXCEPTIONS = {
     "Motion exception 3 of 3 — the drag settle-and-reveal's bespoke curve",
   "src/components/ui/Field.module.css\toutline\tnone":
     "Outline exception: the field inside a box, whose frame draws the ring for it",
+  "src/components/workflow-canvas/NoteNode.module.css\toutline\tnone":
+    "Outline exception: the title and the text of a note, whose box draws the ring for both",
   "src/components/sql/EditorBar.module.css\toutline\tnone":
     "Outline exception: the list of keys takes the focus as a whole, to be read out; there is nothing in it to walk to",
   /* The surface exceptions: what sets a shadow or a translucent panel

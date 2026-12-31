@@ -189,3 +189,26 @@ describe("a setting of several fields", () => {
     expect(form.wrong(form.one(at))).toBe(words);
   });
 });
+
+describe("a result's name that somebody else's table has", () => {
+  const theirs = { ...tables[0], id: "t9", name: "stops_buffer", qualifiedName: "jonas.stops_buffer" };
+  const mine = { ...theirs, id: "t8", qualifiedName: "stops_buffer" };
+  const named = async (...more: TableListing[]) => {
+    await form.render(<ParameterForm key={more.length ? more[0].id : "none"} operation={tool("buffer")} tables={[tables[0], ...more]} recipes={[]} originLayer={null} running={null} failure={null}
+      kept={{ params: { input: "stops" } } as never} onRun={() => {}} />);
+    return form.one("[data-output-name]");
+  };
+
+  it("is free: two people may each have one of that name", async () => {
+    const name = await named(theirs);
+    expect(name.value).toBe("stops_buffer");
+    expect(form.wrong(name)).toBeFalsy();
+  });
+
+  it("is taken where the table is one's own, in any letter case", async () => {
+    const name = await named(mine);
+    expect(name.value).toBe("stops_buffer_2");
+    await form.type(name, "Stops_Buffer");
+    expect(form.wrong(name)).toContain("already exists");
+  });
+});

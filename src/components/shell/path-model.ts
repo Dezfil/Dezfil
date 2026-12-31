@@ -20,6 +20,8 @@ export interface PathObject {
   /** The one project this object is in; null when unfiled — and null
    * when membership is ambiguous (several projects show nothing). */
   projectId: string | null;
+  /** Nothing is there: the name says so. */
+  missing?: true;
 }
 
 const PATH_EVENT = "dezfil:path";

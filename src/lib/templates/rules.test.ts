@@ -7,6 +7,7 @@ import { dataDir } from "@/lib/config";
 import { resetQueryInstance } from "@/lib/duckdb";
 import * as metadata from "@/lib/metadata/db";
 import { testAccountScope } from "@/lib/test-support/accounts";
+import { LACKS_ENDS } from "@/lib/viz";
 import { readTemplateArchive } from "./archive";
 import { SHIPPED_TEMPLATES_MAX_BYTES, TEMPLATE_ARCHIVE_MAX_BYTES, type TemplateFacts } from "./format";
 import { installTemplateArchive } from "./install";
@@ -205,6 +206,19 @@ describe("the rules every template must meet", () => {
       `The map's layer 1 ("Stations") draws ${(300_000).toLocaleString()} features, over the render cap of ${(250_000).toLocaleString()}. ` +
         "A template's layer draws within the cap, its large data as an aggregation or a slice.",
     );
+  });
+
+  it("names the layer of arcs that has no two ends, which draws nothing", async () => {
+    const template = await build({ edit: (files) => {
+      const [layer] = files.documents.get("maps/map.json")!.layers as Record<string, unknown>[];
+      layer.viz = { type: "arc", origin: null, dest: null, height: 0.5 };
+    } });
+    const scratch = path.join(dir, "install-arc");
+    await mkdir(scratch);
+    const expected = { id: template.facts.id, version: template.facts.version, size: template.size, sha256: template.sha256 };
+    await expect(installTemplateArchive(scope, scratch, template.archive, expected, { kind: "shipped" })).rejects.toMatchObject({
+      code: "template_invalid", message: `The map's layer 1 ("Stations"): ${LACKS_ENDS}`,
+    });
   });
 
   it("counts a layer as its render draws it: live filters applied on the server once the result without them is over the cap", async () => {

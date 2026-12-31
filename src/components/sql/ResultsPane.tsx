@@ -20,7 +20,7 @@ import { IconDownload, IconMap, IconTable } from "../gallery-icons";
 import { serverUnreachable } from "../failure-copy";
 import { featureCountReadout } from "../feature-readout";
 import { geometryKindWord } from "../geometry-class";
-import { counted } from "./counted";
+import { counted } from "@/lib/counted";
 import { FailureNote, technicalDetail, type RunFailure } from "./FailureNote";
 import { ResultMap } from "./ResultMap";
 import { ResultTable } from "./ResultTable";

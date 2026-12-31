@@ -64,8 +64,8 @@ describe("what a reload would drop", () => {
     const changes = mapChanges({ saved, held, typed: {}, open: null });
     expect(rows(changes)).toEqual([["Note", "Changed."], ["Widget By day", "Added."], ["Widget Collisions by hour", "Removed."]]);
     expect(changes[0].copy).toBe("New text");
-    expect(rows(mapChanges({ saved, held: saved, typed: {}, open: widget({ id: "widget-draft-preview", title: "", type: "category" }) }))).toEqual([["New widget", "Added."]]);
-    expect(rows(mapChanges({ saved, held: saved, typed: {}, open: widget({ title: "Per hour" }) }))).toEqual([["Widget Per hour", "Changed."]]);
+    expect(rows(mapChanges({ saved, held: saved, typed: {}, open: [widget({ id: "widget-draft-preview", title: "", type: "category" })] }))).toEqual([["New widget", "Added."]]);
+    expect(rows(mapChanges({ saved, held: saved, typed: {}, open: [widget({ title: "Per hour" })] }))).toEqual([["Widget Per hour", "Changed."]]);
     expect(rows(mapChanges({ saved, held: { ...saved, widgets: [...saved.widgets].reverse() }, typed: {}, open: null }))).toEqual([["Widgets", "In a new order."]]);
   });
 

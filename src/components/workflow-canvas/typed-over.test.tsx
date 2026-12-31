@@ -74,8 +74,9 @@ beforeEach(async () => {
 afterEach(() => { page.unmount(); Reflect.deleteProperty(HostElement.prototype, "setSelectionRange"); vi.unstubAllGlobals(); });
 
 const CASES = {
-  "src/components/PlaceName.tsx :: PlaceName": { opens: "Flood risk", at: "Workflow name", of: "name", hers: "Flood risk 2027", his: "Floods", listed: { kind: "name", facts: ["Renamed to “Flood risk 2027”."] } },
-  "src/components/workflow-canvas/NoteNode.tsx :: TypedNote": { opens: "Edit note", at: "Note text", of: "note", hers: "My words", his: "His words", listed: { kind: "note", facts: ["New text."], copy: "My words" } },
+  "src/components/PlaceName.tsx :: PlaceName": { opens: "Flood risk", at: "Workflow name", of: "name", hers: "Flood risk 2027", saved: "Flood risk 2027", his: "Floods", listed: { kind: "name", facts: ["Renamed to “Flood risk 2027”."] } },
+  "src/components/workflow-canvas/NoteNode.tsx :: TypedTitle": { opens: "Edit note", at: "Note title", of: "note", hers: "Mine", saved: "---\nlabel: Mine\n---\nOld words", his: "His words", listed: { kind: "note", name: "Note “Mine”", facts: ["New text."] } },
+  "src/components/workflow-canvas/NoteNode.tsx :: TypedNote": { opens: "Edit note", at: "Note text", of: "note", hers: "My words", saved: "My words", his: "His words", listed: { kind: "note", facts: ["New text."], copy: "My words" } },
 } as const;
 const field = (name: string) => [...page.all("input"), ...page.all("textarea")].find((each) => each.getAttribute("aria-label") === name)!;
 const end = async () => { await act(async () => { await turn(); }); await page.settle(); await page.press(page.button("Again")); };
@@ -85,7 +86,7 @@ it("is one of these, wherever a workflow has one", () => {
   expect(LISTED.filter(({ kept, id }) => kept === "left" && places.some((place) => id.startsWith(place))).map(({ id }) => id).sort()).toEqual(Object.keys(CASES).sort());
 });
 
-describe.each(Object.entries(CASES))("%s", (_, { opens, at, of, hers, his, listed }) => {
+describe.each(Object.entries(CASES))("%s", (_, { opens, at, of, hers, saved, his, listed }) => {
   const enter = async () => { await page.press(page.button(opens)); field(at).focus(); };
   const leave = async () => { await page.leave(field(at), page.document.body); await page.settle(); };
 
@@ -105,7 +106,7 @@ describe.each(Object.entries(CASES))("%s", (_, { opens, at, of, hers, his, liste
     await end();
     expect([document.stale, field(at).value]).toEqual([false, hers]);
     await leave();
-    expect([stored[of], stored.other]).toEqual([hers, "His other words"]);
+    expect([stored[of], stored.other]).toEqual([saved, "His other words"]);
   });
 
   it("holds nothing where nothing was typed in it", async () => {
@@ -116,4 +117,19 @@ describe.each(Object.entries(CASES))("%s", (_, { opens, at, of, hers, his, liste
     await leave();
     expect(stored[of]).toBe(his);
   });
+});
+
+it("holds a note's title that is typed also once the text is entered, which saves nothing", async () => {
+  await page.press(page.button("Edit note"));
+  field("Note title").focus();
+  await page.typeIn(field("Note title"), "Mine");
+  await page.leave(field("Note title"), field("Note text"));
+  field("Note text").focus();
+  elsewhere({ note: "His words" });
+  await end();
+  expect(document.stale, "the page went on").toBe(true);
+  expect(changes).toEqual([expect.objectContaining({ kind: "note", name: "Note “Mine”", copy: "---\nlabel: Mine\n---\nOld words" })]);
+  await page.leave(field("Note text"), page.document.body);
+  await page.settle();
+  expect(stored.note).toBe("His words");
 });

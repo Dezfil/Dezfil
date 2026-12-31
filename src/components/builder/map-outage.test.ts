@@ -20,7 +20,7 @@ function setup() {
   const h = new HookHarness(() => {
     const editor = useBuilderMutations({ mapId: "m", map, setMap, rendersRef: { current: {} }, replaceRenders: async () => null, setSelectedId() {}, refreshLayer: async () => {} });
     const widgets = useBuilderWidgets(map, null);
-    const actions = useWidgetListActions({ ...editor, ...widgets, map, setMap, setTab() {}, setWidgetFocus() {} });
+    const actions = useWidgetListActions({ ...editor, ...widgets, map, setMap, setTab() {}, drafts: { show() {}, discard() {} } });
     return { ...editor, ...widgets, add: (text: string) => actions.apply([...map.widgets, note(text)]) };
   });
   cleanups.push(() => h.unmount());

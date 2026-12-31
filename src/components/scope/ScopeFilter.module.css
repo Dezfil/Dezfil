@@ -87,6 +87,16 @@
   min-width: 0;
 }
 
+/* What tells it from another project of its name stays, and the name gives way. */
+.faceMark {
+  flex: none;
+  max-width: 50%;
+  margin-left: -4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .faceCount {
   font-size: var(--text-meta);
   color: var(--fg-muted);

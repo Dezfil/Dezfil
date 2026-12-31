@@ -39,12 +39,8 @@ export function typedOver(known: MapWithLayers, read: MapWithLayers): boolean {
 /** The settings whose field holds the stored text itself. */
 const TEXTS = new Set(["name", "legendTitle", LABELS, "legendAttrs"]);
 
-const put = (value: unknown, [key, ...rest]: string[], text: string | null): unknown => {
-  if (key === undefined) return text;
-  const next: Values | unknown[] = /^\d+$/.test(key) ? Array.from((value as unknown[] | null) ?? []) : { ...(value as Values | null) };
-  (next as Values)[key] = put((next as Values)[key], rest, text);
-  return Array.isArray(next) ? Array.from(next, (each) => each ?? null) : next;
-};
+const put = (value: unknown, [key, ...rest]: string[], text: string | null): unknown =>
+  key === undefined ? text : { ...(value as Values | null), [key]: put((value as Values | null)?.[key], rest, text) };
 
 /** The map as its page shows it, with what is typed in it, for the list of
  * what is not saved. What is typed as a number or a date is a setting only
@@ -58,7 +54,8 @@ export function withTypedParts(held: MapWithLayers, typed: readonly TypedPart[])
     const { layerId, path } = placeOf(part), of = map.layers.find((layer) => layer.id === layerId);
     if (layerId !== null && !of) continue;
     if (!TEXTS.has(path[0])) {
-      rows.push({ id: `typed:${part}`, tab: "layers", layerId: of?.id, name: of ? `${of.name}: ${label}` : label, called: of?.name ?? label, facts: [`Typed “${text}”.`], copy: text });
+      // The two ends of a range are one part of the map, in two fields.
+      rows.push({ id: `typed:${part}:${label}`, tab: "layers", layerId: of?.id, name: of ? `${of.name}: ${label}` : label, called: of?.name ?? label, facts: [`Typed “${text}”.`], copy: text });
       continue;
     }
     // A name left empty is no new name.

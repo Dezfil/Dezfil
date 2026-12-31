@@ -46,6 +46,8 @@ import {
   type ShapeMode,
 } from "./aspect";
 import { composeAndDownload } from "./download";
+import { usePictureReady } from "./use-picture-ready";
+import { usePictureWait } from "./use-picture-wait";
 import styles from "./ExportImageCard.module.css";
 
 /**
@@ -93,9 +95,14 @@ export interface ExportStage {
   valuesState: AnswerState;
   selections: WidgetSelection[];
   attribution: AttributionLine[];
+  /** What the picture shows and the builder is still being answered. */
+  coming: { layers: boolean; values: boolean };
+  /** What will not come, in the words the picture says it with. */
+  failures: string[];
 }
 
 const noop = () => {};
+const STILL_DRAWN = "The map is still being drawn, and you can try again in a moment.";
 
 export function ExportImageCard({
   stage,
@@ -137,7 +144,9 @@ export function ExportImageCard({
     ),
   );
 
-  const [busy, setBusy] = useState(false);
+  // Asked for: it waits for the rest of the map, and then it is taken.
+  const [picture, setPicture] = useState<"waits" | "taken" | null>(null);
+  const busy = picture !== null;
   const [error, setError] = useState<string | null>(null);
   const [initialWebGLFailure, setInitialWebGLFailure] = useState<string | null>(
     null,
@@ -416,20 +425,22 @@ export function ExportImageCard({
 
   const legendVisible = def.legend.visible && legendPresent;
 
-  const download = useCallback(async () => {
+  const preview = usePictureReady({
+    stage: !stage.coming.layers,
+    values: !stage.coming.values || !shownWidgets.some((w) => w.layerId !== null),
+  });
+  const drawn = usePictureWait(initialWebGLFailure !== null || preview.whole);
+
+  const take = useCallback(async () => {
     const capture = captureRef.current;
-    const frame = frameRef.current;
-    if (busy) return;
     if (initialWebGLFailure) {
       setError(initialWebGLFailure);
       return;
     }
-    if (!capture || !frame) {
-      setError("The preview is not ready yet. Give it a moment, then retry.");
+    if (!capture || !frameRef.current) {
+      setError(STILL_DRAWN);
       return;
     }
-    setBusy(true);
-    setError(null);
     try {
       await composeAndDownload({
         capture,
@@ -443,15 +454,31 @@ export function ExportImageCard({
           ? e.message
           : "The image could not be produced.",
       );
-    } finally {
-      setBusy(false);
     }
-  }, [busy, effectiveDef, initialWebGLFailure, stage.map.name]);
+  }, [effectiveDef, initialWebGLFailure, stage.map.name]);
+  // The options can change while the picture waits: it is taken as they stand then.
+  const takeNow = useRef(take);
+  useEffect(() => { takeNow.current = take; }, [take]);
+
+  const download = useCallback(async () => {
+    if (busy) return;
+    setPicture("waits");
+    setError(null);
+    const end = await drawn();
+    if (end === "gone") return;
+    if (end === "late") {
+      setError(STILL_DRAWN);
+    } else {
+      setPicture("taken");
+      await takeNow.current();
+    }
+    setPicture(null);
+  }, [busy, drawn]);
 
   return (
     <Dialog
       label="Export image"
-      onClose={busy ? noop : onClose}
+      onClose={picture === "taken" ? noop : onClose}
       className={styles.dialog}
       data-export-card=""
     >
@@ -482,7 +509,7 @@ export function ExportImageCard({
                     height={space.h}
                     outputWidth={def.size.width}
                     interactive
-                    busy={busy}
+                    busy={picture === "taken"}
                     map={buildCompositionMapInputs({
                       definitionBasemapLayers: def.basemapLayers,
                       storedBasemapLayers: stage.basemapLayers,
@@ -504,6 +531,8 @@ export function ExportImageCard({
                     onCameraHandle={(h) => {
                       cameraRef.current = h;
                     }}
+                    onReadiness={preview.onReadiness}
+                    onLegendPlacementReadiness={preview.onLegendPlacementReadiness}
                     onInitialWebGLFailure={(message) => {
                       captureRef.current = null;
                       setInitialWebGLFailure(message);
@@ -519,6 +548,7 @@ export function ExportImageCard({
                     selections={stage.selections}
                     title={def.title}
                     attribution={stage.attribution}
+                    failures={stage.failures}
                   />
                 </div>
                 {shapeMode === "custom" && (
@@ -582,7 +612,7 @@ export function ExportImageCard({
               <ErrorNote message={error} onRetry={() => void download()} />
             )}
             <div className={styles.btnRow}>
-              <Button variant="quiet" onClick={onClose} disabled={busy}>
+              <Button variant="quiet" onClick={onClose} disabled={picture === "taken"}>
                 Close
               </Button>
               <Button

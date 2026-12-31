@@ -2,7 +2,7 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import type { TableListing } from "../../api";
-import { formatCount } from "../../api";
+import { counted } from "@/lib/counted";
 import { GeometryBadge } from "../../GeometryBadge";
 import { Spinner } from "../../Spinner";
 import { Button } from "../../ui/Button";
@@ -116,7 +116,7 @@ export function CatalogTableBrowser({ listing, selected, onPick, onUpload }: Pro
               {dot >= 0 ? typed.slice(dot + 1) : typed}
             </span>
             <span className={styles.tableMeta}>
-              {formatCount(t.rowCount)} rows
+              {counted(t.rowCount, "row")}
             </span>
           </button>
         );

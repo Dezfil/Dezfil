@@ -31,7 +31,8 @@ import { EmptyHome } from "./EmptyHome";
 import { EmptyProject } from "./EmptyProject";
 import { ExportProjectDialog } from "./ExportProjectDialog";
 import { ReadOnlyNote } from "./ReadOnlyNote";
-import { HomeSections, type HomeView } from "./HomeSections";
+import { HomeSections } from "./HomeSections";
+import { useHomeView } from "./use-home-view";
 import { KindIcon } from "./ProjectPicture";
 import { ProjectHeadActs } from "./ProjectHeadActs";
 import { ProjectCrumbTail } from "../shell/ProjectCrumbTail";
@@ -129,9 +130,8 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
       operations?.find((o) => o.id === operation)?.label ?? operation,
     [operations],
   );
-  // The page-wide switch: session state of this
-  // mounted home; every load starts in cards (owns persistence).
-  const [view, setView] = useState<HomeView>("cards");
+  // The page-wide switch, kept with the account.
+  const { view, settled, setView } = useHomeView();
   // The empty home's roads (behaviors 7 to 10).
   const [naming, setNaming] = useState(false);
   const [addingData, setAddingData] = useState(false);
@@ -343,6 +343,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
       setCreatingMap(false);
     }
   };
+  const askNewMap = () => madeMap.make(() => void newMap());
 
   if (left) return null;
 
@@ -453,6 +454,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
           owns={owns}
           files={files}
           exports={hasContent}
+          make={files && hasContent ? { busy: creatingMap, onMap: askNewMap, onWorkflow: () => setNaming(true), onData: () => setAddingData(true) } : null}
           onAdd={() => setPicking(true)}
           onExport={() => setExporting(true)}
           onShare={() => setSharing(true)}
@@ -530,7 +532,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
           <div className={gallery.tail}>
             <div className={gallery.viewToggle} role="group" aria-label="View">
               <button
-                data-on={view === "cards" || undefined}
+                data-on={(settled && view === "cards") || undefined}
                 data-hint="Grid view"
                 aria-label="Grid view"
                 onClick={() => setView("cards")}
@@ -538,7 +540,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
                 <IconGrid />
               </button>
               <button
-                data-on={view === "list" || undefined}
+                data-on={(settled && view === "list") || undefined}
                 data-hint="List view, every section"
                 aria-label="List view"
                 onClick={() => setView("list")}
@@ -561,7 +563,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
             followRuns
           />
         )}
-        {hasContent ? (
+        {hasContent && !settled ? null : hasContent ? (
           <HomeSections
             projectId={id}
             maps={maps}
@@ -594,7 +596,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
             busyId={addingId}
             creatingMap={creatingMap}
             onAdd={(item) => void addRecent(item)}
-            onNewMap={() => madeMap.make(() => void newMap())}
+            onNewMap={askNewMap}
             onNewWorkflow={() => setNaming(true)}
             onAddData={() => setAddingData(true)}
             onRetryCatalogue={catalogue.retry}

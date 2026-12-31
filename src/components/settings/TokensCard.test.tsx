@@ -4,18 +4,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiToken } from "@/lib/metadata/auth-credentials";
 import { HostEvent, installDomHost, type HostElement } from "../testing/dom-host";
 import { TokensCard } from "./TokensCard";
-import { formatDay } from "../when";
+import { formatDay, formatExactTime } from "../when";
 
 /**
  * The Tokens card with expiries: each token's meta line says when it
- * expires and Expired once it has, beside Last used, Never used and
- * Revoked; beside Create, one quiet line says how long a new token lasts,
+ * was made, when it expires and Expired once it has, beside Last used and
+ * Never used, and one that was revoked is not listed again; beside Create, one quiet line says how long a new token lasts,
  * and nothing under Never. The token routes and the runtime read are
  * fakes; the clock is fixed.
  */
 
 const now = Date.parse("2026-10-08T12:00:00Z");
 const day = formatDay;
+const made = `Created ${formatExactTime("2026-09-01T00:00:00.000Z")}`;
 const token = (id: string, fields: Partial<ApiToken>): ApiToken =>
   ({ id, name: id, createdAt: "2026-09-01T00:00:00.000Z", lastUsedAt: null, revokedAt: null, expiresAt: null, ...fields });
 
@@ -38,6 +39,10 @@ beforeEach(() => {
     if (url === "/api/config") return Response.json(config.body, { status: config.status });
     if (url === "/api/account/tokens" && init.method === "POST") return Response.json(created, { status: 201 });
     if (url === "/api/account/tokens") return Response.json({ tokens });
+    if (init.method === "DELETE") {
+      tokens = tokens.map(one => url.endsWith(`/${one.id}`) ? { ...one, revokedAt: "2026-10-08T12:00:00.000Z" } : one);
+      return Response.json({ revoked: true });
+    }
     return Response.json({ error: { code: "not_found", message: "Not found." } }, { status: 404 });
   }));
   host = installDomHost();
@@ -66,21 +71,19 @@ const rows = () => container.querySelectorAll("li").map(item => [
 const notes = () => container.querySelectorAll("p").map(p => p.textContent);
 
 describe("each token's expiry", () => {
-  it("is in its meta line beside its use, Expired once passed and still revocable, and Revoked first", async () => {
+  it("is in its meta line after when it was made and its use, Expired once passed and still revocable", async () => {
     tokens = [
       token("live", { lastUsedAt: "2026-10-01T09:00:00.000Z", expiresAt: "2026-11-07T12:00:00.000Z" }),
       token("unused", { expiresAt: "2026-10-08T12:00:01.000Z" }),
       token("forever", { lastUsedAt: "2026-10-02T09:00:00.000Z" }),
       token("expired", { lastUsedAt: "2026-09-02T09:00:00.000Z", expiresAt: "2026-10-08T12:00:00.000Z" }),
-      token("revoked", { expiresAt: "2026-09-30T00:00:00.000Z", revokedAt: "2026-09-15T00:00:00.000Z" }),
     ];
     await open();
     expect(rows()).toEqual([
-      ["live", `Last used ${day("2026-10-01T09:00:00.000Z")} · Expires ${day("2026-11-07T12:00:00.000Z")}`, true],
-      ["unused", `Never used · Expires ${day("2026-10-08T12:00:01.000Z")}`, true],
-      ["forever", `Last used ${day("2026-10-02T09:00:00.000Z")}`, true],
-      ["expired", `Expired ${day("2026-10-08T12:00:00.000Z")}`, true],
-      ["revoked", "Revoked", false],
+      ["live", `${made} · Last used ${day("2026-10-01T09:00:00.000Z")} · Expires ${day("2026-11-07T12:00:00.000Z")}`, true],
+      ["unused", `${made} · Never used · Expires ${day("2026-10-08T12:00:01.000Z")}`, true],
+      ["forever", `${made} · Last used ${day("2026-10-02T09:00:00.000Z")}`, true],
+      ["expired", `${made} · Expired ${day("2026-10-08T12:00:00.000Z")}`, true],
     ]);
   });
 
@@ -92,7 +95,34 @@ describe("each token's expiry", () => {
     await act(async () => (input as unknown as Record<string, { onChange: (e: unknown) => void }>)[key].onChange({ target: { value: "Agent" } }));
     await act(async () => { container.querySelector("form")!.dispatchEvent(new HostEvent("submit", { bubbles: true, cancelable: true })); });
     await settle();
-    expect(rows()).toEqual([["Agent", `Never used · Expires ${day("2026-11-07T12:00:00.000Z")}`, true]]);
+    expect(rows()).toEqual([["Agent", `${made} · Never used · Expires ${day("2026-11-07T12:00:00.000Z")}`, true]]);
+  });
+});
+
+describe("two tokens of one name", () => {
+  it("are told apart by when they were made", async () => {
+    tokens = [token("a", { name: "twin", createdAt: "2026-10-08T09:30:00.000Z" }), token("b", { name: "twin", createdAt: "2026-10-08T09:41:00.000Z" })];
+    await open();
+    expect(rows()).toEqual(tokens.map(one => ["twin", `Created ${formatExactTime(one.createdAt)} · Never used`, true]));
+    expect(new Set(rows().map(([, state]) => state)).size).toBe(2);
+  });
+});
+
+describe("a revoked token", () => {
+  it("says so where it was revoked, and is gone once the page is opened again", async () => {
+    tokens = [token("kept", {}), token("old", {})];
+    await open();
+    const press = async (name: string) => {
+      await act(async () => { host.document.querySelectorAll("button").find(each => (each.getAttribute("aria-label") ?? each.textContent) === name)!.click(); });
+      await settle();
+    };
+    await press("Revoke old");
+    await press("Revoke token");
+    expect(rows()).toEqual([["kept", `${made} · Never used`, true], ["old", "Revoked", false]]);
+    act(() => root.unmount());
+    root = createRoot(container as unknown as Element);
+    await open();
+    expect(rows()).toEqual([["kept", `${made} · Never used`, true]]);
   });
 });
 
@@ -112,7 +142,7 @@ describe("the line beside Create", () => {
     await open();
     expect(container.textContent).not.toContain("New tokens expire");
     expect(container.querySelector('[role="alert"]')).toBeNull();
-    expect(notes()).toContain("No tokens yet.");
+    expect(notes()).toContain("You have no tokens.");
   });
 });
 
@@ -138,7 +168,7 @@ describe("who may create tokens", () => {
     expect(notes()).toContain(sentence);
     // One sentence beside the held action: the lifetime of a token they cannot make is not said.
     expect(container.textContent).not.toContain("New tokens expire");
-    expect(rows()).toEqual([["earlier", `Last used ${day("2026-10-01T09:00:00.000Z")} · Expires ${day("2026-11-07T12:00:00.000Z")}`, true]]);
+    expect(rows()).toEqual([["earlier", `${made} · Last used ${day("2026-10-01T09:00:00.000Z")} · Expires ${day("2026-11-07T12:00:00.000Z")}`, true]]);
   });
 
   it("lets an admin create under Admins only, with no sentence", async () => {

@@ -169,6 +169,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  vertical-align: top;
 }
 
 .locked svg {
@@ -176,10 +177,13 @@
   height: 11px;
 }
 
+/* On top of its line: standing on the text's, the spinner made the row taller
+   than it is once the layer has loaded. */
 .loading {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  vertical-align: top;
 }
 
 .tileBadge {

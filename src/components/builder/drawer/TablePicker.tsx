@@ -1,14 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { formatCount, type TableListing } from "../../api";
+import type { TableListing } from "../../api";
 import { geometryGlyphType } from "../../geometry-class";
 import { geometryChipLabel } from "../../table-chips";
+import { counted } from "@/lib/counted";
 import {
   acceptsTable,
   geometryClass,
   groupTables,
   refusalFor,
+  typedName,
+  whyNotOffered,
 } from "./derived-tables";
 import { tablesNamedIn } from "./operation-form";
 import { armPick, armedPickLabel, disarmPick, usePickMode } from "./pick-mode";
@@ -78,7 +81,7 @@ export function TablePicker({
           return `“${layer.name}” holds ${geometryClass(named[0])}. ${refusalFor(accepts, named[0])}`;
         }
         onPickContext?.(layer.name);
-        onPick(named[0].name);
+        onPick(typedName(named[0]));
         return null;
       },
     });
@@ -104,7 +107,7 @@ export function TablePicker({
   );
 
   if (value !== null) {
-    const chosen = tables.find((t) => t.name === value);
+    const chosen = tables.find((t) => typedName(t) === value);
     return (
       <div
         className={styles.locked}
@@ -115,7 +118,7 @@ export function TablePicker({
         <span className={styles.tableName}>{value}</span>
         {chosen && (
           <span className={styles.tableMeta}>
-            {formatCount(chosen.rowCount)} features · {geometryChipLabel(chosen)}
+            {counted(chosen.rowCount, "feature")} · {geometryChipLabel(chosen)}
           </span>
         )}
         <button
@@ -234,6 +237,9 @@ export function TablePicker({
   );
 }
 
+/** Whose a table is that belongs to somebody else. */
+const byOwner = (table: TableListing): string => (typedName(table) === table.name ? "" : `by ${table.owner.name}`);
+
 /**
  * The grouped rows, focused-list half of Search — a pure piece of the
  * picker, exported so the capability tests can hold the catalog's metadata
@@ -254,7 +260,8 @@ export function TableRows({
         <div key={group.key} className={styles.group} data-table-group={group.key}>
           <p className={styles.eyebrow}>{group.label}</p>
           {group.tables.map(({ table }) => {
-            const usable = acceptsTable(accepts, table);
+            const usable = acceptsTable(accepts, table), whose = byOwner(table);
+            const reason = `table-reason-${typedName(table)}`;
             return (
               <button
                 key={table.id}
@@ -262,38 +269,37 @@ export function TableRows({
                 className={styles.tableRow}
                 data-table-row={table.name}
                 disabled={!usable}
-                data-hint={usable ? undefined : refusalFor(accepts, table)}
-                data-hint-always={usable ? undefined : ""}
-                aria-describedby={
-                  usable ? undefined : `table-reason-${table.name}`
-                }
+                aria-describedby={usable ? undefined : reason}
                 // The glyph is aria-hidden, so the class it shows joins the
                 // accessible name — a screen reader hears what a sighted
                 // user sees before choosing.
-                aria-label={`${table.name}, ${formatCount(table.rowCount)} features, ${geometryChipLabel(table)}`}
+                aria-label={`${table.name}${whose && ` ${whose}`}, ${counted(table.rowCount, "feature")}, ${geometryChipLabel(table)}`}
                 // Pointer: mousedown only holds focus so the blur that
                 // closes the list waits for the click; the pick itself is
                 // the click, which is also what Enter and Space dispatch —
                 // keyboard users choose exactly like pointer users.
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => onPick(table.name)}
+                onClick={() => onPick(typedName(table))}
               >
-                {!usable && (
-                  <span id={`table-reason-${table.name}`} hidden>
-                    {refusalFor(accepts, table)}
-                  </span>
-                )}
                 <span className={styles.tableGlyph}>
                   <GeometryGlyph geometryType={geometryGlyphType(table)} />
                 </span>
-                {/* Two compact lines and nothing else:
-                    the glyph already says the class, the group already
-                    says the provenance. */}
+                {/* Two compact lines, the glyph already says the class and
+                    the group the provenance. Where a table cannot be chosen
+                    the second says why, in place of the count: a pale row
+                    alone looks like a fault, and a third line made it twice
+                    as high as the others. */}
                 <span className={styles.tableText}>
                   <span className={styles.tableName}>{table.name}</span>
-                  <span className={styles.tableMeta}>
-                    {formatCount(table.rowCount)} features
-                  </span>
+                  {usable ? (
+                    <span className={styles.tableMeta}>
+                      {counted(table.rowCount, "feature")}{whose && ` · ${whose}`}
+                    </span>
+                  ) : (
+                    <span className={styles.tableWhy}>
+                      {whose && `${whose} · `}<span id={reason}>{whyNotOffered(accepts, table)}</span>
+                    </span>
+                  )}
                 </span>
               </button>
             );

@@ -3,6 +3,7 @@ import {
   PICKER_LINE,
   bringAlong,
   broughtLine,
+  comesWith,
   composeChange,
   emptySelection,
   pickerEmptyLine,
@@ -73,6 +74,25 @@ describe("what each tab offers", () => {
     const items = [{ name: "Stations map" }, { name: "Lane density" }];
     expect(searchItems(items, "LANE")).toEqual([{ name: "Lane density" }]);
     expect(searchItems(items, "  ")).toEqual(items);
+  });
+});
+
+describe("what comes along with a pick", () => {
+  const maker = { id: "w9", name: "Nightly", editRevision: "r" } as unknown as DependencyWire["producer"];
+  const reads = new Map([["m1", ready([dep("t1", maker), dep("t2"), dep("theirs", null, false)])], ["w1", ready([dep("t2"), dep("held")])], ["m2", { status: "pending" } as DepsRead]]);
+  const along = (over: Partial<ReturnType<typeof emptySelection>>) => {
+    const sel = { ...emptySelection(), ...over };
+    return Object.fromEntries(comesWith(sel, reads, composeChange(sel, reads, { workflows: new Set(), tables: new Set(["held"]) }).members));
+  };
+
+  it("is each dataset and workflow that is sent with it, under everything that brings it", () => {
+    expect(along({ maps: new Set(["m1"]) })).toEqual({ t1: ["m1"], t2: ["m1"], w9: ["m1"] });
+    expect(along({ maps: new Set(["m1"]), workflows: new Set(["w1"]) })).toEqual({ t1: ["m1"], t2: ["m1", "w1"], w9: ["m1"] });
+  });
+
+  it("is nothing that was picked itself, and nothing that is not known yet", () => {
+    expect(along({ maps: new Set(["m1", "m2"]), datasets: new Set(["t1"]), workflows: new Set(["w9"]) })).toEqual({ t2: ["m1"] });
+    expect(along({})).toEqual({});
   });
 });
 

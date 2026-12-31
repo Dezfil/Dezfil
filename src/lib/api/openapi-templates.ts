@@ -302,7 +302,7 @@ export const TEMPLATES_PATHS = {
       "nothing: the version the body names, else the installed one. The copy is local and sends nothing: an installed version is copied whether the " +
       "catalogue still lists it or not, and with the catalogue off; a listed version that is not installed is refused with 409 template_not_installed, " +
       "so fetch it first (POST /api/templates/{id}/fetch). The project is named as the body says (trimmed, 1 to 120 characters), else after the " +
-      "template's title, and its note carries a line naming the template, its version and the day. Filed in it, under fresh identities: the " +
+      "template's title, numbered where the caller has a project of that name, and its note carries a line naming the template, its version and the day. Filed in it, under fresh identities: the " +
       "template's map with every layer, widget, the legend order, camera, basemap and timeline, each widget, the legend order and the timeline bound " +
       "to the copied layers, its SQL home the caller's; a workflow example's workflow, each step the caller's own, reading the datasets and the " +
       "earlier outputs as landed and declaring its output as landed, each bundled result recorded as the caller's output of its step by no job and " +
@@ -312,12 +312,12 @@ export const TEMPLATES_PATHS = {
       "caller's datasets and every output name their workflows declare, each layer's SQL naming the dataset as landed. A copied dataset's source " +
       "reads `template`, with the template's id and version in its sourceParams, and it is never refreshed. The map's card images are the template's pictures, saved after the copy with evidence naming the " +
       "copied datasets; when they cannot be saved the copy stands and its card shows the placeholder until the map's first capture. A second copy " +
-      "makes a second project of the same name with its datasets suffixed, the first unchanged; copies made at once each land whole under distinct " +
+      "makes a second project, the title numbered (`Trams 2`) and its datasets suffixed, the first unchanged; copies made at once each land whole under distinct " +
       "names. Refused, coded, with nothing created: 404 template_not_listed for a version neither installed nor listed; 409 " +
       "template_not_installed; 409 templates_catalogue_off for a version not installed while an admin has turned the catalogue off; 400 " +
       "service_address_unreadable for a saved address the instance's key no longer opens; 422 template_reference_unbound for a layer naming a " +
       "dataset the copy does not make, or a step reading one; 422 template_record_mismatch and the template reader's other codes for an installed version that changed on " +
-      "disk; 400 invalid_request for a body that is not an optional name and version; 413 request_body_too_large. Answers the project with its " +
+      "disk; 400 invalid_request for a body that is not an optional name, distinctName and version; 413 request_body_too_large. Answers the project with its " +
       "members.",
     tag: "Templates", storage: "write", tool: "copy_template", toolInput: { closed: true },
     confirm: true,
@@ -349,7 +349,8 @@ export const TEMPLATES_PATHS = {
       content: { "application/json": { schema: {
         type: "object",
         properties: {
-          name: { type: "string", description: "The new project's name, trimmed, 1 to 120 characters; without it, the template's title." },
+          name: { type: "string", description: "The new project's name, trimmed, 1 to 120 characters; without it, the template's title, numbered where a project the caller reaches has it." },
+          distinctName: { type: "boolean", description: "Whether a given name is numbered too when a project the caller reaches has it already. The answer carries the name that was stored. Omitted or false, a given name is kept as it was sent." },
           version: { type: "integer", minimum: 1, description: "The installed version to copy; without it, the installed one." },
         },
         additionalProperties: false,

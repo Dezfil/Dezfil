@@ -58,12 +58,12 @@ const ask = (body: unknown, headers: Record<string, string> = {}) => POST(socket
 const redeeming = (secret: string, at?: number) => redeemSignInLink(secret, TOO_SHORT, db, at).then(() => "accepted", (error: { code?: string }) => error.code);
 
 describe("a sign-in link's question", () => {
-  it("says yes to a link that works, for whom it is new and for whom it is a reset, and spends nothing", async () => {
+  it("says yes to a link that works and whose account it opens, for whom it is new and for whom it is a reset, and spends nothing", async () => {
     for (const status of ["invited", "active"] as const) {
       const secret = issue(person(status)), before = db.serialize();
       const response = await ask({ secret });
       expect(response.status).toBe(200);
-      expect(await response.text()).toBe('{"usable":true}');
+      expect(await response.text()).toBe(`{"usable":true,"email":"person-${made}@example.test"}`);
       expect(db.serialize()).toEqual(before);
       expect((await redeemSignInLink(secret, PASSWORD, db)).secret).toBeTruthy();
     }
@@ -131,7 +131,7 @@ describe("what the question leaves alone", () => {
     const expired = dueForTidying(), living = issue(person()), before = db.serialize();
     for (let i = 0; i < 1_000; i += 1) {
       const [secret, usable] = [[expired, false], [living, true], [newSecret("link"), false], ["half", false]][i % 4] as [string, boolean];
-      expect(await (await ask({ secret })).json()).toEqual({ usable });
+      expect(await (await ask({ secret })).json()).toEqual(usable ? { usable, email: `person-${made}@example.test` } : { usable });
     }
     expect(db.serialize().equals(before)).toBe(true);
     // They were due: redeeming, which is refused here too, tidies them on its way.
@@ -142,7 +142,7 @@ describe("what the question leaves alone", () => {
   it("a store that takes no writes still answers", async () => {
     const expired = dueForTidying(), living = issue(person());
     db.pragma("query_only = ON");
-    expect(await (await ask({ secret: living })).json()).toEqual({ usable: true });
+    expect(await (await ask({ secret: living })).json()).toMatchObject({ usable: true });
     expect(await (await ask({ secret: expired })).json()).toEqual({ usable: false });
   });
 
@@ -151,7 +151,7 @@ describe("what the question leaves alone", () => {
     insertSession({ id: "live", account_id: id, secret_hash: secretHash(session), created_at: now - DAY, expires_at: now + DAY, last_used_at: now - DAY, revoked_at: null }, db);
     const secret = issue(person()), before = db.serialize();
     const response = await ask({ secret }, { cookie: `dezfil_session=${session}` });
-    expect(await response.json()).toEqual({ usable: true });
+    expect(await response.json()).toMatchObject({ usable: true });
     expect(response.headers.get("set-cookie")).toBeNull();
     expect(db.serialize().equals(before)).toBe(true);
   });

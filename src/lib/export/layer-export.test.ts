@@ -14,7 +14,7 @@ import { closeMetadataDb } from "@/lib/metadata/db";
 import { resetQueryInstance, withConnection } from "@/lib/duckdb";
 import { ingestFile } from "@/lib/ingest/ingest";
 import { ensureTileDirs, tileScratchDir } from "@/lib/tiles/paths";
-import { POINTS_VIZ } from "@/lib/viz";
+import { defaultViz, LACKS_ENDS, POINTS_VIZ, type OdViz } from "@/lib/viz";
 import { EvaluationCancelled } from "@/lib/api/errors";
 import {
   exportLayerResult,
@@ -189,6 +189,20 @@ describe("layer export — every format reopens", () => {
 });
 
 describe("layer export — the O→D visualization road", () => {
+  it("asks for the two ends of an arc that has none yet, and leaves no file", async () => {
+    const arc = layer({ viz: { ...defaultViz("arc"), origin: { kind: "geometry", field: "geometry" }, dest: null } as OdViz });
+    for (const format of ["geoparquet", "geojson", "csv"] as const)
+      await expect(exportLayerResult(testAccountScope(), arc, format)).rejects.toMatchObject({ code: "invalid_request", status: 400, message: LACKS_ENDS });
+    expect((await readdir(tileScratchDir())).filter((name) => name.startsWith("export-"))).toEqual([]);
+  });
+
+  it("takes no field for both ends, and leaves no file", async () => {
+    const pair = { kind: "lonlat", lon: "lng", lat: "lat" } as const;
+    const line = layer({ viz: { ...defaultViz("line"), origin: pair, dest: { ...pair } } as OdViz });
+    await expect(exportLayerResult(testAccountScope(), line, "csv")).rejects.toMatchObject({ code: "invalid_request", status: 400, message: "Origin and destination must be two different fields." });
+    expect((await readdir(tileScratchDir())).filter((name) => name.startsWith("export-"))).toEqual([]);
+  });
+
   it("an OD-viz export keeps the endpoint geometry columns as WKT", async () => {
     // The render path's OD compilation EXCLUDEs mapped geometry
     // endpoints (one geometry for downstream). A naive export through it

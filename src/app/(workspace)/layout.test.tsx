@@ -10,6 +10,7 @@ import { defaultLook } from "@/lib/look";
 import { testAccountRequest, testAccountScope } from "@/lib/test-support/accounts";
 import { AccountRail } from "@/components/AccountRail";
 import { OtherTabsLook } from "@/components/look/OtherTabsLook";
+import { ForgetTemplateFilter } from "@/components/templates/ForgetTemplateFilter";
 import { DezfilDocument } from "../document";
 import EntryLayout from "../(entry)/layout";
 import PublishedLayout from "../v/layout";
@@ -103,6 +104,11 @@ describe("what the workspace root hands every preview map", () => {
 });
 
 describe("the workspace root", () => {
+  it("has on every page what forgets the filter of the templates", async () => {
+    const holds = (node: ReactNode): boolean => Array.isArray(node) ? node.some(holds)
+      : isValidElement<{ children?: ReactNode }>(node) && (node.type === ForgetTemplateFilter || holds(node.props.children));
+    expect(holds(await workspaceDocument("ada"))).toBe(true);
+  });
   it("hands the side menu the operator's links", async () => {
     /** The rail's own part in the served tree, found by its component. */
     const find = (node: ReactNode): { links: unknown } | null => {

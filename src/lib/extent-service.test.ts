@@ -9,6 +9,7 @@ import { createLayer } from "@/lib/layer-service";
 import { getLayer } from "@/lib/metadata/maps";
 import { layerExtent } from "./extent-service";
 import { dimsToFilters } from "./extent-dims";
+import { defaultViz, LACKS_ENDS, type OdViz } from "./viz";
 
 /**
  * The server-side extent. What matters here is that the constraints
@@ -62,6 +63,20 @@ describe("a layer's current extent", () => {
     expect(extent.kind).toBe("extent");
     if (extent.kind !== "extent") return;
     expect(extent.box).toEqual([0, 0, 10, 10]);
+  });
+
+  it("asks for the two ends of an arc and a line that have none yet", async () => {
+    const layer = await layerOf();
+    for (const type of ["arc", "line"] as const) {
+      await expect(layerExtent(testAccountScope(), { ...layer, viz: { ...defaultViz(type), origin: null, dest: null } as OdViz }))
+        .rejects.toMatchObject({ code: "invalid_request", status: 400, message: LACKS_ENDS });
+    }
+  });
+
+  it("takes no field for both ends", async () => {
+    const layer = await layerOf(), end = { kind: "geometry", field: "geometry" } as const;
+    await expect(layerExtent(testAccountScope(), { ...layer, viz: { ...defaultViz("arc"), origin: end, dest: { ...end } } as OdViz }))
+      .rejects.toMatchObject({ code: "invalid_request", status: 400, message: "Origin and destination must be two different fields." });
   });
 
   it("reports empty — not a failure — when nothing survives", async () => {

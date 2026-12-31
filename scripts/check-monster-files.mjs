@@ -22,9 +22,10 @@ const CEILINGS = {
   // tile poll, the timeline dock's render refreshes (now the mutation
   // lane's), and the export card's inputs, now assembled from the
   // presentation and the effective basemap; and the panel with its tabs,
-  // which is a card on a phone. The thumbnail capture has since
-  // left the builder altogether: card pictures are made on the server.
-  "src/components/builder/MapBuilder.tsx": 1002,
+  // which is a card on a phone; and the cell size with its preview. The
+  // thumbnail capture has since left the builder altogether: card pictures
+  // are made on the server.
+  "src/components/builder/MapBuilder.tsx": 950,
   // The map canvas. Extractions so far: capture, the text sublayer, the
   // basemap content-group lifecycle, tiled-layer construction, pointer
   // interaction, camera constraints, the shared paint readout, overlay
@@ -47,7 +48,7 @@ const CEILINGS = {
   // The parameter form, after the catalog-driven parameter controls left
   // for parameter-controls so the workflow canvas composes the same rows,
   // and its foot, the check and Run, for RunFoot.
-  "src/components/builder/drawer/ParameterForm.tsx": 380,
+  "src/components/builder/drawer/ParameterForm.tsx": 376,
   // The workflow canvas, after its right-side furniture left for
   // CanvasFurniture, its interaction and edit wiring for
   // use-canvas-editing beside the lock, how it opens (the view and the

@@ -1354,7 +1354,7 @@
     {
       "type": "function",
       "name": "copy_template",
-      "description": "Copy a template. At most 65,536 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. At or below 512 MB free on the data volume, refuses before writing with 409 storage_full. A declared transfer must fit above that threshold; an undeclared transfer is stopped at the threshold and its partial file removed. An admitted write refused by the volume answers 507 storage_exhausted; previous artifacts survive. The threshold does not reserve capacity for overlapping work or conversion output. Created resources belong to the authenticated account. Submitted owner identities cannot assign or transfer ownership. Creation is admitted under one immediate write transaction. At the instance limit it answers 409 instance_limit_reached with key, limit and count and creates nothing. The message names the editable setting, or its locking variable and a restart. A zero limit is unbounded. A duplicate or template copy consumes a place, and a template copy also creates a project; a refusal rolls back the whole copy. Every signed-in account, through cookie or bearer authentication; an anonymous request is refused. Responses, including refusals, are private, no-store. Cookie requests require the same trusted Origin; a bearer token calls directly. Makes a copy of one installed version of a template into a new project of the caller's, private under the ownership rules, all of it or nothing: the version the body names, else the installed one. The copy is local and sends nothing: an installed version is copied whether the catalogue still lists it or not, and with the catalogue off; a listed version that is not installed is refused with 409 template_not_installed, so fetch it first (POST /api/templates/{id}/fetch). The project is named as the body says (trimmed, 1 to 120 characters), else after the template's title, and its note carries a line naming the template, its version and the day. Filed in it, under fresh identities: the template's map with every layer, widget, the legend order, camera, basemap and timeline, each widget, the legend order and the timeline bound to the copied layers, its SQL home the caller's; a workflow example's workflow, each step the caller's own, reading the datasets and the earlier outputs as landed and declaring its output as landed, each bundled result recorded as the caller's output of its step by no job and no run (the workflow read gives such a step no lastSuccessAt and its templateResult until the step's first run replaces it), its canvas layout with every position under the copy's step or the dataset as landed and every note; and every dataset and bundled result of the template, the caller's, under its name in the template or the next free name by the suffix rule (`_2`, `_3`), reserved against the caller's datasets and every output name their workflows declare, each layer's SQL naming the dataset as landed. A copied dataset's source reads `template`, with the template's id and version in its sourceParams, and it is never refreshed. The map's card images are the template's pictures, saved after the copy with evidence naming the copied datasets; when they cannot be saved the copy stands and its card shows the placeholder until the map's first capture. A second copy makes a second project of the same name with its datasets suffixed, the first unchanged; copies made at once each land whole under distinct names. Refused, coded, with nothing created: 404 template_not_listed for a version neither installed nor listed; 409 template_not_installed; 409 templates_catalogue_off for a version not installed while an admin has turned the catalogue off; 400 service_address_unreadable for a saved address the instance's key no longer opens; 422 template_reference_unbound for a layer naming a dataset the copy does not make, or a step reading one; 422 template_record_mismatch and the template reader's other codes for an installed version that changed on disk; 400 invalid_request for a body that is not an optional name and version; 413 request_body_too_large. Answers the project with its members.",
+      "description": "Copy a template. At most 65,536 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. At or below 512 MB free on the data volume, refuses before writing with 409 storage_full. A declared transfer must fit above that threshold; an undeclared transfer is stopped at the threshold and its partial file removed. An admitted write refused by the volume answers 507 storage_exhausted; previous artifacts survive. The threshold does not reserve capacity for overlapping work or conversion output. Created resources belong to the authenticated account. Submitted owner identities cannot assign or transfer ownership. Creation is admitted under one immediate write transaction. At the instance limit it answers 409 instance_limit_reached with key, limit and count and creates nothing. The message names the editable setting, or its locking variable and a restart. A zero limit is unbounded. A duplicate or template copy consumes a place, and a template copy also creates a project; a refusal rolls back the whole copy. Every signed-in account, through cookie or bearer authentication; an anonymous request is refused. Responses, including refusals, are private, no-store. Cookie requests require the same trusted Origin; a bearer token calls directly. Makes a copy of one installed version of a template into a new project of the caller's, private under the ownership rules, all of it or nothing: the version the body names, else the installed one. The copy is local and sends nothing: an installed version is copied whether the catalogue still lists it or not, and with the catalogue off; a listed version that is not installed is refused with 409 template_not_installed, so fetch it first (POST /api/templates/{id}/fetch). The project is named as the body says (trimmed, 1 to 120 characters), else after the template's title, numbered where the caller has a project of that name, and its note carries a line naming the template, its version and the day. Filed in it, under fresh identities: the template's map with every layer, widget, the legend order, camera, basemap and timeline, each widget, the legend order and the timeline bound to the copied layers, its SQL home the caller's; a workflow example's workflow, each step the caller's own, reading the datasets and the earlier outputs as landed and declaring its output as landed, each bundled result recorded as the caller's output of its step by no job and no run (the workflow read gives such a step no lastSuccessAt and its templateResult until the step's first run replaces it), its canvas layout with every position under the copy's step or the dataset as landed and every note; and every dataset and bundled result of the template, the caller's, under its name in the template or the next free name by the suffix rule (`_2`, `_3`), reserved against the caller's datasets and every output name their workflows declare, each layer's SQL naming the dataset as landed. A copied dataset's source reads `template`, with the template's id and version in its sourceParams, and it is never refreshed. The map's card images are the template's pictures, saved after the copy with evidence naming the copied datasets; when they cannot be saved the copy stands and its card shows the placeholder until the map's first capture. A second copy makes a second project, the title numbered (`Trams 2`) and its datasets suffixed, the first unchanged; copies made at once each land whole under distinct names. Refused, coded, with nothing created: 404 template_not_listed for a version neither installed nor listed; 409 template_not_installed; 409 templates_catalogue_off for a version not installed while an admin has turned the catalogue off; 400 service_address_unreadable for a saved address the instance's key no longer opens; 422 template_reference_unbound for a layer naming a dataset the copy does not make, or a step reading one; 422 template_record_mismatch and the template reader's other codes for an installed version that changed on disk; 400 invalid_request for a body that is not an optional name, distinctName and version; 413 request_body_too_large. Answers the project with its members.",
       "parameters": {
         "anyOf": [
           {
@@ -1373,7 +1373,11 @@
             "properties": {
               "name": {
                 "type": "string",
-                "description": "The new project's name, trimmed, 1 to 120 characters; without it, the template's title."
+                "description": "The new project's name, trimmed, 1 to 120 characters; without it, the template's title, numbered where a project the caller reaches has it."
+              },
+              "distinctName": {
+                "type": "boolean",
+                "description": "Whether a given name is numbered too when a project the caller reaches has it already. The answer carries the name that was stored. Omitted or false, a given name is kept as it was sent."
               },
               "version": {
                 "type": "integer",
@@ -1394,7 +1398,11 @@
           },
           "name": {
             "type": "string",
-            "description": "The new project's name, trimmed, 1 to 120 characters; without it, the template's title."
+            "description": "The new project's name, trimmed, 1 to 120 characters; without it, the template's title, numbered where a project the caller reaches has it."
+          },
+          "distinctName": {
+            "type": "boolean",
+            "description": "Whether a given name is numbered too when a project the caller reaches has it already. The answer carries the name that was stored. Omitted or false, a given name is kept as it was sent."
           },
           "version": {
             "type": "integer",
@@ -1695,13 +1703,18 @@
     {
       "type": "function",
       "name": "create_palette",
-      "description": "Save a custom palette. At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Every authenticated account may save a named gradient of ordered color stops. Instance-global: it appears in every map's picker and works in continuous and classified fills alike. Returns the saved palette with its assigned name.",
+      "description": "Save a custom palette. At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Every authenticated account may save a named gradient of ordered color stops. Instance-global: it appears in every map's picker and works in continuous and classified fills alike. A label another saved palette has gets a number: a second \"Brand\" becomes \"Brand 2\". Returns the saved palette with its assigned name and the label that was stored. A deleted palette is put back by sending its `name` with its label and stops, so that the layers it colored know it again; 409 while a palette has that name.",
       "parameters": {
         "type": "object",
         "properties": {
           "label": {
             "type": "string",
             "maxLength": 60
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^custom-[0-9a-f]{8}$",
+            "description": "Only to put a deleted palette back: the name it had. Omitted, a new name is assigned."
           },
           "stops": {
             "type": "array",
@@ -1867,6 +1880,19 @@
                       "updated",
                       "name",
                       "largest"
+                    ]
+                  }
+                }
+              },
+              "project": {
+                "type": "object",
+                "description": "One project's page, the same for every project.",
+                "properties": {
+                  "view": {
+                    "type": "string",
+                    "enum": [
+                      "grid",
+                      "list"
                     ]
                   }
                 }
@@ -3405,7 +3431,7 @@
                 },
                 "text": {
                   "type": "string",
-                  "description": "Markdown, at most 4,000 characters, stored verbatim. The canvas reads a `label:` line in a leading `---` block as the note's label; the API interprets nothing."
+                  "description": "Markdown, at most 4,000 characters, stored verbatim. The canvas reads a `label:` line in a leading `---` block as the note's title; the API interprets nothing."
                 }
               },
               "required": [
@@ -4062,12 +4088,16 @@
     {
       "type": "function",
       "name": "create_project",
-      "description": "Create a project. At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Created resources belong to the authenticated account. Submitted owner identities cannot assign or transfer ownership. A project is reached by its owner and by its people, its viewers and editors. Lists, counts and member lists cover exactly the reached projects and everything filed in them, whoever owns it, and name each project's owner and the caller's role (owner, editor or viewer). Renaming, the note, dissolution, adding people, changing their roles, removing other people and its transfer are the owner's; a member may leave their own grant, including in a frozen project; administrators reach nothing more. Filing follows its own rules: adding a map, workflow or table needs the destination's permission (the project's owner, or an editor filing their own resource) and a project whose owner is active; the owner of a resource may always withdraw it from any project, member or not; the project's owner may remove anything filed in their project, which never deletes it or changes its owner. Unreached or missing references return the same not_found before changes or archive assembly; a reached project whose change the caller may not make returns forbidden and changes nothing. Compound changes are atomic. Deleting a project unfiles its contents without deleting artifacts or changing their owners. Anyone who reaches a project may export it, viewers included: a selection names members filed in it that the caller reaches, whoever owns them. Creation is admitted under one immediate write transaction. At the instance limit it answers 409 instance_limit_reached with key, limit and count and creates nothing. The message names the editable setting, or its locking variable and a restart. A zero limit is unbounded. A duplicate or template copy consumes a place, and a template copy also creates a project; a refusal rolls back the whole copy. The name is trimmed, must not be empty, and is at most 120 characters; two projects may share one. `members` files initial members in the same act — one invalid member means nothing is created at all. Only workflows can be project members. A map or workflow that is in another project moves out of it, which ends the access people have through that one: ask the person first, as for update_project_members.",
+      "description": "Create a project. At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Created resources belong to the authenticated account. Submitted owner identities cannot assign or transfer ownership. A project is reached by its owner and by its people, its viewers and editors. Lists, counts and member lists cover exactly the reached projects and everything filed in them, whoever owns it, and name each project's owner and the caller's role (owner, editor or viewer). Renaming, the note, dissolution, adding people, changing their roles, removing other people and its transfer are the owner's; a member may leave their own grant, including in a frozen project; administrators reach nothing more. Filing follows its own rules: adding a map, workflow or table needs the destination's permission (the project's owner, or an editor filing their own resource) and a project whose owner is active; the owner of a resource may always withdraw it from any project, member or not; the project's owner may remove anything filed in their project, which never deletes it or changes its owner. Unreached or missing references return the same not_found before changes or archive assembly; a reached project whose change the caller may not make returns forbidden and changes nothing. Compound changes are atomic. Deleting a project unfiles its contents without deleting artifacts or changing their owners. Anyone who reaches a project may export it, viewers included: a selection names members filed in it that the caller reaches, whoever owns them. Creation is admitted under one immediate write transaction. At the instance limit it answers 409 instance_limit_reached with key, limit and count and creates nothing. The message names the editable setting, or its locking variable and a restart. A zero limit is unbounded. A duplicate or template copy consumes a place, and a template copy also creates a project; a refusal rolls back the whole copy. The name is trimmed, must not be empty, and is at most 120 characters; two projects may share one, unless `distinctName` asks for a number. `members` files initial members in the same act — one invalid member means nothing is created at all. Only workflows can be project members. A map or workflow that is in another project moves out of it, which ends the access people have through that one: ask the person first, as for update_project_members.",
       "parameters": {
         "type": "object",
         "properties": {
           "name": {
             "type": "string"
+          },
+          "distinctName": {
+            "type": "boolean",
+            "description": "Whether the name is numbered when a project the caller reaches has it already: a second \"Trams\" becomes \"Trams 2\". The answer carries the name that was stored. Omitted or false, the name is kept as it was sent."
           },
           "note": {
             "type": [

@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import type { MapWithLayers } from "@/lib/metadata/maps";
+import type { MapWidget } from "@/lib/widgets";
 import { acceptedDocumentFacts } from "../../accepted-document-facts";
 import { readApiError } from "../../api";
 import { askOwner } from "../../document-states/ask-owner";
@@ -43,7 +44,7 @@ export interface MapStates extends ReturnType<typeof useWaitingTimeline> {
 
 /** The state a map is in once somebody saved a newer version of it, or a save
  * of it was refused. */
-export function useMapStates(mapId: string, mutations: ReturnType<typeof useBuilderMutations>, map: MapWithLayers | null): MapStates {
+export function useMapStates(mapId: string, mutations: ReturnType<typeof useBuilderMutations>, map: MapWithLayers | null, widgets: readonly MapWidget[] | null = null): MapStates {
   const { sequence, stale, kept, savedMap, legendLive, serverMapRef } = mutations;
   const read = useCallback((part: Part | null) => fetchMapChange(mapId, part), [mapId]);
   // The last map this page was answered with still holds the layer.
@@ -51,7 +52,7 @@ export function useMapStates(mapId: string, mutations: ReturnType<typeof useBuil
   const reader = useSignedInSqlName();
   const { later, known, askLater } = useLaterVersion(sequence, stale, read, { reader, named });
   useSyncExternalStore(sequence.subscribe, sequence.why, sequence.why);
-  const found = useUnsaved({ stale, lost: sequence.accessLost, kept, saved: savedMap, held: map, typed: legendLive });
+  const found = useUnsaved({ stale, lost: sequence.accessLost, kept, saved: savedMap, held: map, typed: legendLive, open: widgets });
   const ask = askOwner({ noun: "map", owner: (map as { owner?: PersonLabel } | null)?.owner, reader });
   const unsaved = useMemo(() => ({ ...found, ask, saver: later === undefined ? undefined : saverOf(later, acceptedDocumentFacts(savedMap), reader) }), [found, ask, later, savedMap, reader]);
   const headed = useCallback(<M extends MapWithLayers>(shown: M): M => (known ? { ...shown, ...known } : shown), [known]);

@@ -9,7 +9,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { accountRequest, failureMessage } from "./api";
 import { useGuardEntry } from "./settings-guard";
 import { useLiveValue } from "./live-values";
-import { tokenState } from "./settings-index";
+import { tokensInUse, tokenState } from "./settings-index";
 import { useDrawn } from "./settings-land";
 import { cardFormClass, CardActions, LabelledField, Note, SettingsCard } from "./SettingsCard";
 import styles from "./SettingsCard.module.css";
@@ -19,10 +19,11 @@ const LIFETIME_WORDS: Readonly<Record<string, string>> = { "30d": "30 days", "90
 
 /** The person's API / MCP tokens: name one and create it, its secret shown
  * once with Copy token and Done, the list with Revoke behind its
- * confirmation. A typed name or a creation on its way holds the page, so
+ * confirmation. A revoked one says so until the page is opened again.
+ * A typed name or a creation on its way holds the page, so
  * leaving asks first naming the card, and once the new secret is on
  * screen, its own words take over: it will not be shown again. Each token
- * says when it expires, and Expired once it has; beside Create, one line
+ * says when it was made and when it expires, and Expired once it has; beside Create, one line
  * says how long a new token lasts, from the runtime read's rule. While
  * the instance's rule leaves token creation to admins, a member's name
  * and Create are disabled with that one sentence instead, and the tokens
@@ -44,7 +45,7 @@ export function TokensCard({ admin }: { admin: boolean }) {
   useEffect(() => {
     let cancelled = false;
     accountRequest<{ tokens: ApiToken[] }>("/api/account/tokens").then(body => {
-      if (!cancelled) { setTokens(body.tokens); setError(null); }
+      if (!cancelled) { setTokens(tokensInUse(body.tokens)); setError(null); }
     }).catch(error => { if (!cancelled) setError(failureMessage(error)); });
     return () => { cancelled = true; };
   }, [attempt]);
@@ -100,7 +101,7 @@ export function TokensCard({ admin }: { admin: boolean }) {
       {refusal ? <Note>{refusal}</Note> : lifetime && <Note>{`New tokens expire after ${lifetime}.`}</Note>}
     </form>}
     {tokens === null && !error && <p role="status" className={styles.note}>Loading tokens…</p>}
-    {tokens?.length === 0 && <Note>No tokens yet.</Note>}
+    {tokens?.length === 0 && <Note>You have no tokens.</Note>}
     {!!tokens?.length && <ul className={styles.list}>{tokens.map(token => <li key={token.id} id={`token-${token.id}`} className={styles.listRow}>
       <div className={styles.listMain}><strong>{token.name}</strong>
         <span className={styles.note}>{tokenState(token)}</span></div>

@@ -210,6 +210,21 @@
   }
 }
 
+/* A name with the number that tells it from another project of that name. */
+.numbered {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.number {
+  flex: none;
+  color: var(--fg-muted);
+  font-size: var(--text-meta);
+  font-weight: 500;
+}
+
 /* The new-project tile's line, clear of the tile's dashed edge where it wraps. */
 .tileLine {
   padding: 0 16px;

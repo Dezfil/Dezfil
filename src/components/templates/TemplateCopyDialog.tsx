@@ -116,7 +116,7 @@ export function TemplateCopyDialog({
         return;
       }
     }
-    const copied = await post(`${at}/copy`, { name: typed, version: described.version }, "copy the template");
+    const copied = await post(`${at}/copy`, { name: typed, distinctName: true, version: described.version }, "copy the template");
     if ("refused" in copied) {
       setProblem(copied.refused);
       setCopying(false);

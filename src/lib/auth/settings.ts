@@ -1,6 +1,7 @@
 import { accountChoices } from "@/lib/settings/account";
 import { settingDefinition } from "@/lib/settings/catalogue";
 import { validateStoredValue } from "@/lib/settings/validation";
+import { isSorted, VIEW_SCREENS } from "@/lib/settings/view-screens";
 import type { Database } from "better-sqlite3";
 import { metadataDb } from "@/lib/metadata/db";
 import { instanceName, setInstanceName, type ScreenPrefs, type ViewPrefs } from "@/lib/metadata/settings";
@@ -17,12 +18,12 @@ function normalizeViewPrefs(input: unknown): ViewPrefs {
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     throw new AuthError(
       "invalid_request",
-      'viewPrefs must be an object like { maps: { view, sort }, data: …, workflows: …, projects: … }.',
+      'viewPrefs must be an object like { maps: { view, sort }, data: …, workflows: …, projects: …, project: { view } }.',
       400,
     );
   }
   const out: ViewPrefs = {};
-  for (const screen of ["maps", "data", "workflows", "projects"] as const) {
+  for (const screen of VIEW_SCREENS) {
     const slice = (input as Record<string, unknown>)[screen];
     if (slice === undefined) continue;
     if (typeof slice !== "object" || slice === null || Array.isArray(slice)) {
@@ -46,6 +47,7 @@ function normalizeViewPrefs(input: unknown): ViewPrefs {
       normalized.view = view as ScreenPrefs["view"];
     }
     if (sort !== undefined) {
+      if (!isSorted(screen)) throw new AuthError("invalid_request", `viewPrefs.${screen} has no sort.`, 400);
       const choices = accountChoices(`${screen}.sort`);
       if (
         typeof sort !== "string" ||

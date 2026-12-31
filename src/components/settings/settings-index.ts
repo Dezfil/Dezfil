@@ -22,7 +22,7 @@ import type { IndexCard, TabDeclarations } from "./settings-search";
 import { partMeta, partState, STATUS_ROWS } from "./status-table";
 import { FREE_ROW, STORAGE_CARD, STORAGE_ROWS } from "./storage-table";
 import { EXTERNAL_SIGN_IN_CARD, externalSignInRows, providerName, instanceAssistant, serverSettingsRows } from "./system-table";
-import { formatDay } from "../when";
+import { formatDay, formatExactTime } from "../when";
 
 /**
  * What each tab declares to the search: its cards and rows, under the ids
@@ -59,14 +59,20 @@ export interface IndexSources {
   readonly palettes: readonly CustomPalette[] | null;
 }
 
-/** A token's state, as its row in the list says it: Revoked, or Expired once
- * its expiry has passed, else its use and, when it has one, its expiry. */
-export function tokenState(token: Pick<ApiToken, "lastUsedAt" | "revokedAt" | "expiresAt">, now = Date.now()): string {
+/** A token's state, as its row in the list says it: Revoked, or when it was
+ * made, which tells two of one name apart, then Expired once its expiry has
+ * passed, else its use and, when it has one, its expiry. */
+export function tokenState(token: Pick<ApiToken, "createdAt" | "lastUsedAt" | "revokedAt" | "expiresAt">, now = Date.now()): string {
   if (token.revokedAt) return "Revoked";
-  if (token.expiresAt && Date.parse(token.expiresAt) <= now) return `Expired ${formatDay(token.expiresAt)}`;
+  const made = `Created ${formatExactTime(token.createdAt)}`;
+  if (token.expiresAt && Date.parse(token.expiresAt) <= now) return `${made} · Expired ${formatDay(token.expiresAt)}`;
   const use = token.lastUsedAt ? `Last used ${formatDay(token.lastUsedAt)}` : "Never used";
-  return token.expiresAt ? `${use} · Expires ${formatDay(token.expiresAt)}` : use;
+  return [made, use, ...(token.expiresAt ? [`Expires ${formatDay(token.expiresAt)}`] : [])].join(" · ");
 }
+
+/** The tokens a list shows as it is read: a revoked one is gone for good and
+ * stays only where it was revoked, until the page is read again. */
+export const tokensInUse = (tokens: readonly ApiToken[]): ApiToken[] => tokens.filter(token => token.revokedAt === null);
 
 const text = (value: unknown) => typeof value === "string" ? value : "";
 
@@ -176,7 +182,7 @@ function librariesCards(read: InstanceRead, palettes: readonly CustomPalette[] |
       ...(read.basemapStyles ?? []).map(style => ({ id: libraryStyleRowId(style.id), label: style.name, keys: "basemap style added library",
         value: offeredWords(hostOf(style.url), style.offered) })),
       { id: SINGLE_MAP_ROW.id, label: SINGLE_MAP_ROW.label, keys: SINGLE_MAP_ROW.keys,
-        value: switchOn(settings, SINGLE_MAP_ROW.key) ? SINGLE_MAP_ROW.on : "Not allowed" },
+        value: switchOn(settings, SINGLE_MAP_ROW.key) ? SINGLE_MAP_ROW.on : SINGLE_MAP_ROW.off },
     ] },
     { ...SATELLITE_CARD, rows: [
       { id: SATELLITE_ADDRESS_ROW.id, label: SATELLITE_ADDRESS_ROW.label, keys: SATELLITE_ADDRESS_ROW.keys, value: satelliteAddressWords(settings) },

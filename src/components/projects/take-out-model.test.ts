@@ -20,7 +20,7 @@ it("offers every project one's own thing is in, one by one, and those one is not
     { id: "gone", name: null }, { id: "left", name: null },
   ]);
   // Nothing of the two is known, so they are only told apart by a number.
-  expect(placeOptions(all)).toEqual(["Harbour", "Port", "Survey", "A project you’re not in (1 of 2)", "A project you’re not in (2 of 2)"]);
+  expect(placeOptions(all)).toEqual(["Harbour", "Port", "Survey", "A project you’re not in (No. 1)", "A project you’re not in (No. 2)"]);
   expect(placeOptions(places(null, ["own", "gone"]))).toEqual(["Survey", "A project you’re not in"]);
   expect(places(null, [])).toEqual([]);
 });

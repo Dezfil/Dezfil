@@ -1,5 +1,6 @@
 import Link from "next/link";
 import gallery from "@/components/gallery.module.css";
+import { NotFoundPath } from "./shell/NotFoundPath";
 import { noLongerAvailable, WAYS_BACK } from "./document-states/no-longer-available";
 import styles from "./ItemNotFound.module.css";
 
@@ -25,6 +26,7 @@ export function ItemNotFound({ kind }: { kind: keyof typeof KINDS }) {
   const { title, text } = KINDS[kind], { back, href } = WAYS_BACK[kind];
   return (
     <div className={styles.card}>
+      <NotFoundPath name={title} />
       <h1>{title}</h1>
       <p>{text}</p>
       <Link className={gallery.primary} href={href}>{back}</Link>

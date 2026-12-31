@@ -44,7 +44,7 @@ describe("its name went to a drawing on another map", () => {
     await draw([20, 20], [30, 30]);
     expect(await lngs("ada", other.table)).toEqual([50]);
     expect([await lngs("ada", session().table), layers()]).toEqual([[20, 30], [session().layerId]]);
-    expect([page.said, page.notSaved(), page.shown.draw.session.waiting]).toEqual([[`Sketch was removed. Your next shapes are in ${session().layerName}.`], null, []]);
+    expect([page.said, page.notSaved(), page.shown.draw.session.waiting]).toEqual([["Sketch was removed. Your next shapes are in a new layer."], null, []]);
   });
 
   it("deleting the layer here leaves the other drawing alone", async () => {
@@ -73,9 +73,18 @@ describe.each([["ada", "bob"], ["bob", "ada"]] as const)("%s draws, and %s delet
     expect(session().layerId).not.toBe(old.layerId);
     expect([await lngs(who, session().table), layers()]).toEqual([[20, 30], [session().layerId]]);
     // Said once, with who did it and where the shapes are now.
-    expect(page.said).toEqual([`${other} removed ${old.layerName}. Your next shapes are in ${session().layerName}.`]);
-    expect(session().layerName).not.toBe(old.layerName);
+    // The new layer has the name that is free again.
+    expect([old.layerName, session().layerName, page.said]).toEqual(["Sketch", "Sketch", [`${other} removed Sketch. Your next shapes are in a new layer.`]]);
     expect([page.notSaved(), page.shown.mutations.stale]).toEqual([null, false]);
+  });
+
+  it("names the new layer where another one took the name", async () => {
+    await draw([10, 10]);
+    await on.removeLayer(other, session().layerId);
+    expect((await on.draw(other, point(50))).body.layerName).toBe("Sketch");
+    await draw([20, 20]);
+    expect(page.said).toEqual([`Sketch was removed. Your next shapes are in ${session().layerName}.`]);
+    expect(session().layerName).not.toBe("Sketch");
   });
 
   it("names nobody where the map was changed since, as by a new name", async () => {
@@ -84,7 +93,6 @@ describe.each([["ada", "bob"], ["bob", "ada"]] as const)("%s draws, and %s delet
     await on.removeLayer(other, old.layerId);
     await on.call(other, on.route.map, { id: on.mapId }, "PATCH", { body: { name: "Harbours" }, headers: { "X-Edit-Revision": on.revision() } });
     await draw([20, 20]);
-    // The new layer took the name that was free again.
     expect([old.layerName, session().layerName, page.said]).toEqual(["Sketch", "Sketch", ["Sketch was removed. Your next shapes are in a new layer."]]);
   });
 });

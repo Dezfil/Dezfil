@@ -8,7 +8,8 @@ import { registerAccountFile, removeAccountFile } from "@/lib/ingest/file-owners
 import { documentFacts } from "@/lib/metadata/document-facts";
 import { recordDocumentChanges, requireDocumentRevision } from "@/lib/metadata/revisions";
 import { requireOwnedResource, resourceAbsent } from "@/lib/auth/owned-resource";
-import { getLayer, getMap } from "@/lib/metadata/map-queries";
+import { distinctName } from "@/lib/distinct-name";
+import { getLayer, getMap, listLayers } from "@/lib/metadata/map-queries";
 import { listOwnedTables, updateOwnedTableData, deleteOwnedTable, ownedDependentLayerIds } from "@/lib/metadata/owned-tables";
 import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
 import { requireFilingAddition, requirePermitted } from "@/lib/auth/reach";
@@ -173,11 +174,6 @@ function sketchLayerStyle(ordinal: number, palette: string): LayerStyle {
   };
 }
 
-function displayNameFor(tableName: string): string {
-  const m = tableName.match(/_sketch(?:_(\d+))?$/);
-  return m?.[1] ? `Sketch ${m[1]}` : "Sketch";
-}
-
 export interface CreatedSketch {
   table: DataTable;
   layerId: string;
@@ -286,7 +282,9 @@ export async function createSketch(
         const layer: Layer = {
           id: randomUUID(),
           mapId,
-          name: displayNameFor(table.name),
+          // By the names on the map: the table goes by the map's name of today
+          // and by its drawer, so its number says nothing here.
+          name: distinctName("Sketch", listLayers(mapId, db).map((one) => one.name)),
           sql: `SELECT * FROM ${sketchReference(scope, mapId, table.name, db)}`,
           style: sketchLayerStyle(ordinal, instanceDefaults(db)["newLayer.colorCycle"]),
           visible: true,

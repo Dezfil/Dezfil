@@ -10,6 +10,10 @@ import { cssBlocks } from "../testing/css-rules";
 import { installDomHost, type HostElement } from "../testing/dom-host";
 import { HeaderCrumbs, NavLinks, RailSettingsLink, RailUsersLink } from "../NavLinks";
 import { UserBadge } from "../UserBadge";
+import { ItemNotFound } from "../ItemNotFound";
+import { openPrivateState } from "../auth/private-state";
+import WorkspaceNotFound from "@/app/(workspace)/not-found";
+import { ShellTitle } from "./ShellTitle";
 import { namedByTitle } from "./page-name";
 import { PlainCrumbTail } from "./PlainCrumbTail";
 
@@ -84,6 +88,34 @@ describe("a map opened from the list of maps", () => {
   });
 });
 
+describe("an address that holds nothing", () => {
+  let host: ReturnType<typeof installDomHost>, root: ReturnType<typeof createRoot>, bar: HostElement;
+  beforeEach(() => {
+    openPrivateState("ada");
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ instanceName: "Berlin Mobility Lab" })));
+    vi.stubGlobal("MutationObserver", class { observe() {} disconnect() {} });
+    host = installDomHost();
+    vi.stubGlobal("self", { setTimeout: () => 0, clearTimeout: () => {} });
+    bar = host.document.createElement("div");
+    host.document.body.appendChild(bar);
+    root = createRoot(bar as unknown as Element);
+  });
+  afterEach(() => { act(() => root.unmount()); host.uninstall(); vi.unstubAllGlobals(); });
+
+  it.each<[string, () => React.ReactNode, string, string]>([
+    ["/nowhere", () => <WorkspaceNotFound />, "Home/Page not found", "Page not found"],
+    ["/maps/gone", () => <ItemNotFound kind="map" />, "Maps/Map not found", "Map not found"],
+    ["/connections/gone", () => <ItemNotFound kind="connection" />, "Connections/This connection is no longer available", "This connection is no longer available"],
+  ])("%s says so in the bar, after the way back, and in the browser's tab", async (path, Page, inBar, inTab) => {
+    page.path = path;
+    // The bar comes in the same moment as the page, as when the address is typed.
+    await act(async () => root.render(<><HeaderCrumbs /><ShellTitle />{Page()}</>));
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+    expect(bar.querySelector("nav")!.textContent).toBe(inBar);
+    expect(document.title).toMatch(new RegExp(`^${inTab} · `));
+  });
+});
+
 describe("the side menu for a screen reader", () => {
   const ada = { id: "one", name: "Ada Okafor", email: "ada@example.test", isAdmin: true } as Account;
   const marks = (path: string) => {
@@ -96,7 +128,7 @@ describe("the side menu for a screen reader", () => {
   it.each([
     ["/", "/"], ["/projects", "/projects"], ["/maps", "/maps"], ["/workflows", "/workflows"], ["/data", "/data"],
     ["/connections", "/connections"], ["/sql", "/sql"], ["/templates", "/templates"], ["/users", "/users"],
-    ["/settings/limits", "/settings"], ["/settings/account", "/settings/account"],
+    ["/settings/limits", "/settings"], ["/settings/account", "/settings"],
   ])("on %s names %s as the open page, and no other", (path, row) => {
     expect(marks(path)).toEqual([[row, "page"]]);
   });

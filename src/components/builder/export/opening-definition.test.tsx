@@ -105,7 +105,7 @@ function Host({ builder, onOpen }: { builder: Builder; onOpen: (opens: boolean) 
   return <ExportImageCard onClose={() => {}} stage={buildExportStage({ map, appearance: builder.appearance,
     layers: [], basemapUrl: "https://tiles.example.test/style.json", basemapKind: "vector", labelTone: "light", fallbackColor: "#f4f1ea",
     liveFilters: null, seed, legendLayers, widgets: map.widgets, values: null,
-    valuesState: { status: "current", error: null }, selections: [], attribution: [] })} />;
+    valuesState: { status: "current", error: null }, selections: [], attribution: [], coming: { layers: false, values: false }, failures: [] })} />;
 }
 
 /** The product's own defaults, as a page hands them down while no admin
@@ -137,7 +137,10 @@ async function openOn(builder: Builder, handed: InstanceDefaults | null = null) 
   }
 }
 
-beforeEach(() => vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} }));
+beforeEach(() => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: () => "" }));
+});
 afterEach(() => vi.unstubAllGlobals());
 
 it("opens a fresh card on today's definition and map-size step for every builder", async () => {

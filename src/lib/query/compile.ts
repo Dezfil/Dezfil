@@ -5,6 +5,7 @@ import {
   AGG_VALUE,
   AGG_COUNT,
   AGG_ELEV,
+  endsNeeded,
   LACKS_ENDS,
   type LayerFilter,
   type LayerViz,
@@ -322,18 +323,16 @@ function endpointPresent(endpoint: OdEndpoint): string {
  * serializes the extra geometry columns to WKT.
  */
 export function odExportSql(source: string, viz: OdViz): string {
-  if (!viz.origin || !viz.dest) {
-    throw new Error(LACKS_ENDS);
-  }
+  const needed = endsNeeded(viz);
+  if (needed || !viz.origin || !viz.dest) throw new Error(needed ?? LACKS_ENDS);
   return `SELECT ST_MakeLine(${endpointExpression(viz.origin)}, ${endpointExpression(viz.dest)}) AS ${ident(OD_GEOMETRY)}, *
 FROM (${source}) AS "__pts"
 WHERE ${endpointPresent(viz.origin)} AND ${endpointPresent(viz.dest)}`;
 }
 
 function odSql(source: string, viz: OdViz): string {
-  if (!viz.origin || !viz.dest) {
-    throw new Error(LACKS_ENDS);
-  }
+  const needed = endsNeeded(viz);
+  if (needed || !viz.origin || !viz.dest) throw new Error(needed ?? LACKS_ENDS);
   // Mapped geometry endpoints leave the result so downstream consumers see
   // one geometry; other columns pass through for styling and tooltips.
   const excluded = [viz.origin, viz.dest]

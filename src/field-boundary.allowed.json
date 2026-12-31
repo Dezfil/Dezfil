@@ -1,5 +1,8 @@
 [
   {"check":"paint","id":"src/components/builder/search/SearchControl.module.css :: .field { background, border, box-shadow }","why":"The search on the map floats on the map's own glass, not in a form."},
   {"check":"paint","id":"src/components/workflow-canvas/NoteNode.module.css :: .edit { background, border }","why":"A note is written on the note's own colour, so its text has no ground or edge."},
-  {"check":"paint","id":"src/components/workflow-canvas/NoteNode.module.css :: .edit:focus-visible { outline, outline-offset }","why":"The ring of a note being written follows the note's own corners."}
+  {"check":"paint","id":"src/components/workflow-canvas/NoteNode.module.css :: .editTitle { background, border, border-bottom }","why":"A note's title is written on the note's own colour too, with a line of that colour between it and the text."},
+  {"check":"paint","id":"src/components/workflow-canvas/NoteNode.module.css :: .editWrap:focus-within { outline, outline-offset }","why":"One ring goes around a note being written, whichever of its two fields has the focus, and follows the note's own corners."},
+  {"check":"paint","id":"src/components/workflow-canvas/NoteNode.module.css :: .editTitle:focus-visible { outline }","why":"The ring around the whole note shows the focus of its title."},
+  {"check":"paint","id":"src/components/workflow-canvas/NoteNode.module.css :: .edit:focus-visible { outline }","why":"The ring around the whole note shows the focus of its text."}
 ]

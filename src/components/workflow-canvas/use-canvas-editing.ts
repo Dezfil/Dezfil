@@ -563,7 +563,7 @@ export function useCanvasEditing({
    * lets it: a click on a stage button blurs it first, and the chord must. */
   const commitNoteEditor = useCallback(() => {
     const active = document.activeElement as HTMLElement | null;
-    if (active?.closest("[data-note-field]")) active.blur();
+    if (active?.closest("[data-note-field], [data-note-title]")) active.blur();
   }, []);
   /** The screen as the record reads it back. */
   const snapshot = useCallback((): LayoutSnapshot => ({ positions: screenNow(), notes: notesRef.current }), [screenNow]);
@@ -842,7 +842,7 @@ export function useCanvasEditing({
     if (!lock.locked) {
       if (notesCtl.mode.on) notesCtl.mode.toggle();
       const active = document.activeElement as HTMLElement | null;
-      if (active?.closest("[data-note-field]")) active.blur();
+      if (active?.closest("[data-note-field], [data-note-title]")) active.blur();
     }
     lock.toggle();
   };

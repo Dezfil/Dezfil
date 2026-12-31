@@ -95,6 +95,15 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   reads a dataset that is not available to you, or its query fails. In the API, each layer of
   `GET /api/maps/{id}/published-fields` says so in `unseen`. The panel also names a layer that
   the open map could not draw, which readers may not see either.
+- **Undo** after you delete a palette of your own. It comes back with its name and its colors.
+  In the API, `POST /api/palettes` takes the `name` a deleted palette had.
+- A project that holds something has a **New** menu on its page, with **New map**, **New
+  workflow** and **Add data**. Only an empty project offered them.
+- The page for choosing a password says whose account it is, by the address to sign in with. In
+  the API, `POST /api/auth/link` answers with that `email` for a link that works.
+- In the API and for the assistant: `distinctName` in `POST /api/projects` and
+  `POST /api/templates/{id}/copy` numbers the project's name where you have a project of that
+  name. Without it a name is kept as sent, and a copy sent without a name is always numbered.
 - In the API, `PATCH /api/projects/{id}` takes `was`, the name or the note as you read it. If
   it is another one by now, the answer is `409 stale_revision` and nothing is changed.
 - In the API: when a query, a tool's preview or a change to a layer's SQL is refused for a
@@ -281,6 +290,26 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The assistant's answers show tables as tables and lists within lists.
 - Messages of a workflow's runs from an earlier day show their date.
 - While a published map is made ready, it says **Loading the map…** to its readers.
+- Palettes, new projects and copies of templates get a number where the name is taken, such as
+  **My palette 2**. Two of them could not be told apart.
+- An API token says when it was made. A revoked one leaves the list with the next visit.
+- The filter on **Maps**, **Data** and **Workflows** tells two projects of one name apart, by
+  who is in them. Those of which that says the same have a number, such as **No. 2**, there
+  and on the **Projects** page.
+- A new note in a workflow is empty, with its title in a field of its own above the text. It
+  held the lines that the API reads the title from.
+- The Templates page is filtered as you left it when you come back from a template, with the
+  browser's Back too, and a project's page keeps **Grid view** or **List view** with your
+  account. In the API that is `project` in `viewPrefs`.
+- **Settings** is marked in the side menu on all of its tabs, **Account** included.
+- The question before a new sign-in link for somebody who never signed in names only what it
+  ends: the link you gave them before.
+- In the API, a layer of arcs or lines without its two ends answers its export and its extent with
+  what is missing, and a place search of its map answers for the other layers. Each was a 500.
+- An arc or a line with one field for both ends is not run. The panel and the API say that origin
+  and destination must be two different fields. It was "The SQL failed to parse or execute."
+- A **Categories** widget puts values that come equally often in the order of the numbers or days
+  they are: 2 before 10. It was the order of their letters.
 
 ### Fixed
 
@@ -398,8 +427,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   a small window the sentence lay over the text under it. On the smallest phones the names of
   the sources stand clear of the pictures, and under the map of **Overture Maps** and
   **OpenStreetMap** the form is in view.
-- What you typed under **From URL** in **Add data** is still there after a look at another
-  source. The fields were empty.
+- What you typed under **From URL** in **Add data**, and in a map's **Add layer**, is still
+  there after a look at another source. The fields were empty.
 - A drawn shape that could not be saved stays on the map, marked, with the reason and **Try
   again**. It was gone. Over a short loss of the connection it is sent again by itself, and
   never stored twice, and what you change meanwhile is saved after it. After its layer was
@@ -447,6 +476,16 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   applied.
 - Where two of your projects have one name, **Add to a project**, **Add items** and the question
   before something is taken out say who is in each, or number them.
+- What you type in a widget's editor stays with the widget until you save it or click **Cancel**.
+  It was gone without a word when its row, another widget or the options on its card were
+  clicked. Its row says **Unsaved**, and leaving or reloading the page and signing out ask first.
+  When **Undo** takes the widget off the map, its card goes at once, and what you typed can be
+  added as a new widget.
+- A tool's search says whose a table of somebody else is, and the tool reads the one you clicked.
+  It took your own table of that name, or said that there is no such table.
+- When a layer's data cannot be downloaded because the layer lacks something, the note says what,
+  such as the two ends of an arc. It spoke of a malformed request, with **Retry**, which could not
+  help.
 - The assistant's question before it moves something tells two projects of one
   name apart, also the one it moves to.
 - When Undo of a removal comes too late, the list shows where the item is by
@@ -528,6 +567,38 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   **Data**, only the last of the two notices stands there. Both have one look.
 - On a phone, a query that another one took the place of can still be had back with **Undo**
   after a reload of the **SQL** page, until your next edit. It was gone.
+- On **Users**, a refusal stands alone. What went well before it, such as "Mara Klein is now an
+  admin.", stayed beside it, as if both were about the last press.
+- A widget's editor saves only what you changed in it. It put its whole copy back, and with it
+  took away what somebody else, the assistant or another window had changed since it was opened.
+  The tab says "unsaved" once something differs, not as soon as an editor is open.
+- A cell size typed right after **Grid** or **Hex bins** was chosen is kept. It went back to 5 km.
+- A published map shows a shape you drew, moved or deleted on its next load. It took up to
+  30 seconds.
+- A new drawing on a map that was renamed gets a name of its own, such as **Sketch 2**. A second
+  layer named **Sketch** came.
+- A table that a tool cannot use says why under its name. It was only pale.
+- A workflow's card in a project says "Never run" once, a basemap that is off says **Hidden** or
+  **Not allowed**, and what comes along with a picked map or workflow is shown as picked.
+- A page that was not found says so in the header and in the browser's tab.
+- Long names and long words stay in their box: a saved result's line on the **SQL** page, the
+  card that deletes a connection, the other projects of a dataset on its card, a project's note,
+  the question before something is deleted, and the **Add data** card of a picked project.
+- The rows of the layer list stay in their place while a layer loads, and the credit of the small
+  map in **Add layer** stays open once you opened it.
+- A filter over whole numbers shows no decimals while its layer is being saved.
+- A new widget that is still being written when its map gets its twelfth is not added, says why
+  in its editor and in its row, and keeps its text until there is room. Adding it failed to
+  save.
+- A tool's search, a tool's result and the tables in **Add layer** say "1 feature" and "1 row".
+  They said "1 features" and "1 rows".
+- The result of a tool can have the name of a table that somebody else shares with you. The
+  form called it taken, or added a number.
+- **Download PNG** in **Export** waits for the whole map. Clicked right after the dialog
+  opened, it saved a picture without its layers, with **Computing…** in place of a widget's
+  number. The button now says **Preparing image…** until the layers, the widgets and the legend
+  are there. After 30 seconds it stops and says so, and closing the dialog stops it at once. A
+  layer that cannot be drawn is named in the picture, as it is in the one the API makes.
 
 ## [0.13.1]
 

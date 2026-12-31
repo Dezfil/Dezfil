@@ -365,12 +365,20 @@ describe("a copy of a map template", () => {
     expect(copied.project.name).toBe("My harbour");
   });
 
-  it("a second copy is a second project of the same name, its datasets suffixed and its documents naming them, the first copy unchanged", async () => {
+  it("numbers a name that is taken only when asked to, and refuses a word for it", async () => {
+    const named = async (body: object) => (await landed(await copy("harbour-stations", byCookie(), body))).project.name;
+    expect(await named({ name: "My harbour" })).toBe("My harbour");
+    expect(await named({ name: "My harbour" })).toBe("My harbour");
+    expect(await named({ name: "My harbour", distinctName: true })).toBe("My harbour 2");
+    expect((await copy("harbour-stations", byCookie(), { distinctName: "yes" })).status).toBe(400);
+  });
+
+  it("a second copy is a second project, its name numbered, its datasets suffixed and its documents naming them, the first copy unchanged", async () => {
     const first = await landed(await copy("harbour-stations"));
     const before = await snapshot(first);
     const second = await landed(await copy("harbour-stations"));
     expect(second.project.id).not.toBe(first.project.id);
-    expect(second.project.name).toBe(first.project.name);
+    expect([first.project.name, second.project.name]).toEqual(["Harbour stations", "Harbour stations 2"]);
     expect(names(second)).toEqual(["districts_2", "stations_2"]);
     expect(layerSql(second.map)).toEqual({ Stations: "SELECT * FROM stations_2 AS stations", Districts: "SELECT * FROM districts_2 AS districts" });
     expect(new Set([...first.map.layers, ...second.map.layers].map((l) => l.id)).size).toBe(4);
@@ -641,8 +649,8 @@ describe("by cookie, token and tool", () => {
     }) as typeof fetch);
     expect(byTool.ok).toBe(true);
     expect(shape(byCookieCopy.body)).toEqual({ name: "Harbour stations", tables: ["districts", "stations"], maps: ["Harbour stations"] });
-    expect(shape(byTokenCopy.body)).toEqual({ name: "Harbour stations", tables: ["districts_2", "stations_2"], maps: ["Harbour stations"] });
-    expect(shape(byTool.body)).toEqual({ name: "Harbour stations", tables: ["districts_3", "stations_3"], maps: ["Harbour stations"] });
+    expect(shape(byTokenCopy.body)).toEqual({ name: "Harbour stations 2", tables: ["districts_2", "stations_2"], maps: ["Harbour stations"] });
+    expect(shape(byTool.body)).toEqual({ name: "Harbour stations 3", tables: ["districts_3", "stations_3"], maps: ["Harbour stations"] });
   });
 
   it("refuses an anonymous request at the gate and the handler, and a cookie from another origin, creating nothing", async () => {

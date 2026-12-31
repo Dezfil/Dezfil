@@ -1,0 +1,117 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
+import { randomId } from "@/lib/random-id";
+import type { MapWidget } from "@/lib/widgets";
+import { useUnsavedNote } from "../../unsaved-note";
+import { useUnsavedNavigation } from "../../use-unsaved-navigation";
+import { draftOf, draftOn, draftTouched, draftValid, emptyDraft, materialize, nextDraft, type Draft } from "./draft";
+
+/**
+ * What is typed in the editors of a map's widgets.
+ *
+ * One editor is open at a time. What was typed in it stays with its widget
+ * when another one is opened, or another tab of the panel, until it is saved
+ * or somebody discards it, and leaving the page asks. A widget that is not on
+ * the map keeps its text too: a new one, and one that an Undo or another
+ * person took away since, which is then a new one to be added.
+ */
+
+/** The id an unsaved add previews under; replaced by a real one on save. */
+const PREVIEW_ID = "widget-draft-preview";
+
+/** As it was typed, and the widget it was typed on: null for a new one. */
+interface Kept { draft: Draft; under: MapWidget | null }
+interface State { kept: ReadonlyMap<string, Kept>; open: string | null }
+const NOTHING = { widgets: [], layers: [] };
+
+export interface WidgetDraft {
+  /** The widget's id while it is on the map, else a name of its own. */
+  key: string;
+  /** On the widget as it is by now; its id is null where it is not on the map. */
+  draft: Draft;
+  /** Its widget, while that is on the map. */
+  on: MapWidget | null;
+  /** Something in it differs from the widget. */
+  touched: boolean;
+}
+
+export interface WidgetDrafts {
+  open: WidgetDraft | null;
+  /** Typed, not open, and not on the map. */
+  waiting: readonly WidgetDraft[];
+  unsaved: (id: string) => boolean;
+  /** The widgets as they are typed, complete or not; null where nothing is. */
+  typed: readonly MapWidget[] | null;
+  /** The open one as a widget, for the map to show while it is typed. */
+  preview: MapWidget | null;
+  /** Opens a widget's editor, or a waiting one, with what is typed in it. */
+  show: (key: string) => void;
+  close: () => void;
+  add: () => void;
+  patch: (patch: Partial<Draft>) => void;
+  /** Drops what is typed for a widget, which was saved, deleted or given up. */
+  discard: (key: string) => void;
+}
+
+function standing(key: string, { draft, under }: Kept, widgets: readonly MapWidget[], layers: readonly Layer[]): WidgetDraft {
+  const on = widgets.find(({ id }) => id === key) ?? null;
+  if (on) {
+    const now = under && under !== on ? draftOn(draft, under, on) : draft;
+    return { key, draft: now, on, touched: draftTouched(now, [on]) };
+  }
+  // A layer that went takes its columns along; the words stay.
+  const lost = draft.layerId !== null && !layers.some(({ id }) => id === draft.layerId);
+  const next = lost ? nextDraft(draft, { layerId: layers[0]?.id ?? null }, null) : draft;
+  return { key, draft: { ...next, id: null }, on, touched: draftTouched(draft, under ? [under] : []) };
+}
+
+const without = (kept: State["kept"], key: string) => new Map([...kept].filter(([each]) => each !== key));
+
+export function useWidgetDrafts(map: Pick<MapWithLayers, "widgets" | "layers"> | null): WidgetDrafts {
+  const { widgets, layers }: { widgets: readonly MapWidget[]; layers: readonly Layer[] } = map ?? NOTHING;
+  const [state, setState] = useState<State>({ kept: new Map(), open: null });
+  const all = useMemo(() => [...state.kept].map(([key, kept]) => standing(key, kept, widgets, layers)), [state.kept, widgets, layers]);
+  const open = all.find(({ key }) => key === state.open) ?? null;
+  // An editor with nothing of its own goes with its widget.
+  if (open && !open.on && !open.touched && state.kept.get(open.key)!.under) setState({ kept: without(state.kept, open.key), open: null });
+
+  const written = JSON.stringify(all.filter(({ touched }) => touched).map(({ key, draft, on }) => materialize(draft, on ? key : `${PREVIEW_ID} ${key}`, on?.visible ?? true)));
+  const typed = useMemo(() => (written === "[]" ? null : (JSON.parse(written) as MapWidget[])), [written]);
+  useUnsavedNote(typed !== null);
+  useUnsavedNavigation(typed !== null);
+
+  // One that an Undo took away has no card, whatever was typed for it.
+  const shown = open && draftValid(open.draft) && (open.on || !state.kept.get(open.key)!.under)
+    ? JSON.stringify(materialize(open.draft, open.on?.id ?? PREVIEW_ID, open.on?.visible ?? true)) : "";
+  const preview = useMemo(() => (shown ? (JSON.parse(shown) as MapWidget) : null), [shown]);
+
+  return useMemo(() => {
+    /** What is left as the open one closes: typed text, and nothing else. */
+    const closed = (kept: State["kept"]) => (open && !open.touched ? without(kept, open.key) : kept);
+    const opened = (kept: State["kept"], key: string, widget: MapWidget | null): State =>
+      ({ kept: kept.has(key) ? kept : new Map(kept).set(key, { draft: widget ? draftOf(widget) : emptyDraft(), under: widget }), open: key });
+    return {
+      open,
+      waiting: all.filter(({ key, on, touched }) => !on && touched && key !== open?.key),
+      unsaved: (id) => all.some(({ key, on, touched }) => on && touched && key === id),
+      typed,
+      preview,
+      show: (key) => {
+        const widget = widgets.find(({ id }) => id === key) ?? null;
+        if (key !== open?.key && (widget || state.kept.has(key))) setState(({ kept }) => opened(closed(kept), key, widget));
+      },
+      close: () => setState(({ kept }) => ({ kept: closed(kept), open: null })),
+      add: () => setState(({ kept }) => opened(closed(kept), `new ${randomId()}`, null)),
+      patch: (patch) => setState((now) => {
+        const was = now.open === null ? undefined : now.kept.get(now.open);
+        if (!was) return now;
+        const { draft, on } = standing(now.open!, was, widgets, layers);
+        const next = nextDraft(draft, patch, layers[0]?.id ?? null);
+        return { ...now, kept: new Map(now.kept).set(now.open!, { draft: { ...next, id: was.draft.id }, under: on ?? was.under }) };
+      }),
+      discard: (key) => setState((now) => ({ kept: without(now.kept, key), open: now.open === key ? null : now.open })),
+    };
+  }, [all, open, typed, preview, state.kept, widgets, layers]);
+}

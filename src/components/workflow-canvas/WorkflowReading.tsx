@@ -8,7 +8,7 @@ import { formatCount, type TableListing } from "../api";
 import { geometryGlyphType } from "../geometry-class";
 import { RunInitiator } from "../sharing/RunInitiator";
 import { ResultTable } from "../sql/ResultTable";
-import { counted } from "../sql/counted";
+import { counted } from "@/lib/counted";
 import { Button } from "../ui/Button";
 import { ErrorNote } from "../ui/ErrorNote";
 import { CheckIcon, PencilIcon, RerunIcon, WarnIcon } from "../ui/icons";

@@ -1,16 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AddDataDialog } from "./AddDataDialog";
+import { AddLayerCatalog } from "./builder/add-layer/AddLayerCatalog";
 import { mountForm } from "./testing/field-host";
 import type { UploadQueue } from "./use-upload-queue";
 
 /**
- * What is typed under From URL while the window is open. A look at another
- * source or at the other tab takes the form away, and not what is in it.
+ * What is typed under From URL while the window is open, Add data or a map's
+ * Add layer. A look at another source or at the other tab takes the form away,
+ * and not what is in it.
  */
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }), usePathname: () => "/data" }));
 vi.mock("./shell/use-project-name", () => ({ useProjectName: () => null }));
 vi.mock("./use-instance-rules", async (original) => ({ ...(await original<object>()), useStorageFullLine: () => null, useRuleRefusal: () => null }));
+vi.mock("next/dynamic", () => ({ default: () => () => null }));
+vi.mock("./builder/add-layer/use-catalog-tables", () => ({ useCatalogTables: () => ({ listing: {}, retry: () => {} }) }));
+vi.mock("./builder/add-layer/CatalogTableBrowser", () => ({ CatalogTableBrowser: () => null }));
 vi.mock("./OverturePane", () => ({ OverturePane: () => <div data-pane="overture" /> }));
 vi.mock("./OsmPane", () => ({ OsmPane: () => <div data-pane="osm" /> }));
 vi.mock("./connections/PostgisPane", () => ({ PostgisPane: () => <div data-pane="postgis" /> }));
@@ -30,15 +35,23 @@ const field = (at: number) => form.one('[role="tabpanel"]').querySelectorAll("in
 const source = (name: string) => form.press(form.all("button").find((b) => b.textContent.startsWith(name))!);
 const tab = (name: string) => form.press(form.all('[role="tab"]').find((t) => t.textContent === name)!);
 
-describe.each([["a phone", 390, 844], ["a wide window", 1280, 720]])("From URL on %s", (_, clientWidth, clientHeight) => {
+const addData = <AddDataDialog open onClose={() => {}} onTableCreated={() => {}} onPostgisTableCreated={() => {}} uploadQueue={queue} />;
+const addLayer = <AddLayerCatalog request={{ kind: "add" }} mapId="m1" onClose={() => {}} createLayer={vi.fn()} onPostgisTableImported={vi.fn()} uploadQueue={queue} />;
+const IMPORTS = ["Overture Maps", "OpenStreetMap", "PostGIS"];
+
+describe.each([
+  ["in Add data on a phone", 390, 844, addData, IMPORTS],
+  ["in Add data in a wide window", 1280, 720, addData, IMPORTS],
+  ["in a map's Add layer", 1280, 720, addLayer, ["Tables", "SQL query", ...IMPORTS]],
+])("From URL %s", (_, clientWidth, clientHeight, opened, others) => {
   beforeEach(async () => {
     Object.assign(form.document.documentElement, { clientWidth, clientHeight });
-    await form.render(<AddDataDialog open onClose={() => {}} onTableCreated={() => {}} onPostgisTableCreated={() => {}} uploadQueue={queue} />);
+    await form.render(opened);
     await tab("From URL");
     await form.typeIn(field(0), ADDRESS);
   });
 
-  it.each(["Overture Maps", "OpenStreetMap", "PostGIS"])("still holds the address and the name after a look at %s", async (other) => {
+  it.each(others)("still holds the address and the name after a look at %s", async (other) => {
     await form.typeIn(field(1), "my_bridges");
     await source(other);
     await source("Files");

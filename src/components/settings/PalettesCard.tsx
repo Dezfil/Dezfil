@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { ErrorNote } from "@/components/ui/ErrorNote";
 import { tooLong } from "@/components/name-limit";
+import { deletePalette, usePaletteUndo } from "@/components/palette-undo";
 import { fieldError, FieldLabel, TextInput } from "@/components/ui/Field";
 import { IconButton } from "@/components/ui/IconButton";
 import { MinusIcon, PlusIcon, TrashIcon } from "@/components/ui/icons";
@@ -23,8 +24,8 @@ import styles from "./PalettesCard.module.css";
  * picker lists them, each with its name, its ramp and how many colors it
  * has. Add a palette opens in place: a name and 2 to 16 colors, evenly
  * spaced along the ramp drawn live above them, kept by Add palette and
- * offered in every picker at once. Delete asks first; a layer that used
- * the palette keeps its colors. Both go through the palette operations
+ * offered in every picker at once. Delete asks first and offers Undo after;
+ * a layer that used the palette keeps its colors. Both go through the palette operations
  * every account uses from the builder, so a member saving or deleting
  * there is what this list shows.
  */
@@ -41,6 +42,7 @@ export function PalettesCard() {
   const [busy, setBusy] = useState(false);
   const [added, setAdded] = useState<string | null>(null), [addedShown, showAdded] = useMoment();
   const [deleting, setDeleting] = useState<CustomPalette | null>(null), [deleteError, setDeleteError] = useState<string | null>(null);
+  const undo = usePaletteUndo(back => setPalettes(current => [...(current ?? []).filter(palette => palette.name !== back.name), back]));
   const opener = useRef<HTMLButtonElement>(null), nameField = useRef<HTMLInputElement>(null);
   const changed = name !== "" || colors.join() !== STARTING_COLORS.join();
   useGuardEntry("palettes-new", adding && (changed || busy), PALETTES_CARD.title);
@@ -84,9 +86,10 @@ export function PalettesCard() {
     if (!deleting) return;
     setBusy(true); setDeleteError(null);
     try {
-      await accountRequest(`${PALETTES}/${encodeURIComponent(deleting.name)}`, "DELETE");
+      await deletePalette(deleting);
       setPalettes(current => current?.filter(palette => palette.name !== deleting.name) ?? null);
       setDeleting(null);
+      undo.deleted(deleting);
     } catch (failure) { setDeleteError(failureMessage(failure)); }
     finally { setBusy(false); }
   }
@@ -137,6 +140,7 @@ export function PalettesCard() {
           onClick={() => { setDeleteError(null); setDeleting(palette); }} />
       </span>
     </li>)}</ul>}
+    {undo.note}
     {deleting && <Dialog label={`Delete ${deleting.label}`} className={cardStyles.dialog} onClose={closeDialog}>
       <h2>Delete {deleting.label}?</h2>
       <p>Layers that use it keep their colors.</p>

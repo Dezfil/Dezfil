@@ -1,5 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { closePrivateState, openPrivateState } from "../auth/private-state";
+import { HostElement } from "../testing/dom-host";
+import { mountForm } from "../testing/field-host";
 import { ALL_SCOPE, scopeRows, type ProjectScope } from "./model";
 import { ScopeFilter, ScopeMenuRows } from "./ScopeFilter";
 
@@ -68,6 +71,52 @@ describe("the project filter's shared group", () => {
     expect(html).not.toContain("Shared with you");
     // The one line left stands before the unfiled row.
     expect(html.match(/role="separator"/g)).toHaveLength(1);
+  });
+});
+
+describe("projects of one name", () => {
+  const cy = { name: "Cy Haddad", sqlName: "cy" };
+  const same = [
+    { id: "t1", name: "Tram", role: "owner" as const, owner: bo },
+    { id: "t2", name: "Tram", role: "owner" as const, owner: bo },
+    { id: "t3", name: "Tram", role: "editor" as const, owner: ada },
+    { id: "p1", name: "Port", role: "viewer" as const, owner: cy },
+    { id: "p2", name: "Port", role: "viewer" as const, owner: cy },
+    { id: "q", name: "Quay", role: "owner" as const, owner: bo },
+  ];
+  const person = (name: string, role: string) => ({ name, sqlName: name.toLowerCase(), role, deactivated: false });
+  let page: ReturnType<typeof mountForm>;
+  const asked: string[] = [];
+  beforeEach(() => {
+    openPrivateState("bo");
+    asked.length = 0;
+    page = mountForm();
+    Object.assign(HostElement.prototype, { getBoundingClientRect: () => ({ top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 }) });
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      asked.push(url);
+      return Response.json({ people: [person("Bo", "owner"), ...(url.includes("t2") ? [person("Mara", "viewer")] : [])] });
+    }));
+  });
+  afterEach(() => { page.unmount(); closePrivateState(); Reflect.deleteProperty(HostElement.prototype, "getBoundingClientRect"); vi.unstubAllGlobals(); });
+  const drawnAs = (name: string) => page.all("span").filter((at) => at.className.includes(name)).map((at) => at.textContent);
+  const draw = async (scope: ProjectScope) => {
+    await page.render(<ScopeFilter rows={scopeRows([{ p: "t1" }], same, ({ p }) => [p])} scope={scope} onPick={() => {}} />);
+    await page.settle();
+  };
+
+  it("are told apart by who is in them, or by a number, and the rest is asked nothing", async () => {
+    await draw({ kind: "all" });
+    await page.press(page.one("button"));
+    expect(drawnAs("rowWords")).toEqual(["All projects", "Tram Only you", "Tram Shared with Mara", "Quay", "Tram by Ada", "Port by Cy · No. 1", "Port by Cy · No. 2", "Not in a project"]);
+    expect(asked.sort()).toEqual(["/api/projects/t1/people", "/api/projects/t2/people"]);
+  });
+
+  it("and so is the one that is picked, on the button and in its name", async () => {
+    await draw({ kind: "project", id: "t2" });
+    expect(page.one("button").getAttribute("aria-label")).toBe("Filter by project: Tram (Shared with Mara)");
+    expect([drawnAs("faceName"), drawnAs("faceMark")]).toEqual([["Tram"], ["(Shared with Mara)"]]);
+    await draw({ kind: "project", id: "q" });
+    expect([drawnAs("faceName"), drawnAs("faceMark")]).toEqual([["Quay"], []]);
   });
 });
 

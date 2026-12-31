@@ -1,0 +1,81 @@
+// What is typed in a widget's editor and not saved stays with its widget:
+// with its row closed, while another widget is written, behind the card's own
+// menu on the map, and with a card that an Undo took away. Leaving the page
+// asks. Environment: an isolated server, run with DEZFIL_BASE_URL at it.
+import { expect, test, type Page } from "@playwright/test";
+import { createMap, patchMap, routeHouse } from "./support";
+
+const run = Date.now().toString(36);
+const note = (id: string, title: string, text: string) => ({ id, type: "note", layerId: null, title, field: null, agg: "count", aggField: null, unit: null, note: text, format: null, visible: true });
+
+test.beforeEach(async ({ context }) => { await routeHouse(context, { basemapStyleStub: true }); });
+
+async function open(page: Page, widgets: object[]): Promise<string> {
+  await page.goto("/maps");
+  const id = await createMap(page, `written ${run}`);
+  if (widgets.length) await patchMap(page, id, { widgets });
+  await page.goto(`/maps/${id}`);
+  await page.getByRole("tablist", { name: "Builder panels" }).getByRole("tab", { name: "Widgets" }).click();
+  return id;
+}
+const head = (page: Page, title: string) => page.locator("[data-widget-head]").filter({ hasText: title });
+const text = (page: Page) => page.locator("[data-widget-form] textarea");
+const stored = (page: Page, id: string) => page.evaluate(async (map) => {
+  const { widgets } = (await (await fetch(`/api/maps/${map}`, { cache: "no-store" })).json()) as { widgets: { note: string }[] };
+  return widgets.map((widget) => widget.note);
+}, id);
+
+test("typed text stays with its widget until it is saved, and leaving the page asks", async ({ page }) => {
+  const id = await open(page, [note("w-about", "About", "Counted by hand"), note("w-news", "News", "Nothing yet")]);
+  await head(page, "About").click();
+  await text(page).fill("Counted by the city");
+  await head(page, "About").click();
+  await expect(text(page)).toHaveCount(0);
+  await expect(head(page, "About")).toContainText("Unsaved");
+  await expect(page.getByRole("tab", { name: "Widgets, unsaved changes" })).toBeVisible();
+
+  // Another widget is written, and the card on the map asks for the first one.
+  await head(page, "News").click();
+  await text(page).fill("Open again");
+  await page.locator('[data-widget-card="note"]').filter({ hasText: "About" }).getByRole("button", { name: "Widget menu" }).click();
+  await page.getByRole("menuitem", { name: "Note options" }).click();
+  await expect(text(page)).toHaveValue("Counted by the city");
+
+  // Reloading asks; staying keeps both.
+  const asked = page.waitForEvent("dialog");
+  const reloading = page.reload({ timeout: 4_000 }).catch(() => null);
+  const dialog = await asked;
+  expect(dialog.type()).toBe("beforeunload");
+  await dialog.dismiss();
+  await reloading;
+  await expect(text(page)).toHaveValue("Counted by the city");
+  await expect(head(page, "News")).toContainText("Unsaved");
+
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(() => stored(page, id)).toEqual(["Counted by the city", "Nothing yet"]);
+  await head(page, "News").click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(() => stored(page, id)).toEqual(["Counted by the city", "Open again"]);
+  await expect(page.getByRole("tab", { name: "Widgets", exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("tab", { name: "Widgets" })).toBeVisible();
+});
+
+test("a widget that Undo takes away leaves the map, and its typed text can be added again", async ({ page }) => {
+  const id = await open(page, []);
+  await page.getByRole("button", { name: "Add widget" }).click();
+  await page.locator('[data-add-type="note"]').click();
+  await text(page).fill("First words");
+  await page.getByRole("button", { name: "Add note" }).click();
+  await expect.poll(() => stored(page, id)).toEqual(["First words"]);
+  await page.locator("[data-widget-head]").click();
+  await text(page).fill("Second words");
+  const card = page.locator("[data-widget-card]");
+  await expect(card).toContainText("Second words");
+  await page.getByRole("button", { name: /^Undo/ }).click();
+  await expect(card).toHaveCount(0);
+  await expect(text(page)).toHaveValue("Second words");
+  await page.getByRole("button", { name: "Add note" }).click();
+  await expect.poll(() => stored(page, id)).toEqual(["Second words"]);
+  await expect(card).toContainText("Second words");
+});

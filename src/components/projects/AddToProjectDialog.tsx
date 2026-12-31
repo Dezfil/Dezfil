@@ -328,7 +328,7 @@ export function AddToProjectDialog({
         const response = await fetch("/api/projects", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ name: destination.name.trim(), members }),
+          body: JSON.stringify({ name: destination.name.trim(), distinctName: true, members }),
         });
         if (!response.ok) throw new Error(await readApiError(response));
         const created = (await response.json()) as {

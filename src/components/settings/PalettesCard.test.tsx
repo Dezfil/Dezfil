@@ -194,6 +194,31 @@ describe("the Palettes card", () => {
     expect((await pickerList()).map(palette => palette.name)).toEqual([kept.name]);
   });
 
+  it("offers Undo after a delete, which puts the same palette back for the layers that name it", async () => {
+    const gone = createCustomPalette({ label: "Old ramp", stops: evenStops(["#112233", "#445566", "#778899"]) }, db);
+    await open();
+    await press(rows()[0], "Delete Old ramp");
+    await press(dialog()!, "Delete palette");
+    const line = () => card().querySelector("[data-palette-undo]");
+    expect(line()?.textContent).toBe("Old ramp deleted. Undo");
+    expect(host.document.activeElement?.textContent).toBe("Undo");
+    await press(card(), "Undo");
+    expect(changes().at(-1)).toEqual({ url: "/api/palettes", method: "POST", body: { name: gone.name, label: gone.label, stops: gone.stops } });
+    expect(await pickerList()).toEqual([gone]);
+    expect(listed()).toEqual([["Old ramp", "3 colors"]]);
+    expect(line()?.textContent).toBe("Old ramp is back. ");
+    expect(host.document.activeElement).toBe(line());
+  });
+
+  it("numbers a second palette of one name", async () => {
+    createCustomPalette({ label: "Heat", stops: evenStops(["#000000", "#ffffff"]) }, db);
+    await open();
+    await press(card(), "Add a palette");
+    await type(nameInput(), "Heat");
+    await submit();
+    expect(listed().map(([name]) => name)).toEqual(["Heat", "Heat 2"]);
+  });
+
   it("keeps a name that is too long, shows the operation's refusal and keeps the form, and a failed read with Try again", async () => {
     await open();
     await press(card(), "Add a palette");

@@ -9,7 +9,7 @@ import {
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import type { MapWidget } from "@/lib/widgets";
 import type { RailTab } from "./builder-shell-state";
-import type { WidgetFocus } from "./WidgetsTab";
+import type { WidgetDrafts } from "./widget-editor/use-widget-drafts";
 
 type PatchMap = (request: Record<string, unknown>) => Promise<boolean>;
 
@@ -39,7 +39,7 @@ export function useWidgetListActions({
   truthSeqRef,
   mapFieldEditedAtRef,
   setTab,
-  setWidgetFocus,
+  drafts: { show, discard },
 }: {
   map: MapWithLayers | null;
   visibleWidgets: readonly MapWidget[];
@@ -50,7 +50,7 @@ export function useWidgetListActions({
     Partial<Record<"widgets" | "layerOrder" | "legendOrder", number>>
   >;
   setTab: Dispatch<SetStateAction<RailTab>>;
-  setWidgetFocus: Dispatch<SetStateAction<WidgetFocus | null>>;
+  drafts: Pick<WidgetDrafts, "show" | "discard">;
 }) {
   const apply = useCallback(
     (widgets: MapWidget[]) => {
@@ -85,16 +85,18 @@ export function useWidgetListActions({
   const openOptions = useCallback(
     (id: string) => {
       setTab("widgets");
-      setWidgetFocus({ id, nonce: Date.now() });
+      show(id);
     },
-    [setTab, setWidgetFocus],
+    [setTab, show],
   );
 
   const remove = useCallback(
     (id: string) => {
-      if (map) apply(map.widgets.filter((widget) => widget.id !== id));
+      if (!map) return;
+      discard(id);
+      apply(map.widgets.filter((widget) => widget.id !== id));
     },
-    [apply, map],
+    [apply, map, discard],
   );
 
   return { apply, reorderVisible, openOptions, remove };

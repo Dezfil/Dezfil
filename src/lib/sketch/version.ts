@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { DuckDBConnection } from "@duckdb/node-api";
-import { recordedInputs } from "@/lib/query/evaluation-inputs";
+import { metadataDb } from "@/lib/metadata/db";
+import { recordedInputs, type ArtifactInputs } from "@/lib/query/evaluation-inputs";
 import { mountPlanOf } from "@/lib/query/mount-plan";
 
 /**
@@ -33,4 +34,14 @@ export function drawingChange(now: { id: string; file: string }, was: { file: st
 export function drawingsRead(conn: DuckDBConnection): DrawingVersion[] {
   const drawn = new Set(mountPlanOf(conn)?.namespace.datasets.filter(({ source }) => source === "sketch").map(({ id }) => id));
   return recordedInputs(conn).datasets.filter(({ id }) => drawn.has(id)).map(drawingVersion);
+}
+
+/** Whether every drawing among what was read is still in the state it was read
+ * in. A drawing that is gone is no longer one, and is judged by who may read it. */
+export function drawingsStand(inputs: ArtifactInputs): boolean {
+  const drawing = metadataDb().prepare("SELECT file FROM data_tables WHERE id = ? AND source = 'sketch'");
+  return inputs.datasets.every(({ id, file }) => {
+    const now = drawing.get(id) as { file: string } | undefined;
+    return !now || now.file === file;
+  });
 }

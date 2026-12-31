@@ -79,7 +79,7 @@ A template's address, such as `/templates/earthquakes`, opens it for anyone with
 Start on the template's page. On the Templates page, pointing at a card also shows a copy button in its corner, whose hint reads **Make a copy**.
 
 1. Click **Make a copy** at the top right. You should see the **Make a copy** dialog, which names the template and the version it copies.
-2. Check **Project name**: it starts as the template's title and holds up to 120 characters. You should see under it what comes with the copy, and its size.
+2. Check **Project name**: it starts as the template's title and holds up to 120 characters. If you have a project of that name, the copy gets a number, such as **Forty years of big earthquakes 2**. You should see under it what comes with the copy, and its size.
 3. Click **Make a copy**. You should see your copy's map in the builder, ready to change. A workflow example's copy opens on its workflow canvas instead.
 
 ![The Make a copy dialog for Forty years of big earthquakes: version 3, the Project name field holding the title, the line Comes with 1 map and 2 datasets, 3.8 MB, and the Cancel and Make a copy buttons](../images/use/templates-copy.webp)

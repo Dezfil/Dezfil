@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TemplateCard, TemplateList } from "@/lib/templates/card";
 import type { TemplateTag } from "@/lib/templates/format";
 import { HostEvent, installDomHost, type HostElement } from "../testing/dom-host";
+import { ForgetTemplateFilter } from "./ForgetTemplateFilter";
+import { forgetTemplatesForTests } from "./list-memory";
 import { TemplatesScreen } from "./TemplatesScreen";
 
 /**
@@ -15,7 +17,8 @@ import { TemplatesScreen } from "./TemplatesScreen";
  * never computed by the page's own code.
  */
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+const at = vi.hoisted(() => ({ path: "/templates" }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), usePathname: () => at.path }));
 vi.mock("@/components/theme", () => ({ useTheme: () => ({ theme: "light", toggle: vi.fn() }) }));
 
 const card = (id: string, title: string, question: string, place: string, tags: TemplateTag[], credit: string, name: string): TemplateCard => ({
@@ -57,6 +60,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   act(() => root.unmount());
+  forgetTemplatesForTests();
   host.uninstall();
   vi.unstubAllGlobals();
 });
@@ -90,6 +94,67 @@ const none = () => {
   const place = container.querySelector('[data-list-shows="none"]');
   return place && [place.querySelector("h2")!.textContent, place.querySelector("button")!.textContent];
 };
+
+describe("the way back from a template", () => {
+  const leave = () => {
+    act(() => root.unmount());
+    root = createRoot(container as unknown as Element);
+  };
+  const again = async () => { leave(); await open(); };
+  /** The frame around every page, on the page of this address. */
+  const visit = async (path: string) => {
+    leave();
+    at.path = path;
+    await act(async () => root.render(<ForgetTemplateFilter />));
+  };
+  const openTrees = async () => {
+    await open();
+    await pick("3D");
+    await search("berlin");
+    expect(shown()).toEqual(["trees"]);
+    const face = container.querySelector('[data-template="trees"]')!.querySelector("[tabindex]") ?? container.querySelector('[data-template="trees"]')!.querySelector("button")!;
+    await act(async () => { face.click(); });
+  };
+  afterEach(() => { at.path = "/templates"; });
+
+  const narrow = () => [shown(), box().value, chips().find((chip) => chip.hasAttribute("data-on"))?.textContent.split(" ·")[0]];
+
+  it("finds the list as narrow as it was, each time", async () => {
+    await openTrees();
+    for (let time = 0; time < 2; time += 1) {
+      await visit("/templates/trees");
+      await again();
+      expect(narrow()).toEqual([["trees"], "berlin", "3D"]);
+    }
+  });
+
+  it("finds it also where the browser's Back loads the page anew, and whole once it was cleared", async () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("sessionStorage", { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => store.set(key, value), removeItem: (key: string) => store.delete(key) });
+    await openTrees();
+    await visit("/templates/trees");
+    leave();
+    vi.resetModules();
+    const { TemplatesScreen: Anew } = await import("./TemplatesScreen");
+    const openAnew = async () => { await act(async () => root.render(<Anew />)); await settle(); };
+    await openAnew();
+    expect(narrow()).toEqual([["trees"], "berlin", "3D"]);
+    await search("");
+    await pick("All");
+    leave();
+    await openAnew();
+    expect(narrow()).toEqual([LIST.map(({ id }) => id), "", "All"]);
+  });
+
+  it.each(["/maps", "/", "/templates-of-mine"])("finds the list whole where %s was opened in between", async (path) => {
+    await openTrees();
+    await visit("/templates/trees");
+    await visit(path);
+    await again();
+    expect(shown()).toHaveLength(LIST.length);
+    expect(box().value).toBe("");
+  });
+});
 
 describe("the tag chips", () => {
   it("count every tag a template carries, the ones its card has no room for included, and list only the tags carried", async () => {

@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import type { Account } from "@/lib/metadata/accounts";
 import { IconButton } from "./ui/IconButton";
 import { ErrorNote } from "./ui/ErrorNote";
@@ -30,7 +29,6 @@ export function accountInitials(name: string): string {
 /** The expanded avatar row carries the account and its sign-out action.
  * The avatar is the person's face: their picture, or their initials. */
 export function UserBadge({ account }: { account: Account | null }) {
-  const pathname = usePathname();
   const mode = useRailItemMode();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,8 +44,6 @@ export function UserBadge({ account }: { account: Account | null }) {
   }
   return <div className={styles.accountRow}>
     <Link href={ACCOUNT_ADDRESS} className={styles.railLink}
-      data-active={pathname === ACCOUNT_ADDRESS || undefined}
-      aria-current={pathname === ACCOUNT_ADDRESS ? "page" : undefined}
       aria-label={account ? `${account.name}, account` : "Account"}
       {...railHint(mode, account?.name ?? "Account")}>
       <span className={styles.railIcon}>{account
