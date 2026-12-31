@@ -2,21 +2,24 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SignedIn } from "./sharing/signed-in";
+import type { DataTable } from "./api";
 import { HostEvent, installDomHost, type HostElement } from "./testing/dom-host";
+import type { UploadTransport } from "./upload-queue";
 
 /**
  * A file dropped on the Data page is sent once, whether it lands on the Add
  * data dialog's box or beside it. The page, the dialog, the box and the queue
  * are the real ones; the transport is a stand-in that writes down what it is
- * handed and never answers, so the batch stays open to be counted.
+ * handed and answers only when told to, so the batch stays open to be counted.
  */
 
-const sent = vi.hoisted(() => ({ names: [] as string[], into: [] as (string | null)[] }));
+const sent = vi.hoisted(() => ({ names: [] as string[], into: [] as (string | null)[], answer: [] as (() => void)[] }));
 const page = vi.hoisted(() => ({ scope: { kind: "all" } as { kind: "all" } | { kind: "project"; id: string } }));
 vi.mock("./upload-transport", () => ({
-  xhrTransport: (file: File, _: unknown, { projectId }: { projectId: string | null }) => {
+  xhrTransport: (file: File, handlers: Parameters<UploadTransport>[1], { projectId }: { projectId: string | null }) => {
     sent.names.push(file.name);
     sent.into.push(projectId);
+    sent.answer.push(() => handlers.imported([{ id: file.name, name: file.name, geometryColumn: "geom" } as DataTable], []));
   },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), usePathname: () => "/data" }));
@@ -52,7 +55,7 @@ let host: ReturnType<typeof installDomHost>;
 let container: HostElement;
 let root: ReturnType<typeof createRoot>;
 beforeEach(async () => {
-  Object.assign(sent, { names: [], into: [] });
+  Object.assign(sent, { names: [], into: [], answer: [] });
   page.scope = { kind: "all" };
   host = installDomHost();
   Object.assign(host.window, { setTimeout, clearTimeout });
@@ -165,7 +168,7 @@ it.each([["the box", box], ["the page", heading]])("sends a folder dropped on %s
   await drop(target(), transfer([file("survey")], [entry]));
   await look({ kind: "project", id: "shared" });
   await read();
-  expect(sent).toEqual({ names: ["roads.csv"], into: ["own"] });
+  expect(sent).toMatchObject({ names: ["roads.csv"], into: ["own"] });
 });
 
 it("sends nothing of a folder that is still being read when the dialog is closed", async () => {
@@ -177,4 +180,15 @@ it("sends nothing of a folder that is still being read when the dialog is closed
   expect(sent.names).toEqual([]);
   expect(host.document.querySelector('[aria-label="Upload data files"]'), "the dialog stays closed").toBeNull();
   expect(container.textContent).toContain("was not started");
+});
+
+it("takes what is dropped while a file is on its way, once each and in order", async () => {
+  await drop(heading(), transfer([file("roads.csv")]));
+  await drop(box(), transfer([file("wells.csv")]));
+  await drop(heading(), transfer([file("trees.csv")]));
+  await drop(box(), transfer([file("survey")], [folder("survey", [inFolder("lakes.csv")])]));
+  expect(taken()).toBe("4");
+  expect(sent.names, "one at a time").toEqual(["roads.csv"]);
+  for (let i = 0; i < 4; i++) await act(async () => sent.answer[i]());
+  expect(sent.names).toEqual(["roads.csv", "wells.csv", "trees.csv", "lakes.csv"]);
 });

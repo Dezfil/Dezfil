@@ -87,3 +87,39 @@ for (const [where, target] of Object.entries(places)) {
     });
   }
 }
+
+test("what is dropped while a file is on its way is taken once each, and in order", async ({ page, context }) => {
+  const errors = trackConsole(page);
+  await routeHouse(context);
+  const prefix = `dwait${runId}`, names = ["a", "b", "c", "d"].map((n) => `${prefix}_${n}`);
+  const [first, second, third] = await Promise.all(names.slice(0, 3).map((name) => place(name)));
+  const folder = path.join(dir, prefix);
+  await mkdir(folder);
+  await place(names[3], folder);
+
+  // The first file's request is held back until the others were dropped.
+  let posts = 0, go = () => {};
+  const held = new Promise<void>((resolve) => { go = resolve; });
+  await page.route((url) => url.pathname === "/api/tables", async (route) => {
+    if (route.request().method() === "POST" && ++posts === 1) await held;
+    await route.continue();
+  });
+  await page.goto("/data");
+  await listAnswered(page);
+  const heading = page.getByRole("heading", { level: 1, name: "Data" }), box = dialog(page).getByRole("button", { name: "Upload data files" });
+  await dropOn(page, heading, [first]);
+  await expect.poll(() => posts).toBe(1);
+  await dropOn(page, box, [second]);
+  await expect(box).toContainText("(1 of 2)");
+  // Behind the dialog now.
+  await dropOn(page, heading, [third]);
+  await expect(box).toContainText("(1 of 3)");
+  await dropOn(page, box, [folder]);
+  await expect(box).toContainText("(1 of 4)");
+  expect(posts, "one at a time").toBe(1);
+  go();
+  await expect(dialog(page)).toHaveCount(0, { timeout: 60_000 });
+  expect(posts).toBe(4);
+  await expect.poll(() => tables(page, prefix)).toEqual(names);
+  expect(errors.filter((e) => !isAllowedConsoleError(e.text, e.url))).toEqual([]);
+});
