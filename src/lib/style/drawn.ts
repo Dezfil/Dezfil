@@ -43,7 +43,9 @@ export function raisedBy(style: LayerStyle, viz: LayerViz = POINTS_VIZ): SizeSca
  * layer's data tells, every part that some kind would show. */
 export function drawnChannels(style: LayerStyle, viz: LayerViz = POINTS_VIZ, geometryType?: string | null): ReadonlySet<DrawnChannel> {
   if (viz.type === "heatmap") return new Set();
-  if (viz.type === "cluster" || viz.type === "icon") return new Set(["fill", "radius"]);
+  // Clusters are painted also where the fill is off.
+  if (viz.type === "cluster") return new Set(["fill", "radius"]);
+  if (viz.type === "icon") return new Set(painted(style) ? ["fill", "radius"] : []);
   if (isOdViz(viz)) return new Set(style.strokeOpacity > 0 ? ["stroke", "width"] : []);
   const fill: DrawnChannel[] = painted(style) ? ["fill"] : [];
   const outline: DrawnChannel[] = outlined(style) ? ["stroke", "width"] : [];
@@ -75,6 +77,10 @@ const fillStrength = (style: LayerStyle) =>
 
 /** Whether the inside of the marks has a color at all. */
 export const painted = (style: LayerStyle) => fillStrength(style) > 0;
+
+/** Whether the fill is all there is to see of a map type's marks: without it
+ * they are on the map, and nobody can tell. */
+export const drawnByFillAlone = (viz: LayerViz): boolean => viz.type === "cluster" || viz.type === "icon";
 
 /** Whether lines are given a width. Without one no line is drawn, not even the
  * thinnest. */

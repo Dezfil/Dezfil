@@ -111,6 +111,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   **Undo** as the change. A size you set, or one that follows a column, stays. Icons were as
   small as points, and arcs and lines a hair wide. The API does the same where a new map type
   is sent without a style.
+- Points with an outline and no fill that become clusters or icons get a fill, in the same step
+  of **Undo**, and clusters show their color also where the layer's fill is off. They were on
+  the map and nobody could see them, while the legend had all their colors.
 - Where a layer rises on a flat map, the panel says that heights are hard to see there and
   offers to tilt the map.
 - Areas drawn as outlines alone, or with a fill too faint to be seen, show their tooltip and
