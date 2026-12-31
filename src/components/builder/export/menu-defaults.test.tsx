@@ -99,7 +99,7 @@ function BuilderPage({ builder }: { builder: Builder }) {
       {card.seed && <ExportImageCard onClose={card.close} stage={buildExportStage({ map: mapAt(builder.camera), appearance: "light",
         layers: [], basemapUrl: "https://tiles.example.test/style.json", basemapKind: "vector", labelTone: "light", fallbackColor: "#f4f1ea",
         liveFilters: null, seed: card.seed, legendLayers, widgets: [], values: null,
-        valuesState: { status: "current", error: null }, selections: [], attribution: [] })} />}
+        valuesState: { status: "current", error: null }, selections: [], attribution: [], coming: { layers: false, values: false }, failures: [] })} />}
     </>
   );
 }
@@ -108,6 +108,7 @@ const cleanups: (() => void)[] = [];
 let w: Wire;
 beforeEach(() => {
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: () => "" }));
   w = wire();
   vi.stubGlobal("fetch", w.fetch);
 });

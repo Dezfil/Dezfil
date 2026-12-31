@@ -132,10 +132,10 @@ export const ExportComposition = drawnTogether(function ExportComposition({
   /** The map's imperative camera, so the card can hold the ground when
    * the composition's space changes. The route passes none. */
   onCameraHandle?: (h: CameraHandle | null) => void;
-  /** Readiness for the render route; the card passes none. */
+  /** The map stands still with its layers drawn (use-picture-parts.ts). */
   onReadiness?: (ready: boolean) => void;
-  /** The render route waits for bottom-right's rAF geometry decision so
-   * its screenshot cannot capture the safe-default dock mid-transition. */
+  /** Whoever takes the picture waits for bottom-right's rAF geometry decision,
+   * so that it cannot hold the safe-default dock mid-transition. */
   onLegendPlacementReadiness?: (ready: boolean) => void;
   /** Initial MapLibre WebGL failure, kept separate from general readiness. */
   onInitialWebGLFailure?: (message: string) => void;

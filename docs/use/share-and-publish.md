@@ -154,10 +154,10 @@ On **Maps**, a card's **Publish map** asks, then publishes; **Copy share link** 
 
 ## Export an image
 
-1. In the map builder, click **Export** and pick **Image**. A dialog opens with a preview of your current view.
+1. In the map builder, click **Export** and pick **Image**. A dialog shows your current view.
 2. Drag the preview to move the map, scroll to zoom.
 3. Pick a **Shape** and a **Size**. To add a title, type it in **Title**.
-4. Click **Download PNG**. You should see **Preparing image…**, then your browser saves a PNG named after the map.
+4. Click **Download PNG**. You should see **Preparing image…** until the map is drawn, then your browser saves a PNG named after the map.
 
 ![The Export image dialog of the World cities map: a preview of the map with the title World cities, the By country widget, the legend and the credit, and the options beside it: Shape with 4:3 chosen, Size with 1920 px wide, the Title, Include the legend on, the By country switch under Widgets, and the start of Basemap](../images/use/share-and-publish-export-image.webp)
 

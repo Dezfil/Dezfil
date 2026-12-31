@@ -41,12 +41,13 @@ function Host({ onCard }: { onCard: (card: ReturnType<typeof useExportCard>) => 
   return <ExportImageCard onClose={() => {}} stage={buildExportStage({ map, appearance: "light", layers: [],
     basemapUrl: "https://tiles.example.test/style.json", basemapKind: "vector", labelTone: "light", fallbackColor: "#f4f1ea", liveFilters: null,
     seed: card.seed, legendLayers: [], widgets: [], values: null, valuesState: { status: "current", error: null },
-    selections: [], attribution: [] })} />;
+    selections: [], attribution: [], coming: { layers: false, values: false }, failures: [] })} />;
 }
 
 let host: ReturnType<typeof installDomHost>, root: ReturnType<typeof createRoot>;
 beforeEach(() => {
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: () => "" }));
   vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
   host = installDomHost();
   root = createRoot(host.document.body as unknown as Element);

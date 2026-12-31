@@ -397,6 +397,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   They said "1 features" and "1 rows".
 - The result of a tool can have the name of a table that somebody else shares with you. The
   form called it taken, or added a number.
+- **Download PNG** in **Export** waits for the whole map. Clicked right after the dialog
+  opened, it saved a picture without its layers, with **Computing…** in place of a widget's
+  number. The button now says **Preparing image…** until the layers, the widgets and the legend
+  are there. After 30 seconds it stops and says so, and closing the dialog stops it at once. A
+  layer that cannot be drawn is named in the picture, as it is in the one the API makes.
 
 ## [0.13.1]
 

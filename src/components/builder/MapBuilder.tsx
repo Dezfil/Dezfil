@@ -931,7 +931,7 @@ function BuilderEditor({
 
       {exportCard.seed && (
         <ExportImageCard
-          stage={builderExportStage({ map, theme, basemap: effBasemap, presentation, seed: exportCard.seed })}
+          stage={builderExportStage({ map, theme, basemap: effBasemap, presentation, renders, seed: exportCard.seed })}
           onClose={exportCard.close}
         />
       )}
