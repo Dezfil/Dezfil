@@ -24,7 +24,8 @@ export const MAP_PREVIEW_PATHS = {
         "reaches the map and in the caller's own reach. Hidden layers are missing and feature properties " +
         "carry exactly each layer's effective published field set. A draft is shown with the settings that " +
         "publishing it now would store: `theme` and `viewerControls`, as POST /api/maps/{id}/publish takes them " +
-        "and under the same checks, so a choice can be looked at before the map is public. A published map is " +
+        "and under the same checks, so a choice can be looked at before the map is public. For the map's owner one that " +
+        "is left out is the saved one, as it is in publishing; nobody else is told what the owner saved. A published map is " +
         "shown with its stored settings, so neither changes anything there. A layer whose data the caller may not read " +
         "is an errored layer and is listed in `unavailableLayers`: readers get the map in its owner's reach, " +
         "so they may see it. Nothing is written and nothing becomes public. No answer names a publication " +
@@ -45,7 +46,7 @@ export const MAP_PREVIEW_PATHS = {
           required: false,
           schema: { type: "string", enum: ["light", "dark"] },
           description:
-            "The mode a draft is shown in, as publishing takes it: dark where none is given. A published map " +
+            "The mode a draft is shown in, as publishing takes it: dark where none is given or saved. A published map " +
             "is shown in its stored mode whatever this says. Any other value is refused.",
         },
         {

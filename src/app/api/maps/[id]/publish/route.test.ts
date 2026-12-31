@@ -7,7 +7,7 @@ import path from "node:path";
 import { DELETE, GET, POST } from "./route";
 import { closeMetadataDb } from "@/lib/metadata/db";
 import { createMap } from "@/lib/map-service";
-import { getPublishedTheme, getViewerControls } from "@/lib/metadata/maps";
+import { getMapByToken, getPublishedTheme, getViewerControls } from "@/lib/metadata/maps";
 
 /**
  * The publish route's body contract: bodyless and empty requests stay
@@ -187,15 +187,27 @@ describe("publish route viewer controls", () => {
     expect(after.viewerControls.tilt).toBe(false);
   });
 
-  it("unpublishing clears the set with the token", async () => {
+  it("unpublishing ends the link and keeps what was chosen, and publishing again goes out with it at a new link", async () => {
     const map = createMap(testAccountScope(), "m");
-    await post(map.id, JSON.stringify({ viewerControls: { fit: false } }), readEditRevision({ kind: "map", id: map.id })?.editRevision);
-    await DELETE(withFixtureRevision(testAccountRequest(new Request("http://localhost/x", { method: "DELETE" })), readEditRevision({ kind: "map", id: map.id })?.editRevision), {
+    const revision = () => readEditRevision({ kind: "map", id: map.id })?.editRevision;
+    const first = (await (await post(map.id, JSON.stringify({ theme: "light", viewerControls: { fit: false } }), revision())).json()) as { token: string };
+    const chosen = await state(map.id);
+    expect(chosen).toMatchObject({ theme: "light", viewerControls: { fit: false, coords: true } });
+    expect(getMapByToken(first.token)?.id).toBe(map.id);
+
+    await DELETE(withFixtureRevision(testAccountRequest(new Request("http://localhost/x", { method: "DELETE" })), revision()), {
       params: Promise.resolve({ id: map.id }),
     });
     expect(await state(map.id)).toBeNull();
-    await post(map.id, undefined, readEditRevision({ kind: "map", id: map.id })?.editRevision);
-    expect((await state(map.id))!.viewerControls.fit).toBe(true);
+    expect(getMapByToken(first.token)).toBeNull();
+
+    // Nothing stated: it goes out with what the map kept.
+    const res = await post(map.id, undefined, revision());
+    expect(res.status).toBe(201);
+    const second = (await res.json()) as { token: string };
+    expect(second.token).not.toBe(first.token);
+    expect(await state(map.id)).toMatchObject({ theme: chosen!.theme, viewerControls: chosen!.viewerControls });
+    expect([getMapByToken(first.token), getMapByToken(second.token)?.id]).toEqual([null, map.id]);
   });
 
   it("a non-boolean member answers invalid_request", async () => {

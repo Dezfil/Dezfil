@@ -11,6 +11,7 @@ import {
 } from "@/lib/numeric-precision";
 import { BoundBoxes, outOfOrder, type Side } from "./BoundBoxes";
 import { RangeBrush } from "./RangeBrush";
+import { useAcceptedFilter } from "./use-accepted-filter";
 import { useBoundTexts } from "./use-bound-texts";
 import styles from "../FilterSection.module.css";
 
@@ -41,6 +42,7 @@ export function NumericControl({
   onFilterPreviewStart?: () => void;
   onFilterPreviewEnd?: (accepted: boolean) => void;
 }) {
+  const stored = useAcceptedFilter(filter);
   const extent = stats?.kind === "numeric" ? stats : null;
   const from = extent?.min ?? null;
   const to = extent?.max ?? null;
@@ -77,7 +79,7 @@ export function NumericControl({
     filter.max ?? to ?? 0,
   ]);
   const selRef = useRef(sel);
-  const { texts, refused, now, show, release, refuse, enter, type, leave } = useBoundTexts([
+  const { texts, refused, now, show, release, refuse, enter, type, takeBack, leave } = useBoundTexts([
     filter.min === null ? "" : String(filter.min),
     filter.max === null ? "" : String(filter.max),
   ]);
@@ -247,11 +249,13 @@ export function NumericControl({
       <BoundBoxes
         type="number"
         texts={texts}
+        accepted={[boundText(stored.min), boundText(stored.max)]}
         hints={[from !== null ? exactText(from, res) : "min", to !== null ? exactText(to, res) : "max"]}
         names={[`${filter.field} minimum`, `${filter.field} maximum`]}
         refused={refused}
         onEnter={enter}
         onText={type}
+        onTakeBack={(side, old) => takeBack(side, old, old === boundText([filter.min, filter.max][side]))}
         onCommit={(side) => void commitText(side)}
       />
     </>

@@ -5,7 +5,7 @@ import type { ReadablePendingDeletion } from "@/lib/auth/account-deletion-status
 import { ListHeading } from "@/components/ListHeading";
 import { TransientNotice } from "@/components/TransientNotice";
 import { IconSearch } from "@/components/gallery-icons";
-import { FieldBox } from "../ui/Field";
+import { BoxInput, FieldBox } from "../ui/Field";
 import { ErrorNote } from "@/components/ui/ErrorNote";
 import { ListArea } from "@/components/ui/ListArea";
 import { UsersIcon } from "@/components/ui/icons";
@@ -159,7 +159,7 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
     {running && <div className={gallery.notice} role="status" data-deletions-running>{running}</div>}
     <TransientNotice notice={doneLine(done)} tone="ok" stays onDismiss={() => setDone([])} />
     <TransientNotice notice={notice} tone="ok" action={action} onDismiss={() => show(null)} />
-    <div className={gallery.toolbar}><FieldBox as="label" className={gallery.search}><IconSearch /><input ref={search} aria-label="Search users"
+    <div className={gallery.toolbar}><FieldBox as="label" className={gallery.search}><IconSearch /><BoxInput ref={search} accepted="" aria-label="Search users"
       placeholder="Search users…" value={query} onChange={event => setQuery(event.target.value)} /><kbd>/</kbd></FieldBox></div>
     <ListArea shown={place} keep={inviting} icon={<UsersIcon />} title={title} search={search}
       onAgain={() => { forgetUnread(); void again(false); }} onClear={() => setQuery("")}>

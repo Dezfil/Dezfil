@@ -9,12 +9,13 @@ export const ACCESS_ENDED_MESSAGE = "You can no longer edit this item. Reload th
  * stored: nobody else changed the item. */
 const PAGE_ENDED_MESSAGE = "This change was not saved. Reload the page to continue.";
 
-/** Whether a write changes the publication: the publish operations, or one
+/** Whether a write changes the publication: the publish operations, their
+ * settings among them, or one
  * of the two publication settings that travel through ordinary edits, a
  * map's widget publication toggle and a layer's published fields. All of
  * it is the map owner's alone, whatever an editor's standing. */
 function changesPublication(path: string, body: unknown): boolean {
-  if (/\/publish(?:[?#]|$)/.test(path)) return true;
+  if (/\/publish(?:\/settings)?(?:[?#]|$)/.test(path)) return true;
   if (typeof body !== "string") return false;
   try {
     const fields: unknown = JSON.parse(body);
@@ -42,8 +43,8 @@ export class DocumentSequence {
   private waiting = 0;
   private edits = 0;
   get pending() { return this.waiting > 0; }
-  /** Whether an edit is on its way: not a step of the history, a drawn shape
-   * or a reading of the map, behind which an undo can still wait. */
+  /** Whether an edit is on its way: not a step of the history, a drawn shape,
+   * a reading of the map, a run or a turn of the assistant. */
   get editing() { return this.edits > 0; }
   idle = async () => { while (this.tail) await this.tail; };
   private closed = false;
@@ -62,6 +63,8 @@ export class DocumentSequence {
   private listeners = new Set<() => void>();
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   snapshot = () => this.stale;
+  /** The version of the document the editor stands on. */
+  accepted = () => this.revision;
   lost = () => this.accessLost;
   /** What the halted editor says, and so every refusal after the halt. */
   get haltMessage() { return this.accessLost ? ACCESS_ENDED_MESSAGE : STALE_MESSAGE; }
@@ -99,7 +102,9 @@ export class DocumentSequence {
   accept(value: unknown) {
     if (this.closed || this.stale || !value || typeof value !== "object") return;
     const revision = (value as { editRevision?: unknown }).editRevision;
-    if (typeof revision === "string") this.revision = revision;
+    if (typeof revision !== "string" || revision === this.revision) return;
+    this.revision = revision;
+    this.listeners.forEach((listener) => listener());
   }
   headers(initial?: HeadersInit) {
     return this.revision ? editHeaders({ editRevision: this.revision }, initial) : new Headers(initial);

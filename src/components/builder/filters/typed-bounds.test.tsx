@@ -260,6 +260,30 @@ describe.each([
     expect(saved.at(-1)).toEqual([of(first[0], typed[1])]);
   });
 
+  it("gives on Escape the bound that is stored by now, and is nobody's box again", async () => {
+    await page.typeIn(box(high), typed[1]);
+    await comes(of(others[0], others[1]));
+    expect(await page.pressKey("Escape")).toBe(true);
+    expect(texts()).toEqual(shownOthers);
+    expect(await page.pressKey("Escape"), "nothing is typed any more").toBe(false);
+    await leave(high, null);
+    await comes(of(typed[0], typed[1]));
+    expect(texts()).toEqual(shown);
+    expect(saved).toEqual([]);
+  });
+
+  it("takes a refused text back on Escape, with its reason", async () => {
+    const before = texts();
+    await page.typeIn(box(low), wrong);
+    await leave(low, high);
+    expect(page.wrong(box(low))).toBe(reason);
+    await act(async () => box(low).focus());
+    expect(await page.pressKey("Escape")).toBe(true);
+    expect([texts(), page.wrong(box(low))]).toEqual([before, null]);
+    await leave(low, null);
+    expect(saved).toEqual([]);
+  });
+
   it("keeps a text that was refused with its reason, whatever comes from elsewhere", async () => {
     await type(low, wrong);
     await leave(low, high);

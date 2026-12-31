@@ -7,7 +7,7 @@ import { isAggregated, type LayerFilter } from "@/lib/viz";
 import type { MapTimeline } from "@/lib/timeline";
 import { windowToRange } from "@/lib/time";
 import { boundFromWords, boundInWords } from "@/lib/time-bound";
-import { FieldBox, TextInput } from "../ui/Field";
+import { BoxInput, FieldBox, TextInput } from "../ui/Field";
 import { SearchIcon, TimelineIcon, TrashIcon } from "../ui/icons";
 import { IconButton } from "../ui/IconButton";
 import { popoverTriggerProps, usePopoverDismiss } from "../ui/Popover";
@@ -15,6 +15,7 @@ import { CollapsibleSection } from "./CollapsibleSection";
 import { BoundBoxes, outOfOrder, type Side } from "./filters/BoundBoxes";
 import { NumericControl } from "./filters/NumericControl";
 import { RangeBrush } from "./filters/RangeBrush";
+import { useAcceptedFilter } from "./filters/use-accepted-filter";
 import { useBoundTexts } from "./filters/use-bound-texts";
 import { useFieldStats } from "./filters/use-field-stats";
 import { keptValues } from "./filters/value-count";
@@ -263,7 +264,8 @@ function AddFilterPicker({
         <div className={styles.picker} id={panelId} ref={panelRef}>
           <FieldBox inner className={styles.searchRow}>
             <SearchIcon />
-            <input
+            <BoxInput
+              accepted={null}
               className={styles.search}
               placeholder="Search fields…"
               aria-label="Search fields"
@@ -343,6 +345,7 @@ function TimeControl({
   onFilterPreviewStart?: () => void;
   onFilterPreviewEnd?: (accepted: boolean) => void;
 }) {
+  const stored = useAcceptedFilter(filter);
   const extent = stats?.kind === "time" ? stats : null;
   const from = extent?.min != null ? isoToMs(extent.min) : null;
   const to = extent?.max != null ? isoToMs(extent.max) : null;
@@ -353,7 +356,7 @@ function TimeControl({
     filter.max !== null ? isoToMs(filter.max) : (to ?? 0),
   ]);
   const selRef = useRef(sel);
-  const { texts, refused, now, show, release, refuse, enter, type, leave } = useBoundTexts([shownBound(filter.min), shownBound(filter.max)]);
+  const { texts, refused, now, show, release, refuse, enter, type, takeBack, leave } = useBoundTexts([shownBound(filter.min), shownBound(filter.max)]);
   const authoritativeRef = useRef(filter);
   const localRef = useRef(false);
   const pendingRef = useRef(0);
@@ -506,11 +509,13 @@ function TimeControl({
       <BoundBoxes
         type="text"
         texts={texts}
+        accepted={[shownBound(stored.min), shownBound(stored.max)]}
         hints={[shownBound(extent?.min ?? null) || "from", shownBound(extent?.max ?? null) || "to"]}
         names={[`${filter.field} start`, `${filter.field} end`]}
         refused={refused}
         onEnter={enter}
         onText={type}
+        onTakeBack={(side, old) => takeBack(side, old, old === shownBound([filter.min, filter.max][side]))}
         onCommit={(side) => void commitText(side)}
       />
     </>
@@ -572,6 +577,7 @@ function ValuesControl({
           <TextInput
             tier="place"
             className={styles.valuesSearch}
+            accepted=""
             placeholder="Search values…"
             aria-label={`Search ${filter.field} values`}
             value={query}

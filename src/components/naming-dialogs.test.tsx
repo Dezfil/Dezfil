@@ -7,6 +7,8 @@ import { NewWorkflowDialog } from "./NewWorkflowDialog";
 import { ProjectsScreen } from "./ProjectsScreen";
 import { SaveResultAsDataset } from "./SaveResultAsDataset";
 import { TemplateCopyDialog } from "./templates/TemplateCopyDialog";
+import { Dialog } from "./ui/Dialog";
+import { TextInput } from "./ui/Field";
 
 /**
  * The four dialogs that ask for a name and check it when a button is
@@ -65,6 +67,11 @@ const DIALOGS = [
 const field = () => form.all("input").find((input) => input.getAttribute("aria-label") === null)!;
 
 describe.each(DIALOGS)("$what", ({ action, path, open }) => {
+  it("opens with the cursor in the field for the name", async () => {
+    await open();
+    expect(document.activeElement).toBe(field());
+  });
+
   it("says an empty name under the field, takes the focus there, and one letter clears it", async () => {
     await open();
     await form.type(field(), "  ");
@@ -198,4 +205,9 @@ describe("Save as dataset", () => {
     expect(form.wrong(field())).toBeNull();
     expect(form.focused()).toBe("button");
   });
+});
+
+it("a window whose field cannot be typed in yet keeps the focus itself", async () => {
+  await form.render(<Dialog label="New project" onClose={() => {}}><TextInput aria-label="Name" autoFocus disabled /></Dialog>);
+  expect(document.activeElement?.getAttribute("role")).toBe("dialog");
 });

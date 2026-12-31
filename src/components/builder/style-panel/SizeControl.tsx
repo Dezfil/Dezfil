@@ -4,16 +4,24 @@ import { useId, useState } from "react";
 import type { SizeScale } from "@/lib/style/style";
 import type { LayerField } from "@/lib/layer-service";
 import { FieldMessage, NumberInput, Select, fieldError } from "../../ui/Field";
-import { SliderRow, type Field } from "./rows";
-import { UnsavedField } from "../unsaved/marks";
+import { wholeOf } from "../../ui/take-back";
+import { SliderRow } from "./rows";
+import { useSliderInteraction } from "./use-slider-interaction";
+import { UnsavedField, useAcceptedSetting } from "../unsaved/marks";
 import styles from "../StylePanel.module.css";
 
+type Range = [number, number];
+const same = (a: Range, b: Range) => a.join(" ") === b.join(" ");
 const isNumber = (text: string) => text.trim() !== "" && Number.isFinite(Number(text));
 
 /**
  * One size channel: a fixed value, or an attribute driving it between a
  * min→max pixel range. The domain resolves server-side when the attribute
- * is picked; range edits keep the resolved domain.
+ * is picked; range edits keep the resolved domain. What is typed in an end is
+ * drawn with each letter and saved as the field is left. A size that does not
+ * fit is taken neither as it is nor as the nearest one, and moves no other
+ * end: the map is as it was before the typing, and once the field is left the
+ * reason stands under it.
  */
 export function SizeControl({
   label,
@@ -32,9 +40,12 @@ export function SizeControl({
   onFixedPreview,
   onFixedCommit,
   onScale,
+  onScalePreview,
+  onScaleCommit,
 }: {
   label: string;
-  field?: Field;
+  /** Where the fixed size is stored, and where the one by data. */
+  field: readonly [string, string];
   fixed: number;
   fixedMin: number;
   fixedMax: number;
@@ -53,6 +64,8 @@ export function SizeControl({
   onFixedPreview?: (v: number) => void;
   onFixedCommit?: (v: number) => Promise<boolean>;
   onScale: (s: SizeScale) => void;
+  onScalePreview?: (s: SizeScale) => void;
+  onScaleCommit?: (s: SizeScale) => Promise<boolean>;
 }) {
   const changeAttribute = (value: string) => {
     if (value === "none") {
@@ -64,42 +77,78 @@ export function SizeControl({
     );
   };
 
+  const by = (range: Range) => ({ ...scale!, range });
+  const inForce: Range = scale?.range ?? defaultRange;
+  const draws = !!onScalePreview && !!onScaleCommit;
+  const { shown, preview, finish, takeBack } = useSliderInteraction<Range>({
+    value: inForce,
+    onChange: (range) => onScale(by(range)),
+    onPreview: onScalePreview && ((range) => onScalePreview(by(range))),
+    onCommit: onScaleCommit && ((range) => onScaleCommit(by(range))),
+  });
+
   const messageId = useId();
-  // One end while it is typed. What fits is taken with every key and every
-  // click on the box's arrows. What does not is taken neither as it is nor as
-  // the nearest size: the range is again what it was before the typing, and
-  // once the box is left the reason stands under it.
-  const [typed, setTyped] = useState<{ end: 0 | 1; text: string; before: [number, number]; left: boolean } | null>(null);
-  const range = scale?.range.join(" ");
-  const [stored, setStored] = useState(range);
-  if (stored !== range) {
-    setStored(range);
+  // One end while it is typed, and after it was left with a size refused.
+  const [typed, setTyped] = useState<{ end: 0 | 1; text: string; left: boolean } | null>(null);
+  // What Escape gave back, until the field is left: a range that was refused
+  // is still the one in force then.
+  const [givenBack, setGivenBack] = useState<Range | null>(null);
+  const [known, setKnown] = useState(inForce);
+  if (!same(known, inForce)) {
+    setKnown(inForce);
+    setGivenBack(null);
     if (typed?.left) setTyped(null);
   }
-  const problem = (end: 0 | 1, text: string, [low, high]: [number, number]): string | null => {
+  const before = givenBack ?? inForce;
+  const problem = (end: 0 | 1, text: string): string | null => {
     if (!isNumber(text)) return null;
-    const size = Number(text);
+    const size = Number(text), [low, high] = before;
     if (size < 0) return "A size cannot be below 0 px. Type a larger size.";
     if (size > rangeCap) return `A size cannot be above ${rangeCap} px. Type a smaller size.`;
     if (end === 0 && size > high) return `The minimum is above the maximum, ${high} px. Type a smaller size.`;
     if (end === 1 && size < low) return `The maximum is below the minimum, ${low} px. Type a larger size.`;
     return null;
   };
+  /** The range with a typed end where it fits, else as before the typing. */
+  const taken = (end: 0 | 1, text: string): Range => {
+    const next: Range = [...before];
+    if (isNumber(text) && !problem(end, text)) next[end] = Number(text);
+    return next;
+  };
+  /** The map draws this range; the one in force needs no saving. */
+  const draw = (next: Range) => {
+    if (!same(next, shown)) (same(next, inForce) ? takeBack : preview)(next);
+  };
   const typeEnd = (end: 0 | 1, text: string) => {
     if (!scale) return;
-    const before = typed?.end === end ? typed.before : scale.range;
-    setTyped({ end, text, before, left: false });
-    if (!isNumber(text)) return;
-    const next: [number, number] = [...before];
-    if (!problem(end, text, before)) next[end] = Number(text);
-    if (next.join(" ") !== range) onScale({ ...scale, range: next });
+    setTyped({ end, text, left: false });
+    if (draws) draw(taken(end, text));
   };
   const leaveEnd = () => {
-    if (typed && scale && problem(typed.end, typed.text, scale.range)) setTyped({ ...typed, left: true });
-    else setTyped(null);
+    if (typed) {
+      draw(taken(typed.end, typed.text));
+      setTyped(problem(typed.end, typed.text) ? { ...typed, left: true } : null);
+    }
+    setGivenBack(null);
+    void finish();
   };
-  const refusal = typed?.left && scale ? problem(typed.end, typed.text, scale.range) : null;
-  const endBox = (range: [number, number], end: 0 | 1) => (
+  const giveBack = (range: Range) => {
+    setTyped(null);
+    setGivenBack(same(range, inForce) ? null : range);
+    draw(range);
+  };
+  const refusal = typed?.left ? problem(typed.end, typed.text) : null;
+
+  const stored = useAcceptedSetting<SizeScale>(field[1]);
+  // The other end is the one in force, also where it was changed meanwhile.
+  const range = typed && !typed.left ? taken(typed.end, typed.text) : shown;
+  // What is typed counts as a change, also where the map does not draw it.
+  const now: (number | string)[] = [...range];
+  if (typed) now[typed.end] = isNumber(typed.text) ? Number(typed.text) : typed.text;
+  // Escape gives both ends back, as they were accepted last.
+  const both = wholeOf<(number | string)[]>(now, (range) => giveBack(range as Range),
+    stored && stored.attribute === scale?.attribute ? stored.range : inForce);
+  const endBox = (end: 0 | 1) => (
     <NumberInput
       tier="place"
       className={styles.num}
@@ -107,6 +156,7 @@ export function SizeControl({
       max={rangeCap}
       step={fixedStep}
       value={typed?.end === end ? typed.text : range[end]}
+      whole={both}
       disabled={disabled}
       aria-label={`${label} ${end === 0 ? "minimum" : "maximum"}`}
       {...fieldError(typed?.end === end && refusal, messageId)}
@@ -126,9 +176,9 @@ export function SizeControl({
       {scale ? (
         <div className={styles.row}>
           <span className={styles.rowLabel}>{label}<UnsavedField field={field} /></span>
-          {endBox(scale.range, 0)}
+          {endBox(0)}
           <span className={styles.rangeSep}>–</span>
-          {endBox(scale.range, 1)}
+          {endBox(1)}
           <span className={styles.rowValue}>px</span>
         </div>
       ) : (

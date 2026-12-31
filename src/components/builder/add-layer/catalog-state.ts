@@ -26,6 +26,10 @@ export const NO_NAME: LayerName = { text: "", typed: false };
 /** What a person makes of the field. Emptied, it is the picked table's again. */
 export const typeName = (text: string): LayerName => ({ text, typed: text.trim() !== "" });
 
+/** Escape in the field: the name from before the typing, which goes on
+ * following the picked table where it did. */
+export const nameBefore = (old: string, auto: string | null): LayerName => (old === auto ? { text: old, typed: false } : typeName(old));
+
 /** The name follows the table picked, by the readable name that `layerNameFor`
  * gives it, until a person types one. A typed name stays, also where it reads
  * the same as a table's. */

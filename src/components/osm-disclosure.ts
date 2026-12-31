@@ -10,6 +10,8 @@ export interface OsmDisclosure {
   open: boolean;
   /** The drawer's working text — meaningful only while open. */
   draft: string;
+  /** What the drawer opened with: a draft that still says this is nobody's typing. */
+  seed: string;
   /** The accepted custom query; null means form-driven. */
   custom: string | null;
 }
@@ -17,6 +19,7 @@ export interface OsmDisclosure {
 export const FORM_DRIVEN: OsmDisclosure = {
   open: false,
   draft: "",
+  seed: "",
   custom: null,
 };
 
@@ -25,7 +28,8 @@ export function openDisclosure(
   d: OsmDisclosure,
   generated: string | null,
 ): OsmDisclosure {
-  return { ...d, open: true, draft: d.custom ?? generated ?? "" };
+  const seed = d.custom ?? generated ?? "";
+  return { ...d, open: true, draft: seed, seed };
 }
 
 /** Keep editing — the draft never leaks into the active query. */
@@ -35,17 +39,22 @@ export function editDraft(d: OsmDisclosure, draft: string): OsmDisclosure {
 
 /** Accept: the draft becomes the armed custom query. */
 export function acceptDisclosure(d: OsmDisclosure): OsmDisclosure {
-  return { open: false, draft: "", custom: d.draft };
+  return { ...FORM_DRIVEN, custom: d.draft };
 }
 
 /** Cancel: discard the draft; what was in force stays in force. */
 export function cancelDisclosure(d: OsmDisclosure): OsmDisclosure {
-  return { open: false, draft: "", custom: d.custom };
+  return { ...FORM_DRIVEN, custom: d.custom };
 }
 
 /** Back to the form — discards the custom query entirely. */
 export function regenerateDisclosure(): OsmDisclosure {
   return FORM_DRIVEN;
+}
+
+/** Whether it holds a query that somebody wrote. */
+export function queryTyped(d: OsmDisclosure): boolean {
+  return d.custom !== null || (d.open && d.draft !== d.seed);
 }
 
 /** The form is out of the loop while the drawer is open or a custom

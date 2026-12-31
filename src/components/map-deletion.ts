@@ -1,14 +1,12 @@
 import { firstName } from "@/lib/first-name";
-import { othersMayBeIn, type Place } from "./projects/access-model";
+import type { Place } from "./projects/access-model";
 import type { ScopeProject } from "./scope/model";
 import { activeMembers, namesWithMore } from "./sharing/share-model";
 import type { PeopleRead } from "./sharing/use-project-people";
 
 /**
- * What deleting a map costs other people, and whether it is asked about first.
- * A draft nobody else sees goes on the second press of its button. A map that
- * is published, or that somebody else sees or may see, opens a question that
- * says who loses it: where nobody can tell, the question comes too.
+ * What deleting a map costs other people: the question before it goes says who
+ * loses it, and says so too where nobody can tell.
  */
 
 /** A map as its deletion needs it. */
@@ -24,9 +22,6 @@ export interface DeletableMap {
 export interface MapStanding {
   map: DeletableMap;
   place: Place | null;
-  /** The map itself could not be read again: what is said of it is what the
-   * list held. */
-  unread?: true;
 }
 
 /** The project a map is in, as the directory has it: a project it does not
@@ -46,11 +41,6 @@ export function placeIn(
 
 /** Only a project's owner may know who is in it. */
 export const isOwn = (project: ScopeProject) => project.role === undefined || project.role === "owner";
-
-/** Whether the question comes before the map goes. */
-export function asksFirst({ map, place, unread }: MapStanding): boolean {
-  return !!unread || map.published || (place !== null && othersMayBeIn(place));
-}
 
 /** Who loses the map and what stops, a sentence each; none for a draft nobody
  * else sees. A pause leaves the link and the embeds the map's own, and they go

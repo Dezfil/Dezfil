@@ -518,8 +518,14 @@
 .runRow {
   flex-shrink: 0;
   display: flex;
+  /* A sentence takes a line of its own before it presses on the buttons. */
+  flex-wrap: wrap;
   align-items: center;
   gap: 9px;
+}
+
+.runRow > button {
+  flex: none;
 }
 
 .runRow kbd {

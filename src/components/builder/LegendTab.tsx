@@ -14,7 +14,7 @@ import type { NamedStyle } from "../map/LegendPanel";
 import { legendIcon, LegendSign } from "../map/LegendSign";
 import { SortableCards } from "../widgets/SortableCards";
 import { orderForLegend } from "@/lib/style/legend-order";
-import { UnsavedLayer, UnsavedThing, useUnsavedMap, WithMark } from "./unsaved/marks";
+import { UnsavedLayer, UnsavedThing, useAcceptedLayer, useUnsavedMap, WithMark } from "./unsaved/marks";
 import panel from "./panel.module.css";
 import styles from "./LegendTab.module.css";
 
@@ -498,45 +498,17 @@ function LegendEditor({
     commitAttrs(next);
   };
 
-  // What Escape gives back: the text the field saved last, and what is stored
-  // now where nothing it sent is still on its way, whoever stored it.
-  const lastText = (sent: string[], key: string): string | null | undefined => {
-    const texts = JSON.parse(sent.at(-1)!) as [string, string | null][] | null;
-    return texts?.find(([of]) => of === key)?.[1];
-  };
-  const takeBackTitle = () => {
-    const accepted = (sentTitle.current.length ? sentTitle.current.at(-1) : layer.legendTitle) ?? null;
-    if ((title.trim() || null) === accepted) return false;
-    setTitle(accepted ?? "");
-    onLive(layer.id, { legendTitle: accepted === (layer.legendTitle ?? null) ? undefined : accepted });
-    return true;
-  };
-  const takeBackLabel = (key: string) => {
-    const accepted = (sentLabels.current.length ? lastText(sentLabels.current, key) : committedLabels?.[key]) ?? null;
-    if (((labels[key] ?? "").trim() || null) === accepted) return false;
-    const next = { ...labels, [key]: accepted ?? "" };
-    setLabels(next);
-    const value = labelsValue(next);
-    onLive(layer.id, { legendLabelsByKey: canonTexts(value) === canonTexts(committedLabels) ? undefined : value });
-    return true;
-  };
-  const takeBackAttr = (key: LegendChannelKey) => {
-    // Null is a name that is hidden, also when it was hidden during the typing.
-    const accepted = sentAttrs.current.length ? lastText(sentAttrs.current, key) : layer.legendAttrs?.[key];
-    if ((attrs[key]?.trim() || undefined) === accepted) return false;
-    const next = { ...attrs, [key]: accepted === undefined ? "" : accepted };
+  // What Escape gives back: the texts as the server accepted them last, by
+  // whomever, and not one that is still on its way or was refused.
+  const accepted = useAcceptedLayer(layer.id) ?? layer;
+  const acceptedLabels = legendLabelsOf(accepted);
+  const typeAttr = (key: LegendChannelKey, text: string | null) => {
+    const next = { ...attrs, [key]: text };
     setAttrs(next);
-    const value = attrsValue(next);
-    onLive(layer.id, { legendAttrs: canonTexts(value) === canonTexts(layer.legendAttrs) ? undefined : value });
-    return true;
+    onLive(layer.id, { legendAttrs: attrsValue(next) });
   };
-  /** Enter saves by leaving the field. Escape takes a typed text back and is
-   * used up by it; with nothing typed the key goes on to what is around. */
-  const pressed = (e: React.KeyboardEvent<HTMLInputElement>, takeBack: () => boolean) => {
+  const leaveOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") e.currentTarget.blur();
-    if (e.key !== "Escape" || e.nativeEvent?.isComposing || !takeBack()) return;
-    e.preventDefault();
-    e.stopPropagation();
   };
 
   const hasOverrides =
@@ -551,6 +523,7 @@ function LegendEditor({
         tier="place"
         className={styles.titleInput}
         value={title}
+        accepted={accepted.legendTitle ?? ""}
         placeholder={layer.name}
         title="Legend title"
         aria-label={`Legend title, ${layer.name}`}
@@ -559,7 +532,7 @@ function LegendEditor({
           onLive(layer.id, { legendTitle: e.target.value.trim() || null });
         }}
         onBlur={commitTitle}
-        onKeyDown={(e) => pressed(e, takeBackTitle)}
+        onKeyDown={leaveOnEnter}
       />
       {channels.map((c) => {
         const hidden = attrs[c.key] === null;
@@ -575,16 +548,15 @@ function LegendEditor({
               tier="place"
               className={styles.attrInput}
               value={hidden ? "" : (attrs[c.key] ?? "")}
+              accepted={accepted.legendAttrs?.[c.key] ?? ""}
               placeholder={hidden ? "hidden" : c.words}
               disabled={hidden}
               aria-label={`${c.heading} variable name, ${layer.name}`}
-              onChange={(e) => {
-                const next = { ...attrs, [c.key]: e.target.value };
-                setAttrs(next);
-                onLive(layer.id, { legendAttrs: attrsValue(next) });
-              }}
+              onChange={(e) => typeAttr(c.key, e.target.value)}
+              // A name that somebody hid during the typing is hidden again.
+              onTakeBack={(old) => typeAttr(c.key, accepted.legendAttrs?.[c.key] === null ? null : old)}
               onBlur={() => commitAttrs()}
-              onKeyDown={(e) => pressed(e, () => takeBackAttr(c.key))}
+              onKeyDown={leaveOnEnter}
             />
             <button
               type="button"
@@ -617,6 +589,7 @@ function LegendEditor({
             tier="place"
             className={styles.entryInput}
             value={labels[s.key] ?? ""}
+            accepted={acceptedLabels?.[s.key] ?? ""}
             placeholder={s.placeholder}
             aria-label={`Legend label ${i + 1}, ${layer.name}`}
             onChange={(ev) => {
@@ -625,7 +598,7 @@ function LegendEditor({
               onLive(layer.id, { legendLabelsByKey: labelsValue(next) });
             }}
             onBlur={commitLabels}
-            onKeyDown={(e) => pressed(e, () => takeBackLabel(s.key))}
+            onKeyDown={leaveOnEnter}
           />
         </div>
       ))}

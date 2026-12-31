@@ -370,7 +370,7 @@ class Runner implements WorkflowRunner {
     };
     // The confirmation can be opened while a save waits or has failed.
     // Only starting consumes the barrier and the displayed revision.
-    return preview ? readPlan() : this.document.enqueue(readPlan);
+    return preview ? readPlan() : this.document.enqueue(readPlan, "step");
   };
 
   private heldBack = (): ReadonlyMap<string, string> => this.ports.heldBack?.() ?? new Map<string, string>();
@@ -447,7 +447,7 @@ class Runner implements WorkflowRunner {
     }
     this.set({ phase: "starting" });
     const body = JSON.stringify({ ...input, ...(held.size ? { heldBack: [...held.keys()] } : {}) });
-    const result = await this.document.enqueue(() => call(`/api/recipes/${this.id}/runs`, { method: "POST", headers: editRevision ? editHeaders({ editRevision }) : this.document.headers(), body }, "start the run", (path, init) => this.document.stale ? Promise.resolve(this.document.refusal()) : fetch(path, init).then(response => this.document.observe(response))));
+    const result = await this.document.enqueue(() => call(`/api/recipes/${this.id}/runs`, { method: "POST", headers: editRevision ? editHeaders({ editRevision }) : this.document.headers(), body }, "start the run", (path, init) => this.document.stale ? Promise.resolve(this.document.refusal()) : fetch(path, init).then(response => this.document.observe(response))), "step");
     return this.finishStart(result, lifetime);
   };
 
@@ -460,7 +460,7 @@ class Runner implements WorkflowRunner {
     const wrong = this.heldBack().get(stepId);
     if (wrong) return { kind: "save_failed", message: wrong };
     this.set({ phase: "starting" });
-    const result = await this.document.enqueue(() => call(`/api/recipes/${this.id}/steps/${stepId}/run`, { method: "POST", headers: this.document.headers() }, "run the node", (path, init) => this.document.stale ? Promise.resolve(this.document.refusal()) : fetch(path, init).then(response => this.document.observe(response))));
+    const result = await this.document.enqueue(() => call(`/api/recipes/${this.id}/steps/${stepId}/run`, { method: "POST", headers: this.document.headers() }, "run the node", (path, init) => this.document.stale ? Promise.resolve(this.document.refusal()) : fetch(path, init).then(response => this.document.observe(response))), "step");
     return this.finishStart(result, lifetime);
   };
 

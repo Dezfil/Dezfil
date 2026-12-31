@@ -13,6 +13,7 @@ const both = <T, R>([low, high]: Pair<T>, of: (value: T, side: Side) => R): Pair
  * change, an undo. A box left without typing shows the stored bound again, and
  * a typed text stays until a save takes it along or a drag of the brush
  * replaces it. A refused text has not been saved, so it stays with its reason.
+ * Escape is the way back: to the bound as it was accepted last, by whomever.
  */
 export function useBoundTexts(first: Pair<string>) {
   const [texts, setTexts] = useState(first);
@@ -48,6 +49,13 @@ export function useBoundTexts(first: Pair<string>) {
     write(side, text);
   }, [hold, write]);
   const type = useCallback((side: Side, text: string) => { hold(side, "typed"); write(side, text); }, [hold, write]);
+  /** Escape: the bound accepted last is in the box again. Where that is the
+   * one in force the box is as when it was entered; else leaving it saves it. */
+  const takeBack = useCallback((side: Side, text: string, inForce: boolean) => {
+    hold(side, inForce ? "in" : "typed");
+    write(side, text);
+    setRefused((reason) => (reason?.side === side ? null : reason));
+  }, [hold, write]);
   /** Whether something was typed in the box that is left. */
   const leave = useCallback((side: Side) => {
     if (held.current[side] === "typed") return true;
@@ -55,5 +63,5 @@ export function useBoundTexts(first: Pair<string>) {
     return false;
   }, [hold]);
 
-  return { texts, refused, now, show, release, refuse: setRefused, enter, type, leave };
+  return { texts, refused, now, show, release, refuse: setRefused, enter, type, takeBack, leave };
 }

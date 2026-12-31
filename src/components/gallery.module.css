@@ -834,8 +834,7 @@
   background: var(--bg-raised);
 }
 
-.acts button.deleteAct:hover,
-.acts button[data-confirm] {
+.acts button.deleteAct:hover {
   color: var(--danger);
   background: var(--danger-dim);
 }
@@ -1153,8 +1152,7 @@
   background: var(--accent-dim);
 }
 
-.rowActs button.deleteAct:hover,
-.rowActs button[data-confirm] {
+.rowActs button.deleteAct:hover {
   color: var(--danger);
   background: var(--danger-dim);
 }

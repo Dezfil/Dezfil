@@ -274,7 +274,8 @@ export function getPublishedSnapshot(
   })();
 }
 
-/** The authored published theme; null reads as dark. */
+/** The authored published theme; null reads as dark. It is the owner's choice,
+ * and stands without a publication too. */
 export function getPublishedTheme(
   id: string,
   db: Database = metadataDb(),
@@ -297,7 +298,21 @@ export function setPublishedTheme(
     .run(theme, new Date().toISOString(), id);
 }
 
-/** The active publication's stated viewer controls; null when
+/** Keep what the owner chose for readers while the map is not published. The
+ * row's own dates stay: everybody who reaches the map reads them, and that the
+ * owner chose something is the owner's alone to know. */
+export function keepReaderChoices(
+  id: string,
+  { theme, viewerControls }: { theme?: PublishedTheme; viewerControls?: Partial<ViewerControls> },
+  db: Database = metadataDb(),
+): void {
+  if (theme) db.prepare(`UPDATE maps SET published_theme = ? WHERE id = ?`).run(theme, id);
+  if (viewerControls) {
+    db.prepare(`UPDATE maps SET viewer_controls = ? WHERE id = ?`).run(JSON.stringify(normalizeViewerControls(viewerControls)), id);
+  }
+}
+
+/** The stated viewer controls; null when
  * none was ever stated — which normalizes to every control on. Stored
  * text that no longer parses degrades to null rather than throwing: a
  * published page must keep rendering. */
@@ -318,7 +333,7 @@ export function getViewerControls(
   }
 }
 
-/** Write the active publication's viewer controls. Publish-lifecycle
+/** Write a publication's viewer controls. Publish-lifecycle
  * callers only, like the theme above — unreachable from updateMapFields,
  * so no ordinary map edit can touch it. */
 export function setViewerControls(

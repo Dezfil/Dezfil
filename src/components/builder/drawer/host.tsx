@@ -123,9 +123,6 @@ export function RecipeDrawerHost({
   // first Add-step-and-run of a draft is an authoring run, and a strip that
   // showed nothing during it would be a live indicator that is not live.
   const authoring = useAuthorStep({ mapId: map?.id ?? "", openIn: state.open ? state.session : null, onSettled: settled });
-  const open = state.recipeId
-    ? (recipes.recipes ?? []).find((r) => r.id === state.recipeId)
-    : undefined;
 
   return (
     <>
@@ -144,7 +141,6 @@ export function RecipeDrawerHost({
             // about to deliver.
             key={state.session}
             state={state}
-            recipe={open}
             recipes={recipes}
             tables={tables}
             mapId={map.id}

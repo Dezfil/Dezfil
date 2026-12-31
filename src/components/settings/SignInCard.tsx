@@ -45,7 +45,7 @@ function AdminSignIn({ settings }: { settings: Readonly<Record<string, ReadSetti
   useLiveValue(CONTACT.id, String(card.values.lostPasswordContact ?? ""));
   return <SettingsCard ref={root} id={SIGN_IN_CARD.id} title={SIGN_IN_CARD.title} headingId="sign-in-heading" head={<ResetSlot unit={unit} card={card} />}>
     <form className={cardFormClass} noValidate onSubmit={event => { event.preventDefault(); unit.save(); }}>
-      <SignInFields values={card.values as SignInValues} disabled={card.busy} saved={card.saved} errors={card.errors}
+      <SignInFields values={card.values as SignInValues} kept={card.kept as SignInValues} disabled={card.busy} saved={card.saved} errors={card.errors}
         onText={(key, value) => unit.edit(key, value)} onChoose={(key, value) => unit.choose(key, value)} />
       {card.note && <ErrorNote message={card.note.message} onRetry={card.note.retry ? () => unit.retry() : undefined} onDismiss={() => unit.dismiss()} />}
       {card.saveLine && <SaveLine busy={card.busy} onCancel={() => unit.cancel()} />}
@@ -60,8 +60,10 @@ function MemberSignIn({ values }: { values: SignInValues }) {
   </SettingsCard>;
 }
 
-function SignInFields({ values, disabled, saved = [], errors = {}, onText, onChoose }: {
+function SignInFields({ values, kept, disabled, saved = [], errors = {}, onText, onChoose }: {
   values: SignInValues;
+  /** What is saved, which Escape brings back; nothing where the card is only shown. */
+  kept?: SignInValues;
   disabled: boolean;
   saved?: readonly string[];
   errors?: Readonly<Record<string, string>>;
@@ -72,16 +74,17 @@ function SignInFields({ values, disabled, saved = [], errors = {}, onText, onCho
   const id = (key: string) => `${ids}-${key}`;
   const invalid = (key: string) => fieldError(errors[key], `${id(key)}-error`);
   const text = (key: string) => String(values[key as keyof SignInValues] ?? "");
+  const old = (key: string) => kept && String(kept[key as keyof SignInValues] ?? "");
   const marks = (key: string) => ({ saved: saved.includes(key), error: errors[key], errorId: `${id(key)}-error` });
   return <>
     <LabelledField id={MESSAGE.id} label={MESSAGE.label} inputId={id("message")} {...marks("signInMessage")}
       rule="Anyone who opens the sign-in page can read it.">
-      <Textarea id={id("message")} data-unit-key="signInMessage" rows={3} maxLength={280} value={text("signInMessage")}
+      <Textarea id={id("message")} data-unit-key="signInMessage" rows={3} maxLength={280} value={text("signInMessage")} accepted={old("signInMessage")}
         disabled={disabled} readOnly={!onText} {...invalid("signInMessage")} onChange={onText && (event => onText("signInMessage", event.target.value))} />
     </LabelledField>
     <LabelledField id={CONTACT.id} label={CONTACT.label} inputId={id("contact")} {...marks("lostPasswordContact")}
       rule={`Shown as “${forgotLine(text("lostPasswordContact"))}”`}>
-      <TextInput id={id("contact")} data-unit-key="lostPasswordContact" placeholder="an admin" maxLength={120} value={text("lostPasswordContact")}
+      <TextInput id={id("contact")} data-unit-key="lostPasswordContact" placeholder="an admin" maxLength={120} value={text("lostPasswordContact")} accepted={old("lostPasswordContact")}
         disabled={disabled} readOnly={!onText} {...invalid("lostPasswordContact")} onChange={onText && (event => onText("lostPasswordContact", event.target.value))} />
     </LabelledField>
     <LabelledField id={LANDING.id} label={LANDING.label} inputId={id("landing")} {...marks("landingPage")}>

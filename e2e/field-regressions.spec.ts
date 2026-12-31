@@ -99,9 +99,11 @@ test("field regressions — search sliver, icon keyboard door", async ({
   await expect(page.locator("#search-results")).toHaveCount(0);
   await expect(search).toHaveAttribute("aria-expanded", "false");
 
-  // 1b. With no visible panel, the FIRST Escape must reach the marker
-  // — the regressed hidden-open state consumed it and the marker
-  // needed a second press.
+  // 1b. With no visible panel the first Escape empties the search and the
+  // next one reaches the marker: a hidden list takes no press of its own.
+  await search.press("Escape");
+  await expect(search).toHaveValue("");
+  await expect(marker).toBeVisible();
   await search.press("Escape");
   await expect(marker).toHaveCount(0);
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { OperationDef } from "@/lib/operations/catalog";
 import type { Layer } from "@/lib/metadata/maps";
 import { ToolsIcon } from "../../ui/operation-icons";
@@ -10,7 +10,7 @@ import { ParameterForm, type AuthoredStep } from "./ParameterForm";
 import { SuccessFace, type RunSuccess } from "./SuccessFace";
 import { geometryClassOf } from "./derived-tables";
 import { suggestedOperations, tablesNamedIn } from "./operation-form";
-import type { RecipeSummary } from "./recipe-model";
+import { toolDrafts, type ToolForm } from "./tool-drafts";
 import type { AuthorStepPort } from "./use-author-step";
 import { useOperations } from "./use-operations";
 import type { RecipeDrawerState } from "./use-recipe-drawer";
@@ -27,13 +27,15 @@ import type { WorkspaceTablesPort } from "./use-workspace-tables";
  * face left with the one-step pivot; the invisible recipe underneath is
  * machinery, and nothing here renders it.
  *
- * **Dismissing never confirms.** No unsaved-edit guard exists anywhere in
- * this module: a drawer a user cannot leave without losing work is a panel
- * with a different shape, and the guardrail's first part says so.
+ * **Dismissing never confirms, and loses nothing.** No unsaved-edit guard
+ * exists anywhere in this module: what was filled in, and a run that goes
+ * on, are kept outside it (tool-drafts.ts) and shown at the next opening.
  */
 type Face =
   | { kind: "picking" }
-  | { kind: "authoring"; operation: OperationDef }
+  /** `from` is the layer the form was opened from, and `kept` what was in it
+   * before; `nth` tells one that starts fresh from the one before it. */
+  | { kind: "authoring"; operation: OperationDef; from: string | null; kept: ToolForm | null; nth: number }
   | { kind: "success"; made: RunSuccess; mark?: FaceMark };
 
 /** The glyph the header draws before a tool's name: the catalog's
@@ -45,7 +47,6 @@ const markOf = (operation: OperationDef): FaceMark => ({
 
 export function DrawerContents({
   state,
-  recipe,
   recipes,
   tables,
   mapId,
@@ -56,11 +57,10 @@ export function DrawerContents({
   onLayerMade,
 }: {
   state: RecipeDrawerState;
-  recipe: RecipeSummary | undefined;
   recipes: RecipesPort;
   tables: WorkspaceTablesPort;
-  /** The map being built — the sketches group needs it. */
-  mapId?: string | null;
+  /** The map being built — the sketches group and the kept forms need it. */
+  mapId: string;
   /** Authoring lives above this component so the host's settle sees it. */
   authoring: AuthorStepPort;
   layers: Layer[];
@@ -73,23 +73,22 @@ export function DrawerContents({
   /** A run created this layer; the builder selects it. */
   onLayerMade?: (layerId: string) => void;
 }) {
-  const [face, setFace] = useState<Face>({ kind: "picking" });
+  const drafts = toolDrafts(mapId);
+  const authoringFace = (operation: OperationDef, nth = 0): Face => {
+    const kept = drafts.of(operation.id);
+    return { kind: "authoring", operation, nth, kept, from: kept ? kept.originLayerId : state.originLayerId };
+  };
+  const [was] = useState(() => drafts.resume());
+  const finished = was && "finished" in was ? was.finished : null;
+  const [face, setFace] = useState<Face>(() =>
+    finished ? { kind: "success", ...finished } : was && "form" in was ? authoringFace(was.form.operation) : { kind: "picking" });
   const { operations, error: catalogError } = useOperations();
-  // **A completion may not outlive its session**: the contents
-  // are keyed by the authoring session, so an unmount IS a session change —
-  // and a late run settling after it must touch nothing. The old guard
-  // compared against a captured recipeId, which for a first run was null
-  // and stayed null in the closure; binding through it could append the
-  // old recipe's step count from inside a brand-new action.
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
+  // The end of a run belongs to the panel as it is now, whichever opening
+  // the run was started in. A run that ends while it is closed waits.
+  useEffect(() => drafts.opens((run) => setFace({ kind: "success", ...run }), finished), [drafts, finished]);
 
-  const originLayer = layers.find((l) => l.id === state.originLayerId) ?? null;
+  const from = face.kind === "authoring" ? face.from : state.originLayerId;
+  const originLayer = layers.find((l) => l.id === from) ?? null;
 
   /** What the door arrived from, so the catalog can lead with verbs that fit
    * the data rather than a list that ignores it. */
@@ -103,35 +102,28 @@ export function DrawerContents({
   })();
 
   const run = (step: AuthoredStep) => {
-    const target = state.recipeId;
+    // A form that comes back after a failed run joins the recipe that left.
+    const target = drafts.of(step.operation)?.recipeId ?? state.recipeId;
+    if (target) drafts.bind(step.form, target);
     // The face is the form's when Run is pressed; its operation names the
     // success header. Captured now — the completion outlives the render.
     const toolLabel = face.kind === "authoring" ? face.operation.label : "Tools";
-    const toolMark = face.kind === "authoring" ? markOf(face.operation) : undefined;
+    const mark = face.kind === "authoring" ? markOf(face.operation) : undefined;
+    drafts.begins(step.form);
     void authoring
       .author({
-        recipeId: recipe?.id ?? target,
-        recipe,
+        recipeId: target,
+        recipe: (recipes.recipes ?? []).find((r) => r.id === target),
         recipeName: originLayer ? `Analysis of ${originLayer.name}` : "Recipe",
         tool: toolLabel,
         step,
         // Bound as soon as it exists, so a failure and a retry join the same
         // recipe instead of leaving an orphan behind.
-        onRecipe: state.bindRecipe,
+        onRecipe: (id) => { drafts.bind(step.form, id); state.bindRecipe(id); },
       })
       .then((outcome) => {
-        if (!outcome) return;
-        // Only while this session is still the mounted one — the key
-        // remounts on every new action, so a stale completion finds
-        // `mounted` false and leaves the world alone. The workspace reload
-        // in the hook's own settle still delivers the result's layer.
-        if (!mounted.current) return;
-        if (state.recipeId !== null && state.recipeId !== outcome.recipeId) return;
-        state.bindRecipe(outcome.recipeId);
-        if (outcome.layerId) onLayerMade?.(outcome.layerId);
-        setFace({
-          kind: "success",
-          mark: toolMark,
+        const shown = drafts.ends(step.form, outcome && {
+          mark,
           made: {
             tool: toolLabel,
             table: outcome.output?.name ?? "",
@@ -144,6 +136,9 @@ export function DrawerContents({
             end: outcome.end,
           },
         });
+        // The workspace reload in the hook's own settle delivers the layer;
+        // selecting it is for a person who watched it being made.
+        if (shown && outcome?.layerId) onLayerMade?.(outcome.layerId);
       });
   };
 
@@ -154,7 +149,7 @@ export function DrawerContents({
         <FaceBody>
           <SuccessFace
             made={face.made}
-            onRunAnother={() => onFreshAction?.()}
+            onRunAnother={() => { drafts.leaves(); onFreshAction?.(); }}
             onDone={() => onDone?.()}
           />
         </FaceBody>
@@ -170,12 +165,14 @@ export function DrawerContents({
           mark={markOf(face.operation)}
           onBack={() => {
             authoring.clearFailure();
+            drafts.leaves();
             setFace({ kind: "picking" });
           }}
           onDismiss={() => onDone?.()}
         />
         <FaceBody>
           <ParameterForm
+        key={`${face.operation.id} ${face.nth}`}
         operation={face.operation}
         tables={tables.tables ?? []}
         recipes={recipes.recipes ?? []}
@@ -192,6 +189,14 @@ export function DrawerContents({
         }
             running={authoring.running}
             failure={authoring.failure}
+            kept={face.kept}
+            onKeep={(form) => drafts.keep(face.operation, face.from, form)}
+            onStartFresh={() => {
+              const kept = drafts.of(face.operation.id);
+              if (kept) drafts.drop(kept.form);
+              authoring.clearFailure();
+              setFace(authoringFace(face.operation, face.nth + 1));
+            }}
             onRun={run}
           />
         </FaceBody>
@@ -208,7 +213,7 @@ export function DrawerContents({
         error={catalogError ?? tables.error}
         suggestions={suggestedOperations(operations ?? [], origin?.geometry ?? null)}
         suggestedFor={origin?.table ?? null}
-          onPick={(operation) => setFace({ kind: "authoring", operation })}
+          onPick={(operation) => setFace(authoringFace(operation))}
         />
       </FaceBody>
     </>

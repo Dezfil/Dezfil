@@ -69,28 +69,22 @@ export function BreakInput({
     const v = Number(text.replace(/,/g, ""));
     onCommit(text.trim() !== "" && Number.isFinite(v) ? v : null);
   };
-  /** Escape puts the stored boundary back, and is used up by it. */
-  const takeBack = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.nativeEvent?.isComposing || (text === shown && !refusal)) return;
-    e.preventDefault();
-    e.stopPropagation();
-    setText(shown);
-    onCommit(value);
-  };
   return (
     <TextInput
       tier="place"
       className={styles.breakInput}
       value={text}
+      accepted={shown}
       inputMode="decimal"
       disabled={disabled}
       aria-label={name}
       {...fieldError(refusal, refusalId)}
       onChange={(e) => setText(e.target.value)}
+      // The reason goes with the text it was about.
+      onTakeBack={(old) => { setText(old); onCommit(value); }}
       onBlur={commit}
       onKeyDown={(e) => {
         if (e.key === "Enter") e.currentTarget.blur();
-        if (e.key === "Escape") takeBack(e);
       }}
     />
   );

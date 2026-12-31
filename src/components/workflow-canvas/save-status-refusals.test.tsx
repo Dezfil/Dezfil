@@ -123,7 +123,7 @@ function inputHandlers(element: HostElement) {
   const key = Object.keys(element).find(key => key.startsWith("__reactProps$"))!;
   return (element as unknown as Record<string, unknown>)[key] as {
     onChange: (event: { target: { value: string } }) => void;
-    onBlur: () => void;
+    onBlur: (event: object) => void;
   };
 }
 
@@ -154,7 +154,7 @@ it.each(["saved", "refused", "failed", "stale"] as const)("a queued rename leave
   await flush(() => crumb.querySelector("button")!.click());
   const input = () => crumb.querySelector("input")!;
   await flush(() => inputHandlers(input()).onChange({ target: { value: "Renamed" } }));
-  await flush(() => inputHandlers(input()).onBlur());
+  await flush(() => inputHandlers(input()).onBlur({}));
   expect(line().getAttribute("data-on")).toBe("true");
   expect(line().textContent).toBe("Saving…");
   expect(w.pending("PATCH", "/api/recipes/w")).toHaveLength(0);
@@ -230,7 +230,7 @@ it("a rename the server has no time for says so in its own line, and once that i
   const said = () => ["whisper", "waiting"].map(key => host.document.querySelector(`[data-save-status="${key}"]`)!.textContent);
   await flush(() => crumb.querySelector("button")!.click());
   await flush(() => inputHandlers(crumb.querySelector("input")!).onChange({ target: { value: "Renamed" } }));
-  await flush(() => inputHandlers(crumb.querySelector("input")!).onBlur());
+  await flush(() => inputHandlers(crumb.querySelector("input")!).onBlur({}));
   await flush(() => w.pending("PATCH", "/api/recipes/w")[0].refuse(503, "later", "Come back later."));
   expect(said()).toEqual(["", "Not saved yet. Trying again…"]);
   await act(async () => { await vi.advanceTimersByTimeAsync(1000); });

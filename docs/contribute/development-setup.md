@@ -224,7 +224,17 @@ Each file's header names its other variables.
 
 ## Run the browser suite
 
-The Playwright suite under `e2e/` drives an instance you start yourself. The pipeline does not run it.
+The Playwright suite under `e2e/` drives an instance you start yourself, and no pull request runs it. To run all of it on GitHub's machines, start the **Browser suite** workflow:
+
+```sh title="Terminal"
+gh workflow run browser.yml -f version=<BRANCH_TAG_OR_COMMIT> -f compare_with=main
+```
+
+| Part | What it does |
+|---|---|
+| `version` | Names what to test. Every spec gets the instance it needs, the ones the tables below describe included. |
+| `compare_with` | Optional. Tests a second version too, and lists what fails on one of them alone. |
+| The run's summary | Counts the tests that passed, failed, passed on a second try or skipped, and names each failure. Traces of the failures are kept for five days. |
 
 > [!WARNING]
 > Start one Playwright run at a time per worktree: runs from one worktree share `.claude/browser-auth.json` and sign each other out. The assistant's ports 3202 and 3303 are fixed, so run one suite per machine.
@@ -281,13 +291,13 @@ DEZFIL_BASE_URL=http://127.0.0.1:3320 \
 ```
 
 - `DEZFIL_BASE_URL` names the instance. Without it, the suite targets `http://localhost:3000`.
-- `--grep-invert` leaves out the specs that need an instance of their own, listed below.
+- `--grep-invert` leaves out the specs listed below, which need their own instance.
 
-The suite runs one test at a time, without retries, and keeps a trace of each failure. You should see one line per test, then the counts of passed, failed and skipped tests.
+It runs one test at a time, without retries, and keeps a trace of each failure. You should see one line per test, then the counts.
 
-Run it on an idle machine and a fresh data folder: the timed cases fail under load. To run one area, use its script, such as `npm run e2e:layers`.
+Run it on an idle machine: timed cases fail under load. To run one area, use its script, such as `npm run e2e:layers`.
 
-Some specs skip, and say so, until the test process has their variable:
+Some specs skip until the test process has their variable:
 
 | In the test process | What else it needs | Turns on |
 |---|---|---|
@@ -313,7 +323,7 @@ These specs need an instance started differently, as each file's header says:
 | `e2e/label-faces.spec.ts` | The same, with `DEZFIL_RENDER_CAP_FEATURES=2000` |
 | `e2e/built-in-basemaps.spec.ts` | None: `npm run e2e:basemaps` runs it alone, and it starts a server of the build for each deployment it proves, under the scratch folder `DEZFIL_DATA_DIR` names |
 
-The pixel baselines are cut on macOS on Apple silicon, and most pixel specs skip on other systems.
+The pixel baselines are cut on macOS on Apple silicon. Elsewhere most pixel specs skip, and the workflow compares none.
 
 ## Drive the API without a browser
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, type RefObject } from "react";
+import { useInnermost } from "./innermost";
 
 /** The non-menu floating surface.
  *
@@ -50,6 +51,7 @@ export function usePopoverDismiss({
    */
   held?: boolean;
 }) {
+  const innermost = useInnermost(open && !held);
   useEffect(() => {
     if (!open || held) return;
     const onPointerDown = (e: PointerEvent) => {
@@ -63,7 +65,9 @@ export function usePopoverDismiss({
       onClose();
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      // Taken by a field in the panel that has a typed change to put back, or
+      // the key of a window opened over it.
+      if (e.key !== "Escape" || e.defaultPrevented || !innermost()) return;
       // Consumed: an outer surface must not also dismiss on this press.
       e.preventDefault();
       onClose();
@@ -77,7 +81,7 @@ export function usePopoverDismiss({
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [open, held, onClose, contentRef, triggerRef, alsoInside]);
+  }, [open, held, onClose, contentRef, triggerRef, alsoInside, innermost]);
 }
 
 /** What a popover trigger must say. `id` is the panel's.

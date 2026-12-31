@@ -1,12 +1,14 @@
 import { StrictMode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { TableListing } from "../../api";
+import { closePrivateState, openPrivateState } from "../../auth/private-state";
 import { mountForm } from "../../testing/field-host";
 import { AddLayerCatalog } from "./AddLayerCatalog";
 
 /**
  * Edit source opens on the layer's data: the stored query runs once, by
  * itself, and a run nobody waits for any more is broken off without a word.
+ * What outlives the window is in catalog-kept-query.test.tsx.
  */
 
 const HARBOURS = { id: "h", name: "harbours", qualifiedName: "harbours" } as unknown as TableListing;
@@ -40,6 +42,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   form.unmount();
+  closePrivateState(); openPrivateState("alice");
   vi.unstubAllGlobals();
 });
 
@@ -87,27 +90,25 @@ it("starts anew with Run preview, and the older run is broken off without a word
   expect(says()).toBe("Preview ready: 3 rows.");
 });
 
-it("breaks the run off when the window closes, and runs again at the next opening", async () => {
+it("runs the stored query again at the next opening once its rows were seen", async () => {
   await form.render(edit);
+  await answer(0, rows(12));
   await form.render(null);
-  await form.settle();
-  expect(asked[0].signal.aborted).toBe(true);
   await form.render(edit);
-  expect(asked.map(({ sql, signal }) => [sql, signal.aborted])).toEqual([[STORED, true], [STORED, false]]);
+  expect(asked.map(({ sql, signal }) => [sql, signal.aborted])).toEqual([[STORED, false], [STORED, false]]);
 });
 
-it("breaks a run off in Add layer too, where nothing runs by itself", async () => {
+it("runs nothing by itself in Add layer", async () => {
   await form.render(
     <AddLayerCatalog request={{ kind: "add" }} onClose={() => {}} createLayer={vi.fn()} onPostgisTableImported={vi.fn()} uploadQueue={{ entries: [], active: null, position: 0, skips: [], softNotes: null, add: vi.fn() } as never} mapId="m1" />,
   );
   await form.press(form.all("button").find((b) => b.textContent.startsWith("SQL query"))!);
+  await form.type(form.one("textarea"), STORED);
   expect(asked).toHaveLength(0);
   expect(text()).toContain(NOTHING_RUN);
-  await form.type(form.one("textarea"), STORED);
   await run();
+  expect(asked).toHaveLength(1);
   expect(text()).not.toContain(NOTHING_RUN);
-  await form.render(null);
-  expect(asked.map(({ signal }) => signal.aborted)).toEqual([true]);
 });
 
 it("gives the note Run preview gives when it fails, and once that is closed says what to do", async () => {

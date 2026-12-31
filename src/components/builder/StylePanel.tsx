@@ -635,22 +635,12 @@ export function StylePanel({
             disabled={busy}
             defaultRange={DEFAULT_RADIUS_RANGE}
             resolveScale={resolveScale}
-            onFixed={(pointRadius) =>
-              patch({ pointRadius, pointRadiusBy: undefined })
-            }
-            onFixedPreview={
-              onStylePreview
-                ? (pointRadius) =>
-                    onStylePreview({ pointRadius, pointRadiusBy: undefined })
-                : undefined
-            }
-            onFixedCommit={
-              onStyleCommit
-                ? (pointRadius) =>
-                    onStyleCommit({ pointRadius, pointRadiusBy: undefined })
-                : undefined
-            }
+            onFixed={(pointRadius) => patch({ pointRadius, pointRadiusBy: undefined })}
+            onFixedPreview={onStylePreview && ((pointRadius) => onStylePreview({ pointRadius, pointRadiusBy: undefined }))}
+            onFixedCommit={onStyleCommit && ((pointRadius) => onStyleCommit({ pointRadius, pointRadiusBy: undefined }))}
             onScale={(pointRadiusBy) => patch({ pointRadiusBy })}
+            onScalePreview={onStylePreview && ((pointRadiusBy) => onStylePreview({ pointRadiusBy }))}
+            onScaleCommit={onStyleCommit && ((pointRadiusBy) => onStyleCommit({ pointRadiusBy }))}
           />
         )}
         <SliderRow
@@ -762,28 +752,12 @@ export function StylePanel({
               disabled={busy}
               defaultRange={DEFAULT_WIDTH_RANGE}
               resolveScale={resolveScale}
-              onFixed={(strokeWidth) =>
-                patch({ strokeWidth, strokeWidthBy: undefined })
-              }
-              onFixedPreview={
-                onStylePreview
-                  ? (strokeWidth) =>
-                      onStylePreview({
-                        strokeWidth,
-                        strokeWidthBy: undefined,
-                      })
-                  : undefined
-              }
-              onFixedCommit={
-                onStyleCommit
-                  ? (strokeWidth) =>
-                      onStyleCommit({
-                        strokeWidth,
-                        strokeWidthBy: undefined,
-                      })
-                  : undefined
-              }
+              onFixed={(strokeWidth) => patch({ strokeWidth, strokeWidthBy: undefined })}
+              onFixedPreview={onStylePreview && ((strokeWidth) => onStylePreview({ strokeWidth, strokeWidthBy: undefined }))}
+              onFixedCommit={onStyleCommit && ((strokeWidth) => onStyleCommit({ strokeWidth, strokeWidthBy: undefined }))}
               onScale={(strokeWidthBy) => patch({ strokeWidthBy })}
+              onScalePreview={onStylePreview && ((strokeWidthBy) => onStylePreview({ strokeWidthBy }))}
+              onScaleCommit={onStyleCommit && ((strokeWidthBy) => onStyleCommit({ strokeWidthBy }))}
             />
           )}
           {!extrudes && !sizableWidth && (

@@ -280,7 +280,7 @@ test("the Projects list and the project home", async ({
     // A blank name is refused in place.
     await page.getByRole("button", { name: "Create", exact: true }).click();
     await expect(page.getByText("Give it a name.")).toBeVisible();
-    // Over the bound is refused; the bound itself is the input's cap.
+    // Over the bound the field keeps the name and says the limit.
     await page.getByLabel("Name", { exact: true }).fill("x".repeat(121));
     await page.getByRole("button", { name: "Create", exact: true }).click();
     await expect(page.getByText("At most 120 characters.")).toBeVisible();
@@ -522,7 +522,7 @@ test("the Projects list and the project home", async ({
     await expect(pub).toHaveAttribute("href", /\/v\//);
   });
 
-  await test.step("the crumb rename lands everywhere; a refusal is said and keeps the name", async () => {
+  await test.step("the crumb rename lands everywhere; a name over the limit stays in its field", async () => {
     const crumbRename = page.locator('button[title^="Rename "]');
     await crumbRename.click();
     const input = page.getByLabel("Project name");
@@ -531,12 +531,19 @@ test("the Projects list and the project home", async ({
     await expect(page.getByRole("heading", { name: `${P1} R` })).toBeVisible();
     await expect(crumbRename).toHaveText(`${P1} R`);
     await expect.poll(() => page.title()).toBe(`${P1} R · Dezfil`);
-    // Refused: over the bound; the confirmed name stays, the refusal shows.
+    // Over the bound: the name stays in its field with the limit under it,
+    // after Enter and after leaving it, and Escape gives the old one back.
     await crumbRename.click();
-    await page.getByLabel("Project name").fill("x".repeat(121));
+    await input.fill("x".repeat(121));
+    await expect(input).toHaveAccessibleDescription("At most 120 characters.");
     await page.keyboard.press("Enter");
-    await expect(page.getByText(/at most 120/i)).toBeVisible();
+    await expect(input).toBeFocused();
+    await input.blur();
+    await expect(input).toHaveValue("x".repeat(121));
     await expect(page.getByRole("heading", { name: `${P1} R` })).toBeVisible();
+    await input.focus();
+    await page.keyboard.press("Escape");
+    await expect(crumbRename).toHaveText(`${P1} R`);
     // Back to the stable name for the later steps.
     await crumbRename.click();
     await page.getByLabel("Project name").fill(P1);
@@ -641,14 +648,13 @@ test("the Projects list and the project home", async ({
     await expect(callout2).toContainText(`Commute hexes ${runId}`);
     await expect(callout).toContainText("1 node to run again");
     await expect(callout).toContainText("an edit awaits a run");
-    // Run drives the shared interaction: the node is current, so the
-    // plan is wide and the SAME confirm dialog the canvas owns appears,
-    // naming the node and that it runs again; confirming starts it, and
-    // the settled world clears the callout.
+    // Run drives the shared interaction: the SAME confirm dialog the canvas
+    // owns appears, naming the node and that it runs with its change;
+    // confirming starts it, and the settled world clears the callout.
     await callout.getByRole("button", { name: `Run Lane density ${runId}` }).click();
     const dialog = page.getByRole("dialog", { name: "Run all" });
     await expect(dialog).toBeVisible();
-    await expect(dialog).toContainText("runs again");
+    await expect(dialog).toContainText("was changed and runs with the change.");
     await dialog.getByRole("button", { name: "Run 1 node" }).click();
     await expect(page.locator(`[data-attention="${wfId}"]`)).toHaveCount(0, {
       timeout: 60_000,
@@ -661,7 +667,7 @@ test("the Projects list and the project home", async ({
     await page.getByRole("button", { name: "More" }).click();
     await page.getByRole("menuitem", { name: "Delete project" }).click();
     await expect(
-      page.getByRole("dialog", { name: "Delete project" }).getByText(
+      page.getByRole("dialog", { name: `Delete ${P1}`, exact: true }).getByText(
         "Only the project goes. Every map, workflow and dataset in it stays with its owner. Datasets that are also in another project stay there.",
         { exact: true },
       ),
@@ -717,14 +723,14 @@ test("the Projects list and the project home", async ({
     await expect(page.getByRole("heading", { name: "Maps" })).toHaveCount(0);
   });
 
-  await test.step("dissolution from the list card, armed with its consequence", async () => {
+  await test.step("dissolution from the list card, asked with its consequence", async () => {
     await page.goto("/projects");
     const card = cardNamed(page, RENAMED);
     await card.hover();
     await card.getByRole("button", { name: `Delete ${RENAMED}` }).click();
-    await card
-      .getByRole("button", { name: /Really delete/ })
-      .click();
+    const question = page.getByRole("dialog", { name: `Delete ${RENAMED}`, exact: true });
+    await expect(question).toContainText("Only the project goes.");
+    await question.getByRole("button", { name: "Delete project", exact: true }).click();
     await expect(cardNamed(page, RENAMED)).toHaveCount(0);
   });
 });

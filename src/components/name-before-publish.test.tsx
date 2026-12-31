@@ -36,6 +36,8 @@ const draft = (name: string) => ({
 }) as unknown as MapOverview & MapWithLayers;
 
 let refusesName: boolean;
+/** The mode the owner chose for the map's readers before. */
+let chosen: "light" | "dark" | null, otherwise: boolean;
 let writes: { method: string; url: string; body: unknown; basis: string | null }[];
 let changed: ReturnType<typeof vi.fn<() => void>>;
 let host: ReturnType<typeof installDomHost>;
@@ -43,7 +45,7 @@ let root: ReturnType<typeof createRoot>;
 let container: HostElement;
 
 beforeEach(() => {
-  refusesName = false; writes = []; changed = vi.fn();
+  refusesName = false; chosen = null; otherwise = false; writes = []; changed = vi.fn();
   vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
     const url = String(input), method = init?.method ?? "GET";
     if (method !== "GET") writes.push({ method, url, body: JSON.parse(String(init!.body)), basis: new Headers(init!.headers).get("X-Edit-Revision") });
@@ -54,6 +56,8 @@ beforeEach(() => {
       return refusesName ? Response.json({ error: { code: "invalid_request", message: "The name is too long." } }, { status: 400 })
         : Response.json({ id: "m", editRevision: "r2" });
     }
+    if (url === "/api/maps/m/publish/settings") return Response.json({ published: false, theme: chosen, viewerControls: CONTROLS, revision: "s1" });
+    if (url === "/api/maps/m/publish" && otherwise) return Response.json({ error: { code: "settings_changed", message: "Read them again." } }, { status: 409 });
     if (url === "/api/maps/m/publish") return Response.json({ token: "t", publishedAt: "2026-10-08T00:00:00Z", editRevision: "r3" });
     return Response.json({}, { status: 404 });
   }));
@@ -75,9 +79,11 @@ const props = (element: HostElement) =>
   (element as unknown as Record<string, Record<string, (event: unknown) => void>>)[Object.keys(element).find(name => name.startsWith("__reactProps$"))!];
 const type = (value: string) => act(async () => props(field()!).onChange({ target: { value } }));
 const press = async (button: HostElement | null | undefined) => { await act(async () => button!.click()); await settle(); };
+const enter = async () => { await act(async () => props(field()!).onKeyDown({ key: "Enter" })); await settle(); };
 const named = (text: string) => host.document.querySelectorAll("button").find(button => button.textContent === text);
 const RENAMED = { method: "PATCH", url: "/api/maps/m", body: { name: "Berths" } };
-const PUBLISHED = { method: "POST", url: "/api/maps/m/publish", body: { theme: "light" } };
+const CONTROLS = { tilt: false, fit: true, tooltips: true, tooltipButton: true, basemap: true, coords: true };
+const PUBLISHED = { method: "POST", url: "/api/maps/m/publish", body: { theme: "light", settingsRevision: "s1" } };
 
 describe("in the builder's panel", () => {
   const open = async (name: string) => {
@@ -85,17 +91,40 @@ describe("in the builder's panel", () => {
     await settle();
   };
 
-  it("names the map first, then publishes it, on the button and on Enter", async () => {
-    for (const go of [() => press(named("Publish map")), async () => { await act(async () => props(field()!).onKeyDown({ key: "Enter" })); await settle(); }]) {
-      writes = []; changed.mockClear();
-      await open("Untitled map");
-      expect((field() as unknown as { value: string }).value).toBe("Untitled map");
-      await type("  Berths ");
-      await go();
-      expect(writes).toMatchObject([RENAMED, PUBLISHED]);
-      expect(changed).toHaveBeenCalledOnce();
-      act(() => root.render(null));
-    }
+  it("names the map first, then publishes it", async () => {
+    await open("Untitled map");
+    expect((field() as unknown as { value: string }).value).toBe("Untitled map");
+    await type("  Berths ");
+    await press(named("Publish map"));
+    expect(writes).toMatchObject([RENAMED, PUBLISHED]);
+    expect(changed).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the name on Enter and does not publish, however often it is pressed", async () => {
+    await open("Untitled map");
+    await enter();
+    expect(writes).toEqual([]);
+    await type("  Berths ");
+    await enter();
+    expect(writes).toMatchObject([RENAMED]);
+    expect(changed).toHaveBeenCalledOnce();
+    await open("Berths");
+    await enter(); await enter();
+    // The field stays with what was typed, and the button publishes.
+    expect((field() as unknown as { value: string }).value).toBe("  Berths ");
+    expect(writes).toHaveLength(1);
+    await press(named("Publish map"));
+    expect(writes).toMatchObject([RENAMED, PUBLISHED]);
+  });
+
+  it("says why Enter did not name the map, with the name still in the field", async () => {
+    refusesName = true;
+    await open("Untitled map");
+    await type("Berths");
+    await enter();
+    expect(container.textContent).toContain("The name is too long.");
+    expect((field() as unknown as { value: string }).value).toBe("Berths");
+    expect(writes).toMatchObject([RENAMED]);
   });
 
   it("publishes under the present name when it is kept or the field is emptied", async () => {
@@ -137,9 +166,27 @@ describe("on the Maps page", () => {
     expect(question()?.textContent).toContain("Publish Untitled map?");
     expect(writes).toEqual([]);
     await type("Berths");
+    await enter();
+    // Enter is for the name: only the button publishes.
+    expect([question() !== null, writes]).toEqual([true, []]);
     await press(named("Publish map"));
     expect(question()).toBeNull();
     expect(writes).toEqual([{ ...RENAMED, basis: "r1" }, { ...PUBLISHED, basis: "r2" }]);
+  });
+
+  it("publishes with what was chosen for the readers, and takes the app's mode only where none was", async () => {
+    chosen = "dark";
+    await open("Berth occupancy");
+    await press(named("Publish map"));
+    expect(writes).toEqual([{ ...PUBLISHED, body: { settingsRevision: "s1" }, basis: "r1" }]);
+  });
+
+  it("names the choices it read, and says that the map is not published where they were others by then", async () => {
+    otherwise = true;
+    await open("Berth occupancy");
+    await press(named("Publish map"));
+    expect(writes).toEqual([{ ...PUBLISHED, basis: "r1" }]);
+    expect(container.textContent).toContain("The map is not published. The choices for readers were changed elsewhere.");
   });
 
   it("sends nothing on Cancel, and keeps the present name when it is left as it is", async () => {

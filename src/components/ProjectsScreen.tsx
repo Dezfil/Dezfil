@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useOpenPage } from "./auth/open-page";
 import { readApiError } from "./api";
 import {
   IconDownload,
@@ -22,12 +22,14 @@ import {
 import { useOperations } from "./builder/drawer/use-operations";
 import { ExportProjectDialog } from "./projects/ExportProjectDialog";
 import { badName, NameField, namingRefusal, type NamingProblem } from "./NameField";
+import { NAME_LIMIT, tooLong } from "./name-limit";
+import { PlaceName } from "./PlaceName";
 import { ListArea } from "./ui/ListArea";
 import { listShown } from "./list-states";
 import { Button } from "./ui/Button";
 import { Dialog } from "./ui/Dialog";
 import { ErrorNote } from "./ui/ErrorNote";
-import { FieldBox, Select, TextInput } from "./ui/Field";
+import { BoxInput, FieldBox, Select } from "./ui/Field";
 import { ListCount, ListHeading } from "./ListHeading";
 import { PictureRendererNotice } from "./PictureRendererNotice";
 import { readPictureListing } from "./picture-poll";
@@ -38,7 +40,7 @@ import { LeaveProjectDialog } from "./projects/LeaveProjectDialog";
 import { ownPages, type ProjectNote } from "./projects/leaving";
 import { ProjectNotice } from "./projects/ProjectNotice";
 import { useDepartureNotice } from "./projects/departure-notice";
-import { deleteQuestion } from "./projects/project-words";
+import { DeleteProjectDialog } from "./projects/DeleteProjectDialog";
 import { useSignedInSqlName } from "./sharing/signed-in";
 import {
   filterProjects,
@@ -56,7 +58,9 @@ import { useProjectsWorld, type ProjectsWorld } from "./projects/read";
 import { PeopleChip } from "./sharing/PeopleMarks";
 import { peopleMark } from "./sharing/people";
 import { ShareDialog } from "./sharing/ShareDialog";
-import { peopleRead, useProjectPeople, useProjectPeopleNow } from "./sharing/use-project-people";
+import { useProjectPeople } from "./sharing/use-project-people";
+import { useDeleteQuestion } from "./use-delete-question";
+import { usePlaceEdit } from "./use-place-edit";
 import { untilViewSettled, useViewPrefs } from "./use-view-prefs";
 import gallery from "./gallery.module.css";
 import styles from "./ProjectsScreen.module.css";
@@ -67,7 +71,6 @@ import styles from "./ProjectsScreen.module.css";
    in no project. View and sort persist through the workspace settings like
    the sibling lists. */
 
-const NAME_MAX = 120;
 
 const count = (n: number, word: string) =>
   `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -79,7 +82,7 @@ export function ProjectsScreen({
    * renderer, as the page was served. */
   rendererNotice?: boolean;
 } = {}) {
-  const router = useRouter();
+  const openPage = useOpenPage();
   const me = useSignedInSqlName();
   const { notice: departureNotice, clear: clearDeparture } = useDepartureNotice();
   const { state, retry, mutate, refresh } = useProjectsWorld();
@@ -112,10 +115,6 @@ export function ProjectsScreen({
   const [leaving, setLeaving] = useState<ProjectOverview | null>(null);
   // The share dialog, the owner's, opened from a card's Share action.
   const [sharing, setSharing] = useState<ProjectOverview | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [editing, setEditing] = useState<{ id: string; value: string } | null>(
-    null,
-  );
   const titleRef = useRef<HTMLHeadingElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   // A departure removes the card whose action opened the confirmation, so
@@ -174,9 +173,6 @@ export function ProjectsScreen({
     [world],
   );
   const people = useProjectPeople(ownedIds);
-  // Who loses access is asked when the question of a deletion opens.
-  const [asking, setAsking] = useState<string | null>(null);
-  const losing = useProjectPeopleNow(useMemo(() => (asking ? [asking] : []), [asking]));
   const markOf = (p: ProjectOverview) => (
     <PeopleChip mark={peopleMark(p, people.get(p.id))} />
   );
@@ -202,8 +198,9 @@ export function ProjectsScreen({
       setNameProblem(badName("Give it a name."));
       return;
     }
-    if (name.length > NAME_MAX) {
-      setNameProblem(badName(`At most ${NAME_MAX} characters.`));
+    const long = tooLong(name, NAME_LIMIT);
+    if (long) {
+      setNameProblem(badName(long));
       return;
     }
     setCreating(true);
@@ -248,11 +245,10 @@ export function ProjectsScreen({
   }, [draftName, mutate]);
 
   const renameProject = useCallback(
-    async (id: string, name: string) => {
+    async (name: string, id: string): Promise<string | null> => {
       const trimmed = name.trim();
       const current = world?.projects.find((p) => p.id === id);
-      setEditing(null);
-      if (!current || !trimmed || trimmed === current.name) return;
+      if (!current || !trimmed || trimmed === current.name) return null;
       try {
         const response = await fetch(`/api/projects/${id}`, {
           method: "PATCH",
@@ -274,25 +270,24 @@ export function ProjectsScreen({
           ),
         }));
         invalidateProjects();
-        setActionError(null);
+        return null;
       } catch (e) {
-        // The confirmed name stays on screen; the refusal is said.
-        setActionError(
-          e instanceof Error ? e.message : "The project couldn't be renamed.",
-        );
+        // Said under the name's own field.
+        return e instanceof Error ? e.message : "The project couldn't be renamed.";
       }
     },
     [world, mutate],
   );
+  const renaming = usePlaceEdit(renameProject, NAME_LIMIT);
 
-  const deleteProject = useCallback(
-    async (id: string) => {
-      setDeletingId(id);
-      try {
-        const response = await fetch(`/api/projects/${id}`, {
-          method: "DELETE",
-        });
-        if (!response.ok) throw new Error(await readApiError(response));
+  const deletion = useDeleteQuestion<ProjectOverview>(({ id, name }, { close, gone }) => (
+    <DeleteProjectDialog
+      projectId={id}
+      projectName={name}
+      onClose={close}
+      onDeleted={() => {
+        gone();
+        renaming.forget(id);
         // The project goes; its maps and workflows are in none; a dataset
         // stays in its other projects. The quiet refresh
         // below reads the server truth the client cannot derive.
@@ -306,48 +301,30 @@ export function ProjectsScreen({
             wf.projectId === id ? { ...wf, projectId: null } : wf,
           ),
         }));
-        invalidateProjects();
         setActionError(null);
         refresh().catch(() => {
           /* What is shown is already correct except dataset counts;
              the next load reads the truth */
         });
-      } catch (e) {
-        setActionError(
-          e instanceof Error ? e.message : "The project couldn't be deleted.",
-        );
-      } finally {
-        setDeletingId(null);
-      }
-    },
-    [mutate, refresh],
-  );
+      }}
+    />
+  ));
 
   const open = useCallback(
-    (id: string) => router.push(`/projects/${id}`),
-    [router],
+    (id: string) => openPage(`/projects/${id}`),
+    [openPage],
   );
 
   const nameCell = (p: ProjectOverview) =>
-    editing?.id === p.id ? (
-      <TextInput
-        tier="place"
+    renaming.edit?.of === p.id ? (
+      <PlaceName
+        label="Project name"
+        edit={renaming}
         className={styles.renameInput}
-        value={editing.value}
-        autoFocus
-        maxLength={NAME_MAX + 1}
-        aria-label="Project name"
-        onClick={(e) => e.stopPropagation()}
-        onChange={(e) => setEditing({ id: p.id, value: e.target.value })}
-        onBlur={() => void renameProject(p.id, editing.value)}
-        onKeyDown={(e) => {
-          // The card is a link with its own Enter: the edit's keys are
-          // the edit's alone (the journey caught the bubble opening the
-          // project mid-rename).
-          e.stopPropagation();
-          if (e.key === "Enter") e.currentTarget.blur();
-          if (e.key === "Escape") setEditing(null);
-        }}
+        // The card is a link with its own Enter: the edit's keys are
+        // the edit's alone (the journey caught the bubble opening the
+        // project mid-rename).
+        onKeyDown={(e) => e.stopPropagation()}
       />
     ) : (
       <span className={gallery.cardName}>{p.name}</span>
@@ -356,7 +333,6 @@ export function ProjectsScreen({
   const acts = (p: ProjectOverview, rowStyle: string) => {
     // Members export what they can read or end their own grant.
     const owned = !p.role || p.role === "owner";
-    const asks = deleteQuestion(p.name, peopleRead(losing.get(p.id)));
     return (
       <span className={rowStyle}>
         {owned && (
@@ -365,7 +341,7 @@ export function ProjectsScreen({
             aria-label={`Rename ${p.name}`}
             onClick={(e) => {
               e.stopPropagation();
-              setEditing({ id: p.id, value: p.name });
+              renaming.open(p.name, p.id);
             }}
           >
             <IconRename />
@@ -411,12 +387,8 @@ export function ProjectsScreen({
         {owned && (
           <CardDelete
             label={`Delete ${p.name}`}
-            armedLabel={asks.label}
             hint="Delete project"
-            question={asks.question}
-            disabled={deletingId === p.id}
-            onArmed={(armed) => setAsking((now) => (armed ? p.id : now === p.id ? null : now))}
-            onConfirm={() => deleteProject(p.id)}
+            onAsk={(bin) => deletion.ask(p, bin)}
           />
         )}
       </span>
@@ -477,8 +449,9 @@ export function ProjectsScreen({
       <div className={gallery.toolbar}>
         <FieldBox as="label" className={gallery.search}>
           <IconSearch />
-          <input
+          <BoxInput
             ref={searchRef}
+            accepted=""
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search projects…"
@@ -646,6 +619,7 @@ export function ProjectsScreen({
         />
       )}
 
+      {deletion.dialog}
       {draftName !== null && (
         <Dialog
           label="New project"
@@ -663,7 +637,7 @@ export function ProjectsScreen({
             autoFocus
             value={draftName}
             problem={nameProblem}
-            maxLength={NAME_MAX + 1}
+            limit={NAME_LIMIT}
             disabled={creating}
             onChange={(name) => {
               setDraftName(name);

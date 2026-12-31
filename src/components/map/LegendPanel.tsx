@@ -201,11 +201,10 @@ function InlineLabel({
           e.preventDefault();
           enterArmed.current = true;
         }
-        if (e.key === "Escape") {
-          e.stopPropagation();
-          restoreFocus.current = true;
-          setDraft(null); // cancel — nothing commits
-        }
+      }}
+      onCancel={() => {
+        restoreFocus.current = true;
+        setDraft(null); // cancel — nothing commits
       }}
       onKeyUp={(e) => {
         // Commit on a release whose press STARTED here: a keydown-blur

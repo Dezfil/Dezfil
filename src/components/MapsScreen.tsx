@@ -5,7 +5,8 @@ import { editHeaders } from "@/lib/edit-basis";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { MapOverview } from "./api";
-import { readApiError } from "./api";
+import { readApiError, readApiFailure } from "./api";
+import { CHANGED_ELSEWHERE, SETTINGS_CHANGED } from "./builder/publish/saved-choices";
 import {
   IconDuplicate,
   IconFolderPlus,
@@ -37,7 +38,7 @@ import { useScopeWorld } from "./scope/use-scope-world";
 import { ListArea } from "./ui/ListArea";
 import { listShown, scopeAt } from "./list-states";
 import { ErrorNote } from "./ui/ErrorNote";
-import { FieldBox, Select } from "./ui/Field";
+import { BoxInput, FieldBox, Select } from "./ui/Field";
 import { CheckIcon, PlusIcon } from "./ui/icons";
 import { describedByTag, ProjectTag, projectTagId } from "./ProjectTag";
 import { PublishChip } from "./PublishChip";
@@ -182,7 +183,6 @@ export function MapsScreen({
       mutate((w) => ({ ...w, all: w.all.filter((m) => m.id !== id), scoped: w.scoped.filter((m) => m.id !== id) }));
       setActionError(null);
     },
-    onRefused: setActionError,
   });
 
   const publishMap = useCallback(
@@ -202,13 +202,20 @@ export function MapsScreen({
         const rename = (m: MapOverview) => m.id === id ? { ...m, name, editRevision } : m;
         mutate((w) => ({ ...w, all: w.all.map(rename), scoped: w.scoped.map(rename) }));
       }
-      // The publication captures the current workspace mode.
+      // What the owner chose for the map's readers stands. Where no mode was
+      // chosen, the publication captures the current workspace mode.
+      const chosen = await fetch(`/api/maps/${id}/publish/settings`, { cache: "no-store" });
+      if (!chosen.ok) throw new Error(await readApiError(chosen));
+      const choices = (await chosen.json()) as { theme: string | null; revision: string };
       const response = await fetch(`/api/maps/${id}/publish`, {
         method: "POST",
         headers: editHeaders(basis, { "Content-Type": "application/json" }),
-        body: JSON.stringify({ theme }),
+        body: JSON.stringify({ ...(choices.theme === null && { theme }), settingsRevision: choices.revision }),
       });
-      if (!response.ok) throw new Error(await readApiError(response));
+      if (!response.ok) {
+        const { code, message } = await readApiFailure(response);
+        throw new Error(code === SETTINGS_CHANGED ? `The map is not published. ${CHANGED_ELSEWHERE}` : message);
+      }
       const body = (await response.json()) as {
         token: string;
         publishedAt: string;
@@ -355,11 +362,8 @@ export function MapsScreen({
       {mine && (
         <CardDelete
           label={`Delete ${m.name}`}
-          armedLabel={`Confirm deleting ${m.name}`}
           hint="Delete map"
-          armedHint="Click again to delete permanently"
-          question="Delete?"
-          {...deletion.bin(m)}
+          onAsk={(bin) => deletion.ask(m, bin)}
         />
       )}
     </span>
@@ -416,8 +420,9 @@ export function MapsScreen({
         />
         <FieldBox as="label" className={gallery.search}>
           <IconSearch />
-          <input
+          <BoxInput
             ref={searchRef}
+            accepted=""
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search maps…"
@@ -636,7 +641,7 @@ export function MapsScreen({
                 <span className={gallery.colState}>
                   <PublishChip published={m.published} />
                 </span>
-                <span className={`${gallery.colWhen} ${gallery.num} ${styles.when}`}>
+                <span className={`${gallery.colWhen} ${gallery.num}`}>
                   <LastChanged value={m} />
                 </span>
                 <span className={gallery.colActs} />

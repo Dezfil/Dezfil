@@ -26,11 +26,13 @@ function useOwnTableNames(): string[] | null {
 
 /** What the tables of an OpenStreetMap import are called: the start, which is
  * the person's, and the names as they would be now. */
-export function OsmNameField({ value, stem, onChange }: {
+export function OsmNameField({ value, stem, onChange, onTakeBack }: {
   value: string;
   /** What the names start with, also while the field is empty. */
   stem: string;
   onChange: (value: string) => void;
+  /** Escape in the field: the start from before the typing. */
+  onTakeBack?: (old: string) => void;
 }) {
   const taken = useOwnTableNames();
   const names = taken && osmTableNames(stem, taken);
@@ -45,6 +47,7 @@ export function OsmNameField({ value, stem, onChange }: {
         spellCheck={false}
         aria-describedby="osm-name-note"
         onChange={(event) => onChange(event.target.value)}
+        onTakeBack={onTakeBack}
       />
       <div id="osm-name-note" className={styles.note}>
         <p>{NAME_NOTE}</p>

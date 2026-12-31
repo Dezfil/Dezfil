@@ -237,7 +237,7 @@ describe("Libraries", () => {
     expect(form.textContent).toContain("Its address is public to anyone who sees a map drawn on it, published readers included.");
     expect(buttons(head(basemaps()))).toEqual([]);
     const fields = form.querySelectorAll("input");
-    expect(fields.map(field => [props(field).type ?? "text", props(field).maxLength])).toEqual([["text", 60], ["url", 2048]]);
+    expect(fields.map(field => [props(field).type ?? "text", props(field).maxLength])).toEqual([["text", undefined], ["url", 2048]]);
     // Nothing typed yet: Add style is held back; a name alone is asked for its address.
     expect(form.querySelectorAll("button").find(button => button.textContent === "Add style")!.disabled).toBe(true);
     await type(fields[0], "Coast");

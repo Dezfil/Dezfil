@@ -60,7 +60,7 @@ describe("the page action policy", () => {
       "check_health", "compute_fill", "compute_scale", "export_layer_data", "export_map_image", "export_project",
       "export_sql_result", "find_accounts", "get_account", "get_api_description", "get_config", "get_field_stats",
       "get_history", "get_instance_settings", "get_layer", "get_map", "get_map_dependencies", "get_operation_run",
-      "get_project", "get_project_members", "get_publication_state", "get_published_fields", "get_recipe",
+      "get_project", "get_project_members", "get_publication_settings", "get_publication_state", "get_published_fields", "get_recipe",
       "get_recipe_layout", "get_recipe_run", "get_recipe_step", "get_settings", "get_sketch_features",
       "get_table_features", "get_template", "get_user_deletion", "get_workflow_dependencies",
       "inspect_table_geometry", "layer_extent", "list_api_tokens", "list_geometry_projections", "list_layer_fields",

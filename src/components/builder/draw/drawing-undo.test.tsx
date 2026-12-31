@@ -6,6 +6,7 @@ import { testAccountScope } from "@/lib/test-support/accounts";
 import { drawnMap, point, type DrawnMap, type Way } from "@/lib/test-support/drawn-map";
 import { resetTileBuilds, tileBuildsSettled } from "@/lib/tiles/build";
 import { resetTileArchives } from "@/lib/tiles/serve";
+import { savesRefused } from "../../auth/open-saves";
 import { drawingPage, type DrawingPage } from "../../testing/drawing-page";
 import { closeDraw, drawState, setDrawSelection } from "./draw-mode";
 
@@ -611,7 +612,20 @@ describe("a press that takes nothing says so", () => {
     await page.do(() => page.press.key("undo"));
     const { sequence } = page.shown.mutations;
     expect([sequence.stale, sequence.haltedStep]).toEqual([true, "undo"]);
+    // So Back in the browser has nothing to stay for.
+    expect(savesRefused()).toBe(false);
     expect(await stored()).toEqual([10]);
+  });
+
+  it("as little as a publication that is refused for it, while a change of the map refused for it is one", async () => {
+    await points([10, 10]);
+    await on.draw("bob", point(50));
+    const { mutations } = page.shown;
+    let answered = 0;
+    await page.do(async () => { answered = (await mutations.request(`/api/maps/${on.mapId}/publish`, { method: "POST", body: "{}" })).status; });
+    expect([answered, mutations.sequence.stale, mutations.sequence.haltedStep, savesRefused()]).toEqual([409, true, null, false]);
+    await page.do(() => { mutations.patchMap({ name: "Harbour" }); });
+    expect(savesRefused()).toBe(true);
   });
 
   const refuse = (code: string, message: string, status = 409) => page.answer(`POST /api/maps/${on.mapId}/undo`, () => Response.json({ error: { code, message } }, { status }));

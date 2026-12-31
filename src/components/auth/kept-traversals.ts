@@ -100,6 +100,12 @@ export function traversalTaken(): boolean {
   return traversalTaker() !== null;
 }
 
+/** Whether a page on screen has a question of its own for who leaves it now:
+ * it holds unsaved work and takes the steps out of the page itself. */
+export function asksItself(): boolean {
+  return claimed(keepers) || takerIn(takers) !== null;
+}
+
 /** How the document ends on a step nobody keeps, offered by the private
  * workspace while it watches; the returned function withdraws it. */
 export function endTraversalsWith(end: () => void): () => void {

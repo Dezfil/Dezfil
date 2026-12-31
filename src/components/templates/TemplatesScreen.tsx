@@ -11,7 +11,7 @@ import { ListHeading } from "../ListHeading";
 import { listIn, readJson } from "../read-failure";
 import { PicturesCreditLine } from "../PictureCredit";
 import { useTheme } from "../theme";
-import { FieldBox } from "../ui/Field";
+import { BoxInput, FieldBox } from "../ui/Field";
 import { useAsync } from "../ui/AsyncState";
 import { InfoIcon, TemplateIcon } from "../ui/icons";
 import { ListArea } from "../ui/ListArea";
@@ -162,8 +162,9 @@ export function TemplatesScreen() {
         <div className={gallery.toolbar}>
           <FieldBox as="label" className={gallery.search}>
             <IconSearch />
-            <input
+            <BoxInput
               ref={searchRef}
+              accepted=""
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search templates…"

@@ -194,6 +194,8 @@ export function TablePicker({
             className={styles.search}
             type="search"
             value={query}
+            accepted=""
+            onTakeBack={setQuery}
             aria-label={`Search tables for ${label}`}
             placeholder={`Search ${tables.length} table${tables.length === 1 ? "" : "s"}…`}
             onFocus={() => setListOpen(true)}

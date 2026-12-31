@@ -24,20 +24,25 @@ export function outOfOrder(low: number, high: number, side: Side, words: { low: 
 export function BoundBoxes({
   type,
   texts,
+  accepted,
   hints,
   names,
   refused,
   onEnter,
   onText,
+  onTakeBack,
   onCommit,
 }: {
   type: "number" | "text";
   texts: readonly [string, string];
+  /** The bounds as they were accepted last, for Escape. */
+  accepted: readonly [string, string];
   hints: readonly [string, string];
   names: readonly [string, string];
   refused: Refused;
   onEnter: (side: Side, text: string) => void;
   onText: (side: Side, text: string) => void;
+  onTakeBack: (side: Side, old: string) => void;
   /** Left, or Enter pressed. */
   onCommit: (side: Side) => void;
 }) {
@@ -48,11 +53,13 @@ export function BoundBoxes({
       className={styles.bound}
       type={type}
       value={texts[side]}
+      accepted={accepted[side]}
       placeholder={hints[side]}
       aria-label={names[side]}
       {...fieldError(refused?.side === side && refused.words, messageId)}
       onFocus={(e) => onEnter(side, e.currentTarget.value)}
       onChange={(e) => onText(side, e.target.value)}
+      onTakeBack={(old) => onTakeBack(side, old)}
       onBlur={() => onCommit(side)}
       onKeyDown={(e) => {
         if (e.key === "Enter") e.currentTarget.blur();

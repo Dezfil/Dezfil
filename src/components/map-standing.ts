@@ -10,16 +10,15 @@ import { askProjectPeople, type PeopleRead } from "./sharing/use-project-people"
 /**
  * How a map stands now, asked of the server when its deletion begins: the list
  * may be an hour old, and the map published or shared in another tab since.
- * It always answers. What could not be read is left as not known, which asks
- * the question, and never as nobody.
+ * It always answers. A map that could not be read is as the list held
+ * it, and people who could not be read are never nobody.
  */
 export async function readStanding(held: DeletableMap, projects: readonly ScopeProject[]): Promise<MapStanding> {
-  const now = await readMap(held.id);
-  const map = now ?? held;
+  const map = (await readMap(held.id)) ?? held;
   const known = await directoryFor(map.projectId, projects);
   const project = known.find((p) => p.id === map.projectId);
   const people: PeopleRead = project && isOwn(project) ? await readPeople(project.id) : { status: "failed" };
-  return { map, place: placeIn(map.projectId, known, () => people), ...(now ? {} : { unread: true as const }) };
+  return { map, place: placeIn(map.projectId, known, () => people) };
 }
 
 async function readMap(id: string): Promise<DeletableMap | null> {

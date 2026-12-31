@@ -94,7 +94,7 @@ To delete a project you own, click **⋯**, pick **Delete project** and confirm.
 
 1. In the map builder, click **Publish** at the top right.
 2. Click **Fields readers will see** to see what each layer sends to readers, and **Edit** to choose its fields. Below are the datasets read.
-3. Under **Opens in**, **Tooltips** and **Readers can**, choose what readers get. Your choices are kept while you stay on the map.
+3. Under **Opens in**, **Tooltips** and **Readers can**, choose what readers get. They are saved with the map, for you alone until published.
 4. Click **Publish map**.
 
 You should see **Published**, the link, **Copy link** and **Open**.
@@ -115,7 +115,7 @@ To change this later, click **Published**. The link stays:
 - **Tooltips**: **On** or **Off** when the page opens. Readers switch them with the **Tooltip button**.
 - **Readers can**: untick **3D tilt**, **Fit to data**, **Tooltip button**, **Basemap picker** or **Cursor coordinates**, with **Copy coordinates** on a right-click. All start on. **Zoom** and **North** stay. The page turns light or dark with a picked basemap.
 
-To stop sharing, click **Published**, **Unpublish**, then **Unpublish map**. The link and every embed stop at once. Publishing again gives a new link; the choices start anew.
+To stop sharing, click **Published**, **Unpublish**, then **Unpublish map**. The link and every embed stop at once. Publishing again gives a new link, with the same choices.
 
 What readers see instead of the map:
 

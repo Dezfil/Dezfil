@@ -1,7 +1,9 @@
 "use client";
 
-import { TextInput } from "../ui/Field";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { NAME_LIMIT } from "../name-limit";
+import { PlaceName } from "../PlaceName";
+import { useSyncExternalStore } from "react";
+import { usePlaceEdit, type PlaceEdit } from "../use-place-edit";
 import { createPortal } from "react-dom";
 import styles from "@/components/builder/MapBuilder.module.css";
 
@@ -17,43 +19,21 @@ const subscribeNever = () => () => {};
 /** The tail's presentation, exported for the boundary proof. */
 export function ProjectCrumbTailView({
   name,
-  editing,
-  value,
-  onValue,
-  onStart,
-  onCommit,
-  onCancel,
+  renaming,
 }: {
   name: string;
-  editing: boolean;
-  value: string;
-  onValue: (next: string) => void;
-  onStart: () => void;
-  onCommit: () => void;
-  onCancel: () => void;
+  renaming: PlaceEdit;
 }) {
   return (
     <span className={styles.crumbTail}>
       <span className={styles.crumbSep}>/</span>
-      {editing ? (
-        <TextInput
-          tier="place"
-          className={styles.nameInput}
-          value={value}
-          autoFocus
-          aria-label="Project name"
-          onChange={(e) => onValue(e.target.value)}
-          onBlur={onCommit}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") e.currentTarget.blur();
-            if (e.key === "Escape") onCancel();
-          }}
-        />
+      {renaming.edit ? (
+        <PlaceName label="Project name" edit={renaming} className={styles.nameInput} />
       ) : (
         <button
           className={styles.name}
           title={`Rename ${name}`}
-          onClick={onStart}
+          onClick={() => renaming.open(name)}
         >
           {name}
         </button>
@@ -69,11 +49,10 @@ export function ProjectCrumbTail({
 }: {
   projectId: string;
   name: string;
-  onRename: (next: string) => void;
+  /** Answers with why the name was not taken, or null. */
+  onRename: (next: string) => Promise<string | null>;
 }) {
-  const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState(name);
-  const cancelled = useRef(false);
+  const renaming = usePlaceEdit((text) => onRename(text), NAME_LIMIT);
   void projectId;
   // The project page's path, and so its title, is the home's own: it
   // names the project for every reader, not only the one who renames it.
@@ -87,28 +66,7 @@ export function ProjectCrumbTail({
   if (!slot) return null;
 
   return createPortal(
-    <ProjectCrumbTailView
-      name={name}
-      editing={editing}
-      value={value}
-      onValue={setValue}
-      onStart={() => {
-        setValue(name);
-        cancelled.current = false;
-        setEditing(true);
-      }}
-      onCommit={() => {
-        setEditing(false);
-        if (!cancelled.current && value.trim() && value.trim() !== name) {
-          onRename(value.trim());
-        }
-        cancelled.current = false;
-      }}
-      onCancel={() => {
-        cancelled.current = true;
-        setEditing(false);
-      }}
-    />,
+    <ProjectCrumbTailView name={name} renaming={renaming} />,
     slot,
   );
 }

@@ -5,6 +5,7 @@ import type {
   WidgetType,
 } from "@/lib/widgets";
 import { WIDGET_TITLE_MAX } from "@/lib/widgets";
+import { tooLong } from "../../name-limit";
 import { countedWords, columnWords } from "@/lib/style/field-name";
 
 /** The open editor's working copy — a widget being added or edited.
@@ -122,7 +123,7 @@ export function draftTouched(d: Draft, widgets: readonly MapWidget[]): boolean {
  *  also what keeps it out of the rail's live preview. */
 export function draftValid(d: Draft): boolean {
   if (d.type === null) return false;
-  if (d.title.trim().length === 0 || d.title.length > WIDGET_TITLE_MAX) {
+  if (d.title.trim().length === 0 || tooLong(d.title, WIDGET_TITLE_MAX)) {
     return false;
   }
   if (d.type === "note") {

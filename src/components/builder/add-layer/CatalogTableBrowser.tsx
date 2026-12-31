@@ -142,6 +142,7 @@ export function CatalogTableBrowser({ listing, selected, onPick, onUpload }: Pro
           placeholder={`Search ${listed.length} table${listed.length === 1 ? "" : "s"}…`}
           aria-label="Search tables"
           value={query}
+          accepted=""
           onChange={(e) => setQuery(e.target.value)}
         />
       )}

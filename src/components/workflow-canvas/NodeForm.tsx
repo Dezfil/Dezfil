@@ -256,6 +256,7 @@ export function NodeForm({
                   <ParameterRow
                     parameter={parameter}
                     value={values[parameter.name]}
+                    accepted={effective}
                     ofInputTable={tableFor(parameter)}
                     refusal={refusals[parameter.name]}
                     mark={unsaved(parameter.name)}
@@ -285,6 +286,7 @@ export function NodeForm({
               className={styles.nameInput}
               data-param="name"
               value={typedName}
+              accepted={typeof effective.name === "string" ? effective.name : ""}
               disabled={produced}
               onChange={(e) => {
                 const typed = e.target.value;

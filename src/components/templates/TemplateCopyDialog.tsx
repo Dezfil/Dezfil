@@ -6,6 +6,7 @@ import type { TemplateDetail } from "@/lib/templates/card";
 import { formatBytes, readApiError } from "../api";
 import { serverUnreachable } from "../failure-copy";
 import { badName, NameField, namingRefusal, type NamingProblem } from "../NameField";
+import { NAME_LIMIT, tooLong } from "../name-limit";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { FieldMessage } from "../ui/Field";
@@ -26,7 +27,6 @@ import styles from "./TemplateCopyDialog.module.css";
  * version listed meanwhile changes nothing here.
  */
 
-const NAME_MAX = 120;
 
 type Shown = { status: "reading" } | { status: "failed"; message: string } | { status: "shown"; template: TemplateDetail };
 
@@ -100,8 +100,9 @@ export function TemplateCopyDialog({
       setProblem(badName("Give it a name."));
       return;
     }
-    if (typed.length > NAME_MAX) {
-      setProblem(badName(`At most ${NAME_MAX} characters.`));
+    const long = tooLong(typed, NAME_LIMIT);
+    if (long) {
+      setProblem(badName(long));
       return;
     }
     setProblem(null);
@@ -163,7 +164,7 @@ export function TemplateCopyDialog({
             selects
             value={name}
             problem={problem?.name ? problem : null}
-            maxLength={NAME_MAX + 1}
+            limit={NAME_LIMIT}
             disabled={copying}
             onChange={(typed) => {
               setName(typed);
