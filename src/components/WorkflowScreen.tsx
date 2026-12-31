@@ -17,6 +17,7 @@ import {
   useState,
   useSyncExternalStore,
   useEffect,
+  useLayoutEffect,
 } from "react";
 import { createPortal } from "react-dom";
 import { readTables } from "./api";
@@ -46,6 +47,11 @@ import { useRunConfirm } from "./workflow-canvas/use-run-confirm";
 import { useWorkflowAssistant } from "./workflow-canvas/WorkflowAssistantHost";
 import { HeaderHistory } from "./workflow-canvas/HeaderHistory";
 import { ViewOnly } from "./workflow-canvas/view-only";
+import { CanvasAside, type CanvasTells } from "./workflow-canvas/CanvasAside";
+import { useOpenStep } from "./workflow-canvas/use-open-step";
+import { WorkflowReading } from "./workflow-canvas/WorkflowReading";
+import { PhoneTitle, PhoneTop } from "./phone/PhoneTop";
+import { usePhonePage } from "./phone/phone-page";
 import { makesFirstCopy, otherOwner, type Whose } from "./workflow-canvas/whose-results";
 import { WorkflowFactsProvider, type WorkflowFacts } from "./workflow-canvas/workflow-facts";
 import { TemplateCanvas, type TemplateCanvasSeam } from "./workflow-canvas/template-canvas";
@@ -74,6 +80,7 @@ const WorkflowCanvas = dynamic(
 );
 
 const subscribeNever = () => () => {};
+const NOTHING_TOLD: CanvasTells = { unsaved: [], layout: null };
 const NO_OPERATIONS: readonly OperationDef[] = [];
 
 /** The crumb tail carries the path and nothing else: what the saves say is
@@ -233,7 +240,7 @@ function WorkflowEditor({
   });
   const words = useSaveWords(editorDocument);
   const { sayFor, onLayout: onSaveState, onRecipe: onEditState, holdDrafts } = words;
-  const { renamed, rename, tried, failed: failedRename } = useWorkflowName(editorDocument, words);
+  const { renamed, rename, sending, tried, failed: failedRename } = useWorkflowName(editorDocument, words);
   // The record's two buttons, in the header beside the theme toggle as the
   // builder's are (word after, -08-29); the canvas reports what they read
   // and hands the press.
@@ -244,17 +251,33 @@ function WorkflowEditor({
     () => true,
     () => false,
   );
-  const crumbSlot = mounted
+  // A phone has no room for the canvas: the page is a list to read there,
+  // with its own row at the top in the header's place. A template's workflow
+  // is part of the template's page and keeps its canvas.
+  const phone = usePhonePage(template ? null : "whole") !== null;
+  const [openStep, setOpenStep] = useOpenStep();
+  const [canvasSeen, setCanvasSeen] = useState(!phone);
+  if (!phone && !canvasSeen) setCanvasSeen(true);
+  // What stands on the canvas under the list, saved or not.
+  const [onCanvas, setOnCanvas] = useState(NOTHING_TOLD);
+  const headed = mounted && !phone;
+  // The name stays there while the header is out of sight, with whatever is
+  // being typed into it: its field is left, which saves it.
+  const crumbSlot = mounted && canvasSeen
     ? document.getElementById("header-crumb-slot")
     : null;
+  useLayoutEffect(() => {
+    const field = document.activeElement as HTMLElement | null;
+    if (phone && crumbSlot?.contains(field)) field?.blur();
+  }, [crumbSlot, phone]);
   // The run chrome stands at the header's right corner, past the theme
   // toggle.
-  const actionSlot = mounted
+  const actionSlot = headed
     ? document.getElementById("header-actions-right")
     : null;
   // The header's left slot, before the theme toggle: how the run goes, then
   // Undo and Redo.
-  const historySlot = mounted
+  const historySlot = headed
     ? document.getElementById("header-actions-left")
     : null;
 
@@ -403,6 +426,16 @@ function WorkflowEditor({
     },
   }), [dismissRefusal, failedRename, refreshRecipe, refreshTables, refusal, readFailure, runner, words.failed, words.whisper]);
 
+  const onListingStale = useCallback(() => void refreshTables(), [refreshTables]);
+  // One button wherever the page's head is: over the canvas or over the list.
+  const runDock = page && graph && (
+    <RunDock
+      runner={runner}
+      empty={page.recipe.steps.length === 0}
+      onRunAll={() => void askRun(null)}
+    />
+  );
+
   return (
     <DocumentEditorContext.Provider value={editorPort}>
     <CanvasRecoveryContext.Provider value={{ document: editorDocument, recover: async () => {
@@ -439,17 +472,13 @@ function WorkflowEditor({
           </>,
           historySlot,
         )}
-      {!template && actionSlot &&
-        page &&
-        graph &&
-        createPortal(
-          <RunDock
-            runner={runner}
-            empty={page.recipe.steps.length === 0}
-            onRunAll={() => void askRun(null)}
-          />,
-          actionSlot,
-        )}
+      {!template && actionSlot && runDock && createPortal(runDock, actionSlot)}
+      {phone && (
+        <PhoneTop back="/workflows">
+          <PhoneTitle title={sending ?? name}>{(sending ?? name) || "Workflow"}</PhoneTitle>
+          {runDock}
+        </PhoneTop>
+      )}
       {confirm && graph ? (
         <RunConfirmDialog
           plan={confirm.plan}
@@ -457,11 +486,10 @@ function WorkflowEditor({
           rows={planRows(confirm.plan, (id) => nodeOf(id)?.step, (step) => nodeOf(step.id)?.label ?? step.operation, whose)}
           copiesOf={otherOwner(whose)}
           notice={confirm.notice}
-          busy={confirming}
+          busy={confirming !== null}
+          saving={confirming === "saving"}
           onConfirm={() => void confirmRun()}
-          onClose={() => {
-            if (!confirming) closeConfirm();
-          }}
+          onClose={closeConfirm}
         />
       ) : null}
       <AsyncState
@@ -471,26 +499,45 @@ function WorkflowEditor({
       >
         {() =>
           page && graph ? (
-            <WorkflowCanvas
-              key={id}
-              id={id}
-              graph={graph}
-              layout={page.layout}
-              tables={page.tables}
-              operations={page.operations}
-              onSaveState={onSaveState}
-              onEditState={onEditState}
-              onHistory={onHistory}
-              onLayoutWritten={onLayoutWritten}
-              edits={edits}
-              onAddData={() => setAddDataOpen(true)}
-              addSourceRequest={sourceRequest}
-              runner={runner}
-              onRunFrom={(from) => void askRun(from)}
-              onListingStale={() => void refreshTables()}
-              assistant={assistant}
-              recipeName={name}
-            />
+            <>
+              {phone && (
+                <WorkflowReading
+                  graph={graph}
+                  layout={onCanvas.layout ? { ...page.layout, ...onCanvas.layout } : page.layout}
+                  tables={page.tables}
+                  operations={page.operations}
+                  runner={runner}
+                  unsaved={onCanvas.unsaved}
+                  open={openStep}
+                  onOpen={setOpenStep}
+                  onListingStale={onListingStale}
+                />
+              )}
+              {canvasSeen && (
+                <CanvasAside aside={phone} land={runner.flushPanel} onTold={setOnCanvas}>
+                  <WorkflowCanvas
+                    key={id}
+                    id={id}
+                    graph={graph}
+                    layout={page.layout}
+                    tables={page.tables}
+                    operations={page.operations}
+                    onSaveState={onSaveState}
+                    onEditState={onEditState}
+                    onHistory={onHistory}
+                    onLayoutWritten={onLayoutWritten}
+                    edits={edits}
+                    onAddData={() => setAddDataOpen(true)}
+                    addSourceRequest={sourceRequest}
+                    runner={runner}
+                    onRunFrom={(from) => void askRun(from)}
+                    onListingStale={onListingStale}
+                    assistant={assistant}
+                    recipeName={name}
+                  />
+                </CanvasAside>
+              )}
+            </>
           ) : null
         }
       </AsyncState>

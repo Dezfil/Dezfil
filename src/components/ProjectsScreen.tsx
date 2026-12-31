@@ -412,7 +412,7 @@ export function ProjectsScreen({
 
   return (
     <PicturePoll cards={pictured} read={readProjectMaps}>
-    <div className={styles.screen}>
+    <div className={`${styles.screen} ${gallery.listPage}`}>
       {/* The one heading. */}
       <ListHeading
         title="Projects"

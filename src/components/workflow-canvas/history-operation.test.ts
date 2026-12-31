@@ -127,7 +127,7 @@ function canvas() {
     const failed = [...whispers].reverse().find((x) => x.kind === "failed");
     return failed && failed.kind === "failed" ? failed.retry : null;
   };
-  return { w, recording, said, screen, whispers, history: () => history, press, undone, seed, retryOffered };
+  return { w, document: editor.document, recording, said, screen, whispers, history: () => history, press, undone, seed, retryOffered };
 }
 
 describe("a step the record no longer holds when the read answers is refused for the reason that took it", () => {
@@ -182,14 +182,16 @@ const LOCK = "Canvas locked. Unlock to edit.";
 describe("the lock is met again before every write", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("gone, as after its owner deleted the workflow: says so, and offers no Retry that could never work", async () => {
+  it("gone, as after its owner deleted the workflow: leaves the word to the page's card, and offers no Retry that could never work", async () => {
     const c = canvas();
     const step = await c.undone();
+    const before = c.said.length;
     const redo = c.press("redo", step);
     await c.w.settle();
     c.w.pending("GET", `/api/recipes/${W}`)[0].refuse(404, "not_found", "No workflow with that id.");
     await redo;
-    expect(c.said.at(-1)).toBe("Not redone: This workflow was deleted, or it is no longer shared with you.");
+    expect([c.document.halted, c.document.haltedStep]).toEqual([{ kind: "gone" }, "redo"]);
+    expect(c.said.slice(before)).toEqual([]);
     expect(c.retryOffered()).toBeNull();
     expect(c.w.calls.filter((x) => !x.answered)).toEqual([]);
   });

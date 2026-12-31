@@ -63,6 +63,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A query you wrote yourself for an **OpenStreetMap** import is there again too when you open the
   window again. **Cancel** or **Regenerate from form** drops it.
 - **Undo** after **Clear history** on the **SQL** page.
+- On a phone, a workflow is a list that you can read and run: its sources, its steps in the
+  order they run with the state of each, and what the last runs left behind. A tap shows a
+  step's rows. Changing the workflow needs a wider window, and the page says so. A change that
+  you made in a wide window and that is not saved is named there, and its step says why. A
+  phone showed a corner of the canvas.
 - In the API, whoever draws can name a shape with `featureId`, a UUID, in the body of
   `POST /api/maps/{id}/sketches` and `POST /api/sketches/{name}/features`. A shape sent again
   under the same id is stored once, and answered as it was the first time.
@@ -179,8 +184,22 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Deleting asks the same way on **Data**, **Maps**, **Workflows** and **Projects**: in a window
   that says what goes and what stays. Escape takes it back. On the last three the button on
   the card turned into the one that deletes.
+- On a phone, the **SQL** page has **Sources**, **Query** and **Results** as tabs at the top,
+  each with the whole screen, and **Run query** opens the results. The three shared one screen.
+  When something takes the place of a query you typed, a line says so, and **Undo** brings
+  yours back, also after a second and a third.
+- On a phone, **SQL** and a workflow take the whole screen, with an arrow back in place of the
+  side menu. The assistant is not on these two pages there.
+- On a phone, **Settings** names its tab in one row that opens the list, **Users** has a card
+  for each person with all of their buttons, whose questions name the person and which says
+  what came of them, with **Undo**, and **Add data** shows its four sources two by two. The tab
+  you chose opened below the list, the buttons and two of the sources were out of sight.
+  Everything to press there has a finger's height.
 - A snippet on the **SQL** page that lands below your query is selected, so **Run** runs it
   alone. One undo takes it out.
+- In a window narrower than 760 pixels the side menu shows its icons, whatever is picked under
+  **Side menu**, and a button at its top opens it over the page. **Always open** took more than
+  half of a phone, and a touch could not open the other two. The pick stays for wide windows.
 - Compatibility: A date with points and a short year, such as `31.12.25`, is read as day,
   month, year. It was read with the year in front, as 25 December 2031. Between slashes, dashes
   or spaces, the numbers in the column have to say how it is read. A second number above 12 means
@@ -328,6 +347,24 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   had started, and cut off what you were typing.
 - A query on the **SQL** page that still holds a snippet's placeholder, such as `<areas_table>`,
   is not sent, and the result names what is missing. It came back as a syntax error.
+- A reload of the **SQL** page keeps the query you typed also where the page was opened with a
+  dataset. The starter query took its place.
+- The names the **SQL** editor suggests have a finger's height on a touch screen. They were
+  half as high.
+- The question before a workflow runs says when it waits for your last change to be saved, and
+  **Cancel** and Escape work meanwhile. The run goes on by itself once the change is saved, and
+  the question stays busy while the run is planned again. If the change is refused, the
+  question stays and says why. It stood there with nothing to press, and a run could start later.
+- In a workflow, a dataset that you cannot open is "no longer available" in every place. The
+  canvas said "missing" and "no longer exists", also of one that is only not shared with you.
+- On **Users**, a sign-in link stays in its person's row until you click **Done** or leave the
+  page. It was gone when you opened another row, and could not be shown again.
+- **Add data** says why a file was not taken in a place of its own, and brings it into view. In
+  a small window the sentence lay over the text under it. On the smallest phones the names of
+  the sources stand clear of the pictures, and under the map of **Overture Maps** and
+  **OpenStreetMap** the form is in view.
+- What you typed under **From URL** in **Add data** is still there after a look at another
+  source. The fields were empty.
 - A drawn shape that could not be saved stays on the map, marked, with the reason and **Try
   again**. It was gone. Over a short loss of the connection it is sent again by itself, and
   never stored twice, and what you change meanwhile is saved after it. After its layer was
@@ -345,7 +382,6 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - **Undo** in a workflow is stopped by a wrong value only in the step that it would change, and
   names that step. In a workflow that was deleted meanwhile it says so, and nothing else.
 - When **Undo** brings a workflow's step back, its panel shows the rows of its result at once.
-- The question before a run stays busy while the run is planned again.
 - A new drawing takes no table name that a layer still reads. After a drawn table was deleted,
   its layer came back with the next drawing's shapes.
 - The words about a refused **Undo** go with the next change. The button that was off because of
@@ -392,11 +428,50 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   can be seen again.
 - The reason why a question about removing or running workflow steps can no
   longer be answered stands in line with its text.
-- On a touch screen the buttons on a card can be seen, such as the one that
-  takes something out of a project.
+- On a touch screen the buttons on a card can be seen, such as the one that takes something
+  out of a project. In the list on a project's page they are large enough for a finger.
 - The Add window says that there is no project to add to yet, in place of "No
   project named .".
 - The box around "Saved" goes together with its word.
+- **Run all**, **Run again** and **Run from here** on a workflow that was deleted, or that is
+  no longer shared with you, say that it is no longer available, with the way back to
+  **Workflows**, and are off from then on. They said "This is no longer available." and could
+  be pressed again. A run that does not start because the workflow or your role in it changed
+  is told once, without the sentence that your last change is not saved.
+- **Run again** in a row of a project can be pressed again after somebody else changed the
+  workflow: it says that it changed, and the next press runs it as it is now. Every later press
+  said "Couldn't save the change".
+- The question before a workflow runs closes when the workflow was deleted, or can no longer be
+  changed by you, while it plans the run again. The page says so, with the way on. The question
+  stayed open over it.
+- **Undo** and **Redo** on a workflow that somebody else changed meanwhile, that was deleted or
+  that you can no longer change, say that nothing was undone, as on a map, and the step shows
+  what is saved. The card said that your last change, or your changes to that step, were not
+  saved.
+- On a phone, nothing of the closed parts of the **SQL** page lies over the open one. After a
+  look at a result's map, the map's credit stood on **Run query** and on **Add data** and took
+  the tap.
+- **Run again** on one step of a workflow says when it waits for your last change to be saved,
+  and **Cancel** in the panel or at the top right stops it: then no run comes. The step could
+  not be typed in, nothing said why, and the run started by itself later.
+- On a phone, a tap beside the open side menu closes it and does nothing else. It also pressed
+  what lay there, so a tap at the right of **New map** made a map.
+- On a low phone the head of **Maps**, **Data**, **Workflows**, **Projects** and **Templates**
+  goes away as you push the list up. The cards had a strip lower than a card to themselves.
+- A page that scrolls as a whole, such as **Settings**, is still where you left it when you come
+  back to its window or tab. It had gone to its top.
+- The notice about an invitation says **Give them the sign-in link.** and goes with the link
+  when you click **Done**. On a phone it pointed below, with the link over it.
+- A long SQL name on a person's card in **Users** breaks in a narrow window. Its end was cut
+  off.
+- In a narrow window Escape closes the open side menu with every choice under **Side menu**.
+  With **Opens on hover** it stayed open while its button had the focus.
+- In a narrow window the open side menu names **Sign out**, as its other rows. It showed the
+  sign alone.
+- After something is taken out of a project and added again on **Maps**, **Workflows** or
+  **Data**, only the last of the two notices stands there. Both have one look.
+- On a phone, a query that another one took the place of can still be had back with **Undo**
+  after a reload of the **SQL** page, until your next edit. It was gone.
 
 ## [0.13.1]
 

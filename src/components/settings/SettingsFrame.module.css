@@ -130,6 +130,68 @@
   background: var(--border);
 }
 
+/* On a phone the column is one row that names the tab on screen, and the
+   list opens under it. */
+.folded {
+  position: static;
+  gap: 0;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+}
+
+.unfold {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 48px;
+  padding: 0 12px 0 14px;
+  color: var(--fg);
+  font-size: var(--text-body);
+  font-weight: 600;
+  text-align: left;
+}
+
+.unfold:focus-visible {
+  outline-offset: -2px;
+}
+
+.unfold svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--accent);
+}
+
+.chevron {
+  display: inline-flex;
+  margin-left: auto;
+}
+
+.unfold .chevron svg {
+  width: 14px;
+  height: 14px;
+  transition: transform var(--dur-micro) ease;
+}
+
+.unfold[aria-expanded="true"] .chevron svg {
+  transform: rotate(180deg);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.list .item {
+  height: 44px;
+}
+
 /* the tab on screen, and the search's answer in its place */
 .pane {
   display: flex;

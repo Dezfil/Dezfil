@@ -40,8 +40,9 @@
 
 /* A map and a workflow say it in the chip at the corner of their stage, where
    it covers nothing of theirs. This one is still read out. A window over the
-   page covers that chip, so then this one is seen again. */
-:global(body:has([data-save-status="step"][data-on]):not(:has([aria-modal="true"]))) .step {
+   page covers that chip, so then this one is seen again, and so it is where
+   the stage itself is out of sight under a phone's page. */
+:global(body:has([data-save-status="step"][data-on]:not([data-aside] *)):not(:has([aria-modal="true"]))) .step {
   opacity: 0;
   pointer-events: none;
 }

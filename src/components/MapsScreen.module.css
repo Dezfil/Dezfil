@@ -74,9 +74,3 @@
     }
   }
 }
-
-/* The stated filing outcome. */
-.filedNote {
-  font-size: var(--text-label);
-  color: var(--fg-muted);
-}

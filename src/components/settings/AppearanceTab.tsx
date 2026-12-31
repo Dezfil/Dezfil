@@ -4,6 +4,7 @@ import { lookChoices, normalizeLook, type Look } from "@/lib/look";
 import { Button } from "@/components/ui/Button";
 import { ErrorNote } from "@/components/ui/ErrorNote";
 import { RerunIcon } from "@/components/ui/icons";
+import { useRailNarrow } from "@/components/rail-mode";
 import { useSignedInSqlName } from "@/components/sharing/signed-in";
 import { accountRequest, failureMessage, settingsWrite } from "./api";
 import { AppearancePreview } from "./AppearancePreview";
@@ -131,8 +132,9 @@ function LookRowView({ row, ...rest }: RowProps<LookRow>) {
 
 function PictureRowView({ row, unit, snapshot, onNewer }: RowProps<PictureRow>) {
   const key = unitKey(row.key), error = snapshot.errors[key];
-  return <SettingRow id={row.id} label={row.label} meta={row.about} stack mark={snapshot.saved.includes(key) ? <SavedMark /> : null}>
-    <PictureChoice label={row.label} describedBy={row.about && `${row.id}-meta`} value={String(snapshot.values[key])}
+  const narrow = useRailNarrow(), about = row.about ?? (narrow ? row.narrow : undefined);
+  return <SettingRow id={row.id} label={row.label} meta={about} stack mark={snapshot.saved.includes(key) ? <SavedMark /> : null}>
+    <PictureChoice label={row.label} describedBy={about && `${row.id}-meta`} value={String(snapshot.values[key])}
       choices={lookChoices(row.key).map(value => ({ value, label: choiceLabel(row.key, value), picture: <LookPicture pick={row.key} value={value} /> }))}
       onChange={value => { onNewer(); unit.choose(key, value); }} />
     {error && <RowError id={`${row.id}-error`}>{error}</RowError>}

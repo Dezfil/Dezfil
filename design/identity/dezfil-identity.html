@@ -995,6 +995,11 @@ code, .mono { font-family: var(--font-mono); }
   height: 40px;
 }
 
+/* On a page with a phone's form every control is a finger's size. */
+:global([data-phone-page]) .kit-button-btn[data-size] {
+  height: 44px;
+}
+
 /* --- ColumnKind.module.css (fed verbatim, namespaced) --- */
 /* A plain fact: grey, in the face the app reads in. */
 
@@ -1671,6 +1676,26 @@ textarea.kit-field-field {
   min-height: 44px;
 }
 
+/* On a page with a phone's form every control is a finger's size. Smaller
+   text in a field makes a phone zoom the page in as it is typed in. */
+:global([data-phone-page]) :is(.kit-field-field, .kit-field-dropdown)[data-size] {
+  height: 44px;
+  font-size: var(--text-touch-field);
+}
+
+:global([data-phone-page]) .kit-field-box > :is(input, textarea) {
+  font-size: var(--text-touch-field);
+}
+
+:global([data-phone-page]) textarea.kit-field-field {
+  height: auto;
+  min-height: 44px;
+}
+
+:global([data-phone-page]) .kit-field-check {
+  min-height: 44px;
+}
+
 /* --- HintLayer.module.css (fed verbatim, namespaced) --- */
 /* The one tooltip's bubble: the treatment the layer-card
    hints established, floated free of any clipping host. */
@@ -2167,6 +2192,11 @@ textarea.kit-field-field {
   }
 }
 
+/* On a page with a phone's form every control is a finger's size. */
+:global([data-phone-page]) .kit-menu-item {
+  min-height: 44px;
+}
+
 /* --- SaveStatusChip.module.css (fed verbatim, namespaced) --- */
 /* The save status chip, after prototype 04's home D: one
    glass pill on the stage's top-left overlay corner: quiet ink for what
@@ -2630,6 +2660,12 @@ textarea.kit-field-field {
   opacity: 0.55;
 }
 
+/* A finger's height, over and under a chip that stays as low as it is. */
+:global([data-phone-page]) .kit-statecard-chipAction {
+  min-height: 44px;
+  margin-block: -13px;
+}
+
 .kit-statecard-mark {
   display: inline-flex;
   align-items: center;
@@ -2869,6 +2905,23 @@ textarea.kit-field-field {
   min-height: 44px;
 }
 
+/* On a page with a phone's form every control is a finger's size. */
+:global([data-phone-page]) .kit-switch-row {
+  min-height: 44px;
+}
+
+:global([data-phone-page]) .kit-switch-switch {
+  height: 44px;
+}
+
+:global([data-phone-page]) .kit-switch-switch::after {
+  top: 12px;
+}
+
+:global([data-phone-page]) .kit-switch-switch::before {
+  top: 14px;
+}
+
 /* --- Tabs.module.css (fed verbatim, namespaced) --- */
 /* Content tabs. The look is the builder inspector's — the active-state
    grammar the keep list blesses (K4) — and it is now the look every
@@ -2946,6 +2999,11 @@ textarea.kit-field-field {
   height: 2px;
   border-radius: 2px;
   background: var(--accent);
+}
+
+/* On a phone a tab has a finger's height. */
+:global([data-phone-page]) .kit-tabs-tab {
+  height: 44px;
 }
 
 /* --- operation-icons.module.css (fed verbatim, namespaced) --- */

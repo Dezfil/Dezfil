@@ -355,15 +355,18 @@
    the lift step with one side layer of its own, the one shadow layer
    outside the steps. Only under
    the person's Opens on hover (no attribute, today's look): Icons only
-   never opens and Always open already stands open. */
-:global(:root:not([data-look-rail="icons"]):not([data-look-rail="open"])) .rail:has(:focus-visible) {
-  width: 210px;
-  background: var(--bg-panel);
-  backdrop-filter: var(--blur-glass);
-  box-shadow:
-    var(--shadow-lift),
-    16px 0 36px -18px var(--shadow);
-  transition-delay: 0.15s;
+   never opens and Always open already stands open. In a narrow window the
+   button at its top opens it and shuts it, so there a focus does neither. */
+@media (min-width: 760px) {
+  :global(:root:not([data-look-rail="icons"]):not([data-look-rail="open"])) .rail:has(:focus-visible) {
+    width: 210px;
+    background: var(--bg-panel);
+    backdrop-filter: var(--blur-glass);
+    box-shadow:
+      var(--shadow-lift),
+      16px 0 36px -18px var(--shadow);
+    transition-delay: 0.15s;
+  }
 }
 
 /* Pointer expansion — the shell sets the attribute only for non-touch
@@ -378,11 +381,32 @@
     16px 0 36px -18px var(--shadow);
 }
 
+/* Open over the page in a narrow window: whatever else is on the page lies
+   under this layer, and the rail over it. A window that asks something is
+   over both. */
+.besideRail {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  touch-action: none;
+}
+.besideRail + .rail {
+  z-index: 111;
+}
+
 /* Always open: the open width standing beside the page rather than over
    it, so it keeps the glass and the float shadow; the page moves right by
-   --rail-shift. */
-:global(:root[data-look-rail="open"]) .rail {
-  width: 210px;
+   --rail-shift. A window narrower than this has no room for both, and the
+   rail is shut there until it is asked for. */
+@media (min-width: 760px) {
+  :global(:root[data-look-rail="open"]) .rail {
+    width: 210px;
+  }
+
+  :global(:root[data-look-rail="open"]) .railLabel {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .railLink {
@@ -408,6 +432,12 @@
   color: var(--accent);
   background: var(--accent-dim);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+/* The button of a narrow window, over the sections. */
+.railMenu {
+  width: 100%;
+  text-align: left;
 }
 
 /* The icon column keeps the collapsed rail's inner width, so icons never
@@ -453,14 +483,15 @@
     transform 0.22s var(--ease-panel);
 }
 
-:global(:root:not([data-look-rail="icons"]):not([data-look-rail="open"])) .rail:has(:focus-visible) .railLabel {
-  opacity: 1;
-  transform: none;
-  transition-delay: 0.15s;
+@media (min-width: 760px) {
+  :global(:root:not([data-look-rail="icons"]):not([data-look-rail="open"])) .rail:has(:focus-visible) .railLabel {
+    opacity: 1;
+    transform: none;
+    transition-delay: 0.15s;
+  }
 }
 
-.rail[data-expanded] .railLabel,
-:global(:root[data-look-rail="open"]) .railLabel {
+.rail[data-expanded] .railLabel {
   opacity: 1;
   transform: none;
 }
@@ -524,9 +555,11 @@
   color: var(--fg-faint); opacity: 0; pointer-events: none;
   transition: opacity 0.22s ease, color var(--dur-micro) ease, background var(--dur-micro) ease;
 }
-.rail[data-expanded] .accountOut,
-:global(:root:not([data-look-rail="icons"]):not([data-look-rail="open"])) .rail:has(:focus-visible) .accountOut,
-:global(:root[data-look-rail="open"]) .accountOut { opacity: 1; pointer-events: auto; }
+.rail[data-expanded] .accountOut { opacity: 1; pointer-events: auto; }
+@media (min-width: 760px) {
+  :global(:root:not([data-look-rail="icons"]):not([data-look-rail="open"])) .rail:has(:focus-visible) .accountOut { opacity: 1; pointer-events: auto; }
+  :global(:root[data-look-rail="open"]) .accountOut { opacity: 1; pointer-events: auto; }
+}
 /* Icons only: the rail never opens, so Sign out cannot wait at the end of
    an opened row. It stands in the icon column under the account instead,
    shown and named by its hint like every other item: a control that takes
@@ -556,6 +589,28 @@
   :global(:root:not([data-look-rail="open"])) .accountRow .accountOut {
     position: static; transform: none; align-self: flex-start;
   }
+}
+/* So it does in a narrow window, whatever the pick and the pointer: no focus
+   opens the rail there, and Sign out can have the focus while it is shut. Once
+   it is open, that row says its name as the others do. */
+.accountOutWord {
+  display: none; font-size: 13px; white-space: nowrap; color: var(--fg-muted);
+}
+@media (max-width: 759px) {
+  .rail .accountRow {
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .rail .accountRow .accountOut {
+    position: static; transform: none; align-self: flex-start;
+    width: var(--control); height: var(--control);
+    border-radius: var(--radius-control); opacity: 1; pointer-events: auto;
+  }
+  .rail .accountLabel { padding-right: 8px; }
+  .rail[data-expanded] .accountRow .accountOut {
+    grid-template-columns: var(--control) 1fr; justify-items: start; width: 100%;
+  }
+  .rail[data-expanded] .accountOut svg { justify-self: center; }
+  .rail[data-expanded] .accountOutWord { display: inline; }
 }
 .accountError {
   position: fixed; left: calc(var(--gutter) + 62px + var(--rail-shift)); bottom: var(--gutter);
@@ -653,5 +708,10 @@
 /* The map builder on a phone has the whole screen: the way back to Maps and
    the map's name stand over the map in the bar's place. */
 :global(body[data-builder-phone]) :is(.topbar, .rail) {
+  display: none;
+}
+
+/* SQL and a workflow have it too, each with its own row at the top. */
+:global(body[data-phone-page="whole"]) :is(.topbar, .rail) {
   display: none;
 }

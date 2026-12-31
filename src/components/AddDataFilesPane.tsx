@@ -1,10 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 import type { DataTable } from "./api";
 import type { SkippedMember } from "./skipped-members";
 import { UploadZone } from "./UploadZone";
-import { UrlImportPane } from "./UrlImportPane";
+import { UrlImportPane, type UrlImport } from "./UrlImportPane";
 import type { UploadQueue } from "./use-upload-queue";
 import { TabPanel, Tabs, type TabSpec } from "./ui/Tabs";
 import styles from "./AddDataDialog.module.css";
@@ -33,6 +33,7 @@ export function AddDataFilesPane({
   onTableCreated,
   onSkipped,
   projectId,
+  urlImport,
   importLine,
   uploadLine,
 }: {
@@ -44,6 +45,8 @@ export function AddDataFilesPane({
   onTableCreated: (table: DataTable) => void;
   onSkipped?: (skipped: SkippedMember[]) => void;
   projectId: string | null;
+  /** What is typed under From URL, the dialog's as the chosen tab is. */
+  urlImport: readonly [UrlImport, Dispatch<SetStateAction<UrlImport>>];
   /** The destination sentence under the URL road. */
   importLine: string | null;
   /** The Upload surface's own line: the running batch's destination
@@ -83,6 +86,7 @@ export function AddDataFilesPane({
             onTableCreated={onTableCreated}
             onSkipped={onSkipped}
             projectId={projectId}
+            kept={urlImport}
           />
           {importLine !== null && (
             <p className={styles.scopeNote}>{importLine}</p>

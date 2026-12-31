@@ -1550,14 +1550,14 @@ test("pending work, runs and refusals: an unsent value, an invalid one, a save o
     await expect(notice(page)).toHaveText("Not undone: This item has changed. Reload it before trying again.");
     const recovery = page.locator("[data-stale-recovery]");
     await expect(recovery).toContainText("a newer version of this workflow", { ignoreCase: true });
-    await expect(recovery.getByRole("button", { name: "Reload…", exact: true })).toBeVisible();
+    // The refused undo is nobody's change, so there is none to lose.
+    await expect(recovery).toContainText("Nothing was undone.");
+    await expect(recovery.getByRole("button", { name: "Reload", exact: true })).toBeVisible();
     await expect(retryBtn(page)).toHaveCount(0);
     expect(await distanceOf()).toBe(400);
 
     const writesBeforeReload = requests.filter(r => r.method() !== "GET").length;
-    await recovery.getByRole("button", { name: "Reload…", exact: true }).click();
-    await expect(recovery).toContainText("Reload and drop your changes?");
-    await recovery.getByRole("button", { name: "Drop my changes and reload" }).click();
+    await recovery.getByRole("button", { name: "Reload", exact: true }).click();
     await expect(recovery).toHaveCount(0);
     await settled(page);
     await selectTile(page, bufName);

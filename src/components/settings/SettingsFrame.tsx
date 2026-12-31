@@ -19,6 +19,7 @@ import { LimitsTab } from "./LimitsTab";
 import { SecurityTab } from "./SecurityTab";
 import { SystemTab } from "./SystemTab";
 import { accountRequest, failureMessage } from "./api";
+import { usePhonePage } from "@/components/phone/phone-page";
 import { SettingsColumn } from "./SettingsColumn";
 import { resolveSettingsAddress, SETTINGS_PATH, tabAddress } from "./settings-address";
 import type { SettingsTabId } from "./settings-tabs";
@@ -72,7 +73,8 @@ function toward(pane: Pane, tab: SettingsTabId, events: TabSlotEvents, letGo: bo
  * forward, a jump from the history list, reload, closing) asks first,
  * naming the cards. The search at
  * the column's head answers in the tab's place; a hit opens its tab and
- * marks its row, asking first as any leaving does.
+ * marks its row, asking first as any leaving does. On a phone the column
+ * is one row that opens the list, and a pick puts the list away.
  */
 export function SettingsFrame() {
   const pathname = usePathname();
@@ -92,6 +94,16 @@ export function SettingsFrame() {
   const [live] = useState(() => new LiveValues());
   const search = useSettingsSearch(loaded?.account ?? null, live);
   const [landing, setLanding] = useState<Landing | null>(null);
+  // On a phone the column is one row, and this says whether its list is open.
+  const phone = usePhonePage("beside") !== null;
+  const [listed, setListed] = useState(false);
+  // A search that was there as the window got narrow keeps its field, which is
+  // in the list.
+  const [wasPhone, setWasPhone] = useState(phone);
+  if (wasPhone !== phone) {
+    setWasPhone(phone);
+    if (phone && search.searching) setListed(true);
+  }
   /** A row an address or a hit named, until its tab is on screen and has drawn it. */
   const pending = useRef<string | null>(null);
   /** A change of tab goes to the page's top once the new tab is on screen. */
@@ -183,6 +195,7 @@ export function SettingsFrame() {
     }
     writeLastTab(place.tab);
     here.current = { tab: place.tab, admin };
+    setListed(false);
     setPane(toward(pane, place.tab, events, guard.holding()));
     setShown(previous => ({ tab: place.tab, anchor: place.anchor, visit: (previous?.visit ?? 0) + 1 }));
   });
@@ -231,9 +244,10 @@ export function SettingsFrame() {
    * once, another tab once the person lets this one go. */
   const choose = (hit: SearchHit) => {
     const next = (target: Omit<Landing, "seq">) => setLanding(previous => ({ ...target, seq: (previous?.seq ?? 0) + 1 }));
-    if ("pointer" in hit.target) { search.onQuery(""); next({ anchor: null, pointer: hit.target.pointer }); return; }
+    // The way to the Users page is in the list, which stays open to show it.
+    if ("pointer" in hit.target) { search.onQuery(""); setListed(hit.target.pointer === "users"); next({ anchor: null, pointer: hit.target.pointer }); return; }
     const { tab, anchor } = hit.target;
-    if (tab === here.current.tab) { search.onQuery(""); next({ anchor, pointer: null }); return; }
+    if (tab === here.current.tab) { search.onQuery(""); setListed(false); next({ anchor, pointer: null }); return; }
     void leaving.current?.leave(tabAddress(tab, anchor)).then(went => { if (went) search.onQuery(""); });
   };
 
@@ -244,6 +258,7 @@ export function SettingsFrame() {
     {loaded && shown && <GuardContext.Provider value={guard}><LiveContext.Provider value={live}>
       <div className={styles.set}>
         <SettingsColumn admin={loaded.account.isAdmin} current={search.searching ? null : shown.tab}
+          fold={phone ? { tab: shown.tab, open: listed, searching: search.searching, onOpen: open => { setListed(open); if (!open) search.onQuery(""); } } : null}
           search={<SearchField value={search.query} inputRef={search.field} onQuery={search.onQuery} onKeyDown={event => search.fieldKeys(event, choose)} />} />
         <div className={styles.pane}>
           {/* The tab on screen stays, held still, while the tab the address names

@@ -38,6 +38,8 @@ export function watchPrivateWorkspace(accountId: string, ready: (value: boolean)
   let stopped = false, checking = 0, initialized = false;
   /** Back and Forward steps held until the session read agrees, each handing itself on. */
   let held: (() => void)[] = [];
+  /** Whether one of them goes on to the router, which has a place of its own for where it leads. */
+  let goesOn = false;
   let grace: ReturnType<typeof setTimeout> | null = null;
   /** A held step being handed on to the window's other listeners. */
   let replaying = false;
@@ -48,11 +50,17 @@ export function watchPrivateWorkspace(accountId: string, ready: (value: boolean)
   let said: ReturnType<typeof setTimeout> | null = null;
   /** What had the focus as the page was hidden. */
   let focused: Element | null = null;
+  /** Where the page was scrolled to as it was hidden, while it is. */
+  let place: { left: number; top: number } | null = null;
   let again: ReturnType<typeof setTimeout> | null = null;
   /** Stops what forgets the earlier reloads; null until the page is shown. */
   let keepCount: (() => void) | null = null;
-  /** Hides all of the page, the line of a longer wait aside. */
-  const conceal = () => { document.documentElement.hidden = !saying; };
+  /** Hides all of the page, the line of a longer wait aside. What is not
+   * drawn has no height, so a page that scrolls itself goes to its top. */
+  const conceal = () => {
+    if (initialized) place ??= { left: window.scrollX, top: window.scrollY };
+    document.documentElement.hidden = !saying;
+  };
   const say = (value: boolean) => {
     if (said) { clearTimeout(said); said = null; }
     if (saying === value) return;
@@ -62,10 +70,11 @@ export function watchPrivateWorkspace(accountId: string, ready: (value: boolean)
   };
   /** The page as it was before the wait. */
   const reveal = () => {
-    const [longer, had] = [saying, focused];
-    focused = null; unanswered = 0; notBefore = 0;
+    const [longer, had, stood] = [saying, focused, place];
+    focused = null; place = null; unanswered = 0; notBefore = 0;
     say(false);
     document.documentElement.hidden = false;
+    if (stood) window.scrollTo({ ...stood, behavior: "instant" });
     keepCount ??= forgetReloadsSoon();
     // A page that is not drawn keeps what is typed and open, but no focus: the
     // browser takes it at its next frame, which can come before a quick answer.
@@ -73,7 +82,7 @@ export function watchPrivateWorkspace(accountId: string, ready: (value: boolean)
     if ((longer || lost) && had?.isConnected) (had as HTMLElement).focus({ preventScroll: true });
   };
   const release = () => {
-    held = [];
+    held = []; goesOn = false;
     if (grace) { clearTimeout(grace); grace = null; }
   };
   const reload = () => {
@@ -126,6 +135,7 @@ export function watchPrivateWorkspace(accountId: string, ready: (value: boolean)
       if (named !== accountId) { reload(); return; }
       if (!initialized) { openPrivateState(accountId); initialized = true; ready(true); }
       const agreed = held;
+      if (goesOn) place = null;
       release();
       reveal();
       for (const step of agreed) step();
@@ -171,6 +181,7 @@ export function watchPrivateWorkspace(accountId: string, ready: (value: boolean)
     event.stopImmediatePropagation();
     if (!take && !kept) { steps.away(); return; }
     held.push(take ? () => take(event) : () => replay(event));
+    goesOn ||= !take;
     grace ??= setTimeout(() => { grace = null; if (held.length && !stopped) conceal(); }, TRAVERSAL_GRACE_MS);
     void check(false);
   };

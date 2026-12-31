@@ -68,14 +68,18 @@ export class DocumentSequence {
   accepted = () => this.revision;
   /** What the halted editor says, and so every refusal after the halt. */
   get haltMessage() { return haltMessage(this.halted); }
-  /** Set where an undo or redo was refused by the halt: it changed nothing,
-   * so no change of the person's is left unsaved by it. */
-  haltedStep: "undo" | "redo" | null = null;
+  /** Set where an undo, a redo or a run was refused by the halt: it changed
+   * nothing, so no change of the person's is left unsaved by it. */
+  haltedStep: "undo" | "redo" | "run" | null = null;
+  /** The undo or redo whose turn it is, where that is made of ordinary
+   * changes: a halt met in this turn is that step's, and one that comes
+   * later is not. */
+  private taking: "undo" | "redo" | null = null;
   /** Nothing more is sent. What is learned of the reason afterwards replaces
    * it where it says more. */
   halt(why: Halt = CHANGED, step: DocumentSequence["haltedStep"] = null) {
     if (!saysMore(why, this.halted)) return;
-    if (!this.halted) this.haltedStep = step;
+    if (!this.halted) this.haltedStep = step ?? this.taking;
     this.halted = why; this.listeners.forEach((listener) => listener());
   }
   /** Refused work keeps its old basis until an explicit discard installs a
@@ -110,15 +114,17 @@ export class DocumentSequence {
   headers(initial?: HeadersInit) {
     return this.revision ? editHeaders({ editRevision: this.revision }, initial) : new Headers(initial);
   }
-  enqueue<T>(work: () => Promise<T>, kind: "edit" | "step" = "edit"): Promise<T> {
+  /** `step` names the undo or redo that this work is a part of. */
+  enqueue<T>(work: () => Promise<T>, kind: "edit" | "step" = "edit", step: "undo" | "redo" | null = null): Promise<T> {
     const execute = () => {
       if (this.closed) return Promise.reject<T>(new Error("This editor is closed."));
+      this.taking = step;
       try { return work(); } catch (error) { return Promise.reject<T>(error); }
     };
     const edits = kind === "edit" ? 1 : 0;
     this.waiting++; this.edits += edits;
     const result = this.tail ? this.tail.then(execute) : execute();
-    const settled = result.finally(() => { this.waiting--; this.edits -= edits; if (this.tail === tail) this.tail = null; });
+    const settled = result.finally(() => { this.waiting--; this.edits -= edits; this.taking = null; if (this.tail === tail) this.tail = null; });
     const tail = settled.catch(() => undefined);
     this.tail = tail;
     return settled;

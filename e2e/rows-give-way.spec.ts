@@ -61,7 +61,8 @@ test("the path over a workflow is cut before the workflow's own name", async ({ 
   const shown = () => path.innerText().then((words) => words.replace(/\s+/g, " ").trim());
   await page.setViewportSize({ width: 860, height: 700 });
   await expect.poll(shown).toMatch(new RegExp(`^[^/]+ / ${WORKFLOW}$`));
-  await page.setViewportSize({ width: 700, height: 700 });
+  // In a narrower window a workflow is a list, with a row of its own at the top.
+  await page.setViewportSize({ width: 760, height: 700 });
   await expect.poll(shown).toBe(WORKFLOW);
   await page.goto(`/workflows/${at.loose}`);
   await page.setViewportSize({ width: 860, height: 700 });
@@ -170,14 +171,16 @@ for (const [width, touch] of [[1440, false], [1280, false], [1024, false], [768,
     await page.getByRole("button", { name: "List view" }).click();
     const rows = page.locator("[data-table-row]");
     await expect(rows.filter({ hasText: long })).toBeVisible({ timeout: 30_000 });
-    for (const row of await rows.all()) {
-      const { name, seen, buttons, card } = await row.evaluate((el) => {
-        const cell = el.querySelector("td")!, words = cell.querySelector("[title]")!, card = el.closest("table")!.parentElement!.getBoundingClientRect();
-        return {
-          name: words.textContent, seen: words.scrollWidth <= words.clientWidth + 1 || words.getBoundingClientRect().width >= 120, card: [card.left, card.right],
-          buttons: [...el.querySelectorAll("td:last-child button")].map((button) => { const { left, right, width, height } = button.getBoundingClientRect(); return [left, right, Math.round(width), Math.round(height)]; }),
-        };
-      });
+    // All at once: what a workflow made folds into one row when the page has
+    // read the workflows.
+    const read = await rows.evaluateAll((all) => all.map((el) => {
+      const cell = el.querySelector("td")!, words = cell.querySelector("[title]")!, card = el.closest("table")!.parentElement!.getBoundingClientRect();
+      return {
+        name: words.textContent, seen: words.scrollWidth <= words.clientWidth + 1 || words.getBoundingClientRect().width >= 120, card: [card.left, card.right],
+        buttons: [...el.querySelectorAll("td:last-child button")].map((button) => { const { left, right, width, height } = button.getBoundingClientRect(); return [left, right, Math.round(width), Math.round(height)]; }),
+      };
+    }));
+    for (const { name, seen, buttons, card } of read) {
       expect.soft(seen, name!).toBe(true);
       expect(buttons.length, name!).toBeGreaterThan(2);
       for (const [left, right, wide, high] of buttons) {

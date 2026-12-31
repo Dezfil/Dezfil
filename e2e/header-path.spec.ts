@@ -662,7 +662,7 @@ test("the header card reaches the pane on the workflow canvas and the SQL consol
     await api(page, "DELETE", `/api/projects/${projectId}`);
   });
 
-  await test.step("at a narrow window the workflow canvas's and the SQL console's actions stay inside the viewport and pressable; the run dock's refusal text moves the floor", async () => {
+  await test.step("at the narrowest window with a header the workflow canvas's and the SQL console's actions stay inside the viewport and pressable; the run dock's refusal text moves the floor", async () => {
     await readThenWriteBrowserSetup(page, `/api/recipes/${recipeId}`, () => ({ method: "PATCH", path: `/api/recipes/${recipeId}`, body: { name: RECIPE_SHORT } })).then(result => result.json);
     const inside = async (where: string, width: number) => {
       const actions = headerActions(page);
@@ -678,31 +678,26 @@ test("the header card reaches the pane on the workflow canvas and the SQL consol
       );
       expect(overflow, `${where}: no horizontal overflow`).toBe(0);
     };
-    const narrow: [string, string, ReturnType<Page["locator"]>, number, boolean][] = [
-      ["workflow canvas", `/workflows/${recipeId}`, canvasPane, 600, true],
-      // Two icon controls still fit beside the aligned card at 480.
-      // At 420 they constrain its reach and the card must yield.
-      ["SQL console", "/sql", sqlPane, 420, true],
-      ["SQL console", "/sql", sqlPane, 480, false],
+    // Below 760 pixels both pages have a form of their own, with no header. At
+    // 760 the word about the canvas's last change gives way, and the card does not.
+    const narrow: [string, string, ReturnType<Page["locator"]>, number][] = [
+      ["workflow canvas", `/workflows/${recipeId}`, canvasPane, 760],
+      ["SQL console", "/sql", sqlPane, 760],
     ];
-    for (const [surface, route, pane, width, yields] of narrow) {
+    for (const [surface, route, pane, width] of narrow) {
       await page.setViewportSize({ width, height: 600 });
       await page.goto(route);
       const e = await edges(page, pane);
       console.log(`${surface} at ${width}: card right ${e.cardRight}, pane right ${e.paneRight}`);
       await inside(`${surface} at ${width}`, width);
-      if (yields) expect(
-        e.cardRight,
-        `${surface} at ${width}: the card gave way before the pane's edge`,
-      ).toBeLessThan(e.paneRight - 1);
-      else expect(Math.abs(e.cardRight - e.paneRight), "the card reaches the pane when the actions fit").toBeLessThan(0.1);
+      expect(Math.abs(e.cardRight - e.paneRight), `${surface} at ${width}: the card reaches the pane`).toBeLessThan(0.1);
       await expectClearance(page, `${surface} at ${width}`);
     }
     // Pressable, not merely inside: the theme toggle flips the theme.
     const theme = () => page.evaluate(() => document.documentElement.getAttribute("data-theme"));
     const was = await theme();
     await page.getByRole("button", { name: "Switch between dark and light theme" }).click();
-    await expect.poll(theme, { message: "the theme toggle is pressable at 480" }).not.toBe(was);
+    await expect.poll(theme, { message: "the theme toggle is pressable at 760" }).not.toBe(was);
     await page.getByRole("button", { name: "Switch between dark and light theme" }).click();
     // The run's words, at a width where the aligned card fits before they
     // come and not after: the floor must follow.

@@ -9,19 +9,22 @@ import type { FailedRename } from "./workflow-states";
 
 interface Tried { name: string; reason: string | null; again: boolean; trying: boolean }
 
-/** The workflow's name as this page changed it. One that could not be saved
- * is kept, to be sent again or copied, while the header shows the name the
- * server has. */
+/** The workflow's name as this page changed it. One that is still on its way
+ * is `sending`. One that could not be saved is kept, to be sent again or
+ * copied, while the header shows the name the server has. */
 export function useWorkflowName(document: WorkflowDocument, words: Pick<SaveWords, "say" | "sayFor" | "hush">): {
   renamed: string | null;
   rename: (next: string) => Promise<void>;
+  sending: string | null;
   tried: string | null;
   failed: FailedRename | null;
 } {
   const { say, sayFor, hush } = words;
   const [renamed, setRenamed] = useState<string | null>(null);
   const [tried, setTried] = useState<Tried | null>(null);
+  const [sending, setSending] = useState<string | null>(null);
   const rename = useCallback(async (name: string) => {
+    setSending(name);
     setTried((now) => (now?.name === name ? { ...now, trying: true } : null));
     say({ owner: "rename", text: "Saving…", saving: true });
     const made = Date.now();
@@ -47,6 +50,9 @@ export function useWorkflowName(document: WorkflowDocument, words: Pick<SaveWord
       sayFor({ owner: "rename", text: "Saved" });
     } catch {
       lost(null, true);
+    } finally {
+      // A newer name can be on its way by now.
+      setSending((now) => (now === name ? null : now));
     }
   }, [document, hush, say, sayFor]);
   const failed = useMemo(() => tried && {
@@ -54,5 +60,5 @@ export function useWorkflowName(document: WorkflowDocument, words: Pick<SaveWord
     retry: tried.again ? () => void rename(tried.name) : null,
     dismiss: () => setTried(null),
   }, [rename, tried]);
-  return { renamed, rename, tried: tried?.name ?? null, failed };
+  return { renamed, rename, sending, tried: tried?.name ?? null, failed };
 }

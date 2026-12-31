@@ -227,46 +227,83 @@
 
 /* ---------- on a phone ---------- */
 
-/* The sources stand in a row over the pane, which has the whole width. */
-@media (max-width: 700px) {
-  .dialog {
-    flex-direction: column;
+/* A pane's own controls have the sizes of a mouse in their own sheets. */
+.dialog[data-phone-page] .main :is(button, input:not([type="checkbox"]), label:has(> input[type="checkbox"])) {
+  min-height: 44px;
+}
+
+/* On its side a phone is lower than a pane likes to be: what does not fit is
+   scrolled to. */
+.dialog[data-phone-page] .main,
+.dialog[data-phone-page] .pane {
+  min-height: 0;
+}
+
+/* The four sources stand two by two over the pane, which has the whole width. */
+.dialog[data-stacked] {
+  flex-direction: column;
+}
+
+.dialog[data-stacked] .nav {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  width: auto;
+  padding: 6px 8px 8px;
+  border-right: 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.navHead {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-right: -4px;
+}
+
+.navHead .navTitle {
+  padding: 0 6px;
+}
+
+.dialog[data-stacked] .nav > button {
+  gap: 8px;
+  min-height: 44px;
+  padding: 5px 6px;
+}
+
+/* The name and its sign are enough for a place this wide. */
+.dialog[data-stacked] .nav > button small {
+  display: none;
+}
+
+/* On the narrowest phones the longest name just fits beside a smaller sign. */
+@container (max-width: 290px) {
+  .dialog[data-stacked] .nav > button {
+    gap: 5px;
+    padding: 5px 3px;
   }
 
-  .nav {
-    flex-direction: row;
-    align-items: center;
-    width: auto;
-    padding: 8px 10px;
-    overflow-x: auto;
-    border-right: 0;
-    border-bottom: 1px solid var(--border);
-    scrollbar-width: thin;
+  .dialog[data-stacked] .nav > button > span:first-child {
+    width: 22px;
+    height: 22px;
   }
 
-  .nav > * {
-    flex: none;
+  .dialog[data-stacked] .nav > button strong {
+    font-size: 12px;
   }
+}
 
-  /* The name and its sign are enough for a place in a row. */
-  .nav > button small {
-    display: none;
-  }
+.dialog[data-stacked] .navSpace {
+  display: none;
+}
 
-  .navTitle {
-    padding: 0 6px;
-  }
+.dialog[data-stacked] .storageLine {
+  grid-column: 1 / -1;
+  padding: 0 8px;
+}
 
-  .navSpace {
-    display: none;
-  }
-
-  .storageLine {
-    max-width: 240px;
-    padding: 0 8px;
-  }
-
-  .main {
-    min-height: 0;
-  }
+.dialog[data-phone-page] .headTitle strong {
+  white-space: nowrap;
 }

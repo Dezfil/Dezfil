@@ -290,6 +290,13 @@ export const completionLook: Extension = EditorView.theme({
     backgroundColor: "var(--accent-dim)",
     color: "var(--fg)",
   },
+  // Under a finger every line is as high as the page's other buttons.
+  "@media (pointer: coarse)": {
+    ".cm-tooltip.cm-tooltip-autocomplete > ul > li": {
+      padding: "13px 10px",
+      lineHeight: "18px",
+    },
+  },
   ".cm-completionDetail": {
     fontFamily: "var(--font-ui)",
     fontSize: "10.5px",

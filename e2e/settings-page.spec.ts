@@ -63,8 +63,12 @@ const paneOf = (tab: string) => DRAWN.find(([label]) => label === tab)![1];
 /** Open a tab from the column and wait until it has drawn whole. */
 async function openTab(page: Page, tab: string): Promise<void> {
   const [, pane, parts] = DRAWN.find(([label]) => label === tab)!;
-  await column(page).getByRole("link", { name: tab, exact: true }).click();
-  await expect(column(page).getByRole("link", { name: tab, exact: true })).toHaveAttribute("aria-current", "page");
+  const link = column(page).getByRole("link", { name: tab, exact: true });
+  // In a phone's width the column is one row: a press opens it, a pick closes it.
+  const row = column(page).locator("button[aria-expanded]"), folded = await row.count() > 0;
+  if (folded) await row.click();
+  await link.click();
+  await (folded ? expect(row).toHaveText(tab) : expect(link).toHaveAttribute("aria-current", "page"));
   for (const part of parts) await expect(page.locator(`[data-tab="${pane}"] ${part}`).first()).toBeVisible();
 }
 

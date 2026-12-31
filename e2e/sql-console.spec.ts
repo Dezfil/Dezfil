@@ -493,16 +493,27 @@ test("the SQL console end to end", async ({ page, context }) => {
     await page.mouse.up();
     const hAfter = (await editor.boundingBox())!.height;
     expect(hAfter).toBeGreaterThan(hBefore + 30);
+    const ran: string[] = [];
+    const count = (request: { url(): string; postData(): string | null }) => {
+      if (request.url().endsWith("/api/query")) ran.push(request.postData() ?? "");
+    };
+    page.on("request", count);
     await page.reload();
     await expect(page.getByLabel("SQL editor")).toBeVisible();
     expect(Math.abs((await editor.boundingBox())!.height - hAfter)).toBeLessThan(4);
+    // The address still names the table, but the text is one's own again: it
+    // stays, and nothing runs, not even once the tables are here.
+    await expect(page.locator(`[data-name="${spatial}"]`)).toBeVisible({ timeout: 20_000 });
+    await drawn(page);
+    expect(await editorText(page)).toContain(`mine_${runId}`);
+    await expect(page.getByText("Restored your last draft.")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Results", exact: true }).getByText("Nothing to show yet")).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(ran).toEqual([]);
+    page.off("request", count);
   });
 
   await test.step("the save panel stays whole at the results area's minimum height", async () => {
-    // The reload re-ran the Data door's query, and on a large store it can
-    // still be running here: its result would then land after this step's
-    // and its "Save as dataset" would be the one opened.
-    await expect(page.getByText(`Opened from Data: ${spatial}.`)).toBeVisible({ timeout: 20_000 });
     // Drag the editor divider as far down as it goes: the results card is
     // at its minimum, and a panel positioned inside it would be clipped.
     const hHandle = page.getByRole("separator", { name: "Resize the editor" });
@@ -551,6 +562,17 @@ test("the SQL console end to end", async ({ page, context }) => {
     await expect(panel).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(panel).toHaveCount(0);
+  });
+
+  await test.step("loaded again with nothing typed since, the page opens the table again, with its rows", async () => {
+    await page.goto("/sql");
+    await page.goto(`/sql?table=${spatial}`);
+    for (const again of [false, true]) {
+      if (again) await page.reload();
+      await expect(page.getByText(`Opened from Data: ${spatial}.`)).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByRole("cell", { name: "Hauptbahnhof" })).toBeVisible({ timeout: 20_000 });
+      expect((await editorText(page)).replace(/\s+/g, " ").trim()).toBe(`SELECT * FROM ${spatial} LIMIT 100;`);
+    }
   });
 
   expect(

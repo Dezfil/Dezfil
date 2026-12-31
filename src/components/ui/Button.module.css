@@ -98,3 +98,8 @@
 :global(body[data-builder-phone]) .btn[data-size] {
   height: 40px;
 }
+
+/* On a page with a phone's form every control is a finger's size. */
+:global([data-phone-page]) .btn[data-size] {
+  height: 44px;
+}

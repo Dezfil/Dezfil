@@ -162,3 +162,21 @@
   margin: 0;
   color: var(--fg-muted);
 }
+
+/* On a phone the bar's controls are a finger's size, and there are no keys to
+   tell of. */
+:global(body[data-phone-page]) .bar {
+  gap: 8px;
+  padding: 8px;
+}
+:global(body[data-phone-page]) .run {
+  min-width: 104px;
+  height: 44px;
+}
+:global(body[data-phone-page]) :is(.runKeys, .keysButton) {
+  display: none;
+}
+/* Without the keys there is room for the arrow of the list. */
+:global(body[data-phone-page]) .bar [aria-haspopup="menu"] svg {
+  display: inline;
+}

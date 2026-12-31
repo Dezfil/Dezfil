@@ -13,6 +13,7 @@ import { useRunConfirm } from "./use-run-confirm";
 import { useHeldBackSteps } from "./use-unsaved-changes";
 import { wire } from "./fetch-wire";
 import type { WorkflowStep } from "../workflow-model";
+import { HELD_REASON } from "@/lib/operations/held-back";
 
 /**
  * A wrong value that is typed and not saved is its own step's. The other steps
@@ -75,6 +76,16 @@ describe.each([["the form refuses", async () => typedWrong(), -5], ["the server 
     expect(w.calls.filter((call) => call.method === "POST")).toEqual([]);
   });
 
+  it("is named with what is wrong where no other step can run", async () => {
+    await type();
+    const asking = flow.value.askRun(null); await w.settle();
+    const steps = [{ stepId: "b", runs: false, changed: false, stoppedBy: "input_stopped", stoppedReason: null }, { stepId: "a", runs: false, changed: false, stoppedBy: "held_back", stoppedReason: HELD_REASON }];
+    const refusal = { code: "no_step_can_run", message: `No step can run, so nothing started. The first is "near" (Buffer): ${HELD_REASON}` };
+    w.pending("POST", RUNS)[0].ok({ plan: { kind: "run_all", wide: true, members: ["b", "a"], steps, refusal }, editRevision: "one" });
+    await asking; flow.render();
+    expect(flow.value.refusal?.message).toBe(`No step can run, so nothing started. The first is "near" (Buffer): The change typed for this step is not saved. ${WRONG}`);
+  });
+
   it("holds its step back from Run all, in the question and in the run", async () => {
     const panel = await type();
     const asking = flow.value.askRun(null); await w.settle();
@@ -83,6 +94,8 @@ describe.each([["the form refuses", async () => typedWrong(), -5], ["the server 
     const steps = [{ stepId: "a", runs: false, changed: false, stoppedBy: "held_back", stoppedReason: "Held." }, { stepId: "b", runs: true, changed: false, stoppedBy: null, stoppedReason: null }];
     plans[0].ok({ plan: { kind: "run_all", wide: true, members: ["a", "b"], steps, refusal: null }, editRevision: "one" });
     await asking; flow.render();
+    // The question says what is wrong with the value, which the server does not know.
+    expect(flow.value.confirm?.plan.steps?.map((step) => step.stoppedReason)).toEqual([`The change typed for this step is not saved. ${WRONG}`, null]);
     const confirming = flow.value.confirmRun(); await w.settle();
     const starts = w.pending("POST", RUNS);
     expect(starts).toHaveLength(1);

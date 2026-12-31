@@ -98,3 +98,7 @@
   background: var(--accent-wash);
   color: inherit;
 }
+
+:global([data-phone-page]) .search {
+  height: 44px;
+}

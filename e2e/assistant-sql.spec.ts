@@ -33,8 +33,10 @@ const paneOpen = (page: Page) => expect(pane(page)).toHaveAttribute("data-open",
 const paneClosed = (page: Page) => expect(pane(page)).toHaveAttribute("data-open", "false");
 const sidebar = (page: Page) => page.locator('aside[aria-label="Sources and history"]');
 const divider = (page: Page) => page.getByRole("separator", { name: "Resize the tables pane" });
-const work = (page: Page) => page.locator('section[aria-label="Editor"]').locator("..");
 const editorCard = (page: Page) => page.locator('section[aria-label="Editor"]');
+/** What the query and its results share. What stands directly around the
+ * editor's card has no box of its own in a wide window. */
+const work = (page: Page) => page.locator("[data-sql-console] > div").filter({ has: editorCard(page) });
 const proposals = (page: Page) => pane(page).locator("[data-proposal]");
 const insertButtons = (page: Page) => pane(page).getByRole("button", { name: "Insert into editor", exact: true });
 const historyCards = (page: Page) => page.locator("[data-history-card]");

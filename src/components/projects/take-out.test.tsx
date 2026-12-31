@@ -36,6 +36,7 @@ const PEOPLE = { pat: "Pat Olsen", ada: "Ada Brink" };
 type Person = keyof typeof PEOPLE;
 let directory: string, M: string, W: string, D: string;
 let host: ReturnType<typeof installDomHost>, page: HostElement, root: ReturnType<typeof createRoot>;
+let tell: (text: string) => void;
 let here: Person, moved: unknown[], now: string[] | undefined, rereading: Promise<boolean>, press: (subject: TakeOutSubject, places: TakeOutPlace[]) => void;
 
 beforeEach(async () => {
@@ -83,7 +84,7 @@ afterEach(async () => {
 function Page() {
   const title = useRef<HTMLHeadingElement>(null);
   const takeOut = useTakeOut({ landing: title, whereNow: () => now, onMoved: (subject, change) => { moved.push([subject.id, change]); return rereading; } });
-  useEffect(() => { press = takeOut.ask; });
+  useEffect(() => { press = takeOut.ask; tell = takeOut.tell; });
   return <><h1 ref={title}>Page</h1>{takeOut.note}{takeOut.question}</>;
 }
 const settle = () => act(async () => { for (let i = 0; i < 40; i++) await new Promise((done) => setTimeout(done, 5)); });
@@ -125,6 +126,20 @@ describe("the question before a dataset goes", () => {
     expect(question()).toEqual(["Take roads out of Survey?", `${ENDS} Nothing is deleted: the dataset stays Ada’s, and stays in any other project it is in. You can’t put it back yourself.`,
       USES, "Crossings · Map", "Pat alone · Map", "Cleaning · Workflow"]);
   });
+});
+
+it("gives its place to what the page tells next about a project, and takes it back", async () => {
+  await ask("ada", "map");
+  await click("Take it out");
+  await act(async () => tell("Crossings added to Survey."));
+  expect([says(), button("Undo")]).toEqual([["Crossings added to Survey."], undefined]);
+  await click("Dismiss");
+  expect(says()).toEqual([]);
+  await act(async () => tell("Crossings added to Survey."));
+  metadataDb().prepare("UPDATE maps SET project_id = 'Survey' WHERE id = ?").run(M);
+  await ask("ada", "map");
+  await click("Take it out");
+  expect(says()).toEqual(["Crossings taken out of Survey."]);
 });
 
 describe("Undo", () => {

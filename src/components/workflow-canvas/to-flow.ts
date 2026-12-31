@@ -1,5 +1,5 @@
 import type { Edge, Node } from "@xyflow/react";
-import type { CanvasEdge, CanvasGraph, NodeMember, SourceMember } from "./graph";
+import { NOT_AVAILABLE, type CanvasEdge, type CanvasGraph, type NodeMember, type SourceMember } from "./graph";
 import type { Positions } from "./arrange";
 import type { Way } from "./line-ways";
 import type { LayoutNote } from "./placement";
@@ -69,7 +69,7 @@ export function nodeName(m: NodeMember): string {
 }
 
 export function sourceName(m: SourceMember): string {
-  return `${m.name}, ${m.missing ? "missing table" : "source table"}`;
+  return `${m.name}, ${m.missing ? NOT_AVAILABLE : "source table"}`;
 }
 
 export function flowNodes(graph: CanvasGraph, positions: Positions, locked = false): MemberFlowNode[] {

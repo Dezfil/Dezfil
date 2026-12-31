@@ -347,6 +347,22 @@
   margin: -4px -4px 0;
 }
 
+/* The head stands in many lines on a phone. On a low one it left the cards a
+   strip lower than a card, so there the page scrolls, and the head goes away
+   with it. The list page is the frame that holds both; its height for every
+   other window is in the page's own stylesheet. */
+@media (max-width: 700px) and (max-height: 767px) {
+  .scroller {
+    flex: 1 0 auto;
+    overflow: visible;
+  }
+
+  :global(main) .listPage {
+    height: auto;
+    min-height: var(--screen-height);
+  }
+}
+
 /* ---- card grid ---- */
 
 /* The cards of a row share its width, so no strip of the page stays empty
@@ -801,6 +817,7 @@
   background: var(--surface-overlay-control-fill);
   backdrop-filter: var(--surface-overlay-control-blur);
   box-shadow: var(--surface-overlay-control-shadow);
+  max-width: calc(100% - 18px);
   opacity: 0;
   transform: translateY(-3px);
   transition: var(--dur-micro);
@@ -847,6 +864,16 @@
 .acts svg {
   width: 14px;
   height: 14px;
+}
+
+/* Large enough for a finger, and no wider than the card. */
+@media (hover: none) {
+  .acts button,
+  .acts a {
+    width: 36px;
+    min-width: 0;
+    height: 34px;
+  }
 }
 
 /* ---- ghost tile ---- */
@@ -1460,4 +1487,35 @@
 .chipDoorWrap:has(:focus-visible) .tip {
   opacity: 1;
   visibility: visible;
+}
+
+/* On a page with a phone's form, the button beside the title and the search
+   have a finger's height, and no key is offered for the search. */
+:global([data-phone-page]) .primary {
+  min-height: 44px;
+}
+
+:global([data-phone-page]) .search {
+  height: 44px;
+}
+
+:global([data-phone-page]) .search kbd {
+  display: none;
+}
+
+/* There the notice's words share the first row with its dismissal, and the
+   action stands under them. */
+:global([data-phone-page]) .notice[data-offers] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 6px;
+  padding: 4px 4px 10px 14px;
+}
+
+:global([data-phone-page]) .notice[data-offers] > :last-child {
+  grid-area: 1 / 2;
+}
+
+:global([data-phone-page]) .notice[data-offers] > button:not(:last-child) {
+  justify-self: start;
 }

@@ -16,6 +16,17 @@
   --sql-top: 62px;
 }
 
+/* Around the assistant, which places itself. On a phone it is out of sight. */
+.assistantHost:not([hidden]) {
+  display: contents;
+}
+
+/* The three parts, each around its card. In a wide window they are not
+   there. */
+.part {
+  display: contents;
+}
+
 /* ---- the pane: the inspector's window ---------------------------- */
 .pane {
   position: fixed;
@@ -1032,4 +1043,147 @@
 }
 .paneTabs .tabCount {
   padding: 0 5px;
+}
+
+/* ---- on a phone --------------------------------------------------- */
+/* One part has all the room under the row at the top, down to the foot or to
+   the phone's keyboard. A closed part keeps its size and is not drawn: what is
+   in it can say that it is visible, but not undo the opacity. */
+:global(body[data-phone-page]) .part {
+  position: fixed;
+  z-index: 2;
+  top: calc(68px + var(--phone-shifted, 0px));
+  left: 8px;
+  right: 8px;
+  bottom: calc(8px + var(--phone-covered, 0px));
+  display: flex;
+  flex-direction: column;
+}
+:global(body[data-phone-low]) .part {
+  top: calc(8px + var(--phone-shifted, 0px));
+}
+:global(body[data-phone-page]) .part:not([data-open]) {
+  visibility: hidden;
+  opacity: 0;
+}
+:global(body[data-phone-page]) .work {
+  display: contents;
+}
+:global(body[data-phone-page]) :is(.pane, .editorCard, .resultsCard) {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  flex: 1;
+  width: auto;
+  height: auto;
+  min-height: 0;
+}
+
+/* What is pressed. */
+:global(body[data-phone-page]) .paneTabs {
+  padding: 6px 10px 0;
+}
+:global(body[data-phone-page]) .paneTabs [role="tab"] {
+  height: 44px;
+}
+:global(body[data-phone-page]) :is(.search, .addData, .ghostBtn) {
+  height: 44px;
+}
+:global(body[data-phone-page]) .searchInput {
+  font-size: var(--text-touch-field);
+}
+/* The chosen half is drawn inside its button, which has the full height. */
+:global(body[data-phone-page]) .tabs {
+  padding: 0 2px;
+}
+:global(body[data-phone-page]) .tabs button {
+  position: relative;
+  isolation: isolate;
+  height: 44px;
+  background: none;
+  box-shadow: none;
+}
+:global(body[data-phone-page]) .tabs button[data-on]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 2px 0;
+  border-radius: var(--radius-item);
+  background: var(--surface-inner-card-fill);
+  box-shadow: var(--surface-inner-card-shadow);
+}
+:global(body[data-phone-page]) .row {
+  min-height: 44px;
+}
+:global(body[data-phone-page]) .linkBtn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+/* A row has no pointer over it here: its actions stand over the preview. */
+:global(body[data-phone-page]) .rowActs {
+  display: none;
+}
+:global(body[data-phone-page]) .row:is(:hover, :focus-within) .rowEnd {
+  visibility: inherit;
+}
+:global(body[data-phone-page]) :is(.cardActs, .card:is(:hover, :focus-within) .cardActs) {
+  visibility: inherit;
+}
+/* The bar under it has a line of its own there. */
+.editorCard > div[data-replaced] {
+  border-bottom: 0;
+}
+:global(body[data-phone-page]) .cardMeta {
+  min-height: 44px;
+}
+
+/* The bars in a narrow card. */
+:global(body[data-phone-page]) .paneFoot {
+  padding: 8px 10px 10px;
+}
+:global(body[data-phone-page]) .resBar {
+  gap: 4px 10px;
+  padding: 4px 8px;
+}
+:global(body[data-phone-page]) .lead {
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+:global(body[data-phone-page]) .lead b {
+  max-width: 100%;
+}
+:global(body[data-phone-page]) .resBar .spacer {
+  display: none;
+}
+/* The three actions share one row, by their words alone. */
+:global(body[data-phone-page]) .resActs {
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 4px;
+}
+:global(body[data-phone-page]) .resActs > * {
+  flex: 1 1 auto;
+}
+:global(body[data-phone-page]) .resActs button {
+  flex: 1 1 auto;
+  padding: 0 8px;
+}
+:global(body[data-phone-page]) .resActs svg {
+  display: none;
+}
+:global(body[data-phone-page]) .grid td {
+  padding: 7px 12px;
+}
+:global(body[data-phone-page]) .gridWrap[data-foot] {
+  bottom: 44px;
+}
+:global(body[data-phone-page]) .gridFoot {
+  height: 44px;
+  line-height: 1.35;
+}
+:global(body[data-phone-page]) .peek {
+  max-width: min(380px, calc(100% - 16px));
 }

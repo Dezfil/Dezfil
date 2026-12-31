@@ -13,14 +13,20 @@ const NONE: UnsavedChange[] = [];
 const subscribeNever = () => () => {};
 const zero = () => 0;
 
-/** The steps that hold a change that was refused, as they come and go. */
-export function useHeldBackSteps(): string[] {
+/** The steps that hold a change that was refused, each with the reason, as
+ * they come and go. */
+export function useHeldBack(): ReadonlyMap<string, string> {
   const { drafts } = useWorkflowFacts();
   const version = useSyncExternalStore(drafts?.subscribe ?? subscribeNever, drafts ? () => drafts.version : zero, zero);
   return useMemo(() => {
     void version;
-    return [...(drafts?.heldBack().keys() ?? [])];
+    return drafts?.heldBack() ?? new Map<string, string>();
   }, [drafts, version]);
+}
+
+export function useHeldBackSteps(): string[] {
+  const held = useHeldBack();
+  return useMemo(() => [...held.keys()], [held]);
 }
 
 /** What this page holds that the server does not, while `wanted` (a save was

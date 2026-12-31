@@ -5,6 +5,7 @@ import { haltWords } from "../document-states/halt-words";
 import { offWhile } from "../document-states/waiting";
 import { Button } from "../ui/Button";
 import { StateCard, StateNews } from "../ui/StateCard";
+import { useToldByHalt } from "./told-by-halt";
 import { useWorkflowWaits } from "./use-later-workflow";
 import { UNCONFIRMED, UNCONFIRMED_TITLE, useLookAgain } from "./use-look-again";
 import type { RunRefusal } from "./use-run-confirm";
@@ -45,10 +46,11 @@ function UnconfirmedStart({ look, onClose }: { look: () => Promise<boolean>; onC
 }
 
 /** What went wrong with a run: it did not start, or it cannot be followed. A
- * run asked for in a node's panel is refused there. */
+ * run asked for in a node's panel is refused there, and one that a halted
+ * workflow refused is told by the card about the workflow. */
 export function RunCards() {
   const { run: { refusal: last, dismiss, look, failure } } = useWorkflowStates();
-  const refusal = last?.from ? null : last;
+  const told = useToldByHalt(last), refusal = last?.from || told ? null : last;
   const { halt } = useCanvasRecovery(), waits = useWorkflowWaits();
   const unconfirmed = refusal?.code === UNCONFIRMED;
   const halted = refusal?.code === "stale_revision" || refusal?.code === "save_failed" ? halt : null;
