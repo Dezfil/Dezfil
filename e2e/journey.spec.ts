@@ -1263,7 +1263,8 @@ return fetch(`/api/layers/${layerId}`, { headers: { "X-Edit-Revision": shown.edi
     // The box writes a date like the rest of the app and takes it in both
     // forms.
     const minBound = page.getByRole("textbox", { name: "seen start" });
-    await expect(minBound).toHaveAttribute("placeholder", "1 Mar 2021, 08:30");
+    await expect(minBound).toHaveAttribute("placeholder", "1 Mar 2021");
+    await expect(minBound).toHaveAttribute("title", "1 Mar 2021, 08:30");
     const storedMin = async () =>
       (await readBuilderLayer(page, layerName)).filters?.find(
         (filter) => filter.kind === "timerange" && filter.field === "seen",

@@ -17,6 +17,7 @@ const DAY = { name: "day", type: "DATE", numeric: false, kind: "time" } as Layer
 const STATS: Record<string, FieldStats> = {
   rate: { field: "rate", kind: "numeric", numeric: true, min: 3.5, max: 427.6, mean: 60, bins },
   occurred: { field: "occurred", kind: "time", numeric: false, min: "2025-01-01T00:20:00", max: "2025-12-31T19:49:00", bins },
+  shift: { field: "shift", kind: "time", numeric: false, min: "2025-08-07T06:00:00", max: "2025-08-07T14:30:00", bins },
   day: { field: "day", kind: "time", numeric: false, min: "2025-01-01T00:00:00", max: "2025-12-31T00:00:00", bins },
 };
 let page: ReturnType<typeof mountForm>;
@@ -90,10 +91,25 @@ describe("a time range that is typed", () => {
   it("shows dates the way the app writes them", async () => {
     await open(WHEN, range("occurred", "2025-03-01T08:30:00", null));
     expect(box("occurred start").value).toBe("1 Mar 2025, 08:30");
-    expect(box("occurred start").getAttribute("placeholder")).toBe("1 Jan 2025, 00:20");
-    expect(box("occurred end").getAttribute("placeholder")).toBe("31 Dec 2025, 19:49");
+    expect(box("occurred end").getAttribute("placeholder")).toBe("31 Dec 2025");
     await open(DAY, range("day", null, null));
     expect(box("day end").getAttribute("placeholder")).toBe("31 Dec 2025");
+  });
+
+  it("hints at the days of the data, which fit the boxes, and says the times on hover", async () => {
+    const hint = (name: string) => [box(name).getAttribute("placeholder"), box(name).getAttribute("title")];
+    await open(WHEN, range("occurred", null, null));
+    expect([hint("occurred start"), hint("occurred end")]).toEqual([["1 Jan 2025", "1 Jan 2025, 00:20"], ["31 Dec 2025", "31 Dec 2025, 19:49"]]);
+    await typeInto("occurred start", "2 Mar 2025");
+    expect(box("occurred start").getAttribute("title"), "a bound that stands there speaks for itself").toBeNull();
+    await open(DAY, range("day", null, null));
+    expect(hint("day end")).toEqual(["31 Dec 2025", null]);
+  });
+
+  it("hints at the times where the data is of one day", async () => {
+    await open({ ...WHEN, name: "shift" }, range("shift", null, null));
+    expect([box("shift start"), box("shift end")].map((one) => one.getAttribute("placeholder"))).toEqual(["7 Aug 2025, 06:00", "7 Aug 2025, 14:30"]);
+    expect(box("shift end").getAttribute("title")).toBe("7 Aug 2025, 14:30");
   });
 
   it.each([

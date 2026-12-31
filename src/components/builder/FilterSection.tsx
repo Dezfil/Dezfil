@@ -354,6 +354,10 @@ function TimeControl({
     [min === null ? "" : boundInWords(min), max === null ? "" : endInWords(max, type)], [type]);
   const extent = stats?.kind === "time" ? stats : null;
   const edges = shown({ min: extent?.min ?? null, max: extent?.max ?? null });
+  // Two whole days take in all the data as well as its two times do, and fit
+  // their boxes. Within one day only the times say anything.
+  const days = [extent?.min, extent?.max].map((edge) => (edge ? boundInWords(edge.slice(0, 10)) : ""));
+  const hints = days[0] === days[1] ? edges : days;
   const from = extent?.min != null ? isoToMs(extent.min) : null;
   const to = extent?.max != null ? isoToMs(extent.max) : null;
   const brushable =
@@ -522,7 +526,8 @@ function TimeControl({
         type="text"
         texts={texts}
         accepted={shown(stored)}
-        hints={[edges[0] || "from", edges[1] || "to"]}
+        hints={[hints[0] || "from", hints[1] || "to"]}
+        inFull={edges.map((edge) => (edge.includes(":") ? edge : undefined))}
         names={[`${filter.field} start`, `${filter.field} end`]}
         refused={refused}
         onEnter={enter}

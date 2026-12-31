@@ -26,6 +26,7 @@ export function BoundBoxes({
   texts,
   accepted,
   hints,
+  inFull,
   names,
   refused,
   onEnter,
@@ -38,6 +39,9 @@ export function BoundBoxes({
   /** The bounds as they were accepted last, for Escape. */
   accepted: readonly [string, string];
   hints: readonly [string, string];
+  /** On hover, what an empty box's hint stands for, where that is too long for
+   * the box. */
+  inFull?: readonly (string | undefined)[];
   names: readonly [string, string];
   refused: Refused;
   onEnter: (side: Side, text: string) => void;
@@ -55,6 +59,7 @@ export function BoundBoxes({
       value={texts[side]}
       accepted={accepted[side]}
       placeholder={hints[side]}
+      title={texts[side] === "" ? inFull?.[side] : undefined}
       aria-label={names[side]}
       {...fieldError(refused?.side === side && refused.words, messageId)}
       onFocus={(e) => onEnter(side, e.currentTarget.value)}
