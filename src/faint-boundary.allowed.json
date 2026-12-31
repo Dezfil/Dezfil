@@ -1096,10 +1096,9 @@
   },
   {
     "layer": "opacity",
-    "id": "src/components/builder/drawer/ParameterForm.module.css :: .tableRow:disabled .tableGlyph, .tableRow:disabled .tableName, .tableRow:disabled .tableMeta",
+    "id": "src/components/builder/drawer/ParameterForm.module.css :: .tableRow:disabled .tableGlyph, .tableRow:disabled .tableName",
     "kind": "disabled",
     "elements": [
-      "src/components/builder/drawer/TablePicker.tsx :: TableRows <span.tableMeta> {counted(table.rowCount, \"feature\")} {wh",
       "src/components/builder/drawer/TablePicker.tsx :: TableRows <span.tableName> {table.name}"
     ]
   },

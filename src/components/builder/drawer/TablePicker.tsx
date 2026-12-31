@@ -285,16 +285,19 @@ export function TableRows({
                   <GeometryGlyph geometryType={geometryGlyphType(table)} />
                 </span>
                 {/* Two compact lines, the glyph already says the class and
-                    the group the provenance. A third says why a table
-                    cannot be chosen: a pale row alone looks like a fault. */}
+                    the group the provenance. Where a table cannot be chosen
+                    the second says why, in place of the count: a pale row
+                    alone looks like a fault, and a third line made it twice
+                    as high as the others. */}
                 <span className={styles.tableText}>
                   <span className={styles.tableName}>{table.name}</span>
-                  <span className={styles.tableMeta}>
-                    {counted(table.rowCount, "feature")}{whose && ` · ${whose}`}
-                  </span>
-                  {!usable && (
-                    <span id={reason} className={styles.tableWhy}>
-                      {whyNotOffered(accepts, table)}
+                  {usable ? (
+                    <span className={styles.tableMeta}>
+                      {counted(table.rowCount, "feature")}{whose && ` · ${whose}`}
+                    </span>
+                  ) : (
+                    <span className={styles.tableWhy}>
+                      {whose && `${whose} · `}<span id={reason}>{whyNotOffered(accepts, table)}</span>
                     </span>
                   )}
                 </span>
