@@ -21,7 +21,8 @@ const LABELS_BY_KEY =
   "`width:population` and `height:population` for sizes. Hex and grid cells " +
   "name what they count, as in `fill:sum(population):2/5` or `fill:count():1/4`. " +
   "A colon in a column's name is written `%3A`. Labels of lines the legend does not " +
-  "show at present are kept and listed too. A write replaces all of them; " +
+  "show at present are kept and listed too, at most 400 in all: a write " +
+  "that would leave more is refused. A write replaces all of them; " +
   "null restores the automatic labels. Sent together with `legendLabels`, " +
   "the one of the two that differs from what is stored counts.";
 

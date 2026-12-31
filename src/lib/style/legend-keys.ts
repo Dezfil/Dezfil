@@ -110,16 +110,12 @@ export function legendLabelsOf(layer: CarriedLabels): LegendLabels | null {
   return layer.legendLabelsByKey !== undefined ? layer.legendLabelsByKey : labelsByKey(layer.legendLabels, layer);
 }
 
-/** How many labels a layer keeps. Past it, those whose line the legend does
- * not show leave first, the oldest before the others. */
-export const LEGEND_LABELS_KEPT = 200;
-
 /** The labels after the lines that show were edited. Those of lines that do
  * not show stay, for when they come back. */
 export function withShownLabels(all: LegendLabels | null, shown: ReadonlyMap<string, string | null>): LegendLabels | null {
   const typed = [...shown].flatMap(([key, text]) => (text?.trim() ? [[key, text.trim()] as const] : []));
   const away = Object.entries(all ?? {}).filter(([key]) => !shown.has(key));
-  return filled(Object.fromEntries([...away.slice(Math.max(0, away.length + typed.length - LEGEND_LABELS_KEPT)), ...typed]));
+  return filled(Object.fromEntries([...away, ...typed]));
 }
 
 const sorted = (labels: LegendLabels | null) => JSON.stringify(Object.entries(labels ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)));

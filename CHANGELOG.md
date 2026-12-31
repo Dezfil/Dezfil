@@ -17,7 +17,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   too many features for.
 - In the API and for the assistant: `legendLabelsByKey` of a layer holds the labels typed in
   its legend by what each line stands for, such as `fill:kind:=bus`. `legendLabels` gives and
-  takes the same labels by position, as before.
+  takes the same labels by position, as before. A layer holds at most 400, and a write that
+  would leave more is refused.
 - A date in a filter can be typed the way the app writes it, "15 Jun 2025" or
   "15 Jun 2025, 08:30", beside the ISO form. The boxes show their dates so too. A text that
   names no date is refused with a message, where the box emptied without a word.

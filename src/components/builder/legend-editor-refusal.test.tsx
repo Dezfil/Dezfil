@@ -389,3 +389,41 @@ it("takes back one label on Escape, and no other", async () => {
   expect([field(label(1)).value, field(label(2)).value]).toEqual(["One A", ""]);
   expect(drawn().labels).toEqual(keyed("One A"));
 });
+
+/** The layer colored by kinds, with a label typed for every kind it ever had. */
+const kinds = (...values: string[]) => ({ style: { ...style, pointRadiusBy: undefined, fill: { type: "categorical", attribute: "kind", palette: "bold",
+  map: values.map((value) => ({ value, color: { r: 0, g: 0, b: 0, a: 1 } })), other: { r: 9, g: 9, b: 9, a: 1 } } }, legendLabelsByKey: NAMED });
+const NAMED = { "fill:kind:=bus": "Buses", "fill:kind:=ferry": "Ferries", "fill:kind:=tram": "Trams" };
+
+it("shows the label of a line that is back, and keeps it when another field is left or saved", async () => {
+  await changedElsewhere(kinds("ferry", "tram"));
+  expect([field(label(1)).value, field(label(2)).value]).toEqual(["Ferries", "Trams"]);
+  // As many lines as before, and one of them another: no text was changed.
+  await changedElsewhere(kinds("bus", "ferry"));
+  expect([field(label(1)).value, field(label(2)).value]).toEqual(["Buses", "Ferries"]);
+  field(label(2)).focus();
+  await leave(label(2));
+  expect(answer(), "leaving a field as it was took a label away").toBeUndefined();
+  await type(label(2), "Boats");
+  expect(drawn().labels).toEqual({ ...NAMED, "fill:kind:=ferry": "Boats" });
+  await leave(label(2));
+  expect(answer().body).toEqual({ legendLabelsByKey: { ...NAMED, "fill:kind:=ferry": "Boats" } });
+});
+
+it("keeps what is being typed for a line while others leave and come back, and forgets what was typed for one that left", async () => {
+  await changedElsewhere(kinds("ferry", "tram"));
+  await type(label(2), "Half a la");
+  await changedElsewhere(kinds("tram", "bus"));
+  expect([field(label(1)).value, field(label(2)).value]).toEqual(["Half a la", "Buses"]);
+  await changedElsewhere(kinds("bus", "ferry"));
+  await changedElsewhere(kinds("bus", "tram"));
+  expect([field(label(1)).value, field(label(2)).value]).toEqual(["Buses", "Trams"]);
+});
+
+it("saves a label beside every other the layer holds, however many do not show", async () => {
+  const many = Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`fill:kind:=line ${i}`, `Line ${i}`]));
+  await changedElsewhere({ ...kinds("bus"), legendLabelsByKey: { ...many, ...NAMED } });
+  await type(label(1), "Coaches");
+  await leave(label(1));
+  expect(answer().body).toEqual({ legendLabelsByKey: { ...many, ...NAMED, "fill:kind:=bus": "Coaches" } });
+});

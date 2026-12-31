@@ -273,6 +273,17 @@ function LegendEditor({
   const shownLabels = (of: LegendLabels | null): Record<string, string> =>
     Object.fromEntries(slots.map((slot) => [slot.key, of?.[slot.key] ?? ""]));
   const [labels, setLabels] = useState(() => shownLabels(committedLabels));
+  // Another line in the place of one that left, as after an undo, comes with
+  // the label the layer keeps for it. What was typed for the others stays.
+  const lines = JSON.stringify(slots.map((slot) => slot.key));
+  const [filledIn, setFilledIn] = useState(lines);
+  if (filledIn !== lines) {
+    setFilledIn(lines);
+    setLabels((cur) => ({
+      ...shownLabels(committedLabels),
+      ...Object.fromEntries(slots.flatMap(({ key }) => (key in cur ? [[key, cur[key]]] : []))),
+    }));
+  }
   // Per channel: text = custom, "" = automatic, null = hidden.
   const [attrs, setAttrs] = useState<Record<string, string | null>>(() =>
     Object.fromEntries(
