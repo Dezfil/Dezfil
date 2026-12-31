@@ -148,6 +148,23 @@ it("stands the bar for drawing under the head that floats over a full-screen map
   expect(bar.style.top).toBe("62px");
 });
 
+it("keeps the bar for drawing off the widgets when its line gets longer", () => {
+  const parts = stand(), bar = part(432, 74);
+  Object.assign(parts.stage, { offsetWidth: 988, offsetHeight: 824 });
+  hold("draw", bar);
+  room.give(builder);
+  const right = () => 988 - parseFloat(bar.style.right);
+  const widgets = 988 - 16 - 248;
+  expect(right()).toBeLessThanOrEqual(widgets - 8);
+  for (const wide of [557, 594, 1400]) {
+    Object.assign(bar, { getBoundingClientRect: () => ({ left: 0, top: 0, right: wide, bottom: 74, width: wide, height: 74 }) });
+    watched.get(bar)!();
+    nextFrame();
+    expect(right(), `${wide} wide`).toBe(widgets - 8);
+    expect(right() - parseFloat(bar.style.left), `${wide} wide`).toBeGreaterThanOrEqual(Math.min(wide, 654));
+  }
+});
+
 it("moves a legend for what the builder says only where that stays", () => {
   const parts = stand();
   Object.assign(parts.stage, { offsetWidth: 608, offsetHeight: 692 });

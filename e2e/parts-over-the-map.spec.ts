@@ -183,6 +183,31 @@ for (const [width, height] of [[1280, 720], [1024, 768]] as const) {
   }
 }
 
+test("in the builder at 1440 × 900, the bar for drawing keeps its distance whatever its line says", async ({ browser, baseURL }) => {
+  const { context, page } = await open(browser, baseURL!, { width: 1440, height: 900 }, true);
+  await page.goto(`/maps/${maps["bottom-left"].mapId}`);
+  const there = ["buttons", "legend", "widget", "credit", "status line", "timeline"];
+  await atRest(page, there);
+  await page.getByRole("button", { name: "Draw", exact: true }).click();
+  const bar = page.locator("[data-draw-bar]"), line = bar.getByRole("status");
+  const clear = async (says: string) => {
+    const now = await atRest(page, [...there, "draw bar"]), it = now.find(({ group }) => group === "draw bar")!;
+    expect(covering(now), says).toEqual([]);
+    const widgets = Math.min(...now.filter(({ group, top }) => group === "widget" && top < it.bottom).map(({ left }) => left));
+    expect(widgets - it.right, says).toBeGreaterThanOrEqual(7.5);
+    expect(await line.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), says).toBe(true);
+  };
+  for (const tool of ["Select a drawn shape", "Draw points", "Draw a line", "Draw a polygon", "Draw a circle"]) {
+    await bar.getByRole("button", { name: tool, exact: true }).click();
+    await clear(tool);
+  }
+  for (const words of [12, 24, 60]) {
+    await line.evaluate((el, text) => { el.textContent = text; }, "Another word ".repeat(words).trim());
+    await clear(`${2 * words} words`);
+  }
+  await context.close();
+});
+
 for (const embedded of [false, true]) {
   // A frame narrower than 900 has a phone's layout, which has a suite of its own.
   for (const [width, height] of embedded ? [[900, 480]] : [[900, 480], [1280, 480], [1024, 700]]) {
