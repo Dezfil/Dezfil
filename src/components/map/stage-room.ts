@@ -78,8 +78,9 @@ export interface StagePlaces {
   legend: { inCards: boolean; side: "left" | "right"; across: number; edge: "top" | "bottom"; along: number; width: number } | null;
   cards: { top: number; foot: number } | null;
   credit: { foot: number };
-  /** How far the map's name may reach. */
-  heading: { end: number };
+  /** How far the map's name may reach, and how high it and what stands under
+   * it may be. */
+  heading: { end: number; most: number };
   draw: Stretch | null;
   states: { start: number; end: number; top: number };
   heads: Partial<Record<Head, Stretch & { top: number }>>;
@@ -93,8 +94,9 @@ export type PartName = "heading" | "buttons" | "strip" | "legend" | "cards" | "c
 /** A button of the map, and the gap under it. */
 export const BUTTON = 38;
 export const BUTTON_GAP = 6;
-/** The timeline at its full width. */
+/** The timeline at its full width, and its height. */
 export const FULL_STRIP = 680;
+export const STRIP = 112;
 /** Between the buttons, or a notice, and what stands beside it. */
 const DAYLIGHT = 8;
 /** Between cards that stand under each other. */
@@ -111,6 +113,8 @@ const LEAST_STRIP = 300;
 const LEAST_DRAW = 200;
 /** A legend in less than this reads letter by letter: it joins the widgets. */
 const LEAST_LEGEND = { width: 180, height: 72 };
+/** The map's name, and two lines of what is wrong with its layers. */
+const LEAST_HEADING = 110;
 /** What the builder says needs this much beside the buttons. */
 const LEAST_STATES = 120;
 /** The credit and the daylight over it, from the credit's foot. */
@@ -133,16 +137,19 @@ const clamp = (value: number, least: number, most: number) => Math.max(least, Ma
 const across = (a: Pick<Box, "left" | "right">, b: Pick<Box, "left" | "right">, gap: number) => a.left < b.right + gap && b.left < a.right + gap;
 export const touches = (a: Box, b: Box, gap = 0): boolean => across(a, b, gap) && a.top < b.bottom + gap && b.top < a.bottom + gap;
 
-type LegendTry = "edge" | "beside" | "under" | "cards";
+type LegendTry = "edge" | "beside" | "under" | "past" | "cards";
 
 /** The places a legend may take in its corner, the one it always had first. */
-function legendTries({ page, corner, cards }: StageParts): LegendTry[] {
+function legendTries(parts: StageParts): LegendTry[] {
+  const { page, corner, cards } = parts;
   const top = corner.startsWith("top");
   if (corner.endsWith("right")) {
     if (cards) return top ? ["cards"] : ["edge", "cards"];
     return page === "reader" ? (top ? ["beside"] : ["edge", "beside"]) : ["edge"];
   }
   const own: LegendTry[] = page === "reader" ? ["edge"] : !top ? ["edge", "beside"] : page === "published" ? ["under", "beside"] : ["beside"];
+  // Past a published map's name and what is wrong with its layers.
+  if (parts.heading) own.push("past");
   return cards ? [...own, "cards"] : own;
 }
 
@@ -150,9 +157,9 @@ function legendTries({ page, corner, cards }: StageParts): LegendTry[] {
 export function placeParts(parts: StageParts): StagePlaces {
   let best: { places: StagePlaces; cut: number } | null = null;
   for (const where of parts.legend ? legendTries(parts) : (["edge"] as const)) {
-    // The widgets' column is for a legend that has no room of its own: a high
-    // one scrolls where it stands before it takes from them.
-    if (where === "cards" && best && best.cut < Infinity) break;
+    // The last places are for a legend that has no room of its own: a high one
+    // scrolls where it stands before it goes there.
+    if ((where === "past" || where === "cards") && best && best.cut < Infinity) break;
     const tried = arrange(parts, where);
     if (!tried) continue;
     if (tried.cut === 0) return tried.places;
@@ -188,7 +195,9 @@ function arrange(parts: StageParts, where: LegendTry): { places: StagePlaces; cu
 
   // ---- the timeline
   const stripFoot = parts.pill ? FEET.strip.withPill : FEET.strip.alone;
-  const overStrip = strip ? stripFoot + strip.height + CARD_GAP : 0;
+  // A published timeline is a little lower than the one the author sees. What
+  // stands on it stands as high on both.
+  const overStrip = strip ? stripFoot + Math.max(strip.height, page === "published" ? STRIP : 0) + CARD_GAP : 0;
   // Where the widgets leave it no width, it stands under them.
   const spans = Boolean(strip && cards && !hidden.right && laneEnd - laneStart < LEAST_STRIP);
   let foot = spans ? { start: edges.left, end: rightLine } : { start: laneStart, end: laneEnd };
@@ -233,7 +242,11 @@ function arrange(parts: StageParts, where: LegendTry): { places: StagePlaces; cu
   // ---- the map's name
   const headingEnd = cards ? cardsLeft - BESIDE_CARDS
     : legend && atRight && atTop ? rightLine - legend.width - BESIDE_CARDS : rightLine;
-  const heading = parts.heading ?? null;
+  // Under it the buttons need their two columns.
+  const twoRows = Math.ceil(parts.buttons / 2) * (BUTTON + BUTTON_GAP) - BUTTON_GAP;
+  const headingFloor = Math.min(H - INSET, stripBox && stripBox.left < edges.left + 2 * (BUTTON + BUTTON_GAP) + DAYLIGHT ? stripBox.top - BUTTON_GAP : Infinity);
+  const headingMost = Math.max(LEAST_HEADING, headingFloor - twoRows - CARD_GAP - edges.top);
+  const heading = parts.heading ? { ...parts.heading, height: Math.min(parts.heading.height, headingMost) } : null;
   const buttonsTop = edges.top + (heading ? heading.height + CARD_GAP : 0);
   if (heading) boxes.heading = { left: edges.left, right: Math.min(edges.left + heading.width, headingEnd), top: edges.top, bottom: edges.top + heading.height };
 
@@ -314,7 +327,7 @@ function arrange(parts: StageParts, where: LegendTry): { places: StagePlaces; cu
   } else if (legend) {
     const room = atRight
       ? { start: edges.left, end: atTop ? rightLine - (where === "beside" ? BUTTON + CARD_GAP : 0) : creditRight - (where === "beside" ? BUTTON + CARD_GAP : 0) }
-      : { start: where === "beside" ? besideButtons : edges.left, end: Math.min(cards ? cardsLeft - DAYLIGHT : rightLine, W - hidden.right) };
+      : { start: where === "past" ? Math.max(besideButtons, (boxes.heading?.right ?? 0) + DAYLIGHT) : where === "beside" ? besideButtons : edges.left, end: Math.min(cards ? cardsLeft - DAYLIGHT : rightLine, W - hidden.right) };
     const wide = Math.min(legend.width, room.end - room.start);
     if (wide < LEAST_LEGEND.width && cards && !atRight) return null;
     const x = atRight ? { left: room.end - wide, right: room.end } : { left: room.start, right: room.start + wide };
@@ -399,7 +412,7 @@ function arrange(parts: StageParts, where: LegendTry): { places: StagePlaces; cu
       legend: place,
       cards: column && { top: column.top, foot: H - column.bottom },
       credit: { foot: creditAt },
-      heading: { end: W - headingEnd },
+      heading: { end: W - headingEnd, most: headingMost },
       draw,
       states: { start: statesStart, end: W - statesEnd, top: statesTop },
       heads,

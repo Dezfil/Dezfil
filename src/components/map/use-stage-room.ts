@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useLayoutEffect, type RefCallback } from "react";
 import type { Corner } from "@/lib/corners";
-import { FULL_STRIP, HEADS, NOTES, placeParts, type PartName, type Size, type StagePage, type StageParts, type StagePlaces, type Stretch } from "./stage-room";
+import { FULL_STRIP, HEADS, NOTES, placeParts, STRIP, type PartName, type Size, type StagePage, type StageParts, type StagePlaces, type Stretch } from "./stage-room";
 
 /**
  * Measures the parts that stand over a map and puts each where `placeParts`
@@ -37,7 +37,7 @@ const HEAD_TOP = { preview: 16, basemap: 12 } as const;
 /** Those at its foot, likewise. The last stands over a timeline, or where one
  * of the usual height would end. */
 const NOTE_FOOT = { shape: 52, hint: 56 } as const;
-const OVER_STRIP = 70, USUAL_STRIP = 112;
+const OVER_STRIP = 70;
 
 type Held = "stage" | PartName;
 type Styles = Partial<Record<"left" | "right" | "top" | "bottom" | "maxWidth" | "maxHeight" | "minWidth" | "marginInline", string>>;
@@ -64,10 +64,9 @@ export function createStageRoom(): StageRoom {
   const heard = new Set<() => void>();
   let given: StageGiven | null = null;
   let frame = 0;
-  const sizes = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => queue());
 
   function queue() {
-    if (!frame && given) frame = requestAnimationFrame(() => { frame = 0; place(); });
+    if (!frame && given && parts.get("stage")?.offsetWidth) frame = requestAnimationFrame(() => { frame = 0; place(); });
   }
 
   /** Only what differs is written. What an element gets first comes without
@@ -89,9 +88,11 @@ export function createStageRoom(): StageRoom {
     else el.setAttribute(name, value);
   }
 
+  /** To the fraction: a line of words is seldom a whole number high, and what
+   * stands on it is to stand as it would in one column with it. */
   const sizeOf = (part: Held): Size | null => {
-    const el = parts.get(part);
-    return el && el.offsetWidth > 0 && el.offsetHeight > 0 ? { width: el.offsetWidth, height: el.offsetHeight } : null;
+    const box = parts.get(part)?.getBoundingClientRect();
+    return box && box.width > 0 && box.height > 0 ? { width: box.width, height: box.height } : null;
   };
   /** A part of words as wide as they are, and as high as it is now where its
    * room breaks them. */
@@ -100,7 +101,7 @@ export function createStageRoom(): StageRoom {
     if (!now || !el) return null;
     const { width, maxWidth } = el.style;
     Object.assign(el.style, { width: "max-content", maxWidth: "" });
-    const whole = { width: el.offsetWidth, height: el.offsetHeight };
+    const whole = sizeOf(part)!;
     Object.assign(el.style, { width, maxWidth });
     return now.width < whole.width - 1 ? { width: whole.width, height: now.height } : whole;
   }
@@ -137,7 +138,7 @@ export function createStageRoom(): StageRoom {
     return {
       page: facts.page, stage: { width, height: stage.offsetHeight }, edges, covered, corner: facts.corner, pill: facts.pill,
       middle: full ? (full.left + width - (covered.right ?? GUTTER)) / 2 : width / 2,
-      buttons: parts.get("buttons")?.firstElementChild?.children.length ?? 0,
+      buttons: parts.get("buttons")?.children[0]?.children.length ?? 0,
       heading: sizeOf("heading"),
       legend: panel && legendSize(panel, cards && cards.width),
       cards,
@@ -146,7 +147,7 @@ export function createStageRoom(): StageRoom {
       draw: wordsOf("draw"),
       states: facts.page === "builder" ? saidSize(parts.get("states")) : sizeOf("states"),
       heads: lines(HEADS, (name) => ({ top: HEAD_TOP[name] + edges.top - 16 })),
-      notes: lines(NOTES, (name) => ({ foot: name === "settle" ? (facts.page === "published" ? 160 : (strip?.height ?? USUAL_STRIP) + OVER_STRIP) : NOTE_FOOT[name] })),
+      notes: lines(NOTES, (name) => ({ foot: name === "settle" ? (facts.page === "published" ? 160 : (strip?.height ?? STRIP) + OVER_STRIP) : NOTE_FOOT[name] })),
     };
   }
   function lines<Name extends PartName, At>(names: readonly Name[], at: (name: Name) => At): Partial<Record<Name, Size & At>> {
@@ -160,7 +161,7 @@ export function createStageRoom(): StageRoom {
 
   function place() {
     const stage = parts.get("stage");
-    if (!given || !stage || stage.offsetWidth === 0) return;
+    if (!given || !stage?.offsetWidth) return;
     const measured = measure(given, stage);
     hand(placeParts(measured), measured, stage);
     for (const hear of heard) hear();
@@ -194,7 +195,7 @@ export function createStageRoom(): StageRoom {
     }
     if (places.cards) write(parts.get("cards"), { top: px(places.cards.top), maxHeight: `calc(100% - ${px(places.cards.top + places.cards.foot)})` });
     write(parts.get("credit"), { bottom: px(places.credit.foot) });
-    write(parts.get("heading"), { maxWidth: `calc(100% - ${px(measured.edges.left + places.heading.end)})` });
+    write(parts.get("heading"), { maxWidth: `calc(100vw - ${px(measured.edges.left + places.heading.end)})`, maxHeight: px(places.heading.most) });
     if (places.draw) write(parts.get("draw"), stretched(places.draw));
     const { states } = places;
     if (measured.page === "builder") write(parts.get("states"), { left: px(states.start), right: px(states.end), top: px(states.top) });
@@ -226,10 +227,11 @@ export function createStageRoom(): StageRoom {
         if (!el) return;
         const watched = [el, part === "cards" ? el.querySelector("[data-widget-stack]") : null].filter((one) => one !== null);
         parts.set(part, el);
+        const sizes = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(queue);
         for (const one of watched) sizes?.observe(one);
         queue();
         return () => {
-          for (const one of watched) sizes?.unobserve(one);
+          sizes?.disconnect();
           written.delete(el);
           if (parts.get(part) === el) parts.delete(part);
           queue();

@@ -129,6 +129,12 @@ describe("in a small window the parts give way", () => {
     expect([high(723), high(110)]).toEqual([293, 466]);
   });
 
+  it("lets what is wrong with a published map's layers push no button off the page", () => {
+    const places = placeParts(published(900, 480, { heading: { width: 340, height: 400 }, strip: timeline(900), cards: five }));
+    expect(round(places.boxes.heading)).toEqual([16, 16, 356, 166]);
+    expect([places.heading.most, places.rows, Math.round(places.boxes.buttons!.bottom)]).toEqual([150, 4, 346]);
+  });
+
   it("scrolls a legend that is higher than its room", () => {
     const places = placeParts(builder(1280, 720, { legend: { width: 240, height: 900 }, strip: timeline(1280) }));
     expect(round(places.boxes.legend)).toEqual([62, 16, 302, 462]);
@@ -195,13 +201,14 @@ describe("no two parts touch", () => {
     let seen = 0;
     for (const width of widths) for (const height of heights) for (const corner of CORNERS)
       for (const lh of [60, 223, 420, 900]) for (const cards of [null, 110, 500, 1300]) for (const foot of [null, timeline(width), { width: 480, height: 40 }])
-        for (const more of [{}, { draw: true }, { heads: { basemap: { width: 260, height: 28, top: 12 } } }, { notes }, { states: { width: 300, height: 34 } }, { covered: { right: 354 } }] as (Partial<StageParts> | { draw: true })[]) {
+        for (const more of [{}, { draw: true }, { heads: { basemap: { width: 260, height: 28, top: 12 } } }, { notes }, { states: { width: 300, height: 34 } }, { covered: { right: 354 } }, { heading: { width: 340, height: 300 } }] as (Partial<StageParts> | { draw: true })[]) {
           const base = page(width, height);
           if ("draw" in more && base.page !== "builder") continue;
           if ("states" in more && base.page === "published") continue;
           // A pane hides what stands at its side: the rest is to stay clear of
           // it, and of each other.
           if ("covered" in more && base.page !== "builder") continue;
+          if ("heading" in more && base.page !== "published") continue;
           const parts: StageParts = { ...base, corner, legend: { width: 240, height: lh }, cards: cards ? { width: 248, height: cards } : null, strip: foot, ...more, draw: "draw" in more ? bar : null };
           // The bar is as wide as its room, and higher the narrower that is.
           if (parts.draw) {

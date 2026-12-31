@@ -11,14 +11,14 @@ beforeEach(() => {
   host = installDomHost();
   frames = [];
   vi.stubGlobal("requestAnimationFrame", (fn: () => void) => frames.push(fn));
-  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} });
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   room = createStageRoom();
 });
 afterEach(() => { host.uninstall(); vi.unstubAllGlobals(); });
 
 const nextFrame = () => { for (const fn of frames.splice(0)) fn(); };
 const part = (width: number, height: number, mark = "", inside: HostElement[] = []) => {
-  const el = Object.assign(host.document.createElement("div"), { offsetWidth: width, offsetHeight: height });
+  const el = Object.assign(host.document.createElement("div"), { offsetWidth: width, offsetHeight: height, getBoundingClientRect: () => ({ left: 0, top: 0, right: width, bottom: height, width, height }) });
   if (mark) el.setAttribute(mark, "");
   for (const child of inside) el.appendChild(child);
   return el;

@@ -12,8 +12,7 @@
      host with no such stack sets nothing: published maps, embeds, images. */
   right: calc(16px + var(--stage-stack-right, 0px));
   width: var(--cards-width);
-  /* A host that draws a line under the column says how high it stands. */
-  max-height: calc(100% - 16px - var(--rail-foot, 16px));
+  max-height: calc(100% - 32px);
   z-index: 5;
   display: flex;
   flex-direction: column;
