@@ -29,7 +29,9 @@ test("Back from a template keeps the list's filter and search, and another page 
     await expect(chips(page).nth(narrow)).toHaveAttribute("data-on", /.*/);
   }
 
+  // Seen, not only loaded: the page ends the filter once it runs.
   await page.goto("/maps");
+  await expect(page.getByRole("heading", { level: 1, name: "Maps" })).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/templates$/);
   await expect(cards(page)).toHaveCount(all);
