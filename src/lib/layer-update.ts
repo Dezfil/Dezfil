@@ -34,7 +34,9 @@ import {
   diffImages,
   stableJson,
 } from "@/lib/metadata/history";
+import { instanceDefaults, newLayerLook } from "@/lib/settings/defaults";
 import { computeSizeScale } from "@/lib/style/classify";
+import { styleForType } from "@/lib/style/starting-sizes";
 import {
   AGG_ELEV,
   isAggregated,
@@ -218,6 +220,17 @@ export async function deriveAndCommitUpdate(
         fields = { ...fields, style };
       }
     }
+  }
+
+  // A type that the size of the layer's marks would not show starts with its
+  // own, for the UI, the API and the assistant alike. Sizes sent along stay.
+  if (fields.viz !== undefined && fields.viz.type !== layer.viz.type && !sent.style) {
+    const look = newLayerLook(instanceDefaults());
+    // Only arcs and lines have a width that a path has too.
+    const path = isOdViz(layer.viz) !== isOdViz(fields.viz) &&
+      /LINE/.test((await inspectLayerGeometry(evaluation, fields.sql ?? layer.sql, opts.signal)).geometryType ?? "");
+    const style = styleForType(fields.style ?? layer.style, layer.viz, fields.viz, look, path);
+    if (style) fields = { ...fields, style };
   }
 
   const stored = withLegendText(layer, storedLegendLabels(id), fields);

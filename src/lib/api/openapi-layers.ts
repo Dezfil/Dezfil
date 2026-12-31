@@ -88,6 +88,10 @@ export const LAYER_RESOURCE_PATHS = {
         "a fill over their aggregate value automatically), filters " +
         "(applied before aggregation; [] removes them), or legend text " +
         "overrides. Text labels live in the style's `label` member. A " +
+        "change to another viz type that sends no style gives " +
+        "`pointRadius` and `strokeWidth` the size the new type starts " +
+        "with, such as larger icons and wider arcs, where they still " +
+        "have the one the old type started with. A " +
         "paint sent is stored as sent, its `wholeNumbers` included; a " +
         "change of `sql` or of the aggregation that sends no paint " +
         "removes `wholeNumbers` from the stored ramps it keeps, and a " +

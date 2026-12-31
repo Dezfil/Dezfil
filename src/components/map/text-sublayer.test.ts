@@ -89,10 +89,10 @@ describe("the footprint's box on the map", () => {
     expect(box.collision.depthWriteEnabled).toBe(true);
   });
 
-  it("leaves the glyphs as they were: they keep their depth where they have ink", () => {
+  it("holds for the glyphs too, which nothing nearer may cut", () => {
     const layer = textSublayer("districts:labels", [feature("Gatsibo")], LABEL, null, null, 1, 1, FACE);
     const glyphs = passParameters(subLayerProps(layer, "characters"));
-    expect(glyphs.normal?.depthWriteEnabled).toBeUndefined();
+    expect(glyphs.normal).toMatchObject({ depthCompare: "always", depthWriteEnabled: false });
     expect(glyphs.collision.depthWriteEnabled).toBe(true);
   });
 });

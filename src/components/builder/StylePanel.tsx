@@ -38,6 +38,7 @@ import { PanelFailureNotes } from "./style-panel/PanelFailureNotes";
 import { useStyleEditing, endpointKey, endpointFromKey, endpointLabel } from "./style-panel/use-style-editing";
 import { PaintControls } from "./style-panel/PaintControls";
 import { SizeControl } from "./style-panel/SizeControl";
+import { TiltOffer } from "./style-panel/TiltOffer";
 import { CellSizeRow } from "./style-panel/size-rows";
 import { ColorRow, SelectRow, SliderRow } from "./style-panel/rows";
 import { VizTypes } from "./style-panel/VizTypes";
@@ -87,7 +88,7 @@ export interface StylePanelProps {
   /** Current camera tilt in degrees — the fine pitch
    * control renders and writes through onPitch. */
   pitch?: number;
-  onPitch?: (deg: number) => void;
+  onPitch?: (deg: number, animate?: boolean) => void;
   timeline?: MapTimeline | null;
   onDock?: (field: string) => void;
   onUndock?: () => void;
@@ -383,14 +384,10 @@ export function StylePanel({
         {/* Fine pitch control — lives with the elevation settings; the
             stage-stack tilt button is the coarse toggle. */}
         {extrudes && onPitch && (
-          <SliderRow
-            label="Pitch"
-            min={0}
-            max={60}
-            step={1}
-            value={pitch}
-            onChange={onPitch}
-          />
+          <>
+            <SliderRow label="Pitch" min={0} max={60} step={1} value={pitch} onChange={(degrees) => onPitch(degrees)} />
+            <TiltOffer pitch={pitch} onPitch={onPitch} />
+          </>
         )}
 
         {odViz && (

@@ -254,6 +254,15 @@
   padding: 2px 0;
 }
 
+/* Why a height is hard to see, with the way to see it. */
+.tiltOffer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+
 /* On a phone each control is a finger's size. */
 :global(body[data-builder-phone]) .segment {
   min-height: 56px;

@@ -38,11 +38,19 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   as on raised shapes.
 - A long name beside a legend's title wraps. It was cut off.
 - The number on a cluster is black or white, whichever reads on the cluster's color.
+- A layer changed to icons, arcs or lines starts at a size one can see, in the same step of
+  **Undo** as the change. A size you set, or one that follows a column, stays. Icons were as
+  small as points, and arcs and lines a hair wide. The API does the same where a new map type
+  is sent without a style.
+- Where a layer rises on a flat map, the panel says that heights are hard to see there and
+  offers to tilt the map.
 - In the API and for the assistant: `legendAttrs` takes `color`, the name of what clusters are
   colored by.
 
 ### Fixed
 
+- The names of a layer stand above its shapes. A tilted map cut the lower half of each name
+  off, and raised shapes hid them.
 - Clusters, icons, arcs, lines and a heatmap are off for a layer with too many features to
   draw them, and say why. They could be chosen for a layer drawn from tiles, which then drew nothing.
 - A class boundary typed out of order, and a smallest size above the largest one or a filter's

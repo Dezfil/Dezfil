@@ -120,7 +120,7 @@ To bin points into hexagons:
 
 ![A layer of the earthquakes around Japan drawn as hex bins: the Visualization section with Hex bins selected, Show set to Count of points and the cell size, and the map of Japan with the earthquakes counted in colored hexagons](../images/use/build-a-map-hex-bins.webp)
 
-To raise the cells, turn on **Extrude cells (3D)** and choose **Height by**. Then tilt the map with **Pitch**. You should see the cells stand at their heights.
+To raise the cells, turn on **Extrude cells (3D)** and choose **Height by**. Then click **Tilt the map**, or set **Pitch**. You should see the cells stand at their heights.
 
 ## 4. Choose the basemap
 

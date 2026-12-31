@@ -811,8 +811,8 @@ function BuilderEditor({
                       render={renders[layer.id]}
                       labelCount={labelCounts[layer.id] ?? null}
                       pitch={presentation.pitch}
-                      onPitch={(deg) =>
-                        zoomHandleRef.current?.setPitch(deg, false)
+                      onPitch={(deg, animate = false) =>
+                        zoomHandleRef.current?.setPitch(deg, animate)
                       }
                       onStyle={(style) => void patchLayer(layer.id, { style })}
                       onStylePreview={(partial) =>

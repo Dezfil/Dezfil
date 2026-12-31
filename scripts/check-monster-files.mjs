@@ -43,7 +43,7 @@ const CEILINGS = {
   "src/lib/layer-service.ts": 10,
   // The style panel. Extractions so far: the type grid, the icon picker, the Label
   // section and the hover-field sections.
-  "src/components/builder/StylePanel.tsx": 885,
+  "src/components/builder/StylePanel.tsx": 882,
   // The parameter form, after the catalog-driven parameter controls left
   // for parameter-controls so the workflow canvas composes the same rows,
   // and its foot, the check and Run, for RunFoot.

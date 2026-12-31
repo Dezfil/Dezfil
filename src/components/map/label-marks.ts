@@ -1,9 +1,11 @@
 import type { Layer as DeckLayer } from "@deck.gl/core";
 import type { LabeledFeature } from "@/lib/style/deck-style";
-import { layerOpacity } from "@/lib/style/deck-style";
+import { layerOpacity, sizeAccessor } from "@/lib/style/deck-style";
+import { raisedBy } from "@/lib/style/drawn";
 import { paintedLabel } from "@/lib/style/label-paint";
 import type { LabelTone } from "@/lib/style/label-recipe";
 import type { LabelStyle, LayerStyle } from "@/lib/style/style";
+import type { LayerViz } from "@/lib/viz";
 import type { LabelStack } from "./label-collision";
 import { textSublayer, type LiveWindowing } from "./text-sublayer";
 
@@ -17,7 +19,18 @@ import { textSublayer, type LiveWindowing } from "./text-sublayer";
 
 interface Labelled {
   id: string;
-  style: Pick<LayerStyle, "label" | "opacity">;
+  style: LayerStyle;
+  viz?: LayerViz;
+}
+
+/** Where the names of a raised layer stand: on the roof of their own shape.
+ * On the ground they stood inside it. Points do not rise, whatever height the
+ * style keeps for shapes. */
+function onTheRoof({ style, viz }: Labelled) {
+  const scale = raisedBy(style, viz);
+  if (!scale) return null;
+  const height = sizeAccessor(scale, "linear");
+  return { trigger: scale, top: (f: LabeledFeature) => (/Polygon$/.test(f.geometry?.type ?? "") ? height(f) : 0) };
 }
 
 /** How a canvas build labels its layers. */
@@ -47,7 +60,7 @@ export function withLabelLayer(
   // The layer's opacity rides the text layer's own, once; the paint keeps
   // the label's alpha.
   const text = textSublayer(`${layer.id}:labels${at.suffix}`, labeled, paintedLabel(label, at.tone), at.cellMeters,
-    at.windowing, layerOpacity(layer.style.opacity), at.markScale, at.labelFont, at.stack);
+    at.windowing, layerOpacity(layer.style.opacity), at.markScale, at.labelFont, at.stack, onTheRoof(layer));
   return [marks, text as unknown as DeckLayer];
 }
 
