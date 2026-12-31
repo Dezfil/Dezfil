@@ -57,6 +57,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   reads a dataset that is not available to you, or its query fails. In the API, each layer of
   `GET /api/maps/{id}/published-fields` says so in `unseen`. The panel also names a layer that
   the open map could not draw, which readers may not see either.
+- In the API, `PATCH /api/projects/{id}` takes `was`, the name or the note as you read it. If
+  it is another one by now, the answer is `409 stale_revision` and nothing is changed.
 
 ### Changed
 
@@ -128,6 +130,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Enter in the **Name** field of the Publish panel keeps the name. It published the map.
 - Ticking a field for readers changes that field alone, also while the assistant works on the
   map. It could bring back a field the assistant had just taken out.
+- What you type in a field no longer goes over somebody else's newer words in it. A map or a
+  workflow goes on by itself with what others saved, as after a shape you drew or after the
+  assistant. Now it stops there if they changed the name, label, filter or note you are typing,
+  and lists your text. A project's name or note says what is stored by now, and you choose.
 - A name that is too long stays in its field, with the limit under it. Some fields cut it, and
   renaming a project threw it away.
 - Why a project's name or note was not saved stands under its field until you change it. It

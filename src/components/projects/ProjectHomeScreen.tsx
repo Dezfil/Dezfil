@@ -17,7 +17,7 @@ import { NewWorkflowDialog } from "../NewWorkflowDialog";
 import { NAME_LIMIT } from "../name-limit";
 import { PlaceName } from "../PlaceName";
 import { skippedNotice, skipTone } from "../skipped-members";
-import { usePlaceEdit } from "../use-place-edit";
+import { usePlaceEdit, type NotTaken } from "../use-place-edit";
 import { uploadSettleNotice } from "../upload-settle-notice";
 import type { NoticeTone } from "../use-transient-notice";
 import { useUploadQueue, type UploadQueue } from "../use-upload-queue";
@@ -50,10 +50,10 @@ import { projectsOf, takeOutPlaces } from "./take-out-model";
 import { TakeOutButton, useTakeOut } from "./use-take-out";
 import { useDepartureNotice } from "./departure-notice";
 import { attentionRows, factsLine, homeStats } from "./home-model";
+import { saveProjectText, type ProjectText } from "./save-text";
 import {
   useCatalogue,
   useProjectHome,
-  type ProjectRecordWire,
 } from "./home-read";
 import type { RecentItem } from "./recent-model";
 import gallery from "../gallery.module.css";
@@ -250,55 +250,31 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
     [world],
   );
 
-  const rename = useCallback(
-    async (value: string): Promise<string | null> => {
-      const trimmed = value.trim();
-      if (!world || !trimmed || trimmed === world.record.name) return null;
-      const save = beginSave("name");
+  const saveText = useCallback(
+    async (field: ProjectText, value: string, from: string): Promise<NotTaken | null> => {
+      if (!world) return null;
+      const save = beginSave(field);
       try {
-        const response = await fetch(`/api/projects/${id}`, {
-          method: "PATCH",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ name: trimmed }),
-        });
-        if (!response.ok) throw new Error(await readApiError(response));
-        const record = (await response.json()) as ProjectRecordWire;
-        invalidateProjects();
-        acceptSave(save, record);
-        return null;
+        const saved = await saveProjectText(id, field, value || null, from);
+        if (field === "name") invalidateProjects();
+        acceptSave(save, saved.record);
+        return "newer" in saved && ownsSave(save) ? { problem: saved.newer, from: saved.record[field] ?? "" } : null;
       } catch (e) {
         if (!ownsSave(save)) return null;
         // Said under the name's own field, as the note's under its own.
-        return e instanceof Error ? e.message : "The project couldn't be renamed.";
+        return e instanceof Error ? e.message : field === "name" ? "The project couldn't be renamed." : "The note couldn't be saved.";
       }
     },
     [id, world, beginSave, acceptSave, ownsSave],
   );
-
-  const saveNote = useCallback(
-    async (value: string): Promise<string | null> => {
-      const trimmed = value.trim();
-      const current = world?.record.note ?? null;
-      const next = trimmed === "" ? null : trimmed;
-      if (!world || next === current) return null;
-      const save = beginSave("note");
-      try {
-        const response = await fetch(`/api/projects/${id}`, {
-          method: "PATCH",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ note: next }),
-        });
-        if (!response.ok) throw new Error(await readApiError(response));
-        const record = (await response.json()) as ProjectRecordWire;
-        acceptSave(save, record);
-        return null;
-      } catch (e) {
-        if (!ownsSave(save)) return null;
-        return e instanceof Error ? e.message : "The note couldn't be saved.";
-      }
-    },
-    [id, world, beginSave, acceptSave, ownsSave],
-  );
+  const rename = useCallback(async (value: string, _of: string, from: string) => {
+    const name = value.trim();
+    return !name || name === world?.record.name ? null : saveText("name", name, from);
+  }, [world, saveText]);
+  const saveNote = useCallback(async (value: string, _of: string, from: string) => {
+    const note = value.trim();
+    return note === (world?.record.note ?? "") ? null : saveText("note", note, from);
+  }, [world, saveText]);
   const renaming = usePlaceEdit(rename, NAME_LIMIT);
   const noting = usePlaceEdit(saveNote);
 

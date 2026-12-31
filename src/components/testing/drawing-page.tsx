@@ -53,7 +53,7 @@ type Mutations = ReturnType<typeof useBuilderMutations>;
 /** What a part of the builder beside the drawing is given. */
 export interface Beside { map: MapWithLayers; setMap: Dispatch<SetStateAction<MapWithLayers | null>>; mutations: Mutations; draw: ReturnType<typeof useDrawIntegration> }
 
-export async function drawingPage(account: string, mapId: string, Beside?: (page: Beside) => ReactNode) {
+export async function drawingPage(account: string, mapId: string, Beside?: (page: Beside) => ReactNode, slots: readonly string[] = []) {
   let under = 0;
   const slow = new Map<string, number>();
   const rules: Rule[] = [], sent: string[] = [], said: string[] = [], fits: Bounds[] = [];
@@ -77,8 +77,11 @@ export async function drawingPage(account: string, mapId: string, Beside?: (page
   };
 
   const host = installDomHost();
-  Object.assign(host.window, { setTimeout, clearTimeout, setInterval, clearInterval, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) });
+  Object.assign(host.window, { setTimeout, clearTimeout, setInterval, clearInterval, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+    getComputedStyle: () => ({ transform: "", transformOrigin: "" }), Document: class {}, HTMLElement: class {}, SVGElement: class {} });
   host.document.addEventListener("keydown", (e) => { host.window.dispatchEvent(e); });
+  // The places in the header that the page fills.
+  for (const id of slots) host.document.body.appendChild(host.document.createElement("div")).setAttribute("id", id);
   vi.stubGlobal("fetch", ask);
   vi.stubGlobal("HTMLElement", HostElement);
   for (const field of ["HTMLInputElement", "HTMLTextAreaElement"]) vi.stubGlobal(field, class {});
@@ -154,6 +157,8 @@ export async function drawingPage(account: string, mapId: string, Beside?: (page
   return {
     get shown() { return shown; },
     sent, said, fits, press, settle, historyButton,
+    /** With what the page draws outside of itself. */
+    document: host.document,
     /** What the page says of a press that took nothing. */
     warned: () => page.querySelector("[data-said]")!.textContent,
     /** What it says of shapes that the server refused, with its buttons. */

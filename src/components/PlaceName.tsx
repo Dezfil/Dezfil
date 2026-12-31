@@ -17,9 +17,11 @@ const WIDEST = 220;
  * comes and goes with the text it is about; too long, Enter keeps the field.
  * Refused after Enter it has the cursor again, unless that is elsewhere by now.
  */
-export function PlaceName({ label, edit: { edit, long, type, leave, close }, className, onKeyDown }: {
+export function PlaceName({ label, edit: { edit, long, type, leave, close }, part, className, onKeyDown }: {
   label: string;
   edit: PlaceEdit;
+  /** Which part of the page's document it is, where it is one that others change as well. */
+  part?: string;
   /** The place and the size, the place's own. */
   className?: string;
   /** For a place that answers to keys itself, such as a card that is a link. */
@@ -42,6 +44,7 @@ export function PlaceName({ label, edit: { edit, long, type, leave, close }, cla
         value={edit?.text ?? ""}
         autoFocus={problem === null}
         aria-label={label}
+        part={part}
         {...fieldError(words, messageId)}
         onClick={(event) => event.stopPropagation()}
         onChange={(event) => type(event.target.value)}

@@ -106,6 +106,22 @@ describe("project rows", () => {
     expect(() => updateProject("p-none", { name: "X" }, db)).toThrow(/No project/);
   });
 
+  it("changes no name and no note that is another one than the caller read", () => {
+    const p = createProject(testAccountScope(db), { name: "Study", note: "First pass" }, db);
+    updateProject(p.id, { name: "Flood atlas", was: { name: "Study" } }, db);
+    const stale = expect.objectContaining({ code: "stale_revision", status: 409 });
+    expect(() => updateProject(p.id, { name: "Mine", was: { name: "Study" } }, db)).toThrow(stale);
+    expect(() => updateProject(p.id, { note: "Mine", was: { note: null } }, db)).toThrow(stale);
+    // Only what the caller names is compared.
+    expect(updateProject(p.id, { note: "Second pass", was: { note: "First pass" } }, db)).toMatchObject({ name: "Flood atlas", note: "Second pass" });
+    expect(updateProject(p.id, { note: null, was: {} }, db).note).toBeNull();
+    expect(updateProject(p.id, { note: "Third pass", was: { note: null } }, db).note).toBe("Third pass");
+    for (const was of ["Study", ["Study"], null]) {
+      expect(() => updateProject(p.id, { name: "Mine", was }, db)).toThrow(expect.objectContaining({ code: "invalid_request", status: 400 }));
+    }
+    expect(getProject(p.id, db)).toMatchObject({ name: "Flood atlas", note: "Third pass" });
+  });
+
   it("lists most recent first", () => {
     const a = createProject(testAccountScope(db), { name: "A" }, db);
     const b = createProject(testAccountScope(db), { name: "B" }, db);

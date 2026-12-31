@@ -7,7 +7,7 @@ import { NumberInput, Select } from "../../ui/Field";
 import { wholeOf } from "../../ui/take-back";
 import { SliderRow } from "./rows";
 import { useSliderInteraction } from "./use-slider-interaction";
-import { UnsavedField, useAcceptedSetting } from "../unsaved/marks";
+import { UnsavedField, useAcceptedSetting, useLayerPart } from "../unsaved/marks";
 import styles from "../StylePanel.module.css";
 
 /**
@@ -77,7 +77,7 @@ export function SizeControl({
     onPreview: onScalePreview && ((range) => onScalePreview(by(range))),
     onCommit: onScaleCommit && ((range) => onScaleCommit(by(range))),
   });
-  const stored = useAcceptedSetting<SizeScale>(field[1]);
+  const stored = useAcceptedSetting<SizeScale>(field[1]), part = useLayerPart(`${field[1]}.range`);
   // One end can push the other: Escape gives both back.
   const both = wholeOf(range, takeBack, stored?.attribute === scale?.attribute ? stored?.range : undefined);
   const changeRange = (index: 0 | 1, value: number) => {
@@ -110,6 +110,7 @@ export function SizeControl({
             step={fixedStep}
             value={range[0]}
             whole={both}
+            part={part}
             {...saves}
             disabled={disabled}
             aria-label={`${label} minimum`}
@@ -124,6 +125,7 @@ export function SizeControl({
             step={fixedStep}
             value={range[1]}
             whole={both}
+            part={part}
             {...saves}
             disabled={disabled}
             aria-label={`${label} maximum`}
