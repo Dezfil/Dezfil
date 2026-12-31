@@ -26,9 +26,9 @@ export function OwnersChoices({ draft, live, locked, why }: {
   // Each time the panel opens, another window may have saved others since;
   // and whatever changed the map meanwhile, here or by the assistant, may
   // have changed them too.
-  const { look, readAt, trouble } = draft;
+  const { look, closes, readAt, trouble } = draft;
   const accepted = useAcceptedRevision();
-  useEffect(look, [look]);
+  useEffect(() => { look(); return closes; }, [look, closes]);
   useEffect(() => { if (readAt && accepted && readAt !== accepted) look(); }, [readAt, accepted, look]);
   return (
     <>

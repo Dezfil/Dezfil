@@ -611,6 +611,23 @@ describe("a published map's choices in the Publish panel", () => {
     expect([kept.viewerControls, alerts()]).toEqual([{ ...ON, tilt: false, coords: false }, []]);
   });
 
+  it("say that they gave way also where the map itself was changed elsewhere, until the person picks again or closes the panel", async () => {
+    await live(editor());
+    const elsewhere = () => { kept = { ...kept, viewerControls: { ...ON, coords: false }, revision: kept.revision + 1, editRevision: `other ${kept.revision}` }; };
+    elsewhere();
+    const before = reads;
+    await turn("3D tilt", false); await settle();
+    // The map is another by now, too, so its choices are read once more.
+    expect([reads - before, shown().off, alerts()]).toEqual([2, ["Cursor coordinates"], [expect.stringContaining(ELSEWHERE)]]);
+    await turn("3D tilt", false); await settle();
+    expect(alerts()).toEqual([]);
+    elsewhere();
+    await turn("Fit to data", false); await settle();
+    expect(alerts()).toEqual([expect.stringContaining(ELSEWHERE)]);
+    await toggle(); await toggle();
+    expect(alerts()).toEqual([]);
+  });
+
   it("stay as picked where the save is refused, say why, can be sent again, and hold a step out of the page", async () => {
     notTaken = [() => Response.json({ error: { code: "forbidden", message: "Only its owner can." } }, { status: 403 })];
     const port = editor();
