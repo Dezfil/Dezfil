@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { createLayer } from "@/lib/layer-service";
-import { readDocumentRevision } from "@/lib/metadata/revisions";
+import { createMap } from "@/lib/map-service";
 import { testAccountScope } from "@/lib/test-support/accounts";
 import { drawnMap, point, type Drawn, type DrawnMap } from "@/lib/test-support/drawn-map";
-import { publicationViewForTests } from "./publication-resolution";
+import { cachedPublicationInputs } from "./publication-resolution";
 import { getPublishedView, publishMap, resetPublishCache } from "./publish-service";
 
 /**
@@ -36,15 +35,15 @@ it("shows a reader the drawing as it is after each shape, an undo and a deletion
 });
 
 it("keeps the view where a drawing that it does not show changed", async () => {
-  const scope = testAccountScope(undefined, "ada");
-  await createLayer(scope, on.mapId, { name: "Center", sql: "SELECT ST_Point(13, 52) AS geom" }, { expectedRevision: readDocumentRevision({ kind: "map", id: on.mapId })!.editRevision });
-  await on.removeLayer("ada", drawn.layerId);
-  await read();
-  const kept = publicationViewForTests(token);
-  expect(kept).not.toBeNull();
   // Another map's drawing, by the same person.
-  const { createMap } = await import("@/lib/map-service");
-  const other = createMap(scope, "Second").id, { table } = (await on.draw("ada", point(13), other)).body;
+  const other = createMap(testAccountScope(undefined, "ada"), "Second").id, { table } = (await on.draw("ada", point(13), other)).body;
+  await read();
+  const kept = cachedPublicationInputs(token);
+  expect(kept).not.toBeNull();
   await on.add("ada", table, point(14));
-  expect(publicationViewForTests(token)).toEqual(kept);
+  await read();
+  expect(cachedPublicationInputs(token), "the same view, not a new one that reads the same").toBe(kept);
+  await on.add("ada", drawn.table, point(14));
+  await read();
+  expect(cachedPublicationInputs(token), "its own drawing ends it").not.toBe(kept);
 });
