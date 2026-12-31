@@ -1,24 +1,24 @@
 import { bindingKey } from "./input-ref";
 import type { DatasetScope } from "@/lib/query/access";
-import { ApiError } from "@/lib/api/errors";
+import type { OperationDef } from "./catalog";
 import type { CompiledVerb } from "./compile";
 import { resolveMeasurementCrs } from "./measurement";
-import { UNMEASURED, assumedCrsOf, carriedFields, columnsOf, crsFor, extentOf, geometryToMeasure, inputTable, refusePastCeiling, required, str } from "./compile-support";
+import { UNMEASURED, assumedCrsOf, carriedFields, columnsOf, crsFor, extentOf, geometryToMeasure, inputTable, metres, required, str } from "./compile-support";
 import { bufferSql, measureColumnsSql, parseMeasures, MEASURE_KIND } from "./metric-verbs";
 import { spatialJoinSql, validateSpatialJoin, type Predicate, type SpatialJoinParams } from "./spatial-join";
 
 export async function compileSpatialJoin(
   scope: DatasetScope,
   params: Record<string, unknown>,
-  label: string,
+  operation: OperationDef,
   requireName: boolean,
 ): Promise<CompiledVerb> {
   const leftName = str(params, "left");
   const rightName = str(params, "right");
   const name = str(params, "name");
-  if (!leftName) required(label, "left");
-  if (!rightName) required(label, "right");
-  if (requireName && !name) required(label, "name");
+  if (!leftName) required(operation, "left");
+  if (!rightName) required(operation, "right");
+  if (requireName && !name) required(operation, "name");
 
   const left = inputTable(scope, leftName, "left");
   const right = inputTable(scope, rightName, "right");
@@ -68,29 +68,17 @@ export async function compileSpatialJoin(
 export async function compileBuffer(
   scope: DatasetScope,
   params: Record<string, unknown>,
-  label: string,
+  operation: OperationDef,
   requireName: boolean,
   rows = true,
 ): Promise<CompiledVerb> {
   const inputName = str(params, "input");
   const name = str(params, "name");
-  if (!inputName) required(label, "input");
-  if (requireName && !name) required(label, "name");
-  // `typeof`, not coercion: `true` becomes a one-metre buffer, `"500"` and
-  // `[500]` become five hundred, and the catalog says this parameter is a
-  // number. A value that only looks like one is a malformed request, not a
-  // measurement.
-  const distance = params.distance;
-  if (typeof distance !== "number" || !Number.isFinite(distance) || distance <= 0) {
-    throw new ApiError(
-      "invalid_request",
-      `"distance" must be a positive number of metres on the ground.`,
-      400,
-    );
-  }
-  refusePastCeiling("distance", distance);
+  if (!inputName) required(operation, "input");
+  if (requireName && !name) required(operation, "name");
+  const distance = metres(params, "distance", operation, true)!;
 
-  const table = inputTable(scope, inputName, "buffer's");
+  const table = inputTable(scope, inputName, "input");
   // A distance: a local projection or a refusal, never a fallback.
   const crs = await crsFor(scope, [table], "a buffer", rows);
   return {
@@ -108,17 +96,17 @@ export async function compileBuffer(
 export async function compileMeasureColumns(
   scope: DatasetScope,
   params: Record<string, unknown>,
-  label: string,
+  operation: OperationDef,
   requireName: boolean,
   rows = true,
 ): Promise<CompiledVerb> {
   const inputName = str(params, "input");
   const name = str(params, "name");
-  if (!inputName) required(label, "input");
-  if (requireName && !name) required(label, "name");
-  const measures = parseMeasures(params.measures);
+  if (!inputName) required(operation, "input");
+  if (requireName && !name) required(operation, "name");
+  const measures = parseMeasures(operation, params.measures);
 
-  const table = inputTable(scope, inputName, "measured");
+  const table = inputTable(scope, inputName, "input");
   geometryToMeasure(table, "measure columns");
   const extent = rows ? await extentOf(scope, table, "measure columns") : null;
   // **Both halves of the strategy, in one run.** A length is a distance and

@@ -45,10 +45,10 @@ export const MAX_BANDS = 4;
 
 /** The travel-time bands, refused on every rule the catalog serves: present, at most four, each a positive whole number of
  * minutes, no duplicates. */
-export function bandsOf(params: Record<string, unknown>, label: string): number[] {
+export function bandsOf(params: Record<string, unknown>, operation: OperationDef): number[] {
   const raw = params.bands;
   if (raw === undefined || raw === null || (Array.isArray(raw) && raw.length === 0)) {
-    required(label, "bands");
+    required(operation, "bands");
   }
   if (!Array.isArray(raw)) {
     throw new ApiError(
@@ -61,7 +61,7 @@ export function bandsOf(params: Record<string, unknown>, label: string): number[
   if (raw.length > MAX_BANDS) {
     throw new ApiError(
       "invalid_request",
-      `${label} accepts at most ${MAX_BANDS} bands in one run; the ` +
+      `${operation.label} accepts at most ${MAX_BANDS} bands in one run; the ` +
         `protocol's own maximum. Ask for fewer.`,
       400,
     );
@@ -207,15 +207,15 @@ export async function compileIsochrone(
   if (!endpoint) throw isochroneUnconfiguredError();
 
   const name = str(params, "name");
-  if (requireName && !name) required(label, "name");
+  if (requireName && !name) required(operation, "name");
   const named = str(params, "input");
-  if (!named) required(label, "input");
+  if (!named) required(operation, "input");
   const table = inputTable(reads, named, "input");
   const assumed = assumedCrsOf([table]);
 
   await refuseWrongGeometry(reads, table, label);
   const mode = modeOf(operation, params, label);
-  const bands = bandsOf(params, label);
+  const bands = bandsOf(params, operation);
   await refuseCollisions(reads, table, label);
   // Taken with the size check that derives from them and kept to the run's
   // end like its address: a change applies to runs admitted after it.

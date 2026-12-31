@@ -78,7 +78,7 @@ describe("the name the result will actually carry", () => {
 
   it("refuses an empty name rather than inventing one", () => {
     expect(nameProblem("   ", () => false)).toMatch(/needs a name/);
-    expect(nameProblem("!!!", () => false)).toMatch(/no letters or digits/);
+    expect(nameProblem("!!!", () => false)).toMatch(/needs a letter from a to z or a digit/);
   });
 
   it("derives a default from what it reads and what it does", () => {
@@ -216,7 +216,7 @@ describe("what the form is still waiting for", () => {
         resolution: 8,
         value: "sum",
       }),
-    ).toEqual(["a field"]);
+    ).toEqual(["the column to add up"]);
   });
 
   it("names an input by the label the form puts on it", () => {
@@ -251,7 +251,7 @@ describe("what the form is still waiting for", () => {
       }
     }
     // The two shapes, spelled out: an input keeps its own plural phrase, a
-    // parameter takes an article.
+    // setting has one of its own.
     const buffer = findOperation("buffer");
     expect(whatIsMissing(buffer, {})).toEqual([
       buffer.inputs[0].label.toLowerCase(),
@@ -435,10 +435,10 @@ describe("the number list's field refusals ('s logic)", () => {
 
   it("refuses fractions, the floor, and duplicates in the form's own sentences", () => {
     expect(outOfBounds(isochrone, { ...base, bands: [7.5] })).toEqual([
-      "Each bands value is a whole number of at least 1.",
+      "Each value is a whole number of at least 1.",
     ]);
     expect(outOfBounds(isochrone, { ...base, bands: [0] })).toEqual([
-      "Each bands value is a whole number of at least 1.",
+      "Each value is a whole number of at least 1.",
     ]);
     expect(outOfBounds(isochrone, { ...base, bands: [10, 5, 10] })).toEqual([
       "Each value is asked once. 10 appears twice.",
@@ -449,7 +449,7 @@ describe("the number list's field refusals ('s logic)", () => {
     expect(outOfBounds(isochrone, { ...base, bands: [5, 10, 15, 60] })).toEqual([]);
     expect(outOfBounds(isochrone, { ...base, bands: [] })).toEqual([]);
     // The footer speaks grammatically for a plural list.
-    expect(whatIsMissing(isochrone, { ...base, bands: [] })).toContain("bands");
+    expect(whatIsMissing(isochrone, { ...base, bands: [] })).toContain("the travel times");
   });
 });
 
@@ -458,10 +458,10 @@ describe("the served cardinality", () => {
     const isochrone = findOperation("isochrone");
     const bands = isochrone.parameters.find((p) => p.name === "bands")!;
     expect(numberListProblem(bands, [1, 2, 3, 4, 5])).toBe(
-      "At most 4 bands values.",
+      "At most 4 values.",
     );
     const invented = { ...bands, minItems: 2 };
-    expect(numberListProblem(invented, [5])).toBe("At least 2 bands values.");
+    expect(numberListProblem(invented, [5])).toBe("At least 2 values.");
     expect(numberListProblem(bands, [1, 2, 3, 4])).toBeNull();
   });
 });

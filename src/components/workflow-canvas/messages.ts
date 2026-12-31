@@ -1,3 +1,4 @@
+import { inPlainWords } from "@/lib/query/plain-engine";
 import type { RunMember, WorkflowRun } from "./run-overlay";
 
 /**
@@ -70,7 +71,7 @@ function memberOutcome(m: RunMember, run: WorkflowRun): { level: Level; text: st
       }
       return {
         level: "error",
-        text: `${name} failed. ${m.attempt?.error?.message ?? m.stoppedReason ?? "The run failed."}`,
+        text: `${name} failed. ${inPlainWords(m.attempt?.error?.message ?? m.stoppedReason ?? "The run failed.")}`,
         // Refused at admission there is no attempt: the run's finishing time.
         time: m.attempt?.finishedAt ?? run.finishedAt ?? run.startedAt,
       };

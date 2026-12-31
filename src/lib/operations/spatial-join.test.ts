@@ -260,16 +260,16 @@ describe("refusals, before any SQL is generated", () => {
       throw new Error("should have refused");
     } catch (e) {
       expect((e as ApiError).code).toBe("invalid_request");
-      expect((e as ApiError).message).toMatch(/right input "flat" has no geometry/i);
+      expect((e as ApiError).message).toMatch(/^"flat" has no geometry/);
     }
   });
 
-  it("refuses a numeric aggregate on a non-numeric column, naming the type", () => {
+  it("refuses a numeric aggregate on a column without numbers, and says so", () => {
     try {
       check(join({ carry: [{ aggregate: "sum", field: "label" }] }));
       throw new Error("should have refused");
     } catch (e) {
-      expect((e as ApiError).message).toMatch(/VARCHAR/);
+      expect((e as ApiError).message).toMatch(/^"label" does not hold numbers/);
       expect((e as ApiError).message).toMatch(/sum/);
     }
   });

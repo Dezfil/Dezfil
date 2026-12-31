@@ -74,6 +74,16 @@ const RELATION_WORDS = {
 };
 const wordsFor = (...options: (keyof typeof RELATION_WORDS)[]) =>
   Object.fromEntries(options.map((option) => [option, RELATION_WORDS[option]]));
+/** How a row's value is compared, as it follows the column's name. */
+const COMPARISON_WORDS = {
+  equals: "is",
+  not_equals: "is not",
+  greater_than: "is more than",
+  less_than: "is less than",
+  contains: "contains",
+  is_null: "is empty",
+  is_not_null: "is not empty",
+};
 const WHO_IS_WHO = "“It” is a feature of the first dataset, “the other” one of the second. ";
 
 /** A parameter's shape. `enum` and `field` are why the run path stops
@@ -445,11 +455,12 @@ export const OPERATIONS: OperationDef[] = [
     parameters: [
       {
         name: "measures",
+        label: "Measure",
         type: "enum_list",
         required: true,
         options: ["area", "length", "x", "y"],
         description:
-          "Which measurements to add — one or more, as a list. area → " +
+          "One or more measurements, each added as a column. area → " +
           "area_m2, square metres of ground; length → length_m, metres of " +
           "ground, which for a polygon is its perimeter; x and y → the " +
           "stored longitude and latitude of the feature's centre, which are " +
@@ -467,10 +478,10 @@ export const OPERATIONS: OperationDef[] = [
     symbol: "nearest",
     blurb: "Attach the closest feature from another table",
     description:
-      "For each feature of the left input, find the **nearest** feature of " +
-      "the right and bring values over from it, with the distance in ground " +
-      "metres. One row out per left feature, always: a feature with nothing " +
-      "near it is kept, with those values and the distance empty. An " +
+      "For each feature to enrich, find the **nearest** feature of another " +
+      "table and bring values over from it, with the distance in metres on " +
+      "the ground. Every feature to enrich gives one row, always: one with " +
+      "nothing near it is kept, with those values and the distance empty. An " +
       "optional maximum distance bounds the search.",
     inputs: [
       {
@@ -483,7 +494,7 @@ export const OPERATIONS: OperationDef[] = [
       {
         name: "right",
         label: "Features to find",
-        description: "The nearest of these is found for each left feature.",
+        description: "The nearest of these is found for each feature to enrich.",
         accepts: ["point", "line", "polygon"],
         required: true,
       },
@@ -538,7 +549,7 @@ export const OPERATIONS: OperationDef[] = [
       {
         name: "mask",
         label: "Features to test against",
-        description: "The relationship is tested against these; none is kept.",
+        description: "Each feature is compared with these. None of them is in the result.",
         accepts: ["point", "line", "polygon"],
         required: true,
       },
@@ -560,11 +571,12 @@ export const OPERATIONS: OperationDef[] = [
       },
       {
         name: "negate",
+        label: "Keep those that do not match",
         type: "boolean",
         required: false,
         default: false,
         description:
-          "Keep the features that do **not** stand in that relationship. " +
+          "The result has the features that do not match, instead of those that do. " +
           "Every relationship can be negated: not-within is not the same " +
           "question as disjoint, since a point on a boundary is neither " +
           "within the polygon nor disjoint from it.",
@@ -662,15 +674,15 @@ export const OPERATIONS: OperationDef[] = [
     inputs: [
       {
         name: "left",
-        label: "First input",
-        description: "Its area alone comes back as `left`.",
+        label: "First table",
+        description: "The parts that only this table covers get the source `left`.",
         accepts: ["polygon"],
         required: true,
       },
       {
         name: "right",
-        label: "Second input",
-        description: "Its area alone comes back as `right`.",
+        label: "Second table",
+        description: "The parts that only this table covers get the source `right`.",
         accepts: ["polygon"],
         required: true,
       },
@@ -750,6 +762,7 @@ export const OPERATIONS: OperationDef[] = [
       },
       {
         name: "aggregates",
+        label: "Calculate",
         type: "field_list",
         required: true,
         ofInput: "input",
@@ -758,8 +771,8 @@ export const OPERATIONS: OperationDef[] = [
         options: ["count", "sum", "mean", "min", "max"],
         aliasable: false,
         description:
-          "What to compute per group — count, sum, mean, min or max, each " +
-          "with the column it works on except count.",
+          "What to work out for each group: count, sum, mean, min or max. " +
+          "Each but the count works on a column.",
       },
       { name: "name", type: "string", required: true, description: OUTPUT_NAME },
     ],
@@ -908,6 +921,7 @@ export const OPERATIONS: OperationDef[] = [
           "is_null",
           "is_not_null",
         ],
+        optionLabels: COMPARISON_WORDS,
         default: "equals",
         description: "How the column is compared against the value.",
       },
@@ -921,8 +935,8 @@ export const OPERATIONS: OperationDef[] = [
           oneOf: ["equals", "not_equals", "greater_than", "less_than", "contains"],
         },
         description:
-          "What to compare against. Not needed for \"is null\" and \"is not " +
-          "null\".",
+          "What to compare the column with. Not needed for \"is_null\" and " +
+          "\"is_not_null\".",
       },
       { name: "name", type: "string", required: true, description: OUTPUT_NAME },
     ],

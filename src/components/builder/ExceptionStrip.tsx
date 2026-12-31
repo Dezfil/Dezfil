@@ -2,6 +2,7 @@
 import { editHeaders } from "@/lib/edit-basis";
 
 import { useMemo, useState, useSyncExternalStore } from "react";
+import { saidOf } from "@/lib/query/plain-engine";
 import { readApiError } from "../api";
 import { createStringStore } from "./preference-store";
 import {
@@ -96,7 +97,7 @@ export function ExceptionStrip({ layer }: { layer: { id: string; sql: string } }
       // nothing either way.
       ignoreStore.write(null);
     } catch (e) {
-      setFailure(e instanceof Error ? e.message : "The re-run did not finish.");
+      setFailure(e instanceof Error ? saidOf(e.message).message : "The re-run did not finish.");
     } finally {
       setRunning(false);
       // The host's settle: recipes, tables and the map re-read, so the strip

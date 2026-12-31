@@ -334,7 +334,7 @@ test("adding, sources, linking through ports and the picker, the controls, the n
     await name.fill("");
     await expect(problem).toHaveText("The result needs a name.");
     await name.fill("!!!");
-    await expect(problem).toHaveText("That name has no letters or digits in it.");
+    await expect(problem).toHaveText("The name needs a letter from a to z or a digit.");
     await name.fill(stations);
     await expect(problem).toContainText(`A table named “${stations}” already exists`);
     await name.fill("result_buffer");

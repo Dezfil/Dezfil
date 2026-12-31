@@ -7,6 +7,8 @@ import { boundedEvaluation } from "@/lib/query/bounded";
 import { h3Ready } from "@/lib/duckdb";
 import type { DataTable } from "@/lib/metadata/tables";
 import type { OperationDef } from "./catalog";
+import { headed, spokenOf } from "./parameter-words";
+import { refuseSetting } from "./setting-refusal";
 import type { CompiledVerb } from "./compile";
 import {
   assumedCrsOf,
@@ -51,33 +53,23 @@ import {
 export function boundedInteger(
   params: Record<string, unknown>,
   key: string,
-  label: string,
+  operation: OperationDef,
   min: number,
   max: number,
   fallback: number | null,
 ): number {
   const value = params[key];
   if (value === undefined || value === null || value === "") {
-    if (fallback === null) required(label, key);
+    if (fallback === null) required(operation, key);
     return fallback;
   }
   if (typeof value !== "number" || !Number.isInteger(value)) {
-    throw new ApiError(
-      "invalid_request",
-      `"${key}" must be a whole number between ${min} and ${max}.`,
-      400,
-    );
+    refuseSetting(key, `${headed(spokenOf(operation, key))} must be a whole number between ${min} and ${max}.`);
   }
   if (value < min || value > max) {
-    throw new ApiError(
-      "invalid_request",
-      `"${key}" must be between ${min} and ${max}. ${
-        key === "resolution"
-          ? "That is H3's own range of cell sizes."
-          : `Past ${max} steps a neighbourhood has stopped being one.`
-      }`,
-      400,
-    );
+    refuseSetting(key, `${headed(spokenOf(operation, key))} must be between ${min} and ${max}.${
+      key === "resolution" ? ` ${min} makes the largest cells and ${max} the smallest.` : ""
+    }`);
   }
   return value;
 }
@@ -235,10 +227,10 @@ export async function compileStatisticsVerb(
 ): Promise<CompiledVerb> {
   const label = operation.label;
   const name = str(params, "name");
-  if (requireName && !name) required(label, "name");
+  if (requireName && !name) required(operation, "name");
 
   const named = str(params, "input");
-  if (!named) required(label, "input");
+  if (!named) required(operation, "input");
   const table = inputTable(scope, named, "input");
   const accepts = operation.inputs[0].accepts;
   const held = geometryClassOf(table);
@@ -259,7 +251,7 @@ export async function compileStatisticsVerb(
       const resolution = boundedInteger(
         params,
         "resolution",
-        label,
+        operation,
         MIN_RESOLUTION,
         MAX_RESOLUTION,
         null,
@@ -275,7 +267,7 @@ export async function compileStatisticsVerb(
       const resolution = boundedInteger(
         params,
         "resolution",
-        label,
+        operation,
         MIN_RESOLUTION,
         MAX_RESOLUTION,
         null,
@@ -283,7 +275,7 @@ export async function compileStatisticsVerb(
       const neighbours = boundedInteger(
         params,
         "neighbours",
-        label,
+        operation,
         1,
         MAX_NEIGHBOURS,
         1,
@@ -299,7 +291,7 @@ export async function compileStatisticsVerb(
       let field: string | null = null;
       if (mode === "sum") {
         const named = columnNamed(params.field);
-        if (!named) required(label, "field");
+        if (!named) required(operation, "field");
         [field] = await fields(scope, table, named, "value column");
         const column = (await columnsOf(scope, table)).find(
           (c) => c.name.toLowerCase() === field!.toLowerCase(),
@@ -321,7 +313,7 @@ export async function compileStatisticsVerb(
       };
     }
     case "cluster_by_distance": {
-      const distance = metres(params, "distance", label, true)!;
+      const distance = metres(params, "distance", operation, true)!;
       // **The bound is read from the registry, not from the engine** (G5): the
       // recorded row count is an upper bound on the points that will be
       // clustered, and admission is not the place to spend a scan proving a

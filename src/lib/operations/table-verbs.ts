@@ -2,6 +2,8 @@ import { tableRef } from "./input-ref";
 import { ApiError } from "@/lib/api/errors";
 import { ident } from "@/lib/ingest/ingest";
 import type { DataTable } from "@/lib/metadata/tables";
+import type { OperationDef } from "./catalog";
+import { required } from "./setting-refusal";
 
 /**
  * The verbs that are about rows rather than about shapes: filter rows, join
@@ -87,15 +89,10 @@ function literal(value: string | number | boolean): string {
 /** What a comparison compares with: a text, also an empty one, a number or a
  * truth value. Null where the comparison takes nothing; refused where it does
  * and there is nothing. */
-export function comparedValue(comparison: Comparison, value: unknown): string | number | boolean | null {
+export function comparedValue(operation: OperationDef, comparison: Comparison, value: unknown): string | number | boolean | null {
   if (comparison === "is_null" || comparison === "is_not_null") return null;
   if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") return value;
-  throw new ApiError(
-    "invalid_request",
-    `The "${comparison.replace(/_/g, " ")}" comparison needs a value to ` +
-      `compare against.`,
-    400,
-  );
+  required(operation, "value");
 }
 
 /**
@@ -109,11 +106,10 @@ export function filterRowsSql(
   table: DataTable,
   column: string,
   comparison: Comparison,
-  given: unknown,
+  value: string | number | boolean | null,
 ): string {
   const field = `t.${ident(column)}`;
   const operator = OPERATOR[comparison];
-  const value = comparedValue(comparison, given);
   if (value === null) return `SELECT * FROM ${tableRef(table)} AS t WHERE ${field} ${operator}`;
   if (comparison === "contains") {
     // **A literal substring, not a pattern.** `%` and `_` are LIKE

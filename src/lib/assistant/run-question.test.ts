@@ -20,12 +20,12 @@ describe("the question before a run", () => {
   it("says which run with a change, which do not run, and why", () => {
     expect(runQuestion([
       plan("a", { changed: true }), plan("b"),
-      plan("c", { runs: false, changed: true, stoppedBy: "invalid_request", stoppedReason: `The Simplify needs a "tolerance" parameter.` }),
+      plan("c", { runs: false, changed: true, stoppedBy: "invalid_request", stoppedReason: "Choose a tolerance." }),
       plan("d", { runs: false, stoppedBy: "c" }),
     ], recipe(ROADS, TOWNS, SHAPES, MIDDLES))).toBe([
       `2 nodes run in this order: "roads" (Buffer), "towns" (Intersect / clip). They create or replace their output datasets.`,
       `"roads" (Buffer) was changed and runs with the change.`,
-      `"shapes" (Simplify) does not run: The Simplify needs a "tolerance" parameter.`,
+      `"shapes" (Simplify) does not run: Choose a tolerance.`,
       `"middles" (Centroid) does not run, because it needs "shapes" (Simplify).`,
     ].join(" "));
     expect(runQuestion([plan("a", { changed: true }), plan("b", { changed: true })], recipe(ROADS, TOWNS))).toContain(

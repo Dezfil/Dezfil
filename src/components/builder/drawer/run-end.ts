@@ -1,3 +1,5 @@
+import { saidOf } from "@/lib/query/plain-engine";
+
 /**
  * What is said of a run that did not end as it should.
  *
@@ -75,8 +77,10 @@ export function runEndWords(end: RunEnd, tool: string, kept: boolean): RunEndWor
   const say = (text: string, detail: string | null = null): RunEndWords => ({ text, table: null, after: "", detail });
   const look = `${tool} may still finish. Look in Data before you run it again.`;
   switch (end.kind) {
-    case "refused":
-      return say(end.words);
+    case "refused": {
+      const said = saidOf(end.words);
+      return say(said.message, said.detail);
+    }
     case "failed":
       return say(`${tool} didn’t finish.${kept ? " Your settings are kept, so you can run it again." : ""}`, end.detail);
     case "lost":

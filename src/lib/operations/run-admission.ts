@@ -6,6 +6,7 @@ import { getOwnedTableByName, requireOwnedTableReference } from "@/lib/metadata/
 import { deriveTableName } from "@/lib/ingest/naming";
 import { assumedCrsWarnings } from "./assumed-crs";
 import { compileOperation, type CompiledRun } from "./compile";
+import { takenName } from "./setting-refusal";
 import type { DatasetScope } from "@/lib/query/access";
 
 export interface RunRequest {
@@ -121,8 +122,7 @@ export function refuseTakenName(scope: AccountScope, name: string, owns?: { id: 
   if (existing && !(owns && owns.id === existing.id && owns.name === existing.name)) {
     throw new ApiError(
       "name_taken",
-      `A table named "${name}" already exists. An operation never replaces or ` +
-        `renames around an existing table. Choose another name.`,
+      takenName(name),
       409,
     );
   }

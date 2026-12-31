@@ -9,6 +9,7 @@ import { IconButton } from "../ui/IconButton";
 import { XIcon } from "../ui/icons";
 import { ParameterRow } from "../builder/drawer/parameter-controls";
 import {
+  helpLine,
   nameProblem,
   outOfBounds,
   parameterLabel,
@@ -231,7 +232,7 @@ export function NodeForm({
                   <FieldMessage id={`input-${input.name}-problem`} polite className={styles.atField} data-refusal={input.name}>
                     {inputWrong}
                   </FieldMessage>
-                  {input.description ? <p className={styles.help}>{input.description}</p> : null}
+                  {input.description ? <p className={styles.help}>{helpLine(input.description)}</p> : null}
                 </div>
               );
             })}

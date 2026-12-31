@@ -45,8 +45,8 @@ export function nearestJoinSql(
   crs: MeasurementCrs,
   maxDistanceM: number | null,
 ): string {
-  const leftGeom = ident(geometryOf(left, "a nearest join", "left input"));
-  const rightGeom = ident(geometryOf(right, "a nearest join", "right input"));
+  const leftGeom = ident(geometryOf(left, "a nearest join", "first table"));
+  const rightGeom = ident(geometryOf(right, "a nearest join", "second table"));
   const carried = carry
     .map((column) => `near.${ident(column)} AS ${ident(column)}`)
     .join(",\n       ");

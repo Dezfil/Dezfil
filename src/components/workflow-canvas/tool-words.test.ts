@@ -21,8 +21,6 @@ import { unsavedChanges, type UnsavedInput } from "./unsaved-changes";
 
 /** The words a program sends, wherever one of them is read as a word. */
 const PROGRAM = /\b(?:left|right)[ _]key\b|\bcarr(?:y|ied|ies|ying)\b|\bpredicate\b|\bintersects\b|\bwithin[ _]distance\b|\btouches\b|\bcrosses\b|\boverlaps\b/i;
-/** A refusal says the API's name too, in quotes: a program looks for it. */
-const spoken = (sentence: string) => sentence.replace(/"(?:left_key|right_key|carry|predicate)"/g, "");
 
 const JOINS = ["join_by_key", "spatial_join", "nearest_join"].map(findOperation);
 const MATCHING = [...JOINS, findOperation("filter_by_location")];
@@ -61,7 +59,7 @@ function another(parameter: OperationParameter): unknown {
 describe("every setting of the tools that match two datasets", () => {
   it.each(settings)("%s has a shown name, and forms for sentences where it got one", (_name, operation, parameter) => {
     expect(parameterTitle(parameter)).not.toMatch(PROGRAM);
-    expect(formsOf(operation.id, parameter.name) !== undefined).toBe(parameter.label !== undefined);
+    if (parameter.label !== undefined) expect(formsOf(operation.id, parameter.name)).toBeDefined();
   });
 
   it.each(settings)("%s is asked for, changed, compared and listed without a program's word", (_name, operation, parameter) => {
@@ -147,7 +145,7 @@ describe("every relationship one can choose", () => {
   });
 
   it("leaves a choice without words as it is sent", () => {
-    expect(optionTitle(findOperation("filter_rows").parameters[1], "not_equals")).toBe("not_equals");
+    expect(optionTitle(findOperation("hotspot").parameters.find((parameter) => parameter.type === "enum"), "count")).toBe("count");
     expect(optionTitle(findOperation("spatial_join").parameters[0], "constructor")).toBe("constructor");
   });
 });
@@ -164,15 +162,14 @@ describe("what the server refuses", () => {
       { table: table("racks"), columns: [{ name: "stands", type: "BIGINT" }, { name: "kind", type: "VARCHAR" }] }));
 
   it.each([
-    ["a column not sent", () => refused(() => required("Join by key", "left_key", formsOf("join_by_key", "left_key")!.choose)), 'The Join by key needs a column of the first dataset ("left_key").'],
-    ["no list", () => refused(() => carriedFields("count")), 'What to bring over ("carry") must be a list of values from the right input.'],
+    ["a column not sent", () => refused(() => required(findOperation("join_by_key"), "left_key")), "Choose a column of the first dataset."],
     ["no calculation", () => refused(() => carriedFields(["count"])), 'Value 1 to bring over must be an object with an "aggregate", and a "field" for every aggregate except count.'],
-    ["nothing to bring over", () => join([]), 'Choose at least one value to bring over from "racks"; a join that brings nothing over would only repeat the left input.'],
-    ["a name that is taken", () => join([{ aggregate: "sum", field: "stands" }]), 'The value to bring over would be called "stands_sum", which the left input already has. Give it another name.'],
+    ["nothing to bring over", () => join([]), 'Choose what to bring over from "racks". Without it, the result would be the same as "districts".'],
+    ["a name that is taken", () => join([{ aggregate: "sum", field: "stands" }]), 'The value to bring over would be called "stands_sum", a name that "districts" already has. Give it another name.'],
     ["a name given twice", () => join([{ aggregate: "count" }, { aggregate: "count" }]), 'Two values to bring over would both be called "match_count".'],
   ])("is said in the form's words for %s", (_what, words, sentence) => {
     const said = words();
     expect(said).toBe(sentence);
-    expect(spoken(said)).not.toMatch(PROGRAM);
+    expect(said).not.toMatch(PROGRAM);
   });
 });

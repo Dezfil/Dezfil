@@ -56,8 +56,8 @@ describe("the node panel's callouts", () => {
     const keys = callouts(node(g, "b"), OPS[1]).map((c) => c.key);
     expect(keys).toEqual(["broken", "unavailable", "failed", "output_missing", "stale", "edited"]);
     const failed = callouts(node(g, "b"), OPS[1]).find((c) => c.key === "failed")!;
-    expect(failed.body).toBe("The previous output stands.");
-    expect(failed.mono).toBe("Boom.");
+    expect(failed.body).toBe("Boom. The previous output stands.");
+    expect(failed.detail).toBeUndefined();
     const edited = callouts(node(g, "b"), OPS[1]).find((c) => c.key === "edited")!;
     expect(edited.changes).toEqual([{ name: "Distance", was: "100", now: "250" }]);
   });

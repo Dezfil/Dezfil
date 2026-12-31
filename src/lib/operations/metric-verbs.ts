@@ -1,5 +1,7 @@
 import { tableRef } from "./input-ref";
 import { ApiError } from "@/lib/api/errors";
+import type { OperationDef } from "./catalog";
+import { refuseSetting, required } from "./setting-refusal";
 import { ident } from "@/lib/ingest/ingest";
 import type { DataTable } from "@/lib/metadata/tables";
 import {
@@ -141,17 +143,12 @@ export function measureColumnsSql(
 FROM ${tableRef(table)} AS t`;
 }
 
-export function parseMeasures(value: unknown): Measure[] {
+export function parseMeasures(operation: OperationDef, value: unknown): Measure[] {
   const raw = Array.isArray(value) ? value : [];
+  if (raw.length === 0) required(operation, "measures");
   const chosen = raw.filter((m): m is Measure =>
     (MEASURES as readonly string[]).includes(m as string),
   );
-  if (chosen.length === 0 || chosen.length !== raw.length) {
-    throw new ApiError(
-      "invalid_request",
-      `"measures" must be a non-empty list drawn from: ${MEASURES.join(", ")}.`,
-      400,
-    );
-  }
+  if (chosen.length !== raw.length) refuseSetting("measures", `What to measure must be a list of these: ${MEASURES.join(", ")}.`);
   return [...new Set(chosen)];
 }

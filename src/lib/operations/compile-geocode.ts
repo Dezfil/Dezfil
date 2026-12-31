@@ -62,10 +62,10 @@ async function addressColumn(
   scope: DatasetScope,
   table: DataTable,
   params: Record<string, unknown>,
-  label: string,
+  operation: OperationDef,
 ): Promise<string> {
   const named = columnNamed(params.column);
-  if (!named) required(label, "column");
+  if (!named) required(operation, "column");
   const [column] = await fields(scope, table, named, "address column");
   const described = (await columnsOf(scope, table)).find(
     (c) => c.name.toLowerCase() === column.toLowerCase(),
@@ -143,13 +143,13 @@ export async function compileGeocode(
   if (!endpoint) throw unconfiguredError();
 
   const name = str(params, "name");
-  if (requireName && !name) required(label, "name");
+  if (requireName && !name) required(operation, "name");
   const named = str(params, "input");
-  if (!named) required(label, "input");
+  if (!named) required(operation, "input");
   const table = inputTable(reads, named, "input");
 
   refuseGeometry(table, label);
-  const column = await addressColumn(reads, table, params, label);
+  const column = await addressColumn(reads, table, params, operation);
   await refuseCollisions(reads, table, label);
   // The gap and the answer time limit are taken with the size check that
   // derives from them, and kept to the run's end like its address: a change

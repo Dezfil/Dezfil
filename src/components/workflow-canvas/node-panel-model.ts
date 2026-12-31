@@ -1,4 +1,5 @@
 import type { OperationDef } from "@/lib/operations/catalog";
+import { saidOf } from "@/lib/query/plain-engine";
 import { formatCount, type TableListing } from "../api";
 import { optionTitle, parameterTitle } from "../builder/drawer/operation-form";
 import type { WorkflowStep } from "../workflow-model";
@@ -23,8 +24,8 @@ export interface Callout {
   head: string;
   /** The rest of the sentence, when there is one. */
   body?: string;
-  /** A message the API reported verbatim, set in the mono face. */
-  mono?: string;
+  /** The engine's own words, for whoever opens them. */
+  detail?: string;
   /** The changed values, for the *edited* callout. */
   changes?: ChangedValue[];
 }
@@ -132,12 +133,13 @@ export function callouts(
     out.push({ key: "unavailable", tone: "bad", head: "Unavailable on this instance.", body: operation.availability.reason ?? undefined });
   }
   if (attempt?.state === "failed") {
+    const said = attempt.error ? saidOf(attempt.error.message) : null;
     out.push({
       key: "failed",
       tone: "bad",
       head: "The last run failed.",
-      body: hasOutput ? "The previous output stands." : undefined,
-      mono: attempt.error?.message,
+      body: [said?.message, hasOutput ? "The previous output stands." : null].filter(Boolean).join(" ") || undefined,
+      detail: said?.detail ?? undefined,
     });
   }
   if (attempt?.state === "cancelled") {

@@ -8,7 +8,9 @@ import { namedSql } from "@/lib/query/named-sql";
 import { qualifiedNameParts } from "@/lib/query/qualified-name";
 import { ApiError } from "@/lib/api/errors";
 import { boundedEvaluation } from "@/lib/query/bounded";
-import { GROUND_METRES_MAX } from "./catalog";
+import { GROUND_METRES_MAX, type OperationDef } from "./catalog";
+import { headed, spokenOf } from "./parameter-words";
+import { refuseSetting, required } from "./setting-refusal";
 import { ident } from "@/lib/ingest/ingest";
 import type { DataTable } from "@/lib/metadata/tables";
 import { resolveMeasurementCrs, type Extent, type MeasurementCrs } from "./measurement";
@@ -32,38 +34,23 @@ import type { CarriedField, ColumnType } from "./spatial-join";
  * meaning.
  */
 
-export function required_(operationLabel: string, parameter: string): never {
-  return required(operationLabel, parameter);
-}
-
-/** `words` say what is missing for a person, where the parameter's own name
- * says little to one; the name stays beside them for a program. */
-export function required(operationLabel: string, parameter: string, words?: string): never {
-  throw new ApiError(
-    "invalid_request",
-    words
-      ? `The ${operationLabel} needs ${words} ("${parameter}").`
-      : `The ${operationLabel} needs a "${parameter}" parameter.`,
-    400,
-  );
-}
+export { refuseSetting, required } from "./setting-refusal";
 
 export function str(params: Record<string, unknown>, key: string): string {
   return typeof params[key] === "string" ? (params[key] as string) : "";
 }
 
-/** Read a table the caller named, or say which one it could not find. */
-export function inputTable(scope: DatasetScope, name: string, role: string): InputTable {
+/** Read a table the caller named, or say which one it could not find. Whether
+ * it is hidden from the caller or not there at all is not said: both are the
+ * same to them. */
+export function inputTable(scope: DatasetScope, name: string, parameter: string): InputTable {
   const { resolution } = resolveParameter(namespaceFor(scope), name);
   if (resolution.status !== "bound") {
-    // Most roles read as adjectives ("left", "clip", "buffer's") — but the
-    // generic single-input key is literally "input", and doubling it shipped
-    // "The input input" (fixed at the 2026-08-17 sitting).
-    const said = role === "input" ? "input" : `${role} input`;
     throw new ApiError(
       "not_found",
-      `The ${said} "${name}" is not a table in this workspace.`,
+      `The table "${name}" is not available. It may have been deleted or renamed, or it is not shared with you. Choose another one.`,
       404,
+      { parameter },
     );
   }
   const { dataset } = resolution;
@@ -104,8 +91,9 @@ export function carriedFields(value: unknown): CarriedField[] {
   if (!Array.isArray(value)) {
     throw new ApiError(
       "invalid_request",
-      `What to bring over ("carry") must be a list of values from the right input.`,
+      `"carry" must be a list of values to bring over.`,
       400,
+      { parameter: "carry" },
     );
   }
   return value.map((entry, i) => {
@@ -115,6 +103,7 @@ export function carriedFields(value: unknown): CarriedField[] {
         `Value ${i + 1} to bring over must be an object with an "aggregate", and a ` +
           `"field" for every aggregate except count.`,
         400,
+        { parameter: "carry" },
       );
     }
     const e = entry as Record<string, unknown>;
@@ -184,35 +173,26 @@ export const assumedCrsOf = (tables: DataTable[]): string[] =>
 
 /** The ceiling's refusal, shared so the buffer's own check says the same
  * sentence. */
-export function refusePastCeiling(key: string, value: number): void {
+export function refusePastCeiling(operation: OperationDef, key: string, value: number): void {
   if (value <= GROUND_METRES_MAX) return;
-  throw new ApiError(
-    "invalid_request",
-    `"${key}" must be at most ${GROUND_METRES_MAX.toLocaleString("en-US")} ` +
-      `metres; no two points on the ground are farther apart.`,
-    400,
-  );
+  refuseSetting(key, `${headed(spokenOf(operation, key))} must be at most ${GROUND_METRES_MAX.toLocaleString("en-US")} metres. No two points on the ground are farther apart.`);
 }
 
 export function metres(
   params: Record<string, unknown>,
   key: string,
-  label: string,
-  required: boolean,
+  operation: OperationDef,
+  needed: boolean,
 ): number | null {
   const value = params[key];
   if (value === undefined || value === null || value === "") {
-    if (required) required_(label, key);
+    if (needed) required(operation, key);
     return null;
   }
   if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
-    throw new ApiError(
-      "invalid_request",
-      `"${key}" must be a positive number of metres on the ground.`,
-      400,
-    );
+    refuseSetting(key, `${headed(spokenOf(operation, key))} must be a number of metres, more than 0.`);
   }
-  refusePastCeiling(key, value);
+  refusePastCeiling(operation, key, value);
   return value;
 }
 

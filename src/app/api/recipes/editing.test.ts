@@ -80,7 +80,7 @@ describe("the name rule at add and edit", () => {
     expect((((await body(added)).step as Json).parameters as Json).name).toBe("chain_one");
     await refused(await add(id, "SELECT 1 AS n", ""), "invalid_request", /needs a name/);
     await refused(await add(id, "SELECT 1 AS n", "   "), "invalid_request", /needs a name/);
-    await refused(await add(id, "SELECT 1 AS n", "!!! ???"), "invalid_request", /no letters or digits/);
+    await refused(await add(id, "SELECT 1 AS n", "!!! ???"), "invalid_request", /needs a letter from a to z or a digit/);
     // A node may be added before it is named; the run refuses a nameless one.
     expect((await add(id, "SELECT 1 AS n", undefined)).status).toBe(201);
   });

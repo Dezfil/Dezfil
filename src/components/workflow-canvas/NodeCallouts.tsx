@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { TechnicalDetail } from "../ui/ErrorNote";
 import { LockIcon } from "../ui/icons";
 import { StateBlock } from "../ui/StateCard";
 import type { WorkflowStep } from "../workflow-model";
@@ -24,7 +25,7 @@ export function NodeCallouts({ step, marks, children }: {
         <div key={c.key} className={styles.callout} data-tone={c.tone === "plain" ? undefined : c.tone} data-callout={c.key}>
           <b>{c.head}</b>
           {c.body ? ` ${c.body}` : null}
-          {c.mono ? <span className={styles.mono}>{c.mono}</span> : null}
+          {c.detail ? <TechnicalDetail detail={c.detail} /> : null}
           {c.changes?.map((ch) => (
             <div key={ch.name} className={styles.changeRow}>
               <span>{ch.name}</span>

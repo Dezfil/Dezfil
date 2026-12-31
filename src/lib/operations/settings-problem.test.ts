@@ -80,24 +80,25 @@ it.each(TOOLS)("accepts what %s runs with, and misses what it cannot run without
     const problem = settingsProblem(operation, without);
     // Never stricter than the run itself.
     if (problem) expect(await refusal(operation, without)).toMatchObject({ code: "invalid_request" });
-    // What is missing is named, by its word where the comparison says it.
-    expect(problem?.message, key).toMatch(key === "value" ? /needs a value to compare against/ : `"${key}"`);
+    // What is missing is asked for in words, and named for a program beside them.
+    expect(problem?.message, key).toMatch(key === "name" ? "The result needs a name." : /^Choose [a-z].+\.$/);
+    expect(problem?.extra, key).toEqual({ parameter: key });
   }
 }, 60_000);
 
 it.each([
-  ["buffer", { distance: -5 }, `"distance" must be a positive number of metres on the ground.`],
-  ["buffer", { distance: "12" }, `"distance" must be a positive number of metres on the ground.`],
-  ["buffer", { distance: 1e9 }, /^"distance" must be at most /],
-  ["h3_cell", { resolution: 99 }, /^"resolution" must be between 0 and 15\./],
-  ["hotspot", { value: "sum" }, /^The Hotspot .* needs a "field" parameter\.$/],
+  ["buffer", { distance: -5 }, "The distance must be a number of metres, more than 0."],
+  ["buffer", { distance: "12" }, "The distance must be a number of metres, more than 0."],
+  ["buffer", { distance: 1e9 }, /^The distance must be at most /],
+  ["h3_cell", { resolution: 99 }, /^The resolution must be between 0 and 15\./],
+  ["hotspot", { value: "sum" }, "Choose the column to add up."],
   ["isochrone", { bands: [5, 5] }, "Each band is asked once. 5 appears twice."],
   ["isochrone", { travel_mode: "rowing" }, /^"rowing" is not a way of travelling /],
-  ["filter_by_location", { relation: "within_distance" }, `The Filter by location needs a "distance" parameter.`],
-  ["filter_by_location", { relation: "intersects", distance: -4 }, `"distance" must be a positive number of metres on the ground.`],
-  ["filter_rows", { value: undefined }, `The "equals" comparison needs a value to compare against.`],
-  ["filter_rows", { comparison: "less_than", value: null }, `The "less than" comparison needs a value to compare against.`],
-  ["join_by_key", { left_key: "" }, `The Join by key needs a column of the first dataset ("left_key").`],
+  ["filter_by_location", { relation: "within_distance" }, "Choose a distance."],
+  ["filter_by_location", { relation: "intersects", distance: -4 }, "The distance must be a number of metres, more than 0."],
+  ["filter_rows", { value: undefined }, "Choose a value to compare with."],
+  ["filter_rows", { comparison: "less_than", value: null }, "Choose a value to compare with."],
+  ["join_by_key", { left_key: "" }, "Choose a column of the first dataset."],
 ] as const)("%s with %j is refused as its run refuses it", async (operation, change, message) => {
   const params = { ...ACCEPTED[operation], name: "out", ...change };
   const problem = settingsProblem(operation, params);

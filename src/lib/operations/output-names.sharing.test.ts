@@ -36,7 +36,7 @@ afterEach(() => { vi.restoreAllMocks(); db.close(); });
 
 const NOT_AVAILABLE = "That name is not available in this workflow. Choose another name.";
 const OWN_WORDING = (name: string) =>
-  `A table named "${name}" already exists. An operation never replaces or renames around an existing table. Choose another name.`;
+  `A table named "${name}" already exists. Choose another name.`;
 const refusal = (account: string, recipeId: string, typed: string) =>
   outputNameRefusal({ scope: testAccountScope(db, account), db, recipeId, stepId: null, produced: null, typed });
 

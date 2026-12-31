@@ -5,7 +5,6 @@ import { boundedInteger } from "./compile-statistics";
 import { bandsOf, modeOf } from "./compile-isochrone";
 import { carriedFields, columnNamed, metres, required, str } from "./compile-support";
 import { parseMeasures } from "./metric-verbs";
-import { formsOf } from "./parameter-words";
 import { comparedValue, type Comparison } from "./table-verbs";
 
 /**
@@ -28,8 +27,7 @@ export function settingsProblem(operationId: string, params: Record<string, unkn
 }
 
 function checkSettings(operation: OperationDef, params: Record<string, unknown>): void {
-  const { label } = operation;
-  for (const input of operation.inputs) if (input.required && !str(params, input.name)) required(label, input.name);
+  for (const input of operation.inputs) if (input.required && !str(params, input.name)) required(operation, input.name);
   for (const parameter of operation.parameters) checkValue(operation, parameter, params);
 }
 
@@ -50,19 +48,18 @@ function checkValue(operation: OperationDef, parameter: OperationParameter, para
   const needed = (parameter.required && parameter.default === undefined) ||
     (parameter.requiredWhen !== undefined && chosen(operation, params, parameter.requiredWhen.parameter) === parameter.requiredWhen.equals);
   // The run reads a length also where the question has no use for it.
-  if (type === "number" && unit === "metres") return void metres(params, name, label, needed);
+  if (type === "number" && unit === "metres") return void metres(params, name, operation, needed);
   if (parameter.relevantWhen && !parameter.relevantWhen.oneOf.includes(chosen(operation, params, parameter.relevantWhen.parameter))) return;
   if (type === "number" && min !== undefined && max !== undefined) {
-    return void boundedInteger(params, name, label, min, max, parameter.required ? null : Number(parameter.default));
+    return void boundedInteger(params, name, operation, min, max, parameter.required ? null : Number(parameter.default));
   }
-  if (type === "number_list") return void bandsOf(params, label);
-  if (operation.id === "filter_rows" && name === "value") return void comparedValue(chosen(operation, params, "comparison") as Comparison, params.value);
+  if (type === "number_list") return void bandsOf(params, operation);
+  if (operation.id === "filter_rows" && name === "value") return void comparedValue(operation, chosen(operation, params, "comparison") as Comparison, params.value);
   if (!given(type, params[name])) {
     if (!needed) return;
-    const words = formsOf(operation.id, name)?.choose;
-    required(label, name, words?.startsWith("a ") ? words : undefined);
+    required(operation, name);
   }
   if (type === "field_list" && name === "carry") carriedFields(params[name]);
-  else if (name === "measures") parseMeasures(params[name]);
+  else if (name === "measures") parseMeasures(operation, params[name]);
   else if (name === "travel_mode") modeOf(operation, params, label);
 }

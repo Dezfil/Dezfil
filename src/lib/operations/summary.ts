@@ -161,7 +161,7 @@ export function parameterSummary(
       const value = named.find((n) => n.parameter.name === "value");
       const test = [
         field?.said,
-        comparison?.said.replace(/_/g, " "),
+        comparison && wordsOf(comparison.parameter.optionLabels ?? {}, comparison.said, comparison.said),
         value?.said,
       ]
         .filter(Boolean)

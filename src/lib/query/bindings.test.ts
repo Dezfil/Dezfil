@@ -174,8 +174,8 @@ describe("the consumers bind by identity", () => {
     const own = inputTable(scopes.bob, "roads", "input");
     expect([own.id, tableRef(own), bindingKey(own)]).toEqual([bob.id, '"roads"', "roads"]);
     const refusal = (scope: AccountScope, name: string) => { try { inputTable(scope, name, "input"); } catch (error) { return error; } };
-    expect(refusal(scopes.ada, "bob.roads")).toMatchObject({ code: "not_found", message: 'The input "bob.roads" is not a table in this workspace.' });
-    expect(refusal(scopes.cyd, "ada.roads")).toMatchObject({ code: "not_found", message: 'The input "ada.roads" is not a table in this workspace.' });
-    expect(refusal(scopes.cyd, "ada.nothing")).toMatchObject({ code: "not_found", message: 'The input "ada.nothing" is not a table in this workspace.' });
+    expect(refusal(scopes.ada, "bob.roads")).toMatchObject({ code: "not_found", message: 'The table "bob.roads" is not available. It may have been deleted or renamed, or it is not shared with you. Choose another one.' });
+    expect(refusal(scopes.cyd, "ada.roads")).toMatchObject({ code: "not_found", message: 'The table "ada.roads" is not available. It may have been deleted or renamed, or it is not shared with you. Choose another one.' });
+    expect(refusal(scopes.cyd, "ada.nothing")).toMatchObject({ code: "not_found", message: 'The table "ada.nothing" is not available. It may have been deleted or renamed, or it is not shared with you. Choose another one.' });
   });
 });
