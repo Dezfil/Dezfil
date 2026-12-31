@@ -200,6 +200,11 @@
     "sketch": {
       "status": 201,
       "body": {
+        "drawing": {
+          "tableId": "<sketch dataset>",
+          "version": "<version of the drawing>",
+          "previous": null
+        },
         "editRevision": "<revision 5>",
         "table": "baseline_sketch",
         "tableId": "<sketch dataset>",

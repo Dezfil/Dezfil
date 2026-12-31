@@ -64,6 +64,7 @@ export async function creationBaseline(): Promise<string> {
     [String(sketch.body.layerId), "<sketch layer>"],
     [String(sketch.body.tableId), "<sketch dataset>"],
     [String(sketch.body.featureId), "<sketch feature>"],
+    [String((sketch.body.drawing as Row).version), "<version of the drawing>"],
     ...revisions.map((revision, i): [string, string] => [revision, `<revision ${i + 1}>`]),
     ...stored.history.flatMap((step, i): [string, string][] => [
       [String(step.id), `<step ${i + 1}>`],

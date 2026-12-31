@@ -84,7 +84,8 @@ describe("taking back a drawn shape", () => {
     const drawn = (await on.draw("ada", square(13))).body;
     const { undoTarget } = await on.history("ada");
     expect(undoTarget).toEqual({ eligible: true, reason: null, steps: [{ id: drawn.historyStep!.id, scope: "shape", op: "add",
-      targetId: drawn.layerId, name: drawn.layerName, featureId: drawn.featureId, author: { name: "ada", sqlName: "ada" }, createdAt: expect.any(String) }] });
+      targetId: drawn.layerId, name: drawn.layerName, featureId: drawn.featureId, author: { name: "ada", sqlName: "ada" }, createdAt: expect.any(String),
+      drawing: { tableId: drawn.drawing.tableId, version: drawn.drawing.version } }] });
   });
 });
 
