@@ -103,6 +103,8 @@ export function render(versions) {
   }
   if (second) {
     const { onlyFirst, onlySecond, both } = compare(first.tests, second.tests);
+    lines.push("Some cases depend on how fast the machine is, and fail in one run and pass in the next. " +
+      "Before you read a failure on one version alone as a difference, start the comparison again.", "");
     lines.push(`## Failed only on ${cell(first.name)}: ${onlyFirst.length}`, "", ...(onlyFirst.length ? failures(onlyFirst, first.tests, [second]) : []), "");
     lines.push(`## Failed only on ${cell(second.name)}: ${onlySecond.length}`, "", ...(onlySecond.length ? failures(onlySecond, second.tests, [first]) : []), "");
     lines.push(`## Failed on both: ${both.length}`, "", ...(both.length ? failures(both, first.tests, versions) : []), "");
