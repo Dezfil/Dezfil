@@ -110,11 +110,12 @@ for (const frame of [{ width: 320, height: 568 }, { width: 360, height: 640 }, {
     const page = await person(browser, baseURL!, frame);
     await openAddData(page);
     const sources = page.getByRole("navigation", { name: "Data sources" });
-    const spread = await sources.locator("button").evaluateAll((buttons) => buttons.map((button) => {
+    const spread = await sources.locator("button strong").evaluateAll((names) => names.map((name) => {
       const words = document.createRange();
-      words.selectNodeContents(button.querySelector("strong")!);
-      return [words.getBoundingClientRect().right, button.getBoundingClientRect().right];
+      words.selectNodeContents(name);
+      return [words.getBoundingClientRect().right, name.closest("button")!.getBoundingClientRect().right];
     }));
+    expect(spread).toHaveLength(4);
     for (const [words, end] of spread) expect(words).toBeLessThanOrEqual(end);
     // A file of a kind nobody knows is refused in a sentence of its own.
     await page.locator('input[type="file"]').setInputFiles({ name: "wrong.xyz", mimeType: "application/octet-stream", buffer: Buffer.from("x") });

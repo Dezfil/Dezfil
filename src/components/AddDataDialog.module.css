@@ -281,13 +281,13 @@
 /* On the narrowest phones the longest name just fits beside a smaller sign. */
 @container (max-width: 290px) {
   .dialog[data-stacked] .nav > button {
-    gap: 6px;
-    padding: 5px 4px;
+    gap: 5px;
+    padding: 5px 3px;
   }
 
   .dialog[data-stacked] .nav > button > span:first-child {
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
   }
 
   .dialog[data-stacked] .nav > button strong {
