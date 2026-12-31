@@ -951,6 +951,14 @@
     ]
   },
   {
+    "layer": "ink",
+    "id": "src/components/workflow-canvas/WorkflowReading.module.css :: .tile[data-kind=\"none\"]",
+    "kind": "non-text",
+    "elements": [
+      "src/components/workflow-canvas/WorkflowReading.tsx :: Source <span.tile>"
+    ]
+  },
+  {
     "layer": "opacity",
     "id": "src/components/AddToMapDialog.module.css :: .card:disabled, .newCard:disabled",
     "kind": "disabled",
@@ -1490,8 +1498,8 @@
       "src/components/sql/ResultsPane.tsx :: ResultsPane <div.mapNotice> \"Reading features…\"",
       "src/components/sql/ResultsPane.tsx :: ResultsPane <div.mapNotice> {features.state.value.reason}",
       "src/components/sql/ResultsPane.tsx :: ResultsPane <div.resEmptyBig> \"Nothing to show yet\"",
-      "src/components/sql/ResultsPane.tsx :: ResultsPane <div> \"Click a table on the left to preview it",
       "src/components/sql/ResultsPane.tsx :: ResultsPane <div> \"Reading the table…\"",
+      "src/components/sql/ResultsPane.tsx :: ResultsPane <div> {p.phone ? \"Pick a table in Sources, or ",
       "src/components/sql/ResultsPane.tsx :: ResultsPane <span> {featureCountReadout(features.state.valu",
       "src/components/sql/ResultsPane.tsx :: ResultsPane <span> {geometryKindWord(features.state.value.g",
       "src/components/ui/Button.tsx :: Button <button.btn> {children}",
@@ -1566,7 +1574,8 @@
       "src/components/viewer/PublishedFailed.tsx :: PublishedFailed <Button.btn.noticeButton> \"Try again\"",
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <Button.btn.removeBtn> \"Remove node\"",
       "src/components/workflow-canvas/RunDock.tsx :: RunDock <Button.btn.runAction> \"Cancel\"",
-      "src/components/workflow-canvas/RunDock.tsx :: RunDock <Button.btn.runAction> \"Run all\""
+      "src/components/workflow-canvas/RunDock.tsx :: RunDock <Button.btn.runAction> \"Run all\"",
+      "src/components/workflow-canvas/WorkflowReading.tsx :: Messages <Button.btn.more> {all ? \"Show fewer\" : `Show all ${format"
     ],
     "inside": [
       "src/components/builder/drawer/RunFoot.tsx :: RunFoot <span.runWords> {words}",

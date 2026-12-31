@@ -1014,6 +1014,16 @@
     ]
   },
   {
+    "layer": "mono",
+    "id": "src/components/workflow-canvas/WorkflowReading.module.css :: .page code",
+    "kind": "sql-name",
+    "elements": [
+      "src/components/workflow-canvas/WorkflowReading.tsx :: Source <code> {name}",
+      "src/components/workflow-canvas/WorkflowReading.tsx :: Step <code> {member.outputName}",
+      "src/components/workflow-canvas/WorkflowReading.tsx :: Step <code> {read.name}"
+    ]
+  },
+  {
     "layer": "mark",
     "id": "src/components/sql/ResultsPane.tsx :: ResultsPane <code> \"ST_Point(lon, lat)\"",
     "kind": "reached",
@@ -1893,14 +1903,15 @@
     "layer": "digits",
     "id": "src/components/users/UsersScreen.module.css :: .facts b",
     "elements": [
-      "src/components/users/UserRow.tsx :: UserRow <b> {formatDay(account.createdAt)}"
+      "src/components/users/UserRow.tsx :: UserRow <b> {formatDay(account.createdAt)}",
+      "src/components/users/UserRow.tsx :: UserRow <b> {seen}"
     ]
   },
   {
     "layer": "digits",
     "id": "src/components/users/UsersScreen.module.css :: .seen",
     "elements": [
-      "src/components/users/UserRow.tsx :: UserRow <span.seen> {account.lastSignInAt ? formatDay(accoun"
+      "src/components/users/UserRow.tsx :: UserRow <span.seen> {seen}"
     ]
   },
   {
@@ -2036,6 +2047,18 @@
     "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .tOutCount",
     "elements": [
       "src/components/workflow-canvas/SourceNode.tsx :: SourceNode <span.tOut.tOutCount> {rows}"
+    ]
+  },
+  {
+    "layer": "digits",
+    "id": "src/components/workflow-canvas/WorkflowReading.module.css :: .end",
+    "elements": [
+      "src/components/workflow-canvas/WorkflowReading.tsx :: Source <span.end> {missing ? \"No longer there\" : table && ",
+      "src/components/workflow-canvas/WorkflowReading.tsx :: State <span.end>"
+    ],
+    "inherits": [
+      "src/components/workflow-canvas/WorkflowReading.tsx :: State <span.heard.word> {word}",
+      "src/components/workflow-canvas/WorkflowReading.tsx :: State <span> {counted(rows, \"row\")}"
     ]
   }
 ]
