@@ -28,6 +28,7 @@ import { canSetGeometry } from "./set-geometry/eligibility";
 import { ProposalStrip, proposedPair } from "./set-geometry/ProposalStrip";
 import { useSetGeometryPanel } from "./set-geometry/use-set-geometry-panel";
 import { geometryDoor, openingTab, type GeometryDoor, type TablePageTab } from "./table-page/geometry-door";
+import { counted } from "@/lib/counted";
 import { firstName } from "@/lib/first-name";
 import { NamedSentence } from "./table-page/NamedSentence";
 import { RefreshNote, RefreshStatus } from "./table-page/RefreshReport";
@@ -507,8 +508,8 @@ function TableDetail({
               />
               <p className={styles.previewNote}>
                 Showing the first {formatCount(grid.rows.length)} of{" "}
-                {formatCount(table.rowCount)} rows ·{" "}
-                {grid.columns.length} columns · {formatBytes(table.sizeBytes)} on
+                {counted(table.rowCount, "row")} ·{" "}
+                {counted(grid.columns.length, "column")} · {formatBytes(table.sizeBytes)} on
                 disk ·{" "}
                 <Link
                   href={datasetQueryHref(table)}

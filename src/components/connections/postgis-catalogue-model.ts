@@ -1,3 +1,4 @@
+import { counted } from "@/lib/counted";
 import { geometryKindWord } from "../geometry-class";
 import {
   relationKey,
@@ -76,7 +77,7 @@ export function estimateLabel(relation: PostgisRemoteRelation): string {
   if (relation.approxRows === null || relation.approxRows === undefined) {
     return "not analyzed";
   }
-  return `~${relation.approxRows.toLocaleString()} rows`;
+  return `~${counted(relation.approxRows, "row")}`;
 }
 
 /** A remote table's spatial facts: its column's database type

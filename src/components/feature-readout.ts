@@ -13,3 +13,8 @@ export function featureCountReadout(r: Pick<TableFeaturesResult, "featureCount" 
   const drawn = counted(r.featureCount ?? 0, "feature");
   return r.sampled ? `${drawn} drawn, of ${counted(r.totalCount ?? 0, "row")}` : drawn;
 }
+
+/** What an import would bring, over the map that draws the first of it. */
+export function importPreviewReadout(r: { featureCount: number; truncated: boolean; cap: number }): string {
+  return `Showing ${counted(r.featureCount, "feature")} on the map${r.truncated ? `, first ${r.cap.toLocaleString("en-US")} of more` : ""}`;
+}

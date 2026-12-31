@@ -1138,10 +1138,12 @@
     "inside": [
       "src/components/builder/ExceptionStrip.tsx :: ExceptionStrip <button.ignore> \"×\"",
       "src/components/builder/ExceptionStrip.tsx :: ExceptionStrip <button.rerun> \"Re-run\"",
-      "src/components/builder/ExceptionStrip.tsx :: ExceptionStrip <span.copy> {running ? \"re-running…\" : (failure ?? c",
+      "src/components/builder/ExceptionStrip.tsx :: ExceptionStrip <span.copy> {running ? \"re-running…\" : (failure?.mes",
       "src/components/builder/LayerList.tsx :: LayerList <HeldSettings> {stylePanel(layer)}",
       "src/components/builder/LayerList.tsx :: SortableCard <div.expanded> {expanded}",
-      "src/components/builder/LayerList.tsx :: SortableCard <div.head> {head({ ref: setActivatorNodeRef, attrib"
+      "src/components/builder/LayerList.tsx :: SortableCard <div.head> {head({ ref: setActivatorNodeRef, attrib",
+      "src/components/ui/ErrorNote.tsx :: TechnicalDetail <div.detailText> {detail}",
+      "src/components/ui/ErrorNote.tsx :: TechnicalDetail <summary> {label}"
     ]
   },
   {
@@ -1159,11 +1161,11 @@
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> \"Edit source\"",
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> \"Export data\"",
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> \"Rename\"",
-      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> {cascade ? \"Delete layer + dataset…\" : \"",
+      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> {cascade ? \"Delete layer + table…\" : \"De",
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> {cascade ? `Delete “${layerName}” and ${",
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> {f.label}",
-      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <span.menuWords> {widgetsGo(widgets)}",
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <span.menuWhy> {waits}",
+      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <span.menuWords> {widgetsGo(widgets)}",
       "src/components/ui/Menu.tsx :: Menu <Own> {trigger}",
       "src/components/ui/Menu.tsx :: Menu <button.trigger> {trigger}",
       "src/components/ui/Menu.tsx :: MenuRow <span.description> {description}",
@@ -1493,7 +1495,7 @@
       "src/components/sql/ResultMap.tsx :: ResultMap <div> {String(v)}",
       "src/components/sql/ResultMap.tsx :: ResultMap <span.mapTipKey> {k}",
       "src/components/sql/ResultMap.tsx :: ResultMap <span.readoutColumn> {geometryColumn}",
-      "src/components/sql/ResultMap.tsx :: ResultMap <span> \"features\" {formatCount(drawn)} {rowCoun",
+      "src/components/sql/ResultMap.tsx :: ResultMap <span> {rowCount > rows.length ? `${formatCount",
       "src/components/sql/ResultTable.tsx :: ResultTable <Button> {copied ? \"Copied\" : \"Copy\"}",
       "src/components/sql/ResultTable.tsx :: ResultTable <ColumnKind.kind.thKind> {type} {words}",
       "src/components/sql/ResultTable.tsx :: ResultTable <div.gridFoot> {footer}",
@@ -1517,7 +1519,7 @@
       "src/components/ui/ColumnKind.tsx :: ColumnKind <span.spoken> \",\" {type}",
       "src/components/ui/ErrorNote.tsx :: ErrorNote <Button> {retryLabel}",
       "src/components/ui/ErrorNote.tsx :: ErrorNote <div.actions> {children}",
-      "src/components/ui/ErrorNote.tsx :: ErrorNote <p.message> {said.message}",
+      "src/components/ui/ErrorNote.tsx :: ErrorNote <p.message> {said.detail && !detailLabel && typeof s",
       "src/components/ui/ErrorNote.tsx :: TechnicalDetail <div.detailText> {detail}",
       "src/components/ui/ErrorNote.tsx :: TechnicalDetail <summary> {label}",
       "src/components/ui/Field.tsx :: FieldLabel <small> {note}",

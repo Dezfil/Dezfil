@@ -1233,7 +1233,7 @@
     "inherits": [
       "src/components/builder/LayerList.tsx :: LayerMeta <span.loading> \"Loading…\"",
       "src/components/builder/LayerList.tsx :: LayerMeta <span.locked> \"Not available to you\"",
-      "src/components/builder/LayerList.tsx :: LayerMeta <span.tileBadge> \"preparing tiles…\"",
+      "src/components/builder/LayerList.tsx :: LayerMeta <span.tileBadge> {LAYER_PREPARING}",
       "src/components/builder/LayerList.tsx :: LayerTrouble <span.errBadge> \"error\"",
       "src/components/builder/LayerList.tsx :: LayerTrouble <span.gone> \"Table\" \"is gone\" {gone}"
     ]
@@ -1296,7 +1296,7 @@
     "layer": "digits",
     "id": "src/components/connections/ConnectionDetail.module.css :: .snapshotMeta",
     "elements": [
-      "src/components/connections/ConnectionDetail.tsx :: ConnectionDetail <span.snapshotMeta> \"rows · refreshed\" {formatCount(snapshot"
+      "src/components/connections/ConnectionDetail.tsx :: ConnectionDetail <span.snapshotMeta> \"· refreshed\" {counted(snapshot.rowCount"
     ],
     "inherits": [
       "src/components/connections/ConnectionDetail.tsx :: ConnectionDetail <span.rowBusy> \"refreshing…\"",
@@ -1314,7 +1314,7 @@
     "layer": "digits",
     "id": "src/components/connections/PostgisPane.module.css :: .doneCard p",
     "elements": [
-      "src/components/connections/PostgisDataDone.tsx :: PostgisCompletionFacts <p> \"rows ·\" {formatCount(table.rowCount)} {",
+      "src/components/connections/PostgisDataDone.tsx :: PostgisCompletionFacts <p> \"·\" {counted(table.rowCount, \"row\")} {ge",
       "src/components/connections/PostgisLayerDone.tsx :: PostgisLayerDone <p.layerOutcome> \"Adding to the map…\"",
       "src/components/connections/PostgisLayerDone.tsx :: PostgisLayerDone <p.layerOutcome> {completion.outcome.message}"
     ],
@@ -1572,7 +1572,7 @@
     "layer": "digits",
     "id": "src/components/OsmPane.module.css :: .runStats",
     "elements": [
-      "src/components/OsmPane.tsx :: OsmPane <div.runStats> \"Showing\" \"features on the map\" {runResu"
+      "src/components/OsmPane.tsx :: OsmPane <div.runStats> {importPreviewReadout(runResult)}"
     ]
   },
   {
@@ -1586,7 +1586,7 @@
     "layer": "digits",
     "id": "src/components/OverturePane.module.css :: .runStats",
     "elements": [
-      "src/components/OverturePane.tsx :: OverturePane <div.runStats> \"Showing\" \"features on the map\" {runResu"
+      "src/components/OverturePane.tsx :: OverturePane <div.runStats> {importPreviewReadout(runResult)}"
     ]
   },
   {
@@ -1715,9 +1715,9 @@
     ],
     "inherits": [
       "src/components/ResultGrid.tsx :: ResultGrid <span.truncated> \"showing first\" {formatCount(rows.length",
-      "src/components/ResultGrid.tsx :: ResultGrid <span> \"columns\" {result.columns.length}",
       "src/components/ResultGrid.tsx :: ResultGrid <span> \"ms\" {result.runtimeMs}",
-      "src/components/ResultGrid.tsx :: ResultGrid <span> \"rows\"",
+      "src/components/ResultGrid.tsx :: ResultGrid <span> {counted(result.columns.length, \"column\"",
+      "src/components/ResultGrid.tsx :: ResultGrid <span> {result.rowCount === 1 ? \"row\" : \"rows\"}",
       "src/components/ResultGrid.tsx :: ResultGrid <strong> {formatCount(result.rowCount)}"
     ]
   },
@@ -1827,7 +1827,7 @@
     ],
     "inherits": [
       "src/components/sql/ResultMap.tsx :: ResultMap <span.readoutColumn> {geometryColumn}",
-      "src/components/sql/ResultMap.tsx :: ResultMap <span> \"features\" {formatCount(drawn)} {rowCoun",
+      "src/components/sql/ResultMap.tsx :: ResultMap <span> {rowCount > rows.length ? `${formatCount",
       "src/components/sql/ResultsPane.tsx :: ResultsPane <span> {featureCountReadout(features.state.valu",
       "src/components/sql/ResultsPane.tsx :: ResultsPane <span> {geometryKindWord(features.state.value.g"
     ]
@@ -1861,7 +1861,7 @@
     "layer": "digits",
     "id": "src/components/TableDetailScreen.module.css :: .previewNote",
     "elements": [
-      "src/components/TableDetailScreen.tsx :: TableDetail <p.previewNote> \"Showing the first\" \"of\" \"rows ·\" \"colum"
+      "src/components/TableDetailScreen.tsx :: TableDetail <p.previewNote> \"Showing the first\" \"of\" \"·\" \"·\" \"on dis"
     ],
     "inherits": [
       "src/components/TableDetailScreen.tsx :: TableDetail <Link.sqlLink> \"Open in SQL workspace\""

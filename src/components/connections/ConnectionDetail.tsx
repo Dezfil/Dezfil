@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import type { PgConnection } from "@/lib/metadata/connections";
 import type { DataTable } from "@/lib/metadata/tables";
 import { formatCount, readApiError } from "@/components/api";
+import { counted } from "@/lib/counted";
 import { GeometryIcon, IconRefresh, geometryKind } from "@/components/gallery-icons";
 import { Spinner } from "@/components/Spinner";
 import { AsyncState, useAsync } from "@/components/ui/AsyncState";
@@ -365,7 +366,7 @@ export function ConnectionDetail({ id }: { id: string }) {
                         ) : run && wasRefused(run) ? (
                           <span data-failed>refresh failed</span>
                         ) : (
-                          <>{formatCount(snapshot.rowCount)} rows · refreshed {snapshot.importedAt ? formatRelativeTime(snapshot.importedAt) : "never"}</>
+                          <>{counted(snapshot.rowCount, "row")} · refreshed {snapshot.importedAt ? formatRelativeTime(snapshot.importedAt) : "never"}</>
                         )}
                       </span>
                       <span className={styles.snapshotActions}>

@@ -90,6 +90,12 @@ it("a CSV that cannot be opened is refused in such words too", async () => {
   await expect(requireCsvContent(dir)).rejects.toMatchObject(refused("csv", "its rows and columns could not be made out: it is no CSV, or not in UTF-8"));
 });
 
+it("a CSV of one column has one column", () => {
+  const found = (expected: number, there: number) => whyUnreadable("csv", new Error(`Invalid Input Error: CSV Error on Line: 7\nOriginal Line: a\nExpected Number of Columns: ${expected} Found: ${there}\n`));
+  expect(found(1, 2)).toBe("line 7 has more than the 1 column of the rows before");
+  expect(found(2, 3)).toBe("line 7 has more than the 2 columns of the rows before");
+});
+
 it("nothing of the engine's message is passed on that is not picked out", () => {
   for (const format of ["csv", "geoparquet", "geojson", "shapefile", "geopackage", "kml"] as TableFormat[]) {
     for (const message of ["IO Error: Could not open /data/tmp/x.csv", "Invalid Input Error: CSV Error on Line: 7\nOriginal Line: a\nNew words\n  file = /data/tmp/x.csv\n", "Internal Error: /data/tmp/x"]) {
