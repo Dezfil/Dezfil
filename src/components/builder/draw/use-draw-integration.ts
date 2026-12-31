@@ -284,9 +284,9 @@ export function useDrawIntegration(opts: {
   const onCanvasFeaturePick = useCallback(
     (layerId: string, feature: PickedFeature) =>
       builderCanvasPick(layerId, feature, offerPickedLayer, (id) =>
-        byLayerRef.current.get(id),
+        byLayerRef.current.get(id), announce,
       ),
-    [offerPickedLayer],
+    [offerPickedLayer, announce],
   );
 
   return {

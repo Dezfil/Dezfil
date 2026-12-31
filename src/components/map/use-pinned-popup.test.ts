@@ -239,6 +239,17 @@ describe("a click the builder takes before the pop-up", () => {
     expect(c.pinned(), "the pop-up stayed pinned over the shape selected after it").toBeNull();
   });
 
+  it("says that a drawn shape belongs to another map or layer, to somebody who selects shapes alone", () => {
+    const said: string[] = [];
+    const pick = () => builderCanvasPick("copy", { featureId: "s1", kind: "polygon" }, () => false, () => undefined, (words) => said.push(words));
+    openDraw();
+    expect([pick(), said]).toEqual([false, []]);
+    armDrawTool("select");
+    expect([pick(), said]).toEqual([false, ["This shape was drawn in another map or layer. Change it there."]]);
+    expect(drawState().selected).toBeNull();
+    resetDraw();
+  });
+
   it("leaves a pinned pop-up standing when the Tools picker takes the click, a drawn shape's included", () => {
     const c = canvas(layers(), builder({ S: "sketch_1" }));
     c.click("L", 0);
