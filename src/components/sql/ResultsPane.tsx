@@ -21,7 +21,7 @@ import { serverUnreachable } from "../failure-copy";
 import { featureCountReadout } from "../feature-readout";
 import { geometryKindWord } from "../geometry-class";
 import { counted } from "@/lib/counted";
-import { FailureNote, technicalDetail, type RunFailure } from "./FailureNote";
+import { FailureNote, type RunFailure } from "./FailureNote";
 import { ResultMap } from "./ResultMap";
 import { ResultTable } from "./ResultTable";
 import { RunLine, RunningBlock, TooBigBlock } from "./ResultsBlock";
@@ -369,7 +369,7 @@ export function ResultsPane(p: Props) {
           </div>
         )}
         {shown.kind === "error" && (tooBig(shown) ? (
-          <TooBigBlock detail={technicalDetail(shown.failure)}>{saveOf({ sql: shown.failure.ran.sql, runId: shown.failure.runId }, "secondary")}</TooBigBlock>
+          <TooBigBlock>{saveOf({ sql: shown.failure.ran.sql, runId: shown.failure.runId }, "secondary")}</TooBigBlock>
         ) : (
           <div className={styles.errorWrap}>
             <FailureNote key={shown.failure.runId} failure={shown.failure} onUseName={p.onUseName} onDismiss={p.onDismissError} />
@@ -382,7 +382,7 @@ export function ResultsPane(p: Props) {
             geometryColumn={firstGeometryColumn(shown.run.columns)}
             footer={
               shown.run.previewTruncated
-                ? `Showing the first ${formatCount(shown.run.preview.length)} of ${formatCount(shown.run.rowCount)} rows. Save as dataset or Download to keep them all.`
+                ? `Showing the first ${formatCount(shown.run.preview.length)} of ${formatCount(shown.run.rowCount)} rows. Save as table or Download to keep them all.`
                 : null
             }
           />

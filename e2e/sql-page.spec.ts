@@ -91,9 +91,9 @@ for (const [what, sql, count] of [
     await consumeExpected(errors, /\/api\/query/);
     // What is in the editor by now has nothing to do with it.
     await typeSql(page, "SELECT 1");
-    await button(page, "Save as dataset").click();
+    await button(page, "Save as table").click();
     const name = `big_${count}_${runId}`;
-    await page.getByLabel("Name for the new dataset").fill(name);
+    await page.getByLabel("Name for the new table").fill(name);
     await button(page, "Save").click();
     await expect(results(page).getByText(`Saved as ${name}.`)).toBeVisible({ timeout: 60_000 });
     await button(page, "Back to result").click();

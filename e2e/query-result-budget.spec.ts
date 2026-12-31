@@ -45,8 +45,7 @@ test("console refusal settles, retains SQL and admits a narrower retry", async (
   await expect(page.getByRole("button", { name: "Run query", exact: true })).toBeEnabled();
   await expect(page.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0);
   await expect(note).toContainText("Too big to show here");
-  await results.getByText("Technical detail").click();
-  await expect(results.getByText("query_result_too_large", { exact: false })).toContainText(sentence);
+  await expect(results.getByText("Technical detail")).toHaveCount(0);
   await expect(page.locator(".cm-content")).toHaveText(sql);
   await typeSql(page, "SELECT 42 AS answer"); await page.getByRole("button", { name: "Run query", exact: true }).click();
   await expect(page.getByRole("cell", { name: "42", exact: true })).toBeVisible(); await expect(note).toHaveCount(0);

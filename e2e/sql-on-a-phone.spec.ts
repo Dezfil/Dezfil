@@ -47,8 +47,8 @@ test.describe("SQL on a phone", () => {
       await page.getByRole("button", { name: "Run query" }).tap();
       await expect(part(page, "Results")).toHaveAccessibleName("Results, 60 rows");
       expect(await faults(page), "Results").toEqual([]);
-      await page.getByRole("button", { name: "Save as dataset" }).tap();
-      expect(await faults(page), "Save as dataset").toEqual([]);
+      await page.getByRole("button", { name: "Save as table" }).tap();
+      expect(await faults(page), "Save as table").toEqual([]);
       await page.keyboard.press("Escape");
       await part(page, "Sources").tap();
       expect(await faults(page), "Sources").toEqual([]);

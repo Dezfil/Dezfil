@@ -176,7 +176,7 @@ test.describe("the work area, the split, the sidebar and the actions", () => {
    * right end and covers what lies under it while open, so the actions
    * are read with the pane closed, where the work area is unmoved; the
    * cover is the overlay's own contract. */
-  const ACTIONS = ["Run query", "Clear", "Add as map layer", "Download", "Save as dataset"] as const;
+  const ACTIONS = ["Run query", "Clear", "Add as map layer", "Download", "Save as table"] as const;
   async function actionsAt(page: Page, table: string, width: 1120 | 1121, remembered: string | null) {
     await openSql(page, width, table);
     await ensureClosed(page);
@@ -212,7 +212,7 @@ test.describe("the work area, the split, the sidebar and the actions", () => {
       for (const remembered of SIDEBARS(width)) {
         const reach = await actionsAt(page, table, width, remembered);
         for (const name of ["Run query", "Clear", "Add as map layer", "Download"]) expect(reach[name], `a pointer reaches ${name} at ${width}/${remembered}`).toBe(true);
-        if (width === 1120 || remembered === "260") expect(reach["Save as dataset"], `a pointer reaches Save as dataset at ${width}/${remembered}`).toBe(true);
+        if (width === 1120 || remembered === "260") expect(reach["Save as table"], `a pointer reaches Save as table at ${width}/${remembered}`).toBe(true);
         // Pressed: Download opens its menu, Run runs again, Clear clears.
         await page.getByRole("button", { name: "Download", exact: true }).click();
         await expect(page.getByRole("menu")).toBeVisible();
@@ -224,7 +224,7 @@ test.describe("the work area, the split, the sidebar and the actions", () => {
     }
   });
 
-  // Save as dataset at 1121 with the default and maximum sidebar widths:
+  // Save as table at 1121 with the default and maximum sidebar widths:
   // the reachability clause there was waived in the field; the expected
   // failure that held it is retired.
 });

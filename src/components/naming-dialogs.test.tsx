@@ -138,8 +138,8 @@ describe("a template that has to be downloaded first", () => {
   });
 });
 
-describe("Save as dataset", () => {
-  const press = () => form.press(form.button("Save as dataset"));
+describe("Save as table", () => {
+  const press = () => form.press(form.button("Save as table"));
   const panelText = () => form.one('[role="group"]').textContent;
   const off = (words: string) => form.button(words).hasAttribute("disabled");
   const show = (propose: () => string, onSaved?: (name: string) => void) =>
@@ -200,7 +200,7 @@ describe("Save as dataset", () => {
     await open();
     await form.press(form.button("Save"));
     await form.settle();
-    expect(form.wrong(field())).toBe("You already have a dataset called “bus_stops”. Choose another name.");
+    expect(form.wrong(field())).toBe("You already have a table called “bus_stops”. Choose another name.");
     expect(form.focused()).toBe("input");
     // The one line under the field, and nothing to press for that name.
     expect(panelText()).not.toContain("stored as");
@@ -218,7 +218,7 @@ describe("Save as dataset", () => {
     await press();
     await form.press(form.button("Save"));
     await form.settle();
-    expect(form.wrong(field())).toContain("already have a dataset");
+    expect(form.wrong(field())).toContain("already have a table");
     free = "stops_2";
     await form.press(form.button("Cancel"));
     await press();
@@ -241,7 +241,7 @@ describe("Save as dataset", () => {
     vi.mocked(fetch).mockRejectedValueOnce(new TypeError("offline"));
     await form.press(form.button("Save"));
     await form.settle();
-    expect(form.one('[role="alert"]').textContent).toBe("The dataset could not be saved.");
+    expect(form.one('[role="alert"]').textContent).toBe("The table could not be saved.");
     expect(form.wrong(field())).toBeNull();
     expect(form.focused()).toBe("button");
   });

@@ -61,16 +61,6 @@
   margin-top: 16px;
 }
 
-.detail {
-  width: 100%;
-  margin-top: 10px;
-  font-size: var(--text-meta);
-  color: var(--fg-muted);
-}
-.detail > div {
-  text-align: left;
-}
-
 /* Always there, so that a screen reader hears the words when they come. */
 .line {
   flex: none;

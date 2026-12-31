@@ -146,7 +146,7 @@ export function SaveResultAsDataset({
         setTyped(null);
         onSaved?.(outcome.name);
       } else if (outcome.code === "name_taken") {
-        setError({ words: `You already have a dataset called “${stored}”. Choose another name.`, name: true });
+        setError({ words: `You already have a table called “${stored}”. Choose another name.`, name: true });
       } else {
         setError({ words: outcome.message, name: false });
       }
@@ -165,7 +165,7 @@ export function SaveResultAsDataset({
         onClick={toggle}
         {...popoverTriggerProps(panelId, open)}
       >
-        Save as dataset
+        Save as table
       </Button>
       {open && createPortal(
         <div
@@ -173,11 +173,11 @@ export function SaveResultAsDataset({
           id={panelId}
           className={styles.panel}
           role="group"
-          aria-label="Save as dataset"
+          aria-label="Save as table"
           style={pos ? { top: pos.top, left: pos.left } : { top: 0, left: 0, visibility: "hidden" }}
         >
           <NameField
-            label="Name for the new dataset"
+            label="Name for the new table"
             className={styles.field}
             autoFocus
             selects

@@ -207,17 +207,18 @@ describe("a result that is too big", () => {
     await type("SELECT * FROM trips");
     await run();
     expect(results().querySelector("h2")!.textContent).toBe("Too big to show here");
-    expect(results().querySelector("details")!.textContent).toContain("query_result_too_large: The result is larger than 32 MB.");
+    // The block says it all: what the server said would only say it again.
+    expect(results().querySelector("details")).toBeNull();
     expect(button("Back to result")).toBeUndefined();
     await type("SELECT 2");
     answer = () => Response.json({ run: { id: "r", state: "succeeded", output: { id: "d", name: "trips_result" } } });
-    await press("Save as dataset");
+    await press("Save as table");
     await act(async () => { find("button").find((b) => b.textContent.trim() === "Save")!.click(); });
     const [path, init] = vi.mocked(fetch).mock.calls.at(-1)!;
     expect([path, JSON.parse(init!.body as string).parameters]).toEqual(["/api/operations/run", { sql: "SELECT * FROM trips", name: "trips_result" }]);
     expect(results().textContent).toContain("Saved as trips_result. open it");
     // The next proposal knows the name before the list does.
-    await press("Save as dataset");
+    await press("Save as table");
     expect(find("input").at(-1)!.value).toBe("trips_result_2");
   });
 

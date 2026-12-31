@@ -23,9 +23,6 @@ export interface RunFailure {
   open?: string[];
 }
 
-/** What the server said, for who opens it. */
-export const technicalDetail = ({ code, message }: Pick<RunFailure, "code" | "message">) => `${code}: ${saidOf(message).detail ?? message}`;
-
 /** The missing table, in the words of the list on the left. */
 function MissingWords({ missing }: { missing: MissingTable }) {
   const typed = <code className={styles.sqlName}>{missing.written}</code>;
@@ -79,5 +76,5 @@ export function FailureNote({ failure, onUseName, onDismiss }: { failure: RunFai
       </ErrorNote>
     );
   const said = saidOf(failure.message);
-  return <ErrorNote message={said.message} detail={said.detail && technicalDetail(failure)} onDismiss={onDismiss} />;
+  return <ErrorNote message={said.message} detail={said.detail && `${failure.code}: ${said.detail}`} onDismiss={onDismiss} />;
 }

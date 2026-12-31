@@ -330,10 +330,10 @@ test("the SQL console end to end", async ({ page, context }) => {
     await page.getByRole("button", { name: "Run query" }).click();
     await expect(page.getByRole("cell", { name: "Hauptbahnhof" })).toBeVisible({ timeout: 20_000 });
     // The actions stay put while the save panel is open.
-    const saveBtn = page.getByRole("button", { name: "Save as dataset" });
+    const saveBtn = page.getByRole("button", { name: "Save as table" });
     const dlBefore = (await page.getByRole("button", { name: /Download/ }).boundingBox())!;
     await saveBtn.click();
-    const panel = page.getByRole("group", { name: "Save as dataset" });
+    const panel = page.getByRole("group", { name: "Save as table" });
     await expect(panel).toBeVisible();
     await expectReachable(panel, saveBtn, "the save panel");
     const dlAfter = (await page.getByRole("button", { name: /Download/ }).boundingBox())!;
@@ -343,13 +343,13 @@ test("the SQL console end to end", async ({ page, context }) => {
     await page.keyboard.press("Escape");
     await expect(panel).toHaveCount(0);
     await saveBtn.click();
-    const nameField = page.getByLabel("Name for the new dataset");
+    const nameField = page.getByLabel("Name for the new table");
     await nameField.fill(`Busy Stations ${runId}`);
     await expect(page.getByText(`stored as`)).toBeVisible();
     await expect(page.getByText(`busy_stations_${runId}`)).toBeVisible();
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText(/Saved as/)).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByRole("group", { name: "Save as dataset" })).toHaveCount(0);
+    await expect(page.getByRole("group", { name: "Save as table" })).toHaveCount(0);
     // …and it lands under the outputs group, the builder's own rule.
     await expect(
       page.locator(`[data-table-group="outputs"] [data-name="busy_stations_${runId}"]`),
@@ -529,11 +529,11 @@ test("the SQL console end to end", async ({ page, context }) => {
     const results = page.getByRole("region", { name: "Results", exact: true });
     await expect(results.getByRole("columnheader", { name: /riders/ })).toBeVisible({ timeout: 20_000 });
     await expect(results.getByRole("columnheader", { name: /kind/ })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Save as dataset" })).toBeVisible({ timeout: 20_000 });
-    await page.getByRole("button", { name: "Save as dataset" }).click();
-    const panel = page.getByRole("group", { name: "Save as dataset" });
+    await expect(page.getByRole("button", { name: "Save as table" })).toBeVisible({ timeout: 20_000 });
+    await page.getByRole("button", { name: "Save as table" }).click();
+    const panel = page.getByRole("group", { name: "Save as table" });
     await expect(panel).toBeVisible();
-    await page.getByLabel("Name for the new dataset").fill("Whole Panel");
+    await page.getByLabel("Name for the new table").fill("Whole Panel");
     await expect(page.getByText("stored as")).toBeVisible();
     const save = panel.getByRole("button", { name: "Save", exact: true });
     await expect(save).toBeVisible();
@@ -557,8 +557,8 @@ test("the SQL console end to end", async ({ page, context }) => {
     expect(hit).toBe("Save");
     // The focus is in the name: the first Escape takes back what was typed,
     // the next one closes the panel.
-    await page.getByLabel("Name for the new dataset").press("Escape");
-    await expect(page.getByLabel("Name for the new dataset")).not.toHaveValue("Whole Panel");
+    await page.getByLabel("Name for the new table").press("Escape");
+    await expect(page.getByLabel("Name for the new table")).not.toHaveValue("Whole Panel");
     await expect(panel).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(panel).toHaveCount(0);
