@@ -18,7 +18,7 @@ vi.mock("../builder/draw/DrawPill", () => ({ DrawPill: () => null }));
 
 const map = (
   <BuilderStageControls cameraRef={{ current: null }} bearing={0} pitch={0} onFitAll={() => {}} mapFull={false} onMapFull={() => {}}
-    drawCamera={null} draw={{ mode: { open: false, tool: null, selected: null }, session: {}, selectedRing: null } as unknown as Parameters<typeof BuilderStageControls>[0]["draw"]}
+    drawCamera={null} draw={{ mode: { open: false, tool: null, selected: null }, session: { waiting: [] }, selectedRing: null } as unknown as Parameters<typeof BuilderStageControls>[0]["draw"]}
     saving saves={new SaveWatch()} notice={null} />
 );
 
