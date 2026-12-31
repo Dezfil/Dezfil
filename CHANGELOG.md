@@ -83,6 +83,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   a small window the sentence lay over the text under it. On the smallest phones the names of
   the sources stand clear of the pictures, and under the map of **Overture Maps** and
   **OpenStreetMap** the form is in view.
+- What you typed under **From URL** in **Add data** is still there after a look at another
+  source. The fields were empty.
 
 ## [0.13.1]
 

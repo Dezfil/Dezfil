@@ -12,6 +12,7 @@ import type { MiniViewport } from "./MiniMap";
 import type { UploadQueue } from "./use-upload-queue";
 import { IMPORT_SOURCES, SourceNavButton } from "./SourceNav";
 import { AddDataFilesPane, type FileTab } from "./AddDataFilesPane";
+import { NO_URL_IMPORT } from "./UrlImportPane";
 import { ColumnMatchingStep } from "./column-matching/ColumnMatchingStep";
 import type { MatchingStep, MatchingStepState, StepOutcome } from "./column-matching/matching-step";
 import { stepTable } from "./column-matching/needs-step";
@@ -143,6 +144,8 @@ function AddDataDialogBody({
     initialPostgisConnectionId ? "postgis" : "files",
   );
   const [tab, setTab] = useState<FileTab>("upload");
+  // Kept through a look at another source, as the chosen tab is.
+  const urlImport = useState(NO_URL_IMPORT);
   // The upload road's pending step is the engine's: the batch waits
   // behind it, and its end goes back to the engine. The gate is
   // registered for as long as this dialog is mounted, so only a landing
@@ -284,6 +287,7 @@ function AddDataDialogBody({
             onTableCreated={landedFromUrl}
             onSkipped={onSkipped}
             projectId={projectId}
+            urlImport={urlImport}
             importLine={importLine}
             uploadLine={uploadLine}
           />
