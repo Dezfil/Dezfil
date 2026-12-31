@@ -351,12 +351,28 @@ test.describe("draw on the map", () => {
     await expect(undo).toHaveAccessibleName("Nothing to undo");
     await page.reload();
     await expect(redo).toHaveAccessibleName("Redo drawing a shape in Sketch", { timeout: 30_000 });
+    // A shape is redone into the drawing that the map shows, so it comes first.
+    await expect(page.getByText("0 features", { exact: true })).toBeVisible({ timeout: 20_000 });
     for (const shapes of [1, 2, 3]) {
       await redo.click();
       await count().toBe(shapes);
       await expect(page.getByText(shapes === 1 ? "1 point" : `${shapes} points`, { exact: true })).toBeVisible({ timeout: 20_000 });
     }
     await expect(redo).toHaveAccessibleName("Nothing to redo");
+
+    // On a visit whose history is slow to read, each press still takes one.
+    await page.route("**/api/maps/*/history", async (route) => {
+      await new Promise((go) => setTimeout(go, 1_500));
+      await route.continue();
+    });
+    await page.reload();
+    await expect(undo).toHaveAccessibleName("Undo drawing a shape in Sketch", { timeout: 30_000 });
+    await expect(page.getByText("3 points", { exact: true })).toBeVisible({ timeout: 20_000 });
+    for (const shapes of [2, 1, 0]) {
+      await page.keyboard.press("ControlOrMeta+z");
+      await count().toBe(shapes);
+    }
+    await page.unroute("**/api/maps/*/history");
 
     expect(
       consoleErrors.filter((e) => !isAllowedConsoleError(e.text, e.url)),
