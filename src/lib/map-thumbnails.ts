@@ -506,6 +506,9 @@ async function readPublished(
     requireMap(scope, mapId);
     if (!bytes) continue;
     const inputs = await imageInputs(path.basename(file), bytes);
+    // The map can have left the reader while its evidence was read, and
+    // what the picture draws is asked about its datasets alone.
+    requireMap(scope, mapId);
     if (!servableTo(scope, mapId, inputs)) continue;
     const sized = wantedSize(set, path.basename(file), want);
     if (sized) {
