@@ -3,6 +3,7 @@ import { DELETE as removeRoute, PATCH as editRoute } from "@/app/api/recipes/[id
 import { POST as restoreRoute } from "@/app/api/recipes/[id]/steps/[stepId]/restore/route";
 import { fileRecipe } from "@/lib/metadata/owned-projects";
 import { addStep, reorderSteps } from "@/lib/metadata/owned-recipes";
+import { removeProjectPerson, setProjectPerson } from "@/lib/metadata/project-people";
 import * as recipes from "@/lib/metadata/recipes";
 import { forgetRemovedSteps, REMOVED_STEP_MAX_BYTES } from "@/lib/metadata/removed-steps";
 import { deleteTable } from "@/lib/metadata/tables";
@@ -309,6 +310,55 @@ describe("who may bring a step back", () => {
     expect(recipes.listSteps(f.id)).toEqual(before);
     forgetRemovedSteps(f.id);
     expect(await failure(await ask(f.second))).toEqual({ status: 404, code: "removed_step_gone" });
+  });
+
+  // The settings of a removed step are no longer in the workflow, so the right
+  // to edit what is there now does not open them. Its id stands in the list of
+  // runs, for everybody.
+  const role = (account: string, as: "editor" | "viewer") => { f.scope(account); setProjectPerson(f.scope(), "p", account, as); };
+  const refused = async (stepId: string, account: string) => {
+    const response = await ask(stepId, account);
+    return { status: response.status, body: await response.json() as unknown };
+  };
+  it.each<[string, () => void, () => void]>([
+    ["came to the project after the removal", () => share("editor"), () => role("carla", "editor")],
+    ["could edit at the removal, which somebody else made", () => share("editor", "carla"), () => undefined],
+    ["could only view then and may edit now", () => { share("editor"); role("carla", "viewer"); }, () => role("carla", "editor")],
+  ])("is refused to an editor who %s, in the words for a step that never was", async (_case, before, after) => {
+    before();
+    f.edit(f.second, 7);
+    await remove(f.second, "ben");
+    after();
+    const steps = recipes.listSteps(f.id), never = await refused("no-such-step", "carla");
+    expect(never).toMatchObject({ status: 404, body: { error: { code: "removed_step_gone" } } });
+    expect(await refused(f.second, "carla")).toEqual(never);
+    expect(recipes.listSteps(f.id)).toEqual(steps);
+    // Nor do they learn which step it is once it is back.
+    await restore(f.second, "ben");
+    expect(await refused(f.second, "carla")).toEqual(never);
+  });
+
+  it("is given to the workflow's owner, whoever removed the step, and the answer does not say who did", async () => {
+    share(); await run();
+    const before = await seen("runner");
+    await remove(f.second, "ben");
+    await restore(f.second);
+    expect(await seen("runner")).toEqual(before);
+    expect(Object.keys(restored!).sort()).toEqual(["message", "name", "output", "readers", "removed", "renamedFrom"]);
+  });
+
+  it("is taken from the person who removed the step with their right to edit, and comes back with it", async () => {
+    share();
+    await remove(f.second, "ben");
+    const steps = recipes.listSteps(f.id);
+    role("ben", "viewer");
+    expect((await failure(await ask(f.second, "ben"))).status).toBe(403);
+    removeProjectPerson(f.scope(), "p", "ben");
+    expect((await failure(await ask(f.second, "ben"))).status).toBe(404);
+    expect(recipes.listSteps(f.id)).toEqual(steps);
+    role("ben", "editor");
+    await restore(f.second, "ben");
+    expect(names()).toEqual(["first", "second"]);
   });
 });
 

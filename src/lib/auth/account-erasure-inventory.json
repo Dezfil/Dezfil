@@ -129,12 +129,12 @@
     },
     "table:removed_step_outputs": {
       "action": "erase",
-      "rule": "Erase the target's results from the records of removed steps, with the target's own datasets and children of erased workflows. Preserve the results of other runners, unless the workflow's project goes with the target.",
+      "rule": "Erase the target's results from the records of removed steps, with the target's own datasets, children of erased workflows and children of the steps the target removed. Preserve the results of other runners in every other record, unless the workflow's project goes with the target.",
       "fixture": "table:removed_step_outputs"
     },
     "table:removed_steps": {
       "action": "erase",
-      "rule": "Erase children of erased workflows. The record of a step removed from a surviving workflow stays with it, as the step's definition would have, unless its project goes with the target.",
+      "rule": "Erase children of erased workflows and the records of the steps the target removed from other workflows. The record of a step somebody else removed from a surviving workflow stays with it, as the step's definition would have, unless its project goes with the target.",
       "fixture": "table:removed_steps"
     },
     "table:step_runner_outputs": {
@@ -8600,6 +8600,7 @@
     "recipes.last_changed_by": "actor",
     "recipes.owner_id": "owner",
     "removed_step_outputs.runner_id": "owner",
+    "removed_steps.removed_by": "actor",
     "step_runner_outputs.runner_id": "owner"
   },
   "identityColumns": {

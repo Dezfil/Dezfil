@@ -11,7 +11,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - `POST /api/recipes/{id}/steps/{stepId}/restore` brings a removed step of a workflow back,
   with its settings, its place and the datasets it had made. A workflow keeps the last 50
-  steps removed from it.
+  steps removed from it. Only the person who removed a step and the workflow's owner can bring
+  it back.
 - `heldBack` in the body of `POST /api/recipes/{id}/runs` names steps that must not run this
   time. With `plan: true`, `steps` says of each step whether it runs, whether it runs with a
   change, and otherwise what stops it. `stopped` names the steps that did not run in the plan

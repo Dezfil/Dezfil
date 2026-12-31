@@ -503,10 +503,13 @@ export const RECIPE_PATHS = {
         "else holds its name, the step takes a free one: no dataset and " +
         "no other step changes, and `restored` gives the new name and the " +
         "steps that still read the old one.\n\n" +
-        "Sent again after the step is back, it answers that step (200). A " +
+        "**Only the person who removed the step and the workflow's owner " +
+        "can bring it back**, and they still need the right to edit. A " +
         "workflow keeps its last 50 removed steps, up to 256 KiB each, " +
-        "and none when it is transferred or its project changes; a step it " +
-        "keeps no record of is refused with **404 `removed_step_gone`**.",
+        "and none when it is transferred or its project changes. For " +
+        "anybody else, and for a step without a record, the answer is " +
+        "**404 `removed_step_gone`**. Sent again after the step is back, " +
+        "the request answers that step (200).",
       tag: "Recipes",
       tool: "restore_recipe_step", mcp: LOCAL_ADD,
       display: {"verb": "Brought a removed step back to the workflow {subject}", "subject": {"resource": "recipes", "argument": "id", "name": ["recipe.name", "name"]}},

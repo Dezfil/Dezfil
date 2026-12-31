@@ -50,6 +50,7 @@ export function eraseAccountContent(accountId: string, db: Database): AccountCon
     db.prepare(`DELETE FROM cascade_runs WHERE recipe_id IN (${ownedWorkflows})`).run(args);
     db.prepare(`DELETE FROM lineage_edges WHERE output_table_id IN (${ownedDatasets})`).run(args);
     db.prepare(`DELETE FROM step_runner_outputs WHERE runner_id = @account OR output_table_id IN (${ownedDatasets})`).run(args);
+    db.prepare("DELETE FROM removed_steps WHERE removed_by = @account").run(args);
     db.prepare(`DELETE FROM removed_step_outputs WHERE runner_id = @account OR output_table_id IN (${ownedDatasets})`).run(args);
     for (const table of ["maps", "recipes", "data_tables", "pg_connections"]) {
       db.prepare(`DELETE FROM ${table} WHERE owner_id = @account`).run(args);

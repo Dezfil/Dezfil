@@ -134,7 +134,7 @@ export function discardProposal(scope: AccountScope, id: string, db: Database = 
 export function removeStep(scope: AccountScope, id: string, db: Database = metadataDb(), options: { edited?: boolean; expectedRevision?: unknown } = {}) {
   return db.transaction(() => {
     requirePermitted(scope, "step", id, "edit", db); requireStepRevision(scope, id, options, db);
-    if (options.edited !== false) rememberRemovedStep(id, db);
+    if (options.edited !== false) rememberRemovedStep(id, requireAccountScope(scope, db), db);
     return recordStepEdit(scope, id, () => recipes.removeStep(id, db, options), db);
   })();
 }

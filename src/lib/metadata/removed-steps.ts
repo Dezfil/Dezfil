@@ -17,10 +17,12 @@ import { recordOutput } from "./recipe-outputs";
  * run read. Only a table that was still its runner's own under the recorded
  * name is one: what became of it since is asked when the step comes back.
  *
- * The record belongs to its workflow and goes with it. Whoever comes to a
- * workflow by its next owner or its next project does not receive what had
- * been taken out of it before, and a deleted account's results leave the
- * records of the workflows that stay.
+ * The record belongs to its workflow and goes with it. What had been taken
+ * out of a workflow is not for whoever comes to it later: the record names
+ * who removed the step, as only they and the workflow's owner may ask for it,
+ * and it goes when the workflow has its next owner or its next project. With
+ * a deleted account go the records of what it had removed, and its results
+ * in the others.
  */
 
 /** How many removed steps a workflow keeps, the newest. */
@@ -52,6 +54,8 @@ export interface RemovedOutput {
 export interface RemovedStep {
   /** The identity the step had, which names its record. */
   id: string;
+  /** The account that removed it. No answer names it. */
+  removedBy: string;
   operation: string;
   parameters: Record<string, unknown>;
   proposedParameters: Record<string, unknown> | null;
@@ -79,16 +83,16 @@ export interface StepReturn {
   to: string | null;
 }
 
-/** Record a step that is about to be removed. Inside the removal's
+/** Record a step that `removedBy` is about to remove. Inside the removal's
  * transaction, before the row goes. */
-export function rememberRemovedStep(stepId: string, db: Database = metadataDb()): void {
+export function rememberRemovedStep(stepId: string, removedBy: string, db: Database = metadataDb()): void {
   const step = db.prepare("SELECT recipe_id FROM recipe_steps WHERE id = ?").get(stepId) as { recipe_id: string } | undefined;
   if (!step) return;
   db.prepare(`INSERT INTO removed_steps
-      (id, recipe_id, operation, parameters, proposed_parameters, origin, proposed_origin, ordinal, position, removed_at)
+      (id, recipe_id, operation, parameters, proposed_parameters, origin, proposed_origin, ordinal, position, removed_by, removed_at)
     SELECT s.id, s.recipe_id, s.operation, s.parameters, s.proposed_parameters, s.origin, s.proposed_origin, s.ordinal,
-      (SELECT j.value FROM recipe_layouts l, json_each(l.document, '$.steps') j WHERE l.recipe_id = s.recipe_id AND j.key = s.id), ?
-    FROM recipe_steps s WHERE s.id = ?`).run(new Date().toISOString(), stepId);
+      (SELECT j.value FROM recipe_layouts l, json_each(l.document, '$.steps') j WHERE l.recipe_id = s.recipe_id AND j.key = s.id), ?, ?
+    FROM recipe_steps s WHERE s.id = ?`).run(removedBy, new Date().toISOString(), stepId);
   db.prepare(`INSERT INTO removed_step_outputs
       (step_id, runner_id, output_table_id, output_table_name, job_id, run_id, succeeded_at, reads)
     SELECT o.step_id, o.runner_id, o.output_table_id, o.output_table_name, o.job_id, o.run_id, o.succeeded_at,
@@ -104,7 +108,7 @@ export function rememberRemovedStep(stepId: string, db: Database = metadataDb())
     .run({ recipe: step.recipe_id });
 }
 
-const STEP_TEXTS = ["id", "recipe_id", "operation", "parameters", "proposed_parameters", "origin", "proposed_origin", "position", "removed_at", "came_back"];
+const STEP_TEXTS = ["id", "recipe_id", "operation", "parameters", "proposed_parameters", "origin", "proposed_origin", "position", "removed_by", "removed_at", "came_back"];
 const OUTPUT_TEXTS = ["step_id", "runner_id", "output_table_id", "output_table_name", "job_id", "run_id", "succeeded_at", "reads"];
 const bytesOf = (columns: string[]) => columns.map((column) => `COALESCE(length(CAST(${column} AS BLOB)), 0)`).join(" + ");
 
@@ -126,6 +130,7 @@ interface Row {
   proposed_origin: string | null;
   ordinal: number;
   position: string | null;
+  removed_by: string;
   came_back: string | null;
 }
 
@@ -140,6 +145,7 @@ export function removedStep(recipeId: string, stepId: string, db: Database = met
     .all(stepId) as (Omit<RemovedOutput, "reads"> & { reads: string })[];
   return {
     id: row.id,
+    removedBy: row.removed_by,
     operation: row.operation,
     parameters: parse(row.parameters) ?? {},
     proposedParameters: parse(row.proposed_parameters),

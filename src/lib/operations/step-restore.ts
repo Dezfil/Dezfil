@@ -57,6 +57,15 @@ export interface StepRestoration {
   message: string;
 }
 
+/** The record of a removal, for the person who made it and for the workflow's
+ * owner. What it holds is not in the workflow any more, so to everybody else,
+ * also with the right to edit, it is not there: they may have come after. */
+function recordFor(scope: AccountScope, recipeId: string, removedId: string, db: Database): RemovedStep | null {
+  requirePermitted(scope, "workflow", recipeId, "edit", db);
+  const me = requireAccountScope(scope, db), removed = removedStep(recipeId, removedId, db);
+  return removed && (removed.removedBy === me || recipeStanding(recipeId, db)?.ownerId === me) ? removed : null;
+}
+
 const gone = () => new ApiError("removed_step_gone", ERROR_CATALOGUE.removed_step_gone, 404);
 
 const declaredName = (parameters: Record<string, unknown> | null): string | null =>
@@ -111,12 +120,10 @@ function told(removed: RemovedStep, now: StepDefinition, output: ReturnedOutput,
  * they have not seen; and so the answer is still what it was, told again
  * from the steps rather than kept. */
 async function answeredBefore(scope: AccountScope, recipeId: string, removedId: string, expected: unknown, db: Database) {
-  requirePermitted(scope, "workflow", recipeId, "edit", db);
-  if (!removedStep(recipeId, removedId, db)?.cameBack) return null;
+  if (!recordFor(scope, recipeId, removedId, db)?.cameBack) return null;
   const steps = listSteps(scope, recipeId, db);
   const readsOf = await tolerantReadsByStep(steps, (step) => stepReads(scope, step));
-  requirePermitted(scope, "workflow", recipeId, "edit", db);
-  const removed = removedStep(recipeId, removedId, db), cameBack = removed?.cameBack;
+  const removed = recordFor(scope, recipeId, removedId, db), cameBack = removed?.cameBack;
   const step = steps.find(({ id }) => id === cameBack?.stepId);
   if (!removed || !cameBack || !step) return null;
   const { editRevision } = documentFacts({ kind: "workflow", id: recipeId }, db);
@@ -132,7 +139,7 @@ export async function restoreStep(scope: AccountScope, recipeId: string, removed
   const record = () => {
     requirePermitted(scope, "workflow", recipeId, "edit", db);
     requireDocumentRevision(scope, { kind: "workflow", id: recipeId, expectedRevision: options.expectedRevision }, db);
-    const removed = removedStep(recipeId, removedId, db);
+    const removed = recordFor(scope, recipeId, removedId, db);
     if (!removed || removed.cameBack) throw gone();
     return removed;
   };

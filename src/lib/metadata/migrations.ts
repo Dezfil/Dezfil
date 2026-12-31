@@ -571,9 +571,10 @@ export const MIGRATIONS: string[] = [
   `ALTER TABLE pg_connections ADD COLUMN ssl_verify INTEGER NOT NULL DEFAULT 0;`,
   // What a workflow's removed steps were, and per person the result each had
   // made and what that result was made from, so that a step can be brought
-  // back. The id is the one the step had; came_back says, once it is back,
-  // which step it is and what came with it. A result is its runner's own dataset, by identity and
-  // name; no key reaches it, since the table may go.
+  // back. The id is the one the step had; removed_by is who took it out, and
+  // came_back says, once it is back, which step it is and what came with it.
+  // A result is its runner's own dataset, by identity and name; no key
+  // reaches it, since the table may go.
   `CREATE TABLE removed_steps (
      id TEXT PRIMARY KEY,
      recipe_id TEXT NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
@@ -584,6 +585,7 @@ export const MIGRATIONS: string[] = [
      proposed_origin TEXT,
      ordinal INTEGER NOT NULL,
      position TEXT,
+     removed_by TEXT NOT NULL REFERENCES accounts(id),
      removed_at TEXT NOT NULL,
      came_back TEXT
    );

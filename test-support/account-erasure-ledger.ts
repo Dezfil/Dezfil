@@ -46,7 +46,7 @@ export function erasureLedger() {
     add("lineage_edges", { id: `edge-${id}`, step_id: `step-${id}`, output_table_id: `dataset-${owner}`, input_table_id: 'dataset-target', input_table_name: 'target.same_dataset', bound_artifact: 'retained-input-generation', recorded_at: time.created_at, runner_id: "target" }, gone);
     // The removed steps of a workflow that stays go when its project does.
     const forgotten = gone ?? (filing === "target" ? "dissolution" : undefined);
-    add("removed_steps", { id: `gone-${id}`, recipe_id: id, operation: "sql", parameters: '{"sql":"SELECT * FROM target.same_dataset"}', ordinal: 1, removed_at: time.created_at }, forgotten);
+    add("removed_steps", { id: `gone-${id}`, recipe_id: id, operation: "sql", parameters: '{"sql":"SELECT * FROM target.same_dataset"}', ordinal: 1, removed_by: owner, removed_at: time.created_at }, forgotten);
     add("removed_step_outputs", { step_id: `gone-${id}`, runner_id: owner, output_table_id: `dataset-${owner}`, output_table_name: "same_dataset", succeeded_at: time.created_at, reads: "[]" }, forgotten);
     add("step_runner_outputs", { step_id: `step-${id}`, runner_id: owner, output_table_id: `dataset-${owner}`, output_table_name: "same_dataset", succeeded_at: time.created_at }, gone);
   }
@@ -67,6 +67,9 @@ export function erasureLedger() {
   // workflow; the record of the step and the other results in it stay until
   // the project goes.
   add("removed_step_outputs", { step_id: "gone-target-near-in-target", runner_id: "target", output_table_id: "dataset-target", output_table_name: "same_dataset", succeeded_at: time.created_at, reads: "[]" }, "content");
+  // What a person removed from it goes whole, with everybody's results.
+  add("removed_steps", { id: "removed-by-target", recipe_id: "target-near-in-target-near", operation: "sql", parameters: '{"sql":"SELECT 1"}', ordinal: 2, removed_by: "target", removed_at: time.created_at }, "content");
+  add("removed_step_outputs", { step_id: "removed-by-target", runner_id: "target-near", output_table_id: "dataset-target-near", output_table_name: "same_dataset", succeeded_at: time.created_at, reads: "[]" }, "content");
   add("lineage_edges", { id: "target-output-in-surviving-workflow", step_id: "step-target-near-in-target", output_table_id: "dataset-target", input_table_id: "dataset-target-near", input_table_name: "same_dataset", bound_artifact: "generation", recorded_at: time.created_at, runner_id: "target" }, "content");
   for (const [project, member] of [["target", "target-near"], ["target", "admin"], ["target-near", "target"], ["target-near", "admin"]]) {
     add("project_people", { project_id: `project-${project}`, account_id: member, role: "editor", added_at: time.created_at }, project === "target" || member === "target" ? "dissolution" : undefined);

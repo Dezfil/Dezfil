@@ -57,7 +57,7 @@ afterEach(() => { vi.restoreAllMocks(); db.close(); });
 it("keeps both definitions, the place, the position and each person's result with what it read", () => {
   remove(middle);
   expect(removedStep(id, middle, db)).toEqual({
-    id: middle, operation: "sql_step", ordinal: 1, position: { x: 40, y: 80 },
+    id: middle, removedBy: "ann", operation: "sql_step", ordinal: 1, position: { x: 40, y: 80 },
     parameters: { sql: "SELECT * FROM roads", name: "middle" }, origin: { layerId: "L1" },
     proposedParameters: { sql: "SELECT * FROM roads LIMIT 5", name: "middle" }, proposedOrigin: { layerId: "L2" },
     cameBack: null,
@@ -175,4 +175,14 @@ it("loses a deleted person's results in a workflow that stays, and nobody else's
   db.prepare("UPDATE accounts SET status = 'deleting' WHERE id = 'ben'").run();
   eraseAccountContent("ben", db);
   expect(removedStep(id, middle, db)?.outputs.map((output) => output.runnerId)).toEqual(["ann"]);
+});
+
+it("goes with the account of the person who removed the step, everybody's results with it", () => {
+  const last = owned.listSteps(scope(), id, db).at(-1)!.id;
+  remove(middle, "ben");
+  remove(last);
+  db.prepare("UPDATE accounts SET status = 'deleting' WHERE id = 'ben'").run();
+  eraseAccountContent("ben", db);
+  expect(kept()).toEqual([last]);
+  expect(db.prepare("SELECT COUNT(*) AS n FROM removed_step_outputs").get()).toEqual({ n: 0 });
 });
