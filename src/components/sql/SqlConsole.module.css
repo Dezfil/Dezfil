@@ -16,6 +16,11 @@
   --sql-top: 62px;
 }
 
+/* Around the assistant, which places itself. On a phone it is out of sight. */
+.assistantHost:not([hidden]) {
+  display: contents;
+}
+
 /* The three parts, each around its card. In a wide window they are not
    there. */
 .part {

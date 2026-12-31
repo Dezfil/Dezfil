@@ -188,6 +188,10 @@ export function SqlConsole() {
      here, so a part that is out of sight goes on as it was ---- */
   const phone = usePhonePage("whole") !== null;
   const { part, show: showPart, restore: restorePart } = useConsolePart(phone);
+  // A phone has no assistant. One that was there as the window got narrow
+  // stays, out of sight, for its answer to go on.
+  const [withAssistant, setWithAssistant] = useState(false);
+  if (mounted && !phone && !withAssistant) setWithAssistant(true);
 
   /** The names saved from here, for the list may not have them yet. */
   const savedNames = useRef<string[]>([]);
@@ -569,7 +573,7 @@ export function SqlConsole() {
 
   return (
     <div className={styles.console} style={cssVars} data-sql-console="" data-assistant-docked={assistant.docked || undefined}>
-      {phone ? (
+      {phone && (
         <ConsoleTop
           part={part}
           onPart={showPart}
@@ -577,16 +581,19 @@ export function SqlConsole() {
           rows={shown.kind === "result" ? shown.run.rowCount : null}
           running={running !== null}
         />
-      ) : (
-        <SqlAssistantHost
-          assistant={assistant}
-          context={sqlAssistantContext(draft, selection, lastExecution)}
-          facts={sqlFacts(draft, edited, lastExecution, textMark)}
-          onInsert={insertFromAssistant}
-          // A resolved run that declared writes re-reads the tables: a builder action parked under
-          // its full policy may have added or deleted one.
-          onMutate={listing.refresh}
-        />
+      )}
+      {(withAssistant || !phone) && (
+        <div className={styles.assistantHost} hidden={phone} inert={phone}>
+          <SqlAssistantHost
+            assistant={assistant}
+            context={sqlAssistantContext(draft, selection, lastExecution)}
+            facts={sqlFacts(draft, edited, lastExecution, textMark)}
+            onInsert={insertFromAssistant}
+            // A resolved run that declared writes re-reads the tables: a builder action parked under
+            // its full policy may have added or deleted one.
+            onMutate={listing.refresh}
+          />
+        </div>
       )}
       <ConsolePanel of="sources" open={part} phone={phone}>
         <aside ref={paneRef} className={styles.pane} aria-label="Sources and history">

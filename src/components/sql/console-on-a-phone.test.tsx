@@ -42,7 +42,14 @@ const table = (name: string): TableListing =>
 const tables = [table("trips"), table("roads")];
 vi.mock("./use-table-listing", () => ({ useTableListing: () => ({ state: { status: "ready", value: tables }, refresh: () => {}, retry: () => {} }) }));
 vi.mock("./use-schema-inventory", () => ({ useSchemaInventory: () => ({ completion: { tables: {} }, get: () => undefined, columnsOf: () => [], progress: { ready: 0, failed: 0, total: 0 }, invalidate: () => {} }) }));
-vi.mock("./SqlAssistantHost", () => ({ useSqlAssistant: () => ({ docked: false, offset: 0 }), SqlAssistantHost: () => <aside aria-label="Assistant" /> }));
+const assistant = vi.hoisted(() => ({ mounted: 0, gone: 0 }));
+vi.mock("./SqlAssistantHost", async () => {
+  const { useEffect } = await import("react");
+  return { useSqlAssistant: () => ({ docked: false, offset: 0 }), SqlAssistantHost: function Host() {
+    useEffect(() => { assistant.mounted++; return () => { assistant.gone++; }; }, []);
+    return <aside aria-label="Assistant" />;
+  } };
+});
 vi.mock("./use-console-splits", () => ({ useConsoleSplits: () => ({ paneWidth: 342, editorHeight: 260, hydrate: () => {}, startDrag: () => {} }) }));
 vi.mock("../shell/use-header-reach", () => ({ useHeaderReach: () => {} }));
 vi.mock("../use-upload-queue", () => ({ useUploadQueue: () => ({ dismiss: () => {} }) }));
@@ -74,6 +81,7 @@ const close = () => { act(() => root?.unmount()); root = null; };
 
 beforeEach(() => {
   editor.mounted = 0;
+  Object.assign(assistant, { mounted: 0, gone: 0 });
   answer = null;
   signals = [];
   host = installDomHost();
@@ -256,6 +264,17 @@ describe("the SQL page on a phone", () => {
     expect(find('[aria-label="Assistant"]')).toHaveLength(1);
     expect(find('[role="separator"]')).toHaveLength(2);
     expect(find('[role="tabpanel"]')).toHaveLength(0);
+  });
+
+  it("keeps an assistant that was there out of sight, so that its answer goes on", async () => {
+    size(1280, 720);
+    await open();
+    await resized(390, 844);
+    expect(assistant).toEqual({ mounted: 1, gone: 0 });
+    expect(find('[aria-label="Assistant"]')[0].closest("[inert]")?.hasAttribute("hidden")).toBe(true);
+    await resized(1280, 720);
+    expect(assistant).toEqual({ mounted: 1, gone: 0 });
+    expect(find('[aria-label="Assistant"]')[0].closest("[inert]")).toBeNull();
   });
 });
 

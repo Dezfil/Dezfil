@@ -62,7 +62,7 @@ Adding and changing steps needs a wider window. A canvas you had open there come
 - **Users** shows a card for each person. Tap it for their buttons.
 - **Add data** shows its four sources two by two, with the chosen one's form under them.
 
-The assistant is not on the **SQL** page or in a workflow on a phone.
+The assistant is not on the **SQL** page or in a workflow on a phone. An answer that was on its way when a window got narrow goes on, and is there when the window is wide again.
 
 ## Next steps
 
