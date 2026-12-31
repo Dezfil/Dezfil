@@ -665,7 +665,7 @@ test("the header card reaches the pane on the workflow canvas and the SQL consol
     await api(page, "DELETE", `/api/projects/${projectId}`);
   });
 
-  await test.step("at a narrow window the workflow canvas's and the SQL console's actions stay inside the viewport and pressable; the run dock's refusal text moves the floor", async () => {
+  await test.step("at the narrowest window with a header the workflow canvas's and the SQL console's actions stay inside the viewport and pressable; the run dock's refusal text moves the floor", async () => {
     await readThenWriteBrowserSetup(page, `/api/recipes/${recipeId}`, () => ({ method: "PATCH", path: `/api/recipes/${recipeId}`, body: { name: RECIPE_SHORT } })).then(result => result.json);
     const inside = async (where: string, width: number) => {
       const actions = headerActions(page);
@@ -681,12 +681,12 @@ test("the header card reaches the pane on the workflow canvas and the SQL consol
       );
       expect(overflow, `${where}: no horizontal overflow`).toBe(0);
     };
+    // Below 760 pixels both pages have a form of their own, with no header.
     const narrow: [string, string, ReturnType<Page["locator"]>, number, boolean][] = [
-      ["workflow canvas", `/workflows/${recipeId}`, canvasPane, 600, true],
-      // Two icon controls still fit beside the aligned card at 480.
-      // At 420 they constrain its reach and the card must yield.
-      ["SQL console", "/sql", sqlPane, 420, true],
-      ["SQL console", "/sql", sqlPane, 480, false],
+      // The canvas's actions and the word about its last change are more than
+      // fits beside the aligned card, and the console's are not.
+      ["workflow canvas", `/workflows/${recipeId}`, canvasPane, 760, true],
+      ["SQL console", "/sql", sqlPane, 760, false],
     ];
     for (const [surface, route, pane, width, yields] of narrow) {
       await page.setViewportSize({ width, height: 600 });
@@ -705,7 +705,7 @@ test("the header card reaches the pane on the workflow canvas and the SQL consol
     const theme = () => page.evaluate(() => document.documentElement.getAttribute("data-theme"));
     const was = await theme();
     await page.getByRole("button", { name: "Switch between dark and light theme" }).click();
-    await expect.poll(theme, { message: "the theme toggle is pressable at 480" }).not.toBe(was);
+    await expect.poll(theme, { message: "the theme toggle is pressable at 760" }).not.toBe(was);
     await page.getByRole("button", { name: "Switch between dark and light theme" }).click();
     // The run's words, at a width where the aligned card fits before they
     // come and not after: the floor must follow.
