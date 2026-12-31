@@ -153,7 +153,7 @@ it("keeps the bar for drawing off the widgets when its line gets longer", () => 
   Object.assign(parts.stage, { offsetWidth: 988, offsetHeight: 824 });
   hold("draw", bar);
   room.give(builder);
-  const right = () => 988 - parseFloat(bar.style.right);
+  const from = (side: "left" | "right") => parseFloat(String(bar.style[side])), right = () => 988 - from("right");
   const widgets = 988 - 16 - 248;
   expect(right()).toBeLessThanOrEqual(widgets - 8);
   for (const wide of [557, 594, 1400]) {
@@ -161,7 +161,7 @@ it("keeps the bar for drawing off the widgets when its line gets longer", () => 
     watched.get(bar)!();
     nextFrame();
     expect(right(), `${wide} wide`).toBe(widgets - 8);
-    expect(right() - parseFloat(bar.style.left), `${wide} wide`).toBeGreaterThanOrEqual(Math.min(wide, 654));
+    expect(right() - from("left"), `${wide} wide`).toBeGreaterThanOrEqual(Math.min(wide, 654));
   }
 });
 
