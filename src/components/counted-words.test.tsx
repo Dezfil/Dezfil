@@ -13,6 +13,7 @@ import { ResultMap } from "./sql/ResultMap";
 import { TableDetailScreen } from "./TableDetailScreen";
 import { HowItsMade } from "./templates/HowItsMade";
 import { useAsync } from "./ui/AsyncState";
+import { BandFacts } from "./workflow-canvas/BandFacts";
 
 /** One of a thing is counted as one, wherever a number of rows, columns or
  * features is shown: 1 row, 1 column, 1 feature. */
@@ -53,6 +54,10 @@ describe.each([
     const html = said(<ResultGrid result={{ columns: columns(n), rowCount: n, preview: rows(n), previewTruncated: false, runtimeMs: 3 }} />);
     expect(html).toMatch(whole(row));
     expect(html).toMatch(whole(column));
+  });
+
+  it("in the head of a workflow's results", () => {
+    expect(said(<BandFacts rowCount={n} columns={n} />).trim()).toBe(`${row} ${column}`);
   });
 
   it("on the map of a query's result", () => {

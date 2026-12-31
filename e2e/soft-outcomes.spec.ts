@@ -240,7 +240,7 @@ test("a rejected layer create holds the catalog with domains distinct", async ({
   await expect(
     dialog
       .getByRole("alert")
-      .filter({ hasText: "adding the layer failed" }),
+      .filter({ hasText: "its layer could not be added" }),
   ).toBeVisible({ timeout: 30_000 });
   await expect(
     dialog.getByRole("alert").filter({ hasText: `${spurned}.geojson:` }),

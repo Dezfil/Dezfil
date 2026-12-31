@@ -1392,7 +1392,7 @@
     "layer": "digits",
     "id": "src/components/gallery.module.css :: .cardCount",
     "elements": [
-      "src/components/data-cards.tsx :: TableCard <p.cardCount.cardInfo> {`${formatCount(t.rowCount)} ${t.rowCoun"
+      "src/components/data-cards.tsx :: TableCard <p.cardCount.cardInfo> {`${formatCount(t.rowCount)} ${noun(t.ro"
     ]
   },
   {
@@ -1963,13 +1963,13 @@
     "layer": "digits",
     "id": "src/components/workflow-canvas/ResultsBand.module.css :: .facts",
     "elements": [
-      "src/components/workflow-canvas/ResultsBand.tsx :: ResultsBand <span.facts>"
+      "src/components/workflow-canvas/BandFacts.tsx :: BandFacts <span.facts>"
     ],
     "inherits": [
-      "src/components/workflow-canvas/ResultsBand.tsx :: ResultsBand <b> {facts.columns.length}",
-      "src/components/workflow-canvas/ResultsBand.tsx :: ResultsBand <b> {formatCount(facts.rowCount)}",
-      "src/components/workflow-canvas/ResultsBand.tsx :: ResultsBand <span> \"columns\"",
-      "src/components/workflow-canvas/ResultsBand.tsx :: ResultsBand <span> \"rows\""
+      "src/components/workflow-canvas/BandFacts.tsx :: BandFacts <b> {columns}",
+      "src/components/workflow-canvas/BandFacts.tsx :: BandFacts <b> {formatCount(rowCount)}",
+      "src/components/workflow-canvas/BandFacts.tsx :: BandFacts <span> {noun(columns, \"column\")}",
+      "src/components/workflow-canvas/BandFacts.tsx :: BandFacts <span> {noun(rowCount, \"row\")}"
     ]
   },
   {

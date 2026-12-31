@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { noun } from "@/lib/counted";
 import {
   formatBytes,
   formatCompactCount,
@@ -161,7 +162,7 @@ export function TableCard({
             <span className={gallery.overlayData}>
               <b>{formatCompactCount(t.rowCount)}</b>{" "}
               <span className={gallery.cap}>
-                rows ·{" "}
+                {noun(t.rowCount, "row")} ·{" "}
                 <span className={gallery.num}>{formatBytes(t.sizeBytes)}</span>
               </span>
             </span>
@@ -184,7 +185,7 @@ export function TableCard({
           </div>
           {withMap && (
             <p className={gallery.cardCount} data-card-count="">
-              {`${formatCount(t.rowCount)} ${t.rowCount === 1 ? "row" : "rows"} · ${formatBytes(t.sizeBytes)}`}
+              {`${formatCount(t.rowCount)} ${noun(t.rowCount, "row")} · ${formatBytes(t.sizeBytes)}`}
             </p>
           )}
           <div className={gallery.cardChips}>

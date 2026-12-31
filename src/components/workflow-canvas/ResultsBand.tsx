@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { OperationDef } from "@/lib/operations/catalog";
 import type { TableListing } from "../api";
-import { formatCount } from "../api";
 import { IconTable } from "../gallery-icons";
 import { RunInitiator } from "../sharing/RunInitiator";
 import { useOpeningDefaults } from "../screen-defaults";
@@ -17,6 +16,7 @@ import { composeLog, forNode } from "./messages";
 import type { CanvasMember } from "./graph";
 import type { WorkflowRun } from "./run-overlay";
 import { useDatasetReads } from "./use-dataset-reads";
+import { BandFacts } from "./BandFacts";
 import { DataTab } from "./DataTab";
 import { MapTab } from "./MapTab";
 import { ProvenanceTab } from "./ProvenanceTab";
@@ -281,14 +281,7 @@ export function ResultsBand({
           )}
         </span>
         {facts ? (
-          <span className={styles.facts} data-band-facts data-rows={facts.rowCount} data-columns={facts.columns.length}>
-            <span>
-              <b>{formatCount(facts.rowCount)}</b> rows
-            </span>
-            <span>
-              <b>{facts.columns.length}</b> columns
-            </span>
-          </span>
+          <BandFacts rowCount={facts.rowCount} columns={facts.columns.length} />
         ) : null}
         {tab === "messages" ? (
           <div className={styles.scope} role="group" aria-label="Which nodes">

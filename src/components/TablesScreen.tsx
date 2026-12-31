@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
+import { noun } from "@/lib/counted";
 import type { DataTable, TableListing } from "./api";
 import {
   formatBytes,
@@ -871,7 +872,7 @@ export function TablesScreen({
                       <span>
                         <b>{manifest.tables}</b> table
                         {manifest.tables === 1 ? "" : "s"} ·{" "}
-                        <b>{formatCompactCount(manifest.rows)}</b> rows ·{" "}
+                        <b>{formatCompactCount(manifest.rows)}</b> {noun(manifest.rows, "row")} ·{" "}
                         <b>{formatBytes(manifest.bytes)}</b> on disk ·{" "}
                         <b>{manifest.refreshable}</b> refreshable import
                         {manifest.refreshable === 1 ? "" : "s"}
