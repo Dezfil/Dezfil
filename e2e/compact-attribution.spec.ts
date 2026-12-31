@@ -67,7 +67,8 @@ type Surface = "MiniMap" | "FeaturePreviewMap";
 async function openSurface(page: Page, surface: Surface) {
   await page.goto("/data");
   if (surface === "FeaturePreviewMap") {
-    const { name } = await seedCsv(page, `credit_${Date.now()}`, "name,value\nfixture,1\n");
+    // With coordinates: a dataset without geometry opens on its data, not its map.
+    const { name } = await seedCsv(page, `credit_${Date.now()}`, "name,lat,lon\nfixture,52.5,13.4\n");
     cleanupRoutes.push(`/api/tables/${encodeURIComponent(name)}`);
     await page.goto(`/tables/${name}`);
     const preview = page.locator("[data-preview-map]");
@@ -106,6 +107,9 @@ for (const surface of ["MiniMap", "FeaturePreviewMap"] as const) {
       const control = host.locator(".maplibregl-ctrl-attrib");
       await expect(control).toContainText("Local cartography");
       const link = control.getByRole("link", { name: "Local cartography" });
+      // The small map folds its credit once it has loaded: one opened before
+      // that would be folded again under the pointer.
+      if (surface === "MiniMap") await expect(link).toBeHidden();
       const expandCredit = () => expect(async () => {
         if (!await link.isVisible()) await control.locator(".maplibregl-ctrl-attrib-button").click({ timeout: 1_000 });
         await expect(link).toBeVisible({ timeout: 1_000 });

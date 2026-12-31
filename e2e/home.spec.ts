@@ -77,7 +77,9 @@ async function box(locator: Locator): Promise<Box> {
 const leadPlace = (page: Page) => page.locator("[data-lead]");
 const start = (page: Page) => page.locator("[data-start]");
 const recentRows = (page: Page) => page.locator("[data-recent-row]");
-const cardStops = (t: TemplateCard) => [`link Open ${t.title}`, `button Open ${t.title}`, `button Make a copy of ${t.title}`];
+/** A card's stops: its link and its copy. The lead has a button for each. */
+const cardStops = (t: TemplateCard) => [`link Open ${t.title}`, `button Make a copy of ${t.title}`];
+const leadStops = (t: TemplateCard) => [`link Open ${t.title}`, `button Open ${t.title}`, `button Make a copy of ${t.title}`];
 
 /** Wait until nothing on Home is still rising in, so a box is measured at
  * rest; the pointer rests on the welcome, off every card. */
@@ -504,7 +506,7 @@ test.describe("Home", () => {
     expectQuiet(errors);
   });
 
-  test("a fresh account's Tab order: the template lead and its actions, Start, the link to all, every card and its two actions, each with the ring; Enter opens the lead", async () => {
+  test("a fresh account's Tab order: the template lead and its actions, Start, the link to all, every card and its copy, each with the ring; Enter opens the lead", async () => {
     const page = await fresh!.context.newPage();
     const errors = trackConsole(page);
     await page.setViewportSize(WINDOWS[0]);
@@ -513,7 +515,7 @@ test.describe("Home", () => {
     expect(clipped, "no ring is cut by a clip").toEqual([]);
     expect(short, "every card's ring runs down to its card's foot").toEqual([]);
     expect(stops).toEqual([
-      ...cardStops(list[0]),
+      ...leadStops(list[0]),
       ...START_STOPS,
       "link All templates",
       ...list.slice(1, 9).flatMap(cardStops),
