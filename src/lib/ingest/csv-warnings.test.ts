@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { dataDir } from "@/lib/config";
 import { resetQueryInstance } from "@/lib/duckdb";
 import { closeMetadataDb } from "@/lib/metadata/db";
 import { testAccountScope } from "@/lib/test-support/accounts";
@@ -9,9 +8,15 @@ import { ingestSource, toIngestResponse } from "./gdal-formats";
 import { ONE_COLUMN } from "./csv-warnings";
 
 let dir: string;
-beforeEach(async () => { dir = await mkdtemp(path.join(dataDir(), "csv-warnings-")); });
+beforeEach(async () => {
+  dir = await mkdtemp(path.join(process.cwd(), ".tmp-test-"));
+  // A store of its own: other test files count what is in the shared one.
+  process.env.DEZFIL_DATA_DIR = path.join(dir, "data");
+  closeMetadataDb(); resetQueryInstance();
+});
 afterEach(async () => {
   resetQueryInstance(); closeMetadataDb();
+  delete process.env.DEZFIL_DATA_DIR;
   await rm(dir, { recursive: true, force: true });
 });
 
@@ -32,6 +37,7 @@ describe("a CSV that comes out as one column", () => {
   });
   it.each([
     ["a quote that is not closed", 'name,lat,lon\na,1\nb,"2,3\nc,4\nd,5,6,7\ne\n'],
+    ["a quote that is not closed below a text with a line break", 'name,lat,lon\n"a\nb",1\nb,"2,3\nc,4\nd,5,6,7\ne\nf,1\ng,2,3,4\n'],
     ["no header", "a,1\nb,3,4,5\nc\nd,5,6\n"],
     ["line ends of Windows and a mark at the start", "\ufeffname;lat;lon\r\na;1\r\nb;3;4;5\r\nc;1\r\n"],
   ])("is warned about with %s", async (_, content) => {
@@ -48,6 +54,17 @@ describe("a CSV that comes out as one column", () => {
     ["a header that alone has commas", "name,lat,lon\nBerlin\nParis\nRome\n"],
     ["a header alone", "name\n"],
   ])("is not warned about when it has one column: %s", async (_, content) => {
+    expect((await answerOf(content)).skipped).toBeUndefined();
+  });
+  it.each([
+    ["line breaks in every text", '"City,country\nregion"\n"Berlin,Germany\nEurope,Earth"\n"Paris,France\nEurope,Earth"\n', 2],
+    ["line breaks after a mark at the start", '\ufeff"City,country"\n"Berlin,Germany\nEurope,Earth"\n"Paris,France\nEurope,Earth"\n', 2],
+    ["line breaks and doubled quotes", 'note\n"He said ""a,b""\nand, then,left"\n"x,y\nz,1"\n', 2],
+    ["a bracket that is not closed", '"(City,country"\n"(Berlin,Germany"\n"(Paris,France"\n', 2],
+    // The first look at the file ends within its second text.
+    ["a text longer than the first look", `"City,country\nregion"\n"Berlin,Germany"\n"${"Paris,France\n".repeat(8_000)}"\n`, 2],
+  ])("is not warned about for %s", async (_, content, rowCount) => {
+    expect(await answerOf(content)).toEqual(expect.objectContaining({ rowCount }));
     expect((await answerOf(content)).skipped).toBeUndefined();
   });
   it("is not warned about when it has several", async () => {
