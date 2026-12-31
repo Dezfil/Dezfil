@@ -92,6 +92,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   **Untitled map**.
 - When satellite images cannot be loaded, a line on the map says so, in the builder and on
   published maps. The map was black and said nothing.
+- Escape in a field of the **Legend** tab puts the text from before back, in the field and on
+  the map's legend. The abandoned text stayed, and was saved when the field was left.
 - While the drawing tools are open, Escape closes an open menu first. It took back the
   unfinished shape, and the menu stayed.
 

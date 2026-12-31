@@ -487,8 +487,44 @@ function LegendEditor({
     commitAttrs(next);
   };
 
-  const blurOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  // What Escape gives back: the text the field saved last, the stored one
+  // where nothing it sent is still on its way.
+  const lastText = (sent: string[], key: string): string | null => {
+    const texts = JSON.parse(sent.at(-1)!) as [string, string | null][] | null;
+    return texts?.find(([of]) => of === key)?.[1] ?? null;
+  };
+  const takeBackTitle = () => {
+    const accepted = (sentTitle.current.length ? sentTitle.current.at(-1) : layer.legendTitle) ?? null;
+    if ((title.trim() || null) === accepted) return false;
+    setTitle(accepted ?? "");
+    onLive(layer.id, { legendTitle: accepted === (layer.legendTitle ?? null) ? undefined : accepted });
+    return true;
+  };
+  const takeBackLabel = (key: string) => {
+    const accepted = sentLabels.current.length ? lastText(sentLabels.current, key) : (committedLabels?.[key] ?? null);
+    if (((labels[key] ?? "").trim() || null) === accepted) return false;
+    const next = { ...labels, [key]: accepted ?? "" };
+    setLabels(next);
+    const value = labelsValue(next);
+    onLive(layer.id, { legendLabelsByKey: canonTexts(value) === canonTexts(committedLabels) ? undefined : value });
+    return true;
+  };
+  const takeBackAttr = (key: LegendChannelKey) => {
+    const accepted = sentAttrs.current.length ? lastText(sentAttrs.current, key) : (layer.legendAttrs?.[key] ?? null);
+    if (((attrs[key] ?? "").trim() || null) === accepted) return false;
+    const next = { ...attrs, [key]: accepted ?? "" };
+    setAttrs(next);
+    const value = attrsValue(next);
+    onLive(layer.id, { legendAttrs: canonTexts(value) === canonTexts(layer.legendAttrs) ? undefined : value });
+    return true;
+  };
+  /** Enter saves by leaving the field. Escape takes a typed text back and is
+   * used up by it; with nothing typed the key goes on to what is around. */
+  const pressed = (e: React.KeyboardEvent<HTMLInputElement>, takeBack: () => boolean) => {
     if (e.key === "Enter") e.currentTarget.blur();
+    if (e.key !== "Escape" || e.nativeEvent?.isComposing || !takeBack()) return;
+    e.preventDefault();
+    e.stopPropagation();
   };
 
   const hasOverrides =
@@ -511,7 +547,7 @@ function LegendEditor({
           onLive(layer.id, { legendTitle: e.target.value.trim() || null });
         }}
         onBlur={commitTitle}
-        onKeyDown={blurOnEnter}
+        onKeyDown={(e) => pressed(e, takeBackTitle)}
       />
       {channels.map((c) => {
         const hidden = attrs[c.key] === null;
@@ -536,7 +572,7 @@ function LegendEditor({
                 onLive(layer.id, { legendAttrs: attrsValue(next) });
               }}
               onBlur={() => commitAttrs()}
-              onKeyDown={blurOnEnter}
+              onKeyDown={(e) => pressed(e, () => takeBackAttr(c.key))}
             />
             <button
               type="button"
@@ -577,7 +613,7 @@ function LegendEditor({
               onLive(layer.id, { legendLabelsByKey: labelsValue(next) });
             }}
             onBlur={commitLabels}
-            onKeyDown={blurOnEnter}
+            onKeyDown={(e) => pressed(e, () => takeBackLabel(s.key))}
           />
         </div>
       ))}

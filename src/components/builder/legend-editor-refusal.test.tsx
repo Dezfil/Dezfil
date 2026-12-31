@@ -28,7 +28,9 @@ vi.mock("../widgets/SortableCards", async () => {
  * to its own save, a refused save taken back, and a change from
  * elsewhere (another surface, an undo, the assistant). Every other field
  * takes the stored text; the one with the caret keeps what was typed, the
- * legend on the map shows the same, and leaving the field saves it.
+ * legend on the map shows the same, and leaving the field saves it. Escape
+ * is the author's own way back: the text from before is in the field and on
+ * the legend again, and nothing is saved.
  *
  * Wired as the builder wires it: the editor's live text and saves, the
  * mutation lane, and the legend the panel draws from them (the panel's
@@ -108,6 +110,13 @@ async function type(name: string, text: string) {
 async function leave(name: string) {
   field(name).blur();
   await act(async () => props(field(name)).onBlur({}));
+}
+/** Escape in a field, and whether something around it still hears the key. */
+async function escape(name: string) {
+  const event = { key: "Escape", currentTarget: field(name), taken: false, stopped: false,
+    preventDefault() { event.taken = true; }, stopPropagation() { event.stopped = true; } };
+  await act(async () => props(field(name)).onKeyDown(event));
+  return event.taken && event.stopped ? "the field's" : "for what is around it";
 }
 const drawn = () => legendItems(builderRef.current.legend)[0];
 const answer = (index = 0) => w.pending("PATCH", "/api/layers/a")[index];
@@ -329,4 +338,54 @@ it("keeps the names of what the map leaves out for now", async () => {
   await type(RADIUS, "Ships");
   await leave(RADIUS);
   expect(answer().body).toEqual({ legendAttrs: { height: "Floors", fill: "Stored fill", radius: "Ships" } });
+});
+
+it.each([
+  { name: TITLE, typed: "Half a ti", text: "Stored title", legend: { title: "Stored title" } },
+  { name: FILL, typed: "Half a na", text: "Stored fill", legend: { attrs: { fill: "Stored fill" } } },
+  { name: RADIUS, typed: "Half a na", text: "", legend: { attrs: { fill: "Stored fill" } } },
+  { name: label(2), typed: "Half a la", text: "", legend: { labels: null } },
+])("puts the stored text back on Escape in $name, on the legend too, and saves nothing on leaving", async ({ name, typed, text, legend }) => {
+  await type(name, typed);
+  expect(await escape(name)).toBe("the field's");
+  expect(field(name).value).toBe(text);
+  expect(host.document.activeElement).toBe(field(name));
+  expect(drawn(), "the legend kept the abandoned text").toMatchObject(legend);
+  await leave(name);
+  expect(w.pending("PATCH", "/api/layers/a"), "leaving the field saved the abandoned text").toEqual([]);
+  // A second press finds nothing typed, and closes what is around the field.
+  expect(await escape(name)).toBe("for what is around it");
+});
+
+it("puts the last text it accepted back on Escape, also while that one is being saved", async () => {
+  await type(TITLE, "Title A");
+  await leave(TITLE);
+  await type(TITLE, "Title B");
+  await escape(TITLE);
+  expect([field(TITLE).value, drawn().title]).toEqual(["Title A", "Title A"]);
+  await leave(TITLE);
+  answer().ok({ ...stored, legendTitle: "Title A", editRevision: "stored" });
+  await settle();
+  expect(w.calls.filter((call) => call.method === "PATCH").map((call) => call.body).every((body) => JSON.stringify(body) === '{"legendTitle":"Title A"}')).toBe(true);
+  expect([field(TITLE).value, drawn().title]).toEqual(["Title A", "Title A"]);
+});
+
+it("puts the stored text back on Escape once a refused one was taken back", async () => {
+  await type(TITLE, "Title A");
+  await leave(TITLE);
+  answer().refuse(400, "invalid_request", "legendTitle is too long.");
+  await settle();
+  await act(async () => builderRef.current.dismissKept("layer:a"));
+  await type(TITLE, "Title B");
+  await escape(TITLE);
+  expect([field(TITLE).value, drawn().title]).toEqual(["Stored title", "Stored title"]);
+});
+
+it("takes back one label on Escape, and no other", async () => {
+  await type(label(1), "One A");
+  await leave(label(1));
+  await type(label(2), "Half a la");
+  await escape(label(2));
+  expect([field(label(1)).value, field(label(2)).value]).toEqual(["One A", ""]);
+  expect(drawn().labels).toEqual(keyed("One A"));
 });
