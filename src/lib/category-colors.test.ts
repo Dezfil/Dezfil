@@ -156,6 +156,10 @@ describe("coloring a paint anew", () => {
     const parted: ContinuousFill = { ...await compute(l, "n", "continuous", { palette: "rdbu" }), center: 9 };
     expect((await recolor(l, parted, { palette: "berlin" })).center).toBe(9);
     expect(await recolor(l, parted, { palette: "viridis" })).not.toHaveProperty("center");
+    // One that parts in two has a middle to set: between the ends where the
+    // paint had none, which draws the palette as it is.
+    expect(await recolor(l, continuous, { palette: "rdbu" })).toMatchObject({ clamp: [1, 50], center: 25.5 });
+    expect(await recolor(l, { ...continuous, clamp: [1, 100], domain: [1, 200], log: true }, { palette: "rdbu" })).toMatchObject({ log: true, center: 10 });
   });
 
   it("colors classes in a palette somebody saved, and keeps its colors once it is deleted", async () => {

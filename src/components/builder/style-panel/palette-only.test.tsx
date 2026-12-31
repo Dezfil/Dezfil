@@ -2,19 +2,19 @@ import { act, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { setImmediate } from "node:timers/promises";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { LayerField } from "@/lib/layer-service";
-import type { CategoricalFill, FillPaint, QuantileFill } from "@/lib/style/style";
+import type { FieldStats, LayerField } from "@/lib/layer-service";
+import type { CategoricalFill, ContinuousFill, FillPaint, QuantileFill } from "@/lib/style/style";
 import { HostElement, installDomHost } from "../../testing/dom-host";
 import { wire, type Wire } from "../../workflow-canvas/fetch-wire";
 import { PaintControls } from "./PaintControls";
 import { useStyleChannels } from "./use-style-channels";
 
 /**
- * Another palette, or the same one reversed, on a paint whose values or
- * boundaries were chosen: the panel sends the paint it shows and takes it
- * back in other colors. It never asks for the values again, which could
- * choose others. Seeded defect: a palette change that computed the
- * categories anew.
+ * Another palette, or the same one reversed: the panel sends the paint it
+ * shows and takes it back in other colors, whichever way its values, its
+ * boundaries or its range came about. It never asks for them again, which
+ * could choose others once the rows or the filters have changed. Seeded
+ * defect: a palette change that computed the paint anew.
  */
 
 const cleanups: (() => void)[] = [];
@@ -32,8 +32,14 @@ const kinds: CategoricalFill = {
 const own: QuantileFill = {
   type: "quantile", attribute: "n", palette: "blues", method: "custom", baseMethod: "equal", breaks: [2, 5], colors: [color(1), color(2), color(3)],
 };
+const smooth: ContinuousFill = {
+  type: "continuous", attribute: "n", palette: "blues", domain: [1, 100], clamp: [2, 50], log: true, stops: [color(1), color(2)],
+};
+/** What the panel is told of the column, whose rows have changed since. */
+const NOW = { kind: "numeric", min: 0, max: 900, mean: 30, bins: [1, 2, 3] } as unknown as FieldStats;
 const fields = [{ name: "kind", type: "VARCHAR", numeric: false }, { name: "n", type: "BIGINT", numeric: true }] as unknown as LayerField[];
 
+const fetchStats = async () => NOW;
 function mount(first: FillPaint) {
   const w: Wire = wire(); vi.stubGlobal("fetch", w.fetch);
   const host = installDomHost();
@@ -45,7 +51,7 @@ function mount(first: FillPaint) {
     const [paint, setPaint] = useState(first);
     const { busy, classify, recolor } = useStyleChannels("layer");
     return <PaintControls paint={paint} fields={fields} viz={{ type: "points" }} disabled={busy} channel="Fill" constantFallback={color(9)}
-      classify={(req) => classify({ ...req, method: "quantile" })} recolor={recolor} fetchStats={async () => null}
+      classify={(req) => classify({ ...req, method: "quantile" })} recolor={recolor} fetchStats={fetchStats}
       onPaint={(next) => { shown = next; setPaint(next); }} />;
   }
   const props = (el: HostElement) => {
@@ -59,6 +65,7 @@ function mount(first: FillPaint) {
     open: () => flush(() => props(button("Choose fill palette")).onClick({})),
     pick: (name: string) => flush(() => props(button(name)).onClick({})),
     reverse: () => flush(() => props(container.querySelectorAll("input").find((i) => i.getAttribute("type") === "checkbox")!).onChange({ target: { checked: true } })),
+    classes: (count: number) => flush(() => props(container.querySelectorAll("select").find((i) => i.getAttribute("aria-label") === "Steps")!).onChange({ target: { value: String(count) } })),
     answer: (paint: FillPaint) => flush(() => w.pending("POST", RECOLOR)[0].ok(paint)),
     computed: () => posts(FILL),
     recolored: () => posts(RECOLOR),
@@ -83,12 +90,63 @@ describe("a palette-level change", () => {
     expect(panel.recolored()[1]).toEqual({ paint: anew, reversed: true });
   });
 
-  it("keeps the boundaries somebody set, also in a palette of their own", async () => {
-    const panel = mount(own);
+  it.each([
+    ["set by hand", own],
+    ...(["quantile", "equal", "natural"] as const).map((method) => [`made by ${method}`, { ...own, method, baseMethod: undefined, classes: 5 }] as const),
+  ])("keeps the boundaries %s, in another palette and reversed", async (_how, paint) => {
+    const panel = mount(paint);
     await panel.start();
     await panel.open();
     await panel.pick("Viridis");
     expect(panel.computed()).toEqual([]);
-    expect(panel.recolored()).toEqual([{ paint: own, palette: "viridis" }]);
+    expect(panel.recolored()).toEqual([JSON.parse(JSON.stringify({ paint, palette: "viridis" }))]);
+    await panel.answer({ ...paint, palette: "viridis" });
+    await panel.open();
+    await panel.reverse();
+    expect(panel.computed()).toEqual([]);
+    expect(panel.recolored()[1]).toMatchObject({ paint: { palette: "viridis", breaks: [2, 5] }, reversed: true });
+  });
+
+  it("keeps the ends of a continuous scale, with its limits and its log setting", async () => {
+    const panel = mount(smooth);
+    await panel.start();
+    await panel.open();
+    await panel.pick("Viridis");
+    expect(panel.computed()).toEqual([]);
+    expect(panel.recolored()).toEqual([{ paint: smooth, palette: "viridis" }]);
+    const anew = { ...smooth, palette: "viridis", stops: [color(5), color(6)] };
+    await panel.answer(anew);
+    expect(panel.shown()).toEqual(anew);
+  });
+
+  it("starts a middle at the average, as a new scale does, and keeps it", async () => {
+    const panel = mount(smooth);
+    await panel.start();
+    await panel.open();
+    await panel.pick("RdBu");
+    await panel.answer({ ...smooth, palette: "rdbu", center: 10 });
+    expect(panel.shown()).toEqual({ ...smooth, palette: "rdbu", center: 30 });
+    await panel.open();
+    await panel.pick("Berlin");
+    await panel.answer({ ...smooth, palette: "berlin", center: 30 });
+    expect(panel.shown()).toMatchObject({ palette: "berlin", center: 30 });
+  });
+
+  it("keeps a middle that was set beside the average", async () => {
+    const panel = mount({ ...smooth, palette: "rdbu", center: 7 });
+    await panel.start();
+    await panel.open();
+    await panel.pick("Berlin");
+    await panel.answer({ ...smooth, palette: "berlin", center: 7 });
+    expect(panel.shown()).toMatchObject({ palette: "berlin", center: 7 });
+  });
+
+  it("computes the boundaries anew for another number of classes", async () => {
+    const panel = mount({ ...own, method: "quantile" });
+    await panel.start();
+    await panel.open();
+    await panel.classes(4);
+    expect(panel.recolored()).toEqual([]);
+    expect(panel.computed()).toMatchObject([{ attribute: "n", classes: 4, palette: "blues" }]);
   });
 });

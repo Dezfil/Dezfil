@@ -166,33 +166,17 @@ export function PaintControls({
   const apply = (req: ClassifyRequest) =>
     void classifyWithFallback(req).then((p) => p && onPaint(p));
 
-  // A palette-level change on a continuous scale keeps the domain tools:
-  // same attribute over the same effective query means the same domain, so
-  // clamp and log survive; the center follows the fresh paint's offer,
-  // preferring the user's value when both have one.
-  const applyContinuous = (req: ClassifyRequest) =>
-    void classifyWithFallback(req).then((p) => {
+  /** Another palette, or its own back to front, colors the values, the
+   * boundaries or the range the paint has: only the colors are made anew.
+   * A palette that parts in two starts its middle at the average, as it does
+   * for a new scale, and a middle that was set stays. */
+  const applyColors = (colors: Parameters<Recolor>[1]) =>
+    void recolor(paint, colors).then((p) => {
       if (!p) return;
-      if (
-        p.type === "continuous" &&
-        paint.type === "continuous" &&
-        p.attribute === paint.attribute &&
-        p.domain[0] === paint.domain[0] &&
-        p.domain[1] === paint.domain[1]
-      ) {
-        const merged = { ...p };
-        if (paint.clamp) merged.clamp = paint.clamp;
-        if (paint.log && (merged.clamp ?? merged.domain)[0] > 0) {
-          merged.log = true;
-        }
-        if (merged.center !== undefined && paint.center !== undefined) {
-          const [lo, hi] = merged.clamp ?? merged.domain;
-          merged.center = Math.min(hi, Math.max(lo, paint.center));
-        }
-        onPaint(merged);
-      } else {
-        onPaint(p);
-      }
+      const mean = stats?.kind === "numeric" ? stats.mean : null;
+      if (p.type !== "continuous" || paint.type !== "continuous" || p.center === undefined || paint.center !== undefined || mean === null) return onPaint(p);
+      const [lo, hi] = p.clamp ?? p.domain;
+      onPaint({ ...p, center: Math.min(hi, Math.max(lo, mean)) });
     });
 
   /** The Scale switch: classified is exactly today's behavior,
@@ -259,34 +243,16 @@ export function PaintControls({
     reversed?: boolean;
   }) => {
     if (!attribute) return;
-    if (paint.type === "continuous") {
-      applyContinuous({
-        attribute,
-        method: "continuous",
-        palette: overrides.palette ?? (palette ?? undefined),
-        reversed: overrides.reversed ?? reversed,
-      });
-      return;
-    }
-    // Categories keep their values and their order through another palette,
-    // and a custom scale its boundaries: only the colors are made anew. A
-    // class count recomputes them, from the base method, which also exits
-    // Custom.
-    if (
-      overrides.classes === undefined &&
-      (paint.type === "categorical" || (paint.type === "quantile" && paint.method === "custom"))
-    ) {
-      const { palette: name, reversed: turned } = overrides;
-      void recolor(paint, { palette: name, reversed: turned }).then((p) => p && onPaint(p));
-      return;
-    }
+    if (overrides.classes === undefined) return applyColors({ palette: overrides.palette, reversed: overrides.reversed });
+    // Another number of classes has other boundaries. They come from the
+    // named method, which also exits Custom.
     apply({
       attribute,
       method: namedMethod,
       palette:
         overrides.palette ??
         (palette === "custom" ? undefined : (palette ?? undefined)),
-      classes: overrides.classes ?? classes,
+      classes: overrides.classes,
       reversed: overrides.reversed ?? reversed,
     });
   };

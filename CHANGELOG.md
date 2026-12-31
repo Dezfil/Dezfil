@@ -37,8 +37,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
-- Another palette for a layer colored by categories changes the colors alone. The values in
-  the legend and their order stay, and no place moves into or out of **other**.
+- Another palette, or **Reversed**, changes the colors of a layer alone. Categories keep their
+  values and their order, and no place moves into or out of **other**. Classes keep their
+  boundaries whatever method made them, and a continuous scale its ends, its limits and its
+  log setting. All of them were computed again, from what the filters left. Boundaries are
+  computed for another column, method or number of steps, and as before when the filters of
+  hex bins or a grid change.
 - Categories that occur equally often stand in the order of their names, numbers and dates by
   size. They came in no order, also in the answer of `POST /api/layers/{id}/fill`.
 - A label typed in the legend stays with the class, category or size it was typed for when the

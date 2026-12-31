@@ -523,7 +523,8 @@ export const LAYER_QUERY_PATHS = {
         "paint keeps its values, their order and what falls into `other`, " +
         "a classed one its boundaries, a continuous one its domain, clamp " +
         "and log. Colors set by hand are replaced. A center stays only " +
-        "with a diverging palette. Nothing is saved: returns the paint to " +
+        "with a diverging palette, which gives a paint without one the " +
+        "middle of its ends. Nothing is saved: returns the paint to " +
         "merge back where it came from — `fill`, `strokeBy`, or the viz " +
         "fill of an aggregated layer.",
       tag: "Layers",
