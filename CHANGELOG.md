@@ -32,6 +32,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   written so are found and drawn, also under the names `Längengrad` and `Breitengrad`.
   Datasets you have keep their columns, also when they are refreshed. Import the file again to
   get the numbers. A column that holds only values such as `1,234` stays text.
+- Compatibility: A large layer whose preparation takes more than 10,240 MB of disk space is
+  refused the next time it is prepared: after its data is refreshed or its query changes.
+  Until then it draws from the tiles it has. Raise **Disk space to prepare a layer**, or set
+  `DEZFIL_TILE_BUILD_MAX_MB`, if you have such layers. The tile builder's temporary files
+  count too. They now lie in the data folder, in `tiles/scratch`, where they were in the
+  system's temporary folder: give the volume the room.
 - Compatibility: A layer whose table is gone answers `table_missing` in the API, with the
   table's name, to whoever owns the space that the map reads. It answered `sql_error`. For
   anyone else, and on a published map, it stays `sql_error`.
