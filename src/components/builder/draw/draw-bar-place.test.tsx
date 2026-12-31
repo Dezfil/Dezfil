@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
@@ -23,6 +24,13 @@ const PHONE = ":global(body[data-builder-phone]) ";
 it("is as wide as its words ask for, and breaks them where its room is narrower", () => {
   expect([value(BAR, ".dock", "width"), value(BAR, ".dock", "margin-inline")]).toEqual(["fit-content", "auto"]);
   for (const part of [".dockTools", ".dockGroup"]) expect(value(BAR, part, "flex-wrap"), part).toBe("wrap");
+});
+
+it("breaks the line about a picked shape too, which ends as round as before while it is one line", () => {
+  expect([value(BAR, ".pill", "white-space") ?? "normal", value(BAR, ".pill", "flex-wrap")]).toEqual(["normal", "wrap"]);
+  // Its buttons are 22 high, with 8 over and under them.
+  expect(value(BAR, ".pill", "border-radius")).toBe("var(--radius-card)");
+  expect(Number(/--radius-card:\s*(\d+)px/.exec(readFileSync("src/app/globals.css", "utf8"))![1])).toBeGreaterThanOrEqual((22 + 2 * 8) / 2);
 });
 
 it.each([["", "16px"], [PHONE, "68px"]])("has the corner under it, by its own height: %s", (page, top) => {

@@ -20,7 +20,7 @@ export function DrawPill({
   const room = useStageRoom();
   if (mode.open || !mode.selected) return null;
   return (
-    <div className={styles.pill} role="status" ref={room.hold("shape")}>
+    <div className={styles.pill} role="status" ref={room.hold("shape")} data-picked-shape>
       <DrawHintLine
         hint={selectedHint(mode.selected)}
         onDelete={onDeleteSelected}

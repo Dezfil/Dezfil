@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CORNERS } from "@/lib/corners";
-import { BUTTON, BUTTON_GAP, creditOnPart, FULL_STRIP, pictureFaults, placeParts, touches, type Box, type PartName, type PictureParts, type StageParts, type StagePlaces } from "./stage-room";
+import { BUTTON, BUTTON_GAP, creditOnPart, FULL_STRIP, pictureFaults, placeParts, touches, type Box, type PartName, type PictureParts, type Size, type StageParts, type StagePlaces, type Stretch } from "./stage-room";
 
 /** The builder's stage in a window of this size, with nothing on its map but
  * the buttons and the credit: the panel at its left is narrower from 1120
@@ -155,13 +155,25 @@ describe("in a small window the parts give way", () => {
     expect(places.boxes.basemap!.top).toBe(226);
   });
 
-  it("says beside a legend what comes and goes with an edit, and over it where that has no room", () => {
+  it("says beside a legend what the builder has to say, and what stays over it where that has no room", () => {
     const said = (width: number, corner: StageParts["corner"], cards: StageParts["cards"] = null) => {
       const { boxes } = placeParts(builder(width, 720, { corner, legend: { width: 240, height: 900 }, cards, states: { width: 300, height: 34 } }));
       return [boxes.states!.left, boxes.legend!.top];
     };
     expect([said(1280, "top-left"), said(1280, "bottom-left")]).toEqual([[310, 16], [310, 16]]);
     expect([said(1024, "top-left", five), said(1024, "bottom-left", five)]).toEqual([[62, 58], [62, 58]]);
+  });
+
+  it("moves nothing for the short line that comes and goes with every save", () => {
+    const saving = { width: 90, height: 34, passing: true };
+    for (const [width, height] of [[820, 1180], [1024, 700], [1024, 768], [1280, 720]]) for (const corner of CORNERS) for (const cards of [null, five]) for (const draw of [null, bar]) {
+      const parts = { corner, cards, draw, legend: { width: 240, height: 900 }, strip: timeline(width), heads: { basemap: { width: 260, height: 28, top: 12 } } };
+      const { states, ...rest } = placeParts(builder(width, height, { ...parts, states: saving })).boxes;
+      expect(rest, `${width} × ${height} ${corner}`).toEqual(placeParts(builder(width, height, parts)).boxes);
+      expect(states!.right - states!.left).toBe(90);
+    }
+    // Where it has room beside the legend, it still stands there.
+    expect(placeParts(builder(1280, 720, { corner: "top-left", legend, states: saving })).boxes.states!.left).toBe(284);
   });
 
   it("scrolls a high legend beside the buttons before it takes room from the widgets", () => {
@@ -177,6 +189,18 @@ describe("in a small window the parts give way", () => {
     expect(placeParts(builder(820, 1180, { ...parts, covered: { right: 354 } })).boxes).toEqual(placeParts(builder(820, 1180, parts)).boxes);
     expect(places.boxes.cards).toEqual(placeParts(builder(1024, 768, { ...parts, draw: null })).boxes.cards);
   });
+
+  it("starts the bar for drawing and what the builder says beside a pane at the left, where they have room there", () => {
+    const over = { covered: { left: 354 }, draw: { width: 238, height: 118 }, states: { width: 200, height: 34 } };
+    const alone = placeParts(builder(1024, 768, over)).boxes;
+    expect([round(alone.draw), round(alone.states)]).toEqual([[354, 16, 592, 134], [354, 142, 554, 176]]);
+    // The widgets leave nothing beside the pane: they begin under both.
+    const { draw, states, cards } = placeParts(builder(1024, 768, { ...over, cards: five })).boxes;
+    expect([draw!.left, states!.left, cards!.top]).toEqual([354, 354, 184]);
+    // A pane that hides all but a strip of the map moves nothing.
+    const small = { draw: { width: 238, height: 118 }, states: { width: 200, height: 34 } };
+    expect(placeParts(builder(820, 1180, { ...small, covered: { left: 354 } })).boxes).toEqual(placeParts(builder(820, 1180, small)).boxes);
+  });
 });
 
 it("reckons with the sizes the stylesheets draw", () => {
@@ -190,7 +214,35 @@ it("reckons with the sizes the stylesheets draw", () => {
 });
 
 describe("no two parts touch", () => {
+  /** A line's words where they have this much room: broken, they are higher. */
+  const broken = (whole: Size, room: Stretch | undefined, width: number) => {
+    const wide = room ? width - room.start - room.end : Infinity;
+    return wide >= whole.width ? whole : { width: whole.width, height: whole.height + 18 * (Math.ceil(whole.width / wide) - 1) };
+  };
+  const line = { basemap: { width: 260, height: 28, top: 12 } };
   const notes = { settle: { width: 120, height: 28, foot: 182 }, hint: { width: 220, height: 28, foot: 56 } };
+  // The builder's longest line about a drawn shape that is picked.
+  const shape = { shape: { width: 460, height: 38, foot: 52 } };
+  const states = { width: 300, height: 34 }, failed = { width: 340, height: 300 };
+  const wide: Partial<StageParts> = { covered: { right: 354 } }, tools: Partial<StageParts> = { covered: { left: 354 } };
+  type More = [string, Partial<StageParts>, from?: number];
+  /** What else may stand over the map, alone and together. All five lines at
+   * once are more than a low window under 1180 has room for. */
+  const more: Record<StageParts["page"], More[]> = {
+    builder: [
+      ["alone", {}], ["drawing", { draw: bar }], ["a basemap that failed", { heads: line }], ["notes", { notes }], ["a drawn shape", { notes: shape }], ["a message", { states }],
+      ["the Assistant", wide], ["Tools", tools], ["drawing beside the Assistant", { ...wide, draw: bar }], ["drawing beside Tools", { ...tools, draw: bar }],
+      ["a drawn shape beside the Assistant", { ...wide, notes: shape }],
+      ["drawing, a message and a failed basemap", { draw: bar, states, heads: line }],
+      ["a drawn shape, a message, notes and a failed basemap", { notes: { ...shape, ...notes }, states, heads: line }, 1180],
+    ],
+    reader: [["alone", {}], ["a basemap that failed", { heads: line }], ["notes", { notes }], ["a message", { states }], ["a message, notes and a failed basemap", { states, notes, heads: line }]],
+    published: [
+      ["alone", {}], ["a basemap that failed", { heads: line }], ["notes", { notes }], ["layers that failed", { heading: failed }],
+      ["a credit with room for the coordinates", { credit: { width: 431, height: 22 } }],
+      ["layers that failed, notes, a failed basemap and the coordinates", { heading: failed, notes, heads: line, credit: { width: 431, height: 22 } }],
+    ],
+  };
   const pages: [string, (width: number, height: number, more?: Partial<StageParts>) => StageParts, number[], number[]][] = [
     ["in the builder", builder, [820, 1000, 1024, 1121, 1180, 1280, 1366, 1440, 1600, 1920], [640, 700, 720, 768, 800, 900, 1080]],
     ["on a reader's page", reader, [560, 700, 780, 900, 1024, 1280, 1440, 1920], [560, 700, 768, 900, 1080]],
@@ -199,30 +251,37 @@ describe("no two parts touch", () => {
   it.each(pages)("%s, whatever stands there", (_, page, widths, heights) => {
     const faults: string[] = [];
     let seen = 0;
-    for (const width of widths) for (const height of heights) for (const corner of CORNERS)
+    for (const width of widths) for (const height of heights) for (const corner of CORNERS) for (const credit of [undefined, { width: 120, height: 17 }])
       for (const lh of [60, 223, 420, 900]) for (const cards of [null, 110, 500, 1300]) for (const foot of [null, timeline(width), { width: 480, height: 40 }])
-        for (const more of [{}, { draw: true }, { heads: { basemap: { width: 260, height: 28, top: 12 } } }, { notes }, { states: { width: 300, height: 34 } }, { covered: { right: 354 } }, { heading: { width: 340, height: 300 } }] as (Partial<StageParts> | { draw: true })[]) {
+        for (const [name, extra, from = 0] of more[page(width, height).page]) {
+          if (width < from) continue;
           const base = page(width, height);
-          if ("draw" in more && base.page !== "builder") continue;
-          if ("states" in more && base.page === "published") continue;
-          // A pane hides what stands at its side: the rest is to stay clear of
-          // it, and of each other.
-          if ("covered" in more && base.page !== "builder") continue;
-          if ("heading" in more && base.page !== "published") continue;
-          const parts: StageParts = { ...base, corner, legend: { width: 240, height: lh }, cards: cards ? { width: 248, height: cards } : null, strip: foot, ...more, draw: "draw" in more ? bar : null };
-          // The bar is as wide as its room, and higher the narrower that is.
+          const parts: StageParts = { ...base, corner, legend: { width: 240, height: lh }, cards: cards ? { width: 248, height: cards } : null, strip: foot, ...(credit ? { credit } : {}), ...extra };
+          // The bar is as wide as its room, and higher the narrower that is. So
+          // are the notes, which are placed again once their words are broken.
           if (parts.draw) {
             const room = placeParts(parts).draw!, wide = Math.min(432, parts.stage.width - room.start - room.end);
             parts.draw = { width: wide, height: wide >= 432 ? 74 : wide >= 255 ? 118 : 162 };
           }
-          const places = placeParts(parts);
+          let places = placeParts(parts);
+          for (let again = 0; again < 4 && parts.notes?.shape; again += 1) {
+            const now = broken(shape.shape, places.notes.shape, parts.stage.width);
+            if (now.height === parts.notes.shape.height) break;
+            places = placeParts({ ...parts, notes: { ...parts.notes, shape: { ...shape.shape, ...now } } });
+            parts.notes = { ...parts.notes, shape: { ...shape.shape, ...now } };
+          }
           seen += 1;
-          const lane = "covered" in more && base.stage.width >= 550 ? base.stage.width - 354 : Infinity;
-          const hidden = (Object.entries(places.boxes) as [PartName, Box][]).filter(([name, box]) => !["cards", "credit"].includes(name) && !(name === "legend" && (places.legend!.inCards || corner.endsWith("right"))) && box.right > lane);
-          const wrong = [...hidden.map(([name]) => `${name} under the pane`), ...touching(places), ...outside(places, parts).map((name) => `${name} outside`)];
-          if (wrong.length > 0) faults.push(`${width} × ${height} ${corner} legend ${lh} cards ${cards} strip ${foot?.height} ${JSON.stringify(more)}: ${wrong.join(", ")}`);
+          // A pane hides what stands at its side: the rest is to stay clear of
+          // it, and of each other.
+          const { covered = {} } = parts, W = base.stage.width, all = Object.entries(places.boxes) as [PartName, Box][];
+          const roomy = W >= 550;
+          const under = all.filter(([part, box]) => roomy && (covered.right
+            ? !["cards", "credit"].includes(part) && !(part === "legend" && (places.legend!.inCards || corner.endsWith("right"))) && box.right > W - covered.right
+            : covered.left ? !["buttons", "legend", "cards"].includes(part) && box.left < covered.left && !(part === "strip" && W - covered.left - (cards ? 280 : 16) < 180) : false));
+          const wrong = [...under.map(([part]) => `${part} under the pane`), ...touching(places), ...outside(places, parts).map((part) => `${part} outside`)];
+          if (wrong.length > 0) faults.push(`${width} × ${height} ${corner} legend ${lh} cards ${cards} strip ${foot?.height} ${name}: ${wrong.join(", ")}`);
         }
-    expect(seen).toBeGreaterThan(5_000);
+    expect(seen).toBeGreaterThan(10_000);
     expect(faults.slice(0, 12), `${faults.length} of ${seen}`).toEqual([]);
   });
 });

@@ -10,12 +10,37 @@ import { addLayer, createMap, patchLayer, patchMap, publishMap, seedCsv } from "
 
 const LANES = ["Avenida do Cais", "Ciclovia do Mercado", "Rua das Salinas", "Travessa Nova", "Ponte Velha", "Largo da Feira", "Without a lane"];
 const DAYS = 200;
-type Kind = "bottom-left" | "top-right" | "bottom-right" | "closed";
+const CORNERS = ["bottom-left", "top-right", "bottom-right"] as const;
+/** `drawn`: with a shape that a person drew, around all its places. */
+type Kind = (typeof CORNERS)[number] | "closed" | `drawn ${(typeof CORNERS)[number]}`;
 const maps = {} as Record<Kind, { mapId: string; token: string }>;
 
 const desk = (baseURL: string) => ({ storageState: ".claude/browser-auth.json", extraHTTPHeaders: { origin: new URL(baseURL).origin }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 });
 const open = (browser: Browser, baseURL: string, frame: Frame, signedIn: boolean) =>
   phone(browser, baseURL, frame, signedIn ? desk(baseURL) : { isMobile: false, hasTouch: false, deviceScaleFactor: 1 });
+
+/** A polygon around all the stations, through the door the draw bar uses. */
+const drawShape = (page: Page, mapId: string) => page.evaluate(async (id) => {
+  const { editRevision } = await (await fetch(`/api/maps/${id}`, { cache: "no-store" })).json();
+  const ring = [[-8.71, 38.49], [-8.59, 38.49], [-8.59, 38.56], [-8.71, 38.56], [-8.71, 38.49]];
+  const answer = await fetch(`/api/maps/${id}/sketches`, {
+    method: "POST", headers: { "content-type": "application/json", "X-Edit-Revision": String(editRevision) },
+    body: JSON.stringify({ feature: { kind: "polygon", geometry: { type: "Polygon", coordinates: [ring] } } }),
+  });
+  if (!answer.ok) throw new Error(`drawing: ${answer.status} ${await answer.text()}`);
+}, mapId);
+
+/** A place on the map with no part over it, as near to its middle as there is. */
+const freePlace = (page: Page) => page.evaluate(() => {
+  const { left, top, right, bottom } = document.querySelector(".maplibregl-canvas")!.getBoundingClientRect();
+  const off = (x: number, y: number) => Math.hypot(x - (left + right) / 2, y - (top + bottom) / 2);
+  const part = "button, header, footer, [data-map-legend], [data-widget-rail], [data-testid], [data-status-bar], [data-map-credit]";
+  let best: { x: number; y: number } | null = null;
+  for (let y = top + 10; y < bottom; y += 10) for (let x = left + 10; x < right; x += 10)
+    if ((!best || off(x, y) < off(best.x, best.y)) && !document.elementFromPoint(x, y)?.closest(part)) best = { x, y };
+  if (!best) throw new Error("no place on the map is free");
+  return best;
+});
 
 test.beforeAll(async ({ browser, baseURL }) => {
   test.setTimeout(240_000);
@@ -27,7 +52,7 @@ test.beforeAll(async ({ browser, baseURL }) => {
     `Station ${i},${LANES[i % LANES.length]},${90 + ((i * 37) % 190) * 20},${day(i)},${(-8.7 + ((i * 0.618) % 1) * 0.1).toFixed(5)},${(38.5 + ((i * 0.381) % 1) * 0.05).toFixed(5)}`).join("\n")}\n`);
   const widget = (id: string, type: string, title: string, rest: Record<string, unknown>) =>
     ({ id, type, title, layerId: null, field: null, agg: "count", aggField: null, unit: null, note: null, format: null, visible: true, ...rest });
-  for (const kind of ["bottom-left", "top-right", "bottom-right", "closed"] as const) {
+  for (const kind of [...CORNERS, "closed", ...CORNERS.map((corner) => `drawn ${corner}` as const)] as const) {
     const mapId = await createMap(page, `Cycling in the harbour, ${kind}`);
     const layerId = await addLayer(page, mapId, "Cycle counters", `SELECT * FROM ${table}`);
     const closed = kind === "closed";
@@ -43,7 +68,7 @@ test.beforeAll(async ({ browser, baseURL }) => {
       filters: [{ kind: "timerange", field: "ts", min: closed ? "2025-01-01T00:00:00" : null, max: closed ? "2025-03-01T00:00:00" : null }],
     });
     await patchMap(page, mapId, {
-      legendCorner: closed ? "bottom-left" : kind,
+      legendCorner: closed ? "bottom-left" : kind.replace("drawn ", ""),
       ...(closed ? {} : { timeline: { layerId, field: "ts", speed: 1 } }),
       widgets: [
         widget("w-count", "formula", "Counters", { layerId, note: "Counted by hand" }),
@@ -53,6 +78,7 @@ test.beforeAll(async ({ browser, baseURL }) => {
         widget("w-again", "category", "Lane again", { layerId, field: "lane" }),
       ],
     });
+    if (kind.startsWith("drawn ")) await drawShape(page, mapId);
     maps[kind] = { mapId, token: await publishMap(page, mapId) };
   }
   await context.close();
@@ -64,7 +90,7 @@ const parts = (page: Page): Promise<Part[]> => page.evaluate(() => {
     ["buttons", "[data-builder-buttons] button, [data-published-view] [aria-label='Zoom in'], [data-published-view] [aria-label='Zoom in'] ~ button, [data-published-view] [aria-label='Basemap']"],
     ["name", "[data-published-view] header"], ["legend", "[data-map-legend]"], ["widget", "[data-widget-card]"], ["timeline", "[data-testid=timeline]"],
     ["closed timeline", "[data-testid=closed-timeline]"], ["credit", "[data-map-credit], [data-published-view] footer"], ["status line", "[data-status-bar]"],
-    ["draw bar", "[data-draw-bar]"], ["saving", "[data-save-status-chip][data-on]"], ["notice", "[data-settle-status] > *"],
+    ["draw bar", "[data-draw-bar]"], ["picked shape", "[data-picked-shape]"], ["saving", "[data-save-status-chip][data-on]"], ["notice", "[data-settle-status] > *"],
   ];
   return marks.flatMap(([group, selector]) => [...document.querySelectorAll(selector)].flatMap((el, i) => {
     if (getComputedStyle(el).visibility === "hidden") return [];
@@ -125,6 +151,28 @@ for (const [width, height] of [[1280, 720], [1024, 768]] as const) {
       const pane = (await page.locator("[data-assistant-pane]").boundingBox())!;
       const clear = kind === "bottom-left" || kind === "closed" ? ["legend", "timeline", "closed timeline", "draw bar"] : ["timeline", "draw bar"];
       for (const part of beside.filter(({ group }) => clear.includes(group))) expect(part.right, part.name).toBeLessThanOrEqual(pane.x);
+      await context.close();
+    });
+  }
+
+  for (const corner of CORNERS) {
+    test(`in the builder at ${width} × ${height}, nothing touches the line about a drawn shape: ${corner}`, async ({ browser, baseURL }) => {
+      const { context, page } = await open(browser, baseURL!, { width, height }, true);
+      await page.goto(`/maps/${maps[`drawn ${corner}`].mapId}`);
+      const there = ["buttons", "legend", "widget", "credit", "status line", "timeline"];
+      await atRest(page, there);
+      const free = await freePlace(page);
+      await expect(async () => {
+        await page.mouse.click(free.x, free.y);
+        await expect(page.locator("[data-picked-shape]")).toBeVisible({ timeout: 2_000 });
+      }).toPass({ timeout: 30_000 });
+      const now = await atRest(page, [...there, "picked shape"]);
+      expect(covering(now)).toEqual([]);
+      // All of it is there to read and to press.
+      const line = page.locator("[data-picked-shape]");
+      expect(await line.evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+      await line.getByRole("button", { name: "Done" }).click();
+      await expect(line).toHaveCount(0);
       await context.close();
     });
   }

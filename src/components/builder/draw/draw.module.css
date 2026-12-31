@@ -122,11 +122,13 @@
   margin-inline: auto;
   z-index: 7;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 9px;
+  gap: 4px 9px;
   padding: 8px 14px;
-  border-radius: 999px;
-  white-space: nowrap;
+  /* As round as a pill while it is one line. In a small window its words
+     break, and it is a card. */
+  border-radius: var(--radius-card);
   overflow: hidden;
   background: var(--surface-glass-chrome-fill);
   backdrop-filter: var(--surface-glass-chrome-blur);
