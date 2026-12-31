@@ -8463,7 +8463,7 @@
     {
       "type": "function",
       "name": "publish_map",
-      "description": "Publish a map. At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Minting a publication and changing its theme or reader controls are the map owner's alone. Returns a stable, unguessable token. Idempotent while published. The optional `theme` (\"light\" | \"dark\") sets the published view's authored default: omitted on a first publication it records dark (existing callers keep their behavior); stated while already published it updates the stored default in place — the token never changes for a theme; omitted while published it changes nothing. The optional `viewerControls` sets which optional reader controls the publication exposes, on the same in-place rule: omitted it changes nothing, and on a publication that never stated one every control is on. Within a stated set an omitted member reads as enabled. The two settings are independent — stating one never rewrites the other. Unpublishing clears both with the token.",
+      "description": "Publish a map. At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Minting a publication and changing its theme or reader controls are the map owner's alone. Returns a stable, unguessable token. Idempotent while published. The optional `theme` (\"light\" | \"dark\") sets the published view's authored default: omitted on a first publication it is the one saved with PATCH /api/maps/{id}/publish/settings or by an earlier publication, and dark where there is none; stated while already published it updates the stored default in place — the token never changes for a theme; omitted while published it changes nothing. The optional `viewerControls` sets which optional reader controls the publication exposes, on the same in-place rule: omitted it changes nothing, the saved set is used, and on a map that never stated one every control is on. Within a stated set an omitted member reads as enabled. The two settings are independent — stating one never rewrites the other. Unpublishing ends the link and keeps both.",
       "parameters": {
         "anyOf": [
           {
@@ -8585,7 +8585,7 @@
     {
       "type": "function",
       "name": "unpublish_map",
-      "description": "Unpublish a map. Available while storage is full, using a fixed reserve after stopping disk-heavy writers when necessary. If the reserve is exhausted, answers 507 storage_exhausted. A sign-in that cannot commit its session and bookkeeping issues no session. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. The link stops resolving immediately. Revoking a publication is the map owner's alone.",
+      "description": "Unpublish a map. Available while storage is full, using a fixed reserve after stopping disk-heavy writers when necessary. If the reserve is exhausted, answers 507 storage_exhausted. A sign-in that cannot commit its session and bookkeeping issues no session. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. The link stops resolving immediately, and publishing again makes a new one. The settings for readers stay with the map: GET /api/maps/{id}/publish/settings reads them. Revoking a publication is the map owner's alone.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -8597,6 +8597,92 @@
         "required": [
           "id"
         ]
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "get_publication_settings",
+      "description": "What the map's owner chose for its readers. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. The mode the published page opens in and the controls on it, whether or not the map is published. The map owner's alone: anyone else who reaches the map gets forbidden, and reads the settings of a live publication from GET /api/maps/{id}/publish. A copy of the map starts without them.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Map id."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "update_publication_settings",
+      "description": "Save the settings for readers without publishing. At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Saves what is stated and leaves the rest: `theme`, `viewerControls`, or both, each checked as POST /api/maps/{id}/publish checks it. The map does not become public. A map that is not published keeps the settings for its next publication, and its editRevision stays. On a published map they reach the page as a publish call's would, under the same rule on who may publish, and the editRevision moves. `expectedRevision` is the `revision` of the settings the change was made from: 409 stale_revision when they were saved, published or unpublished since. The map owner's alone.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Map id."
+          },
+          "theme": {
+            "type": "string",
+            "enum": [
+              "light",
+              "dark"
+            ],
+            "description": "The mode the page opens in."
+          },
+          "viewerControls": {
+            "type": "object",
+            "description": "Which optional reader controls a publication is to expose, and whether it opens with tooltips. Zoom and point-north are never listed: a published map a reader cannot navigate reads as broken, so they are not the author's to remove. Every member defaults to true.",
+            "properties": {
+              "tilt": {
+                "type": "boolean",
+                "description": "The 3D tilt toggle."
+              },
+              "fit": {
+                "type": "boolean",
+                "description": "The fit-to-data button."
+              },
+              "tooltips": {
+                "type": "boolean",
+                "description": "Whether the page opens with tooltips: the fields of what the pointer is over. A click opens the pop-up either way."
+              },
+              "tooltipButton": {
+                "type": "boolean",
+                "description": "The button that hides and shows the tooltips. Without it they stay as the page opened. It never stands on a device without a mouse or another fine pointer."
+              },
+              "basemap": {
+                "type": "boolean",
+                "description": "The basemap picker. The page's cards take the tone of the basemap a reader picks, so without it readers keep the mode the map opens in."
+              },
+              "coords": {
+                "type": "boolean",
+                "description": "The cursor coordinate readout in the attribution strip."
+              },
+              "theme": {
+                "type": "boolean",
+                "deprecated": true,
+                "description": "Accepted and ignored: published pages have no light and dark button any more. A set that states nothing but this counts as no set at all. No answer names it."
+              }
+            }
+          },
+          "expectedRevision": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The `revision` that came with the settings."
+          }
+        },
+        "required": [
+          "id",
+          "expectedRevision"
+        ],
+        "additionalProperties": false
       },
       "strict": false
     },
@@ -8621,7 +8707,7 @@
     {
       "type": "function",
       "name": "preview_map",
-      "description": "Preview the page a map's readers would get. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. The map as its published page would show it, whether or not it is published: the answer of GET /api/published/{token}, assembled by the same code from the map as stored, for a caller who reaches the map and in the caller's own reach. Hidden layers are missing and feature properties carry exactly each layer's effective published field set. A draft is shown with the settings that publishing it now would store: `theme` and `viewerControls`, as POST /api/maps/{id}/publish takes them and under the same checks, so a choice can be looked at before the map is public. A published map is shown with its stored settings, so neither changes anything there. A layer whose data the caller may not read is an errored layer and is listed in `unavailableLayers`: readers get the map in its owner's reach, so they may see it. Nothing is written and nothing becomes public. No answer names a publication or an address of one: tiles and the satellite style are named at the addresses a signed-in caller uses. What a page asks next is asked with `preview` in the body: the widget values of POST /api/maps/{id}/widget-values, a computed layer under a selection of POST /api/layers/{id}/render, and a layer's extent of POST /api/layers/{id}/extent.",
+      "description": "Preview the page a map's readers would get. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. The map as its published page would show it, whether or not it is published: the answer of GET /api/published/{token}, assembled by the same code from the map as stored, for a caller who reaches the map and in the caller's own reach. Hidden layers are missing and feature properties carry exactly each layer's effective published field set. A draft is shown with the settings that publishing it now would store: `theme` and `viewerControls`, as POST /api/maps/{id}/publish takes them and under the same checks, so a choice can be looked at before the map is public. For the map's owner one that is left out is the saved one, as it is in publishing; nobody else is told what the owner saved. A published map is shown with its stored settings, so neither changes anything there. A layer whose data the caller may not read is an errored layer and is listed in `unavailableLayers`: readers get the map in its owner's reach, so they may see it. Nothing is written and nothing becomes public. No answer names a publication or an address of one: tiles and the satellite style are named at the addresses a signed-in caller uses. What a page asks next is asked with `preview` in the body: the widget values of POST /api/maps/{id}/widget-values, a computed layer under a selection of POST /api/layers/{id}/render, and a layer's extent of POST /api/layers/{id}/extent.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -8635,7 +8721,7 @@
               "light",
               "dark"
             ],
-            "description": "The mode a draft is shown in, as publishing takes it: dark where none is given. A published map is shown in its stored mode whatever this says. Any other value is refused."
+            "description": "The mode a draft is shown in, as publishing takes it: dark where none is given or saved. A published map is shown in its stored mode whatever this says. Any other value is refused."
           },
           "viewerControls": {
             "type": "object",

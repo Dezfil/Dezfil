@@ -572,17 +572,18 @@ export const MAP_PUBLISH_PATHS = {
         "Returns a stable, unguessable token. Idempotent while " +
         "published. The optional `theme` (\"light\" | \"dark\") " +
         "sets the published view's authored default: omitted on " +
-        "a first publication it records dark (existing callers keep " +
-        "their behavior); stated while already published it updates " +
+        "a first publication it is the one saved with PATCH " +
+        "/api/maps/{id}/publish/settings or by an earlier publication, " +
+        "and dark where there is none; stated while already published it updates " +
         "the stored default in place — the token never changes for a " +
         "theme; omitted while published it changes nothing. The " +
         "optional `viewerControls` sets which optional " +
         "reader controls the publication exposes, on the same in-place " +
-        "rule: omitted it changes nothing, and on a publication that " +
-        "never stated one every control is on. Within a stated set an " +
+        "rule: omitted it changes nothing, the saved set is used, and on " +
+        "a map that never stated one every control is on. Within a stated set an " +
         "omitted member reads as enabled. The two settings are " +
         "independent — stating one never rewrites the other. " +
-        "Unpublishing clears both with the token.",
+        "Unpublishing ends the link and keeps both.",
       tag: "Publish",
       tool: "publish_map", mcp: LOCAL_REPLACE,
       display: {"verb": "Published the map {subject}", "subject": {"resource": "maps", "argument": "id"}},
@@ -617,7 +618,7 @@ export const MAP_PUBLISH_PATHS = {
     })),
     delete: op(mapAccess({
       summary: "Unpublish a map",
-      description: "The link stops resolving immediately. Revoking a publication is the map owner's alone.",
+      description: "The link stops resolving immediately, and publishing again makes a new one. The settings for readers stay with the map: GET /api/maps/{id}/publish/settings reads them. Revoking a publication is the map owner's alone.",
       tag: "Publish",
       storage: "recovery", tool: "unpublish_map", mcp: LOCAL_REPLACE,
       display: {"verb": "Unpublished the map {subject}", "subject": {"resource": "maps", "argument": "id"}},
@@ -626,6 +627,57 @@ export const MAP_PUBLISH_PATHS = {
       confirm: true,
       parameters: [pathParam("id", "Map id."), editRevisionParam],
       responses: { ...editRevisionResponses, "200": jsonOk("#/components/schemas/EditRevisionResult", "Unpublished. The surviving map revision.") },
+    })),
+  },
+  "/api/maps/{id}/publish/settings": {
+    get: op(mapAccess({
+      summary: "What the map's owner chose for its readers",
+      description:
+        "The mode the published page opens in and the controls on it, whether or not the map is published. " +
+        "The map owner's alone: anyone else who reaches the map gets forbidden, and reads the settings of a live " +
+        "publication from GET /api/maps/{id}/publish. A copy of the map starts without them.",
+      tag: "Publish",
+      tool: "get_publication_settings", mcp: LOCAL_READ,
+      display: {"verb": "Read the publication settings of the map {subject}", "subject": {"resource": "maps", "argument": "id"}},
+      relevance: [],
+      effects: READ_ONLY,
+      parameters: [pathParam("id", "Map id.")],
+      responses: { "200": jsonOk("#/components/schemas/PublicationSettings"), "403": ERROR_RESPONSE },
+    })),
+    patch: op(mapAccess({
+      summary: "Save the settings for readers without publishing",
+      description:
+        "Saves what is stated and leaves the rest: `theme`, `viewerControls`, or both, each checked as POST " +
+        "/api/maps/{id}/publish checks it. The map does not become public. A map that is not published keeps the " +
+        "settings for its next publication, and its editRevision stays. On a published map they reach the page as " +
+        "a publish call's would, under the same rule on who may publish, and the editRevision moves. " +
+        "`expectedRevision` is the `revision` of the settings the change was made from: 409 stale_revision when " +
+        "they were saved, published or unpublished since. The map owner's alone.",
+      tag: "Publish",
+      tool: "update_publication_settings", mcp: LOCAL_REPLACE,
+      display: {"verb": "Saved the publication settings of the map {subject}", "subject": {"resource": "maps", "argument": "id"}},
+      relevance: [],
+      effects: writes(resource("publications", "id")),
+      parameters: [pathParam("id", "Map id.")],
+      requestBody: {
+        "x-byte-limit": 16_777_216,
+        required: true,
+        content: {
+          "application/json": {
+            schema: {
+              type: "object",
+              properties: {
+                theme: { type: "string", enum: ["light", "dark"], description: "The mode the page opens in." },
+                viewerControls: { $ref: "#/components/schemas/ViewerControlsInput" },
+                expectedRevision: { type: "string", minLength: 1, description: "The `revision` that came with the settings." },
+              },
+              required: ["expectedRevision"],
+              additionalProperties: false,
+            },
+          },
+        },
+      },
+      responses: { "200": jsonOk("#/components/schemas/PublicationSettings", "The settings as saved."), "403": ERROR_RESPONSE, "409": ERROR_RESPONSE },
     })),
   },
   "/api/maps/{id}/published-fields": {

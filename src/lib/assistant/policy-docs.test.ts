@@ -33,7 +33,7 @@ import { POLICY_REFUSAL_CODE } from "./policy";
  * does not. What reads a table adds one read, offered to the owner before a
  * delete. The preview of the page a map's readers would get adds one read,
  * and where an area to import starts one. */
-const GENERATED_TOOLS = 168;
+const GENERATED_TOOLS = 170;
 
 describe("the page action policy is documented", () => {
   const document = buildOpenApiDocument();

@@ -12,6 +12,23 @@ function invalid(message: string): never {
   throw new ApiError("invalid_request", message, 400);
 }
 
+/** What a request's body states, or null where it brings none. */
+async function statedFields(request: Request): Promise<Record<string, unknown> | null> {
+  const text = (await largeBodyText(request)).trim();
+  if (!text) return null;
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    invalid("The request body must be JSON.");
+  }
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    invalid("The request body must be a JSON object.");
+  }
+  return body as Record<string, unknown>;
+}
+
 /**
  * The optional publish body. Empty and bodyless requests stay valid —
  * callers from before either feature publish with no body at all. A
@@ -28,23 +45,30 @@ function invalid(message: string): never {
 export async function parsePublishBody(
   request: Request,
 ): Promise<PublishSettings> {
-  const text = (await largeBodyText(request)).trim();
-  if (!text) return {};
-  let body: unknown;
-  try {
-    body = JSON.parse(text);
-  } catch (error) {
-      if (error instanceof ApiError) throw error;
-    invalid("The request body must be JSON.");
+  return statedSettings(await statedFields(request) ?? {});
+}
+
+/** A save of the settings alone: the same two, checked the same way, with the
+ * revision of the ones it was made from. */
+export interface SettingsChange extends PublishSettings {
+  expectedRevision: string;
+}
+
+const CHANGE_FIELDS = ["theme", "viewerControls", "expectedRevision"];
+
+export async function parseSettingsChange(request: Request): Promise<SettingsChange> {
+  const stated = await statedFields(request) ?? {};
+  const unknown = Object.keys(stated).filter((key) => !CHANGE_FIELDS.includes(key));
+  if (unknown.length > 0) invalid(`The request body accepts ${CHANGE_FIELDS.join(", ")}; not ${unknown.join(", ")}.`);
+  const { expectedRevision } = stated;
+  if (typeof expectedRevision !== "string" || expectedRevision === "") {
+    invalid("Read these settings first, then send their revision as expectedRevision.");
   }
-  if (typeof body !== "object" || body === null || Array.isArray(body)) {
-    invalid("The request body must be a JSON object.");
-  }
-  const stated = body as Record<string, unknown>;
-  return {
-    theme: parseTheme(stated),
-    viewerControls: parseViewerControls(stated),
-  };
+  return { ...statedSettings(stated), expectedRevision };
+}
+
+function statedSettings(stated: Record<string, unknown>): PublishSettings {
+  return { theme: parseTheme(stated), viewerControls: parseViewerControls(stated) };
 }
 
 function parseTheme(body: Record<string, unknown>): PublishedTheme | undefined {
