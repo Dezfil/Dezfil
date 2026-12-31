@@ -27,17 +27,18 @@ import { ReaderControls } from "./ReaderControls";
 import { ReaderOptions } from "./ReaderOptions";
 import { readSharedFields, useFieldsSave, type LayerFieldsStatement } from "./shared-fields";
 import { UnpublishQuestion } from "./UnpublishQuestion";
+import { keptBack, UnseenLayers, unseenNote } from "./UnseenLayers";
 import { usePublish } from "./use-publish";
 import { formatRelativeTime } from "../../when";
 import { useWaits } from "../unsaved/use-waits";
 import styles from "./PublishPopover.module.css";
 
 /** The disclosure row's counts: published layers, and their fields. A
- * hidden layer appears in the detail and in neither number; when any
- * published layer's fields are unresolvable the field count is withheld
- * rather than understated. */
-function summarize(layers: LayerFieldsStatement[]): string {
-  const published = layers.filter((l) => !l.hidden);
+ * layer that readers go without appears in the detail and in neither number;
+ * when any published layer's fields are unresolvable the field count is
+ * withheld rather than understated. */
+function summarize(layers: LayerFieldsStatement[], readOnly: boolean): string {
+  const published = layers.filter((l) => !keptBack(l, readOnly));
   const layerCount = `${published.length} ${published.length === 1 ? "layer" : "layers"}`;
   if (published.some((l) => l.error)) return layerCount;
   const fields = published.reduce((n, l) => n + (l.fields?.length ?? 0), 0);
@@ -134,8 +135,8 @@ export function SharedFields({
           <div key={layer.layerId} className={styles.fieldsLayer}>
             <div className={styles.layerLine}>
               <span className={styles.layerName}>{layer.name}</span>
-              {layer.hidden ? (
-                <span className={styles.layerNote}>hidden, not published</span>
+              {unseenNote(layer) ? (
+                <span className={styles.layerNote}>{unseenNote(layer)}</span>
               ) : layer.error ? (
                 <span className={styles.layerNote}>fields unavailable</span>
               ) : (
@@ -219,9 +220,10 @@ export function SharedFields({
         </span>
         {fieldsHeading(published)}
         {shown !== null && (
-          <span className={styles.fieldsCount}>{summarize(shown)}</span>
+          <span className={styles.fieldsCount}>{summarize(shown, readOnly)}</span>
         )}
       </button>
+      {shown && <UnseenLayers layers={shown} published={published} readOnly={readOnly} className={styles.readerNote} />}
       <SharedDatasets mapId={mapId} revision={revision} className={styles.readerNote} />
       {filteredRows && (
         <p className={styles.readerNote}>

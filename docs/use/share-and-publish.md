@@ -88,20 +88,20 @@ After a hand-over you are an Editor, and only the new owner can make you the own
 
 To leave a project shared with you, click **⋯** on its page, pick **Leave project** and confirm. The question names which of your maps and workflows lose data. What you made there stays yours, and stays in it.
 
-To delete a project you own, click **⋯**, pick **Delete project** and confirm. Only the project goes: each item stays with its owner. Its people lose access to it.
+To delete a project you own, click **⋯**, pick **Delete project** and confirm. Only the project goes: each item stays with its owner. Its people lose access.
 
 ## Publish a map
 
 1. In the map builder, click **Publish** at the top right.
-2. Click **Fields readers will see** to see what each layer sends to readers, and **Edit** to choose its fields. Below are the datasets read.
+2. Click **Fields readers will see** to see what each layer sends to readers, and **Edit** to choose its fields. Below are the datasets read and, with the reason, the layers readers won’t see.
 3. Under **Opens in**, **Tooltips** and **Readers can**, choose what readers get. Your choices are kept while you stay on the map.
 4. Click **Publish map**.
 
 You should see **Published**, the link, **Copy link** and **Open**.
 
-Readers see the map as it is, opened at your last view in the builder, and your later edits on their next load. A map nobody has framed opens on its data. A hidden layer's features are not published, but a widget on it still shows readers its numbers. Which widgets go out: [Widgets and tools](widgets-and-tools.md#widgets-on-a-published-map).
+Readers see the map as it is, opened at your last view in the builder, and your later edits on their next load. A map nobody has framed opens on its data. A hidden layer's features are not published, but its widgets' numbers are. Which widgets go out: [Widgets and tools](widgets-and-tools.md#widgets-on-a-published-map).
 
-By default, a layer shares the fields its style, filters and widgets need, marked **needed to render**, plus those its pop-ups show. **Reset to automatic** restores the default. Once published, the row reads **Fields readers can see**.
+By default, a layer shares the fields its style, filters and widgets need, marked **needed to render**, plus those its pop-ups show. **Reset to automatic** restores the default.
 
 A layer drawn as cells, such as hex bins, shares only the cells' computed values.
 
