@@ -87,6 +87,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   takes something out of a project.
 - The Add window says that there is no project to add to yet, in place of "No
   project named .".
+- The box around "Saved" goes together with its word.
 
 ## [0.13.1]
 
