@@ -40,11 +40,10 @@ function renderer() {
   return found.sort().at(-1);
 }
 
-/** Maps need WebGL. Asked before anything runs: without it a few hundred
+/** Maps need WebGL. Asked before the specs run: without it a few hundred
  * cases would fail one by one, each with a reason of its own. */
-async function checkWebGL() {
-  const { chromium } = createRequire(path.join(app, "package.json"))("@playwright/test");
-  const browser = await chromium.launch();
+async function checkWebGL(name) {
+  const browser = await createRequire(path.join(app, "package.json"))("@playwright/test")[name].launch();
   try {
     const page = await browser.newPage();
     const answer = await page.evaluate(() => {
@@ -57,9 +56,24 @@ async function checkWebGL() {
       const info = gl.getExtension("WEBGL_debug_renderer_info");
       return { pixel: [...pixel], name: gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) };
     });
-    if (answer?.pixel.join() !== "0,153,102,255") throw new Error(`WebGL does not draw here: ${JSON.stringify(answer)}`);
-    console.log(`WebGL draws, through ${answer.name}`);
+    if (answer?.pixel.join() !== "0,153,102,255") throw new Error(`WebGL does not draw in ${name} here: ${JSON.stringify(answer)}`);
+    console.log(`WebGL draws in ${name}, through ${answer.name}`);
   } finally { await browser.close(); }
+}
+
+/** The checkout's own Playwright configuration, with one thing added: by
+ * default headless Chromium on Linux rounds every letter to whole pixels, so
+ * a line of text comes out several pixels wider or narrower than on a
+ * person's screen, and the cases that measure text fail for that alone. */
+function configuration(name) {
+  const file = path.join(app, "playwright.hosted.config.ts");
+  writeFileSync(file, `import config from "./${path.basename(name, ".ts")}";
+const drawn = (use: any = {}) => ({ ...use, launchOptions: { ...use.launchOptions, args: [...(use.launchOptions?.args ?? []), "--font-render-hinting=none"] } });
+export default config.projects
+  ? { ...config, projects: config.projects.map((each) => each.name === "chromium" ? { ...each, use: drawn(each.use) } : each) }
+  : { ...config, use: drawn(config.use) };
+`);
+  return file;
 }
 
 const running = [];
@@ -163,6 +177,7 @@ async function runSetup(setup) {
   if (minutes < 1) { note({ problem: "No time was left for it" }); return; }
   console.log(`\n=== ${setup.name}: ${files.join(", ") || "the shared specs"} (at most ${Math.round(minutes)} minutes)`);
   try {
+    for (const browser of setup.projects ?? ["chromium"]) await checkWebGL(browser);
     const data = mkdtempSync(path.join(scratch, setup.folder ?? "data-"));
     const test = { DEZFIL_DATA_DIR: data };
     let extra = {};
@@ -183,14 +198,14 @@ async function runSetup(setup) {
     rmSync(path.join(app, ".claude/browser-auth.json"), { force: true });
 
     const params = ["node_modules/@playwright/test/cli.js", "test", ...files.map((file) => `e2e/${file}.spec.ts`),
-      "--workers=1", "--retries=1", "--pass-with-no-tests",
+      `--config=${configuration(setup.config ?? "playwright.config.ts")}`,
+      "--workers=1", `--retries=${setup.retries ?? 1}`, "--pass-with-no-tests",
       // The stored pictures are cut on macOS. On another system the letters
       // alone differ, so the case runs and the comparison is left out.
       "--ignore-snapshots",
       `--reporter=list,${reporter}`, `--output=${path.join(out, "traces", setup.name)}`,
       `--global-timeout=${Math.floor(deadline - Date.now())}`];
-    if (setup.config) params.push(`--config=${setup.config}`);
-    else for (const project of setup.projects ?? ["chromium"]) params.push(`--project=${project}`);
+    if (!setup.config) for (const project of setup.projects ?? ["chromium"]) params.push(`--project=${project}`);
     if (setup.grep) params.push(`--grep=${setup.grep}`);
     if (setup.shard) params.push(`--shard=${setup.shard}`, `--grep-invert=(^|[ /])(${notShared.join("|")})\\.spec\\.ts`);
     const child = spawn(process.execPath, params, { cwd: app, stdio: "inherit",
@@ -212,5 +227,4 @@ async function runSetup(setup) {
   for (const log of globSync(path.join(out, "logs", "*.log"))) copyFileSync(log, path.join(traces, path.basename(log)));
 }
 
-await checkWebGL();
 for (const setup of setupsOf(args.part)) await runSetup(setup);

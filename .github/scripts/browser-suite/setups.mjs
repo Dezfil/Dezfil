@@ -50,6 +50,7 @@ const pictures = {
  *   second     a second server, as { port, env }
  *   server     false when the specs start their servers themselves
  *   grep, projects, config   passed on to Playwright
+ *   retries    0 where the first try uses up the empty server
  */
 export const OWN = [
   { name: "assistant-look", part: 1, files: ["assistant-look"], preload: "./e2e/assistant-preloads.cjs",
@@ -63,8 +64,8 @@ export const OWN = [
     env: { DEZFIL_AI_PROVIDER: null, OPENAI_API_KEY: null, OPENAI_BASE_URL: null } },
   { name: "deletion", part: 1, files: ["account-deletion", "deleted-attribution"],
     imports: ["./scripts/deletion-proof-preload.mjs"], controlFolder: true },
-  { name: "first-account", part: 1, files: ["account-entry"], test: { DEZFIL_E2E_FIRST_RUN: "1" } },
-  { name: "admin-recovery", part: 1, files: ["admin-recovery"], folder: "dezfil-admin-recovery-probe-",
+  { name: "first-account", part: 1, files: ["account-entry"], retries: 0, test: { DEZFIL_E2E_FIRST_RUN: "1" } },
+  { name: "admin-recovery", part: 1, files: ["admin-recovery"], retries: 0, folder: "dezfil-admin-recovery-probe-",
     test: { DEZFIL_E2E_FIRST_RUN: "1" } },
   { name: "paused", part: 1, files: ["paused-maps"],
     env: { DEZFIL_PAUSE_PUBLIC_ACCESS: "1" }, test: { DEZFIL_PAUSE_PUBLIC_ACCESS: "1" } },

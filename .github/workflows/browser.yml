@@ -38,6 +38,42 @@ env:
   TIPPECANOE_VERSION: 2.79.0
 
 jobs:
+  firefox-try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: |
+          npm init -y >/dev/null && npm i @playwright/test@1.66.0 >/dev/null
+          npx playwright install --with-deps firefox webkit > install.txt 2>&1; tail -3 install.txt
+          cat > t.mjs <<'JS'
+          import * as pw from "@playwright/test";
+          for (const [name, options] of [["firefox", {}], ["firefox", { firefoxUserPrefs: { "webgl.force-enabled": true } }], ["webkit", {}]]) {
+            const b = await pw[name].launch(options);
+            const p = await b.newPage();
+            p.on("console", (m) => console.log("  console:", m.text()));
+            console.log(name, JSON.stringify(options), await p.evaluate(() => {
+              const c = document.createElement("canvas");
+              c.addEventListener("webglcontextcreationerror", (e) => console.log("why: " + e.statusMessage));
+              const gl = c.getContext("webgl2");
+              if (!gl) return "no webgl2";
+              gl.clearColor(0, 0.6, 0.4, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+              const px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+              return gl.getParameter(gl.RENDERER) + " " + px.join();
+            }));
+            await b.close();
+          }
+          JS
+          echo "--- as installed"; node t.mjs
+          echo "--- software GL asked for"; LIBGL_ALWAYS_SOFTWARE=1 node t.mjs
+          dpkg -l | grep -E "libgl1|libegl|mesa" | awk '{print $2, $3}'
+          sudo apt-get install -y --no-install-recommends libegl1 libgl1 libgl1-mesa-dri libegl-mesa0 libglx-mesa0 libgbm1 2>&1 | tail -3
+          echo "--- with mesa"; node t.mjs
+          echo "--- with mesa, software GL"; LIBGL_ALWAYS_SOFTWARE=1 node t.mjs
+          echo "--- under xvfb"; xvfb-run -a node t.mjs
+
   # Which commits are tested, and into which parts the suite is split.
   plan:
     runs-on: ubuntu-latest
