@@ -2494,7 +2494,9 @@ export function buildOpenApiDocument() {
             "aggregation. Range: {field, kind: 'range', min, max} (numbers; " +
             "a null bound is open-ended). Time range: {field, kind: " +
             "'timerange', min, max} (ISO-8601 strings, e.g. '2021-03-01' or " +
-            "'2021-03-01T08:30:00'; for date/timestamp fields; a time that " +
+            "'2021-03-01T08:30:00'; for date/timestamp fields; a date alone " +
+            "is its midnight, so a max that takes in a whole day of a " +
+            "timestamp field is '2021-03-31T23:59:59.999999'; a time that " +
             "does not exist, as on 31 February, is refused). Value set: " +
             "{field, kind: 'values', values} (an empty set matches " +
             "nothing); with exclude: true the set inverts — keep everything " +
