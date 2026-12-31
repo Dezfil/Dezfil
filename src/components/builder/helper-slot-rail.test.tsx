@@ -4,7 +4,7 @@
 // root carrying the pick as the workspace document serves it and the
 // computed `--rail-shift` the look stylesheet gives it. No browser: how
 // the docked helpers look beside the open rail is the browser round's.
-import { act, useRef } from "react";
+import { act, useLayoutEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { installDomHost, type HostElement } from "../testing/dom-host";
@@ -56,6 +56,17 @@ function Probe() {
   return <b data-probe data-band={slot.band} data-overlay={String(slot.overlay)} />;
 }
 
+/** A part over the map, inside the page that has the helpers: it is placed
+ * with the page, by the edges the stylesheet has then. */
+function Part({ placedBy }: { placedBy: (string | undefined)[] }) {
+  useLayoutEffect(() => { placedBy.push(document.body.style.getPropertyValue("--drawer-offset")); });
+  return null;
+}
+function Page({ open, placedBy }: { open: boolean; placedBy: (string | undefined)[] }) {
+  useHelperSlot({ ...SHUT_DRAWER, open }, useRef<(() => void) | null>(null));
+  return <Part placedBy={placedBy} />;
+}
+
 describe("the helper bands follow the open rail", () => {
   let host: ReturnType<typeof installDomHost>;
   let uninstallBits: () => void = () => {};
@@ -102,6 +113,17 @@ describe("the helper bands follow the open rail", () => {
 
   it("docks at 1200 beside the resting rail", async () => {
     expect(await bandAt(1200, "hover")).toEqual({ band: "one", overlay: "false" });
+  });
+
+  it("gives the stage its new edges before the parts over it are placed", async () => {
+    // A step later the map's buttons are on their way already, and what stands
+    // beside them runs behind.
+    uninstallBits = installBrowserBits(host.window, host.document, 1440);
+    const container = host.document.body.appendChild(host.document.createElement("div"));
+    const root = createRoot(container as unknown as Element), placedBy: string[] = [];
+    mounted = { container, root };
+    for (const open of [false, true, false]) await act(async () => { root.render(<Page open={open} placedBy={placedBy} />); });
+    expect(placedBy).toEqual(["0px", "354px", "0px"]);
   });
 
   it("raises the Tools drawer over the stage exactly when the slot says it overlays", async () => {

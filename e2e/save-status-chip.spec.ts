@@ -210,6 +210,28 @@ const cornerAgainstStack = (page: Page, stack: string) =>
     return { top: c.top - s.top, gap: c.left - s.right };
   }, stack);
 
+/** The same at every frame from an action until both have come to rest. */
+async function onTheWay(page: Page, stack: string, act: () => Promise<void>) {
+  await page.evaluate((stackSelector) => {
+    const seen: { top: number; gap: number }[] = [], on = { seen, until: Infinity };
+    Object.assign(window, { chipOnTheWay: on });
+    const read = () => {
+      const c = document.querySelector("[data-save-status-corner]")!.getBoundingClientRect();
+      const s = document.querySelector(stackSelector)!.getBoundingClientRect();
+      seen.push({ top: c.top - s.top, gap: c.left - s.right });
+      if (performance.now() < on.until) requestAnimationFrame(read);
+    };
+    requestAnimationFrame(read);
+  }, stack);
+  await act();
+  await page.waitForTimeout(700);
+  return page.evaluate(() => {
+    const on = (window as unknown as { chipOnTheWay: { seen: { top: number; gap: number }[]; until: number } }).chipOnTheWay;
+    on.until = 0;
+    return on.seen;
+  });
+}
+
 test("the chip holds its line on the stack across every stage edge", async ({
   page,
   context,
@@ -242,16 +264,44 @@ test("the chip holds its line on the stack across every stage edge", async ({
       .toBeLessThanOrEqual(STACK_GAP + 1);
   };
 
-  await test.step("the builder: at rest, at the narrow breakpoint, in fullscreen, and with the drawer's offset", async () => {
+  /** Tools and the assistant, opened and closed by their doors in the header. */
+  const helpers = async (where: string, stack: string) => {
+    for (const [name, door, opened] of [
+      ["Tools", page.locator("[data-tools-control]"), page.locator("[data-recipe-drawer]:not([data-hidden])")],
+      ["the assistant", page.locator("header").getByRole("button", { name: /^(Open|Close) assistant$/ }), page.locator('[data-assistant-pane][data-open="true"]')],
+    ] as const) {
+      for (const open of [true, false]) {
+        const what = `${where}, ${name} ${open ? "opened" : "closed"}`;
+        const seen = await onTheWay(page, stack, () => door.click());
+        await expect(opened, what).toHaveCount(open ? 1 : 0);
+        const adrift = seen.filter(({ top, gap }) => Math.abs(top) > 1 || Math.abs(gap - STACK_GAP) > 1);
+        expect(seen.length, `${what}: the frames on the way`).toBeGreaterThan(5);
+        expect.soft(adrift, `${what}: the chip keeps beside the stack at each of ${seen.length} frames`).toEqual([]);
+        held(what, await cornerAgainstStack(page, stack));
+      }
+    }
+  };
+
+  await test.step("the builder: at rest, at the narrow breakpoint, in fullscreen, and beside a helper that opens and closes", async () => {
     const stack = "[class*='stageAnchor']";
     await page.goto(`/maps/${mapId}`);
     await expect(page.locator("aside[data-builder-pane]")).toBeVisible();
     held("builder at rest, 1440", await cornerAgainstStack(page, stack));
+    await helpers("builder at 1440", stack);
 
     // Below 1120 the stage edge takes its narrow value.
     await page.setViewportSize({ width: 1000, height: 800 });
     await page.waitForTimeout(400);
     held("builder at the narrow breakpoint, 1000", await cornerAgainstStack(page, stack));
+
+    // Here Tools lies over the map and hides the stack: the chip stands beside
+    // the drawer, where it can be read.
+    await page.locator("[data-tools-control]").click();
+    const beside = () => page.evaluate(() => document.querySelector("[data-save-status-corner]")!.getBoundingClientRect().left - document.querySelector("[data-recipe-drawer]")!.getBoundingClientRect().right);
+    await expect.poll(beside, { message: "at 1000 the chip stands beside the drawer that hides the stack" }).toBeGreaterThanOrEqual(STACK_GAP);
+    expect(await beside()).toBeLessThanOrEqual(2 * STACK_GAP);
+    await page.locator("[data-tools-control]").click();
+    await expect.poll(async () => (await cornerAgainstStack(page, stack)).gap, { message: "and beside the stack again" }).toBeCloseTo(STACK_GAP, 0);
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.getByRole("button", { name: "Fullscreen map" }).click();
@@ -261,18 +311,7 @@ test("the chip holds its line on the stack across every stage edge", async ({
     await page.waitForTimeout(500);
     held("builder in fullscreen", await cornerAgainstStack(page, stack));
 
-    // The drawer is the only writer of --drawer-offset (MapBuilder's own
-    // rule), and fullscreen is where the stage edge reads it. Driving
-    // the property exercises the chip's side of that contract; the
-    // drawer's own flow is coverage, not this piece's.
-    await page.evaluate(() =>
-      document.body.style.setProperty("--drawer-offset", "320px"),
-    );
-    await page.waitForTimeout(500);
-    held("builder in fullscreen with the drawer's offset", await cornerAgainstStack(page, stack));
-    await page.evaluate(() =>
-      document.body.style.removeProperty("--drawer-offset"),
-    );
+    await helpers("builder in fullscreen", stack);
     await page.getByRole("button", { name: "Exit fullscreen map" }).click();
   });
 
