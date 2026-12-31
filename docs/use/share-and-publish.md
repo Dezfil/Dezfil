@@ -28,14 +28,14 @@ A project holds maps, workflows and datasets. The people you share it with can o
 
 1. Open **Projects** in the side menu and click **New project**.
 2. Type a **Name** and click **Create**. You should see the new project's card.
-3. Open the project and click **Add items**. The dialog has a tab each for **Maps**, **Workflows** and **Data**.
+3. Open the project and click **Add items**. The dialog has tabs for **Maps**, **Workflows** and **Data**. **New** makes a map or workflow there.
 4. Tick what you want and click the button that counts it, such as **Add 3 items**. You should see the items in the project's sections.
 
 A map or workflow sits in one project at most: adding it moves it from its old one. A dataset can be in several.
 
 A map brings the datasets it draws and the workflows that make them; a workflow brings the datasets it reads and writes. Only your own work is listed.
 
-From a card in **Maps**, **Workflows** or **Data**, **Add to a project** files that one item with what you tick; a filed map or workflow offers **Move to another project** instead. The dialog says who will see it there and who loses it. To end that, [take it out](take-out-of-a-project.md).
+From a card in **Maps**, **Workflows** or **Data**, **Add to a project** files that item; a filed map or workflow offers **Move to another project** instead. The dialog says who will see it there and who loses it. To end that, [take it out](take-out-of-a-project.md).
 
 ## Share a project with people
 

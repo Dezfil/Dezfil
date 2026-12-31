@@ -159,7 +159,7 @@ The buttons at the top left of the canvas change how it looks, never what it run
 | Button | What it does |
 |---|---|
 | **Arrange by dependency** | Lays the tiles out in the order they read each other, all in view. |
-| **Add a note** (N) | Lets you click or drag on the canvas to place a note, for whoever reads the workflow. |
+| **Add a note** (N) | Lets you click or drag on the canvas to place a note, for whoever reads the workflow. It has a title and a text, and starts empty. |
 | **Fill the screen**, **Framed view** | Lets the canvas fill the window, or puts it back in its frame. |
 | **Lock canvas** | Stops every change until you unlock it, so nothing moves or links by accident. |
 

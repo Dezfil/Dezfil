@@ -84,6 +84,15 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   reads a dataset that is not available to you, or its query fails. In the API, each layer of
   `GET /api/maps/{id}/published-fields` says so in `unseen`. The panel also names a layer that
   the open map could not draw, which readers may not see either.
+- **Undo** after you delete a palette of your own. It comes back with its name and its colors.
+  In the API, `POST /api/palettes` takes the `name` a deleted palette had.
+- A project that holds something has a **New** menu on its page, with **New map**, **New
+  workflow** and **Add data**. Only an empty project offered them.
+- The page for choosing a password says whose account it is, by the address to sign in with. In
+  the API, `POST /api/auth/link` answers with that `email` for a link that works.
+- In the API and for the assistant: `distinctName` in `POST /api/projects` and
+  `POST /api/templates/{id}/copy` numbers the project's name where you have a project of that
+  name. Without it a name is kept as sent, and a copy sent without a name is always numbered.
 
 ### Changed
 
@@ -186,6 +195,21 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - What was deleted or is no longer shared with you is "no longer available", without which
   of the two, when you add to a project, make a copy, upload into a project or open a
   connection. It was "The requested resource was not found.", often with **Try again**.
+- Palettes, new projects and copies of templates get a number where the name is taken, such as
+  **My palette 2**. Two of them could not be told apart.
+- An API token says when it was made. A revoked one leaves the list with the next visit.
+- The filter on **Maps**, **Data** and **Workflows** tells two projects of one name apart, by
+  who is in them or by a number.
+- A new note in a workflow is empty, with its title in a field of its own above the text. It
+  held the lines that the API reads the title from.
+- The Templates page is filtered as you left it when you come back from a template, and a
+  project's page keeps **Grid view** or **List view** with your account. In the API that is
+  `project` in `viewPrefs`.
+- **Settings** is marked in the side menu on all of its tabs, **Account** included.
+- The question before a new sign-in link for somebody who never signed in names only what it
+  ends: the link you gave them before.
+- In the API, a layer of arcs or lines without its two ends answers its export, its extent and a
+  place search of its map with what is missing. It was a 500.
 
 ### Fixed
 
@@ -315,6 +339,23 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The Add window says that there is no project to add to yet, in place of "No
   project named .".
 - The box around "Saved" goes together with its word.
+- A widget's editor saves only what you changed in it. It put its whole copy back, and with it
+  took away what somebody else, the assistant or another window had changed since it was opened.
+  The tab says "unsaved" once something differs, not as soon as an editor is open.
+- A cell size typed right after **Grid** or **Hex bins** was chosen is kept. It went back to 5 km.
+- A published map shows a shape you drew, moved or deleted on its next load. It took up to
+  30 seconds.
+- A new drawing on a map that was renamed gets a name of its own, such as **Sketch 2**. A second
+  layer named **Sketch** came.
+- A table that a tool cannot use says why under its name. It was only pale.
+- A workflow's card in a project says "Never run" once, a basemap that is off says **Hidden** or
+  **Not allowed**, and what comes along with a picked map or workflow is shown as picked.
+- A page that was not found says so in the header and in the browser's tab.
+- Long names and long words stay in their box: a saved result's line on the **SQL** page, the
+  card that deletes a connection, and the other projects of a dataset on its card.
+- The rows of the layer list stay in their place while a layer loads, and the credit of the small
+  map in **Add layer** stays open once you opened it.
+- A filter over whole numbers shows no decimals while its layer is being saved.
 
 ## [0.13.1]
 
