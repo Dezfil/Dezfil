@@ -218,7 +218,7 @@ export function runInverse(step: RecipeStep, direction: Direction, p: OperationP
     // the guard above held before the read, and the canvas could have
     // been locked since.
     const result = await applyRecipeStep(step, direction, read, {
-      edits: noting(lockGated(p.edits.owned(resume), () => p.screen()?.lockReason ?? null), () => {
+      edits: noting(lockGated(p.edits.owned(resume, direction), () => p.screen()?.lockReason ?? null), () => {
         failedOnce = true;
       }),
       labelOf: p.labelOf,

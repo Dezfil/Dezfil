@@ -258,6 +258,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The question before a workflow runs closes when the workflow was deleted, or can no longer be
   changed by you, while it plans the run again. The page says so, with the way on. The question
   stayed open over it.
+- **Undo** and **Redo** on a workflow that somebody else changed meanwhile, that was deleted or
+  that you can no longer change, say that nothing was undone, as on a map, and the step shows
+  what is saved. The card said that your last change, or your changes to that step, were not
+  saved.
 
 ## [0.13.1]
 

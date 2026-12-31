@@ -28,10 +28,11 @@ export const CHANGED: Halt = { kind: "changed", part: null };
 
 export const STALE_MESSAGE = "This item has changed. Reload it before trying again.";
 
-/** The part of its document that a write was for, by its address. */
+/** The part of its document that a write was for, by its address. One that is
+ * being brought back is not there yet, so its absence says nothing. */
 export function partAt(path: string): Part | null {
-  const [, parts, id] = /\/(layers|steps)\/([^/?#]+)/.exec(path) ?? [];
-  return parts ? { kind: parts === "layers" ? "layer" : "step", id: decodeURIComponent(id) } : null;
+  const [, parts, id, act] = /\/(layers|steps)\/([^/?#]+)(?:\/([^/?#]+))?/.exec(path) ?? [];
+  return parts && act !== "restore" ? { kind: parts === "layers" ? "layer" : "step", id: decodeURIComponent(id) } : null;
 }
 
 const WEIGHT: Record<Halt["kind"], number> = { changed: 0, missing: 1, removed: 2, ended: 3, gone: 4 };

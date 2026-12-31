@@ -1,5 +1,6 @@
 "use client";
 
+import { nothing } from "../builder/history-words";
 import { StaleDocumentCard } from "../document-states/StaleDocumentCard";
 import { saverOf } from "../document-states/saver";
 import { refusedWords, type UnsavedChange } from "./unsaved-changes";
@@ -11,9 +12,10 @@ export function StaleCard({ changes, seen }: { changes: readonly UnsavedChange[]
   const { document, recover, halt } = useCanvasRecovery();
   const { later, askLater, reader } = useWorkflowFacts();
   if (!halt) return null;
-  // A run changes nothing, so it leaves no change of its own unsaved.
-  const notRun = document?.haltedStep === "run" ? "The run didn’t start." : null;
-  const told = notRun && changes.length === 0 ? notRun : [notRun, refusedWords(changes, seen)].filter(Boolean).join(" ");
+  // A run, an undo and a redo leave no change of the person's own unsaved.
+  const step = document?.haltedStep ?? null;
+  const came = step === "run" ? "The run didn’t start." : step && `${nothing(step)}.`;
+  const told = came && changes.length === 0 ? came : [step === "run" ? came : null, refusedWords(changes, seen)].filter(Boolean).join(" ");
   return (
     <StaleDocumentCard
       noun="workflow"
