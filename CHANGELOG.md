@@ -167,7 +167,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   version, the step says that the result is not in the project. Add it there.
 - When the assistant is refused a change of something else, the open map goes on saving.
 - **Undo** in a workflow is stopped by a wrong value only in the step that it would change, and
-  names that step. In a workflow that was deleted meanwhile it says so.
+  names that step. In a workflow that was deleted meanwhile it says so, and nothing else.
 - When **Undo** brings a workflow's step back, its panel shows the rows of its result at once.
 - The question before a run stays busy while the run is planned again.
 - A new drawing takes no table name that a layer still reads. After a drawn table was deleted,

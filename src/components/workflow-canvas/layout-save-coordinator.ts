@@ -33,8 +33,9 @@ export interface LayoutSaves {
   dropStep: (id: string, snapshot: LayoutSnapshot) => void;
   /** A step of the record put back: the loose
    * sources it brings back travel the placement road and the ones it
-   * takes away the drop road, and the snapshot is written once. */
-  restore: (snapshot: LayoutSnapshot, roads: { place: { id: string; name: string }[]; drop: string[] }) => void;
+   * takes away the drop road, and the snapshot is written once. Ends with
+   * the answer to that write, whatever it is. */
+  restore: (snapshot: LayoutSnapshot, roads: { place: { id: string; name: string }[]; drop: string[] }) => Promise<void>;
   /** Whether a write is on the wire or waiting. While it is, a layout
    * echo may be older than the screen: no reseed from it (found at review). */
   pending: () => boolean;
@@ -140,7 +141,7 @@ export class LayoutSaveCoordinator implements LayoutSaves {
               this.current.say(reason, "bad");
               return;
             }
-            if (this.latest) this.write(this.latest);
+            if (this.latest) void this.write(this.latest);
           },
         });
       }
@@ -149,7 +150,7 @@ export class LayoutSaveCoordinator implements LayoutSaves {
   private snapshotOf(layout: LayoutRead): LayoutSnapshot {
     return { positions: { ...layout.steps, ...Object.fromEntries(Object.entries(layout.sources).map(([name, position]) => [`src:${name}`, position])) }, notes: layout.notes };
   }
-  private write = (snapshot: LayoutSnapshot): void => {
+  private write = async (snapshot: LayoutSnapshot): Promise<void> => {
     if (this.document.disposed) return;
     const before = this.latest ?? this.snapshotOf(this.base);
     const ticket = ++this.nextTicket;
@@ -158,40 +159,40 @@ export class LayoutSaveCoordinator implements LayoutSaves {
     this.document.draftLayout = snapshot;
     this.pendingCount++;
     const made = Date.now();
-    void this.document.enqueue(async () => {
+    await this.document.enqueue(async () => {
       let next = this.snapshotOf(this.document.layout ?? this.base);
       // Include unresolved predecessors; accepted changes have already
       // retired and must not overwrite the server's returned layout.
       for (const [pending, compose] of this.intents) if (pending <= ticket) next = compose(next);
       try { await this.send(next, ticket, made); }
       finally { this.pendingCount--; }
-    });
+    }).catch(() => undefined);
   };
 
-  save = (snapshot: LayoutSnapshot): void => this.write(snapshot);
+  save = (snapshot: LayoutSnapshot): void => void this.write(snapshot);
 
   dropSource = (name: string, snapshot: LayoutSnapshot): void => {
     this.dropped.add(name);
-    this.write(snapshot);
+    void this.write(snapshot);
   };
 
   dropStep = (stepId: string, snapshot: LayoutSnapshot): void => {
     this.droppedSteps.add(stepId);
-    this.write(snapshot);
+    void this.write(snapshot);
   };
 
   placeSource = (sid: string, name: string, snapshot: LayoutSnapshot): void => {
     this.named.set(sid, name);
-    this.write(snapshot);
+    void this.write(snapshot);
   };
 
-  restore = (snapshot: LayoutSnapshot, roads: { place: { id: string; name: string }[]; drop: string[] }): void => {
+  restore = (snapshot: LayoutSnapshot, roads: { place: { id: string; name: string }[]; drop: string[] }): Promise<void> => {
     for (const s of roads.place) {
       this.named.set(s.id, s.name);
       this.dropped.delete(s.name);
     }
     for (const name of roads.drop) this.dropped.add(name);
-    this.write(snapshot);
+    return this.write(snapshot);
   };
 
   pending = (): boolean => this.document.stale || this.pendingCount > 0;
