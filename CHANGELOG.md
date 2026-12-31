@@ -90,6 +90,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   minimum above its maximum, is refused in its box with the reason. The map and the legend
   stay as they were. The boundary was drawn and then failed to save, the size moved the other
   end along, and the filter emptied the map.
+- In the API and for the assistant: a time filter with a date that does not exist, such as
+  2025-02-31, is refused when it is written. It was stored, and the layer then failed to draw.
 - The range of a **Histogram** over whole numbers, such as hours of the day, has whole ends.
   It read 10.4 to 23.
 - A widget's editor says when a layer has no column that fits, where its list was empty.

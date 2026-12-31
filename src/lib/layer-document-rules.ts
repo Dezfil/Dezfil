@@ -3,6 +3,7 @@ import { MAX_FIELD_LIST } from "@/lib/column-validation";
 import { sanitizeSvgIcon } from "@/lib/icon-sanitize";
 import type { UpdateLayerFields } from "@/lib/layer-admission";
 import type { LayerStyle } from "@/lib/style/style";
+import { isMoment } from "@/lib/time-bound";
 import {
   isValidViz,
   isValidFilters,
@@ -124,6 +125,18 @@ export function layerFieldsFromBody(body: Record<string, unknown>): UpdateLayerF
         "filters must be an array of range ({field, kind:'range', min, max}) or value-set ({field, kind:'values', values}) filters.",
         400,
       );
+    // Well formed, and still no day of the calendar: the layer could be
+    // stored, and never drawn. Ends that leave nothing between them draw.
+    for (const filter of body.filters) {
+      if (filter.kind !== "timerange") continue;
+      const unknown = [filter.min, filter.max].find((bound) => bound !== null && !isMoment(bound));
+      if (unknown)
+        throw new ApiError(
+          "invalid_request",
+          `${unknown} does not exist. The filter on "${filter.field}" needs a date there is, such as 2025-02-28 or 2025-02-28T08:30:00.`,
+          400,
+        );
+    }
     fields.filters = body.filters;
   }
   if (body.legendTitle !== undefined) {

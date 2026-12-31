@@ -2494,7 +2494,8 @@ export function buildOpenApiDocument() {
             "aggregation. Range: {field, kind: 'range', min, max} (numbers; " +
             "a null bound is open-ended). Time range: {field, kind: " +
             "'timerange', min, max} (ISO-8601 strings, e.g. '2021-03-01' or " +
-            "'2021-03-01T08:30:00'; for date/timestamp fields). Value set: " +
+            "'2021-03-01T08:30:00'; for date/timestamp fields; a time that " +
+            "does not exist, as on 31 February, is refused). Value set: " +
             "{field, kind: 'values', values} (an empty set matches " +
             "nothing); with exclude: true the set inverts — keep everything " +
             "EXCEPT these values (NULL rows drop, as SQL's NOT IN decides).",
