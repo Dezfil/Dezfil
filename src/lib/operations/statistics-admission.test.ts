@@ -93,7 +93,7 @@ const base = { input: "sightings", resolution: 8, name: "out" };
 describe("the admission matrix", () => {
   it("refuses an input that is not a table", async () => {
     expect(await refusal("h3_cell", { ...base, input: "nowhere" })).toMatch(
-      /not a table/i,
+      /^The table "nowhere" is not available\./,
     );
   });
 
@@ -172,7 +172,7 @@ describe("the admission matrix", () => {
 
   it("refuses a sum with no field named", async () => {
     expect(await refusal("hotspot", { ...base, value: "sum" })).toMatch(
-      /"field"/,
+      /^Choose the column to add up\.$/,
     );
   });
 
@@ -184,7 +184,7 @@ describe("the admission matrix", () => {
           distance,
           name: "out",
         }),
-      ).toMatch(/positive number of metres/);
+      ).toMatch(/^The distance must be a number of metres, more than 0\.$/);
     }
   });
 

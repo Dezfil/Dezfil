@@ -103,7 +103,7 @@ describe("admission refuses what it can know", () => {
     refused({ ...good, input: "plain" }, /has no geometry/));
 
   it("no bands, too many bands, a fractional band, and a duplicate", async () => {
-    await refused({ ...good, bands: [] }, /bands/i);
+    await refused({ ...good, bands: [] }, /^Choose the travel times\.$/);
     await refused({ ...good, bands: [1, 2, 3, 4, 5] }, /at most 4/);
     await refused({ ...good, bands: [7.5] }, /whole number/);
     await refused({ ...good, bands: [-3] }, /whole number/);
