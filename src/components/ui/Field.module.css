@@ -407,6 +407,7 @@ textarea.field {
 
 :global([data-phone-page]) textarea.field {
   height: auto;
+  min-height: 44px;
 }
 
 :global([data-phone-page]) .check {
