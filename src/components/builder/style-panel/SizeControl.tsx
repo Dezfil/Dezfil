@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import type { SizeScale } from "@/lib/style/style";
 import type { LayerField } from "@/lib/layer-service";
+import { enterLeaves } from "../../ui/enter-leaves";
 import { FieldMessage, NumberInput, Select, fieldError } from "../../ui/Field";
 import { wholeOf } from "../../ui/take-back";
 import { SliderRow } from "./rows";
@@ -181,9 +182,7 @@ export function SizeControl({
       {...fieldError(refusal(end), `${messageId}${end}`)}
       onChange={(e) => typeEnd(end, e.target.value)}
       onBlur={() => leaveEnd(end)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") e.currentTarget.blur();
-      }}
+      onKeyDown={enterLeaves}
     />
   );
 

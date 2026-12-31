@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { enterLeaves } from "../../ui/enter-leaves";
 import { FieldMessage, TextInput, fieldError } from "../../ui/Field";
 import styles from "../FilterSection.module.css";
 
@@ -66,9 +67,7 @@ export function BoundBoxes({
       onChange={(e) => onText(side, e.target.value)}
       onTakeBack={(old) => onTakeBack(side, old)}
       onBlur={() => onCommit(side)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") e.currentTarget.blur();
-      }}
+      onKeyDown={enterLeaves}
     />
   );
   return (

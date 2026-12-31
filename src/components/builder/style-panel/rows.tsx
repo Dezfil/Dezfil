@@ -5,6 +5,7 @@ import type { RgbaColor } from "@/lib/style/style";
 import { toHex, fromHex } from "@/lib/style/color";
 import { formatBreak } from "@/lib/style/class-labels";
 import { useSliderInteraction } from "./use-slider-interaction";
+import { enterLeaves } from "../../ui/enter-leaves";
 import { Select, TextInput, fieldError } from "../../ui/Field";
 import { sliderClass } from "../../ui/Slider";
 import { UnsavedField } from "../unsaved/marks";
@@ -87,9 +88,7 @@ export function BreakInput({
       // The reason goes with the text it was about.
       onTakeBack={(old) => { setText(old); onCommit(value); }}
       onBlur={commit}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") e.currentTarget.blur();
-      }}
+      onKeyDown={enterLeaves}
     />
   );
 }
