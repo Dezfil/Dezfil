@@ -441,20 +441,12 @@ test("the builder's header card reaches the layer pane's right edge at both widt
 // The card reaches the pane on every surface that has one ----
 
 const RECIPE_SHORT = `W${runId}`;
-// Past the pane-aligned width and short of the name's cap, 300 px on
-// the canvas. Over an open map the path is shorter and the name has no cap
-// but the bar's room, so what passes the pane there is a longer name.
-// Re-spaced, with the mid margin below. The card used to carry ~74 px
-// of reserved status width, and the ladder this step climbs — aligned,
-// then past the pane, then stopped at the name's cap — was spaced
-// inside it: on the builder the old fixture cleared the pane by more
-// than the check's 20 px only because of the reservation, and with it
-// gone the whole rung between the pane's edge and the cap is about 50
-// px wide, not 125. The relations the step asserts are unchanged; what
-// they are asserted with fits the card the path actually needs.
+// Past the pane-aligned width and whole. A name has no widest width of its own:
+// only the actions beside the path end it. Over an open map the path is
+// shorter, so what passes the pane there is a longer name.
 const RECIPE_MID = `Catchments near tram stations ${runId}`;
 const MAP_MID = `Catchments near tram stations and their bus stops ${runId}`;
-// Past the cap, twice: the two must lay out the same width.
+// Past the room the actions leave, twice: the two must lay out the same width.
 const RECIPE_LONG = `Regional accessibility of primary care practices by public transport, weekday morning peak ${runId}`;
 const RECIPE_LONGER = `${RECIPE_LONG} draft v3`;
 
@@ -532,7 +524,7 @@ const edges = async (page: Page, pane: ReturnType<Page["locator"]>) => {
   return { cardRight: c.x + c.width, paneRight: p.x + p.width, cardWidth: c.width };
 };
 
-test("the header card reaches the pane on the workflow canvas and the SQL console, its clearance holds, it grows to the cap, yields to the actions and releases on leaving", async ({
+test("the header card reaches the pane on the workflow canvas and the SQL console, its clearance holds, it grows up to the actions, yields to them and releases on leaving", async ({
   page,
   context,
 }) => {
@@ -576,15 +568,17 @@ test("the header card reaches the pane on the workflow canvas and the SQL consol
     }
   });
 
-  await test.step("a path too long for the aligned width grows the card past the pane; a longer one stops at the name's cap; the clearance holds throughout", async () => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    const cases: [string, string, string, (name: string) => Promise<unknown>, ReturnType<Page["locator"]>][] = [
+  await test.step("a path too long for the aligned width grows the card past the pane; a longer one stops where the actions begin; the clearance holds throughout", async () => {
+    // The last is the window in which the long name has no room for all of it:
+    // the workflow's page has fewer actions than the map's.
+    const cases: [string, string, string, (name: string) => Promise<unknown>, ReturnType<Page["locator"]>, number][] = [
       [
         "workflow canvas",
         `/workflows/${recipeId}`,
         RECIPE_MID,
         (name) => readThenWriteBrowserSetup(page, `/api/recipes/${recipeId}`, () => ({ method: "PATCH", path: `/api/recipes/${recipeId}`, body: { name } })).then(result => result.json),
         canvasPane,
+        1100,
       ],
       [
         "builder",
@@ -592,9 +586,11 @@ test("the header card reaches the pane on the workflow canvas and the SQL consol
         MAP_MID,
         (name) => patchMap(page, mapId, { name }),
         builderPane,
+        1440,
       ],
     ];
-    for (const [surface, route, middle, rename, pane] of cases) {
+    for (const [surface, route, middle, rename, pane, width] of cases) {
+      await page.setViewportSize({ width: 1440, height: 900 });
       await rename(middle);
       await page.goto(route);
       const mid = await edges(page, pane);
@@ -605,19 +601,20 @@ test("the header card reaches the pane on the workflow canvas and the SQL consol
       const midInsets = await expectClearance(page, `${surface}, mid-length name`);
       expect(midInsets.truncated, `${surface}: the mid-length name is whole`).toBe(false);
 
+      await page.setViewportSize({ width, height: 900 });
       await rename(RECIPE_LONG);
       await page.goto(route);
       const long = await edges(page, pane);
       expect(long.cardWidth, `${surface}: a long name grows the card further`).toBeGreaterThan(mid.cardWidth + 20);
       const longInsets = await expectClearance(page, `${surface}, long name`);
-      expect(longInsets.truncated, `${surface}: the long name is shortened at the cap`).toBe(true);
+      expect(longInsets.truncated, `${surface}: the long name is shortened where the actions begin`).toBe(true);
 
       await rename(RECIPE_LONGER);
       await page.goto(route);
       const longer = await edges(page, pane);
       expect(
         Math.abs(longer.cardWidth - long.cardWidth),
-        `${surface}: a longer name still stops at the cap (${long.cardWidth} vs ${longer.cardWidth})`,
+        `${surface}: a longer name still stops there (${long.cardWidth} vs ${longer.cardWidth})`,
       ).toBeLessThanOrEqual(1);
       await expectClearance(page, `${surface}, longer name`);
       await rename(RECIPE_SHORT);
