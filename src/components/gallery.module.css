@@ -350,8 +350,9 @@
 /* ---- card grid ---- */
 
 /* The cards of a row share its width, so no strip of the page stays empty
-   beside them: around 300 to 380px each. The least is a little under 300, so
-   that a page 1024 wide has three in a row rather than two very wide ones. */
+   beside them: 300 to 380px each in most windows, 291 in one 1024 wide, which
+   has three in a row for it, and up to 433 in one a little too narrow for the
+   third, from 900 to 1003. */
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(284px, 1fr));
