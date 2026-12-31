@@ -224,7 +224,13 @@ Each file's header names its other variables.
 
 ## Run the browser suite
 
-The Playwright suite under `e2e/` drives an instance you start yourself. The pipeline does not run it.
+The Playwright suite under `e2e/` drives an instance you start yourself. No pull request runs it. To run all of it on GitHub's machines, start the **Browser suite** workflow by hand:
+
+```sh title="Terminal"
+gh workflow run browser.yml -f version=<BRANCH_TAG_OR_COMMIT> -f compare_with=main
+```
+
+It gives every part of the suite an instance of its own, the ones the tables below describe included. The run's summary counts what passed, failed, skipped or was flaky, and with `compare_with` it lists what fails on one version alone. Comparisons with stored pictures are left out there, as the pictures come from macOS. In a fork, enable Actions first. The steps below run the suite on your own machine.
 
 > [!WARNING]
 > Start one Playwright run at a time per worktree: runs from one worktree share `.claude/browser-auth.json` and sign each other out. The assistant's ports 3202 and 3303 are fixed, so run one suite per machine.
