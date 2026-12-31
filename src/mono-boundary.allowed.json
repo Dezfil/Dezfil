@@ -733,7 +733,8 @@
     "kind": "sql-name",
     "elements": [
       "src/components/sql/FailureNote.tsx :: MissingWords <code.sqlName> {missing.written}",
-      "src/components/sql/FailureNote.tsx :: MissingWords <code.sqlName> {tableReference(of)}"
+      "src/components/sql/FailureNote.tsx :: MissingWords <code.sqlName> {tableReference(of)}",
+      "src/components/sql/FailureNote.tsx :: OpenWords <code.sqlName> {name}"
     ]
   },
   {

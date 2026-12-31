@@ -38,7 +38,11 @@ export function locateNamed(sql: string, message: string): SqlPosition | null {
     if (hits.length > 1) break;
   }
   if (hits.length !== 1) return null;
-  const at = hits[0];
+  return positionAt(sql, hits[0]);
+}
+
+/** A place in a text as the editor counts it: lines and columns from one. */
+export function positionAt(sql: string, at: number): SqlPosition {
   const before = sql.slice(0, at);
   return {
     line: before.split("\n").length,

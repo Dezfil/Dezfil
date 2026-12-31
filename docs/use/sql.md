@@ -144,6 +144,10 @@ History lives in this browser and keeps your 40 latest different queries. Runnin
 
 **Snippets**, under the editor, inserts a starting point for a spatial query. It fills in the dataset selected in **Sources** and its geometry column. Anything else stays a placeholder in angle brackets, such as `<areas_table>`.
 
+A snippet takes the place of an empty editor, or of a snippet you have not changed. Otherwise it lands below your query and is selected, so **Run selection** runs the snippet alone. One undo takes it out again.
+
+Write your own names over the placeholders before you run the query. If one is still there, the query is not sent, and the result says which names are missing.
+
 | Snippet | What it writes |
 |---|---|
 | **Within a distance** | The rows of the dataset near a point |

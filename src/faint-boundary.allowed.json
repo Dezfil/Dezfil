@@ -1467,6 +1467,8 @@
       "src/components/sql/FailureNote.tsx :: FailureNote <span.errorCode> {failure.code}",
       "src/components/sql/FailureNote.tsx :: MissingWords <code.sqlName> {missing.written}",
       "src/components/sql/FailureNote.tsx :: MissingWords <code.sqlName> {tableReference(of)}",
+      "src/components/sql/FailureNote.tsx :: OpenWords <Fragment> {i > 0 && (i === names.length - 1 ? \" an",
+      "src/components/sql/FailureNote.tsx :: OpenWords <code.sqlName> {name}",
       "src/components/sql/ResultMap.tsx :: ResultMap <div.resEmptyBig> \"Nothing to draw\"",
       "src/components/sql/ResultMap.tsx :: ResultMap <div> \"is empty in every previewed row.\" {geom",
       "src/components/sql/ResultMap.tsx :: ResultMap <div> {String(v)}",
