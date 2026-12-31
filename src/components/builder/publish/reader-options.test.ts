@@ -13,6 +13,13 @@ describe("what a draft would be published with", () => {
     expect(CONTROL_ROWS.map(({ label }) => label)).toEqual(["3D tilt", "Fit to data", "Tooltip button", "Basemap picker", "Cursor coordinates"]);
   });
 
+  it("has what is saved where nothing was picked since", () => {
+    const saved = { theme: "dark" as const, viewerControls: without("fit") };
+    expect(draftChoices(NOTHING_PICKED, saved, "light")).toEqual(saved);
+    expect(draftChoices({ theme: "light" }, saved, "dark")).toEqual({ theme: "light", viewerControls: without("fit") });
+    expect(draftChoices({ viewerControls: without("tilt") }, { ...saved, theme: null }, "light")).toEqual({ theme: "light", viewerControls: without("tilt") });
+  });
+
   it.each<[string, Picked, "light" | "dark", object]>([
     ["nothing picked, by day", NOTHING_PICKED, "light", { theme: "light", viewerControls: ALL_VIEWER_CONTROLS }],
     ["nothing picked, by night", NOTHING_PICKED, "dark", { theme: "dark", viewerControls: ALL_VIEWER_CONTROLS }],
@@ -21,6 +28,6 @@ describe("what a draft would be published with", () => {
     ["controls alone, the mode still the app's", { viewerControls: without("tilt", "coords") }, "dark", { theme: "dark", viewerControls: without("tilt", "coords") }],
     ["both", { theme: "light", viewerControls: without("basemap") }, "dark", { theme: "light", viewerControls: without("basemap") }],
   ])("has with %s", (_, picked, composing, choices) => {
-    expect(draftChoices(picked, composing)).toEqual(choices);
+    expect(draftChoices(picked, null, composing)).toEqual(choices);
   });
 });

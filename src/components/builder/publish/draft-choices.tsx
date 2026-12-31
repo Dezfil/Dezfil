@@ -1,11 +1,11 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import { useTheme } from "../../theme";
-import { draftChoices, NOTHING_PICKED, type Picked, type ReaderChoices } from "./reader-options";
-
-type OfMap = Pick<MapWithLayers, "id" | "published">;
+import { useOtherOwner } from "../map-owner";
+import { draftChoices, type Picked, type ReaderChoices } from "./reader-options";
+import { DraftChoiceStore, type ChoicesHeld } from "./saved-choices";
 
 /** How the publishing of a draft stands. */
 interface Attempt {
@@ -17,7 +17,16 @@ interface Attempt {
 
 export interface Draft extends Attempt {
   choices: ReaderChoices;
+  /** What is chosen is known: until then nothing is shown as chosen. */
+  known: boolean;
+  /** Why the choices were not read, are not stored, or are others by now. */
+  trouble: ChoicesHeld["trouble"];
+  again: () => void;
+  dismiss: () => void;
   pick: (change: Picked) => void;
+  /** What a publication made now states: what the panel shows, once nothing
+   * of it is on its way; where it was never read, only what was picked. */
+  stated: () => Promise<Picked>;
   tell: (change: Partial<Attempt>) => void;
   /** Ends with the map's page. */
   ended: () => AbortSignal | undefined;
@@ -25,24 +34,39 @@ export interface Draft extends Attempt {
 
 const Kept = createContext<Draft | null>(null);
 
-const fresh = (of: string) => ({ of, picked: NOTHING_PICKED, publishing: false, note: null as string | null });
+const fresh = (map: MapWithLayers) => ({ of: map.id, published: map.published, store: new DraftChoiceStore(map.id), publishing: false, note: null as string | null });
 
-function useKept(map: OfMap): Draft {
+/** `standby`: another one around it has them. */
+function useKept(map: MapWithLayers, standby: boolean): Draft {
   const { theme } = useTheme();
-  const [kept, setKept] = useState(() => fresh(map.id));
-  if (kept.of !== map.id) setKept(fresh(map.id));
-  else if (map.published && (kept.picked !== NOTHING_PICKED || kept.note !== null)) setKept({ ...kept, picked: NOTHING_PICKED, note: null });
-  const { picked, publishing, note } = kept;
-  const pick = useCallback((change: Picked) => setKept((now) => ({ ...now, picked: { ...now.picked, ...change } })), []);
+  const [kept, setKept] = useState(() => fresh(map));
+  if (kept.of !== map.id) setKept(fresh(map));
+  // Published, a draft's choices have done their work; unpublished, the map
+  // has those of its publication, which may have changed since.
+  else if (kept.published !== map.published) setKept({ ...fresh(map), publishing: kept.publishing });
+  const { store, publishing, note } = kept;
+  const { saved, picked, trouble } = useSyncExternalStore(store.subscribe, store.now, store.now);
+  // They are the owner's: nobody else asks for them.
+  const mine = useOtherOwner(map) === null;
+  const asks = !standby && !map.published && mine;
+  useEffect(() => { if (asks) void store.read(); }, [asks, store]);
   // An answer that comes late says nothing about the map that is open by then.
   const tell = useCallback((change: Partial<Attempt>) => setKept((now) => (now.of === map.id ? { ...now, ...change } : now)), [map.id]);
+  const stated = useCallback(async () => {
+    await store.read();
+    const { saved, picked } = await store.settled();
+    return saved ? draftChoices(picked, saved, theme) : picked;
+  }, [store, theme]);
   const life = useRef<AbortController | null>(null);
   useEffect(() => {
     const page = life.current = new AbortController();
     return () => page.abort();
   }, [map.id]);
   const ended = useCallback(() => life.current?.signal, []);
-  return useMemo(() => ({ choices: draftChoices(picked, theme), publishing, note, pick, tell, ended }), [picked, theme, publishing, note, pick, tell, ended]);
+  return useMemo(() => ({
+    choices: draftChoices(picked, saved, theme), known: !asks || saved !== null, trouble, again: store.again, dismiss: store.dismiss, pick: store.pick, stated,
+    publishing, note, tell, ended,
+  }), [picked, saved, theme, asks, trouble, store, stated, publishing, note, tell, ended]);
 }
 
 /**
@@ -51,16 +75,17 @@ function useKept(map: OfMap): Draft {
  * publishing stands, since a request outlives the panel it was sent from. It
  * stands around the builder: the panel goes with every closing, and its
  * button with the change to a phone's form, and neither takes any of it
- * along. Nothing of it is stored, so it is gone with the map's page, and once
- * the map is published it has done its work.
+ * along. The choices are stored with the map as they are made, so they are
+ * there again after a reload and after Unpublish.
  */
-export function DraftChoicesProvider({ map, children }: { map: OfMap; children: ReactNode }) {
-  return <Kept.Provider value={useKept(map)}>{children}</Kept.Provider>;
+export function DraftChoicesProvider({ map, children }: { map: MapWithLayers; children: ReactNode }) {
+  return <Kept.Provider value={useKept(map, false)}>{children}</Kept.Provider>;
 }
 
 /** A panel drawn without a builder around it keeps them itself, for as long
  * as it is there. */
-export function useDraft(map: OfMap): Draft {
-  const own = useKept(map);
-  return useContext(Kept) ?? own;
+export function useDraft(map: MapWithLayers): Draft {
+  const around = useContext(Kept);
+  const own = useKept(map, around !== null);
+  return around ?? own;
 }

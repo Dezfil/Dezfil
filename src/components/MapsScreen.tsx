@@ -202,11 +202,15 @@ export function MapsScreen({
         const rename = (m: MapOverview) => m.id === id ? { ...m, name, editRevision } : m;
         mutate((w) => ({ ...w, all: w.all.map(rename), scoped: w.scoped.map(rename) }));
       }
-      // The publication captures the current workspace mode.
+      // What the owner chose for the map's readers stands. Where no mode was
+      // chosen, the publication captures the current workspace mode.
+      const chosen = await fetch(`/api/maps/${id}/publish/settings`, { cache: "no-store" });
+      if (!chosen.ok) throw new Error(await readApiError(chosen));
+      const choices = (await chosen.json()) as { theme: string | null };
       const response = await fetch(`/api/maps/${id}/publish`, {
         method: "POST",
         headers: editHeaders(basis, { "Content-Type": "application/json" }),
-        body: JSON.stringify({ theme }),
+        body: JSON.stringify(choices.theme === null ? { theme } : {}),
       });
       if (!response.ok) throw new Error(await readApiError(response));
       const body = (await response.json()) as {

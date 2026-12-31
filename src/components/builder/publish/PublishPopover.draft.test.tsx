@@ -10,9 +10,9 @@ import { PublishControl } from "./PublishControl";
 
 /**
  * What a draft's readers will be able to do, chosen in the Publish panel
- * before the map is public: where the choices start, how long they are kept,
- * and that publishing takes them along in its one request. The server is a
- * fake that keeps what it is sent.
+ * before the map is public: where the choices start, that each is stored with
+ * the map as it is made, and that publishing takes them along in its one
+ * request. The server is a fake that keeps what it is sent.
  */
 const waits = vi.hoisted(() => [] as (() => void)[]);
 vi.mock("../../server-wait", async (original) => ({
@@ -41,14 +41,30 @@ let changed: ReturnType<typeof vi.fn<() => void>>;
 /** What the server says when it is asked about the publication, in turn. */
 let standings: (() => Response)[], looks: number;
 let writes: { method: string; url: string; body: unknown }[];
+/** The choices the server has of the draft, how often they were asked for,
+ * and each save of them, with what it answers where it is not taken. */
+let kept: { theme: "light" | "dark" | null; viewerControls: object; revision: number }, reads: number, saves: object[];
+let notTaken: (() => Response | Promise<Response>)[], unread: (() => Response)[];
 let host: ReturnType<typeof installDomHost>;
 let root: ReturnType<typeof createRoot>;
 let container: HostElement;
 
 beforeEach(() => {
   app.theme = "light"; rule = "everyone"; answers = []; writes = []; standings = []; looks = 0; waits.length = 0; changed = vi.fn();
+  kept = { theme: null, viewerControls: ON, revision: 1 }; reads = 0; saves = []; notTaken = []; unread = [];
   vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
     const url = String(input), method = init?.method ?? "GET";
+    if (url === "/api/maps/m/publish/settings") {
+      const settings = () => Response.json({ published: false, ...kept, revision: String(kept.revision) });
+      if (method === "GET") { reads += 1; return unread.shift()?.() ?? settings(); }
+      const { expectedRevision, ...change } = JSON.parse(String(init!.body)) as { expectedRevision: string };
+      saves.push(change);
+      const no = await notTaken.shift()?.();
+      if (no) return no;
+      if (expectedRevision !== String(kept.revision)) return Response.json({ error: { code: "stale_revision", message: "This item has changed." } }, { status: 409 });
+      kept = { ...kept, ...change, revision: kept.revision + 1 };
+      return settings();
+    }
     if (method !== "GET") {
       writes.push({ method, url, body: JSON.parse(String(init!.body)) });
       return answers.shift()?.() ?? Response.json({ token: "tok", publishedAt: "2026-10-09T00:00:00Z" });
@@ -125,6 +141,7 @@ describe("a draft's choices in the Publish panel", () => {
     await press("Light");
     expect(shown().mode).toBe("Light");
     expect(writes).toEqual([]);
+    expect(saves).toEqual([{ viewerControls: { ...ON, tilt: false } }, { theme: "dark" }, { theme: "light" }]);
   });
 
   it("go out in the one request that publishes the map", async () => {
@@ -274,23 +291,81 @@ describe("a draft's choices in the Publish panel", () => {
     expect(changed).toHaveBeenCalledOnce();
   });
 
-  it("have done their work once the map is published, and start anew after Unpublish", async () => {
+  it("have done their work once the map is published, and are there again after Unpublish", async () => {
     await draw(); await toggle();
-    await press("Dark"); await turn("3D tilt", false);
+    await press("Dark"); await turn("3D tilt", false); await settle();
     await draw(draft(LIVE));
     // The published map has its own, as the server keeps them.
     expect(shown()).toEqual({ mode: "Dark", off: ["Fit to data"] });
     expect(panel()!.textContent).toContain(`${ALWAYS}${NEXT_LOAD}`);
+    // What was changed while it was published is what the map has then.
+    kept = { theme: "dark", viewerControls: { ...ON, fit: false }, revision: 7 };
     await draw();
-    expect(shown()).toEqual({ mode: "Light", off: [] });
+    expect(shown()).toEqual({ mode: "Dark", off: ["Fit to data"] });
+    await turn("Fit to data", true); await settle();
+    expect([kept.viewerControls, panel()!.querySelector('[role="alert"]')]).toEqual([ON, null]);
   });
 
-  it("are gone with the map's page", async () => {
+  it("are there again on another visit to the map's page", async () => {
     await draw(); await toggle();
-    await press("Dark"); await turn("3D tilt", false);
+    await press("Dark"); await turn("3D tilt", false); await settle();
     act(() => root.unmount());
     root = createRoot(container as unknown as Element);
+    app.theme = "light";
     await draw(); await toggle();
+    expect(shown()).toEqual({ mode: "Dark", off: ["3D tilt"] });
+  });
+
+  it("are saved one after the other, and publishing waits for the one on its way", async () => {
+    let land: () => void = () => {};
+    notTaken = [() => new Promise((resolve) => { land = () => resolve(undefined as unknown as Response); })];
+    await draw(); await toggle();
+    await press("Dark"); await turn("3D tilt", false); await turn("Fit to data", false); await settle();
+    expect(saves).toEqual([{ theme: "dark" }]);
+    await press("Publish map");
+    expect(writes).toEqual([]);
+    land(); await settle();
+    // What was picked meanwhile goes in one.
+    expect(saves).toEqual([{ theme: "dark" }, { viewerControls: { ...ON, tilt: false, fit: false } }]);
+    expect(writes.map((write) => write.body)).toEqual([{ theme: "dark", viewerControls: { ...ON, tilt: false, fit: false } }]);
+  });
+
+  it("stay chosen when they are not saved, and the panel says so, tries again, and publishes with them", async () => {
+    const words = () => panel()!.querySelector('[role="alert"]')?.textContent;
+    notTaken = [cut, () => Response.json({ error: { code: "storage_full", message: "The disk is full." } }, { status: 507 })];
+    await draw(); await toggle();
+    await press("Dark");
+    expect([words(), shown().mode, kept.theme]).toEqual([expect.stringContaining("Couldn't save your choices for readers. Is the server reachable?"), "Dark", null]);
+    await press("Try again");
+    expect([words(), shown().mode, kept.theme]).toEqual([expect.stringContaining("The disk is full."), "Dark", null]);
+    await toggle(); await toggle();
+    expect(words()).toContain("The disk is full.");
+    await press("Try again");
+    expect([words(), shown().mode, kept.theme]).toEqual([undefined, "Dark", "dark"]);
+    notTaken = [cut];
+    await turn("3D tilt", false); await settle();
+    await press("Publish map");
+    expect(writes.map((write) => write.body)).toEqual([{ theme: "dark", viewerControls: { ...ON, tilt: false } }]);
+  });
+
+  it("give way to those another window saved, and say so", async () => {
+    await draw(); await toggle();
+    kept = { theme: "dark", viewerControls: { ...ON, coords: false }, revision: 5 };
+    await turn("3D tilt", false); await settle();
+    expect(shown()).toEqual({ mode: "Dark", off: ["Cursor coordinates"] });
+    expect(panel()!.querySelector('[role="alert"]')!.textContent).toContain("The choices for readers were changed in another window. They are shown here as they are now.");
+    await turn("3D tilt", false); await settle();
+    expect([kept.viewerControls, panel()!.querySelector('[role="alert"]')]).toEqual([{ ...ON, coords: false, tilt: false }, null]);
+  });
+
+  it("are not shown while they are not known, and publishing states none of them", async () => {
+    unread = [cut, cut];
+    await draw(); await toggle();
+    expect(panel()!.textContent).toContain("Couldn't read your choices for readers. Is the server reachable?");
+    expect(panel()!.textContent).not.toContain("Opens in");
+    await press("Publish map");
+    expect(writes.map((write) => write.body)).toEqual([{}]);
+    await press("Try again");
     expect(shown()).toEqual({ mode: "Light", off: [] });
   });
 
@@ -315,5 +390,6 @@ describe("a draft's choices in the Publish panel", () => {
     expect(panel()!.textContent).toContain("Only Lena can publish this map");
     expect(panel()!.textContent).not.toContain("Opens in");
     expect(panel()!.textContent).not.toContain(ALWAYS);
+    expect(reads).toBe(0);
   });
 });

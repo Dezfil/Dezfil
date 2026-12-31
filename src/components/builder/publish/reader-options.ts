@@ -30,11 +30,20 @@ export const NEXT_LOAD_LINE = "Changes reach the live link on the next load.";
 
 const EVERY_CONTROL = Object.fromEntries([OPENS_WITH_TOOLTIPS, ...CONTROL_ROWS.map(({ key }) => key)].map((key) => [key, true])) as unknown as ViewerControls;
 
+/** A draft's choices as the server keeps them. */
+export interface SavedChoices {
+  /** Null while nobody has chosen one. */
+  theme: PublishedTheme | null;
+  viewerControls: ViewerControls;
+}
+
 /** What somebody picked for a draft. What they did not touch is not in it. */
 export type Picked = Partial<ReaderChoices>;
 export const NOTHING_PICKED: Picked = {};
 
-/** What a draft would be published with: what was picked, else the mode the
- * app is in now, and every control. */
-export const draftChoices = (picked: Picked, composing: PublishedTheme): ReaderChoices =>
-  ({ theme: picked.theme ?? composing, viewerControls: picked.viewerControls ?? EVERY_CONTROL });
+/** What a draft would be published with: what was picked, else what is saved,
+ * else the mode the app is in now, and every control. */
+export const draftChoices = (picked: Picked, saved: SavedChoices | null, composing: PublishedTheme): ReaderChoices => ({
+  theme: picked.theme ?? saved?.theme ?? composing,
+  viewerControls: picked.viewerControls ?? saved?.viewerControls ?? EVERY_CONTROL,
+});

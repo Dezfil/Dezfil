@@ -43,6 +43,9 @@ beforeEach(async () => {
       return Response.json({ layers: [{ layerId: "l1", name: "Stations", mode: list ? "list" : "derived", list,
         fields: (list ?? ["name"]).map((name) => ({ name, required: false })), available: ["name", "kind", "opened"] }] });
     }
+    if (input === "/api/maps/m/publish/settings") {
+      return Response.json({ published: false, theme: null, revision: "s1", viewerControls: { tilt: true, fit: true, tooltips: true, tooltipButton: true, basemap: true, coords: true } });
+    }
     return Response.json({ error: { code: "not_found", message: "Not found." } }, { status: 404 });
   }));
   host = installDomHost();

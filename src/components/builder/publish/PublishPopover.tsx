@@ -378,7 +378,8 @@ export function sharedFieldsRevision(map: MapWithLayers): string {
  * direction: the link is the hero, the audience lives inside it,
  * shared fields keep one quiet row, and the footer holds the
  * destructive exit. Under a draft's button stands what its readers will be
- * able to do, and the one request that publishes the map takes it along. */
+ * able to do: each choice is stored as it is made, and publishing takes them
+ * along. */
 export function PublishPopover({
   map,
   onChange,
@@ -391,8 +392,11 @@ export function PublishPopover({
   onHold?: (held: boolean) => void;
 }) {
   // A map nobody has named asks for its name here, with the present one to
-  // type over. An emptied field keeps it.
-  const [name, setName] = useState(map.name);
+  // type over. An emptied field keeps it. The field stays with the panel, so
+  // a name that Enter kept can still be read, and changed again.
+  const [typed, setTyped] = useState<string | null>(null);
+  const name = typed ?? map.name;
+  const [asksName] = useState(() => isUntitled(map.name));
   const [copied, flagCopied] = useTransientFlag();
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<"main" | "embed">("main");
@@ -423,7 +427,7 @@ export function PublishPopover({
     ? `${typeof window !== "undefined" ? window.location.origin : ""}/v/${map.publishToken}`
     : null;
 
-  const send = usePublish(map, draft, onChange);
+  const { publish: send, keepName } = usePublish(map, draft, onChange);
   const publish = async () => {
     setError(null);
     const token = await send(name);
@@ -540,7 +544,7 @@ export function PublishPopover({
         <>
           <div className={styles.head}>
             {draft.note && <ErrorNote message={draft.note} onDismiss={() => draft.tell({ note: null })} />}
-            {isUntitled(map.name) && !refusal && <MapNameField value={name} disabled={draft.publishing} onChange={setName} onEnter={() => void publish()} />}
+            {asksName && !refusal && <MapNameField value={name} disabled={draft.publishing} onChange={setTyped} onEnter={() => void keepName(name)} />}
             <div className={styles.unpub}>
               <Button
                 variant="primary"
@@ -572,7 +576,10 @@ export function PublishPopover({
               onLayerChange={onChange}
             />
             <div className={styles.rule} />
-            <ReaderOptions value={draft.choices} locked={draft.publishing || !!refusal} why={refusal} onChange={draft.pick} />
+            {draft.trouble && (
+              <ErrorNote message={draft.trouble.words} onRetry={draft.trouble.again ? draft.again : undefined} onDismiss={draft.dismiss} />
+            )}
+            {draft.known && <ReaderOptions value={draft.choices} locked={draft.publishing || !!refusal} why={refusal} onChange={draft.pick} />}
           </div>
         </>
       )}
