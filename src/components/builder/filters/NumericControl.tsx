@@ -11,6 +11,7 @@ import {
   snap,
 } from "@/lib/numeric-precision";
 import { RangeBrush } from "./RangeBrush";
+import { useLayerPart } from "../unsaved/marks";
 import { useAcceptedFilter } from "./use-accepted-filter";
 import styles from "../FilterSection.module.css";
 
@@ -41,7 +42,7 @@ export function NumericControl({
   onFilterPreviewStart?: () => void;
   onFilterPreviewEnd?: (accepted: boolean) => void;
 }) {
-  const stored = useAcceptedFilter(filter);
+  const stored = useAcceptedFilter(filter), part = useLayerPart("filters");
   const extent = stats?.kind === "numeric" ? stats : null;
   const from = extent?.min ?? null;
   const to = extent?.max ?? null;
@@ -91,12 +92,16 @@ export function NumericControl({
   const pendingRef = useRef(0);
   const generationRef = useRef(0);
 
+  useEffect(() => { authoritativeRef.current = filter; }, [filter]);
+  // By the bounds, not by the filter that holds them: a page that goes on with
+  // a newer version of the map gets a new one with the same bounds, and what
+  // is being typed here stays.
+  const { min: storedMin, max: storedMax } = filter;
   useEffect(() => {
-    authoritativeRef.current = filter;
     if (localRef.current || pendingRef.current > 0) return;
     const next: [number, number] = [
-      filter.min ?? from ?? 0,
-      filter.max ?? to ?? 0,
+      storedMin ?? from ?? 0,
+      storedMax ?? to ?? 0,
     ];
     selRef.current = next;
     // External authoritative changes (undo, agent/API edit) reset the draft.
@@ -105,14 +110,14 @@ export function NumericControl({
     // render the way a fresh resolution object in its deps would make it.
     const external = resolutionFor(from ?? 0, to ?? 0, columnType);
     const nextMinText =
-      filter.min === null ? "" : exactText(filter.min, external);
+      storedMin === null ? "" : exactText(storedMin, external);
     const nextMaxText =
-      filter.max === null ? "" : exactText(filter.max, external);
+      storedMax === null ? "" : exactText(storedMax, external);
     minTextRef.current = nextMinText;
     maxTextRef.current = nextMaxText;
     setMinText(nextMinText);
     setMaxText(nextMaxText);
-  }, [filter, from, to, columnType]);
+  }, [storedMin, storedMax, from, to, columnType]);
 
   if (!stats) return <span className={styles.loading}>Loading…</span>;
 
@@ -261,6 +266,7 @@ export function NumericControl({
           accepted={boundText(stored.min)}
           placeholder={from !== null ? exactText(from, res) : "min"}
           aria-label={`${filter.field} minimum`}
+          part={part}
           onChange={(e) => {
             minTextRef.current = e.target.value;
             setMinText(e.target.value);
@@ -277,6 +283,7 @@ export function NumericControl({
           accepted={boundText(stored.max)}
           placeholder={to !== null ? exactText(to, res) : "max"}
           aria-label={`${filter.field} maximum`}
+          part={part}
           onChange={(e) => {
             maxTextRef.current = e.target.value;
             setMaxText(e.target.value);

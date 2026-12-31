@@ -7,7 +7,7 @@ import { invalidateProjects } from "../shell/use-project-name";
 import { BUILT_IN_PICTURE_BASEMAPS } from "@/lib/test-support/basemaps";
 
 const crumb = vi.hoisted(() => ({
-  onRename: (name: string): void => { throw new Error(`No rendered rename callback for ${name}`); },
+  onRename: (...renamed: [name: string, of: string, from: string]): void => { throw new Error(`No rendered rename callback for ${renamed[0]}`); },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/projects/berlin" }));
 vi.mock("./home-read", async (original) => ({
@@ -16,7 +16,7 @@ vi.mock("./home-read", async (original) => ({
 }));
 vi.mock("../shell/use-project-name", () => ({ invalidateProjects: vi.fn() }));
 vi.mock("../shell/ProjectCrumbTail", () => ({
-  ProjectCrumbTail: ({ onRename }: { onRename: (name: string) => void }) => {
+  ProjectCrumbTail: ({ onRename }: { onRename: typeof crumb.onRename }) => {
     crumb.onRename = onRename;
     return null;
   },
@@ -60,9 +60,9 @@ describe("project-home mutation cache", () => {
     const fetcher = vi.fn(() => new Promise<Response>((resolve) => { release = resolve; }));
     vi.stubGlobal("fetch", fetcher);
     renderToStaticMarkup(<ProjectHomeScreen pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} id="a" files />);
-    crumb.onRename("Saved new name");
+    crumb.onRename("Saved new name", "", "Original");
     expect(fetcher).toHaveBeenCalledWith("/api/projects/a", expect.objectContaining({
-      method: "PATCH", body: JSON.stringify({ name: "Saved new name" }),
+      method: "PATCH", body: JSON.stringify({ name: "Saved new name", was: { name: "Original" } }),
     }));
     expect(invalidateProjects).not.toHaveBeenCalled();
     reader.dispose(visit);

@@ -4,6 +4,7 @@ import type { FillPaint, RgbaColor } from "@/lib/style/style";
 import { toHex, fromHex } from "@/lib/style/color";
 import { classLabels } from "@/lib/style/class-labels";
 import type { LegendChannel } from "@/lib/style/legend";
+import { useLayerPart } from "../unsaved/marks";
 import { BreakInput } from "./rows";
 import { customBreaks } from "./custom-breaks";
 import styles from "../StylePanel.module.css";
@@ -22,6 +23,7 @@ export function ClassRows({
   custom,
   disabled,
   onPaint,
+  stored,
 }: {
   paint: FillPaint;
   legend: Pick<LegendChannel, "entries">;
@@ -31,7 +33,10 @@ export function ClassRows({
   custom: boolean;
   disabled: boolean;
   onPaint: (p: FillPaint) => void;
+  /** Where the layer stores the paint. */
+  stored?: string;
 }) {
+  const part = useLayerPart(`${stored}.breaks`);
   const labels = paint.type === "quantile" ? classLabels(paint) : null;
 
   // "custom" marks the palette as hand-edited.
@@ -79,6 +84,7 @@ export function ClassRows({
                   value={paint.breaks[i]}
                   disabled={disabled}
                   name={`${channel} class boundary ${i + 1}`}
+                  part={stored && part && `${part}.${i}`}
                   onCommit={(v) => editBreak(i, v)}
                 />
               </span>

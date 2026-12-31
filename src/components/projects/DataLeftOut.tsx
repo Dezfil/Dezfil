@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { readJson } from "../read-failure";
+import { Spinner } from "../Spinner";
 import { listNames } from "../sharing/share-model";
 import type { ExportMapRow } from "./export-model";
 import styles from "./ExportProjectDialog.module.css";
@@ -36,7 +37,9 @@ export function leftOutLines(map: string, reads: MapReads, included: ReadonlySet
 /**
  * What the maps of an export read and the file does not hold: a dataset that
  * was not picked, one that is in no project, and one that the person does not
- * reach, as a drawing by somebody else can be. A map without its data opens empty, so the review says it.
+ * reach, as a drawing by somebody else can be. A map without its data opens
+ * empty, so the review says it, and says that it is still checking until the
+ * last map has its answer.
  */
 export function DataLeftOut({ maps, included }: { maps: readonly ExportMapRow[]; included: ReadonlySet<string> }) {
   const [reads, setReads] = useState<ReadonlyMap<string, MapReads>>(new Map());
@@ -54,5 +57,9 @@ export function DataLeftOut({ maps, included }: { maps: readonly ExportMapRow[];
     return () => ended.abort();
   }, [maps]);
   const lines = maps.flatMap(({ id, name }) => (reads.has(id) ? leftOutLines(name, reads.get(id)!, included) : []));
-  return lines.map((line) => <div key={line} className={styles.callout} data-left-out>{line}</div>);
+  const checking = maps.some(({ id, layerCount }) => layerCount > 0 && !reads.has(id));
+  return <>
+    {lines.map((line) => <div key={line} className={styles.callout} data-left-out>{line}</div>)}
+    {checking && <p className={styles.stateHint} role="status" data-checking><Spinner /> Checking which datasets the maps read…</p>}
+  </>;
 }

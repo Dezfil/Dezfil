@@ -10,6 +10,7 @@ import { rgbaCss } from "@/lib/style/color";
 import { EyeIcon, EyeOffIcon, GripIcon } from "../ui/icons";
 import { Checkbox, TextInput } from "../ui/Field";
 import { CornerPicker } from "../ui/CornerPicker";
+import { layerPart } from "../ui/typed-parts";
 import { SortableCards } from "../widgets/SortableCards";
 import { orderForLegend } from "@/lib/style/legend-order";
 import { UnsavedLayer, UnsavedThing, useUnsavedMap, WithMark } from "./unsaved/marks";
@@ -500,6 +501,7 @@ function LegendEditor({
         placeholder={layer.name}
         title="Legend title"
         aria-label={`Legend title, ${layer.name}`}
+        part={layerPart(layer.id, "legendTitle")}
         onChange={(e) => {
           setTitle(e.target.value);
           onLive(layer.id, { legendTitle: e.target.value.trim() || null });
@@ -524,6 +526,7 @@ function LegendEditor({
               placeholder={hidden ? "hidden" : c.words}
               disabled={hidden}
               aria-label={`${c.key} variable name, ${layer.name}`}
+              part={layerPart(layer.id, `legendAttrs.${c.key}`)}
               onChange={(e) => {
                 const next = { ...attrs, [c.key]: e.target.value };
                 setAttrs(next);
@@ -568,6 +571,7 @@ function LegendEditor({
             value={labels[i] ?? ""}
             placeholder={s.placeholder}
             aria-label={`Legend label ${i + 1}, ${layer.name}`}
+            part={layerPart(layer.id, `legendLabels.${i}`)}
             onChange={(ev) => {
               const next = labels.map((v, j) => (j === i ? ev.target.value : v));
               setLabels(next);

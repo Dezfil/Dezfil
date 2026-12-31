@@ -62,6 +62,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   reads a dataset that is not available to you, or its query fails. In the API, each layer of
   `GET /api/maps/{id}/published-fields` says so in `unseen`. The panel also names a layer that
   the open map could not draw, which readers may not see either.
+- In the API, `PATCH /api/projects/{id}` takes `was`, the name or the note as you read it. If
+  it is another one by now, the answer is `409 stale_revision` and nothing is changed.
 
 ### Changed
 
@@ -93,22 +95,26 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   **Side menu**, and a button at its top opens it over the page. **Always open** took more than
   half of a phone, and a touch could not open the other two. The pick stays for wide windows.
 - Compatibility: A date with points and a short year, such as `31.12.25`, is read as day,
-  month, year. It was read with the year in front, as 25 December 2031. Between slashes or
-  dashes, the numbers in the column have to say how it is read. A second number above 12 means
+  month, year. It was read with the year in front, as 25 December 2031. Between slashes, dashes
+  or spaces, the numbers in the column have to say how it is read. A second number above 12 means
   month, day, year (`12/31/25`), and a first number above 31 means that the year comes first.
-  With slashes, a first number above 12 means day, month, year (`31/12/25`). With dashes, only a
-  last number above 31 means that, because `31-12-25` can begin with the day or with the year. A
-  column whose numbers say nothing, or contradict each other, is text.
+  With slashes, a first number above 12 means day, month, year (`31/12/25`). With dashes or
+  spaces, only a last number above 31 means that, because `31-12-25` can begin with the day or
+  with the year. A column whose numbers say nothing, or contradict each other, is text.
+- Compatibility: Each column of dates in a CSV is read by its own values, also beside dates
+  written in another way: `2025-12-31`, `31.12.2025`, `31.12.25` and `12/31/2025` in one file are
+  four columns of dates. Before, a file had one way of writing them, and the other columns were
+  text, or times at midnight.
 - Compatibility: Datasets you have keep their dates until they are refreshed from their link.
-  A column of dates between slashes or dashes whose new file says nothing stays one: it is
+  A column of dates between slashes, dashes or spaces whose new file says nothing stays one: it is
   read as it was read last, and in a dataset imported before 0.14.0 with the year in front.
   Other columns then have the dates of the rule above, or become text where a value is no such
   date. Import an uploaded file again to correct it.
 - Compatibility: When a CSV is refreshed from its link, a column of numbers with a decimal
   comma is tried as one again every time. If a value does not fit, the column is text this
-  time only, and the dataset's page names the column and the value. In such a column a point
-  stands before thousands: `12.345` is 12345 there. A text column of a dataset imported before
-  0.14.0 stays text.
+  time only, and the dataset's page names the column and the value, as it does for a column of
+  dates. In a column with a decimal comma a point stands before thousands: `12.345` is 12345
+  there. A text column of a dataset imported before 0.14.0 stays text.
 - The first shape you draw is stored also when somebody else changed the map since you opened
   it. The page shows the map as it is now, and goes on. While an editor is open, such as a
   widget's, or a change of yours is not saved, it asks you to load the map again first, and
@@ -147,6 +153,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Enter in the **Name** field of the Publish panel keeps the name. It published the map.
 - Ticking a field for readers changes that field alone, also while the assistant works on the
   map. It could bring back a field the assistant had just taken out.
+- What you type in a field no longer goes over somebody else's newer words in it. A map or a
+  workflow goes on by itself with what others saved, as after a shape you drew or after the
+  assistant. Now it stops there if they changed the name, label, filter or note you are typing,
+  and lists your text. A project's name or note says what is stored by now, and you choose.
 - A name that is too long stays in its field, with the limit under it. Some fields cut it, and
   renaming a project threw it away.
 - Why a project's name or note was not saved stands under its field until you change it. It
@@ -182,7 +192,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A drawn shape that could not be saved stays on the map, marked, with the reason and **Try
   again**. It was gone. Over a short loss of the connection it is sent again by itself, and
   never stored twice, and what you change meanwhile is saved after it. After its layer was
-  deleted while you draw, by you or by somebody else, the next shape begins a new layer.
+  deleted while you draw, by you or by somebody else, the next shape begins a new layer, and a
+  line says who removed the old one.
 - **Sign out** first saves what is on its way, and asks before it drops text you typed, a
   change that is not saved, or an upload, also in another tab. It ended the session at once.
   Settings keeps its page when you choose to stay.
@@ -193,7 +204,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   version, the step says that the result is not in the project. Add it there.
 - When the assistant is refused a change of something else, the open map goes on saving.
 - **Undo** in a workflow is stopped by a wrong value only in the step that it would change, and
-  names that step. In a workflow that was deleted meanwhile it says so.
+  names that step. In a workflow that was deleted meanwhile it says so, and nothing else.
 - When **Undo** brings a workflow's step back, its panel shows the rows of its result at once.
 - A new drawing takes no table name that a layer still reads. After a drawn table was deleted,
   its layer came back with the next drawing's shapes.
@@ -208,7 +219,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A layer that needs more disk space than allowed shows what helps, and **Try again** prepares
   it once the limit is higher.
 - **Export project** says under **Review** which map reads a dataset that is not in the file,
-  and how many it reads that are deleted or not shared with you.
+  and how many it reads that are deleted or not shared with you. Until it knows, it says that
+  it is checking.
 - Drawn shapes could still be deleted, moved and added on a map that was waiting for a reload,
   and by somebody whom the map had just told that they can no longer edit it. What you have
   drawn by then stays on the map. A finished shape is saved when you reload, and the list of

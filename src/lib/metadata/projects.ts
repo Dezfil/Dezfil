@@ -313,14 +313,31 @@ export function changeMembers(
   })();
 }
 
+export interface ProjectFields {
+  name?: unknown;
+  note?: unknown;
+  /** The texts as they were read, where the change was made on them. */
+  was?: unknown;
+}
+
+/** Refuses a change made on a name or a note that is another one by now. */
+function requireTextsRead({ name, note }: ProjectRecord, was: unknown): void {
+  if (was === undefined) return;
+  if (was === null || typeof was !== "object" || Array.isArray(was))
+    throw new ApiError("invalid_request", "was must be an object with the name or the note as you read it.", 400);
+  const read = was as Record<string, unknown>;
+  if ((read.name !== undefined && read.name !== name) || (read.note !== undefined && read.note !== note))
+    throw new ApiError("stale_revision", "This project has another name or note by now. Read it again before trying again.", 409);
+}
+
 export function updateProject(
   id: string,
-  fields: { name?: unknown; note?: unknown },
+  fields: ProjectFields,
   db: Database = metadataDb(),
 ): ProjectRecord {
   const now = new Date().toISOString();
   return db.transaction(() => {
-    requireProject(id, db);
+    requireTextsRead(requireProject(id, db), fields.was);
     if (fields.name !== undefined) {
       db.prepare(`UPDATE projects SET name = ? WHERE id = ?`).run(
         projectName(fields.name),

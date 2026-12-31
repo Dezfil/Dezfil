@@ -44,7 +44,7 @@ describe("its name went to a drawing on another map", () => {
     await draw([20, 20], [30, 30]);
     expect(await lngs("ada", other.table)).toEqual([50]);
     expect([await lngs("ada", session().table), layers()]).toEqual([[20, 30], [session().layerId]]);
-    expect([page.said, page.notSaved(), page.shown.draw.session.waiting]).toEqual([[], null, []]);
+    expect([page.said, page.notSaved(), page.shown.draw.session.waiting]).toEqual([[`Sketch was removed. Your next shapes are in ${session().layerName}.`], null, []]);
   });
 
   it("deleting the layer here leaves the other drawing alone", async () => {
@@ -72,7 +72,20 @@ describe.each([["ada", "bob"], ["bob", "ada"]] as const)("%s draws, and %s delet
     expect(await lngs(who, old.table)).toEqual([10]);
     expect(session().layerId).not.toBe(old.layerId);
     expect([await lngs(who, session().table), layers()]).toEqual([[20, 30], [session().layerId]]);
-    expect([page.said, page.notSaved(), page.shown.mutations.stale]).toEqual([[], null, false]);
+    // Said once, with who did it and where the shapes are now.
+    expect(page.said).toEqual([`${other} removed ${old.layerName}. Your next shapes are in ${session().layerName}.`]);
+    expect(session().layerName).not.toBe(old.layerName);
+    expect([page.notSaved(), page.shown.mutations.stale]).toEqual([null, false]);
+  });
+
+  it("names nobody where the map was changed since, as by a new name", async () => {
+    await draw([10, 10]);
+    const old = session();
+    await on.removeLayer(other, old.layerId);
+    await on.call(other, on.route.map, { id: on.mapId }, "PATCH", { body: { name: "Harbours" }, headers: { "X-Edit-Revision": on.revision() } });
+    await draw([20, 20]);
+    // The new layer took the name that was free again.
+    expect([old.layerName, session().layerName, page.said]).toEqual(["Sketch", "Sketch", ["Sketch was removed. Your next shapes are in a new layer."]]);
   });
 });
 

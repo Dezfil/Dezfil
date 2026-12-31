@@ -42,12 +42,15 @@ export function BreakInput({
   disabled,
   onCommit,
   name,
+  part,
 }: {
   value: number;
   disabled: boolean;
   onCommit: (v: number) => void;
   /** The accessible name — positional, since boundaries repeat. */
   name: string;
+  /** Which part of the map it is. */
+  part?: string;
 }) {
   const shown = compactNumber(value);
   const [text, setText] = useState(shown);
@@ -70,6 +73,7 @@ export function BreakInput({
       inputMode="decimal"
       disabled={disabled}
       aria-label={name}
+      part={part}
       onChange={(e) => setText(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => {
