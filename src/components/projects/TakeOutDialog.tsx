@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useId, useRef, useState } from "react";
+import { useCallback, useId, useMemo, useRef, useState } from "react";
 import type { RemovalPreview } from "@/lib/project-removal";
 import table from "../DeleteTableDialog.module.css";
 import { IconMap, IconWorkflow } from "../gallery-icons";
@@ -11,6 +11,7 @@ import { Dialog } from "../ui/Dialog";
 import { ErrorNote } from "../ui/ErrorNote";
 import { Select } from "../ui/Field";
 import { readRemoval, takeOut } from "./take-out";
+import { nameWithMark, useToldApart } from "./told-apart";
 import { goneWords, incompleteWords, placeName, placeOptions, takeOutLines, type TakeOutPlace, type TakeOutSubject } from "./take-out-model";
 import home from "./ProjectHome.module.css";
 import styles from "./TakeOutDialog.module.css";
@@ -26,7 +27,7 @@ import styles from "./TakeOutDialog.module.css";
  * follows. Where it is not there any more, the only way is back to the page,
  * which reads its list again.
  */
-export function TakeOutDialog({ subject, places, onClose, onDone }: {
+export function TakeOutDialog({ subject, places: given, onClose, onDone }: {
   subject: TakeOutSubject;
   /** Where it can be taken out, one or more. */
   places: readonly TakeOutPlace[];
@@ -34,13 +35,16 @@ export function TakeOutDialog({ subject, places, onClose, onDone }: {
   onDone: (place: TakeOutPlace, receipt: string | null) => void;
 }) {
   const said = useId();
+  // Two projects of one name are told apart in the question and after it.
+  const apart = useToldApart(useMemo(() => [...new Map(given.flatMap((place) => place.namesakes ?? []).map((one) => [one.id, one])).values()], [given]));
+  const places = useMemo(() => given.map((place) => (place.name === null ? place : { ...place, name: nameWithMark(place.name, apart.get(place.id)) })), [given, apart]);
   const [picked, setPicked] = useState(0);
   const place = places[picked];
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef(false);
   const { state, retry } = useAsync<RemovalPreview>(
-    useCallback(() => readRemoval(subject, place.id), [subject, place]),
+    useCallback(() => readRemoval(subject, place.id), [subject, place.id]),
     `${subject.kind}|${subject.id}|${place.id}`,
   );
   const preview = state.status === "ready" ? state.value : null;

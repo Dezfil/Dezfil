@@ -143,6 +143,25 @@ describe("the Add-to-project dialog as an Editor", () => {
     expect(destinations.some((t) => t.includes("Port traffic"))).toBe(false);
   });
 
+  it.each([["in none", []], ["a Viewer in one", ["port"]]] as const)("says there is none yet to somebody %s, and names what was searched only where something was", async (_who, left) => {
+    const before = PROJECTS.splice(0);
+    PROJECTS.push(...before.filter((project) => (left as readonly string[]).includes(project.id)));
+    try {
+      await openMap();
+      const list = () => q('input[aria-label="Find a project"]')!.parentElement!.textContent;
+      const search = (value: string) => act(async () => {
+        const field = q('input[aria-label="Find a project"]')!, key = Object.keys(field).find((k) => k.startsWith("__reactProps$"))!;
+        (field as unknown as Record<string, { onChange: (e: unknown) => void }>)[key].onChange({ target: { value } });
+      });
+      expect(list()).toContain("You have no project to add to yet.");
+      expect(list()).not.toContain("No project named");
+      await search("  ");
+      expect(list()).toContain("You have no project to add to yet.");
+      await search("Quay");
+      expect(list()).toContain("No project named Quay.");
+    } finally { PROJECTS.splice(0, PROJECTS.length, ...before); }
+  });
+
   it("says who is in each project, and not what is in it", async () => {
     await openMap();
     expect(who("Quay survey")).toBe("Shared with Cy and Dee");
@@ -286,8 +305,8 @@ describe("who will see it, said before it is put in", () => {
       const [current, other] = all("label").filter((l) => l.textContent.includes("Berlin housing study"));
       expect(current.textContent).toContain("current project");
       await toggle(other.querySelector('input[type="radio"]')!);
-      expect(seen()).toBe("Everyone in Berlin housing study will see the map and the data and workflows you tick. " +
-        "People who are only in Berlin housing study will no longer see the map and the workflow that leaves it.");
+      expect(seen()).toBe("Everyone in Berlin housing study (2 of 2) will see the map and the data and workflows you tick. " +
+        "People who are only in Berlin housing study (1 of 2) will no longer see the map and the workflow that leaves it.");
     } finally { PROJECTS.pop(); }
   });
 
@@ -461,6 +480,15 @@ describe("what moves along, and who loses it, in the project-first picker", () =
     expect(sub()).toContain("moves the workflow Station catchments out of Quay survey");
   });
 
+  it("tells the project it leaves apart from another of its name", async () => {
+    PROJECTS.push({ id: "second", name: "Quay survey", mapCount: 0, tableCount: 0, role: "editor", owner: ada });
+    try {
+      await open(flow("mine"));
+      expect(sub()).toContain("moves the workflow Station catchments out of Quay survey (Shared with Cy and Dee)");
+      expect(seen()).toBe("People who are only in Quay survey (Shared with Cy and Dee) will no longer see what moves out of it.");
+    } finally { PROJECTS.pop(); }
+  });
+
   it("says the same of somebody else's project it leaves", async () => {
     await open(flow("port"), "mine");
     expect(seen()).toBe("People who are only in Port traffic will no longer see what moves out of it.");
@@ -528,6 +556,19 @@ describe("the projects one's own work is in", () => {
     expect(asked).toEqual([{ id: "port", name: "Port traffic" }, { id: "mine", name: "Quay survey" }]);
     await click(takeOut(NOT_IN));
     expect(asked).toEqual([{ id: "gone", name: null }, { id: "other", name: null }]);
+  });
+
+  it("tells two of one name apart, where it is and where it can go", async () => {
+    PROJECTS.push({ id: "second", name: "Quay survey", mapCount: 0, tableCount: 0, role: "editor", owner: ada });
+    try {
+      const rows = () => all("label").filter((l) => l.textContent.includes("Quay survey")).map((l) => l.textContent);
+      await open({ kind: "dataset", id: "stations", name: "stations", projectIds: ["mine", "second"] });
+      expect(says(IN)).toBe("In Quay survey (Shared with Cy and Dee) and Quay survey (Ada Okafor’s project).");
+      expect(rows()).toEqual(["Quay survey (Shared with Cy and Dee)current project", "Quay survey (Ada Okafor’s project)current project"]);
+      await open({ kind: "dataset", id: "stations", name: "stations", projectIds: [] });
+      // Who is in each stands at the end of its row already.
+      expect(rows()).toEqual(["Quay surveyShared with Cy and Dee", "Quay surveyAda Okafor’s project"]);
+    } finally { PROJECTS.pop(); }
   });
 
   it("says nothing for work that is in no project", async () => {

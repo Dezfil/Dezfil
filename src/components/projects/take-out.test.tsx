@@ -162,6 +162,16 @@ describe("Undo", () => {
     await click("Undo");
     expect(alerts()).toEqual(["It can’t be put back any more. Nothing changed."]);
     expect([says(), button("Undo"), placed("map")]).toEqual([[], undefined, [null]]);
+    // Where it is now is news to the page, which reads its list again.
+    expect(moved).toEqual([[M, { left: "Survey" }], [M, null]]);
+  });
+
+  it("reads nothing again where it was only the server that did not answer", async () => {
+    await ask("ada", "map");
+    await click("Take it out");
+    vi.stubGlobal("fetch", async () => { throw new TypeError("Failed to fetch"); });
+    await click("Undo");
+    expect([moved, !!button("Undo")]).toEqual([[[M, { left: "Survey" }]], true]);
   });
 
   it("is withdrawn as soon as the page sees the thing in a project again", async () => {
@@ -233,6 +243,22 @@ describe("a thing that is not there to take out any more", () => {
     await click("Take it out");
     expect([placed("map"), says()]).toEqual([[null], ["Crossings taken out of Survey."]]);
   });
+});
+
+it("tells two projects of one name apart, in the choice, in the question and afterwards", async () => {
+  shareProject("ada", "Mine", [], [D]);
+  metadataDb().prepare("UPDATE projects SET name = 'Survey' WHERE id = 'Mine'").run();
+  const projects = [{ id: "Survey", name: "Survey", role: "editor" as const, owner: { name: "Pat Olsen", sqlName: "pat" } }, { id: "Mine", name: "Survey", role: "owner" as const }];
+  await ask("ada", "dataset", takeOutPlaces({ projectIds: ["Survey", "Mine"] }, null, projects));
+  expect(question()![0]).toBe("Take roads out of a project?");
+  expect(all("option").map(text)).toEqual(["Survey (Only you)", "Survey (Pat Olsen’s project)"]);
+  await click("Take it out");
+  expect([placed("dataset"), says()]).toEqual([["Survey"], ["roads taken out of Survey (Only you)."]]);
+  await click("Undo");
+  expect([placed("dataset").sort(), says()]).toEqual([["Mine", "Survey"], ["roads is back in Survey (Only you)."]]);
+  // In one of them alone, the question says which.
+  await ask("ada", "map", takeOutPlaces({ projectIds: ["Survey"] }, null, projects));
+  expect(question()![0]).toBe("Take Crossings out of Survey (Pat Olsen’s project)?");
 });
 
 it("goes on without a name for a project one is not in", async () => {

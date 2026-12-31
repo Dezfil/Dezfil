@@ -155,7 +155,7 @@ describe("the view-only canvas", () => {
   });
 
   it("drops Undo and Redo from the header and keeps the assistant's door", () => {
-    const history = { canUndo: true, canRedo: false, reason: null, press: () => {}, seal: () => {} };
+    const history = { canUndo: true, canRedo: false, reason: null, off: null, press: () => {}, seal: () => {} };
     const viewer = asViewer(<HeaderHistory history={history} assistant={door} />);
     expect(viewer).not.toContain("data-undo");
     expect(viewer).not.toContain("data-redo");

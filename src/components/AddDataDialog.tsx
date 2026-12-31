@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useOpenPage } from "./auth/open-page";
 import type { DataTable } from "./api";
 import type { SkippedMember } from "./skipped-members";
 import { OverturePane } from "./OverturePane";
@@ -109,7 +109,7 @@ function AddDataDialogBody({
   projectId = null,
   projectName = null,
 }: Omit<Props, "open">) {
-  const router = useRouter();
+  const openPage = useOpenPage();
   // On a phone the sources stand over the pane, with the way out beside the
   // window's name; on its side, a phone has room for both beside each other,
   // and no height for one over the other. The styles go by the same mark.
@@ -341,7 +341,7 @@ function AddDataDialogBody({
                 <PostgisPane
                   onTableCreated={onPostgisTableCreated}
                   onOpenTable={(table) =>
-                    router.push(`/tables/${encodeURIComponent(table.name)}`)
+                    openPage(`/tables/${encodeURIComponent(table.name)}`)
                   }
                   initialConnectionId={initialPostgisConnectionId}
                   projectId={projectId}

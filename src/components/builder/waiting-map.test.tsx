@@ -197,6 +197,48 @@ describe("the publish panel, open while the map stops taking changes", () => {
     expect([typed().value, typed().hasAttribute("disabled")]).toEqual(["Harbour", true]);
   });
 
+  describe("a name that is still being typed", () => {
+    let shown: ReturnType<typeof useMapStates>, rename: (name: string) => void;
+    /** The page's own hooks around the panel, which goes with every closing. */
+    function Page({ open, of }: { open: boolean; of: MapWithLayers }) {
+      const [held, setMap] = useState<MapWithLayers | null>(of);
+      const rendersRef = useRef({});
+      const mutations = useBuilderMutations({ mapId: "m", map: held, setMap, rendersRef, replaceRenders: async () => null, setSelectedId: nothing, refreshLayer: async () => {} });
+      const states = useMapStates("m", mutations, held), { applyMapResponse } = mutations;
+      useEffect(() => { applyMapResponse(of as MapWithLayers & { editRevision: string }, false, Infinity); }, [applyMapResponse, of]);
+      sequence = mutations.sequence;
+      useEffect(() => { shown = states; rename = (name) => setMap((now) => ({ ...now!, name })); });
+      return <DocumentEditorContext.Provider value={mutations}><UnsavedMapProvider value={states.unsaved}>
+        {open && <PublishPopover map={held!} onChange={nothing} />}
+      </UnsavedMapProvider></DocumentEditorContext.Provider>;
+    }
+    const UNTITLED = { ...aMap({ layers: [] }), ...map(false) } as MapWithLayers;
+    const draw = async (open: boolean) => { await act(async () => root.render(<Page open={open} of={UNTITLED} />)); await settle(); };
+    const losses = () => shown.unsaved.changes.map(({ name, facts, copy, copyLabel }) => [name, facts.join(" "), copy, copyLabel]);
+
+    it("is a loss of the reload, also once the panel is closed, and stands in it again", async () => {
+      await draw(true); await type(typed(), " Harbour ");
+      expect(losses()).toEqual([]);
+      await halt();
+      const loss = [["Map name", "Typed in Publish: “Harbour”.", "Harbour", "Copy name"]];
+      expect(losses()).toEqual(loss);
+      await draw(false);
+      expect(losses()).toEqual(loss);
+      await draw(true);
+      expect(typed().value).toBe(" Harbour ");
+    });
+
+    it("is none where the field is empty or holds the map's own name, nor once the map has a name", async () => {
+      await draw(true); await halt();
+      expect(losses()).toEqual([]);
+      for (const text of ["  ", "Untitled map"]) { await type(typed(), text); expect(losses()).toEqual([]); }
+      await type(typed(), "Harbour");
+      expect(losses()).toHaveLength(1);
+      await act(async () => rename("Canals")); await settle();
+      expect(losses().map(([name, fact]) => [name, fact])).toEqual([["Map name", "Renamed to “Canals”."]]);
+    });
+  });
+
   it.each([["Publish map", false], ["Dark", true]] as const)("says once why, where the press on %s is what a newer version refuses", async (words, published) => {
     const answers = vi.mocked(fetch).getMockImplementation()!;
     vi.mocked(fetch).mockImplementation(async (input, init) => init?.method && init.method !== "GET"
@@ -320,6 +362,14 @@ describe("the map's stage", () => {
     expect(speed().textContent).toBe("2×");
     expect([patchMap.mock.calls, patchLayer.mock.calls]).toEqual([[], []]);
     expect(shown.unsaved.changes).toEqual([]);
+  });
+
+  it("keeps the end of the window nobody moved to its last digit", async () => {
+    const whole = { kind: "timerange" as const, field: "at", min: null, max: "2026-01-05T23:59:59.999999" };
+    await show(<Stage of={{ ...TIMED, layers: [{ ...ROADS, filters: [whole] }] }} />); await halt();
+    await nudge();
+    expect(shown.asked).toEqual({ min: "2026-01-01T02:24:00.000", max: whole.max });
+    expect(shown.drawn!.layers[0].filters).toEqual([{ ...whole, min: "2026-01-01T02:24:00.000" }]);
   });
 
   it("takes in a legend label that is being typed on the map, and then only shows the legend", async () => {

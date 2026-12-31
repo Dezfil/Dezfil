@@ -4,7 +4,7 @@ import type { LayerViz } from "@/lib/viz";
 import type { MapWidget } from "@/lib/widgets";
 import { aLayer, aMap } from "../../testing/a-map";
 import { panelSections, styleChanges, vizChanges } from "./layer-fields";
-import { layerFieldChanges, mapChanges, refusedWords, stillHere, type HeldMap } from "./map-changes";
+import { layerFieldChanges, mapChanges, refusedWords, stillHere, typedNameChange, type HeldMap } from "./map-changes";
 
 const after = (held: Partial<MapWithLayers>, rest: Partial<HeldMap> = {}) => mapChanges({ saved: aMap(), held: aMap(held), typed: {}, open: null, ...rest });
 const afterLayer = (over: Partial<Layer>, rest: Partial<HeldMap> = {}) => after({ layers: [aLayer(over)] }, rest);
@@ -87,6 +87,14 @@ describe("what a reload would drop", () => {
     expect(refusedWords(afterLayer({ sql: "x", visible: false }))).toBe("Your changes to Collisions are not saved. They are still here, marked unsaved.");
     expect(refusedWords(after({ layers: [aLayer({ visible: false })], basemap: "dark", legendCorner: "top-left", widgets: [widget()], name: "B" })))
       .toBe("Your changes to Collisions, the widget Collisions by hour, the name and 2 more are not saved. They are still here, marked unsaved.");
+  });
+
+  it("calls a name that was typed in the publish panel what it is", () => {
+    const typed = (name: string | null, map = aMap({ name: "Untitled map" })) => typedNameChange(name, map);
+    expect(typed("Harbour")).toEqual([{ id: "typed-name", tab: null, name: "Map name", called: "the name", facts: ["Typed in Publish: “Harbour”."], copy: "Harbour", copyLabel: "Copy name" }]);
+    expect(refusedWords(typed("Harbour"))).toBe("Your new name for it is not saved.");
+    // The panel asks for a name only where a draft has none.
+    for (const [name, map] of [[null], ["Harbour", aMap()], ["Harbour", aMap({ name: "Untitled map", published: true })]] as const) expect(typed(name, map)).toEqual([]);
   });
 
   it.each([

@@ -118,6 +118,9 @@ test("a legend label being typed on the map is taken in, and the timeline moves 
     await page.waitForTimeout(800);
     await expect(readout).not.toHaveText(whole!);
     await test.info().attach("timeline-waits", { body: await page.screenshot(), contentType: "image/png" });
+    // The view is one for everybody, so it is not sent either.
+    await page.mouse.move(900, 500); await page.mouse.down(); await page.mouse.move(1000, 560, { steps: 6 }); await page.mouse.up();
+    await page.waitForTimeout(1500);
     const rows = await losses(page);
     await expect(rows).toHaveText([/^Berths: legend labelsSlow ships/, /^QuaysHidden on the map\./]);
     expect(writes).toEqual([]);

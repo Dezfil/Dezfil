@@ -158,10 +158,16 @@
   flex: none;
 }
 
-.addRow:hover,
-.dropRow:hover {
+.addRow:hover:not(:disabled),
+.dropRow:hover:not(:disabled) {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+/* Held, as while a workflow waits for its reload. */
+.addRow:disabled,
+.dropRow:disabled {
+  opacity: 0.55;
 }
 
 /* The input picker, grouped: recipe outputs above workspace tables. */

@@ -101,6 +101,9 @@ export interface WorkflowRunState {
   readFailure: RunReadFailure | null;
   /** Whether the overlay is still worn: until the post-run reads land. */
   overlaid: boolean;
+  /** The steps a press on Run has asked for, until the server has answered
+   * it; "all" while nobody knows yet which they are. */
+  asked?: readonly string[] | "all" | null;
 }
 
 export interface WorkflowRunner {
@@ -360,7 +363,16 @@ class Runner implements WorkflowRunner {
     this.set({ runs: (result.body as { runs: WorkflowRun[] }).runs });
   }
 
-  plan = async (fromStepId?: string, preview = false): Promise<RunPlan | PlanRefusal> => {
+  /** What a press on Run does, with its steps held still from the press on:
+   * a form that is locked only by the answer cuts off what is typed until then. */
+  private async held<T>(asked: WorkflowRunState["asked"], work: () => Promise<T>): Promise<T> {
+    this.set({ asked });
+    try { return await work(); } finally { this.set({ asked: null }); }
+  }
+
+  plan = (fromStepId?: string, preview = false) => this.held(fromStepId ? [fromStepId] : "all", () => this.planned(fromStepId, preview));
+
+  private planned = async (fromStepId: string | undefined, preview: boolean): Promise<RunPlan | PlanRefusal> => {
     if (!preview) {
       const blocked = await this.barrier();
       if (blocked) return { refused: `Couldn't save the change, so nothing started. ${blocked.message}`, code: "save_failed", retryable: false };
@@ -445,7 +457,12 @@ class Runner implements WorkflowRunner {
     return { kind: "started", run };
   }
 
-  start = async (request: RunAsk, hold?: StartHold): Promise<StartOutcome> => {
+  start = (request: RunAsk, hold?: StartHold) => this.held(
+    request.members?.filter((id) => !request.stopped?.includes(id)) ?? (request.fromStepId ? [request.fromStepId] : "all"),
+    () => this.startRun(request, hold),
+  );
+
+  private startRun = async (request: RunAsk, hold?: StartHold): Promise<StartOutcome> => {
     const lifetime = this.lifetime;
     const beforeSaving = this.document.revision;
     const blocked = await this.barrier();
@@ -480,7 +497,9 @@ class Runner implements WorkflowRunner {
     return this.finishStart(result, lifetime);
   };
 
-  runNode = async (stepId: string): Promise<StartOutcome> => {
+  runNode = (stepId: string) => this.held([stepId], () => this.startNode(stepId));
+
+  private startNode = async (stepId: string): Promise<StartOutcome> => {
     const lifetime = this.lifetime;
     const blocked = await this.barrier();
     const closed = this.closedStart(lifetime);

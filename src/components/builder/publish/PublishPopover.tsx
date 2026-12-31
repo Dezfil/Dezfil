@@ -30,6 +30,7 @@ import { keptBack, UnseenLayers, unseenNote } from "./UnseenLayers";
 import { useUndrawn } from "./undrawn";
 import { usePublish } from "./use-publish";
 import { formatRelativeTime } from "../../when";
+import { UnsavedThing, useUnsavedMap } from "../unsaved/marks";
 import { useWaits } from "../unsaved/use-waits";
 import styles from "./PublishPopover.module.css";
 
@@ -387,9 +388,12 @@ export function PublishPopover({
 }) {
   // A map nobody has named asks for its name here, with the present one to
   // type over. An emptied field keeps it. The field stays with the panel, so
-  // a name that Enter kept can still be read, and changed again.
-  const [typed, setTyped] = useState<string | null>(null);
+  // a name that Enter kept can still be read, and changed again. What is typed
+  // outlives the panel.
+  const { typedName, onTypeName } = useUnsavedMap();
+  const [typed, setTyped] = useState(typedName);
   const name = typed ?? map.name;
+  const typeName = (next: string) => { setTyped(next); onTypeName(next); };
   const [asksName] = useState(() => isUntitled(map.name));
   const [copied, flagCopied] = useTransientFlag();
   const [view, setView] = useState<"main" | "embed">("main");
@@ -528,7 +532,7 @@ export function PublishPopover({
         <>
           <div className={styles.head}>
             {draft.note && <ErrorNote message={draft.note} onDismiss={() => draft.tell({ note: null })} />}
-            {asksName && !rule && <MapNameField value={name} accepted={map.name} disabled={draft.publishing || waits !== null} onChange={setTyped} onEnter={() => void keepName(name)} />}
+            {asksName && !rule && <MapNameField value={name} accepted={map.name} disabled={draft.publishing || waits !== null} mark={<UnsavedThing id="typed-name" />} onChange={typeName} onEnter={() => void keepName(name)} />}
             <div className={styles.unpub}>
               <Button
                 variant="primary"

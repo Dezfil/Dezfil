@@ -40,7 +40,7 @@ const layer: Layer = {
   updatedAt: "2026-01-01T00:00:00Z",
 };
 
-const map: MapWithLayers = {
+const HARBOUR: MapWithLayers = {
   id: "map-1",
   name: "Harbour",
   viewport: { lng: 0, lat: 0, zoom: 2 },
@@ -75,7 +75,8 @@ const map: MapWithLayers = {
   layers: [layer],
 };
 
-function Stage({ legend, phone }: { legend?: LegendEditing; phone?: PhoneSheet }) {
+type Told = Partial<Pick<Parameters<typeof MapPresentation>[0], "map" | "audience" | "ask">> & { dash?: Partial<ReturnType<typeof useMapPresentation>["dash"]> };
+function Stage({ legend, phone, dash, map = HARBOUR, ...told }: { legend?: LegendEditing; phone?: PhoneSheet } & Told) {
   const renders: Record<string, LayerRenderData> = {};
   const rendersRef = useRef(renders);
   const mapRef = useRef<MapWithLayers | null>(map);
@@ -93,7 +94,7 @@ function Stage({ legend, phone }: { legend?: LegendEditing; phone?: PhoneSheet }
   });
   return (
     <MapPresentation
-      stage={stage}
+      stage={{ ...stage, dash: { ...stage.dash, ...dash } }}
       map={map}
       basemap={builderBasemap(map, {
         theme: "dark",
@@ -109,6 +110,7 @@ function Stage({ legend, phone }: { legend?: LegendEditing; phone?: PhoneSheet }
       audience="reader"
       legend={legend}
       phone={phone}
+      {...told}
     />
   );
 }
@@ -123,6 +125,27 @@ describe("MapPresentation", () => {
     expect(html).toContain("data-map-credit");
     // Nothing to drag: the legend only reads.
     expect(html).not.toContain("data-dragging");
+  });
+
+  /** What a chart and an unapplied selection say of a failure, and whether each offers another try. */
+  const says = (message: string, code: string, told: Told) => {
+    const count = { ...HARBOUR.widgets[0], id: "count", type: "formula" as const, layerId: "layer-1", title: "Depths" };
+    const html = renderToStaticMarkup(<Stage {...told} map={{ ...HARBOUR, widgets: [count] }} dash={{ values: { widgets: [{ id: "count", error: message, errorCode: code }], layers: [] } as never,
+      settleStates: { "layer-1": { status: "failed", error: { code, message } } } }} />);
+    return html.replace(/<[^>]+>/g, "|").split("|").filter((part) => /Depths|Selection|data|SQL|Try again/.test(part));
+  };
+  const HIDDEN = 'The dataset "lena.depths" is not available to you.', ASK = "Ask Lena, who owns this map.";
+
+  it.each(["reader", "author"] as const)("says of data that is not the %s's to see whom to ask, and offers no other try", (audience) => {
+    const own = "Its data is not available to you.";
+    expect(says(HIDDEN, "sql_error", { audience, ask: ASK })).toEqual(["Depths", `${own} ${ASK}`, `Selection not applied to “Harbour depths”: ${own} ${ASK}`]);
+    // Where there is nobody to ask.
+    expect(says(HIDDEN, "sql_error", { audience, ask: null })).toEqual(["Depths", own, `Selection not applied to “Harbour depths”: ${own}`]);
+  });
+
+  it("goes on saying what else failed as before", () => {
+    const failed = "The SQL failed to parse or execute.";
+    expect(says("Binder Error", "sql_error", { audience: "reader", ask: ASK })).toEqual(["Depths", failed, "Try again", `Selection not applied to “Harbour depths”: ${failed}`, "Try again"]);
   });
 
   it("has the map and its credit alone on a phone, where the panel holds the rest", () => {

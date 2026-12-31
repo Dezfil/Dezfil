@@ -804,6 +804,7 @@
   background: var(--surface-overlay-control-fill);
   backdrop-filter: var(--surface-overlay-control-blur);
   box-shadow: var(--surface-overlay-control-shadow);
+  max-width: calc(100% - 18px);
   opacity: 0;
   transform: translateY(-3px);
   transition: var(--dur-micro);
@@ -814,6 +815,14 @@
 .acts:has([data-open]) {
   opacity: 1;
   transform: none;
+}
+
+/* A finger has no hover to bring them out, and pressed them unseen. */
+@media (hover: none) {
+  .acts {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .acts button {
@@ -844,15 +853,8 @@
   height: 14px;
 }
 
-/* A finger has no hover to bring them out: they are there, and large enough
-   for it. */
+/* Large enough for a finger, and no wider than the card. */
 @media (hover: none) {
-  .acts {
-    opacity: 1;
-    transform: none;
-    max-width: calc(100% - 18px);
-  }
-
   .acts button,
   .acts a {
     width: 36px;

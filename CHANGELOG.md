@@ -141,18 +141,24 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   as a legend title or a map's name. The page before opens once it is saved. If it cannot be
   saved, the page stays, with your text and the reason. The change was lost.
 - A link to another page asks before a name, a note or a choice for readers goes that could not
-  be saved.
+  be saved. **New workflow**, **New map** and **Add to a map** ask before they make anything.
+- When you stay on a page after Back, the address bar shows that page again. It showed the page
+  before, and a reload went there.
 - Enter in the **Name** field of the Publish panel keeps the name. It published the map.
 - Ticking a field for readers changes that field alone, also while the assistant works on the
   map. It could bring back a field the assistant had just taken out.
 - A name that is too long stays in its field, with the limit under it. Some fields cut it, and
   renaming a project threw it away.
 - Why a project's name or note was not saved stands under its field until you change it. It
-  stood at the top of the page and went when you renamed another project.
+  stood at the top of the page and went when you renamed another project. After Enter the
+  cursor is back in the field.
 - When somebody saved a newer version of a map, the browser asks before you leave only if
   something of yours is not saved.
 - After a refused **Publish map** the keyboard stays on the button.
 - A window that asks for a name, such as **New project**, opens with the cursor in the field.
+  **Save as dataset** on the **SQL** page does too, with the name selected.
+- In a workflow a step's form is locked from the press on **Run**. It was locked once the run
+  had started, and cut off what you were typing.
 - A query on the **SQL** page that still holds a snippet's placeholder, such as `<areas_table>`,
   is not sent, and the result names what is missing. It came back as a syntax error.
 - A reload of the **SQL** page keeps the query you typed also where the page was opened with a
@@ -213,9 +219,34 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   to its content goes through with the `editRevision` from before the move.
 - After somebody else saved a map first, a layer's settings keep what they showed. The lists
   of columns were empty, and **Color by** read **Single color** on a layer with a palette.
-- On a phone and a tablet, the buttons on the cards of **Maps**, **Workflows**, **Data** and
-  **Projects** and of a project are there without a pointer to bring them out. On a phone, the
-  list on a project's page shows the names.
+- In a workflow that somebody shares with you, your own result stays yours to see on its node
+  after it was taken out of the project. The node said that it was not shared with you.
+- A widget whose data is not available to you says so, and whom to ask. It said that the SQL
+  had failed, and offered **Try again**. So does the note about a selection that was not
+  applied.
+- Where two of your projects have one name, **Add to a project**, **Add items** and the question
+  before something is taken out say who is in each, or number them.
+- The assistant's question before it moves something tells two projects of one
+  name apart, also the one it moves to.
+- When Undo of a removal comes too late, the list shows where the item is by
+  then.
+- A map that waits for a reload no longer sends the view somebody moves it to.
+  That view is where the map opens for everybody.
+- A name typed in the Publish panel and not saved yet is on the list of what a
+  reload drops, with a button to copy it. It also stands in the panel again
+  after the panel was closed.
+- Undo and Redo on a workflow that waits for a reload say why in the same words
+  as on a map, with who saved the newer version.
+- Buttons that are off while a map or a workflow waits for a reload look off:
+  Remove and Add a value in a step's settings, and Draw over the map, which
+  can be seen again.
+- The reason why a question about removing or running workflow steps can no
+  longer be answered stands in line with its text.
+- On a touch screen the buttons on a card can be seen, such as the one that takes something
+  out of a project. On a phone, the list on a project's page shows the names.
+- The Add window says that there is no project to add to yet, in place of "No
+  project named .".
+- The box around "Saved" goes together with its word.
 
 ## [0.13.1]
 

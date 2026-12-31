@@ -21,14 +21,14 @@ export function msToTimeValue(ms: number | null): string | null {
 }
 
 /** The reader's window as a request carries it. Nothing while it is the
- * stored one: the server knows that one, to the last digit. */
+ * stored one: the server knows that one, to the last digit. An end nobody
+ * moved goes as it is stored, so the end of a day stays the end of it. */
 export function movedWindow(
   timeline: Pick<PublishedTimeline, "window"> | null | undefined,
   window: TimeWindowMs | null | undefined,
 ): { min: string | null; max: string | null } | undefined {
   if (!timeline || !window) return undefined;
-  const { min, max } = timeline.window;
-  const opened = [min, max].map((bound) => (bound === null ? null : timeToMs(bound)));
-  if (window[0] === opened[0] && window[1] === opened[1]) return undefined;
-  return { min: msToTimeValue(window[0]), max: msToTimeValue(window[1]) };
+  const [min, max] = [timeline.window.min, timeline.window.max].map((bound, end) =>
+    window[end] === (bound === null ? null : timeToMs(bound)) ? bound : msToTimeValue(window[end]));
+  return min === timeline.window.min && max === timeline.window.max ? undefined : { min, max };
 }

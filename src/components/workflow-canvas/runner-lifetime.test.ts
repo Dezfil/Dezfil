@@ -18,6 +18,34 @@ function setup() {
 const outcomeOf = <T,>(p: Promise<T>) => { const out: { value: T | "pending" } = { value: "pending" }; void p.then((v) => { out.value = v; }); return out; };
 afterEach(() => { for (const h of harnesses.splice(0)) h.unmount(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
+describe("the steps a press on Run asks for", () => {
+  const RUN = "/api/recipes/w/steps/a/run";
+  const refuse = (call: ReturnType<ReturnType<typeof wire>["pending"]>[number]) => call.refuse(409, "run_active", "A run is under way.");
+
+  it("are held from the press on, while a change is still being saved too, until the server has answered", async () => {
+    const c = setup(); c.w.pending("GET", list)[0].ok({ runs: [] }); await setImmediate();
+    let saved: () => void = () => {};
+    c.ports.settle = () => new Promise((resolve) => { saved = () => resolve(null); });
+    void c.h.value.runNode("a");
+    expect([c.h.value.state.asked, c.w.pending("POST", RUN).length]).toEqual([["a"], 0]);
+    saved(); await setImmediate();
+    expect([c.h.value.state.asked, c.w.pending("POST", RUN).length]).toEqual([["a"], 1]);
+    refuse(c.w.pending("POST", RUN)[0]); await setImmediate();
+    expect(c.h.value.state.asked).toBeNull();
+  });
+
+  it("are all of them until the plan names them, and then those it runs", async () => {
+    const c = setup(); c.w.pending("GET", list)[0].ok({ runs: [] }); await setImmediate();
+    void c.h.value.plan(undefined, true);
+    expect(c.h.value.state.asked).toBe("all");
+    await setImmediate();
+    refuse(c.w.pending("POST", list)[0]); await setImmediate();
+    expect(c.h.value.state.asked).toBeNull();
+    void c.h.value.start({ members: ["a", "b"], stopped: ["b"] });
+    expect(c.h.value.state.asked).toEqual(["a"]);
+  });
+});
+
 describe("observation lifetime", () => {
   it("unmount releases a waiting poll and emits no later request, status or refresh", async () => {
     const c = setup(); c.w.pending("GET", list)[0].ok({ runs: [run] }); await setImmediate(); c.w.pending("GET", path)[0].ok({ run }); await setImmediate();

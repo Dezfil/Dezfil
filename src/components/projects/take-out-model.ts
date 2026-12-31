@@ -3,6 +3,7 @@ import type { RemovalPreview } from "@/lib/project-removal";
 import { noLongerAvailable } from "../document-states/no-longer-available";
 import { unreachedProjects, type ScopeProject } from "../scope/model";
 import { ownedByOther, type PersonLabel } from "../sharing/people";
+import { namesakesOf } from "./told-apart";
 
 /**
  * Taking a map, a workflow or a dataset out of a project: from where one may,
@@ -27,6 +28,9 @@ export interface TakeOutSubject {
 export interface TakeOutPlace {
   id: string;
   name: string | null;
+  /** The reader's projects of this name, this one among them, where there is
+   * another: whoever names the place tells it apart. */
+  namesakes?: readonly ScopeProject[];
 }
 
 /** The projects a thing can be taken out of by this person: any it is in
@@ -42,11 +46,15 @@ export function takeOutPlaces(
   if (!projects) return [];
   const mine = !ownedByOther(item.owner, me);
   const known = new Map(projects.map((p) => [p.id, p]));
+  const namesakes = (project: ScopeProject) => {
+    const same = namesakesOf(project, projects);
+    return same.length > 0 ? { namesakes: same } : {};
+  };
   const ids = item.projectIds.filter((id) => only === undefined || id === only);
   const named = ids.flatMap((id) => {
     const project = known.get(id);
-    return project && (mine || project.role === undefined || project.role === "owner") ? [{ id, name: project.name }] : [];
-  }).sort((a, b) => a.name.localeCompare(b.name));
+    return project && (mine || project.role === undefined || project.role === "owner") ? [{ id, name: project.name, ...namesakes(project) }] : [];
+  }).sort((a, b) => a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1));
   return mine ? [...named, ...ids.filter((id) => !known.has(id)).map((id) => ({ id, name: null }))] : named;
 }
 
