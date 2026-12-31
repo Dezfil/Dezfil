@@ -340,6 +340,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   and selects no words on its way.
 - In the dark theme the page behind a dialog gets darker. It turned grey.
 - The box of a cell size is wide enough for "8.87 km".
+- In a small window the dot for unsaved changes on **Widgets** no longer pushes **Legend** over
+  the edge of the panel.
 - In **Set geometry**, the line with the rows, the type and the projection stands above the
   map's credit, which lay on it. So does the line under a dataset's **Map preview** where the
   window is too narrow for both.

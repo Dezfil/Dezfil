@@ -141,3 +141,20 @@ test("the Publish panel says that typed text is not in the map, and publishes al
   await expect(page.locator("[data-publish-url]")).toBeVisible();
   await expect(says).toHaveCount(0);
 });
+
+test("the four tabs fit the panel in a narrow window while one of them has the dot", async ({ page }) => {
+  await open(page, [note("w-about", "About", "Counted by hand")]);
+  await head(page, "About").click();
+  await text(page).fill("Counted by the city");
+  const panel = page.locator("[data-builder-pane]"), tabs = page.getByRole("tablist", { name: "Builder panels" }).getByRole("tab");
+  await expect(panel.locator("[data-unsaved-dot]")).toBeVisible();
+  for (const width of [1024, 1100, 1280]) {
+    await page.setViewportSize({ width, height: 640 });
+    await expect.poll(async () => {
+      const edge = (await panel.boundingBox())!, last = (await tabs.last().boundingBox())!;
+      return last.x + last.width <= edge.x + edge.width - 8;
+    }, { message: `${width} wide` }).toBe(true);
+    const dot = (await panel.locator("[data-unsaved-dot]").boundingBox())!, after = await tabs.last().evaluate((el) => { const range = document.createRange(); range.selectNodeContents(el); return range.getBoundingClientRect().left; });
+    expect(dot.x + dot.width, `${width} wide`).toBeLessThan(after);
+  }
+});
