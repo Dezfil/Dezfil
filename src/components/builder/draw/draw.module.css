@@ -181,8 +181,13 @@
   cursor: pointer;
 }
 
-.pillDelete:hover {
+.pillDelete:hover:not(:disabled) {
   background: var(--danger-dim);
+}
+
+.pillDelete:disabled {
+  color: var(--fg-faint);
+  cursor: default;
 }
 
 /* The draft overlay: transparent to the map until a shape tool arms it;

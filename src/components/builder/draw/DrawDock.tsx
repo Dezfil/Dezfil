@@ -15,6 +15,7 @@ import {
   HandIcon,
   VizPolygonIcon,
 } from "../../ui/icons";
+import { useWaits } from "../unsaved/use-waits";
 import { DrawHintLine } from "./DrawHintLine";
 import {
   armDrawTool,
@@ -30,7 +31,8 @@ import styles from "./draw.module.css";
  * The dock: one bar at the stage's top centre, there exactly while a
  * session runs. It holds hand, select, a divider, the six shape tools and
  * Done, and under them the line that explains the armed tool, the drawing
- * so far or the selected shape.
+ * so far or the selected shape. On a map that takes no more changes the
+ * tools are off, and the line says why.
  */
 
 const TOOLS: {
@@ -72,7 +74,7 @@ export function DrawDock({
    * pressed by keyboard, where it is still there. */
   pencilRef?: RefObject<HTMLButtonElement | null>;
 }) {
-  const mode = useDrawMode();
+  const mode = useDrawMode(), waits = useWaits();
   const measure = useCallback(
     (el: HTMLDivElement | null) => {
       if (!el || !onHeight || typeof ResizeObserver === "undefined") return;
@@ -89,9 +91,10 @@ export function DrawDock({
         {tool === "point" && <span className={styles.dockRule} aria-hidden />}
         <StageButton
           className={styles.dockBtn}
-          action={action}
+          action={waits ? `${action}: ${waits}` : action}
           icon={icon}
-          aria-pressed={mode.tool === tool}
+          aria-pressed={!waits && mode.tool === tool}
+          disabled={waits !== null}
           onClick={() => armDrawTool(tool)}
         />
       </span>
@@ -124,7 +127,7 @@ export function DrawDock({
       </div>
       <div className={styles.dockHint} role="status">
         <DrawHintLine
-          hint={drawHint(mode, { committedCount, layerName })}
+          hint={waits ? { name: "Draw", text: waits } : drawHint(mode, { committedCount, layerName })}
           onDelete={onDeleteSelected}
         />
       </div>

@@ -51,7 +51,7 @@ export function historyControl(history: SharedHistory, direction: HistoryDirecti
 } = {}): { action: string; disabled: boolean; offered: boolean } {
   const drawn = (undo: string) => direction === "undo" ? { action: undo, disabled: false, offered: true }
     : { action: "Nothing to redo", disabled: true, offered: false };
-  if (drawing === "point") return drawn("Undo the last point");
+  if (drawing === "point" && !off) return drawn("Undo the last point");
   if (off) return { action: offWords(direction, off), disabled: true, offered: false };
   if (drawing === "shape" && !saving && !history.waiting) return drawn("Undo your last change to the drawing");
   const target = history[direction === "undo" ? "undoTarget" : "redoTarget"];

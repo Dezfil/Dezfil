@@ -6,9 +6,12 @@ import styles from "./draw.module.css";
  * shape. The box and its ground are the host's. */
 export function DrawHintLine({
   hint,
+  waits = null,
   onDelete,
 }: {
   hint: DrawHint;
+  /** Why nothing can be deleted now. */
+  waits?: string | null;
   onDelete: (selection: DrawSelection) => void;
 }) {
   const { name, text, extra, selected } = hint;
@@ -21,6 +24,9 @@ export function DrawHintLine({
           <button
             type="button"
             className={styles.pillDelete}
+            disabled={waits !== null}
+            data-hint={waits ?? undefined}
+            data-hint-always={waits === null ? undefined : ""}
             onClick={() => onDelete(selected)}
           >
             Delete
