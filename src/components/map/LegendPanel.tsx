@@ -294,7 +294,8 @@ export function LegendPanel({
           { id, title, layerName, unavailable, heatmap, legend, constant, labels, attrs },
           block,
         ) => (
-        <div key={`${title}:${block}`} className={styles.block}>
+        // By layer, so that a label being typed outlives a change above it.
+        <div key={id ?? `${title}:${block}`} className={styles.block}>
           <LegendBlock
             title={title}
             layerName={layerName}

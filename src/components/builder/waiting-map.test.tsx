@@ -319,6 +319,20 @@ describe("the map's stage", () => {
     expect(field().length).toBe(0);
     expect(all("button").filter((one) => one.getAttribute("aria-label")?.startsWith("Edit label")).length).toBe(0);
   });
+
+  it("keeps a legend label that is being typed when the layer above leaves the legend", async () => {
+    const density = { type: "heatmap", radiusPx: 30, intensity: 1, weightField: null } as never;
+    const both = (quays: boolean) => <Stage of={aMap({ layers: [aLayer({ id: "roads", name: "Roads", viz: density }), aLayer({ id: "quays", name: "Quays", viz: density, visible: quays })] })} />;
+    await show(both(true));
+    await act(async () => all("button").find((one) => one.getAttribute("aria-label") === 'Edit label "Density", Roads')!.click());
+    const field = () => all("input").filter((one) => one.getAttribute("aria-label") === "Legend label, Roads");
+    await act(async () => field()[0].focus());
+    await type(field()[0], "Main roads");
+    await show(both(false));
+    expect(field().map((one) => (one as HTMLInputElement).value)).toEqual(["Main roads"]);
+    await halt();
+    expect(legend.onLabelEdit).toHaveBeenCalledExactlyOnceWith("roads", 0, "Main roads");
+  });
 });
 
 describe("the panel", () => {
