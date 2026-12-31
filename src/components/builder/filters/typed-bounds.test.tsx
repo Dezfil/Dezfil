@@ -19,6 +19,7 @@ const STATS: Record<string, FieldStats> = {
   occurred: { field: "occurred", kind: "time", numeric: false, min: "2025-01-01T00:20:00", max: "2025-12-31T19:49:00", bins },
   shift: { field: "shift", kind: "time", numeric: false, min: "2025-08-07T06:00:00", max: "2025-08-07T14:30:00", bins },
   day: { field: "day", kind: "time", numeric: false, min: "2025-01-01T00:00:00", max: "2025-12-31T00:00:00", bins },
+  week: { field: "week", kind: "time", numeric: false, min: "2025-05-01T00:00:00", max: "2025-05-06T00:00:00", bins },
 };
 let page: ReturnType<typeof mountForm>;
 let saved: LayerFilter[][];
@@ -164,6 +165,30 @@ describe("a time range that is typed", () => {
     await typeInto("day end", "7 Aug 2025");
     expect(saved).toEqual([[range("day", null, "2025-08-07")]]);
     expect(box("day end").value).toBe("7 Aug 2025");
+  });
+
+  it("names days of a column of days, also where a clock time was stored", async () => {
+    await open(DAY, range("day", "2025-03-01T02:32:10", "2025-06-30T02:32:10"));
+    expect([box("day start").value, box("day end").value]).toEqual(["2 Mar 2025", "30 Jun 2025"]);
+    await typeInto("day end", "7 Aug 2025, 10:36");
+    expect(saved).toEqual([[range("day", "2025-03-02", "2025-08-07")]]);
+    expect(box("day end").value).toBe("7 Aug 2025");
+  });
+
+  it("moves the handles of a column of days by days, and leaves one between them", async () => {
+    await open({ ...DAY, name: "week" }, range("week", "2025-05-02", "2025-05-03"));
+    const press = async (name: string, key: string) => {
+      await page.key(box(name), key);
+      await act(async () => page.props(box(name)).onKeyUp?.({}));
+      await page.settle();
+      return saved.at(-1);
+    };
+    expect(await press("Maximum", "ArrowRight")).toEqual([range("week", "2025-05-02", "2025-05-04")]);
+    expect(await press("Minimum", "PageUp")).toEqual([range("week", "2025-05-03", "2025-05-04")]);
+    expect(await press("Maximum", "Home")).toEqual([range("week", "2025-05-03", "2025-05-03")]);
+    const fill = page.all("div").find((part) => part.className.includes("trackFill"))!;
+    expect(parseFloat(String(fill.style.width)), "one day of six").toBeCloseTo(100 / 6);
+    expect(await press("Maximum", "End")).toEqual([range("week", "2025-05-03", null)]);
   });
 
   it("says of an end stored at midnight that it is, and leaves it until the day is typed", async () => {

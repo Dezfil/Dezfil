@@ -39,3 +39,26 @@ it.each([
   await bar!.onSettle([at(EXTENT.min), at("2025-08-05T12:00:00")]);
   expect(patch).toHaveBeenLastCalledWith("collisions", { filters: [when(null, "2025-08-05T12:00:00")] }, { skipRefresh: true });
 });
+
+it.each([
+  ["a new window", ["2025-05-04", "2025-05-04"], ["2025-05-04", "2025-05-04"]],
+  ["one that ends at the last day there is", ["2025-05-04", "2025-05-06"], ["2025-05-04", null]],
+  ["a start that is moved, and the end nobody moved", ["2025-05-01", "2025-05-05"], [null, "2025-05-05T02:32:00"]],
+  ["the first day of the stored window, which nobody moved", ["2025-05-03", "2025-05-04"], ["2025-05-02T10:36:00", "2025-05-04"]],
+])("stores days for a column of days: %s", async (_, [from, to], [min, max]) => {
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ field: "happened_at", kind: "time", numeric: false, wholeDays: true,
+    min: "2025-05-01T00:00:00", max: "2025-05-06T00:00:00", bins: [1] })));
+  const patch = vi.fn(async () => ({}));
+  let bar: TimelineBarState | null = null;
+  const map = aMap({ layers: [aLayer({ filters: [when("2025-05-02T10:36:00", "2025-05-05T02:32:00")] })], timeline: { layerId: "collisions", field: "happened_at", speed: 1 } });
+  function Strip() {
+    const timeline = useTimeline({ map, patchMap: vi.fn(), patchLayer: patch, preview: vi.fn() });
+    useEffect(() => { bar = timeline.bar; });
+    return null;
+  }
+  await page.render(<Strip />);
+  await page.settle();
+  expect(bar!.days).toBe(true);
+  await bar!.onSettle([at(`${from}T00:00:00`), at(`${to}T00:00:00`)]);
+  expect(patch).toHaveBeenLastCalledWith("collisions", { filters: [when(min, max)] }, { skipRefresh: true });
+});

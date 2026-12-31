@@ -36,6 +36,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   maps and documents with their types. In `POST /api/maps/{id}/widget-values`, a category
   carries its `label` where it reads otherwise than its value, and a histogram says in `whole`
   whether all its values are whole numbers.
+- In the API, `GET /api/layers/{id}/fields/{field}` says in `wholeDays` whether a column of
+  dates holds plain days, with no time of day.
 - In the API and for the assistant: `distinctName` in `POST /api/maps/{id}/layers` numbers the
   name of the new layer where the map has a layer of that name. Without it a name is kept as sent.
 - What you choose for a map's readers in the Publish panel is saved with the map: it is there
@@ -211,6 +213,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   yet, is left alone, also when somebody else changes the filter or an undo comes in between.
 - A time filter on a map of points, lines or areas ends where it says. Rows up to two minutes
   after its end were drawn too.
+- On a column of plain days the timeline moves by whole days, one at least, and the timeline
+  and the filter's boxes name days alone. A window of one day had no width: it played between
+  the midnights, where no row lies, the map was empty, and the filter was left at
+  "3 May 2025, 02:32".
 - In the API and for the assistant: a time filter with a date that does not exist, such as
   2025-02-31, is refused when it is written. It was stored, and the layer then failed to draw.
 - The range of a **Histogram** over whole numbers, such as hours of the day, has whole ends.

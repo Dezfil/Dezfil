@@ -60,7 +60,7 @@ export function RangeBrush({
 
   /** Keyboard movement, by the step the caller derived. */
   const nudge = (e: React.KeyboardEvent<HTMLInputElement>, value: number) => {
-    const big = span / 10;
+    const big = Math.max(step, span / 10);
     const delta =
       e.key === "ArrowRight" || e.key === "ArrowUp"
         ? step

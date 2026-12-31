@@ -651,7 +651,8 @@ describe("published-field projection", () => {
       timeline: { layerId: layer.id, field: "seen", speed: 1 },
     }, { expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision });
     const { token } = publishMap(testAccountScope(), map.id, {}, { expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision });
-    expect((await getPublishedView(token, Date.now()))?.timeline).not.toBeNull();
+    // Its column has times, so a reader's window moves by moments, not by days.
+    expect((await getPublishedView(token, Date.now()))?.timeline).toMatchObject({ field: "seen", wholeDays: false });
 
     await updateLayer(testAccountScope(), layer.id, { visible: false }, { expectedRevision: readEditRevision({ kind: "map", id: (readEditLayer(layer.id)?.mapId ?? "missing") })?.editRevision });
     expect((await getPublishedView(token, Date.now()))?.timeline).toBeNull();

@@ -77,6 +77,8 @@ export interface PublishedTimeline {
   window: { min: string | null; max: string | null };
   /** Full extent of the field (ISO-8601, as stored). */
   extent: { min: string; max: string };
+  /** The field holds days with no time of day: the window is whole days. */
+  wholeDays?: boolean;
   /** Row counts over equal-width bins across the extent — the histogram. */
   bins: number[];
 }
@@ -296,6 +298,7 @@ async function publishedTimeline(
       speed: timeline.speed,
       window: { min: filter.min, max: filter.max },
       extent: { min: stats.min, max: stats.max },
+      wholeDays: stats.wholeDays,
       bins: stats.bins,
     };
   } catch (error) {

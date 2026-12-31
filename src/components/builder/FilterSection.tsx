@@ -7,6 +7,7 @@ import { isAggregated, type LayerFilter } from "@/lib/viz";
 import type { MapTimeline } from "@/lib/timeline";
 import { windowToRange } from "@/lib/time";
 import { boundFromWords, boundInWords, endFromWords, endInWords } from "@/lib/time-bound";
+import { DAY_MS, daySpan, holdsDaysOnly, nearestMidnight, wholeDays } from "@/lib/whole-days";
 import { BoxInput, FieldBox, TextInput } from "../ui/Field";
 import { SearchIcon, TimelineIcon, TrashIcon } from "../ui/icons";
 import { IconButton } from "../ui/IconButton";
@@ -317,6 +318,16 @@ function msToIso(ms: number): string {
   return new Date(ms).toISOString().slice(0, 19);
 }
 
+type Bounds = { min: string | null; max: string | null };
+
+/** The brush of a column of days after one of its handles was moved from
+ * where they stood: at the nearest midnight, with a day between them. */
+function onDays([low, high]: [number, number], [from]: [number, number]): [number, number] {
+  const [first, end] = [nearestMidnight(low), nearestMidnight(high)];
+  if (end > first) return [first, end];
+  return low === from ? [first, first + DAY_MS] : [end - DAY_MS, end];
+}
+
 function TimeControl({
   filter,
   stats,
@@ -349,9 +360,14 @@ function TimeControl({
   const sent = useSentFilter(filter);
   const [type, setType] = useState(columnType);
   if (columnType !== undefined && columnType !== type) setType(columnType);
+  // A column of plain days is filtered by whole days. On its brush they reach
+  // from the midnight the first one begins at to the one the last one ends at.
+  const whole = holdsDaysOnly(type), unit = whole ? DAY_MS : 0;
   /** Stored bounds as the boxes show them; an open end's box is empty. */
-  const shown = useCallback(({ min, max }: { min: string | null; max: string | null }): readonly [string, string] =>
-    [min === null ? "" : boundInWords(min), max === null ? "" : endInWords(max, type)], [type]);
+  const shown = useCallback((stored: Bounds): readonly [string, string] => {
+    const { min, max } = wholeDays(stored, whole);
+    return [min === null ? "" : boundInWords(min), max === null ? "" : endInWords(max, type)];
+  }, [type, whole]);
   const extent = stats?.kind === "time" ? stats : null;
   const edges = shown({ min: extent?.min ?? null, max: extent?.max ?? null });
   // Two whole days take in all the data as well as its two times do, and fit
@@ -359,13 +375,17 @@ function TimeControl({
   const days = [extent?.min, extent?.max].map((edge) => (edge ? boundInWords(edge.slice(0, 10)) : ""));
   const hints = days[0] === days[1] ? edges : days;
   const from = extent?.min != null ? isoToMs(extent.min) : null;
-  const to = extent?.max != null ? isoToMs(extent.max) : null;
+  const last = extent?.max != null ? isoToMs(extent.max) : null;
+  const to = last === null ? null : last + unit;
   const brushable =
-    from !== null && to !== null && Number.isFinite(from) && Number.isFinite(to) && from < to;
-  const [sel, setSel] = useState<[number, number]>([
-    filter.min !== null ? isoToMs(filter.min) : (from ?? 0),
-    filter.max !== null ? isoToMs(filter.max) : (to ?? 0),
-  ]);
+    from !== null && last !== null && Number.isFinite(from) && Number.isFinite(last) && from < last;
+  /** Where the brush stands for stored bounds. */
+  const seat = useCallback((stored: Bounds): [number, number] => {
+    const { min, max } = wholeDays(stored, whole);
+    const at: [number, number] = [min !== null ? isoToMs(min) : (from ?? 0), max !== null ? isoToMs(max) : (last ?? 0)];
+    return whole ? daySpan(at) : at;
+  }, [whole, from, last]);
+  const [sel, setSel] = useState<[number, number]>(() => seat(filter));
   const selRef = useRef(sel);
   const { texts, refused, now, show, release, refuse, enter, type: write, takeBack, leave } = useBoundTexts(shown(filter));
   const authoritativeRef = useRef(filter);
@@ -377,14 +397,11 @@ function TimeControl({
   useEffect(() => {
     authoritativeRef.current = filter;
     if (localRef.current || pendingRef.current > 0) return;
-    const next: [number, number] = [
-      filter.min !== null ? isoToMs(filter.min) : (from ?? 0),
-      filter.max !== null ? isoToMs(filter.max) : (to ?? 0),
-    ];
+    const next = seat(filter);
     selRef.current = next;
     setSel(next);
     show(shown(filter));
-  }, [filter, from, to, show, shown]);
+  }, [filter, seat, show, shown]);
 
   if (!stats) return <span className={styles.loading}>Loading…</span>;
 
@@ -398,23 +415,22 @@ function TimeControl({
 
   const resetToAuthoritative = () => {
     const current = authoritativeRef.current;
-    const next: [number, number] = [
-      current.min !== null ? isoToMs(current.min) : (from ?? 0),
-      current.max !== null ? isoToMs(current.max) : (to ?? 0),
-    ];
+    const next = seat(current);
     selRef.current = next;
     setSel(next);
     show(shown(current));
-    onLive?.(next);
+    onLive?.([next[0], next[1] - unit]);
   };
 
   /** Where the brush stands, as bounds: an end at the extent's edge is open,
    * and one nobody moved keeps the bound it has, to its last digit. */
-  const bounds = ([low, high]: [number, number]): Pick<typeof filter, "min" | "max"> => {
+  const bounds = ([low, end]: [number, number]): Bounds => {
+    const high = end - unit, held = wholeDays(filter, whole);
     const stays = (at: number, bound: string | null, edge: number | null) => at === (bound === null ? edge : isoToMs(bound));
+    const stored = (ms: number) => (whole ? msToIso(ms).slice(0, 10) : msToIso(ms));
     return {
-      min: stays(low, filter.min, from) ? filter.min : low <= from! ? null : msToIso(low),
-      max: stays(high, filter.max, to) ? filter.max : high >= to! ? null : msToIso(high),
+      min: stays(low, held.min, from) ? filter.min : low <= from! ? null : stored(low),
+      max: stays(high, held.max, last) ? filter.max : high >= last! ? null : stored(high),
     };
   };
 
@@ -451,15 +467,18 @@ function TimeControl({
     // is a text that names no date.
     const parse = (s: string, shows: string, stored: string | null, named: (text: string) => string | null) =>
       s === shows ? stored : s.trim() === "" ? null : (named(s) ?? undefined);
-    const min = parse(now.current[0], shown(filter)[0], filter.min, boundFromWords);
-    const max = parse(now.current[1], shown(filter)[1], filter.max, (text) => endFromWords(text, type));
+    const held = wholeDays(filter, whole);
+    // A clock time that is typed says nothing on a column of days.
+    const typed = (bound: string | null) => (whole && bound ? bound.slice(0, 10) : bound);
+    const min = parse(now.current[0], shown(filter)[0], held.min, (text) => typed(boundFromWords(text)));
+    const max = parse(now.current[1], shown(filter)[1], held.max, (text) => typed(endFromWords(text, type)));
     if (min === undefined || max === undefined) {
       return refuse({
         side: min === undefined && (side === 0 || max !== undefined) ? 0 : 1,
         words: "This date cannot be read. Type it like 15 Jun 2025 or 2025-06-15.",
       });
     }
-    if (min === filter.min && max === filter.max) {
+    if (min === held.min && max === held.max) {
       release();
       return show(shown({ min, max }));
     }
@@ -479,10 +498,7 @@ function TimeControl({
     // A later save or a drag has the bounds now.
     if (save !== typedSavesRef.current || generation !== generationRef.current) return;
     if (accepted) {
-      const next: [number, number] = [
-        min !== null ? isoToMs(min) : (from ?? 0),
-        max !== null ? isoToMs(max) : (to ?? 0),
-      ];
+      const next = seat({ min, max });
       selRef.current = next;
       setSel(next);
     } else {
@@ -492,14 +508,15 @@ function TimeControl({
 
   // Mid-drag: the map windows live; extent-edge bounds preview as open,
   // matching what the commit stores (see NumericControl).
-  const livePreview = (next: [number, number]) => {
+  const livePreview = (moved: [number, number]) => {
+    const next = whole ? onDays(moved, selRef.current) : moved;
     selRef.current = next;
     setSel(next);
     if (onLive && from !== null && to !== null) {
       onLive(
         windowToRange([
           next[0] <= from ? null : next[0],
-          next[1] >= to ? null : next[1],
+          next[1] >= to ? null : next[1] - unit,
         ]),
       );
     }
@@ -515,7 +532,7 @@ function TimeControl({
           from={from}
           to={to}
           sel={sel}
-          step={(to - from || 1) / 200}
+          step={whole ? Math.max(nearestMidnight((to - from) / 200), DAY_MS) : (to - from || 1) / 200}
           bins={extent?.bins ?? []}
           onPreview={livePreview}
           onStart={beginInteraction}

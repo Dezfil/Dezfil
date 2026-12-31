@@ -34,6 +34,12 @@ describe("what a closed timeline leaves on the map", () => {
     expect(dates(when("2025-08-07", "2025-08-07T23:59:59.999999"))).toEqual(["dates from 7 Aug 2025 to 7 Aug 2025"]);
   });
 
+  it("names days for a column of days, as the timeline and the filter's boxes do", () => {
+    const line = (min: string, max: string) => timeFilterLines(aMap({ layers: [aLayer({ filters: [when(min, max)] })] }), () => "DATE")[0].dates;
+    expect(line("2025-05-02T10:36:20", "2025-05-05T02:32:40")).toBe("dates from 3 May 2025 to 5 May 2025");
+    expect(line("2025-05-02", "2025-05-02")).toBe("dates from 2 May 2025 to 2 May 2025");
+  });
+
   it("names the seconds only where the window is short", () => {
     expect(dates(when("2025-02-14T09:36:12", "2025-02-14T09:36:40"))).toEqual(["dates from 14 Feb 2025, 09:36:12 to 14 Feb 2025, 09:36:40"]);
   });

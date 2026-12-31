@@ -8,7 +8,8 @@ import {
   timeGranularity,
   type TimeWindowMs,
 } from "@/lib/time";
-import { narrowest, nudged, slid } from "./timeline-window";
+import { DAY_MS, daySpan } from "@/lib/whole-days";
+import { nudged, pulled, reached, slice, slid } from "./timeline-window";
 import styles from "./TimelineBar.module.css";
 
 /**
@@ -26,14 +27,14 @@ export const TIMELINE_SPEEDS = [0.5, 1, 2, 4, 8] as const;
 /** Full extent sweeps in this long at speed 1. */
 const BASE_SWEEP_MS = 30_000;
 
-/** Pressing play on a full-extent window sweeps this fraction of it —
- * narrow enough that the sweep visibly moves data frame to frame. */
-const DEFAULT_WINDOW_FRACTION = 20;
-
 interface Props {
   /** Widget heading — the temporal field (and, if useful, the layer). */
   title: string;
   extent: [number, number];
+  /** The field holds plain days. The window is then whole days, one at least,
+   * and moves by days: its ends are the first and the last of them, each at
+   * its midnight, where the rows of that day lie. */
+  days?: boolean;
   bins: number[];
   /** The settled window; open ends mean the extent edge. */
   window: TimeWindowMs;
@@ -52,6 +53,7 @@ type DragMode = "lo" | "hi" | "band";
 export function TimelineBar({
   title,
   extent,
+  days = false,
   bins,
   window: settled,
   speed,
@@ -60,18 +62,28 @@ export function TimelineBar({
   onSpeed,
   onClose,
 }: Props) {
-  const [lo0, hi0] = extent;
+  // On days the strip works from the midnight the first day begins at to the
+  // midnight the last one ends at, so that a day has a width to be seen and
+  // grabbed by. `out` names the last day itself again.
+  const unit = days ? DAY_MS : 0;
+  const lo0 = extent[0];
+  const hi0 = extent[1] + unit;
   const span = Math.max(hi0 - lo0, 1);
+  const out = useCallback(
+    ([lo, hi]: [number, number]): [number, number] => [lo, hi - unit],
+    [unit],
+  );
   const clamp = useCallback(
     (v: number) => Math.min(Math.max(v, lo0), hi0),
     [lo0, hi0],
   );
   const normalize = useCallback(
-    (w: TimeWindowMs): [number, number] => [
-      clamp(w[0] ?? lo0),
-      clamp(w[1] ?? hi0),
-    ],
-    [clamp, lo0, hi0],
+    (w: TimeWindowMs): [number, number] => {
+      if (!days) return [clamp(w[0] ?? lo0), clamp(w[1] ?? hi0)];
+      const [lo, hi] = daySpan([w[0] ?? lo0, w[1] ?? hi0 - DAY_MS]);
+      return [Math.min(clamp(lo), hi0 - DAY_MS), Math.max(clamp(hi), lo0 + DAY_MS)];
+    },
+    [clamp, days, lo0, hi0],
   );
 
   const onWindowRef = useRef(onWindow);
@@ -91,8 +103,8 @@ export function TimelineBar({
     revisionRef.current += 1;
     winRef.current = next;
     setWin(next);
-    onWindowRef.current(next);
-  }, []);
+    onWindowRef.current(out(next));
+  }, [out]);
 
   const settle = useCallback(
     (next: [number, number]) => {
@@ -100,7 +112,7 @@ export function TimelineBar({
       void (async () => {
         let accepted: void | boolean = false;
         try {
-          accepted = await onSettleRef.current(next);
+          accepted = await onSettleRef.current(out(next));
         } catch {
           accepted = false;
         }
@@ -109,10 +121,10 @@ export function TimelineBar({
         revisionRef.current += 1;
         winRef.current = authoritative;
         setWin(authoritative);
-        onWindowRef.current(authoritative);
+        onWindowRef.current(out(authoritative));
       })();
     },
-    [normalize],
+    [normalize, out],
   );
 
   // A settled-window change from outside (undo, filter edit, another
@@ -138,31 +150,35 @@ export function TimelineBar({
 
   // The playback loop: advance the window by wall-clock time, loop at the
   // end. Runs on animation frames; every step goes through `apply`, so the
-  // canvas and the labels stay in lockstep.
+  // canvas and the labels stay in lockstep. On days the window stands on one
+  // until the sweep has come to the next.
   useEffect(() => {
     if (!playing) return;
     let raf = 0;
     let last = performance.now();
+    let at = winRef.current[0];
     const tick = (now: number) => {
       const dt = now - last;
       last = now;
       const [lo, hi] = winRef.current;
       let width = hi - lo;
-      let next = lo;
       if (width >= span) {
         // A full-extent window has nothing to sweep — start with a slice.
-        width = span / DEFAULT_WINDOW_FRACTION;
-        next = lo0;
+        width = slice([lo0, hi0], unit);
+        at = lo0;
       } else {
-        next = lo + dt * (span / BASE_SWEEP_MS) * speedRef.current;
-        if (next + width > hi0) next = lo0; // loop
+        // Moved by somebody else meanwhile, it goes on from there.
+        if (reached(at, unit) !== lo) at = lo;
+        at += dt * (span / BASE_SWEEP_MS) * speedRef.current;
+        if (reached(at, unit) + width > hi0) at = lo0; // loop
       }
-      apply([next, next + width]);
+      const next = reached(at, unit);
+      if (next !== lo || next + width !== hi) apply([next, next + width]);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing, span, lo0, hi0, apply]);
+  }, [playing, span, lo0, hi0, unit, apply]);
 
   const pause = useCallback(() => {
     setPlaying(false);
@@ -210,15 +226,7 @@ export function TimelineBar({
     const width = trackRef.current?.clientWidth;
     if (!d || !width) return;
     const dv = ((e.clientX - d.startX) / width) * span;
-    const minW = narrowest(extent);
-    const [alo, ahi] = d.at;
-    if (d.mode === "lo") {
-      apply([Math.min(clamp(alo + dv), ahi - minW), ahi]);
-    } else if (d.mode === "hi") {
-      apply([alo, Math.max(clamp(ahi + dv), alo + minW)]);
-    } else {
-      apply(slid(d.at, dv, extent));
-    }
+    apply(d.mode === "band" ? slid(d.at, dv, [lo0, hi0], unit) : pulled(d.at, d.mode, dv, [lo0, hi0], unit));
   };
 
   const endDrag = () => {
@@ -234,11 +242,12 @@ export function TimelineBar({
       e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
     if (!dir) return;
     e.preventDefault();
-    apply(nudged(winRef.current, edge, dir, extent));
+    apply(nudged(winRef.current, edge, dir, [lo0, hi0], unit));
     queueKeySettle();
   };
 
-  const granularity = timeGranularity(span);
+  const granularity = days ? "date" : timeGranularity(span);
+  const [first, last] = out(win);
   const pct = (v: number) => `${((v - lo0) / span) * 100}%`;
   const widthPct = (w: number) => `${(w / span) * 100}%`;
   const speeds = TIMELINE_SPEEDS as readonly number[];
@@ -262,7 +271,8 @@ export function TimelineBar({
       <div className={styles.head}>
         <span className={styles.title}>{title}</span>
         <span className={styles.readout} data-testid="timeline-window">
-          {formatTimeMs(win[0], granularity)} – {formatTimeMs(win[1], granularity)}
+          {formatTimeMs(first, granularity)}
+          {!(days && first === last) && ` – ${formatTimeMs(last, granularity)}`}
         </span>
         {onClose && (
           <button
@@ -326,9 +336,9 @@ export function TimelineBar({
             tabIndex={0}
             aria-label="Window start"
             aria-valuemin={lo0}
-            aria-valuemax={hi0}
-            aria-valuenow={win[0]}
-            aria-valuetext={formatTimeMs(win[0], granularity)}
+            aria-valuemax={extent[1]}
+            aria-valuenow={first}
+            aria-valuetext={formatTimeMs(first, granularity)}
           />
           <div
             className={styles.handle}
@@ -340,15 +350,15 @@ export function TimelineBar({
             tabIndex={0}
             aria-label="Window end"
             aria-valuemin={lo0}
-            aria-valuemax={hi0}
-            aria-valuenow={win[1]}
-            aria-valuetext={formatTimeMs(win[1], granularity)}
+            aria-valuemax={extent[1]}
+            aria-valuenow={last}
+            aria-valuetext={formatTimeMs(last, granularity)}
           />
         </div>
       </div>
       <div className={styles.extent}>
         <span>{formatTimeMs(lo0, granularity)}</span>
-        <span>{formatTimeMs(hi0, granularity)}</span>
+        <span>{formatTimeMs(extent[1], granularity)}</span>
       </div>
     </div>
   );

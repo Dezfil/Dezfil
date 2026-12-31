@@ -1,5 +1,6 @@
 import { dayFromNumbers, dayFromWords, writtenDate } from "./calendar-day";
 import { isTimeBound } from "./viz";
+import { holdsDaysOnly } from "./whole-days";
 
 /**
  * One end of a time filter, as people read and type it. It is stored in ISO
@@ -16,7 +17,6 @@ import { isTimeBound } from "./viz";
 /** The time of day a day ends at, as fine as the engine keeps a time. */
 const LAST_MOMENT = "T23:59:59.999999";
 const DAYS_END = /[T ]23:59:59\.999\d*$/, MIDNIGHT = /^00:00(:00)?$/;
-const holdsDaysOnly = (columnType: string | undefined) => columnType === "DATE";
 
 /** A stored bound in words, as exact as it is: seconds only where it has some,
  * no time of day at midnight. A bound the words cannot name stays as stored. */
