@@ -1623,6 +1623,18 @@
   },
   {
     "layer": "opacity",
+    "id": "src/components/ui/IconButton.module.css :: .iconBtn:is(:disabled, [aria-disabled=\"true\"])",
+    "kind": "disabled",
+    "elements": [
+      "src/components/UserBadge.tsx :: UserBadge <IconButton.accountOut.hint.iconBtn>",
+      "src/components/ui/IconButton.tsx :: IconButton <button.hint.iconBtn>"
+    ],
+    "inside": [
+      "src/components/UserBadge.tsx :: UserBadge <span.accountOutWord> \"Sign out\""
+    ]
+  },
+  {
+    "layer": "opacity",
     "id": "src/components/ui/Slider.module.css :: .slider:disabled",
     "kind": "disabled",
     "elements": [

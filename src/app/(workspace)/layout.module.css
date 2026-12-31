@@ -563,14 +563,27 @@
     position: static; transform: none; align-self: flex-start;
   }
 }
-/* So it does under Always open in a window too narrow for that. */
-@media (hover: none) and (max-width: 759px) {
-  :global(:root[data-look-rail="open"]) .accountRow {
+/* So it does in a narrow window, whatever the pick and the pointer: no focus
+   opens the rail there, and Sign out can have the focus while it is shut. Once
+   it is open, that row says its name as the others do. */
+.accountOutWord {
+  display: none; font-size: 13px; white-space: nowrap; color: var(--fg-muted);
+}
+@media (max-width: 759px) {
+  .rail .accountRow {
     display: flex; flex-direction: column; gap: 5px;
   }
-  :global(:root[data-look-rail="open"]) .accountRow .accountOut {
+  .rail .accountRow .accountOut {
     position: static; transform: none; align-self: flex-start;
+    width: var(--control); height: var(--control);
+    border-radius: var(--radius-control); opacity: 1; pointer-events: auto;
   }
+  .rail .accountLabel { padding-right: 8px; }
+  .rail[data-expanded] .accountRow .accountOut {
+    grid-template-columns: var(--control) 1fr; justify-items: start; width: 100%;
+  }
+  .rail[data-expanded] .accountOut svg { justify-self: center; }
+  .rail[data-expanded] .accountOutWord { display: inline; }
 }
 .accountError {
   position: fixed; left: calc(var(--gutter) + 62px + var(--rail-shift)); bottom: var(--gutter);

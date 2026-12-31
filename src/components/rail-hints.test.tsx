@@ -61,8 +61,9 @@ describe("the rail's hints", () => {
  * the items' markup under the rail, the root carrying the pick, and the
  * rules of the workspace stylesheet resolved by selector match, specificity
  * and source order. Of the media blocks the ones for a wide window are read,
- * and the one for a device without a hovering pointer when asked for (the
- * others quiet motion or move the content column). This is a reading of the cascade, not layout: where
+ * or the one for a narrow window in their place, and the one for a device
+ * without a hovering pointer when asked for (the others quiet motion or move
+ * the content column). This is a reading of the cascade, not layout: where
  * the controls land on screen is the browser round's.
  */
 type El = { tag: string; classes: string[]; attrs: Map<string, string>; parent: El | null; children: El[] };
@@ -93,11 +94,14 @@ function railTree(mode: RailMode): { rail: El; all: El[] } {
   return { rail, all };
 }
 
-function layoutRules(touch: boolean): Rule[] {
+/** What the window is: wide with a pointer that hovers, wide without one, or narrow with one. */
+type Seen = boolean | "narrow";
+function layoutRules(touch: Seen): Rule[] {
   const text = readFileSync("src/app/(workspace)/layout.module.css", "utf8")
     .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/@media \(min-width: 760px\)\s*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g, "$1")
-    .replace(/@media \(hover: none\)\s*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g, touch ? "$1" : "")
+    .replace(/@media \(min-width: 760px\)\s*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g, touch === "narrow" ? "" : "$1")
+    .replace(/@media \(max-width: 759px\)\s*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g, touch === "narrow" ? "$1" : "")
+    .replace(/@media \(hover: none\)\s*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g, touch === true ? "$1" : "")
     .replace(/@(media|supports|container)[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "")
     .replace(/@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "");
   let order = 0;
@@ -203,7 +207,7 @@ function specificity(compound: string): number {
 }
 
 /** The winning value of a property on a node, or undefined when no rule sets it. */
-function computed(node: El, property: string, focused: El | null, touch = false): string | undefined {
+function computed(node: El, property: string, focused: El | null, touch: Seen = false): string | undefined {
   const winner = layoutRules(touch)
     .filter(rule => rule.declarations.has(property) && matches(node, rule.selector, focused))
     .map(rule => ({ rule, weight: splitTop(rule.selector, " ").reduce((s, c) => s + specificity(c), 0) }))
@@ -213,7 +217,7 @@ function computed(node: El, property: string, focused: El | null, touch = false)
 }
 
 /** Why a node cannot be seen, or null: it or an ancestor inside the rail is transparent, hidden or not drawn. */
-function unseen(node: El, rail: El, focused: El | null, touch = false): string | null {
+function unseen(node: El, rail: El, focused: El | null, touch: Seen = false): string | null {
   for (let at: El | null = node; at && at !== rail.parent; at = at.parent) {
     if (computed(at, "opacity", focused, touch) === "0") return `${at.classes.join(".")} opacity 0`;
     if (computed(at, "visibility", focused, touch) === "hidden") return `${at.classes.join(".")} visibility hidden`;
@@ -278,6 +282,23 @@ describe("the rail's controls are seen", () => {
       // shut rail it has a row of its own, never on top of the account.
       expect(computed(out, "position", null, true), mode).toBe(mode === "open" ? "absolute" : "static");
       expect(computed(out.parent!, "flex-direction", null, true), mode).toBe(mode === "open" ? undefined : "column");
+    }
+  });
+
+  it("gives Sign out a row of its own in a narrow window, and its word once the rail is open", () => {
+    for (const mode of MODES) {
+      const { rail, all } = railTree(mode);
+      const out = signOut(all), word = all.find(node => node.classes.includes("accountOutWord"))!;
+      expect(word?.parent, mode).toBe(out);
+      // Shut: no focus opens the rail there, and every control is seen as it is.
+      for (const control of all.filter(focusable)) expect(unseen(control, rail, control, "narrow"), mode).toBeNull();
+      expect([computed(out, "position", null, "narrow"), computed(out, "width", null, "narrow")], mode).toEqual(["static", "var(--control)"]);
+      expect(unseen(word, rail, null, "narrow"), mode).toMatch(/display none/);
+      rail.attrs.set("data-expanded", "");
+      expect(unseen(word, rail, null, "narrow"), mode).toBeNull();
+      expect(computed(out, "width", null, "narrow"), mode).toBe("100%");
+      // In a wide window it stays the sign at the end of the account's row.
+      for (const wide of [false, true]) expect(unseen(word, rail, null, wide), mode).toMatch(/display none/);
     }
   });
 

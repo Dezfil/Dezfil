@@ -113,14 +113,8 @@ describe("the Side menu pick in the stylesheets", () => {
     const ALWAYS = ':global(:root[data-look-rail="open"])';
     const standing = layout.filter(rule => rule.selector.startsWith(ALWAYS));
     expect(standing.filter(rule => rule.within === BESIDE).map(rule => rule.selector.slice(ALWAYS.length + 1)).sort()).toEqual([".accountOut", ".rail", ".railLabel"]);
-    // Narrower, it has only what a shut rail has: Sign out in a row of its own for a finger.
-    const shut = standing.filter(rule => rule.within !== BESIDE);
-    expect(new Set(shut.map(rule => rule.within))).toEqual(new Set(["@media (hover: none) and (max-width: 759px)"]));
-    const TOUCH = "@media (hover: none)", CLOSED = ':global(:root:not([data-look-rail="open"]))';
-    for (const rule of shut) {
-      const same = layout.find(other => other.within === TOUCH && other.selector === rule.selector.replace(ALWAYS, CLOSED));
-      expect(rule.body.replace(/\s+/g, " "), rule.selector).toBe(same?.body.replace(/\s+/g, " "));
-    }
+    // Narrower, the pick has no rule of its own: the rail is the shut one there.
+    expect(standing.filter(rule => rule.within !== BESIDE)).toEqual([]);
   });
 
   it("moves every site that places content beside the rail by the shift", () => {

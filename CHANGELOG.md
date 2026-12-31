@@ -278,6 +278,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   off.
 - In a narrow window Escape closes the open side menu with every choice under **Side menu**.
   With **Opens on hover** it stayed open while its button had the focus.
+- In a narrow window the open side menu names **Sign out**, as its other rows. It showed the
+  sign alone.
 
 ## [0.13.1]
 
