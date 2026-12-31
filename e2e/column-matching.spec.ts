@@ -336,4 +336,41 @@ test.describe("column matching", () => {
     await expect(page.getByRole("alert").filter({ hasText: name })).toContainText(`${name} is ready. Imported with something missing: ${name}.csv (i${said})`);
     clean(errors);
   });
+
+  test("degrees with a decimal comma: a German file lands on its own, and by hand a column's only word is named until it is gone", async ({ page, context }) => {
+    const errors = trackConsole(page);
+    await routeHouse(context);
+    await page.goto("/data");
+    const text = (name: string, content: string) => ({ name: `${name}.csv`, mimeType: "text/csv", buffer: Buffer.from(content) });
+
+    const found = T("grad");
+    await openAddData(page);
+    await page.locator('input[type="file"]').setInputFiles(text(found, "Name;Längengrad;Breitengrad;Preis\nEins;13,401;52,512;1,50\nZwei;13,452;52,501;2,75\nDrei;13,380;52,490;1.234,50\n"));
+    await expect(dialog(page), "nothing to ask").toHaveCount(0, { timeout: 30_000 });
+    expect(await readTable(page, found)).toMatchObject({ geometryType: "POINT" });
+
+    const byHand = async (name: string, last: string) => {
+      await openAddData(page);
+      await page.locator('input[type="file"]').setInputFiles(text(name, `ort;a;b\nEins;13,401;52,512\nZwei;13,452;52,501\nDrei;${last};52,490\n`));
+      await expectStepFor(page, `${name}.csv`);
+      await step(page).getByRole("button", { name: "Coordinate pair" }).click();
+      await step(page).getByLabel("Longitude column").selectOption("a");
+      await step(page).getByLabel("Latitude column").selectOption("b");
+    };
+    await byHand(T("wort"), "k. A.");
+    await expect(step(page)).toContainText("0 of 3 sampled rows can be read.");
+    await expect(step(page)).toContainText("Decimal commas, as in “13,401”, are read only if every value in a is such a number. “k. A.” is not.");
+    await expect(confirm(page)).toBeDisabled();
+    await cancel(page).click();
+    await expect(dialog(page)).toHaveCount(0);
+
+    const chosen = T("zahl");
+    await byHand(chosen, "13,380");
+    await expect(step(page)).toContainText("3 of 3 sampled rows read as points.");
+    await confirm(page).click();
+    await expect(dialog(page)).toHaveCount(0);
+    expect(await readTable(page, chosen)).toMatchObject({ geometryType: "POINT" });
+    expect((await inspect(page, chosen)).currentChoice).toEqual({ format: "pair", columns: ["a", "b"] });
+    clean(errors);
+  });
 });

@@ -60,17 +60,22 @@ describe("degrees with a decimal comma", () => {
     expect(await preview(table, ["a", "b"], 4326)).toMatchObject({ unreadableCount: 0 });
   });
 
-  it("stay where they are after a refresh", async () => {
-    // Commas separate the columns: the import leaves such texts alone.
-    remote = 'Name,Längengrad,Breitengrad\nEins,"13,401","52,512"\nZwei,"13,452","52,501"\n';
+  it.each([
+    // The import leaves such texts alone where commas separate the columns,
+    // and where no name says what they are.
+    ["commas", ["Längengrad", "Breitengrad"], (lon: string, lat: string) => `"${lon}","${lat}"`, ","],
+    ["semicolons", ["a", "b"], (lon: string, lat: string) => `${lon};${lat}`, ";"],
+  ] as const)("stay where they are after a refresh of a file with %s", async (_, names, row, separator) => {
+    const file = (...pairs: [string, string][]) => [names.join(separator), ...pairs.map((pair) => row(...pair))].join("\n") + "\n";
+    remote = file(["13,401", "52,512"], ["13,452", "52,501"]);
     const table = (await importFromUrl(scope(), "https://fixture.test/orte.csv")).tables[0];
     expect(table.geometryColumn).toBeNull();
-    await setGeometry(scope(), table.name, await revision(table), { format: "pair", columns: DEGREES });
-    const places = async (next: DataTable) => (await inspectTable(scope(), table.name)).preview.map((row) => [row.Längengrad, row[next.geometryColumn!]]);
+    await setGeometry(scope(), table.name, await revision(table), { format: "pair", columns: [...names] });
+    const places = async (next: DataTable) => (await inspectTable(scope(), table.name)).preview.map((one) => [one[names[0]], one[next.geometryColumn!]]);
     const next = await refreshTable(scope(), table.name);
     expect(next.geometryRecord).toMatchObject({ signal: "manual", unreadableCount: 0 });
     expect(await places(next)).toEqual([["13,401", "POINT (13.401 52.512)"], ["13,452", "POINT (13.452 52.501)"]]);
-    remote = 'Name,Längengrad,Breitengrad\nDrei,"13,380","52,490"\n';
+    remote = file(["13,380", "52,490"]);
     expect(await places(await refreshTable(scope(), table.name))).toEqual([["13,380", "POINT (13.38 52.49)"]]);
   });
 });
