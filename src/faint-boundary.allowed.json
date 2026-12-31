@@ -1161,7 +1161,7 @@
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> \"Edit source\"",
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> \"Export data\"",
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> \"Rename\"",
-      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> {cascade ? \"Delete layer + table…\" : \"De",
+      "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> {cascade ? \"Delete layer + dataset…\" : \"",
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> {cascade ? `Delete “${layerName}” and ${",
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <MenuItem> {f.label}",
       "src/components/builder/layer-row/LayerRowMenu.tsx :: Body <span.menuWhy> {waits}",

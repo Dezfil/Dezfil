@@ -111,7 +111,7 @@ const said = () => question()!.querySelector("small")!.querySelectorAll("span").
 const press = (el: HostElement) => form.press(el);
 const pressDelete = async () => { await press(form.button("Delete map")); await form.settle(); };
 const listed = () => form.all('[role="link"]').map((l) => l.getAttribute("aria-label"));
-const STAY = "This can’t be undone. The datasets stay.";
+const STAY = "This can’t be undone. The tables stay.";
 const LINK = "Its link and every embed stop working.";
 
 /** Where a map can stand that is not its owner's alone, and what is said. */

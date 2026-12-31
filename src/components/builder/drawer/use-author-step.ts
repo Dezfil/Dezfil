@@ -304,7 +304,7 @@ export function useAuthorStep({
             outcome.notice = `“${step.displayName}” is on the map, reading “${output.name}”.`;
           } else {
             outcome.notice =
-              `“${output.name}” has no geometry, so it is a dataset in ` +
+              `“${output.name}” has no geometry, so it is a table in ` +
               `the workspace. There is nothing to draw; find it under Data.`;
           }
         } catch (cause) {

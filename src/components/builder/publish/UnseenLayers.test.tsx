@@ -120,7 +120,7 @@ describe("a layer that the open page could not draw", () => {
 
   it("is not named twice, nor where it is this person or the connection that kept it from the page", async () => {
     layers = [seen, roads, wells, layer("Old wells", "failed"), layer("Parks", "hidden")];
-    await show(false, { roads: failed("network"), wells: failed("sql_error", "The dataset \"rates\" is not available to you."), l1: failed("internal"),
+    await show(false, { roads: failed("network"), wells: failed("sql_error", "The table \"rates\" is not available to you."), l1: failed("internal"),
       "Old wells": failed("sql_error"), Parks: failed("sql_error") });
     expect(undrawn()).toEqual([]);
     expect(said()).toEqual(["Readers won’t see Old wells, whose query fails.", "Readers won’t see Parks, which is hidden."]);

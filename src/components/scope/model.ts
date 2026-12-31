@@ -252,8 +252,8 @@ export function datasetProjectFact(
   const unreached = new Set(ids.filter((id) => !names.has(id))).size;
   // Beside a project with a name, "its people" would be that one's.
   const hint = said.length === 1
-    ? stillSeenHint("dataset", unreached)
-    : `The people of ${unreachedProjects(unreached)} still see this dataset. You can take it out of there.`;
+    ? stillSeenHint("table", unreached)
+    : `The people of ${unreachedProjects(unreached)} still see this table. You can take it out of there.`;
   const before = scope.kind === "project" ? "also in " : unreached && said.length === 1 ? "in " : "";
   return { text: before + said.join(", "), none: false, ...(unreached ? { hint } : {}) };
 }

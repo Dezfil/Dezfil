@@ -14,7 +14,7 @@ import { PanelFailureNotes } from "./style-panel/PanelFailureNotes";
  * workflow step already wears the API's words.
  */
 
-const unavailable = { code: "sql_error", message: 'The dataset "ada.roads" is not available to you.' };
+const unavailable = { code: "sql_error", message: 'The table "ada.roads" is not available to you.' };
 const engine = { code: "sql_error", message: "Binder Error: Referenced column \"x\" not found in FROM clause!" };
 const html = (error: { code: string; message: string }) =>
   renderToStaticMarkup(<PanelFailureNotes renderError={error} channelError={null} onDismissChannelError={() => {}} />);
@@ -79,7 +79,7 @@ describe("the missing-dataset failure note", () => {
   });
 
   it("does not take a look-alike for the diagnostic", () => {
-    const note = html({ code: "sql_error", message: 'The dataset "roads" is not available to you. Also: Binder Error' });
+    const note = html({ code: "sql_error", message: 'The table "roads" is not available to you. Also: Binder Error' });
     expect(note).not.toContain("You don’t see this layer");
     expect(note).toContain("data-render-error");
   });

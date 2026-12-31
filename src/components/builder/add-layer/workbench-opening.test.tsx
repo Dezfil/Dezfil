@@ -62,7 +62,7 @@ it("runs the stored query once, in the map's own SQL, and shows its rows", async
   expect(says()).toBe("Running preview…");
   await answer(0, rows(12));
   expect(says()).toBe("Preview ready: 12 rows.");
-  expect(text()).toContain("12 rows1 columns");
+  expect(text()).toContain("12 rows1 column");
   expect(text()).not.toContain("Edited since this ran");
   expect(asked).toHaveLength(1);
 });

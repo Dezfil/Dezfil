@@ -40,7 +40,7 @@ describe("what is not saved", () => {
     expect(facts({ carry: ["area_km2"] })).toEqual(["Removed population from the columns to bring over."]);
     expect(facts({ carry: ["x", "y"] })).toEqual(["Added x and y to the columns to bring over.", "Removed population and area_km2 from the columns to bring over."]);
     expect(facts({ carry: ["area_km2", "population"] })).toEqual(["The columns to bring over have a new order."]);
-    expect(facts({ left: "b", left_key: "id", name: "other" })).toEqual(["Rows to enrich changed.", "The column of the first dataset changed.", "Dataset name changed."]);
+    expect(facts({ left: "b", left_key: "id", name: "other" })).toEqual(["Rows to enrich changed.", "The column of the first table changed.", "Dataset name changed."]);
   });
 
   it("offers the text nothing else holds: a query, a note, the name", () => {

@@ -41,7 +41,7 @@ export function importBatchNotice(parts: {
     bits.push(`${name} kept as a table: no geometry for a layer`);
   }
   for (const name of parts.failed) {
-    bits.push(`${name} landed in datasets: adding the layer failed`);
+    bits.push(`${name} landed in tables: adding the layer failed`);
   }
   if (parts.unconfirmed.length > 0) {
     bits.push(
@@ -69,7 +69,7 @@ export function uploadBatchNotice(
   const failed = failedFilesClause(report);
   if (failed !== null) bits.push(failed);
   if (report.unconfirmed > 0) {
-    bits.push(`${named("unconfirmed")} unconfirmed, datasets re-read`);
+    bits.push(`${named("unconfirmed")} unconfirmed, tables re-read`);
   }
   if (report.notStarted > 0) {
     bits.push(`${report.notStarted} not started`);
@@ -213,7 +213,7 @@ export function dismissedPostgisNotice(
     return `${table.name} kept as a table: no geometry for a layer`;
   }
   if (outcome.kind === "rejected") {
-    return `${table.name} landed in datasets: adding the layer failed`;
+    return `${table.name} landed in tables: adding the layer failed`;
   }
   return `Adding ${table.name} could not be confirmed, reloading`;
 }

@@ -187,7 +187,7 @@ export function createPanelController({ client, name, onOpen: initialOnOpen }: {
       set({ inspection });
       refresh();
     } catch (error) {
-      if (current()) set({ refusal: sentence(error, "The dataset could not be read.") });
+      if (current()) set({ refusal: sentence(error, "The table could not be read.") });
     } finally {
       if (current()) set({ rereading: false });
     }
@@ -212,7 +212,7 @@ export function createPanelController({ client, name, onOpen: initialOnOpen }: {
         inspection = await client.inspect(name);
       } catch (error) {
         if (mine !== generation) return;
-        set({ ...CLOSED_STATE, openError: sentence(error, "The dataset could not be read.") });
+        set({ ...CLOSED_STATE, openError: sentence(error, "The table could not be read.") });
         return;
       }
       if (mine !== generation || state.phase !== "opening") return;

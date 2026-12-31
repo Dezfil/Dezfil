@@ -26,10 +26,10 @@ describe("the set-geometry client reads", () => {
     expect(JSON.parse(String(calls[0].init?.body))).toEqual({ expectedRevision: "r1", choice: { format: "wkt", columns: ["column01"] } });
   });
   it("a refusal reaches the caller with the API's own sentence and code, unchanged", async () => {
-    answer(409, { error: { code: "input_changed", message: "The dataset changed. Inspect its geometry again before continuing." } });
+    answer(409, { error: { code: "input_changed", message: "The table changed. Inspect its geometry again before continuing." } });
     const failure = await geometryClient.set("trips", "r0", { format: "wkt", columns: ["column01"] }).catch((e: unknown) => e);
     expect(failure).toBeInstanceOf(GeometryApiError);
-    expect(failure).toMatchObject({ code: "input_changed", status: 409, message: "The dataset changed. Inspect its geometry again before continuing." });
+    expect(failure).toMatchObject({ code: "input_changed", status: 409, message: "The table changed. Inspect its geometry again before continuing." });
   });
   it("inspect reads the geometry resource and the projection list takes an optional code", async () => {
     answer(200, { revision: "r1", candidates: [] });

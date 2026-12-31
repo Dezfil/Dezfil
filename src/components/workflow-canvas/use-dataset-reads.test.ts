@@ -111,7 +111,7 @@ describe("the dataset reads", () => {
     f.drop("/api/tables/pts");
     f.answer("/api/tables/pts/features?sample=1", { error: { message: "Too many." } }, 500);
     await tick();
-    expect(reader.state.inspection).toEqual({ status: "failed", message: "Couldn't read the dataset. Is the server reachable?" });
+    expect(reader.state.inspection).toEqual({ status: "failed", message: "Couldn't read the table. Is the server reachable?" });
     expect(reader.state.features?.status).toBe("failed");
     reader.retry();
     expect(reader.state.inspection).toEqual({ status: "reading" });

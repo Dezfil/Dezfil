@@ -130,7 +130,7 @@ describe("dismissed PostGIS completion", () => {
     ],
     [
       { kind: "rejected", message: "inline detail" },
-      "source_places landed in datasets: adding the layer failed",
+      "source_places landed in tables: adding the layer failed",
     ],
     [
       { kind: "unconfirmed", message: "inline detail" },

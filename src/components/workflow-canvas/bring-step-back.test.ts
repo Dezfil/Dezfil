@@ -133,9 +133,9 @@ it("lets go also of a step it could neither have back nor add", async () => {
   await press(removal, "undo", [OTHER, READER]);
   w.pending("POST", RESTORE)[0].refuse(404, "removed_step_gone", "The workflow has no record of that step any more.");
   await w.settle();
-  w.pending("POST", ADD)[0].refuse(400, "sql_error", 'There is no dataset "points" you can read here.');
+  w.pending("POST", ADD)[0].refuse(400, "sql_error", 'There is no table "points" you can read here.');
   await w.settle();
-  expect(said).toEqual(['Not undone: There is no dataset "points" you can read here.']);
+  expect(said).toEqual(['Not undone: There is no table "points" you can read here.']);
   expect(history.past).toEqual([OLDER]);
 });
 

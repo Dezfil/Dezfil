@@ -16,7 +16,7 @@ const MAPS = { says: "Go to Maps", href: "/maps" };
 const ITEMS = new Map([
   ["maps", { title: "This map stopped working", back: MAPS }],
   ["workflows", { title: "This workflow stopped working", back: { says: "Go to Workflows", href: "/workflows" } }],
-  ["tables", { title: "This dataset stopped working", back: { says: "Go to Data", href: "/data" } }],
+  ["tables", { title: "This table stopped working", back: { says: "Go to Data", href: "/data" } }],
   ["projects", { title: "This project stopped working", back: { says: "Go to Projects", href: "/projects" } }],
 ]);
 

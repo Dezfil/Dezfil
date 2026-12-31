@@ -1,3 +1,5 @@
+import { kindWord } from "@/lib/kind-word";
+
 /**
  * What is said of a thing that is not there for this person: deleted, or no
  * longer shared with them. The server answers both the same, so no sentence
@@ -12,4 +14,4 @@ export const WAYS_BACK = {
   template: { back: "Go to Templates", href: "/templates" },
 } as const;
 
-export const noLongerAvailable = (kind: Exclude<keyof typeof WAYS_BACK, "template">) => `This ${kind} is no longer available`;
+export const noLongerAvailable = (kind: Exclude<keyof typeof WAYS_BACK, "template">) => `This ${kindWord(kind)} is no longer available`;

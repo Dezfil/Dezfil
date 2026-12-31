@@ -47,7 +47,7 @@ function key(key: string, shiftKey = false) {
 }
 it("uses counts and consequence copy only and arms on the exact email", async () => {
   await open(); const text = q('[role="dialog"]')!.textContent;
-  for (const copy of ["2 maps", "3 datasets", "1 workflow", "1 project", "1 published link", "Everything the account owns is deleted with it. This cannot be undone.", "You and 1 other person lose access to shared work.", "1 published link stops working.", "To keep this person’s work for the team, leave the account deactivated."]) expect(text).toContain(copy);
+  for (const copy of ["2 maps", "3 tables", "1 workflow", "1 project", "1 published link", "Everything the account owns is deleted with it. This cannot be undone.", "You and 1 other person lose access to shared work.", "1 published link stops working.", "To keep this person’s work for the team, leave the account deactivated."]) expect(text).toContain(copy);
   expect(text).not.toContain("0 connections"); expect(text).not.toMatch(/private project|roster|receiver|—/i);
   expect(button("Delete account").disabled).toBe(true);
   for (const email of ["CY@example.test", "cy@example.test ", ""]) { await type(email); expect(button("Delete account").disabled).toBe(true); }
@@ -78,7 +78,7 @@ it.each([["invited", "Cancel", "deactivate the account instead."], ["deactivated
   "says what an account's window says of an invitation that owns work, with nothing to type (%s)", async (status, wayOut, keep) => {
     invitation(status); value.totals.datasets = 2; await open(); const dialog = q('[role="dialog"]')!;
     expect(dialog.getAttribute("aria-label")).toBe("Delete account");
-    for (const copy of ["Delete Cy Marsh’s account?", "Everything the account owns is deleted with it. This cannot be undone.", "2 datasets", `To keep this person’s work for the team, ${keep}`]) expect(dialog.textContent).toContain(copy);
+    for (const copy of ["Delete Cy Marsh’s account?", "Everything the account owns is deleted with it. This cannot be undone.", "2 tables", `To keep this person’s work for the team, ${keep}`]) expect(dialog.textContent).toContain(copy);
     expect(dialog.textContent).not.toContain("Nothing else is lost");
     expect(q("input")).toBeNull(); expect(button(wayOut)).toBeTruthy();
     expect(button("Delete account").disabled).toBe(false);

@@ -52,7 +52,7 @@ describe("importBatchNotice", () => {
         unconfirmed: ["flaky_net"],
       }),
     ).toBe(
-      "bad_geo landed in datasets: adding the layer failed · Adding flaky_net could not be confirmed, reloading",
+      "bad_geo landed in tables: adding the layer failed · Adding flaky_net could not be confirmed, reloading",
     );
   });
 });

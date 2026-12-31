@@ -104,7 +104,7 @@ export function exportRows(input: {
  * table without geometry, which goes as CSV. */
 export function exportLine(format: DatasetFormat): string {
   const as = format === "geojson" ? `${DATASET_FORMAT_LABEL.geojson} or ${DATASET_FORMAT_LABEL.csv}` : DATASET_FORMAT_LABEL[format];
-  return `One .zip file. The datasets, as ${as}, can be uploaded to any Dezfil. Maps and workflows are JSON, to keep.`;
+  return `One .zip file. The tables, as ${as}, can be uploaded to any Dezfil. Maps and workflows are JSON, to keep.`;
 }
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
@@ -133,7 +133,7 @@ export function datasetSub(
 ): { owner: string | null; text: string } {
   const text = ownSub(row, scopeProjectId, names);
   if (row.owner === null) return { owner: null, text };
-  return { owner: row.owner, text: text ? `’s · ${text}` : "’s dataset" };
+  return { owner: row.owner, text: text ? `’s · ${text}` : "’s table" };
 }
 
 function ownSub(
@@ -193,7 +193,7 @@ export function footerStatus(
 ): string {
   const total = counts.maps + counts.workflows + counts.datasets;
   if (total === 0) return "Nothing chosen";
-  const counted = `${plural(counts.maps, "map")} · ${plural(counts.workflows, "workflow")} · ${plural(counts.datasets, "dataset")}`;
+  const counted = `${plural(counts.maps, "map")} · ${plural(counts.workflows, "workflow")} · ${plural(counts.datasets, "table")}`;
   return size === null ? counted : `${counted} · ${size}`;
 }
 
@@ -203,7 +203,7 @@ export function omittedLine(left: SelectionCounts): string {
   const parts: string[] = [];
   if (left.maps) parts.push(plural(left.maps, "map"));
   if (left.workflows) parts.push(plural(left.workflows, "workflow"));
-  if (left.datasets) parts.push(plural(left.datasets, "dataset"));
+  if (left.datasets) parts.push(plural(left.datasets, "table"));
   return parts.join(" · ");
 }
 
@@ -261,8 +261,8 @@ export function treeRows(opts: {
     folder(
       "datasets/",
       opts.datasetSize === null
-        ? plural(opts.datasets.length, "dataset")
-        : `${plural(opts.datasets.length, "dataset")} · ${opts.datasetSize}`,
+        ? plural(opts.datasets.length, "table")
+        : `${plural(opts.datasets.length, "table")} · ${opts.datasetSize}`,
       files.datasets,
     );
   }

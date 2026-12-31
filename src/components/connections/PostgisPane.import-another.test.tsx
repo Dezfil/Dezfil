@@ -87,7 +87,7 @@ describe("Import another returns to the health the import recorded", () => {
       }
       if (url === "/api/imports/postgis") {
         imported = true;
-        return { ok: true, json: async () => ({ id: "t1", name: "roads" }) } as unknown as Response;
+        return { ok: true, json: async () => ({ id: "t1", name: "roads", rowCount: 12 }) } as unknown as Response;
       }
       throw new Error(`unexpected fetch ${url}`);
     }));

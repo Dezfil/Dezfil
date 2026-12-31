@@ -7,7 +7,7 @@ import { ResultTable } from "../sql/ResultTable";
 import type { ReadState } from "./use-dataset-reads";
 import styles from "./ResultsBand.module.css";
 
-export const NO_ROWS = "This dataset has no rows.";
+export const NO_ROWS = "This table has no rows.";
 
 /**
  * The Data tab: the dataset's first rows in the console's grid, the
@@ -19,7 +19,7 @@ export function DataTab({ inspection, retry }: { inspection: ReadState<TableInsp
   if (inspection.status === "reading") {
     return (
       <div className={styles.empty} data-band-reading>
-        <div>Reading the dataset…</div>
+        <div>Reading the table…</div>
       </div>
     );
   }

@@ -142,7 +142,7 @@ test("the workflows list: create, open, rename, facts, filters, view, duplicate,
     await bin.click();
     const question = page.getByRole("dialog", { name: `Delete ${chainName} copy`, exact: true });
     // Neither node has run: no dataset would stay.
-    await expect(question).toContainText("This can’t be undone. It has no datasets that would stay.");
+    await expect(question).toContainText("This can’t be undone. It has no tables that would stay.");
     await page.keyboard.press("Escape");
     await expect(question).toHaveCount(0);
     await expect(bin).toBeFocused();

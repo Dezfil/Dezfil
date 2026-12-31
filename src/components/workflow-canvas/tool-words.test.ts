@@ -87,7 +87,7 @@ describe("every setting of the tools that match two datasets", () => {
   it("are asked for in whole sentences", () => {
     const [byKey, spatial] = JOINS;
     const asked = (operation: OperationDef, change: Record<string, unknown>) => whatIsMissing(operation, { ...FILLED[operation.id], ...change });
-    expect(asked(byKey, { left_key: "", right_key: "" })).toEqual(["a column of the first dataset", "a column of the second dataset"]);
+    expect(asked(byKey, { left_key: "", right_key: "" })).toEqual(["a column of the first table", "a column of the second table"]);
     expect(asked(spatial, { predicate: "", carry: [] })).toEqual(["how they match", "what to bring over"]);
     expect(asked(spatial, { carry: [{ aggregate: "sum" }] })).toEqual(["a column for each calculation"]);
     expect(whatIsMissing(findOperation("group_summarize"), { input: "a", group_by: ["b"], aggregates: [{ aggregate: "sum" }] })).toEqual(["a column for each calculation"]);
@@ -95,7 +95,7 @@ describe("every setting of the tools that match two datasets", () => {
 
   it("are said to have changed in whole sentences", () => {
     const [byKey, spatial, nearest] = JOINS;
-    expect(typedOver(byKey, { left_key: "id", right_key: "id" })).toEqual(["The column of the first dataset changed.", "The column of the second dataset changed."]);
+    expect(typedOver(byKey, { left_key: "id", right_key: "id" })).toEqual(["The column of the first table changed.", "The column of the second table changed."]);
     expect(typedOver(byKey, { carry: ["population", "area_km2"] })).toEqual(["Added area_km2 to the columns to bring over."]);
     expect(typedOver(nearest, { carry: [] })).toEqual(["Removed stands from the columns to bring over."]);
     expect(typedOver(spatial, { predicate: "within", carry: [{ aggregate: "count" }] })).toEqual(["How they match changed.", "What to bring over changed."]);
@@ -131,7 +131,7 @@ describe("every relationship one can choose", () => {
 
   it("says who is who under the choice", () => {
     for (const id of ["spatial_join", "filter_by_location"])
-      expect(helpLine(findOperation(id).parameters[0].description)).toBe("“It” is a feature of the first dataset, “the other” one of the second.");
+      expect(helpLine(findOperation(id).parameters[0].description)).toBe("“It” is a feature of the first table, “the other” one of the second.");
   });
 
   it.each([
@@ -162,7 +162,7 @@ describe("what the server refuses", () => {
       { table: table("racks"), columns: [{ name: "stands", type: "BIGINT" }, { name: "kind", type: "VARCHAR" }] }));
 
   it.each([
-    ["a column not sent", () => refused(() => required(findOperation("join_by_key"), "left_key")), "Choose a column of the first dataset."],
+    ["a column not sent", () => refused(() => required(findOperation("join_by_key"), "left_key")), "Choose a column of the first table."],
     ["no calculation", () => refused(() => carriedFields(["count"])), 'Value 1 to bring over must be an object with an "aggregate", and a "field" for every aggregate except count.'],
     ["nothing to bring over", () => join([]), 'Choose what to bring over from "racks". Without it, the result would be the same as "districts".'],
     ["a name that is taken", () => join([{ aggregate: "sum", field: "stands" }]), 'The value to bring over would be called "stands_sum", a name that "districts" already has. Give it another name.'],

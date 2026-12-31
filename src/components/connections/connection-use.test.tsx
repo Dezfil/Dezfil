@@ -97,7 +97,7 @@ describe("what reports a connection's use to the badge", () => {
     await settle();
     // The preview landed: this is not a case where nothing happened.
     expect(calls.filter((url) => url.endsWith("/preview"))).toHaveLength(1);
-    expect(container.textContent).toContain("1 columns");
+    expect(container.textContent).toContain("1 columnPreview");
     expect(used, "a preview writes no health, so it reports no use").not.toHaveBeenCalled();
 
     const button = container.querySelectorAll("button").find((b) => b.textContent === "Import");

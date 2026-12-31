@@ -768,7 +768,7 @@ test.describe("set geometry", () => {
     const before = await inspect(page, name);
     await api(page, "PUT", `/api/tables/${encodeURIComponent(name)}/geometry`, { expectedRevision: (before as unknown as { revision: string }).revision, choice: { format: "wkt", columns: ["geom_wkt"], epsg: 4326 } });
     await applyButton(page).click();
-    await expect(dock(page).getByRole("alert")).toContainText("The dataset changed. Inspect its geometry again before continuing.");
+    await expect(dock(page).getByRole("alert")).toContainText("The table changed. Inspect its geometry again before continuing.");
     await expect(dock(page)).toBeVisible();
     await expect(applyButton(page)).toBeEnabled({ timeout: 20_000 });
     await applyButton(page).click();
@@ -783,7 +783,7 @@ test.describe("set geometry", () => {
     await page.goto(`/tables/${derived}?geometry=set`);
     await expect(page.getByRole("heading", { level: 1, name: derived! })).toBeVisible();
     // The page's own refusal note, not Next's empty route announcer, which also carries role="alert".
-    await expect(page.locator('[role="alert"][data-tone="danger"]')).toContainText("Set geometry is available for file uploads and URL imports. SQL and workflow datasets take geometry from their SQL; PostGIS tables bring their own.");
+    await expect(page.locator('[role="alert"][data-tone="danger"]')).toContainText("Set geometry is available for file uploads and URL imports. A table that SQL or a workflow made takes geometry from its SQL; a table from PostGIS brings its own.");
     await expect(dock(page)).toHaveCount(0);
     await expect(page.locator("[data-set-geometry-door]")).toHaveCount(0);
     // The two 409s this case provokes on purpose, both on the geometry resource: Apply against the

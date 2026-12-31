@@ -170,7 +170,7 @@ describe("the Templates page's cards", () => {
   it("draws a workflow example's graph as its picture, its tools on a line of their own, and an absent version's size", async () => {
     await open();
     const c = card("market-reach");
-    // The graph: two steps as nodes, the three template datasets they read as sources.
+    // The graph: two steps as nodes, the three template tables they read as sources.
     expect(c.querySelectorAll('rect[data-kind="node"]')).toHaveLength(2);
     expect(c.querySelectorAll('rect[data-kind="source"]')).toHaveLength(3);
     expect(c.querySelector("img")).toBeNull();

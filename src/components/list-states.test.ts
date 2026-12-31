@@ -84,7 +84,7 @@ describe("empty", () => {
   it.each([
     ["maps", "No maps yet", "A map shows your data on a basemap. Style it, then share a link.", "New map"],
     ["data", "No data yet", "Upload a file or import from a source. Your maps and workflows use what you add here.", "Add data"],
-    ["workflows", "No workflows yet", "A workflow turns your data into new datasets, step by step.", "New workflow"],
+    ["workflows", "No workflows yet", "A workflow turns your data into new tables, step by step.", "New workflow"],
     ["projects", "No projects yet", "A project keeps maps, data and workflows together. You can share it with other people.", "New project"],
     ["connections", "No connections yet", "Connect a PostGIS database, then import its tables into Data.", "Add connection"],
   ] as const)("%s", (page, ...words) => {
@@ -175,7 +175,7 @@ describe("empty because of the project filter", () => {
 describe("no match", () => {
   it.each([
     ["maps", "No maps match “hexbin”", "maps", "map", "No maps match this filter"],
-    ["data", "No data matches “hexbin”", "datasets", "dataset", "No data matches this filter"],
+    ["data", "No data matches “hexbin”", "tables", "table", "No data matches this filter"],
     ["workflows", "No workflows match “hexbin”", "workflows", "workflow", "No workflows match this filter"],
     ["projects", "No projects match “hexbin”", "projects", "project", "No projects match this filter"],
     ["connections", "No connections match “hexbin”", "connections", "connection", "No connections match this filter"],

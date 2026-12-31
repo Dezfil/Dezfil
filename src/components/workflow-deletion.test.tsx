@@ -47,7 +47,7 @@ async function press(projectId: string | null) {
   const question = host.document.querySelector('[role="dialog"]')!;
   return [question.querySelector("strong")!.textContent, ...question.querySelector("small")!.querySelectorAll("span").map((line) => line.textContent)];
 }
-const STAYS = "This can’t be undone. Its 2 datasets stay in Data.";
+const STAYS = "This can’t be undone. Its 2 tables stay in Data.";
 
 it("names them in one's own project", async () => {
   expect(await press("p")).toEqual(["Delete Permit geocoding?", "Jonas loses it too.", STAYS]);

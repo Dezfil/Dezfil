@@ -47,16 +47,16 @@ export function removalPlan(member: NodeMember, graph: CanvasGraph, tables: Tabl
     const listed = tables.some((t) => t.id === produced.id) && !step.conditions.includes("output_missing");
     if (listed) {
       const who = readers.length ? ` ${list(readers)} ${readers.length === 1 ? "goes" : "go"} on reading it as a workspace table.` : "";
-      return { state: "exists", dataset: produced.name, readers, sentence: `The dataset ${produced.name} stays.${who}` };
+      return { state: "exists", dataset: produced.name, readers, sentence: `The table ${produced.name} stays.${who}` };
     }
     const who = readers.length ? ` ${list(readers)} will find the name missing.` : "";
-    return { state: "deleted", dataset: produced.name, readers, sentence: `Its dataset ${produced.name} was deleted, so nothing is kept.${who}` };
+    return { state: "deleted", dataset: produced.name, readers, sentence: `Its table ${produced.name} was deleted, so nothing is kept.${who}` };
   }
   const declared = member.outputName;
   const who = readers.length
     ? ` ${list(readers)} ${readers.length === 1 ? "reads" : "read"} ${declared} and ${readers.length === 1 ? "stays" : "stay"} bound to a name nothing produces.`
     : "";
-  return { state: "never", dataset: null, readers, sentence: `It has made no dataset.${who}` };
+  return { state: "never", dataset: null, readers, sentence: `It has made no table.${who}` };
 }
 
 /** Why a source cannot leave the canvas; null when it can. */

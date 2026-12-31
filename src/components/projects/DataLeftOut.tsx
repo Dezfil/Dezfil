@@ -23,14 +23,14 @@ const readsOf = (mapId: string, signal: AbortSignal): Promise<MapReads> =>
 const NAMED = 3;
 /** One map's lines: none while everything it reads is in the file. */
 export function leftOutLines(map: string, reads: MapReads, included: ReadonlySet<string>): string[] {
-  if (reads === null) return [`Couldn’t check which datasets ${map} reads.`];
+  if (reads === null) return [`Couldn’t check which tables ${map} reads.`];
   const names = [...reads.named].filter(([id]) => !included.has(id)).map(([, name]) => name), unseen = reads.unavailable;
   const more = names.length - NAMED;
   const said = listNames(more > 0 ? [...names.slice(0, NAMED), `${more} more`] : names);
   return [
     ...(names.length ? [`${map} reads ${said}, which ${names.length === 1 ? "is" : "are"} not included.`] : []),
-    ...(unseen === 1 ? [`${map} reads a dataset that is deleted or not shared with you. It is not included.`]
-      : unseen ? [`${map} reads ${unseen} datasets that are deleted or not shared with you. They are not included.`] : []),
+    ...(unseen === 1 ? [`${map} reads a table that is deleted or not shared with you. It is not included.`]
+      : unseen ? [`${map} reads ${unseen} tables that are deleted or not shared with you. They are not included.`] : []),
   ];
 }
 
@@ -60,6 +60,6 @@ export function DataLeftOut({ maps, included }: { maps: readonly ExportMapRow[];
   const checking = maps.some(({ id, layerCount }) => layerCount > 0 && !reads.has(id));
   return <>
     {lines.map((line) => <div key={line} className={styles.callout} data-left-out>{line}</div>)}
-    {checking && <p className={styles.stateHint} role="status" data-checking><Spinner /> Checking which datasets the maps read…</p>}
+    {checking && <p className={styles.stateHint} role="status" data-checking><Spinner /> Checking which tables the maps read…</p>}
   </>;
 }

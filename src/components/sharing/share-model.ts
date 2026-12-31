@@ -39,7 +39,7 @@ export function everythingLine(counts: { maps: number; workflows: number; datase
   const parts = [
     counts.maps ? plural(counts.maps, "map") : null,
     counts.workflows ? plural(counts.workflows, "workflow") : null,
-    counts.datasets ? plural(counts.datasets, "dataset") : null,
+    counts.datasets ? plural(counts.datasets, "table") : null,
   ].filter((p): p is string => p !== null);
   return parts.length > 0
     ? `People get everything in it: ${parts.join(", ")}.`

@@ -549,7 +549,7 @@ test("proposals and discard, unparseable SQL, removal in three states, the keybo
     await panel(page).getByRole("button", { name: "Remove node" }).click();
     let dialog = page.locator("[data-removal-dialog]");
     await expect(dialog).toHaveAttribute("data-dataset-state", "never");
-    await expect(dialog).toContainText(`It has made no dataset. SQL step reads ${stations}_never and stays bound to a name nothing produces.`);
+    await expect(dialog).toContainText(`It has made no table. SQL step reads ${stations}_never and stays bound to a name nothing produces.`);
     await dialog.getByRole("button", { name: "Remove" }).click();
     await expect.poll(async () => (await readRecipe(page, id)).steps.some((s) => s.id === never)).toBe(false);
     await selectTile(page, `${stations}_gone`);

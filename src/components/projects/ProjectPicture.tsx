@@ -19,7 +19,7 @@ import styles from "./ProjectPicture.module.css";
 export const KIND_WORDS = {
   map: "Map",
   workflow: "Workflow",
-  dataset: "Dataset",
+  dataset: "Table",
 } as const;
 
 /** The kinds the icon and the words name: the picture's two and the

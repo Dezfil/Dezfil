@@ -50,8 +50,8 @@ const WORDS = {
     failed: "Your data didn't load",
     none: "No data matches",
     noneInFilter: "No data matches this filter",
-    one: "dataset",
-    many: "datasets",
+    one: "table",
+    many: "tables",
     empty: {
       heading: "No data yet",
       sentence: "Upload a file or import from a source. Your maps and workflows use what you add here.",
@@ -73,7 +73,7 @@ const WORDS = {
     noneInFilter: "No workflows match this filter",
     one: "workflow",
     many: "workflows",
-    empty: { heading: "No workflows yet", sentence: "A workflow turns your data into new datasets, step by step.", add: "New workflow" },
+    empty: { heading: "No workflows yet", sentence: "A workflow turns your data into new tables, step by step.", add: "New workflow" },
     scoped: {
       inside: "No workflows in",
       goes: "A new workflow you make here goes into this project.",

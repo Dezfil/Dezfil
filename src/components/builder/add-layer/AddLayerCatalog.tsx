@@ -82,7 +82,7 @@ type Source = "tables" | "sql" | "files" | "overture" | "osm" | "postgis";
 const SOURCE_TITLES: Record<Source, { title: string; sub: string }> = {
   tables: {
     title: "Tables",
-    sub: "Pick a dataset. It becomes this layer's query",
+    sub: "Pick a table. It becomes this layer's query",
   },
   sql: {
     title: "SQL query",
@@ -282,8 +282,8 @@ export function AddLayerCatalog({
     projectName === null
       ? null
       : scope.kind === "project" && scope.id === projectId
-        ? `Imported datasets join ${projectName}.`
-        : `Imported datasets join ${projectName}, this map's project.`;
+        ? `Imported tables join ${projectName}.`
+        : `Imported tables join ${projectName}, this map's project.`;
   // What a dataset's layer is called where nobody types a name.
   const nameOf = useCallback((t: TableListing) => distinctName(layerNameFor(t.name), layerNames), [layerNames]);
   const nameTyped = useCallback((written: string) => draft.change({ name: typeName(written) }), [draft]);

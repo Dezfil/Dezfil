@@ -88,9 +88,9 @@ describe("the set-geometry panel's controls (03 P and C)", () => {
     expect(pending).toMatch(/<button[^>]*disabled[^>]*>[\s\S]*?Apply: checking…<\/button>/);
   });
   it("a refusal renders in the kit's error note, as worded, with the panel still open", () => {
-    const h = html(state({ refusal: "A geometry edit or refresh is already running for this dataset or import group." }));
+    const h = html(state({ refusal: "A geometry edit or refresh is already running for this table or import group." }));
     expect(h).toContain('role="alert"');
-    expect(text(h)).toContain("A geometry edit or refresh is already running for this dataset or import group.");
+    expect(text(h)).toContain("A geometry edit or refresh is already running for this table or import group.");
     expect(text(h)).toContain("Apply");
   });
   it("closed, it renders nothing", () => {

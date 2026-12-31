@@ -67,9 +67,9 @@ describe("the dataset page while the set-geometry panel is open", () => {
     expect(html).toContain("Preview of the choice");
   });
   it("a dataset the API refuses to inspect shows the page as shipped with the refusal as the API words it, and no dock", () => {
-    const html = markup({ ...CLOSED_STATE, openError: "Set geometry is available for file uploads and URL imports. SQL and workflow datasets take geometry from their SQL; PostGIS tables bring their own." });
+    const html = markup({ ...CLOSED_STATE, openError: "Set geometry is available for file uploads and URL imports. A table that SQL or a workflow made takes geometry from its SQL; a table from PostGIS brings its own." });
     expect(html).toContain('role="alert"');
-    expect(html.replace(/<[^>]+>/g, " ")).toContain("Set geometry is available for file uploads and URL imports. SQL and workflow datasets take geometry from their SQL; PostGIS tables bring their own.");
+    expect(html.replace(/<[^>]+>/g, " ")).toContain("Set geometry is available for file uploads and URL imports. A table that SQL or a workflow made takes geometry from its SQL; a table from PostGIS brings its own.");
     expect(html).not.toContain("data-set-geometry-panel");
     expect(html).toContain("data-page-map");
   });

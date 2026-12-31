@@ -4,7 +4,7 @@ import { PlugIcon } from "../ui/icons";
 import home from "../projects/ProjectHome.module.css";
 
 const kinds = [
-  ["maps", "map", IconMap], ["datasets", "dataset", IconData], ["workflows", "workflow", IconWorkflow],
+  ["maps", "map", IconMap], ["datasets", "table", IconData], ["workflows", "workflow", IconWorkflow],
   ["projects", "project", IconFolder], ["connections", "connection", PlugIcon], ["publishedLinks", "published link", IconLink],
 ] as const;
 export function DeletionTotals({ totals }: { totals: DeletionPreview["totals"] }) {

@@ -92,7 +92,7 @@ export function DocsScreen() {
         <h2 className={styles.sectionTitle}>Operations</h2>
         <p className={styles.sectionDesc}>
           Verbs that <code>POST /api/operations/run</code> accepts. Each
-          produces a durable dataset with recorded provenance. The same list is
+          produces a durable table with recorded provenance. The same list is
           served as data by <code>GET /api/operations</code>.
         </p>
         <p className={styles.sectionDesc}>

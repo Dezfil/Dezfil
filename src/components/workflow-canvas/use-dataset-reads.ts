@@ -124,7 +124,7 @@ export class DatasetReader {
   };
 
   private async fetchInspection(key: DatasetKey, token: number) {
-    const read = await readOne<TableInspection>(this.fetcher, `/api/tables/${encodeURIComponent(key.name)}`, "read the dataset");
+    const read = await readOne<TableInspection>(this.fetcher, `/api/tables/${encodeURIComponent(key.name)}`, "read the table");
     if (token !== this.tokens.inspection) return;
     this.set({ inspection: read });
   }

@@ -134,7 +134,7 @@ describe("MapPresentation", () => {
       settleStates: { "layer-1": { status: "failed", error: { code, message } } } }} />);
     return html.replace(/<[^>]+>/g, "|").split("|").filter((part) => /Depths|Selection|data|SQL|Try again/.test(part));
   };
-  const HIDDEN = 'The dataset "lena.depths" is not available to you.', ASK = "Ask Lena, who owns this map.";
+  const HIDDEN = 'The table "lena.depths" is not available to you.', ASK = "Ask Lena, who owns this map.";
 
   it.each(["reader", "author"] as const)("says of data that is not the %s's to see whom to ask, and offers no other try", (audience) => {
     const own = "Its data is not available to you.";

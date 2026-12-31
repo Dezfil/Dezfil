@@ -52,10 +52,10 @@ describe("the sorts", () => {
 describe("the question before a workflow is deleted", () => {
   it("says how many datasets stay, one of them in the singular, and that there are none", () => {
     expect([0, 1, 2, 12].map(whatStays)).toEqual([
-      "This can’t be undone. It has no datasets that would stay.",
-      "This can’t be undone. Its dataset stays in Data.",
-      "This can’t be undone. Its 2 datasets stay in Data.",
-      "This can’t be undone. Its 12 datasets stay in Data.",
+      "This can’t be undone. It has no tables that would stay.",
+      "This can’t be undone. Its table stays in Data.",
+      "This can’t be undone. Its 2 tables stay in Data.",
+      "This can’t be undone. Its 12 tables stay in Data.",
     ]);
   });
 });

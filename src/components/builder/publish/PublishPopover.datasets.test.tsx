@@ -47,20 +47,20 @@ async function open(published: boolean) {
   await act(async () => root.render(<PublishPopover map={map} onChange={() => {}} />));
   for (let i = 0; i < 4; i += 1) await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
 }
-const notes = () => container.querySelectorAll("p").map((p) => p.textContent).filter((text) => /dataset/.test(text));
+const notes = () => container.querySelectorAll("p").map((p) => p.textContent).filter((text) => /\breads? the table|tables this map reads/.test(text));
 
 for (const published of [false, true]) {
   it(`names the datasets a map ${published ? "reads" : "will read"} for its readers, another owner's with that owner's name`, async () => {
     datasets = ["clinics", "roads", "vera.wells"];
     await open(published);
-    expect(notes()).toEqual(["This map reads the datasets clinics, roads and vera.wells."]);
+    expect(notes()).toEqual(["This map reads the tables clinics, roads and vera.wells."]);
   });
 }
 
 it("names one dataset, and says nothing of a map that reads none", async () => {
   datasets = ["roads"];
   await open(false);
-  expect(notes()).toEqual(["This map reads the dataset roads."]);
+  expect(notes()).toEqual(["This map reads the table roads."]);
   datasets = [];
   act(() => root.unmount());
   root = createRoot(container as unknown as Element);
@@ -71,7 +71,7 @@ it("names one dataset, and says nothing of a map that reads none", async () => {
 it("says so when the datasets cannot be listed", async () => {
   datasets = null;
   await open(false);
-  expect(notes()).toEqual(["The datasets this map reads couldn't be listed."]);
+  expect(notes()).toEqual(["The tables this map reads couldn't be listed."]);
 });
 
 it.each([

@@ -14,7 +14,7 @@ import { PreviewRun } from "./preview-run";
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 vi.mock("./CatalogTableBrowser", () => ({ CatalogTableBrowser: () => null }));
 
-const REFUSED = 'The dataset "secret" is not available to you.';
+const REFUSED = 'The table "secret" is not available to you.';
 
 let host: ReturnType<typeof installDomHost>;
 let root: ReturnType<typeof createRoot>;

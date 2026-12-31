@@ -16,7 +16,8 @@ import { failureProse } from "../widgets/dashboard-state";
  * leads and what the server said of them is under it.
  */
 
-const UNAVAILABLE = /^The dataset "[^"\n]+" is not available to you\.$/;
+/** A failure that was stored before says "dataset". */
+const UNAVAILABLE = /^The (?:table|dataset) "[^"\n]+" is not available to you\.$/;
 
 export interface LayerFailure {
   code: string;

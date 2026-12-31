@@ -88,7 +88,7 @@ export async function readHome(id: string): Promise<HomeState> {
         `/api/recipes?origin=workflow&project=${id}`,
         "load the workflows",
       ).then((body) => body.recipes),
-      readJson<TableListing[]>(`/api/tables?project=${id}`, "load the datasets"),
+      readJson<TableListing[]>(`/api/tables?project=${id}`, "load the tables"),
       readJson<{ id: string; name: string }[]>(
         "/api/projects",
         "load the projects",
@@ -159,7 +159,7 @@ export async function readCatalogue(): Promise<Catalogue> {
   const [maps, workflows, tables] = await Promise.all([
     readJson<MapOverview[]>("/api/maps", "load the maps"),
     readRecipes("workflow"),
-    readJson<TableListing[]>("/api/tables", "load the datasets"),
+    readJson<TableListing[]>("/api/tables", "load the tables"),
   ]);
   return { maps, workflows, tables };
 }

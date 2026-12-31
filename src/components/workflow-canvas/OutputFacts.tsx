@@ -37,7 +37,7 @@ export function OutputFacts({ step, outputName, table }: { step: WorkflowStep; o
       <dl className={styles.kvs} data-output-facts>
         {dataset ? (
           <div className={styles.kv}>
-            <dt>Dataset</dt>
+            <dt>Table</dt>
             <dd className={styles.kvSql}>{dataset}</dd>
           </div>
         ) : null}

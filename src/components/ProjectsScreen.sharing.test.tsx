@@ -292,7 +292,7 @@ describe.each(["grid", "list"] as const)("sharing from the Projects page (%s)", 
     try {
       await mount();
       await click(button("Share Port traffic"));
-      expect(q("[data-share-dialog]")?.textContent).toContain("People get everything in it: 1 map, 2 datasets.");
+      expect(q("[data-share-dialog]")?.textContent).toContain("People get everything in it: 1 map, 2 tables.");
     } finally {
       world.value = shown;
     }

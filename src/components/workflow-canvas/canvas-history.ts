@@ -154,7 +154,7 @@ export const reasons = {
   ranSince: (label: string) => `${label} has run since`,
   forgotten: (label: string) => `${label} was forgotten by a newer step`,
   inRun: (label: string, word: string) => `${label} is ${word}`,
-  runAgain: "Its dataset was deleted, so it must run again.",
+  runAgain: "Its table was deleted, so it must run again.",
   /** A node added from what the page knows, the server having no record. */
   noRecord: (name: string, was: string, readers: string[]) =>
     name === was
