@@ -85,6 +85,9 @@ export function watchStepsAway({ go, over, say }: {
     const field = document.activeElement as HTMLElement | null;
     if (!field || typeof field.blur !== "function" || !("value" in field)) return null;
     const saves = leavesTyped(field);
+    // Nothing to send from a button or a field as it was. They keep the
+    // focus: a link that brings a file is heard as the end of a page too.
+    if (!saves && (field.tagName === "BUTTON" || field.dataset.onLeave !== undefined)) return null;
     field.blur();
     return saves ? field : null;
   };

@@ -229,4 +229,14 @@ describe("a reload or a Back into another document", () => {
     doc.activeElement = savingField(() => undefined, { accepted: "typed" });
     expect(unload()).toBe(false);
   });
+  // A link that brings a file is heard as the end of the page, which stays.
+  it("leaves the focus where nothing is typed: on a button, or in a field as it was", () => {
+    const button = { ...savingField(() => undefined), tagName: "BUTTON", value: "", dataset: {} };
+    const untyped = savingField(() => undefined, { accepted: "typed" });
+    for (const at of [button, untyped]) {
+      doc.activeElement = at;
+      expect(unload()).toBe(false);
+      expect(doc.activeElement).toBe(at);
+    }
+  });
 });
