@@ -1806,7 +1806,7 @@ textarea.kit-field-field {
   color: var(--accent);
 }
 
-.kit-iconbutton-iconBtn:disabled {
+.kit-iconbutton-iconBtn:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.3;
   cursor: default;
 }
