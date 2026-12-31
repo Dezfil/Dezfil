@@ -9,7 +9,7 @@ import type {
 import { NO_DATA_COLOR } from "./style";
 import { plainValue } from "../nested-text";
 import type { LayerViz, OdViz } from "../viz";
-import { endColors, raisedBy } from "./drawn";
+import { endColors, hasWidth, raisedBy } from "./drawn";
 import { formatCompact } from "./legend";
 import { sampleRamp } from "./palettes";
 import { LABEL_ATLAS, labelOutlineWidth } from "./label-halo";
@@ -210,9 +210,6 @@ export interface GeoJsonFeature {
  * channels to their share of the image, so a floor that stayed at 1
  * device pixel would thin the smallest marks only there. */
 export function deckLayerProps(style: LayerStyle, pixelScale = 1) {
-  const strokeVisible = style.strokeWidthBy
-    ? style.strokeWidthBy.range[1] > 0
-    : style.strokeWidth > 0;
   return {
     getFillColor: fillAccessor(style.fill, style.fillOpacity),
     getLineColor: style.strokeBy
@@ -230,7 +227,7 @@ export function deckLayerProps(style: LayerStyle, pixelScale = 1) {
     pointRadiusUnits: "pixels" as const,
     lineWidthUnits: "pixels" as const,
     pointRadiusMinPixels: 1 * pixelScale,
-    lineWidthMinPixels: strokeVisible ? 0.5 * pixelScale : 0,
+    lineWidthMinPixels: hasWidth(style) ? 0.5 * pixelScale : 0,
   };
 }
 

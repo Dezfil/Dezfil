@@ -51,8 +51,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The legend shows what the map draws. Clusters have a key for their colors with the lowest and
   the highest number on the map, icons stand there as icons, and a height has a key also where
   the color follows the same column. An arc or a line has one key for its color, called
-  **stroke** as in the panel. There is no key for an outline or a fill that is not drawn, such
-  as on raised shapes.
+  **stroke** as in the panel. Hex bins and a grid drawn as outlines alone have a key for those.
+  There is no key for an outline or a fill that is not drawn, such as on raised shapes.
 - A long name beside a legend's title wraps. It was cut off.
 - The number on a cluster is black or white, whichever reads on the cluster's color.
 - A layer changed to icons, arcs or lines starts at a size one can see, in the same step of

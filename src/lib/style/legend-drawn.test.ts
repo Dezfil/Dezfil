@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { LayerViz } from "../viz";
+import { legendItems } from "@/components/map/LegendPanel";
+import { clusterMarks } from "@/components/map/cluster-marks";
+import type { ClusterViz, LayerViz } from "../viz";
 import { effectiveStyle } from "../viz";
 import { defaultStyle } from "./defaults";
 import { constantSwatch, legendFor } from "./legend";
@@ -145,6 +147,22 @@ describe("the legend lists what is drawn, and nothing else", () => {
     expect(legendFor({ ...defaultStyle("POINT"), ...style }, viz)?.paints[0]?.ramp?.labels).toEqual(["fewer", "more"]);
   });
 
+  // The bubbles have the color the panel shows for the layer: the first of the
+  // kinds, the middle one of the classes.
+  it.each<[string, FillPaint, RgbaColor]>([
+    ["kinds", kinds(["bus", "tram"], [ORANGE, RED]), ORANGE],
+    ["classes", classed("passengers", [500, 1500], [YELLOW, RED, NAVY]), RED],
+    ["one color", { type: "constant", color: BLUE }, BLUE],
+  ])("clusters in one color in the one they are drawn in, for points colored by %s", (_what, fill, color) => {
+    const { viz } = DRAWN["clusters in one color"];
+    const style = { ...defaultStyle("POINT"), fill };
+    const { layers } = clusterMarks({ id: "l", style, viz: viz as ClusterViz, geojson: { type: "FeatureCollection", features: [{ type: "Feature", geometry: { type: "Point", coordinates: [13, 52] }, properties: {} }] } }, undefined,
+      { zoom: 4, dims: null, ranges: null, trigger: "", markScale: 1, interactive: false, tone: "light", countFont: null } as never);
+    const { getFillColor } = (layers[0] as { props: { getFillColor: (bubble: object) => number[] } }).props;
+    expect(getFillColor({ value: null }).slice(0, 3)).toEqual([color.r, color.g, color.b]);
+    expect(legendFor(style, viz, { geometryType: "POINT" })?.sizes[0].color).toEqual(color);
+  });
+
   it("the size of clusters, icons and points in the one color they have", () => {
     const sized = (viz: LayerViz) => legendFor({ ...defaultStyle("POINT"), fill: { type: "constant", color: RED }, pointRadiusBy: by("passengers", [20, 5000], [6, 16]) }, viz, { geometryType: "POINT" })?.sizes[0]?.color;
     expect([sized(DRAWN["clusters in one color"].viz), sized({ type: "icon", glyph: "bus" }), sized({ type: "points" })]).toEqual([RED, RED, RED]);
@@ -156,6 +174,21 @@ describe("a layer in one color", () => {
   it("shows the outline's where the inside is not filled", () => {
     expect(constantSwatch(plain, { type: "points" }, "POLYGON")).toEqual(RED);
     expect(constantSwatch({ ...plain, fillOpacity: 0 }, { type: "points" }, "POLYGON")).toEqual(NAVY);
+  });
+  const CLEAR = { type: "constant", color: { ...RED, a: 0 } } as FillPaint;
+  it("shows the outline's where the fill's own color is clear", () => {
+    expect(constantSwatch({ ...plain, fill: CLEAR }, { type: "points" }, "POLYGON")).toEqual(NAVY);
+  });
+  // The picture shows a net of lines, and the layer below inside of it.
+  it.each(["hexbin", "grid"] as const)("shows the outline's for a %s drawn only as outlines", (type) => {
+    const flat = { type, cellKm: 1, aggregate: { fn: "count" }, fill: cells("value", [1, 2], [NAVY, BLUE, YELLOW]) } as LayerViz;
+    const lines = { ...plain, fillOpacity: 0 };
+    expect([legendFor(effectiveStyle(lines, flat), flat), constantSwatch(effectiveStyle(lines, flat), flat)]).toEqual([null, NAVY]);
+    expect(constantSwatch(effectiveStyle({ ...plain, fill: CLEAR }, { ...flat, fill: undefined } as LayerViz), { ...flat, fill: undefined } as LayerViz)).toEqual(NAVY);
+    expect(legendItems([{ name: "Net", visible: true, style: effectiveStyle(lines, flat), viz: flat, geometryType: "POLYGON" }])).toHaveLength(1);
+    // Raised cells have no lines, and none of zero width has any.
+    expect(constantSwatch(lines, { ...flat, elevation: { aggregate: { fn: "count" }, height: 100, domain: [1, 5] } } as LayerViz)).toBeNull();
+    expect(constantSwatch({ ...lines, strokeWidth: 0 }, flat)).toBeNull();
   });
   it("shows none where nothing is drawn", () => {
     expect(constantSwatch({ ...plain, fillOpacity: 0, strokeOpacity: 0 }, { type: "points" }, "POLYGON")).toBeNull();

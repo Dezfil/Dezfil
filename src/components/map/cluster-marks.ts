@@ -65,7 +65,7 @@ export function clusterMarks(
   const most = Math.max(1, ...bubbles.map((bubble) => bubble.count));
   const ends = aggregate ? clusterEnds(bubbles.map((bubble) => bubble.value)) : null;
   const seenThrough = (alpha: number) => Math.min(1, Math.max(0, alpha * style.fillOpacity));
-  const own = style.fill.type === "constant" ? style.fill.color : representativeColor(style);
+  const own = representativeColor(style);
   const fixed: RgbaColor = { ...own, a: seenThrough(own.a) };
   const colorOf = (bubble: ClusterBubble): RgbaColor => (aggregate ? { ...clusterColor(bubble.value, ends), a: seenThrough(1) } : fixed);
   const colored = [aggregateKey, style.fill, style.fillOpacity, rangesKey, zoom];

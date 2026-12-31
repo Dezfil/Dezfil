@@ -1,4 +1,4 @@
-import type { LayerStyle, RgbaColor, FillPaint, SizeScale } from "./style";
+import { representativeColor, type LayerStyle, type RgbaColor, type FillPaint, type SizeScale } from "./style";
 import { AGG_VALUE, isAggregated, isOdViz, type ClusterViz, type LayerViz, type LegendChannelKey } from "../viz";
 import { classLabels } from "./class-labels";
 import { CLUSTER_COLORS, clusterColors, drawnChannels, endColors, raisedBy, type ClusterEnds, type DrawnChannel } from "./drawn";
@@ -233,7 +233,7 @@ function clusterLegend(style: LayerStyle, viz: ClusterViz, ends: ClusterEnds | n
       words: POINT_COUNT,
       labels: ["fewer", "more"],
       range: [8, 28],
-      ...(colored ? null : oneColor(style)),
+      ...(colored ? null : { color: representativeColor(style) }),
     }],
   };
 }
