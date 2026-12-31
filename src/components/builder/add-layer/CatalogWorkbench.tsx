@@ -186,13 +186,13 @@ export function CatalogWorkbench({
           {onStartFresh && dirty && !busy && (
             <Button variant="quiet" onClick={onStartFresh}>Start fresh</Button>
           )}
-          {outdated && !busy && (
-            <span className={styles.blockNote} data-query-outdated>The layer’s query was changed since you began this one. Start fresh shows the new one.</span>
-          )}
           {/* It stands from the start, so a reason that appears after a run is read out. */}
           <span id={blockId} className={styles.blockNote} role="status" data-commit-block>
             {block}
           </span>
+          {outdated && !busy && (
+            <span className={styles.blockNote} data-query-outdated>The layer’s query was changed since you began this one. Start fresh shows the new one.</span>
+          )}
         </div>
         {halted ? (
           <StateBlock tone="amber" data-stale-source
