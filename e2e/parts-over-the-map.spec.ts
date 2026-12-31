@@ -207,6 +207,12 @@ for (const [width, height] of [[1280, 720], [1024, 768]] as const) {
     await page.locator("[data-draw-bar]").getByRole("button", { name: "Done", exact: true }).click();
     await expect(page.locator("[data-draw-bar]")).toHaveCount(0);
     expect(covering(await atRest(page, [...there, "state card"]))).toEqual([]);
+    // Beside the Assistant the card keeps a width that one can read.
+    await page.locator("[data-assistant-door]").click();
+    await expect(page.locator("[data-assistant-pane]")).toBeVisible();
+    const beside = await atRest(page, ["legend", "state card"]), wide = beside.find(({ group }) => group === "state card")!;
+    expect(covering(beside)).toEqual([]);
+    if (width > 1180) expect(wide.right - wide.left).toBeGreaterThanOrEqual(240);
     await context.close();
   });
 }

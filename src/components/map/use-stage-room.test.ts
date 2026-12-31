@@ -261,6 +261,22 @@ it("lets the cards scroll that have too little room over the legend, and measure
   expect(corner.style.maxHeight).toBe("");
 });
 
+it("gives a card more width than a line of words", () => {
+  const parts = stand();
+  Object.assign(parts.stage, { offsetWidth: 474, offsetHeight: 644 });
+  const line = part(132, 34, "data-save-status-chip"), end = () => 474 - parseFloat(String(corner.style.right));
+  line.setAttribute("data-on", "");
+  let corner = part(132, 34, "", [line]);
+  const letGo = hold("states", corner);
+  room.give(builder);
+  expect(end()).toBeLessThanOrEqual(474 - 16 - 248);
+  letGo();
+  corner = part(132, 327, "", [part(132, 327, "data-state-card")]);
+  hold("states", corner);
+  room.give({ ...builder });
+  expect(end()).toBe(474 - 16);
+});
+
 it("hears when a line that passes turns into one that stays, though the corner is as large as before", () => {
   const parts = stand();
   Object.assign(parts.stage, { offsetWidth: 608, offsetHeight: 692 });

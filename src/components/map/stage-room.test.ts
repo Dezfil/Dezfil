@@ -197,7 +197,26 @@ describe("in a small window the parts give way", () => {
     // The widgets leave nothing beside the pane: they begin under both.
     const { draw, states, cards } = placeParts(builder(1024, 768, { ...over, cards: five })).boxes;
     expect([draw!.left, states!.left, cards!.top]).toEqual([354, 354, 184]);
-    // A pane that hides all but a strip of the map moves nothing.
+  });
+
+  it("gives a card a width to be read in: over the widgets where there is none beside them", () => {
+    // Drawing beside a docked Assistant in a window 1280 wide.
+    const stage = { width: 474, height: 644 }, card = { width: 400, height: 126, card: true };
+    const parts = builder(1280, 720, { stage, middle: 237, draw: { width: 396, height: 116 }, states: card, cards: five, legend, strip: { width: 442, height: 112 }, corner: "top-left" });
+    const places = placeParts(parts), { states, cards, draw } = places.boxes;
+    expect(touching(places)).toEqual([]);
+    expect(states!.right - states!.left).toBeGreaterThanOrEqual(240);
+    expect([states!.top, cards!.top]).toEqual([draw!.bottom + 8, expect.any(Number)]);
+    expect(cards!.top).toBeGreaterThanOrEqual(states!.bottom + 8);
+    // A line of a few words stays beside them.
+    const said = placeParts({ ...parts, states: { width: 110, height: 34 } }).boxes;
+    expect(said.states!.right).toBeLessThan(said.cards!.left);
+    // Under a pane that lies over the map no card is of use.
+    const over = placeParts(builder(1024, 768, { covered: { right: 354 }, states: card, cards: five })).boxes;
+    expect(over.states!.right).toBeLessThanOrEqual(1024 - 402 - 14 - 354);
+  });
+
+  it("moves nothing for a pane that hides all but a strip of the map", () => {
     const small = { draw: { width: 238, height: 118 }, states: { width: 200, height: 34 } };
     expect(placeParts(builder(820, 1180, { ...small, covered: { left: 354 } })).boxes).toEqual(placeParts(builder(820, 1180, small)).boxes);
   });
@@ -225,7 +244,7 @@ describe("no two parts touch", () => {
   const shape = { shape: { width: 460, height: 38, foot: 52 } };
   const states = { width: 300, height: 34 }, failed = { width: 340, height: 300 };
   // A card that waits for an answer, and one that lists what a reload drops.
-  const card = { width: 400, height: 116 }, listed = { width: 400, height: 260 };
+  const card = { width: 400, height: 116, card: true }, listed = { width: 400, height: 260, card: true };
   const wide: Partial<StageParts> = { covered: { right: 354 } }, tools: Partial<StageParts> = { covered: { left: 354 } };
   type More = [string, Partial<StageParts>, from?: number];
   /** What else may stand over the map, alone and together. All five lines at
@@ -275,7 +294,7 @@ describe("no two parts touch", () => {
           let rests = !parts.states || parts.states.height === states.height;
           for (let again = 0, whole = parts.states!; again < 6 && !rests; again += 1) {
             const { start, end } = places.states, wide = page === reader ? Math.min(whole.width, Math.max(width - 388, 300)) : Math.min(whole.width, parts.stage.width - start - end);
-            const now = { width: wide, height: Math.round((whole.height * whole.width) / wide) };
+            const now = { ...whole, width: wide, height: Math.round((whole.height * whole.width) / wide) };
             rests = now.width === parts.states!.width && now.height === parts.states!.height;
             parts.states = now;
             places = placeParts(parts);

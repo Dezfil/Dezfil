@@ -313,7 +313,10 @@ function saidSize(corner: HTMLElement | undefined): StageParts["states"] {
     const hidden = !stack ? 0 : one.parentElement === stack ? stack.scrollTop : stack.scrollHeight - stack.clientHeight;
     return { width, end: bottom + hidden };
   });
-  return { width: Math.max(...boxes.map(({ width }) => width)), height: Math.max(...boxes.map(({ end }) => end)) - from.top, passing: corner.querySelector(STAYS) === null };
+  return {
+    width: Math.max(...boxes.map(({ width }) => width)), height: Math.max(...boxes.map(({ end }) => end)) - from.top,
+    passing: corner.querySelector(STAYS) === null, card: stack !== undefined && stack !== null,
+  };
 }
 
 const noPlace = () => {};

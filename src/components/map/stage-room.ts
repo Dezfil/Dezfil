@@ -50,8 +50,9 @@ export interface StageParts {
   draw?: Size | null;
   /** What the builder and the reader's page say at the top left. `passing`:
    * only a short line that goes by itself, as with every save. Nothing moves
-   * for it, and where it has no room of its own it lies over what stands there. */
-  states?: (Size & { passing?: boolean }) | null;
+   * for it, and where it has no room of its own it lies over what stands there.
+   * `card`: a card among it, which is not to be read word by word. */
+  states?: (Size & { passing?: boolean; card?: boolean }) | null;
   /** Lines at the head of the map, each with the line it likes to stand on. */
   heads?: Partial<Record<Head, Size & { top: number }>>;
   /** Lines at the foot of the map, likewise. */
@@ -123,8 +124,8 @@ const LEAST_HEADING = 110;
 const LINE = { least: 110, easy: 160 };
 /** What the builder says needs this much beside the buttons. */
 const LEAST_STATES = 120;
-/** A card of two lines and its button. */
-const LEAST_CARD = 116;
+/** A card of two lines and its button, as narrow as it can still be read. */
+const LEAST_CARD = { width: 240, height: 116 };
 /** The credit and the daylight over it, from the credit's foot. */
 const CREDIT_ROOM = 30;
 /** From a part to the stage's edge. */
@@ -323,19 +324,24 @@ function arrange(parts: StageParts, where: LegendTry, spare: Spare): Arranged | 
 
   // ---- what the page says at the top left
   const statesTop = edges.top + headTaken;
+  const leastStates = parts.states?.card ? LEAST_CARD.width : LEAST_STATES;
   let statesStart = headStart(LEAST_STATES);
-  let statesEnd = Math.min(cards ? laneEnd : rightLine, W - hidden.right);
+  const statesMostEnd = Math.min(rightLine, W - hidden.right);
+  let statesEnd = Math.min(cards ? laneEnd : rightLine, statesMostEnd);
   if (legend && atRight && atTop && !cards && page === "builder") {
     const end = rightLine - legend.width - DAYLIGHT;
-    if (end - statesStart >= LEAST_STATES) statesEnd = Math.min(statesEnd, end);
+    if (end - statesStart >= leastStates) statesEnd = Math.min(statesEnd, end);
   }
+  // Without that beside the widgets they begin under it. Where a pane leaves
+  // almost nothing, it goes on under the pane.
+  if (statesEnd - statesStart < leastStates) statesEnd = statesMostEnd;
   if (statesEnd - statesStart < LEAST_STATES) statesEnd = rightLine;
   const passing = parts.states?.passing === true;
   // The builder's cards scroll, so they end above what stands at the foot.
   let statesMost = page === "reader" ? Infinity : H - 2 * INSET - statesTop;
   const endStates = (at: number) => {
     if (page === "reader") return;
-    statesMost = Math.min(statesMost, Math.max(LEAST_CARD, at - DAYLIGHT - statesTop));
+    statesMost = Math.min(statesMost, Math.max(LEAST_CARD.height, at - DAYLIGHT - statesTop));
     if (boxes.states) boxes.states.bottom = Math.min(boxes.states.bottom, statesTop + statesMost);
   };
   if (parts.states && parts.states.width > 0 && parts.states.height > 0) {
