@@ -1,4 +1,4 @@
-import { act, useEffect, type ComponentProps } from "react";
+import { act, useContext, useEffect, type ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OPERATIONS } from "@/lib/operations/catalog";
 import type { AddDataDialog } from "../AddDataDialog";
@@ -11,6 +11,7 @@ import { sql, stepOf } from "./canvas-fixtures";
 import type { CanvasStage } from "./CanvasStage";
 import { wire, type Wire } from "./fetch-wire";
 import { WorkflowCanvas } from "./WorkflowCanvas";
+import { NoteActionsContext, type NoteActions } from "./note-actions";
 import type { WorkflowStage } from "./WorkflowStage";
 import { readWorkflowPage, type PageRead } from "./workflow-read";
 
@@ -24,6 +25,7 @@ import { readWorkflowPage, type PageRead } from "./workflow-read";
 
 const probe = vi.hoisted(() => ({
   flow: null as null | ComponentProps<typeof WorkflowStage>,
+  notes: null as null | NoteActions,
   stage: null as null | ComponentProps<typeof CanvasStage>,
   add: null as null | ComponentProps<typeof AddDataDialog>,
 }));
@@ -48,8 +50,8 @@ vi.mock("@xyflow/react", async (original) => {
     ...flow,
     useUpdateNodeInternals: () => updateNodeInternals,
     ReactFlow: function FlowHost(props: ComponentProps<typeof WorkflowStage>) {
-      const store = flow.useStoreApi(), { nodes } = props;
-      useEffect(() => { probe.flow = props; if (nodes) store.getState().setNodes(nodes); });
+      const store = flow.useStoreApi(), notes = useContext(NoteActionsContext), { nodes } = props;
+      useEffect(() => { Object.assign(probe, { flow: props, notes }); if (nodes) store.getState().setNodes(nodes); });
       return null;
     },
   };
@@ -57,6 +59,7 @@ vi.mock("@xyflow/react", async (original) => {
 
 const JONAS = { name: "Jonas Weber", sqlName: "jonas" };
 const LAYOUT = "/api/recipes/w/layout", STEP = "/api/recipes/w/steps/rates", RUNS = "/api/recipes/w/runs", NAME = "/api/recipes/w";
+const NOTE = { id: "why", x: 380, y: 160, w: 200, h: 80, color: "yellow", text: "Only stops in use." };
 const TYPED = "SELECT name, count(*) FROM stops GROUP BY 1";
 
 let form: ReturnType<typeof mountForm>;
@@ -72,7 +75,7 @@ const narrow = () => resized(740, 900);
 const wide = () => resized(1280, 800);
 
 beforeEach(async () => {
-  Object.assign(probe, { flow: null, stage: null, add: null });
+  Object.assign(probe, { flow: null, notes: null, stage: null, add: null });
   form = mountForm();
   // The page leaves a field by itself here, and React hears of it as from a browser.
   HostElement.prototype.blur = function (this: HostElement) {
@@ -102,7 +105,7 @@ beforeEach(async () => {
   vi.mocked(readWorkflowPage).mockResolvedValue({
     recipe: { id: "w", name: "Stops per place", owner: JONAS, ownerDeactivated: false, home: "jonas", editRevision: "r1", projectId: null, origin: "workflow", createdAt: "now", updatedAt: "now",
       summary: { nodes: 1, sources: 1, liveOutputs: 0, status: "never_run", count: 1 }, steps: [stepOf(sql("rates", "stops"), 0)] },
-    layout: { steps: { rates: { x: 400, y: 40 } }, sources: { stops: { x: 0, y: 40 } }, notes: [], updatedAt: "now", editRevision: "r1" },
+    layout: { steps: { rates: { x: 400, y: 40 } }, sources: { stops: { x: 0, y: 40 } }, notes: [NOTE], updatedAt: "now", editRevision: "r1" },
     tables: [], operations: OPERATIONS,
   } as unknown as PageRead);
   await form.render(<SignedIn account={JONAS}><WorkflowScreen id="w" /></SignedIn>);
@@ -233,6 +236,83 @@ describe("what was still on its way", () => {
     await form.typeIn(form.one('[aria-label="Workflow name"]'), "Stops per district");
     await narrow();
     expect(w.pending("PATCH", NAME)[0]?.body).toEqual({ name: "Stops per district" });
+  });
+});
+
+describe("a change the server has no time for", () => {
+  const WAITS = "Not saved yet. Trying again…";
+  /** Its answer, and that of the look whether it was stored all the same. */
+  const busy = async (method: string, path: string) => {
+    await act(async () => w.pending(method, path)[0].refuse(503, "later", "Come back later."));
+    await form.settle();
+  };
+  const title = () => form.one("[data-phone-top]").querySelector("h1")!.textContent;
+
+  it("is said to be not saved yet, in the words of the canvas", async () => {
+    await typeQuery();
+    await wait(450);
+    await busy("PATCH", STEP);
+    expect(form.one("[data-save-status-corner]").textContent).toContain(WAITS);
+    await narrow();
+    expect(reading().textContent).toContain(WAITS);
+  });
+
+  it("is told of too where it happens in the narrow window", async () => {
+    await typeQuery();
+    await narrow();
+    expect(reading().textContent).not.toContain(WAITS);
+    await busy("PATCH", STEP);
+    expect(reading().textContent).toContain(WAITS);
+  });
+
+  it("is read as it was typed: the workflow's name", async () => {
+    await form.press(form.button("Stops per place"));
+    await form.typeIn(form.one('[aria-label="Workflow name"]'), "Stops per district");
+    await narrow();
+    await busy("PATCH", NAME);
+    expect([title(), reading().textContent.includes(WAITS)]).toEqual(["Stops per district", true]);
+  });
+
+  it("gives way to the stored name once the server refused the new one", async () => {
+    await form.press(form.button("Stops per place"));
+    await form.typeIn(form.one('[aria-label="Workflow name"]'), "Stops per district");
+    await narrow();
+    expect(title()).toBe("Stops per district");
+    await act(async () => w.pending("PATCH", NAME)[0].refuse(422, "invalid_name", "That name is taken."));
+    await form.settle();
+    expect(title()).toBe("Stops per place");
+    expect(reading().textContent).toContain("Stops per district");
+  });
+
+  it("is read as it was typed: a note", async () => {
+    await act(async () => probe.notes!.commit("why", "Only stops with a shelter.", "blur"));
+    await wait(100);
+    await narrow();
+    const note = () => reading().querySelector("[data-reading-note]")!.textContent;
+    await busy("PUT", LAYOUT);
+    expect([note(), reading().textContent.includes(WAITS)]).toEqual(["Only stops with a shelter.", true]);
+  });
+
+  it("is read as it was typed after somebody else saved a newer version", async () => {
+    await act(async () => probe.notes!.commit("why", "Only stops with a shelter.", "blur"));
+    await wait(100);
+    await refused("PUT", LAYOUT, 409, "stale_revision", STALE_MESSAGE);
+    await narrow();
+    expect(reading().querySelector("[data-reading-note]")!.textContent).toBe("Only stops with a shelter.");
+  });
+});
+
+describe("a change the server refused", () => {
+  const WHY = "There is already a table called rates.";
+
+  it("is told of in the opened step, with what is wrong", async () => {
+    await typeQuery();
+    await wait(450);
+    await act(async () => w.pending("PATCH", STEP)[0].refuse(422, "name_taken", WHY));
+    await narrow();
+    await form.press(form.one('[data-step="rates"]').querySelector("button")!);
+    await form.settle();
+    expect(form.one('[data-step="rates"]').textContent).toContain(`The change typed for this step is not saved. ${WHY}`);
   });
 });
 

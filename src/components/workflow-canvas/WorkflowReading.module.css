@@ -42,11 +42,12 @@
 .states > [data-state-card] {
   width: 100%;
 }
-.states > [data-state-chip] {
+.states > :is([data-state-chip], [data-save-status-chip]) {
   align-self: flex-start;
 }
 /* Its live lines are there before they say anything, and take no room. */
-.states:not(:has([data-state-card], [data-state-chip])) {
+.states:not(:has([data-state-card], [data-state-chip], [data-save-status-chip][data-on])),
+.states > [data-save-status-chip]:not([data-on]) {
   position: absolute;
 }
 

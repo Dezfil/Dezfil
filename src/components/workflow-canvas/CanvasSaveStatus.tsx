@@ -37,6 +37,14 @@ export function WorkflowStateCards({ changes = [], seen = true }: {
   );
 }
 
+/** The line about a change that waits for the server, for a page that has no
+ * room for the canvas and its corner. */
+export function WorkflowSaveLine() {
+  const { stale, document } = useCanvasRecovery();
+  const { line } = useSaveLine(document?.saves ?? NOTHING);
+  return <SaveStatusChip channels={stale ? [] : [line]} />;
+}
+
 /**
  * What state the workflow is in, at the canvas's top-left overlay corner:
  * work that is not saved first, then the run, then what the page always is

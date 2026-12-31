@@ -54,6 +54,8 @@ A workflow is a list: its sources, its steps in the order they run with what bec
 1. Tap a step. You should see its rows under it. **Hide rows** closes them.
 2. Tap **Run all** and answer the question, as on the canvas. You should see each step's state change as the run goes.
 
+What you changed on the canvas and is not saved is named here, and an opened step says why.
+
 Adding and changing steps needs a wider window. A canvas you had open there comes back as it was when the window is wide again. A **Viewer** sees the list without **Run all**. For the rest, see [Workflows](workflows.md).
 
 ## Lists and settings

@@ -9,6 +9,17 @@ export function savedPosition(node: FlowNode, layout: LayoutRead) {
   if (isNoteNode(node)) return layout.notes.find(note => note.id === node.data.note.id);
   return node.data.member.kind === "source" ? layout.sources[node.data.member.name] : layout.steps[node.id];
 }
+/** The places and the notes as they stand on the canvas. */
+export function layoutOnCanvas(nodes: readonly FlowNode[]): Pick<LayoutRead, "steps" | "sources" | "notes"> {
+  const layout: ReturnType<typeof layoutOnCanvas> = { steps: {}, sources: {}, notes: [] };
+  for (const node of nodes) {
+    const at = { x: node.position.x, y: node.position.y };
+    if (isNoteNode(node)) layout.notes.push({ ...node.data.note, ...at });
+    else if (node.data.member.kind === "source") layout.sources[node.data.member.name] = at;
+    else layout.steps[node.id] = at;
+  }
+  return layout;
+}
 /** Mark what the list of changes names, whatever changed about it: its
  * place, its settings, its text. A moved tile also shows where it was. */
 export function markUnsavedNodes(nodes: FlowNode[], layout: LayoutRead | null, changes: readonly UnsavedChange[]): FlowNode[] {

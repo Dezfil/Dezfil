@@ -1,12 +1,21 @@
 "use client";
 
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import type { LayoutRead } from "./placement";
 import type { UnsavedChange } from "./unsaved-changes";
 import styles from "./CanvasAside.module.css";
 
+/** What the canvas says of itself to the page over it. */
+export interface CanvasTells {
+  /** What it holds that the server refused or could not take. */
+  unsaved: readonly UnsavedChange[];
+  /** Its places and its notes as they stand, saved or not. */
+  layout: Pick<LayoutRead, "steps" | "sources" | "notes"> | null;
+}
+
 interface Aside {
   outOfSight: boolean;
-  tell: (unsaved: readonly UnsavedChange[]) => void;
+  tell: (canvas: CanvasTells) => void;
 }
 const AsideContext = createContext<Aside>({ outOfSight: false, tell: () => {} });
 
@@ -16,14 +25,14 @@ const AsideContext = createContext<Aside>({ outOfSight: false, tell: () => {} })
  * tried again where that failed. */
 export const useOutOfSight = (): boolean => useContext(AsideContext).outOfSight;
 
-/** Says what the canvas holds that the server does not to the page over it,
- * which asks before it drops that. */
-export function useTellUnsaved(unsaved: readonly UnsavedChange[]): void {
+/** Tells the page over the canvas what stands on it. That page shows the same
+ * words, and asks before it drops what the server does not have. */
+export function useTellPage(canvas: CanvasTells): void {
   const { outOfSight, tell } = useContext(AsideContext);
-  // By what it says: the list is made anew with every drawing of the canvas,
-  // and telling it draws the canvas again.
-  const said = outOfSight ? JSON.stringify(unsaved) : null;
-  useLayoutEffect(() => { if (said !== null) tell(JSON.parse(said) as UnsavedChange[]); }, [said, tell]);
+  // By what it says: this is made anew with every drawing of the canvas, and
+  // telling it draws the canvas again.
+  const said = outOfSight ? JSON.stringify(canvas) : null;
+  useLayoutEffect(() => { if (said !== null) tell(JSON.parse(said) as CanvasTells); }, [said, tell]);
 }
 
 /**
@@ -32,11 +41,11 @@ export function useTellUnsaved(unsaved: readonly UnsavedChange[]): void {
  * wide again shows it as it was, with its Undo. What is typed on it is left
  * as a person leaves it, and saved.
  */
-export function CanvasAside({ aside, land, onUnsaved, children }: {
+export function CanvasAside({ aside, land, onTold, children }: {
   aside: boolean;
   /** Saves what is typed and not saved yet. */
   land: () => Promise<unknown>;
-  onUnsaved: (unsaved: readonly UnsavedChange[]) => void;
+  onTold: (canvas: CanvasTells) => void;
   children: ReactNode;
 }) {
   const holder = useRef<HTMLDivElement>(null);
@@ -46,7 +55,7 @@ export function CanvasAside({ aside, land, onUnsaved, children }: {
     if (holder.current?.contains(field)) field?.blur();
     void land().catch(() => {});
   }, [aside, land]);
-  const value = useMemo(() => ({ outOfSight: aside, tell: onUnsaved }), [aside, onUnsaved]);
+  const value = useMemo(() => ({ outOfSight: aside, tell: onTold }), [aside, onTold]);
   return (
     <div ref={holder} className={styles.holder} inert={aside} data-aside={aside || undefined}>
       <div className={styles.room}>

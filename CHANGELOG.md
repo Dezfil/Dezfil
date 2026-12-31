@@ -27,8 +27,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - **Undo** after **Clear history** on the **SQL** page.
 - On a phone, a workflow is a list that you can read and run: its sources, its steps in the
   order they run with the state of each, and what the last runs left behind. A tap shows a
-  step's rows. Changing the workflow needs a wider window, and the page says so. A phone
-  showed a corner of the canvas.
+  step's rows. Changing the workflow needs a wider window, and the page says so. A change that
+  you made in a wide window and that is not saved is named there, and its step says why. A
+  phone showed a corner of the canvas.
 
 ### Changed
 

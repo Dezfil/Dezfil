@@ -16,7 +16,8 @@ import { GeometryGlyph, OperationGlyph } from "../ui/operation-icons";
 import { Spinner } from "../Spinner";
 import { formatRelativeTime } from "../when";
 import { addToMapFor, notesFor, resolveShown, STATUS } from "./band-selection";
-import { WorkflowStateCards } from "./CanvasSaveStatus";
+import { WorkflowSaveLine, WorkflowStateCards } from "./CanvasSaveStatus";
+import { notSaved } from "./edit-drafts";
 import { NO_ROWS } from "./DataTab";
 import type { CanvasGraph, NodeMember, SourceMember } from "./graph";
 import { typedName } from "./home-names";
@@ -27,6 +28,7 @@ import type { LayoutNote, LayoutRead } from "./placement";
 import { messageLines, runFacts, workflowReading, type ReadingStep } from "./reading";
 import type { UnsavedChange } from "./unsaved-changes";
 import { useDatasetReads } from "./use-dataset-reads";
+import { useHeldBack } from "./use-unsaved-changes";
 import type { WorkflowRunner } from "./use-workflow-run";
 import { useRunsOffered, useViewOnly } from "./view-only";
 import styles from "./WorkflowReading.module.css";
@@ -62,7 +64,10 @@ export function WorkflowReading({ graph, layout, tables, operations, runner, uns
   return (
     <div className={styles.page} data-workflow-reading>
       <Facts runner={runner} count={steps.length} />
-      <div className={styles.states}><WorkflowStateCards changes={unsaved} seen={false} /></div>
+      <div className={styles.states}>
+        <WorkflowStateCards changes={unsaved} seen={false} />
+        <WorkflowSaveLine />
+      </div>
       {sources.length + loose.length > 0 && (
         <section className={styles.card} aria-labelledby="reading-sources">
           <h2 className={styles.heading} id="reading-sources">Sources</h2>
@@ -157,6 +162,7 @@ function Step({ step: { member, reads, over, under }, tables, operation, open, o
 }) {
   const opener = useRef<HTMLButtonElement>(null);
   const runs = useRunsOffered();
+  const wrong = useHeldBack().get(member.id);
   const rows = resolveShown(member, tables);
   const panel = `step-${member.id}`;
   return (
@@ -177,7 +183,13 @@ function Step({ step: { member, reads, over, under }, tables, operation, open, o
               From {reads.map((read, i) => <span key={read.id}>{i > 0 && ", "}<code data-missing={read.missing || undefined}>{read.name}</code></span>)}
             </p>
           )}
-          <NodeCallouts step={member.step} marks={callouts(member, operation, runs)} />
+          <NodeCallouts
+            step={member.step}
+            marks={[
+              ...(wrong ? [{ key: "held_back", tone: "bad" as const, head: notSaved(), body: wrong }] : []),
+              ...callouts(member, operation, runs),
+            ]}
+          />
           <StepRows
             member={member}
             tables={tables}

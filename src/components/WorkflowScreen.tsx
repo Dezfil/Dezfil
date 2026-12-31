@@ -32,7 +32,6 @@ import { useSignedInSqlName } from "./sharing/signed-in";
 import type { LayoutRead } from "./workflow-canvas/placement";
 import { useSaveWords } from "./workflow-canvas/use-save-words";
 import { useWorkflowName } from "./workflow-canvas/use-workflow-name";
-import type { UnsavedChange } from "./workflow-canvas/unsaved-changes";
 import { WorkflowStatesProvider, type WorkflowStates } from "./workflow-canvas/workflow-states";
 import { savesForRun, useRecipeEdits } from "./workflow-canvas/use-recipe-edits";
 import { overlayFor } from "./workflow-canvas/run-overlay";
@@ -45,7 +44,7 @@ import { useRunConfirm } from "./workflow-canvas/use-run-confirm";
 import { useWorkflowAssistant } from "./workflow-canvas/WorkflowAssistantHost";
 import { HeaderHistory } from "./workflow-canvas/HeaderHistory";
 import { ViewOnly } from "./workflow-canvas/view-only";
-import { CanvasAside } from "./workflow-canvas/CanvasAside";
+import { CanvasAside, type CanvasTells } from "./workflow-canvas/CanvasAside";
 import { useOpenStep } from "./workflow-canvas/use-open-step";
 import { WorkflowReading } from "./workflow-canvas/WorkflowReading";
 import { PhoneTitle, PhoneTop } from "./phone/PhoneTop";
@@ -79,7 +78,7 @@ const WorkflowCanvas = dynamic(
 );
 
 const subscribeNever = () => () => {};
-const NOTHING_UNSAVED: readonly UnsavedChange[] = [];
+const NOTHING_TOLD: CanvasTells = { unsaved: [], layout: null };
 
 /** The crumb tail carries the path and nothing else: what the saves say is
  * drawn on the canvas's own stage. */
@@ -235,7 +234,7 @@ function WorkflowEditor({
   });
   const words = useSaveWords(editorDocument);
   const { sayFor, onLayout: onSaveState, onRecipe: onEditState, holdDrafts } = words;
-  const { renamed, rename, tried, failed: failedRename } = useWorkflowName(editorDocument, words);
+  const { renamed, rename, sending, tried, failed: failedRename } = useWorkflowName(editorDocument, words);
   // The record's two buttons, in the header beside the theme toggle as the
   // builder's are (word after, -08-29); the canvas reports what they read
   // and hands the press.
@@ -253,8 +252,8 @@ function WorkflowEditor({
   const [openStep, setOpenStep] = useOpenStep();
   const [canvasSeen, setCanvasSeen] = useState(!phone);
   if (!phone && !canvasSeen) setCanvasSeen(true);
-  // What the canvas under the list holds that is not saved.
-  const [unsaved, setUnsaved] = useState(NOTHING_UNSAVED);
+  // What stands on the canvas under the list, saved or not.
+  const [onCanvas, setOnCanvas] = useState(NOTHING_TOLD);
   const headed = mounted && !phone;
   // The name stays there while the header is out of sight, with whatever is
   // being typed into it: its field is left, which saves it.
@@ -464,7 +463,7 @@ function WorkflowEditor({
       {!template && actionSlot && runDock && createPortal(runDock, actionSlot)}
       {phone && (
         <PhoneTop back="/workflows">
-          <PhoneTitle title={name}>{name || "Workflow"}</PhoneTitle>
+          <PhoneTitle title={sending ?? name}>{(sending ?? name) || "Workflow"}</PhoneTitle>
           {runDock}
         </PhoneTop>
       )}
@@ -492,18 +491,18 @@ function WorkflowEditor({
               {phone && (
                 <WorkflowReading
                   graph={graph}
-                  layout={page.layout}
+                  layout={onCanvas.layout ? { ...page.layout, ...onCanvas.layout } : page.layout}
                   tables={page.tables}
                   operations={page.operations}
                   runner={runner}
-                  unsaved={unsaved}
+                  unsaved={onCanvas.unsaved}
                   open={openStep}
                   onOpen={setOpenStep}
                   onListingStale={onListingStale}
                 />
               )}
               {canvasSeen && (
-                <CanvasAside aside={phone} land={runner.flushPanel} onUnsaved={setUnsaved}>
+                <CanvasAside aside={phone} land={runner.flushPanel} onTold={setOnCanvas}>
                   <WorkflowCanvas
                     key={id}
                     id={id}
