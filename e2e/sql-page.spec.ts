@@ -168,9 +168,15 @@ test("the bar is one row with Run query whole at its end, in every state and dow
     return { height: Math.round(frame.height), over: el.scrollWidth - el.clientWidth, end: Math.round(frame.right - last.getBoundingClientRect().right), cut: last.scrollWidth > last.clientWidth };
   });
   const holds = async (what: string, end: number) => expect(await bar(), what).toEqual({ height: 47, over: 0, end, cut: false });
-  // Written by the page, then changed: the bar says "edited" too.
+  // Written by the page, then changed: the bar says "edited" too. With a
+  // dataset picked the snippet has no name left to fill in.
+  const sites = `bar_sites_${runId}`;
+  await seedCsv(page, sites, "name,longitude,latitude\na,13.4,52.5\n");
+  await page.reload();
+  await row(page, sites).click();
   await button(page, "Snippets").click();
   await page.getByRole("menuitem", { name: /Buffer/ }).click();
+  await expect(editor(page)).toContainText(`FROM ${sites};`);
   await editor(page).click();
   await page.keyboard.type("--");
   await page.keyboard.press("Escape");
