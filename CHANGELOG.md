@@ -67,6 +67,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   query, **Clear** or **Open as SQL** takes the place of the first. It offered the one in
   between. A reload of the page, opened with a dataset, keeps what you typed, in every window:
   the starter query took its place.
+- The names the **SQL** editor suggests have a finger's height on a touch screen. They were
+  half as high.
 
 ## [0.13.1]
 
