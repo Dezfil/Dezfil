@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import { SignedIn } from "../sharing/signed-in";
-import { WidgetsTab } from "./WidgetsTab";
+import { WidgetsTabHost as WidgetsTab } from "../testing/widgets-tab";
 
 /**
  * Whether widgets go out with the published map is the map owner's to

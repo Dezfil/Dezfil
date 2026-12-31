@@ -33,8 +33,8 @@ export interface HeldMap {
   held: MapWithLayers | null;
   /** Legend text being typed. */
   typed: Readonly<Record<string, LegendLiveText>>;
-  /** The widget that stands open in its editor, complete or not. */
-  open: MapWidget | null;
+  /** The widgets something is typed for, complete or not. */
+  open: readonly MapWidget[] | null;
 }
 
 /** A layer as its page shows it, the legend text being typed included. */
@@ -182,8 +182,8 @@ export function mapChanges({ saved, held, typed, open }: HeldMap): MapChange[] {
   const before = new Map(saved.layers.map((l) => [l.id, l]));
   const layers = held.layers.map((layer) => withTypedLegend(layer, typed[layer.id]));
   const own = (layer: Layer, fact: string): MapChange => ({ id: `${layer.id}:layer`, tab: "layers", layerId: layer.id, name: layer.name, called: layer.name, facts: [fact] });
-  const widgets = !open ? held.widgets
-    : held.widgets.some((w) => w.id === open.id) ? held.widgets.map((w) => (w.id === open.id ? open : w)) : [...held.widgets, open];
+  const written = open ?? [];
+  const widgets = [...held.widgets.map((w) => written.find((one) => one.id === w.id) ?? w), ...written.filter((one) => !held.widgets.some((w) => w.id === one.id))];
   const order = (map: MapWithLayers, other: MapWithLayers) => map.layers.filter((l) => other.layers.some((o) => o.id === l.id)).map((l) => l.id);
   return [
     ...layers.flatMap((layer) => { const was = before.get(layer.id); return was ? layerChanges(was, layer) : [own(layer, "Added.")]; }),

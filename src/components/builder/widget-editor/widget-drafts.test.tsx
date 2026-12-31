@@ -1,0 +1,210 @@
+import { useState, type ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { MapWithLayers } from "@/lib/metadata/maps";
+import type { MapWidget } from "@/lib/widgets";
+import { aLayer, aMap } from "../../testing/a-map";
+import { HostElement, HostEvent } from "../../testing/dom-host";
+import { mountForm } from "../../testing/field-host";
+import { WidgetsTabHost } from "../../testing/widgets-tab";
+import { typedKnown, unsavedKnown } from "../../unsaved-note";
+
+/**
+ * What is typed in a widget's editor stays with its widget until it is saved
+ * or somebody discards it: whatever else is opened, and whatever becomes of
+ * the widget meanwhile. The builder is stood in for by its state of the tab.
+ */
+vi.mock("../../widgets/SortableCards", () => ({
+  SortableCards: ({ ids, render }: { ids: string[]; render: (id: string, floating: boolean) => ReactNode }) => ids.map((id) => <div key={id}>{render(id, false)}</div>),
+}));
+
+const note = (id: string, title: string, text: string): MapWidget => ({ id, type: "note", layerId: null, title, field: null, agg: "count", aggField: null, unit: null, note: text, format: null, visible: true });
+const ABOUT = note("w1", "About", "Counted by hand"), NEWS = note("w2", "News", "Nothing yet");
+const proto = HostElement.prototype as unknown as Record<string, unknown>;
+
+let page: ReturnType<typeof mountForm>;
+/** What the page holds, and what a test changes of it. */
+let set: (change: { widgets?: MapWidget[]; layers?: MapWithLayers["layers"]; focus?: { id: string; nonce: number }; shown?: boolean }) => Promise<void>;
+let widgets: MapWidget[];
+let previewed: MapWidget | null;
+beforeEach(() => {
+  page = mountForm();
+  previewed = null;
+  proto.getBoundingClientRect = () => ({ top: 200, left: 300, bottom: 224, right: 324, width: 24, height: 24 });
+  Object.assign(page.document.defaultView!, { innerWidth: 1440, innerHeight: 900 });
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ filterable: [{ name: "riders", type: "BIGINT", kind: "numeric" }] })));
+});
+afterEach(() => { page.unmount(); delete proto.getBoundingClientRect; vi.unstubAllGlobals(); });
+
+async function open(first: MapWidget[], layers: MapWithLayers["layers"] = []) {
+  let change!: (next: object) => void;
+  function Page() {
+    const [state, setState] = useState<{ widgets: MapWidget[]; layers: MapWithLayers["layers"]; focus: { id: string; nonce: number } | null; shown: boolean }>({ widgets: first, layers, focus: null, shown: true });
+    change = (next) => setState((now) => ({ ...now, ...next }));
+    widgets = state.widgets;
+    return <WidgetsTabHost map={aMap({ widgets: state.widgets, layers: state.layers })} focus={state.focus} shown={state.shown}
+      onChange={(next) => change({ widgets: next })} onPreview={(widget) => { previewed = widget; }} onPublishedToggle={() => {}} />;
+  }
+  await page.render(<Page />);
+  set = async (next) => { const { act } = await import("react"); await act(async () => change(next)); await page.settle(); };
+}
+const head = (id: string) => page.one(`[data-widget-head="${id}"]`);
+const forms = () => page.all("[data-widget-form]").length;
+const values = () => [...page.all("input"), ...page.all("textarea")].map((field) => field.value);
+const field = (value: string) => [...page.all("input"), ...page.all("textarea")].find((each) => each.value === value)!;
+const unsaved = (id: string) => head(id).textContent.includes("Unsaved");
+/** The rows under the list, of widgets that are not on the map. */
+const waiting = () => page.all("[data-widget-waiting]");
+/** Whether the browser asks before the page goes. */
+const asks = () => {
+  const leaving = new HostEvent("beforeunload", { cancelable: true });
+  page.document.defaultView!.dispatchEvent(leaving);
+  return leaving.defaultPrevented;
+};
+const choose = async (menu: string, item: string) => {
+  await page.press(page.button(menu));
+  await page.press(page.all('[role="menuitem"]').find((each) => each.textContent === item)!);
+};
+
+describe("text typed for a widget", () => {
+  it("stays when its row is closed, which says that it is not saved", async () => {
+    await open([ABOUT, NEWS]);
+    await page.press(head("w1"));
+    expect([unsaved("w1"), asks(), unsavedKnown()], "only opened").toEqual([false, false, false]);
+    await page.type(field("Counted by hand"), "Counted by the city");
+    await page.press(head("w1"));
+    expect([forms(), unsaved("w1"), unsaved("w2")]).toEqual([0, true, false]);
+    expect([asks(), unsavedKnown(), typedKnown()], "leaving, reloading and signing out ask").toEqual([true, true, true]);
+    expect(previewed, "the map shows what is saved").toBeNull();
+    await page.press(head("w1"));
+    expect(values()).toContain("Counted by the city");
+    await page.press(page.button("Save"));
+    expect(widgets[0].note).toBe("Counted by the city");
+    expect([forms(), unsaved("w1"), asks(), unsavedKnown()]).toEqual([0, false, false, false]);
+  });
+
+  it("stays while another widget is written", async () => {
+    await open([ABOUT, NEWS]);
+    await page.press(head("w1"));
+    await page.type(field("Counted by hand"), "Counted by the city");
+    await page.press(head("w2"));
+    expect(values()).toContain("Nothing yet");
+    await page.type(field("Nothing yet"), "Open again");
+    await page.press(head("w1"));
+    expect(values()).toContain("Counted by the city");
+    expect([unsaved("w1"), unsaved("w2")]).toEqual([true, true]);
+    await page.press(page.button("Save"));
+    expect(widgets.map((each) => each.note)).toEqual(["Counted by the city", "Nothing yet"]);
+    expect([unsaved("w1"), unsaved("w2"), asks()]).toEqual([false, true, true]);
+  });
+
+  it("stays when the card on the map asks for its options, or for another card's", async () => {
+    await open([ABOUT, NEWS]);
+    await set({ focus: { id: "w1", nonce: 1 } });
+    await page.type(field("Counted by hand"), "Counted by the city");
+    await set({ focus: { id: "w1", nonce: 2 } });
+    expect(values()).toContain("Counted by the city");
+    await set({ focus: { id: "w2", nonce: 3 } });
+    expect(values()).toContain("Nothing yet");
+    await set({ focus: { id: "w1", nonce: 4 } });
+    expect(values()).toContain("Counted by the city");
+  });
+
+  it("stays while another tab of the panel is open", async () => {
+    await open([ABOUT, NEWS]);
+    await page.press(head("w1"));
+    await page.type(field("Counted by hand"), "Counted by the city");
+    await set({ shown: false });
+    expect([asks(), unsavedKnown()]).toEqual([true, true]);
+    expect(previewed).toBeNull();
+    await set({ shown: true });
+    expect(values()).toContain("Counted by the city");
+  });
+
+  it("goes with Cancel, and with the widget that is deleted here", async () => {
+    await open([ABOUT, NEWS]);
+    await page.press(head("w1"));
+    await page.type(field("Counted by hand"), "Counted by the city");
+    await page.press(page.button("Cancel"));
+    expect([forms(), unsaved("w1"), asks()]).toEqual([0, false, false]);
+    await page.press(head("w1"));
+    expect(values()).toContain("Counted by hand");
+    await page.type(field("Counted by hand"), "Counted twice");
+    await choose("Note menu for About", "Delete note");
+    expect([widgets.map(({ id }) => id), forms(), waiting().length, asks()]).toEqual([["w2"], 0, 0, false]);
+  });
+
+  it("follows what the widget has by now, also while its row is closed", async () => {
+    await open([ABOUT]);
+    await page.press(head("w1"));
+    await page.type(field("About"), "Sources");
+    await page.press(head("w1"));
+    await set({ widgets: [{ ...ABOUT, note: "Counted by the city" }] });
+    await page.press(head("w1"));
+    expect(values()).toEqual(["Sources", "", "Counted by the city"]);
+  });
+});
+
+describe("a widget that is not on the map", () => {
+  const write = async (text: string) => {
+    await page.press(page.one("[data-add-widget-row]"));
+    await page.press(page.one('[data-add-type="note"]'));
+    await page.type(page.all("textarea")[0], text);
+  };
+
+  it("waits in a row of its own while another one is written, and is added from there", async () => {
+    await open([ABOUT]);
+    await write("Counted twice");
+    expect([asks(), unsavedKnown()]).toEqual([true, true]);
+    await page.press(head("w1"));
+    expect(waiting().map((row) => row.textContent)).toEqual([expect.stringContaining("Unsaved")]);
+    expect(asks()).toBe(true);
+    await page.press(waiting()[0]);
+    expect(values()).toContain("Counted twice");
+    expect(waiting()).toEqual([]);
+    await page.press(page.button("Add note"));
+    expect(widgets.map((each) => each.note)).toEqual(["Counted by hand", "Counted twice"]);
+    expect([waiting().length, asks(), unsavedKnown()]).toEqual([0, false, false]);
+  });
+
+  it("leaves nothing behind when nothing was chosen for it", async () => {
+    await open([ABOUT]);
+    await page.press(page.one("[data-add-widget-row]"));
+    await page.press(head("w1"));
+    expect([waiting().length, asks()]).toEqual([0, false]);
+  });
+
+  it("is what is left of one that an Undo took away, with what was typed in it since", async () => {
+    await open([ABOUT, NEWS]);
+    await page.press(head("w2"));
+    await page.type(field("Nothing yet"), "Open again");
+    await set({ widgets: [ABOUT] });
+    expect(previewed, "its card leaves the map").toBeNull();
+    expect(values()).toContain("Open again");
+    expect([asks(), unsavedKnown()]).toEqual([true, true]);
+    await page.press(page.button("Add note"));
+    expect(widgets.map((each) => each.note)).toEqual(["Counted by hand", "Open again"]);
+    expect(widgets[1].id).not.toBe("w2");
+    expect([forms(), asks()]).toEqual([0, false]);
+  });
+
+  it("is the widget again when a Redo brings that one back", async () => {
+    await open([ABOUT, NEWS]);
+    await page.press(head("w2"));
+    await page.type(field("Nothing yet"), "Open again");
+    await set({ widgets: [ABOUT] });
+    await set({ widgets: [ABOUT, NEWS] });
+    expect([forms(), waiting().length, unsaved("w2")]).toEqual([1, 0, true]);
+    await page.press(page.button("Save"));
+    expect(widgets.map((each) => [each.id, each.note])).toEqual([["w1", "Counted by hand"], ["w2", "Open again"]]);
+  });
+
+  it("asks for a layer and a column again where its layer went with it", async () => {
+    const count: MapWidget = { ...note("w3", "Riders", ""), type: "formula", layerId: "stops", field: "riders", agg: "sum", note: null };
+    await open([count], [aLayer({ id: "stops", name: "Stops" }), aLayer({ id: "lines", name: "Lines" })]);
+    await page.press(head("w3"));
+    await page.type(field("Riders"), "Riders a day");
+    await set({ widgets: [], layers: [aLayer({ id: "lines", name: "Lines" })] });
+    expect(values()).toContain("Riders a day");
+    expect(page.button("Add widget").disabled, "no column yet").toBe(true);
+  });
+});

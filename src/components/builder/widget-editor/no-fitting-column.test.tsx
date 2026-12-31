@@ -4,7 +4,7 @@ import type { MapWidget, WidgetType } from "@/lib/widgets";
 import { aLayer, aMap } from "../../testing/a-map";
 import { HostElement } from "../../testing/dom-host";
 import { mountForm } from "../../testing/field-host";
-import { WidgetsTab } from "../WidgetsTab";
+import { WidgetsTabHost as WidgetsTab } from "../../testing/widgets-tab";
 
 // The rows' drag sorting measures laid-out boxes this host does not draw.
 vi.mock("../../widgets/SortableCards", () => ({ SortableCards: ({ ids, render }: { ids: string[]; render: (id: string, floating: boolean) => ReactNode }) => ids.map((id) => <Fragment key={id}>{render(id, false)}</Fragment>) }));

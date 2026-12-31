@@ -4,7 +4,7 @@ import type { MapWithLayers } from "@/lib/metadata/maps";
 import type { MapWidget } from "@/lib/widgets";
 import { mountForm } from "../testing/field-host";
 import { unsavedKnown } from "../unsaved-note";
-import { WidgetsTab } from "./WidgetsTab";
+import { WidgetsTabHost as WidgetsTab } from "../testing/widgets-tab";
 
 /** A page that breaks may not call a widget safe whose editor was still open. */
 vi.mock("../widgets/SortableCards", () => ({
@@ -69,11 +69,11 @@ it("shows a newer widget in an editor nobody typed in, and closes with a widget 
   expect(form.all("[data-widget-form]")).toEqual([]);
 });
 
-it("counts nothing as unsaved while the widget of a typed editor is not there", async () => {
+it("counts what is typed as unsaved also while its widget is not there", async () => {
   await form.render(tab({ id: "w1", nonce: 1 }));
   await form.type(field("About"), "Sources");
   await form.render(tab({ id: "w1", nonce: 1 }, { ...map, widgets: [] }));
-  expect(unsavedKnown()).toBe(false);
+  expect(unsavedKnown()).toBe(true);
   // A redo brings the widget back, and what was typed with it.
   await form.render(tab({ id: "w1", nonce: 1 }));
   expect(field("Sources")).toBeDefined();

@@ -5,7 +5,7 @@ import type { MapWidget } from "@/lib/widgets";
 import type { HostElement } from "../../testing/dom-host";
 import { drawingPage, type Beside, type DrawingPage } from "../../testing/drawing-page";
 import { useWidgetListActions } from "../use-widget-list-actions";
-import { WidgetsTab } from "../WidgetsTab";
+import { WidgetsTabHost as WidgetsTab } from "../../testing/widgets-tab";
 
 /**
  * Two people on one map: a widget's editor stands open while a drawing is
@@ -22,7 +22,7 @@ vi.mock("../../widgets/SortableCards", () => ({
 const note: MapWidget = { id: "w1", type: "note", layerId: null, title: "About", field: null, agg: "count", aggField: null, unit: null, format: null, note: "Old words", visible: true };
 
 function Widgets({ map, setMap, mutations: { patchMap, truthSeqRef, mapFieldEditedAtRef } }: Beside) {
-  const { apply } = useWidgetListActions({ map, visibleWidgets: map.widgets, setMap, patchMap, truthSeqRef, mapFieldEditedAtRef, setTab: () => {}, setWidgetFocus: () => {} });
+  const { apply } = useWidgetListActions({ map, visibleWidgets: map.widgets, setMap, patchMap, truthSeqRef, mapFieldEditedAtRef, setTab: () => {}, drafts: { show() {}, discard() {} } });
   return <WidgetsTab map={map} onChange={apply} onPublishedToggle={() => {}} />;
 }
 

@@ -77,8 +77,8 @@ import {
 import type { LegendTextTarget } from "../map/LegendPanel";
 import { legendLabelsOf, withShownLabels } from "@/lib/style/legend-keys";
 import { useTimeline } from "./use-timeline";
-import { WidgetsTab, type WidgetFocus } from "./WidgetsTab";
-import type { MapWidget } from "@/lib/widgets";
+import { WidgetsTab } from "./WidgetsTab";
+import { useWidgetDrafts } from "./widget-editor/use-widget-drafts";
 import { MapPresentation } from "./MapPresentation";
 import {
   mapWidgetEndpoints,
@@ -181,7 +181,8 @@ function BuilderEditor({
     helper: helpers.slot.toolsVisible || helpers.slot.assistantVisible,
     ...sheetNews(mutations),
   });
-  const states = useMapStates(mapId, mutations, map);
+  const widgetDrafts = useWidgetDrafts(map);
+  const states = useMapStates(mapId, mutations, map, widgetDrafts.typed);
   const persistViewport = useBuilderCamera(mapId, viewportRef, track, { cameraRef: zoomHandleRef, saved: map?.viewport, sheet, stageEdges, rendersRef, setFitBounds, sequence: mutations.sequence });
 
   const layerDownloads = useLayerDataDownloads(mapId, map?.layers ?? []);
@@ -289,8 +290,6 @@ function BuilderEditor({
   // surface retired into note widgets.
   const [dragPreview, setDragPreview] = useState<Corner | null>(null);
   const [legendFocus, setLegendFocus] = useState<LegendFocus | null>(null);
-  // One-shot request from a rail card's ⋮ to open its editor.
-  const [widgetFocus, setWidgetFocus] = useState<WidgetFocus | null>(null);
 
   const previewHeatmapViz = useCallback(
     (
@@ -557,7 +556,7 @@ function BuilderEditor({
   // the stored list so the rail previews every edit live, titles at once
   // and numbers through the same batched read, which carries the draft
   // for server-side computation. Nothing writes.
-  const [widgetPreview, setWidgetPreview] = useState<MapWidget | null>(null);
+  const widgetPreview = tab === "widgets" ? widgetDrafts.preview : null;
   const widgetEndpoints = useMemo(
     () => mapWidgetEndpoints(mapId, widgetPreview, states.asked),
     [mapId, widgetPreview, states.asked],
@@ -617,7 +616,7 @@ function BuilderEditor({
     truthSeqRef,
     mapFieldEditedAtRef,
     setTab,
-    setWidgetFocus,
+    drafts: widgetDrafts,
   });
 
   // Adding a time filter docks the timeline by itself (the widget is the
@@ -694,7 +693,7 @@ function BuilderEditor({
   return (
     <DocumentEditorContext.Provider value={mutations}>
     <LabelToneContext.Provider value={builderLabelTone(reportedLabelTone, effBasemap.labelTone)}>
-    <BuilderPreview map={map} mutations={mutations} unsaved={states.unsaved} renders={renders} basemapUrl={basemapUrl} basemaps={basemaps}>
+    <BuilderPreview map={map} mutations={mutations} unsaved={states.unsaved} written={widgetDrafts.typed} renders={renders} basemapUrl={basemapUrl} basemaps={basemaps}>
     <div className={styles.builder}>
       <HeaderChrome
         map={states.headed(map)}
@@ -726,7 +725,7 @@ function BuilderEditor({
       <InspectorCard
         tab={tab}
         onTab={setTab}
-        tabs={tabsWithDots(RAIL_TABS, states.unsaved.changes)}
+        tabs={tabsWithDots(RAIL_TABS, widgetDrafts.typed ? [...states.unsaved.changes, { tab: "widgets" }] : states.unsaved.changes)}
         sheet={sheet}
       >
             <BuilderFailureNotes
@@ -854,9 +853,8 @@ function BuilderEditor({
             {tab === "widgets" && (
               <WidgetsTab
                 map={map}
-                focus={widgetFocus}
+                drafts={widgetDrafts}
                 onChange={widgetList.apply}
-                onPreview={setWidgetPreview}
                 onPublishedToggle={(on) =>
                   void patchMap({ widgetsPublished: on })
                 }

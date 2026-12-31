@@ -25,7 +25,7 @@ const CEILINGS = {
   // which is a card on a phone; and the cell size with its preview. The
   // thumbnail capture has since left the builder altogether: card pictures
   // are made on the server.
-  "src/components/builder/MapBuilder.tsx": 954,
+  "src/components/builder/MapBuilder.tsx": 952,
   // The map canvas. Extractions so far: capture, the text sublayer, the
   // basemap content-group lifecycle, tiled-layer construction, pointer
   // interaction, camera constraints, the shared paint readout, overlay

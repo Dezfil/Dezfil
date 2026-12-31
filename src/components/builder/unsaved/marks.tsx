@@ -6,7 +6,6 @@ import type { Saver } from "../../document-states/saver";
 import type { TabSpec } from "../../ui/Tabs";
 import { NotSavedMark } from "../../ui/StateCard";
 import type { RailTab } from "../builder-shell-state";
-import type { MapWidget } from "@/lib/widgets";
 import { same, type FieldChange } from "./layer-fields";
 import type { MapChange } from "./map-changes";
 import styles from "./marks.module.css";
@@ -23,15 +22,13 @@ export interface UnsavedOnMap {
   saver: Saver | undefined;
   /** Whom to ask for what only the map's owner can open; null for nobody. */
   ask: string | null;
-  /** The open widget editor says what stands in it. */
-  onOpenWidget: (widget: MapWidget | null) => void;
   /** What stands in the Publish panel's name field, for the losses and for
    * the panel itself, which goes with every closing; null while nobody has
    * typed there. */
   typedName: string | null;
   onTypeName: (name: string) => void;
 }
-export const NOTHING_UNSAVED: UnsavedOnMap = { changes: [], layers: new Map(), shapes: 0, saver: undefined, ask: null, onOpenWidget: () => {}, typedName: null, onTypeName: () => {} };
+export const NOTHING_UNSAVED: UnsavedOnMap = { changes: [], layers: new Map(), shapes: 0, saver: undefined, ask: null, typedName: null, onTypeName: () => {} };
 
 const Unsaved = createContext<UnsavedOnMap>(NOTHING_UNSAVED);
 export const UnsavedMapProvider = Unsaved.Provider;
@@ -80,7 +77,7 @@ export function UnsavedThing({ id }: { id: string }) {
 }
 
 /** The tabs, each with a dot while something in it is not saved. */
-export function tabsWithDots(tabs: readonly TabSpec<RailTab>[], changes: readonly MapChange[]): TabSpec<RailTab>[] {
+export function tabsWithDots(tabs: readonly TabSpec<RailTab>[], changes: readonly Pick<MapChange, "tab">[]): TabSpec<RailTab>[] {
   return tabs.map((tab) => changes.some((c) => c.tab === tab.value)
     ? { ...tab, name: `${tab.label}, unsaved changes`, label: <>{tab.label}<span className={styles.dot} data-unsaved-dot /></> } : tab);
 }
