@@ -415,12 +415,18 @@ test.describe("draw on the map", () => {
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await expect(dismiss).toHaveCount(0);
 
-    // Every button and link over the map is on top where it is seen.
-    const covered = await page.evaluate(() => [...document.querySelectorAll("button, a[href]")].filter((el) => {
-      const r = el.getBoundingClientRect();
-      return r.width > 0 && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest("svg[data-armed]");
-    }).map((el) => el.getAttribute("aria-label") ?? el.textContent));
-    expect(covered).toEqual([]);
+    // Every button and link that is seen over the map is on top there. A
+    // closed panel keeps its place and is not seen.
+    const over = await page.evaluate(() => {
+      const map = document.querySelector("svg[data-armed]")!.getBoundingClientRect();
+      return [...document.querySelectorAll("button, a[href]")].flatMap((el) => {
+        const r = el.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+        if (!el.checkVisibility({ visibilityProperty: true }) || x < map.left || x > map.right || y < map.top || y > map.bottom) return [];
+        return [{ name: el.getAttribute("aria-label") ?? el.textContent, covered: !!document.elementFromPoint(x, y)?.closest("svg[data-armed]") }];
+      });
+    });
+    expect(over.map(({ name }) => name)).toEqual(expect.arrayContaining(["Zoom in", "Finish drawing", "Edit legend title, Places", "© OpenStreetMap"]));
+    expect(over.filter(({ covered }) => covered)).toEqual([]);
 
     // The card that asks for a reload, which another window brings.
     const elsewhere = await context.newPage();
