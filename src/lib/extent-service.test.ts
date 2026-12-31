@@ -73,6 +73,12 @@ describe("a layer's current extent", () => {
     }
   });
 
+  it("takes no field for both ends", async () => {
+    const layer = await layerOf(), end = { kind: "geometry", field: "geometry" } as const;
+    await expect(layerExtent(testAccountScope(), { ...layer, viz: { ...defaultViz("arc"), origin: end, dest: { ...end } } as OdViz }))
+      .rejects.toMatchObject({ code: "invalid_request", status: 400, message: "Origin and destination must be two different fields." });
+  });
+
   it("reports empty — not a failure — when nothing survives", async () => {
     const extent = await layerExtent(testAccountScope(), await layerOf(), [
       { field: "n", kind: "range", min: 900, max: 999 },

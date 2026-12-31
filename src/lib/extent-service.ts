@@ -4,7 +4,7 @@ import { boundedEvaluation } from "@/lib/query/bounded";
 import { effectiveSql } from "@/lib/query/compile";
 import { inspectLayerGeometry } from "@/lib/layer-geometry";
 import { ApiError } from "@/lib/api/errors";
-import { isAggregated, isOdViz, LACKS_ENDS, lacksEnds, type LayerFilter } from "@/lib/viz";
+import { isAggregated, isOdViz, endsNeeded, type LayerFilter } from "@/lib/viz";
 import { isLiveKind } from "@/lib/live-filters";
 import type { Layer } from "@/lib/metadata/maps";
 import { layerEvaluation } from "@/lib/query/context";
@@ -74,7 +74,8 @@ export async function layerExtent(
   extra: LayerFilter[] = [],
   signal?: AbortSignal,
 ): Promise<LayerExtent> {
-  if (lacksEnds(layer.viz)) throw new ApiError("invalid_request", LACKS_ENDS, 400);
+  const needed = endsNeeded(layer.viz);
+  if (needed) throw new ApiError("invalid_request", needed, 400);
   scope = layerEvaluation(scope, layer);
   const inspection = await inspectLayerGeometry(scope, layer.sql, signal);
   // Which column holds the geometry that is actually drawn: an aggregation

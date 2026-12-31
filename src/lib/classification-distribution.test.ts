@@ -159,6 +159,14 @@ describe("the classification distribution", () => {
     expect(drawn).toMatchObject({ ok: false, error: { code: "invalid_request", message: "Choose the origin and destination fields for this visualization." } });
   });
 
+  it("draws no arc from a field to itself, and says what it needs", async () => {
+    const l = await layer(valuesSql(COLLISIONS)), end = { kind: "geometry", field: "geometry" };
+    const { editRevision } = await journey.call("get_layer", { id: l.id });
+    await journey.call("update_layer", { id: l.id, expected_revision: editRevision, viz: { type: "arc", origin: end, dest: end, height: 0.5 } });
+    const drawn = await (await get(`/api/layers/${l.id}/render`)).json();
+    expect(drawn).toMatchObject({ ok: false, error: { code: "invalid_request", message: "Origin and destination must be two different fields." } });
+  });
+
   it("finds a decimal column not whole, on whichever axis its values ask for", async () => {
     const d = await distribution(await layer(valuesSql(POPULATION.map((p) => p / 7), "DOUBLE")));
     expect(d).toMatchObject({ wholeNumbers: false, axis: "linear" });
