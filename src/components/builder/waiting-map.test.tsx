@@ -322,6 +322,14 @@ describe("the map's stage", () => {
     expect(shown.unsaved.changes).toEqual([]);
   });
 
+  it("keeps the end of the window nobody moved to its last digit", async () => {
+    const whole = { kind: "timerange" as const, field: "at", min: null, max: "2026-01-05T23:59:59.999999" };
+    await show(<Stage of={{ ...TIMED, layers: [{ ...ROADS, filters: [whole] }] }} />); await halt();
+    await nudge();
+    expect(shown.asked).toEqual({ min: "2026-01-01T02:24:00.000", max: whole.max });
+    expect(shown.drawn!.layers[0].filters).toEqual([{ ...whole, min: "2026-01-01T02:24:00.000" }]);
+  });
+
   it("takes in a legend label that is being typed on the map, and then only shows the legend", async () => {
     await show(<Stage of={aMap({ layers: [aLayer({ id: "roads", name: "Roads", viz: { type: "heatmap", radiusPx: 30, intensity: 1, weightField: null } as never })] })} />);
     await act(async () => all("button").find((one) => one.getAttribute("aria-label")?.startsWith("Edit label"))!.click());
