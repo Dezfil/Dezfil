@@ -41,7 +41,14 @@ export function useReplacedQuery() {
     placed.current = null;
     stand(null);
   }, [stand]);
-  return { replaced, replace, forget, givenBack };
+  /** The page is loaded again, with the text that `old` was replaced by. */
+  const restore = useCallback((old: ReplacedQuery, text: string) => {
+    placed.current = text;
+    stand(old);
+  }, [stand]);
+  /** The query as it stands now, for what is written as the page goes. */
+  const now = useCallback(() => standing.current, []);
+  return { replaced, replace, forget, givenBack, restore, now };
 }
 
 /** Says so where the reader is, with the way back. Always there, so that a

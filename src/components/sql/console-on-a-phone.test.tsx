@@ -369,6 +369,29 @@ describe("a query that another one takes the place of", () => {
     expect(told()).toBe("");
   });
 
+  it("can still be had back as the phone loads the page again, until the next edit", async () => {
+    keepRun();
+    await open();
+    await type(TYPED);
+    await card(0);
+    for (const _ of ["once", "twice"]) { close(); await open(); }
+    expect([shown(), editor.now.value, told()]).toEqual([["Query"], "SELECT 7", "Your query was replaced. Undo"]);
+    await undo();
+    expect([editor.now.value, told()]).toEqual([TYPED, ""]);
+    await card(0);
+    await type("SELECT 77");
+    close();
+    await open();
+    expect([editor.now.value, told()]).toEqual(["SELECT 77", ""]);
+    // And one that was cleared: then there is no draft to restore.
+    await press(button(panel("Query"), "Clear"));
+    close();
+    await open();
+    expect([editor.now.value, told()]).toEqual(["", "Your query was cleared. Undo"]);
+    await undo();
+    expect(editor.now.value).toBe("SELECT 77");
+  });
+
   it("is told of on a phone alone, where no key brings it back", async () => {
     size(1280, 720);
     await open();

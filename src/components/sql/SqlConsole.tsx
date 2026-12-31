@@ -34,6 +34,7 @@ import { failureReason } from "./failure-reason";
 import { missingTable, nameToUse, placeOf, ranIn, withTableName } from "./missing-table";
 import { openNames } from "./placeholders";
 import { isOwn, ReplacedLine, useReplacedQuery, type ReplacedQuery } from "./ReplacedQuery";
+import { readDraft, writeDraft } from "./stored-draft";
 import { resultName } from "./result-name";
 import { downloadResult } from "./sql-download";
 import {
@@ -135,7 +136,7 @@ export function SqlConsole() {
      in its place, or a cleared editor, gets another mark. */
   const [textMark, setTextMark] = useState(() => Symbol("text"));
   const anotherText = useCallback(() => setTextMark(Symbol("text")), []);
-  const { replaced, replace: replaceQuery, forget: forgetReplaced, givenBack } = useReplacedQuery();
+  const { replaced, replace: replaceQuery, forget: forgetReplaced, givenBack, restore: restoreReplaced, now: replacedNow } = useReplacedQuery();
   const editorRef = useRef<SqlEditorHandle | null>(null);
   const pendingInserts = useRef<string[]>([]);
   /* A replacement asked for before the editor mounted (the Data Explorer
@@ -206,22 +207,8 @@ export function SqlConsole() {
   /* ---- hydration: the remembered state, once, client-only ---- */
   if (mounted && !hydrated) {
     setHydrated(true);
-    const stored = readStored<unknown>(SQL_KEYS.draft, null);
-    // The draft is stored with the automatic seed it came from (a string
-    // alone is the pre-seed shape): a restored untouched seed stays
-    // replaceable, so the Data Explorer door is idempotent on reload.
-    const storedDraft =
-      typeof stored === "string"
-        ? { text: stored, seed: null }
-        : stored && typeof stored === "object" && typeof (stored as { text?: unknown }).text === "string"
-          ? {
-              text: (stored as { text: string }).text,
-              seed:
-                typeof (stored as { seed?: unknown }).seed === "string"
-                  ? (stored as { seed: string }).seed
-                  : null,
-            }
-          : null;
+    const storedDraft = readDraft();
+    if (storedDraft?.replaced) restoreReplaced(storedDraft.replaced, storedDraft.text);
     if (storedDraft && storedDraft.text.trim()) {
       setDraft(storedDraft.text);
       setLastSeed(storedDraft.seed);
@@ -236,16 +223,9 @@ export function SqlConsole() {
   // server's pass.
   useEffect(() => {
     if (!hydrated) return;
-    const t = setTimeout(
-      () =>
-        writeStored(
-          SQL_KEYS.draft,
-          draft.trim() ? { text: draft, seed: lastSeed } : null,
-        ),
-      250,
-    );
+    const t = setTimeout(() => writeDraft({ text: draft, seed: lastSeed, replaced }), 250);
     return () => clearTimeout(t);
-  }, [draft, lastSeed, hydrated]);
+  }, [draft, lastSeed, replaced, hydrated]);
   // Leaving — the route unmounting, or the page hiding — flushes what the
   // debounce may still be holding, so a keystroke followed by navigation
   // within the window is not the keystroke that gets lost.
@@ -256,15 +236,14 @@ export function SqlConsole() {
   useEffect(() => {
     const flush = () => {
       if (!hydratedRef.current) return;
-      const text = draftRef.current;
-      writeStored(SQL_KEYS.draft, text.trim() ? { text, seed: seedRef.current } : null);
+      writeDraft({ text: draftRef.current, seed: seedRef.current, replaced: replacedNow() });
     };
     window.addEventListener("pagehide", flush);
     return () => {
       window.removeEventListener("pagehide", flush);
       flush();
     };
-  }, []);
+  }, [replacedNow]);
   useEffect(() => {
     if (hydrated) writeStored(SQL_KEYS.history, history);
   }, [history, hydrated]);
@@ -409,8 +388,8 @@ export function SqlConsole() {
     replaceDraft("", null);
     setErrorAt(null);
     setStatus("");
-    writeStored(SQL_KEYS.draft, null);
-  }, [replaceDraft]);
+    writeDraft({ text: "", seed: null, replaced: replacedNow() });
+  }, [replaceDraft, replacedNow]);
 
   /* The query that was replaced, back in the editor. */
   const undoReplaced = (old: ReplacedQuery) => {
