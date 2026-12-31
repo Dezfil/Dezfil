@@ -121,6 +121,47 @@ it("lets the run a layer's window began go on too, and shows its rows once befor
   expect(asked).toHaveLength(2);
 });
 
+const NEWER = `${STORED} WHERE length > 100`;
+const outdated = () => form.all("[data-query-outdated]").map((line) => line.textContent);
+
+it("opens on the layer's query as it is now where nothing was typed, and runs its preview", async () => {
+  await shown(editing());
+  await close();
+  // The run goes on for the query from before, which nobody would see any more.
+  await shown(editing("l1", NEWER));
+  expect([written(), asked.map(({ sql }) => sql), asked[0].signal.aborted]).toEqual([NEWER, [STORED, NEWER], true]);
+  await answer(1, rows(5));
+  expect([says(), outdated()]).toEqual(["Preview ready: 5 rows.", []]);
+});
+
+it("keeps what was typed where the layer's query was changed since, and says so until it is given up", async () => {
+  await shown(editing());
+  await answer(0, rows(12));
+  await form.type(query(), `${STORED} WHERE deep`);
+  await close();
+  for (let opening = 0; opening < 2; opening += 1) {
+    await shown(editing("l1", NEWER));
+    expect([written(), outdated()]).toEqual([`${STORED} WHERE deep`, ["The layer’s query was changed since you began this one. Start fresh shows the new one."]]);
+    if (opening === 0) await close();
+  }
+  expect(asked).toHaveLength(1);
+  await press("Start fresh");
+  expect([written(), outdated(), asked.at(-1)!.sql]).toEqual([NEWER, [], NEWER]);
+  // Begun from the new one, it is not outdated.
+  await form.type(query(), `${NEWER} AND deep`);
+  await close();
+  await shown(editing("l1", NEWER));
+  expect(outdated()).toEqual([]);
+});
+
+it("says nothing where the layer has by now what was typed", async () => {
+  await shown(editing());
+  await form.type(query(), NEWER);
+  await close();
+  await shown(editing("l1", NEWER));
+  expect([written(), outdated()]).toEqual([NEWER, []]);
+});
+
 it("keeps one query for each map and each layer", async () => {
   await shown(editing("l1"));
   await form.type(query(), "SELECT 'one'");

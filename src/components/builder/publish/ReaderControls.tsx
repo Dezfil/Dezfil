@@ -58,7 +58,9 @@ export function ReaderControls({
 
   if (!state) return null;
 
-  const change = (stated: Picked) => {
+  const change = ({ theme, viewerControls }: Picked) => {
+    // A publish call reads a control it does not name as on.
+    const stated: Partial<ReaderChoices> = theme ? { theme } : { viewerControls: { ...state.viewerControls, ...viewerControls } };
     setState({ ...state, ...stated });
     setBusy(true);
     queue.current = queue.current.then(async () => {

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { act, useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExportImageDefinition } from "@/lib/export/image-definition";
 import type { LayerField } from "@/lib/layer-fields";
@@ -87,6 +87,48 @@ describe("Escape in the builder's fields", () => {
     expect(saved.mock.calls.at(-1)).toEqual([[4, 20]]);
   });
 
+  it("a size by data gives both ends back, where one was typed past the other", async () => {
+    const both = () => [fieldNamed("Size minimum").value, fieldNamed("Size maximum").value];
+    function Sizes() {
+      const [scale, setScale] = useState({ attribute: "pop", domain: [1, 100] as [number, number], range: [4, 20] as [number, number] });
+      return <SizeControl label="Size" fixed={4} fixedMin={1} fixedMax={50} fixedStep={1} rangeCap={60} scale={scale} fields={[]} disabled={false}
+        defaultRange={[4, 20]} resolveScale={async () => null} onFixed={() => {}} onScale={(given) => { saved(given?.range); setScale(given as typeof scale); }} />;
+    }
+    await page.render(<Sizes />);
+    await page.typeIn(fieldNamed("Size minimum"), "30");
+    expect(both()).toEqual(["30", "30"]);
+    // Typed back by hand, the other end still stands where it was pushed.
+    await page.typeIn(fieldNamed("Size minimum"), "4");
+    expect(both()).toEqual(["4", "30"]);
+    expect(await next()).toBe(true);
+    expect([both(), saved.mock.calls.at(-1)]).toEqual([["4", "20"], [[4, 20]]]);
+    expect(await next(), "nothing is typed any more").toBe(false);
+  });
+
+  it.each([
+    ["number", { name: "depth", type: "BIGINT", numeric: true, kind: "number" }, { field: "depth", kind: "range", min: 10, max: null }, "depth minimum", "10", { min: 25 }, "25", "40"],
+    ["date", { name: "opened", type: "DATE", numeric: false, kind: "time" }, { field: "opened", kind: "timerange", min: "2024-03-01", max: null }, "opened start", "2024-03-01", { min: "2024-05-01" }, "2024-05-01", "2024-06-01"],
+  ])("a filter's %s goes back to the one that was saved last, wherever that was changed", async (kind, field, first, label, before, change, after, typed) => {
+    if (kind === "number") vi.stubGlobal("fetch", vi.fn(async () => Response.json({ field: "depth", kind: "numeric", numeric: true, min: 0, max: 100, bins: [] })));
+    let elsewhere: () => void = () => {};
+    function Section() {
+      const [filters, setFilters] = useState<LayerFilter[]>([first as LayerFilter]);
+      elsewhere = () => setFilters([{ ...first, ...change } as LayerFilter]);
+      return <FilterSection layer={aLayer({ filters })} fields={[field as LayerField]} onFilters={async (given) => { saved(given[0]); return true; }} />;
+    }
+    await page.render(<Section />);
+    await page.settle();
+    expect(fieldNamed(label).value).toBe(before);
+    await page.typeIn(fieldNamed(label), typed);
+    // An undo, the assistant or another window: what is typed gives way.
+    await act(async () => elsewhere());
+    await page.settle();
+    expect(fieldNamed(label).value).toBe(after);
+    expect(await next(), "nothing is typed any more").toBe(false);
+    expect(fieldNamed(label).value).toBe(after);
+    expect(await takeBack(() => fieldNamed(label), typed)).toBe(after);
+  });
+
   it("the dates of a filter", async () => {
     const opened = { name: "opened", type: "DATE", numeric: false, kind: "time" } as LayerField;
     const first: LayerFilter = { field: "opened", kind: "timerange", min: "2024-03-01", max: null };
@@ -146,6 +188,12 @@ describe("Escape in the builder's fields", () => {
     }
     await page.render(<Rail />);
     expect(await takeBack(() => fieldNamed("Image title"), "Harbours of 2024")).toBe("");
+    // Enter keeps nothing here, so the title from before still comes back.
+    await page.typeIn(fieldNamed("Image title"), "Harbours of 2025");
+    await page.pressKey("Enter");
+    expect(await next()).toBe(true);
+    expect(fieldNamed("Image title").value).toBe("");
+    expect(await next()).toBe(false);
   });
 });
 

@@ -65,8 +65,8 @@ npm run lint:retired-paths # no file names a documentation path that moved or le
 [Development setup](docs/contribute/development-setup.md#run-the-checks) runs
 every gate in one loop and says what makes each one fail.
 
-The end-to-end browser suite is not part of the normal loop and the pipeline
-does not run it. Run it yourself when you have changed something only a
+The end-to-end browser suite is not part of the normal loop, and no pull
+request runs it. Run it yourself when you have changed something only a
 browser can judge:
 
 ```bash
@@ -77,6 +77,12 @@ npm run journey:browser           # every spec under e2e/, against a running ins
 It needs a running server and a provisioned browser, and several settings on
 the server before a full run is green. [Development setup](docs/contribute/development-setup.md#run-the-browser-suite)
 lists them, with the subsets and what a failure usually means.
+
+You can also leave the whole suite to GitHub's machines. The "Browser suite"
+workflow is started by hand, from the Actions tab or with
+`gh workflow run browser.yml -f version=<branch, tag or commit>`, and writes
+one table into the run's summary. Add `-f compare_with=main` and it says what
+fails on your version and not on `main`. In a fork, enable Actions first.
 
 ## Branches and pull requests
 

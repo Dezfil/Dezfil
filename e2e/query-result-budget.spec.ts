@@ -4,7 +4,9 @@
 // with the exact real-route refusal captured by the console request.
 import { test, expect, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { routeHouse, listAnswered } from "./support";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { FIXTURES_DIR, routeHouse, listAnswered } from "./support";
 import { datasetBudgetSQL, nestedBudgetSQL } from "../test-support/result-budget-browser.mjs";
 
 const sentence = "The result is too large to return: more than 32 MB in total, or one non-geometry value over 2 MB. Select fewer rows or columns, or shorten the value.";
@@ -95,7 +97,8 @@ test("Add data displays the same refusal in its existing geometry preview error 
   try {
     await listAnswered(page);
     await page.getByRole("button", { name: "Add data", exact: true }).first().click();
-    await page.locator('input[type="file"]').setInputFiles({ name: `${name}.csv`, mimeType: "text/csv", buffer: Buffer.from("category,count\na,1\nb,2\n") });
+    // Columns that can hold coordinates, so the step asks for a preview of them by itself.
+    await page.locator('input[type="file"]').setInputFiles({ name: `${name}.csv`, mimeType: "text/csv", buffer: readFileSync(path.join(FIXTURES_DIR, "column-matching-pair.csv")) });
     const upload = await created; expect(upload.status()).toBe(201); landed = (await upload.json()).name;
     const dialog = page.getByRole("dialog", { name: "Add data" });
     await expect(dialog.locator("[data-column-matching]")).toBeVisible();

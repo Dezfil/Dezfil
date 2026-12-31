@@ -18,6 +18,7 @@ export function ReaderOptions({ value, locked, why, live = false, onChange }: {
   why?: string | null;
   /** The map is published, so a change reaches people who have it open. */
   live?: boolean;
+  /** Told of the one thing that was changed. */
   onChange: (change: Picked) => void;
 }) {
   const canId = useId(), lineId = useId();
@@ -37,7 +38,7 @@ export function ReaderOptions({ value, locked, why, live = false, onChange }: {
         second="Off"
         isFirst={value.viewerControls[OPENS_WITH_TOOLTIPS]}
         locked={locked}
-        onPick={(on) => onChange({ viewerControls: { ...value.viewerControls, [OPENS_WITH_TOOLTIPS]: on } })}
+        onPick={(on) => onChange({ viewerControls: { [OPENS_WITH_TOOLTIPS]: on } })}
       />
       <span id={canId} className={styles.readerLabel}>Readers can</span>
       <div className={styles.controlList} role="group" aria-labelledby={canId} aria-describedby={lineId}>
@@ -51,7 +52,7 @@ export function ReaderOptions({ value, locked, why, live = false, onChange }: {
             label={label}
             checked={value.viewerControls[key]}
             disabled={locked}
-            onChange={(e) => onChange({ viewerControls: { ...value.viewerControls, [key]: e.currentTarget.checked } })}
+            onChange={(e) => onChange({ viewerControls: { [key]: e.currentTarget.checked } })}
           />
         ))}
       </div>

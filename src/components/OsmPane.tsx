@@ -385,6 +385,7 @@ export function OsmPane({
                 list="osm-tag-suggestions"
                 placeholder="key=value ⏎"
                 aria-label="Add a tag filter"
+                accepted=""
                 value={chipInput}
                 spellCheck={false}
                 onChange={(e) => setChipInput(e.target.value)}

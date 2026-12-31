@@ -37,7 +37,7 @@ export const VIEWER_CONTROLS_SCHEMAS = {
   ViewerControlsInput: {
     type: "object",
     description:
-      `Which optional reader controls a publication is to expose, and whether it opens with tooltips. ${NEVER_LISTED} Every member defaults to true.`,
+      `Which optional reader controls a publication is to expose, and whether it opens with tooltips. ${NEVER_LISTED} Publishing and the preview read a member left out as true; a save of the settings leaves it as it is.`,
     properties: {
       ...CONTROLS,
       theme: {

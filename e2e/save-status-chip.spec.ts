@@ -428,7 +428,7 @@ test("the builder: both channels at the chip, live together and on their own lif
     // shares the status's home rather than taking a chip of its own.
     expect.soft(order.chipCount, "there is one chip, not one per channel").toBe(1);
     expect.soft(order.bothInsideTheOneChip, "and both channels are lines inside it").toBe(true);
-    expect.soft(order.kinds, "the saving indication stands first, as it did in the header").toEqual(["saving", "waiting", "notice"]);
+    expect.soft(order.kinds, "the saving indication stands first, as it did in the header").toEqual(["saving", "waiting", "step", "notice"]);
     expect
       .soft(order.tops[0], "the saving line sits above the notice")
       .toBeLessThan(order.tops[1]);

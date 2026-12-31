@@ -21,7 +21,7 @@ beforeEach(() => { closed.mockClear(); saved.mockClear(); drawn.mockClear(); });
 
 /** A field saved when it is left, in a window, with what the map draws from
  * it as it is typed. */
-function Window({ stored = "Harbours", accepted, enter = "leaves" }: { stored?: string; accepted?: string; enter?: "leaves" | "saves" }) {
+function Window({ stored = "Harbours", accepted, enter = "leaves" }: { stored?: string; accepted?: string; enter?: "leaves" | "saves" | "nothing" }) {
   const [text, setText] = useState(stored);
   const save = () => { if (text !== stored) saved(text); };
   return (
@@ -29,7 +29,7 @@ function Window({ stored = "Harbours", accepted, enter = "leaves" }: { stored?: 
       <TextInput aria-label="Title" value={text} accepted={accepted}
         onChange={(event) => { setText(event.target.value); drawn(event.target.value); }}
         onBlur={save}
-        onKeyDown={(event) => { if (event.key === "Enter") { if (enter === "saves") save(); else event.currentTarget.blur(); } }} />
+        onKeyDown={(event) => { if (event.key === "Enter") { if (enter === "saves") save(); else if (enter === "leaves") event.currentTarget.blur(); } }} />
       <button>Next</button>
     </Dialog>
   );
@@ -93,6 +93,26 @@ describe("a typed change in a field", () => {
     await form.pressKey("Escape");
     expect(field().value).toBe("Ports");
     expect(closed).toHaveBeenCalledTimes(1);
+  });
+
+  it("comes back after an Enter that saved nothing", async () => {
+    await form.render(<Window enter="nothing" />);
+    await form.typeIn(field(), "Ports");
+    await form.pressKey("Enter");
+    expect(await form.pressKey("Escape")).toBe(true);
+    expect([field().value, closed.mock.calls.length]).toEqual(["Harbours", 0]);
+  });
+
+  it("goes back to what was saved last, while the field keeps the focus", async () => {
+    await form.render(<Window accepted="Harbours" />);
+    await form.typeIn(field(), "Ports");
+    // Saved a moment after the last letter, and typed on.
+    await form.render(<Window accepted="Ports" />);
+    await form.typeIn(field(), "Ports and quays");
+    await form.pressKey("Escape");
+    expect([field().value, closed.mock.calls.length]).toEqual(["Ports", 0]);
+    await form.pressKey("Escape");
+    expect([field().value, closed.mock.calls.length]).toEqual(["Ports", 1]);
   });
 
   it("stays while an input method is composing: Escape is its own", async () => {

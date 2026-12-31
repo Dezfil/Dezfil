@@ -94,6 +94,31 @@ test("a server that does not answer keeps the page, and the title is stored once
   await expect(page.locator("[data-step-wait]")).toHaveText("");
 });
 
+test("what a step that waits says covers neither the legend nor the coordinates", async ({ page }) => {
+  const { layerId } = await typeTitle(page, "Where trains stop");
+  await page.route(`**/api/layers/${layerId}`, (route) => route.request().method() === "PATCH" ? route.abort() : route.continue());
+  const legend = page.locator("[data-map-legend]").filter({ visible: true });
+  await expect(legend).toBeVisible();
+  // The pointer over the map brings the coordinates into the line at the foot.
+  await page.mouse.move(850, 400);
+  const foot = page.locator("[data-status-bar]");
+  await expect(foot).toBeVisible();
+  /** The boxes the sentence is seen in: one, whichever line shows it. */
+  const seen = (words: string) => page.evaluate((text) => [...document.querySelectorAll<HTMLElement>("[data-step-wait], [data-save-status-chip]")]
+    .filter((line) => line.textContent?.includes(text) && getComputedStyle(line).visibility === "visible" && getComputedStyle(line).opacity === "1")
+    .map((line) => line.getBoundingClientRect().toJSON() as { left: number; right: number; top: number; bottom: number }), words);
+  await back(page);
+  for (const words of ["Saving your change…", "Your change is not saved yet. Go back again to leave without it."]) {
+    await expect.poll(async () => (await seen(words)).length, { message: words }).toBe(1);
+    const [line] = await seen(words);
+    for (const covered of [legend, foot]) {
+      const box = (await covered.boundingBox())!;
+      const beside = line.right <= box.x || line.left >= box.x + box.width || line.bottom <= box.y || line.top >= box.y + box.height;
+      expect(beside, `${words} stands clear of ${covered}`).toBe(true);
+    }
+  }
+});
+
 test("with nothing typed Back opens the page before at once", async ({ page }) => {
   const { title } = await typeTitle(page, "");
   await title.press("Escape");

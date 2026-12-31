@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { takeTraversals } from "./kept-traversals";
-import { watchSaves } from "./open-saves";
+import { giveUpUnsaved, watchSaves } from "./open-saves";
 import { openPrivateState } from "./private-state";
 import { watchPrivateWorkspace } from "./private-workspace";
 import { STEP_SAID_MS, STEP_WAIT_MS, type StepWords } from "./steps-away";
@@ -224,6 +224,26 @@ describe("a reload or a Back into another document", () => {
     expect(unload()).toBe(true);
     expect(save.sent).toHaveBeenCalledOnce();
   });
+  it("asks while a change is on its way or was not taken, wherever the focus is", () => {
+    const save = saves();
+    save.sent();
+    expect(unload()).toBe(true);
+    save.take();
+    expect(unload()).toBe(false);
+    save.refuse();
+    expect(unload()).toBe(true);
+  });
+  it("asks for what is typed and cannot be sent as it is", () => {
+    const field = savingField(() => undefined);
+    field.setAttribute("aria-invalid", "true");
+    doc.activeElement = field; touch();
+    expect(unload()).toBe(true);
+  });
+  it("sends what waits for a pause in the typing", () => {
+    let out = false;
+    letGo.push(watchSaves({ send: () => { out = true; }, open: () => out, refused: () => false }));
+    expect(unload()).toBe(true);
+  });
   it("asks nothing with nothing typed", () => {
     saves();
     doc.activeElement = savingField(() => undefined, { accepted: "typed" });
@@ -238,5 +258,15 @@ describe("a reload or a Back into another document", () => {
       expect(unload()).toBe(false);
       expect(doc.activeElement).toBe(at);
     }
+  });
+  // The last one: it holds for as long as the document does.
+  it("asks nothing once the person said, to the page's own question, that it may go", () => {
+    const save = saves();
+    save.refuse();
+    expect(unload()).toBe(true);
+    giveUpUnsaved();
+    expect(unload()).toBe(false);
+    browser.step(-1);
+    expect(win.location.replace).toHaveBeenCalledOnce();
   });
 });

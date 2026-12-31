@@ -164,6 +164,30 @@ it("shows once what a run made while the panel was closed, and forgets its form"
   expect(value(distance)).not.toBe(750);
 });
 
+it.each([
+  ["open", async () => {}],
+  ["closed", door],
+])("keeps what was changed after Run once the run has ended, in a panel that is %s, as the start of the next one", async (_, meanwhile) => {
+  await form.render(<Builder />);
+  await fillBuffer();
+  await press("Run");
+  runs[0].step.onRecipe("first");
+  await form.type(distance(), "900");
+  await form.type(name(), "wider_stops");
+  await meanwhile();
+  runs[0].end({}); await form.settle();
+  if (!isOpen()) await door();
+  expect(form.one("[data-success-face]").textContent).toContain("Stops (Buffer)");
+  await door(); await door();
+  expect([tool(), value(distance), value(name)]).toEqual(["buffer", 900, "wider_stops"]);
+  // It is no part of the step that was made.
+  await press("Run");
+  expect([runs[1].step.recipeId, runs[1].step.step.parameters.distance]).toEqual([null, 900]);
+  runs[1].end({}); await form.settle();
+  await door(); await door();
+  expect(tool()).toBeNull();
+});
+
 it("keeps the form of a run that failed, and the next try joins the recipe it left", async () => {
   await form.render(<Builder />);
   await fillBuffer();

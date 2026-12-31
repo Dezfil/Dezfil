@@ -10,7 +10,7 @@ import { ProjectCrumbTailView } from "./ProjectCrumbTail";
 
 const noop = () => {};
 const renaming = (text: string | null) =>
-  ({ edit: text === null ? null : { of: "", text, problem: null }, long: null, open: noop, type: noop, close: noop, leave: noop });
+  ({ edit: text === null ? null : { nth: 1, of: "", from: "", text, problem: null }, long: null, open: noop, type: noop, close: noop, forget: noop, leave: noop });
 
 describe("the project crumb tail (reference row 6)", () => {
   it("renders the bold name as the rename affordance", () => {

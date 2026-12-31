@@ -2,13 +2,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Spinner } from "../Spinner";
 import { watchPrivateWorkspace } from "./private-workspace";
+import { STEP_SAYS, StepSaid } from "./step-line";
 import type { StepWords } from "./steps-away";
 import styles from "./PrivateWorkspace.module.css";
-
-const STEP_SAYS: Record<Exclude<StepWords, null>, string> = {
-  saving: "Saving your change…",
-  unsaved: "Your change is not saved yet. Go back again to leave without it.",
-};
 
 export function PrivateWorkspace({ accountId, children }: { accountId: string; children: ReactNode }) {
   const [ready, setReady] = useState(false);
@@ -25,7 +21,7 @@ export function PrivateWorkspace({ accountId, children }: { accountId: string; c
       <p className={styles.step} aria-live="polite" data-step-wait data-on={step !== null || undefined}>
         {step && STEP_SAYS[step]}
       </p>
-      {ready ? children : null}
+      <StepSaid.Provider value={step}>{ready ? children : null}</StepSaid.Provider>
     </>
   );
 }

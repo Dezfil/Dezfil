@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import { useStepLine } from "../auth/step-line";
 import { SaveStatusChip, SaveStatusCorner } from "../ui/SaveStatusChip";
 import { SaveWatch } from "../save-again";
 import { useSaveLine } from "../use-save-line";
@@ -52,14 +53,16 @@ export function CanvasSaveStatus({ changes = [], covered = 0 }: {
   // An edit that had to wait for the server has its own line, in place of
   // the whisper's "Saving…" and "Saved". A card that tries again says so.
   const { line } = useSaveLine(document?.saves ?? NOTHING);
+  const step = useStepLine();
   const quiet = whisper !== null && whisper.owner !== "import"
-    && (stale || line.on || (whisper.saving && (whisper.owner === "rename" ? failedRename : failedSave)?.trying));
+    && (stale || line.on || step.saving || (whisper.saving && (whisper.owner === "rename" ? failedRename : failedSave)?.trying));
   return (
     <SaveStatusCorner className={styles.canvasCorner} style={{ "--covered": `${covered}px` } as CSSProperties} data-save-status-corner>
       <WorkflowStateCards changes={changes} />
       <SaveStatusChip channels={[
         { key: "whisper", announce: true, message: whisper && !quiet ? { text: whisper.text } : null },
         ...(stale ? [] : [line]),
+        step.line,
       ]} />
     </SaveStatusCorner>
   );

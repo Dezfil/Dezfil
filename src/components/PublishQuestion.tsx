@@ -28,7 +28,7 @@ export function PublishQuestion({ map: { id, name, editRevision }, onClose, onPu
         <small>{paused ? `${PAUSE_LEAD} Its link opens once the pause is lifted.` : "Anyone with the link will be able to view it."}</small>
       </div>
       <div className={styles.body}>
-        {isUntitled(name) && <MapNameField value={value} disabled={false} onChange={setValue} />}
+        {isUntitled(name) && <MapNameField value={value} accepted={name} disabled={false} onChange={setValue} />}
         <SharedDatasets mapId={id} revision={editRevision} className={styles.datasets} />
       </div>
       <div className={home.dialogFoot}>

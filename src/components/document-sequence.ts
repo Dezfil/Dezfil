@@ -42,8 +42,8 @@ export class DocumentSequence {
   private waiting = 0;
   private edits = 0;
   get pending() { return this.waiting > 0; }
-  /** Whether an edit is on its way: not a step of the history, a drawn shape
-   * or a reading of the map, behind which an undo can still wait. */
+  /** Whether an edit is on its way: not a step of the history, a drawn shape,
+   * a reading of the map, a run or a turn of the assistant. */
   get editing() { return this.edits > 0; }
   idle = async () => { while (this.tail) await this.tail; };
   private closed = false;

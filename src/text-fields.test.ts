@@ -11,7 +11,7 @@ import LISTED from "./text-fields.json";
  *   - `kept`: when what is typed is kept. "left" is saved as the field is
  *     left, "button" by a button of its own, "typing" a moment after the last
  *     letter; a "search" keeps nothing, and "shown" is there to be copied;
- *   - `escape`: what Escape does. It gives the old value back, empties a
+ *   - `escape`: what Escape does. It gives the last accepted value back, empties a
  *     search, ends a name edited in its place, or closes the open list the
  *     field stands in, and closes nothing else. A query, a message and a
  *     note keep their text.
@@ -66,5 +66,17 @@ describe("the fields a person types in", () => {
       .map(({ id, escape }) => ({ id, says: SAID[row.get(id)?.escape ?? ""], does: escape }))
       .filter(({ says, does }) => says !== does);
     expect(wrong).toEqual([]);
+  });
+
+  // The Legend tab's three save as they are left and in no other way, so what
+  // stood in them before the first letter is what the tab saved last.
+  const BY_LEAVING_ALONE = "src/components/builder/LegendTab.tsx :: LegendEditor";
+
+  it("say which value was accepted last, wherever one is saved while the field stands there", () => {
+    const silent = fields.filter(({ id }) => id !== NOTE).filter(({ id, escape, saysAccepted }) => {
+      const kept = row.get(id)?.kept ?? "";
+      return escape === "old value" && (kept.includes("left") || kept.includes("typing")) && !saysAccepted;
+    }).map(({ id }) => id).filter((id) => !id.startsWith(BY_LEAVING_ALONE));
+    expect(silent).toEqual([]);
   });
 });

@@ -77,8 +77,8 @@ test("a filled tool is there again after Escape and the cross, on this map only"
   await tools.click();
   await page.locator("[data-operation='buffer']").click();
   await distance.fill("345");
-  // The first Escape in the field takes the number back; this is the next one.
-  await distance.press("Enter");
+  // In the field Escape takes the number back; once it is left, it closes the pane.
+  await distance.press("Tab");
   await page.keyboard.press("Escape");
   await expect(page.locator("[data-parameter-form]")).toHaveCount(0);
   await tools.click();

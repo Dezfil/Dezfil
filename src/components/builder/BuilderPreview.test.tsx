@@ -116,10 +116,13 @@ async function builder({ me = LENA, shown = map(), mutations = {}, widget = null
   vi.stubGlobal("cancelAnimationFrame", () => {});
   const w = wire();
   // What was chosen for the draft's readers, which the server keeps.
-  let kept: object = { theme: null, viewerControls: view().viewerControls, revision: "s" };
+  let kept = { theme: null, viewerControls: view().viewerControls as object, revision: "s" };
   vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
     if (!String(input).endsWith("/publish/settings")) return w.fetch(input as never, init as never);
-    if (init?.body) kept = { ...kept, ...JSON.parse(String(init.body)) as object };
+    if (init?.body) {
+      const { viewerControls, ...change } = JSON.parse(String(init.body)) as { viewerControls?: object };
+      kept = { ...kept, ...change, viewerControls: { ...kept.viewerControls, ...viewerControls } };
+    }
     return Promise.resolve(Response.json(kept));
   });
   const page = host.document.createElement("div");

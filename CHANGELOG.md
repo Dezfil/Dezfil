@@ -13,13 +13,17 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   when you open the panel again, after a reload and after **Unpublish**. Only the map's owner
   sees it before the map is public. **Publish map** on the **Maps** page uses it too. It was
   gone once you left the map, and **Unpublish** cleared it.
+  When something else was chosen meanwhile in another window, or a choice is not saved, the
+  panel says so and the map is not published.
 - In the API, `GET` and `PATCH /api/maps/{id}/publish/settings` read and save those choices
   without publishing, for the owner. The tools are `get_publication_settings` and
   `update_publication_settings`. A change names the `revision` it was made from, as
-  `expectedRevision`.
+  `expectedRevision`, and leaves every control it does not name.
 - An unfinished query for a layer, and a tool's form you began to fill in, are there again
   when you open the window or the tool on that map, however you closed it. **Start fresh**
   empties them. A preview, a run or an update on its way goes on while its window is closed.
+  What you change in a tool after **Run** stays for the next one. If a layer's query was
+  changed since you began yours, the window says so.
 - **Undo** after **Clear history** on the **SQL** page.
 - On a phone, a workflow is a list that you can read and run: its sources, its steps in the
   order they run with the state of each, and what the last runs left behind. A tap shows a
@@ -32,8 +36,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   out (`theme`, `viewerControls`), and unpublishing keeps them. A map that was unpublished
   and is published again without them was dark with every control on. State both for a
   result that does not depend on what was chosen before.
-- Escape in a field takes back what you typed and closes nothing else. The next Escape closes
-  the panel or the window around it. In a search it empties the field first.
+- Escape in a field takes back what you typed since the last save and closes nothing else. The
+  next Escape closes the panel or the window around it. In a search it empties the field first.
 - Deleting asks the same way on **Data**, **Maps**, **Workflows** and **Projects**: in a window
   that says what goes and what stays. Escape takes it back. On the last three the button on
   the card turned into the one that deletes.

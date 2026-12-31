@@ -11,7 +11,8 @@ import type { RunSuccess } from "./SuccessFace";
  * the panel: however the panel closes, its values are there when it opens
  * again on the same map, with the form that was on screen, and so is a run
  * that goes on or ended meanwhile. A form goes once its tool has made its
- * result, with Start fresh, and with the account.
+ * result, with Start fresh, and with the account. What was changed in it after
+ * Run is not in that result, so it stays, as the start of the next one.
  */
 export interface ToolForm {
   /** Which form it is: what a run says afterwards is about the one that asked. */
@@ -30,12 +31,17 @@ interface KeptForm extends ToolForm {
 }
 export interface FinishedRun { made: RunSuccess; mark?: FaceMark }
 
+/** What a person set in a form. A name nobody typed follows the input. */
+const setIn = ({ params, name, pickedLayer }: ToolForm): string => JSON.stringify([params, name.typed ? name.text : null, pickedLayer]);
+
 export class ToolDrafts {
   private forms = new Map<string, KeptForm>();
   /** The tool whose form was on screen last. */
   private last: string | null = null;
   /** The form that asked for the run that goes on. */
   private running: symbol | null = null;
+  /** That form as it was sent. */
+  private sent: string | null = null;
   /** The form that went last. The page draws it once more on its way out, and
    * what it says of itself then is not kept. */
   private gone: symbol | null = null;
@@ -79,14 +85,20 @@ export class ToolDrafts {
   }
   private find(form: symbol): KeptForm | undefined { return [...this.forms.values()].find((kept) => kept.form === form); }
 
-  begins(form: symbol): void { this.running = form; this.unseen = null; }
-  /** The run ended; with what it made, its form goes. Says whether the panel
-   * was open to show it. */
+  begins(form: symbol): void {
+    const kept = this.find(form);
+    this.running = form; this.sent = kept ? setIn(kept) : null; this.unseen = null;
+  }
+  /** The run ended; with what it made, its form goes, unless it was changed
+   * since. Says whether the panel was open to show it. */
   ends(form: symbol, run: FinishedRun | null): boolean {
     if (this.running !== form) return false;
     this.running = null;
     if (!run) return false;
-    this.drop(form);
+    const kept = this.find(form);
+    // The recipe of the run has its one step by now.
+    if (kept && setIn(kept) !== this.sent) this.forms.set(kept.operation.id, { ...kept, recipeId: null });
+    else this.drop(form);
     if (!this.show) { this.unseen = run; return false; }
     this.show(run);
     return true;

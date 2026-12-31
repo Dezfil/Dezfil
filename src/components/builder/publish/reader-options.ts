@@ -37,13 +37,32 @@ export interface SavedChoices {
   viewerControls: ViewerControls;
 }
 
-/** What somebody picked for a draft. What they did not touch is not in it. */
-export type Picked = Partial<ReaderChoices>;
+/** What somebody picked. What they did not touch is not in it, down to the
+ * single control: what another window chose for the others is not theirs. */
+export interface Picked {
+  theme?: PublishedTheme;
+  viewerControls?: Partial<ViewerControls>;
+}
 export const NOTHING_PICKED: Picked = {};
+
+/** What was picked before, with what is picked now over it. */
+export const alsoPicked = (before: Picked, now: Picked): Picked => ({
+  ...before, ...now,
+  ...(now.viewerControls && { viewerControls: { ...before.viewerControls, ...now.viewerControls } }),
+});
+
+/** What is picked by now and was not sent, or was picked otherwise since. */
+export function notSent({ theme, viewerControls }: Picked, sent: Picked): Picked {
+  const controls = Object.entries(viewerControls ?? {}).filter(([key, on]) => sent.viewerControls?.[key as keyof ViewerControls] !== on);
+  return {
+    ...(theme && theme !== sent.theme && { theme }),
+    ...(controls.length > 0 && { viewerControls: Object.fromEntries(controls) }),
+  };
+}
 
 /** What a draft would be published with: what was picked, else what is saved,
  * else the mode the app is in now, and every control. */
 export const draftChoices = (picked: Picked, saved: SavedChoices | null, composing: PublishedTheme): ReaderChoices => ({
   theme: picked.theme ?? saved?.theme ?? composing,
-  viewerControls: picked.viewerControls ?? saved?.viewerControls ?? EVERY_CONTROL,
+  viewerControls: { ...(saved?.viewerControls ?? EVERY_CONTROL), ...picked.viewerControls },
 });
