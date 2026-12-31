@@ -186,7 +186,14 @@ test.describe("SQL on a phone", () => {
         for (let i = 0; i < 25; i++) {
           await page.keyboard.press("Tab");
           expect(await page.evaluate(() => document.activeElement?.closest("[data-part]:not([data-open])")?.getAttribute("data-part") ?? null), `${name}, Tab ${i + 1}`).toBeNull();
+          // After the last control the keys leave the page. Back in it, the
+          // page is shown again once it has asked who is signed in.
+          if (!(await page.evaluate(() => document.hasFocus()))) {
+            await page.keyboard.press("Shift+Tab");
+            break;
+          }
         }
+        await expect(part(page, name)).toBeVisible();
       }
       const asked = page.waitForRequest((request) => request.method() === "POST" && new URL(request.url()).pathname === "/api/query");
       const run = (await page.getByRole("button", { name: "Run query" }).boundingBox())!;
