@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { readApiError } from "../../api";
-import { useEditorRequest } from "../../document-editor-context";
+import { useEditorRequest, useRefusalWords } from "../../document-editor-context";
 import type { Picked, ReaderChoices } from "./reader-options";
 import { ReaderOptions } from "./ReaderOptions";
 
@@ -27,7 +27,7 @@ export function ReaderControls({
   why?: string | null;
   onError?: (message: string) => void;
 }) {
-  const request = useEditorRequest();
+  const request = useEditorRequest(), words = useRefusalWords();
   const [state, setState] = useState<ReaderChoices | null>(null);
   const [busy, setBusy] = useState(false);
   // Publication writes are ordered, one at a time (the discipline). Each
@@ -72,7 +72,8 @@ export function ReaderControls({
           // Reconcile to what the author had before this write, not to a
           // captured older image: the queue means nothing else moved.
           setState(state);
-          onError?.(await readApiError(response));
+          const said = words(await readApiError(response));
+          if (said) onError?.(said);
         }
       } catch {
         setState(state);

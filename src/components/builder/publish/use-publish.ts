@@ -3,7 +3,7 @@
 import { isUntitled } from "@/lib/map-name";
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import { readApiFailure } from "../../api";
-import { useEditorRequest } from "../../document-editor-context";
+import { useEditorRequest, useRefusalWords } from "../../document-editor-context";
 import type { Draft } from "./draft-choices";
 import { answerLost, NOT_KNOWN, NOT_PUBLISHED, readStanding } from "./publish-ends";
 
@@ -14,7 +14,7 @@ import { answerLost, NOT_KNOWN, NOT_PUBLISHED, readStanding } from "./publish-en
  * token once the server has given it.
  */
 export function usePublish(map: MapWithLayers, { choices, publishing, tell, ended }: Draft, onChange: () => void) {
-  const request = useEditorRequest();
+  const request = useEditorRequest(), words = useRefusalWords();
   const send = async (path: string, method: string, body: unknown): Promise<{ answer: Response } | { refused: string } | "lost"> => {
     const response = await request(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
     if (!response) return "lost";
@@ -35,7 +35,7 @@ export function usePublish(map: MapWithLayers, { choices, publishing, tell, ende
         changed = renamed === "lost" || "answer" in renamed;
         if (renamed === "lost" || "refused" in renamed) {
           // Nothing was asked to be published yet, whatever became of the name.
-          tell({ note: renamed === "lost" ? NOT_PUBLISHED : renamed.refused });
+          tell({ note: renamed === "lost" ? NOT_PUBLISHED : words(renamed.refused) });
           return null;
         }
       }
@@ -48,7 +48,7 @@ export function usePublish(map: MapWithLayers, { choices, publishing, tell, ende
         return null;
       }
       if ("refused" in sent) {
-        tell({ note: sent.refused });
+        tell({ note: words(sent.refused) });
         return null;
       }
       changed = true;

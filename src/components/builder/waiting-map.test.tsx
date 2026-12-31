@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import { BASEMAPS } from "@/lib/test-support/basemaps";
 import { DocumentEditorContext } from "../document-editor-context";
-import { DocumentSequence } from "../document-sequence";
+import { DocumentSequence, STALE_MESSAGE } from "../document-sequence";
 import type { Halt } from "../document-states/halt";
 import type { CameraHandle } from "../map/camera-handle";
 import { SaveWatch } from "../save-again";
@@ -195,6 +195,19 @@ describe("the publish panel, open while the map stops taking changes", () => {
     await type(typed(), "Harbour");
     await halt();
     expect([typed().value, typed().hasAttribute("disabled")]).toEqual(["Harbour", true]);
+  });
+
+  it.each([["Publish map", false], ["Dark", true]] as const)("says once why, where the press on %s is what a newer version refuses", async (words, published) => {
+    const answers = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) => init?.method === "POST"
+      ? sequence.observe(Response.json({ error: { code: "stale_revision", message: STALE_MESSAGE } }, { status: 409 }), "POST", String(input), init.body)
+      : String(input).endsWith("/publish") ? Response.json({ theme: "light", viewerControls: {} }) : answers(input, init));
+    await show(<PublishPopover map={{ ...map(published), name: "Harbour" }} onChange={nothing} />);
+    await press(words);
+    await settle();
+    expect(sequence.stale).toBe(true);
+    expect(page.textContent.split(WAITS)).toHaveLength(2);
+    expect(page.textContent).not.toContain(STALE_MESSAGE);
   });
 
   it("does not let an open question unpublish the map, and says why there", async () => {
