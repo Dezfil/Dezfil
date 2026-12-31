@@ -148,6 +148,18 @@ describe("a quiet runner's lifetime", () => {
     expect(c.h.value.state).toEqual({ runs: [], active: null, phase: "idle", ended: null, readFailure: null, overlaid: false });
   });
 
+  // A row of a list has no page that waits: its workflow can be back.
+  it("starts a run after one that was refused because the workflow was not there", async () => {
+    const c = quiet();
+    for (const again of [() => c.h.value.plan(undefined, true), () => c.h.value.start({})]) {
+      void again(); await setImmediate();
+      c.w.pending("POST", list)[0].refuse(404, "not_found", "The requested resource was not found."); await setImmediate();
+    }
+    const outcome = outcomeOf(c.h.value.start({})); await setImmediate();
+    c.w.pending("POST", list)[0].ok({ run }); await setImmediate();
+    expect(outcome.value).toEqual({ kind: "started", run });
+  });
+
   it("refuses a start after a real unmount and sends nothing", async () => {
     const c = quiet(); c.h.unmount(); const outcome = outcomeOf(c.h.value.start({})); await setImmediate();
     expect(outcome.value).toMatchObject({ kind: "refused", code: "screen_closed" });

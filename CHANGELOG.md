@@ -247,6 +247,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The Add window says that there is no project to add to yet, in place of "No
   project named .".
 - The box around "Saved" goes together with its word.
+- **Run all**, **Run again** and **Run from here** on a workflow that was deleted, or that is
+  no longer shared with you, say that it is no longer available, with the way back to
+  **Workflows**, and are off from then on. They said "This is no longer available." and could
+  be pressed again. A run that does not start because the workflow or your role in it changed
+  is told once, without the sentence that your last change is not saved.
 
 ## [0.13.1]
 

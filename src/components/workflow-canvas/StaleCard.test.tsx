@@ -130,6 +130,15 @@ describe("the question before a reload", () => {
   });
 });
 
+it("says of a refused run that it did not start, and of a change only where there is one", async () => {
+  document = new WorkflowDocument("w");
+  document.halt({ kind: "gone" }, "run");
+  await show(null, []);
+  expect(card().textContent).toBe("This workflow is no longer availableThe run didn’t start.Go to Workflows");
+  await show(null);
+  expect(card().textContent).toContain("The run didn’t start. Your changes to Join by key and the note are not saved. They are still here, marked unsaved.");
+});
+
 it("is read out once, when it is known who saved", async () => {
   const polite = () => container.querySelectorAll("[data-state-news]")[0].textContent;
   await show(undefined);

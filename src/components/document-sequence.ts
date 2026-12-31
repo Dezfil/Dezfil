@@ -68,9 +68,9 @@ export class DocumentSequence {
   accepted = () => this.revision;
   /** What the halted editor says, and so every refusal after the halt. */
   get haltMessage() { return haltMessage(this.halted); }
-  /** Set where an undo or redo was refused by the halt: it changed nothing,
-   * so no change of the person's is left unsaved by it. */
-  haltedStep: "undo" | "redo" | null = null;
+  /** Set where an undo, a redo or a run was refused by the halt: it changed
+   * nothing, so no change of the person's is left unsaved by it. */
+  haltedStep: "undo" | "redo" | "run" | null = null;
   /** Nothing more is sent. What is learned of the reason afterwards replaces
    * it where it says more. */
   halt(why: Halt = CHANGED, step: DocumentSequence["haltedStep"] = null) {

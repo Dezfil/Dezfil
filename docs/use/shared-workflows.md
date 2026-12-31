@@ -60,9 +60,9 @@ A run is not a newer version. When one ends, yours or somebody else's, your next
 
 **The canvas says "Read-only for now".** The account of the workflow's owner is deactivated, so nobody can change the workflow. An admin can turn the account back on. Editors can still run it.
 
-**The canvas says that a step was removed.** You changed a step that somebody deleted. Click **Reload…** to get the workflow without it. A workflow keeps no record of who deleted a step, so nobody is named.
+**The canvas says that a step was removed.** You changed or ran a step that somebody deleted. Click **Reload…** to get the workflow without it. A workflow keeps no record of who deleted a step, so nobody is named.
 
-**The canvas says "This workflow is no longer available".** It was deleted, or you were taken out of its project. The card does not say which. Click **Go to Workflows…** and copy what you want to keep.
+**The canvas says "This workflow is no longer available".** It was deleted, or you were taken out of its project. The card does not say which. Nothing runs any more. Click **Go to Workflows…** and copy what you want to keep.
 
 **The canvas says "You can no longer edit this workflow".** You were made a **Viewer**. Click **Reload…** and copy what you want to keep.
 

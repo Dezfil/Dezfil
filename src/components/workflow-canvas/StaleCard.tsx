@@ -11,13 +11,16 @@ export function StaleCard({ changes, seen }: { changes: readonly UnsavedChange[]
   const { document, recover, halt } = useCanvasRecovery();
   const { later, askLater, reader } = useWorkflowFacts();
   if (!halt) return null;
+  // A run changes nothing, so it leaves no change of its own unsaved.
+  const notRun = document?.haltedStep === "run" ? "The run didn’t start." : null;
+  const told = notRun && changes.length === 0 ? notRun : [notRun, refusedWords(changes, seen)].filter(Boolean).join(" ");
   return (
     <StaleDocumentCard
       noun="workflow"
       halt={halt}
       saver={later === undefined ? undefined : saverOf(later, document?.recipe ?? null, reader)}
       changes={changes}
-      told={refusedWords(changes, seen)}
+      told={told}
       onAsk={askLater}
       onReload={() => recover?.()}
     />

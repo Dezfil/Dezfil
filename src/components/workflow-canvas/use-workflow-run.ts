@@ -8,6 +8,7 @@ import { serverUnreachable } from "../failure-copy";
 import type { EditOutcome } from "./use-recipe-edits";
 import { HELD_REASON } from "@/lib/operations/held-back";
 import { notSaved } from "./edit-drafts";
+import { haltWhereGone } from "./run-not-found";
 import { mergeRun, type WorkflowRun } from "./run-overlay";
 
 /**
@@ -226,11 +227,17 @@ class Runner implements WorkflowRunner {
   private flush: (() => Promise<EditOutcome | null>) | null = null;
   private listeners = new Set<() => void>();
 
+  private readonly document: WorkflowDocument;
+
   constructor(
     private readonly id: string,
     private ports: Ports,
-    private document = new WorkflowDocument(id),
-  ) {}
+    /** The document of the workflow's own page. A row of a list has none: no
+     * page waits there, and what is not there now can be back at the next press. */
+    private readonly page?: WorkflowDocument,
+  ) {
+    this.document = page ?? new WorkflowDocument(id);
+  }
 
   setPorts(ports: Ports) {
     this.ports = ports;
@@ -391,7 +398,7 @@ class Runner implements WorkflowRunner {
       if (this.document.stale) return { refused: this.document.haltMessage, code: "stale_revision", retryable: false };
       const held = this.heldBack(), heldBack = [...held.keys()], basis = this.document.revision;
       const result = await call(`/api/recipes/${this.id}/runs`,
-        { method: "POST", body: JSON.stringify({ plan: true, ...(fromStepId ? { fromStepId } : {}), ...(heldBack.length ? { heldBack } : {}) }) }, "plan the run");
+        { method: "POST", body: JSON.stringify({ plan: true, ...(fromStepId ? { fromStepId } : {}), ...(heldBack.length ? { heldBack } : {}) }) }, "plan the run", this.watched);
       if (!result.ok) {
         const { message, ...why } = refusalOf(result);
         return { refused: message, ...why };
@@ -409,7 +416,9 @@ class Runner implements WorkflowRunner {
     };
     // The confirmation can be opened while a save waits or has failed.
     // Only starting consumes the barrier and the displayed revision.
-    return preview ? readPlan() : this.document.enqueue(readPlan, "step");
+    const plan = await (preview ? readPlan() : this.document.enqueue(readPlan, "step"));
+    if ("refused" in plan) await this.lookFor(plan, fromStepId);
+    return plan;
   };
 
   private heldBack = (): ReadonlyMap<string, string> => this.ports.heldBack?.() ?? new Map<string, string>();
@@ -439,13 +448,30 @@ class Runner implements WorkflowRunner {
     void this.poll(run.id, gen);
   }
 
+  /** Sends what asks for a run. Its refusal tells of the workflow what that of
+   * a save does: that it has a newer version, or that it is no longer this
+   * person's. What was not found is asked for afterwards. */
+  private watched: typeof fetch = async (path, init) => {
+    const response = await fetch(path, init);
+    return this.page && response.status !== 404 ? this.page.observe(response, "POST", String(path), undefined, "run") : this.document.observe(response);
+  };
+  /** The same for a start, which a halted workflow no longer sends. */
+  private asks: typeof fetch = (path, init) =>
+    this.document.stale ? Promise.resolve(this.document.refusal()) : this.watched(path, init);
+
+  /** Before a refusal is told: whether it is the workflow that is not there. */
+  private async lookFor(refusal: { code: string }, from?: string): Promise<void> {
+    const { page } = this;
+    if (page && refusal.code === "not_found") await page.enqueue(() => haltWhereGone(page, from), "step").catch(() => {});
+  }
+
   private closedStart(lifetime: number): StartOutcome | null {
     return this.disposed || lifetime !== this.lifetime
       ? { kind: "refused", code: "screen_closed", message: "The workflow was closed before the action finished.", retryable: false }
       : null;
   }
 
-  private async finishStart(result: Answer, lifetime: number): Promise<StartOutcome> {
+  private async finishStart(result: Answer, lifetime: number, from?: string): Promise<StartOutcome> {
     const closed = this.closedStart(lifetime);
     if (closed) return closed;
     if (!result.ok) {
@@ -457,8 +483,10 @@ class Runner implements WorkflowRunner {
         this.set({ phase: this.state.active ? "running" : "idle" });
         return { kind: "refused", code: "unconfirmed_start", message: "Couldn’t confirm that the run started. It may be running.", retryable: false };
       }
+      const refusal = refusalOf(result);
+      await this.lookFor(refusal, from);
       this.set({ phase: this.state.active ? "running" : "idle" });
-      return { kind: "refused", ...refusalOf(result) };
+      return this.closedStart(lifetime) ?? { kind: "refused", ...refusal };
     }
     const run = (result.body as { run: WorkflowRun }).run;
     this.adopt(run);
@@ -497,13 +525,13 @@ class Runner implements WorkflowRunner {
       // Another change of the page can have been in front of it.
       if (hold?.signal.aborted) return null;
       hold?.sent();
-      return call(`/api/recipes/${this.id}/runs`, { method: "POST", headers: editRevision ? editHeaders({ editRevision }) : this.document.headers(), body }, "start the run", (path, init) => this.document.stale ? Promise.resolve(this.document.refusal()) : fetch(path, init).then(response => this.document.observe(response)));
+      return call(`/api/recipes/${this.id}/runs`, { method: "POST", headers: editRevision ? editHeaders({ editRevision }) : this.document.headers(), body }, "start the run", this.asks);
     }, "step");
     if (!result) {
       this.set({ phase: this.state.active ? "running" : "idle" });
       return { kind: "let_go" };
     }
-    return this.finishStart(result, lifetime);
+    return this.finishStart(result, lifetime, input.fromStepId);
   };
 
   runNode = (stepId: string) => this.held([stepId], () => this.startNode(stepId));
@@ -517,8 +545,8 @@ class Runner implements WorkflowRunner {
     const wrong = this.heldBack().get(stepId);
     if (wrong) return { kind: "save_failed", message: wrong };
     this.set({ phase: "starting" });
-    const result = await this.document.enqueue(() => call(`/api/recipes/${this.id}/steps/${stepId}/run`, { method: "POST", headers: this.document.headers() }, "run the node", (path, init) => this.document.stale ? Promise.resolve(this.document.refusal()) : fetch(path, init).then(response => this.document.observe(response))), "step");
-    return this.finishStart(result, lifetime);
+    const result = await this.document.enqueue(() => call(`/api/recipes/${this.id}/steps/${stepId}/run`, { method: "POST", headers: this.document.headers() }, "run the node", this.asks), "step");
+    return this.finishStart(result, lifetime, stepId);
   };
 
   cancel = async () => {

@@ -7,6 +7,7 @@ import { nodeWord } from "../workflow-model";
 import type { CanvasGraph, NodeMember } from "./graph";
 import { downstreamOf } from "./node-panel-model";
 import { useRunActions, useRunner } from "./run-context";
+import { useToldByHalt } from "./told-by-halt";
 import { useWorkflowWaits } from "./use-later-workflow";
 import { UNCONFIRMED, UNCONFIRMED_TITLE, useLookAgain } from "./use-look-again";
 import type { RunRefusal } from "./use-run-confirm";
@@ -34,11 +35,11 @@ function RunControls({ member, graph }: { member: NodeMember; graph: CanvasGraph
   const after = downstreamOf(graph, member.id).length;
   const inFlight = runner.state.active !== null && runner.state.active.outcome === null;
   const busy = runner.state.phase === "starting" || runner.state.phase === "cancelling" || runner.state.phase === "settling";
-  const refusal = refusalFor(member.id), waits = useWorkflowWaits();
+  const refusal = refusalFor(member.id), told = useToldByHalt(refusal), waits = useWorkflowWaits();
   return (
     <section className={styles.inspFoot} aria-label="Run" data-run-section>
       {inFlight ? <p className={styles.help}>A run is in flight. Cancel it, or wait for it, to run again.</p> : null}
-      {refusal ? <Refused key={refusal.code} refusal={refusal} onDismiss={() => dismissRefusal(member.id)} /> : null}
+      {refusal && !told ? <Refused key={refusal.code} refusal={refusal} onDismiss={() => dismissRefusal(member.id)} /> : null}
       <div className={styles.btnRow}>
         <Button variant="secondary" size="compact" disabled={inFlight || busy} onClick={() => runNode(member)} data-run-node {...offWhile(waits)}>
           <PlayIcon /> {member.step.output ? "Run again" : "Run this node"}
