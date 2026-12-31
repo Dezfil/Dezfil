@@ -27,7 +27,14 @@ import { GET } from "./route";
  * Whole answers, never a search for one name: a number, a mark or an id would
  * tell as much of what a person may not see as its name does.
  */
-const hold = vi.hoisted(() => ({ beforeAnalysis: undefined as undefined | (() => void), budgetMs: undefined as undefined | number }));
+const hold = vi.hoisted(() => ({ beforeAnalysis: undefined as undefined | (() => void), budgetMs: undefined as undefined | number, queries: [] as string[] }));
+vi.mock("@/lib/query/references", async (original) => {
+  const real = await original<typeof import("@/lib/query/references")>();
+  return {
+    ...real,
+    serializeSql: (...[conn, sql]: Parameters<typeof real.serializeSql>) => { hold.queries.push(sql); return real.serializeSql(conn, sql); },
+  };
+});
 vi.mock("@/lib/query/bounded", async (original) => {
   const real = await original<typeof import("@/lib/query/bounded")>();
   return {
@@ -86,7 +93,7 @@ beforeEach(async () => {
   directory = await mkdtemp(path.join(initialDir, "removal-preview-"));
   vi.stubEnv("DEZFIL_DATA_DIR", directory);
   closeMetadataDb(); resetQueryInstance();
-  hold.beforeAnalysis = undefined; hold.budgetMs = undefined; ids = {};
+  hold.beforeAnalysis = undefined; hold.budgetMs = undefined; hold.queries.length = 0; ids = {};
   scopes = Object.fromEntries(["pat", "ada", "vi", "out", "adm"].map((id) => [id, testAccountScope(undefined, id)]));
   metadataDb().prepare("UPDATE accounts SET is_admin = 1 WHERE id = 'adm'").run();
   await writeFile(path.join(directory, "roads.csv"), "id,lon,lat\n1,1,2\n2,3,4\n");
@@ -153,15 +160,61 @@ describe("what taking a dataset out of a project would do", () => {
     expect(await ask("ada")).toMatchObject({ status: 200, body: { project: P, canPutBack: false } });
   });
 
-  it("says the list may lack some where a query, anyone's, could not be read, and nothing more", async () => {
+  it("says the list may lack some where a query that the person can open could not be read, and nothing more", async () => {
     const before = { ada: await ask("ada"), pat: await ask("pat") };
-    map("out", "Half typed", "SELECT * FROM (");
     const unsure = (answer: Answer) => ({ ...answer, body: { ...answer.body as object, complete: false } });
-    expect({ ada: await ask("ada"), pat: await ask("pat") }).toEqual({ ada: unsure(before.ada), pat: unsure(before.pat) });
-    // One's own query that cannot be read is no different.
-    metadataDb().prepare("DELETE FROM maps WHERE id = ?").run(ids["Half typed"]);
     map("pat", "Half typed", "SELECT * FROM (");
+    expect({ ada: await ask("ada"), pat: await ask("pat") }).toEqual({ ada: before.ada, pat: unsure(before.pat) });
+    metadataDb().prepare("UPDATE maps SET project_id = 'P' WHERE id = ?").run(ids["Half typed"]);
     expect({ ada: await ask("ada"), pat: await ask("pat") }).toEqual({ ada: unsure(before.ada), pat: unsure(before.pat) });
+  });
+
+  it("answers the same whatever somebody else's private queries hold, and looks at none of them", async () => {
+    const before = { ada: await ask("ada"), pat: await ask("pat") };
+    hold.queries.length = 0;
+    await ask("ada"); await ask("pat");
+    const looked = [...hold.queries];
+    expect(looked).toContain("SELECT * FROM ada.roads");
+    map("out", "Half typed", "SELECT * FROM (");
+    workflow("vi", "Half typed too", "SELECT 'nobody else reads this' FROM (");
+    hold.queries.length = 0;
+    expect({ ada: await ask("ada"), pat: await ask("pat") }).toEqual(before);
+    expect(hold.queries).toEqual(looked);
+  });
+
+  it("answers for whoever's account is being deleted as if they and their work were gone", async () => {
+    // Pat's own dataset, used by Ada's map in P and by Pat's draft.
+    await writeFile(path.join(directory, "stops.csv"), "id,lon,lat\n1,1,2\n");
+    await ingestFile(scopes.pat, path.join(directory, "stops.csv"), "stops.csv");
+    const stops = (metadataDb().prepare("SELECT id FROM data_tables WHERE name = 'stops'").get() as { id: string }).id;
+    fileDataset("P", stops);
+    map("ada", "Ada stops", "SELECT * FROM pat.stops", "P");
+    map("ada", "Ada half typed", "SELECT * FROM (", "P");
+    map("pat", "Pat stops", "SELECT * FROM stops");
+    const about = { kind: "dataset", id: stops };
+    expect(await ask("pat", about)).toMatchObject({ status: 200, body: { complete: false, readers: [reads("map", "Ada stops"), reads("map", "Pat stops")] } });
+
+    metadataDb().prepare("UPDATE accounts SET status = 'deleting' WHERE id = 'ada'").run();
+    const leaving = await ask("pat", about);
+    for (const account of ["pat", "vi", "out", "adm"]) {
+      for (const item of [{ kind: "map", id: ids.Traffic }, { kind: "dataset", id: roads }]) expect(await ask(account, item), account).toEqual(ABSENT);
+    }
+    metadataDb().prepare("DELETE FROM maps WHERE owner_id = 'ada'").run();
+    expect(await ask("pat", about)).toEqual(leaving);
+    expect(leaving).toEqual({ status: 200, body: {
+      item: { kind: "dataset", id: stops, name: "stops", owner: owner("pat") }, project: P, complete: true, canPutBack: true, readers: [reads("map", "Pat stops")],
+    } });
+  });
+
+  it("holds to whose account is being deleted when the check ends", async () => {
+    hold.beforeAnalysis = () => metadataDb().prepare("UPDATE accounts SET status = 'deleting' WHERE id = 'ada'").run();
+    expect(await ask("pat")).toEqual(ABSENT);
+  });
+
+  it("forgets a query that could not be read once the person may not open it any more", async () => {
+    map("ada", "Half typed", "SELECT * FROM (", "P");
+    hold.beforeAnalysis = () => metadataDb().prepare("UPDATE maps SET project_id = NULL WHERE id = ?").run(ids["Half typed"]);
+    expect(await ask("pat")).toMatchObject({ status: 200, body: { complete: true } });
   });
 
   it("answers without a list when the check ran out of time", async () => {

@@ -2,8 +2,8 @@ import type { Database } from "better-sqlite3";
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { ApiError } from "@/lib/api/errors";
 import { resourceAbsent } from "@/lib/auth/owned-resource";
-import { canReach } from "@/lib/auth/reach";
-import type { AccountScope } from "@/lib/auth/scope";
+import { canReach, REACHED_PROJECTS } from "@/lib/auth/reach";
+import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
 import { requireOwnDataset } from "@/lib/dataset-address";
 import { accountSqlNames } from "@/lib/metadata/accounts";
 import { metadataDb } from "@/lib/metadata/db";
@@ -114,19 +114,26 @@ interface Candidate {
   definition: { sql: string } | { references: string[][] };
 }
 
+/** The maps `d` or the workflows `d` that the account `@me` can open. */
+const OPEN_TO_ME = `(d.owner_id = @me OR d.project_id IN (${REACHED_PROJECTS}))
+  AND d.owner_id IN (SELECT id FROM accounts WHERE status NOT IN ('deleting', 'deleted'))`;
+
 /** The question's world, read at once: the target, every candidate
  * definition and the namespace each binds in. `targetId` says which table is
- * asked about, and refuses who may not ask. */
-function capture(targetId: () => string, onUnread: OnUnread, db: Database) {
+ * asked about, and refuses who may not ask. With an `opener`, only the maps
+ * and workflows that account can open: no other one is read at all. */
+function capture(targetId: () => string, onUnread: OnUnread, db: Database, opener?: AccountScope) {
   return db.transaction(() => {
     const target = reachableDatasets([targetId()], db)[0];
     if (!target) throw resourceAbsent();
-    const maps = db.prepare("SELECT id, name, home_account_id AS home FROM maps").all() as MapRow[];
-    const layers = db.prepare("SELECT id, map_id, name, sql, ordinal FROM layers ORDER BY map_id, ordinal").all() as LayerRow[];
-    const recipes = db.prepare("SELECT id, name, home_account_id AS home FROM recipes WHERE origin = 'workflow'").all() as RecipeRow[];
+    const asked = opener ? [{ me: requireAccountScope(opener, db) }] : [], open = opener ? OPEN_TO_ME : "TRUE";
+    const maps = db.prepare(`SELECT d.id, d.name, d.home_account_id AS home FROM maps d WHERE ${open}`).all(...asked) as MapRow[];
+    const layers = db.prepare(`SELECT l.id, l.map_id, l.name, l.sql, l.ordinal FROM layers l JOIN maps d ON d.id = l.map_id
+      WHERE ${open} ORDER BY l.map_id, l.ordinal`).all(...asked) as LayerRow[];
+    const recipes = db.prepare(`SELECT d.id, d.name, d.home_account_id AS home FROM recipes d WHERE d.origin = 'workflow' AND ${open}`).all(...asked) as RecipeRow[];
     const steps = db.prepare(`SELECT s.id, s.recipe_id, s.ordinal, s.operation, s.parameters, s.proposed_parameters
-      FROM recipe_steps s JOIN recipes r ON r.id = s.recipe_id WHERE r.origin = 'workflow'
-      ORDER BY s.recipe_id, s.ordinal`).all() as StepRow[];
+      FROM recipe_steps s JOIN recipes d ON d.id = s.recipe_id WHERE d.origin = 'workflow' AND ${open}
+      ORDER BY s.recipe_id, s.ordinal`).all(...asked) as StepRow[];
     const sqlNames = accountSqlNames([...maps.map((m) => m.home), ...recipes.map((r) => r.home)], db);
     const home = (id: string | null, document: DocumentRef) => {
       // Homes are stamped when a document is made; one without is never
@@ -368,27 +375,29 @@ export async function readTableReaders(
   return { ...answer, complete: unread.length === 0, unread: discloseUnread(scope, unread, db) };
 }
 
-/** The maps and workflows that read a table, each once, for a caller who
- * decides who may ask and which of them may be shown: nothing here has been
- * held to anyone's reach, so none of it may leave the server as it is.
+/** The maps and workflows that read a table, each once, of those the acting
+ * account can open. Only they are looked at, so what others keep to themselves
+ * changes neither the answer nor how long it takes. Who may ask about the
+ * table is the caller's to decide, and what may still be shown when the scan
+ * ends: reach can change while it runs.
  *
- * Never a refusal for a query: `complete` is false where one, anyone's, could
- * not be read, or where the scan outlived its budget. */
+ * Never a refusal for a query: `unread` has the documents with one that could
+ * not be read, and `finished` is false where the scan outlived its budget. */
 export async function documentsReading(
   scope: AccountScope,
   tableId: string,
   { signal }: { signal?: AbortSignal } = {},
   db: Database = metadataDb(),
-): Promise<{ documents: DocumentRef[]; complete: boolean }> {
-  let complete = true;
-  const { target, candidates } = capture(() => tableId, () => { complete = false; }, db);
+): Promise<{ documents: DocumentRef[]; unread: DocumentRef[]; finished: boolean }> {
+  const unread: DocumentRef[] = [];
+  const { target, candidates } = capture(() => tableId, (document) => unread.push(document), db, scope);
   try {
-    const { ids, unread } = await readerIds(scope, target, candidates, { signal, allowIncomplete: true });
-    const documents = new Map(candidates.filter((candidate) => ids.has(candidate.id))
+    const found = await readerIds(scope, target, candidates, { signal, allowIncomplete: true });
+    const documents = new Map(candidates.filter((candidate) => found.ids.has(candidate.id))
       .map(({ document }) => [`${document.kind} ${document.id}`, document]));
-    return { documents: [...documents.values()], complete: complete && unread.length === 0 };
+    return { documents: [...documents.values()], unread: [...unread, ...found.unread], finished: true };
   } catch (error) {
-    if (error instanceof ApiError && error.code === "dependencies_unresolved") return { documents: [], complete: false };
+    if (error instanceof ApiError && error.code === "dependencies_unresolved") return { documents: [], unread, finished: false };
     throw error;
   }
 }

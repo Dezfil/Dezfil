@@ -54,8 +54,9 @@ export const PROJECT_REMOVAL_PATHS = {
         "caller can open. Nothing is said of others, not even that there " +
         "are some, so always tell the person that people who rely on the " +
         "project may no longer be able to open the thing. `complete` is " +
-        "false where the check ran out of time or met a query it could not " +
-        "read: the list may then lack some. Taking out deletes nothing and " +
+        "false where the check ran out of time, or a query in a map or " +
+        "workflow the caller can open could not be read: the list may then " +
+        "lack some. Taking out deletes nothing and " +
         "changes no owner: a dataset stays in its other projects, the " +
         "datasets of a map stay where they are, and the public link of a " +
         "published map keeps working.",
@@ -136,7 +137,7 @@ export const PROJECT_REMOVAL_SCHEMAS = {
           properties: { kind: { type: "string", enum: ["map", "workflow"] }, id: { type: "string" }, name: { type: "string" }, published: { type: "boolean" } },
         },
       },
-      complete: { type: "boolean", description: "False where the check ran out of time or met a query it could not read." },
+      complete: { type: "boolean", description: "False where the check ran out of time, or a query in a map or workflow the caller can open could not be read." },
       canPutBack: { type: "boolean", description: "Whether the caller may add the thing to this project again." },
     },
   },

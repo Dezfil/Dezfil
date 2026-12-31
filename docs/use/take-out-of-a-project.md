@@ -32,7 +32,7 @@ Nobody else sees the button, an admin included.
 
 **Add to a project** has the same way out beside the names of the projects the thing is in.
 
-The question always says that people may lose access, and never who. It cannot name what you may not open yourself. If it says that the list may be incomplete, a query could not be read, or the check took too long.
+The question always says that people may lose access, and never who. It cannot name what you may not open yourself. If it says that the list may be incomplete, a query in a map or workflow you can open could not be read, or the check took too long.
 
 ## What ends and what stays
 
