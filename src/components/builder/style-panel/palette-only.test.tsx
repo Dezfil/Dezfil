@@ -90,9 +90,9 @@ describe("a palette-level change", () => {
     expect(panel.recolored()[1]).toEqual({ paint: anew, reversed: true });
   });
 
-  it.each([
+  it.each<[string, QuantileFill]>([
     ["set by hand", own],
-    ...(["quantile", "equal", "natural"] as const).map((method) => [`made by ${method}`, { ...own, method, baseMethod: undefined, classes: 5 }] as const),
+    ...(["quantile", "equal", "natural"] as const).map((method) => [`made by ${method}`, { ...own, method, baseMethod: undefined, classes: 5 }] as [string, QuantileFill]),
   ])("keeps the boundaries %s, in another palette and reversed", async (_how, paint) => {
     const panel = mount(paint);
     await panel.start();
