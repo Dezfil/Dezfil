@@ -75,7 +75,7 @@ describe("the smaller SQL editors", () => {
   });
 
   it("keep the OpenStreetMap query editor unwrapped at the editor's own size", async () => {
-    const { press, editor } = await mount(<OsmPane onTableCreated={() => {}} />);
+    const { press, editor } = await mount(<OsmPane place="map m" onTableCreated={() => {}} />);
     // The query opens once there is an area to ask about.
     await act(async () => (probes.maps.at(-1)!.onShape as (shape: unknown) => void)({ kind: "bbox", bbox: [13.3, 52.45, 13.35, 52.5] }));
     expect(editor()).toBeNull();

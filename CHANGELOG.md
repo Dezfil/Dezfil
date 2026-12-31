@@ -27,6 +27,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   empties them. A preview, a run or an update on its way goes on while its window is closed.
   What you change in a tool after **Run** stays for the next one. If a layer's query was
   changed since you began yours, the window says so.
+- A query you wrote yourself for an **OpenStreetMap** import is there again too when you open the
+  window again. **Cancel** or **Regenerate from form** drops it.
 - **Undo** after **Clear history** on the **SQL** page.
 
 ### Changed
