@@ -146,12 +146,13 @@ export function changedNames(changes: readonly UnsavedChange[]): string {
   ]);
 }
 
-/** What a refused save left behind, in the card's sentence. */
-export function refusedWords(changes: readonly UnsavedChange[]): string {
+/** What a refused save left behind, in the card's sentence; `seen` where the
+ * canvas with its marks stands beside the card. */
+export function refusedWords(changes: readonly UnsavedChange[], seen = true): string {
   if (changes.length === 0) return "Your last change is not saved.";
   // The name goes back to the saved one in the header, so nothing marks it.
   if (changes.every((c) => c.kind === "name")) return "Your new name for it is not saved.";
-  return `Your changes to ${changedNames(changes)} are not saved. They are still here, marked unsaved.`;
+  return `Your changes to ${changedNames(changes)} are not saved. They are still here${seen ? ", marked unsaved" : " in a wider window"}.`;
 }
 
 /** Where a change stands after a save that failed. */

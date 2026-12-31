@@ -9,6 +9,7 @@ import { NameRooms } from "./TileWords";
 import { ConnectionLine, ReadEdge } from "./ReadEdge";
 import { NoteActionsContext } from "./note-actions";
 import { CanvasGrid } from "./CanvasGrid";
+import { useTellUnsaved } from "./CanvasAside";
 import { CanvasSaveStatus } from "./CanvasSaveStatus";
 import { GRID } from "./arrange";
 import type { FlowNode, ReadFlowEdge } from "./to-flow";
@@ -66,6 +67,7 @@ export function WorkflowStage({ view, panel, reserve, helperRight, locked, noteM
   const saved = useMemo(() => (accepted ? withOpeningPositions(accepted, opening, lines) : null), [accepted, lines, opening]);
   const reloaded = useMemo(() => (saved ? withLandings(saved, shown, lines) : null), [lines, saved, shown]);
   const changes = useUnsavedChanges(shown, reloaded, recovery.stale || failed);
+  useTellUnsaved(changes);
   const marked = recovery.stale ? saved : null;
   const nodes = markUnsavedNodes(shown, marked, changes);
   const edges = useLineWays(nodes, lines);

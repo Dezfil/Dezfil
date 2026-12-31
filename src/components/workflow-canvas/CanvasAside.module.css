@@ -1,8 +1,8 @@
-.holder {
+.holder,
+.room {
   display: contents;
 }
 
-/* It keeps a size, which the canvas needs to stand where it stood. */
 .holder[data-aside] {
   display: block;
   position: fixed;
@@ -10,4 +10,17 @@
   inset: 0;
   overflow: hidden;
   opacity: 0;
+}
+
+/* It keeps the size of a window it has a form for, which it needs to stand
+   where it stood, and to place what is still coming in where it can be seen
+   later. */
+.holder[data-aside] > .room {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max(100%, 1024px);
+  height: max(100%, 640px);
+  contain: layout;
 }

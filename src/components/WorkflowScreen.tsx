@@ -14,6 +14,7 @@ import {
   useState,
   useSyncExternalStore,
   useEffect,
+  useLayoutEffect,
 } from "react";
 import { createPortal } from "react-dom";
 import { readTables } from "./api";
@@ -31,6 +32,7 @@ import { useSignedInSqlName } from "./sharing/signed-in";
 import type { LayoutRead } from "./workflow-canvas/placement";
 import { useSaveWords } from "./workflow-canvas/use-save-words";
 import { useWorkflowName } from "./workflow-canvas/use-workflow-name";
+import type { UnsavedChange } from "./workflow-canvas/unsaved-changes";
 import { WorkflowStatesProvider, type WorkflowStates } from "./workflow-canvas/workflow-states";
 import { savesForRun, useRecipeEdits } from "./workflow-canvas/use-recipe-edits";
 import { overlayFor } from "./workflow-canvas/run-overlay";
@@ -77,6 +79,7 @@ const WorkflowCanvas = dynamic(
 );
 
 const subscribeNever = () => () => {};
+const NOTHING_UNSAVED: readonly UnsavedChange[] = [];
 
 /** The crumb tail carries the path and nothing else: what the saves say is
  * drawn on the canvas's own stage. */
@@ -250,10 +253,18 @@ function WorkflowEditor({
   const [openStep, setOpenStep] = useOpenStep();
   const [canvasSeen, setCanvasSeen] = useState(!phone);
   if (!phone && !canvasSeen) setCanvasSeen(true);
+  // What the canvas under the list holds that is not saved.
+  const [unsaved, setUnsaved] = useState(NOTHING_UNSAVED);
   const headed = mounted && !phone;
-  const crumbSlot = headed
+  // The name stays there while the header is out of sight, with whatever is
+  // being typed into it: its field is left, which saves it.
+  const crumbSlot = mounted && canvasSeen
     ? document.getElementById("header-crumb-slot")
     : null;
+  useLayoutEffect(() => {
+    const field = document.activeElement as HTMLElement | null;
+    if (phone && crumbSlot?.contains(field)) field?.blur();
+  }, [crumbSlot, phone]);
   // The run chrome stands at the header's right corner, past the theme
   // toggle.
   const actionSlot = headed
@@ -486,13 +497,14 @@ function WorkflowEditor({
                   tables={page.tables}
                   operations={page.operations}
                   runner={runner}
+                  unsaved={unsaved}
                   open={openStep}
                   onOpen={setOpenStep}
                   onListingStale={onListingStale}
                 />
               )}
               {canvasSeen && (
-                <CanvasAside aside={phone} viewOnly={viewOnly} runs={runs} land={runner.flushPanel}>
+                <CanvasAside aside={phone} land={runner.flushPanel} onUnsaved={setUnsaved}>
                   <WorkflowCanvas
                     key={id}
                     id={id}

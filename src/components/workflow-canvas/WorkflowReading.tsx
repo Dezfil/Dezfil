@@ -25,6 +25,7 @@ import { callouts } from "./node-panel-model";
 import { readNoteText } from "./note-text";
 import type { LayoutNote, LayoutRead } from "./placement";
 import { messageLines, runFacts, workflowReading, type ReadingStep } from "./reading";
+import type { UnsavedChange } from "./unsaved-changes";
 import { useDatasetReads } from "./use-dataset-reads";
 import type { WorkflowRunner } from "./use-workflow-run";
 import { useRunsOffered, useViewOnly } from "./view-only";
@@ -40,12 +41,14 @@ const MARKDOWN = { headings: true, code: true, inertImages: true } as const;
  * opens on its rows. Nothing here changes the workflow, and the foot says
  * why to whoever could change it in a wider window.
  */
-export function WorkflowReading({ graph, layout, tables, operations, runner, open, onOpen, onListingStale }: {
+export function WorkflowReading({ graph, layout, tables, operations, runner, unsaved, open, onOpen, onListingStale }: {
   graph: CanvasGraph;
   layout: LayoutRead;
   tables: TableListing[];
   operations: OperationDef[];
   runner: WorkflowRunner;
+  /** What was changed in a wider window and is not saved. */
+  unsaved: readonly UnsavedChange[];
   /** The step that shows its rows. */
   open: string | null;
   onOpen: (stepId: string | null) => void;
@@ -59,7 +62,7 @@ export function WorkflowReading({ graph, layout, tables, operations, runner, ope
   return (
     <div className={styles.page} data-workflow-reading>
       <Facts runner={runner} count={steps.length} />
-      <div className={styles.states}><WorkflowStateCards /></div>
+      <div className={styles.states}><WorkflowStateCards changes={unsaved} seen={false} /></div>
       {sources.length + loose.length > 0 && (
         <section className={styles.card} aria-labelledby="reading-sources">
           <h2 className={styles.heading} id="reading-sources">Sources</h2>

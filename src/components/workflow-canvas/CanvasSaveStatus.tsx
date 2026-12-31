@@ -21,12 +21,16 @@ const NOTHING = new SaveWatch();
 /** What there is to read or to do about the workflow, a card each: work that
  * is not saved first, then the run, then what the page always is for this
  * reader. */
-export function WorkflowStateCards({ changes = [] }: { changes?: readonly UnsavedChange[] }) {
+export function WorkflowStateCards({ changes = [], seen = true }: {
+  changes?: readonly UnsavedChange[];
+  /** The changes can be seen beside the cards, on the canvas. */
+  seen?: boolean;
+}) {
   const { stale } = useCanvasRecovery();
   const viewOnly = useViewOnly();
   return (
     <>
-      {stale ? <StaleCard changes={changes} /> : <SaveCards changes={changes} />}
+      {stale ? <StaleCard changes={changes} seen={seen} /> : <SaveCards changes={changes} />}
       <RunCards />
       {viewOnly ? <StandingState /> : null}
     </>

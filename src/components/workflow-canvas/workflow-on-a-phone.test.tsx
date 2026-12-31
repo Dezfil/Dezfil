@@ -6,9 +6,10 @@ import { mountForm } from "../testing/field-host";
 import type { WorkflowStep } from "../workflow-model";
 import { WorkflowScreen } from "../WorkflowScreen";
 import { buffer, joinByKey, note, stepOf } from "./canvas-fixtures";
+import { useOutOfSight } from "./CanvasAside";
 import { wire, type Wire } from "./fetch-wire";
 import type { RunMember, WorkflowRun } from "./run-overlay";
-import { useRunsOffered, useViewOnly } from "./view-only";
+import { useViewOnly } from "./view-only";
 import { readWorkflowPage, type PageRead } from "./workflow-read";
 
 /**
@@ -18,13 +19,13 @@ import { readWorkflowPage, type PageRead } from "./workflow-read";
  * not the reader's to change. Whoever may run it still can.
  */
 
-const canvas = vi.hoisted(() => ({ mounted: 0, seen: [] as { viewOnly: boolean; runs: boolean }[] }));
+const canvas = vi.hoisted(() => ({ mounted: 0, seen: [] as { viewOnly: boolean; outOfSight: boolean }[] }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/workflows/w", useRouter: () => ({ push: () => {} }) }));
 vi.mock("next/dynamic", async () => {
   const { useEffect } = await import("react");
   return { default: () => function Canvas() {
-    const viewOnly = useViewOnly(), runs = useRunsOffered();
-    canvas.seen.push({ viewOnly, runs });
+    const viewOnly = useViewOnly(), outOfSight = useOutOfSight();
+    canvas.seen.push({ viewOnly, outOfSight });
     useEffect(() => { canvas.mounted++; }, []);
     return <div data-canvas="" />;
   } };
@@ -188,15 +189,15 @@ describe("a workflow on a phone", () => {
   it("puts the canvas out of the way in a window that gets narrow, and gives it back as it was", async () => {
     size(1280, 800);
     await open();
-    expect([canvas.mounted, canvas.seen.at(-1)]).toEqual([1, { viewOnly: false, runs: true }]);
+    expect([canvas.mounted, canvas.seen.at(-1)]).toEqual([1, { viewOnly: false, outOfSight: false }]);
     expect(form.all("[data-workflow-reading]")).toHaveLength(0);
     await resized(390, 844);
     expect(page().textContent).toContain(NARROW);
-    // What is out of sight takes no key that would change the workflow.
-    expect(canvas.seen.at(-1)).toEqual({ viewOnly: true, runs: false });
+    // It is out of sight, which is not that the reader may not change it.
+    expect(canvas.seen.at(-1)).toEqual({ viewOnly: false, outOfSight: true });
     expect(form.one("[data-canvas]").closest("[inert]")).not.toBeNull();
     await resized(1280, 800);
-    expect([canvas.mounted, canvas.seen.at(-1)]).toEqual([1, { viewOnly: false, runs: true }]);
+    expect([canvas.mounted, canvas.seen.at(-1)]).toEqual([1, { viewOnly: false, outOfSight: false }]);
     expect(form.one("[data-canvas]").closest("[inert]")).toBeNull();
     expect(form.document.body.hasAttribute("data-phone-page")).toBe(false);
   });
