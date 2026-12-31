@@ -1200,12 +1200,8 @@ test("the project home: facts that drop zeros, only the sections with something,
       await expect(page.getByRole("heading", { name: "Maps", exact: true })).toBeVisible();
     });
 
-    await test.step("one switch: every section a list with its header; Also in only when shared; back to cards; reload starts in cards", async () => {
-      let wrote = false;
-      await context.route("**/api/settings", (route) => {
-        if (route.request().method() === "PATCH") wrote = true;
-        return route.fallback();
-      });
+    await test.step("one switch: every section a list with its header; Also in only when shared; the choice stays, on this project and the next", async () => {
+      const kept = (view: "list" | "grid") => page.waitForResponse((r) => new URL(r.url()).pathname === "/api/settings" && r.request().method() === "PATCH" && !!r.request().postData()?.includes(`"${view}"`) && r.ok());
       await page.getByRole("button", { name: "List view", exact: true }).click();
       await expect(page.locator('[data-section="map"] [class*="listHead"]')).toContainText("Last changed");
       // The row's picture has its own size (the 2px-sliver class, twice
@@ -1225,17 +1221,23 @@ test("the project home: facts that drop zeros, only the sections with something,
       await page.getByRole("button", { name: "Grid view", exact: true }).click();
       await expect(page.locator("[data-sec-card]").first()).toBeVisible();
       await expect(page.locator('[class*="listHead"]')).toHaveCount(0);
+      const list = kept("list");
+      await page.getByRole("button", { name: "List view", exact: true }).click();
+      await list;
       // Not shared: no Also in column on the maps-only project.
       await page.goto(`/projects/${mapsOnly}`);
       await expect(page.getByRole("heading", { name: "Maps", exact: true })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Data", exact: true })).toHaveCount(0);
       await expect(page.locator("[data-facts] [data-fact]")).toHaveCount(2);
-      await page.getByRole("button", { name: "List view", exact: true }).click();
       await expect(page.locator('[data-section="map"] [class*="listHead"]')).toContainText("Status");
       await page.reload();
+      await expect(page.locator('[data-section="map"] [class*="listHead"]')).toContainText("Status");
+      await expect(page.locator("[data-sec-card]")).toHaveCount(0);
+      // Back to cards for the suites after this one: the choice is the account's.
+      const cards = kept("grid");
+      await page.getByRole("button", { name: "Grid view", exact: true }).click();
+      await cards;
       await expect(page.locator("[data-sec-card]").first()).toBeVisible();
-      await context.unroute("**/api/settings");
-      expect(wrote).toBe(false);
     });
   } finally {
     for (const id of made) await api(page, "DELETE", `/api/projects/${id}`).catch(() => {});

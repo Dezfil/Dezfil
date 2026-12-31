@@ -328,21 +328,20 @@ interface Places {
 interface Host {
   name: string;
   path: (places: Places) => string;
-  /** The view to choose, and whether the page keeps the choice in the
-   * person's settings. */
-  view?: { label: "Grid view" | "List view"; saved: boolean };
+  /** The view to choose, which the page keeps in the person's settings. */
+  view?: "Grid view" | "List view";
   dialog?: true;
 }
 
 // A list before its grid, so every saved view ends as the grid.
 const HOSTS: Host[] = [
-  { name: "maps-list", path: () => "/maps", view: { label: "List view", saved: true } },
-  { name: "maps-grid", path: () => "/maps", view: { label: "Grid view", saved: true } },
+  { name: "maps-list", path: () => "/maps", view: "List view" },
+  { name: "maps-grid", path: () => "/maps", view: "Grid view" },
   { name: "home", path: () => "/" },
-  { name: "projects-list", path: () => "/projects", view: { label: "List view", saved: true } },
-  { name: "projects-grid", path: () => "/projects", view: { label: "Grid view", saved: true } },
-  { name: "project-list", path: (p) => `/projects/${p.project}`, view: { label: "List view", saved: false } },
-  { name: "project-cards", path: (p) => `/projects/${p.project}`, view: { label: "Grid view", saved: false } },
+  { name: "projects-list", path: () => "/projects", view: "List view" },
+  { name: "projects-grid", path: () => "/projects", view: "Grid view" },
+  { name: "project-list", path: (p) => `/projects/${p.project}`, view: "List view" },
+  { name: "project-cards", path: (p) => `/projects/${p.project}`, view: "Grid view" },
   { name: "empty-project", path: (p) => `/projects/${p.empty}` },
   { name: "add-to-map", path: (p) => `/tables/${encodeURIComponent(p.table)}`, dialog: true },
 ];
@@ -365,18 +364,16 @@ async function ensureTheme(page: Page, theme: Theme) {
   }).toPass({ timeout: 15_000 });
 }
 
-async function chooseView(page: Page, label: string, saved: boolean) {
+async function chooseView(page: Page, label: string) {
   const group = page.getByRole("group", { name: "View" });
   const button = group.getByRole("button", { name: label, exact: true });
   // The saved view has been read once one button is on.
   await expect(group.locator("button[data-on]")).toHaveCount(1);
   if ((await button.getAttribute("data-on")) !== null) return;
-  const kept = saved
-    ? page.waitForResponse((r) => new URL(r.url()).pathname === "/api/settings" && r.request().method() === "PATCH")
-    : null;
+  const kept = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/settings" && r.request().method() === "PATCH");
   await button.click();
   await expect(button).toHaveAttribute("data-on", "true");
-  if (kept) expect((await kept).ok()).toBe(true);
+  expect((await kept).ok()).toBe(true);
 }
 
 /** Opens the host in the theme with the map's card on it. The theme is set
@@ -395,7 +392,7 @@ async function visit(page: Page, host: Host, places: Places, theme: Theme, map: 
   } else {
     await expect(cardOf(page, map)).toBeVisible();
     await ensureTheme(page, theme);
-    if (host.view) await chooseView(page, host.view.label, host.view.saved);
+    if (host.view) await chooseView(page, host.view);
   }
   await expect(cardOf(page, map)).toBeVisible();
   await page.mouse.move(0, 0);

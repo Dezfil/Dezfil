@@ -563,7 +563,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
           <div className={gallery.tail}>
             <div className={gallery.viewToggle} role="group" aria-label="View">
               <button
-                data-on={view === "cards" || undefined}
+                data-on={(settled && view === "cards") || undefined}
                 data-hint="Grid view"
                 aria-label="Grid view"
                 onClick={() => setView("cards")}
@@ -571,7 +571,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
                 <IconGrid />
               </button>
               <button
-                data-on={view === "list" || undefined}
+                data-on={(settled && view === "list") || undefined}
                 data-hint="List view, every section"
                 aria-label="List view"
                 onClick={() => setView("list")}

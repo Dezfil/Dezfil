@@ -95,10 +95,12 @@ it("shows its items as they were looked at last, and never the other way first",
   const settings = vi.mocked(fetch).getMockImplementation()!;
   vi.mocked(fetch).mockImplementationOnce(async (...given) => { await new Promise<void>((resolve) => { answer = resolve; }); return settings(...given); });
   await open();
-  expect(form.all("[data-shown]")).toEqual([]);
+  const on = () => ["Grid view", "List view"].filter((name) => form.button(name).hasAttribute("data-on"));
+  expect([form.all("[data-shown]"), on()]).toEqual([[], []]);
   answer();
   await form.settle();
   expect(form.one("[data-shown]").getAttribute("data-shown")).toBe("list");
+  expect(on()).toEqual(["List view"]);
   await form.press(form.button("Grid view"));
   expect(form.one("[data-shown]").getAttribute("data-shown")).toBe("cards");
   expect(sent).toEqual([["PATCH", "/api/settings", { viewPrefs: { project: { view: "grid" } } }]]);
