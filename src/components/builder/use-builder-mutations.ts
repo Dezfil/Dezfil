@@ -206,13 +206,13 @@ export function useBuilderMutations({
   [drafts]);
   const keepsLayer = useCallback((layerId: string): boolean => drafts.keeps(`layer:${layerId}`), [drafts]);
 
-  /** The layer a new gesture starts from: as the server last answered with
-   * it, and once a change of it was refused, as this page holds it, so the
-   * gesture does not put the unsaved change back. */
+  /** The layer a new gesture starts from: as this page holds it, with what is
+   * still on its way and what was refused, so the gesture neither puts an
+   * unsaved change back nor misses that the layer's type has just changed. */
   const heldLayer = useCallback((layerId: string): Layer | undefined =>
-    (sequence.stale || drafts.keeps(`layer:${layerId}`)) && serverMapRef.current ? drafts.apply(serverMapRef.current).layers.find((layer) => layer.id === layerId)
-      : authoritativeLayersRef.current[layerId],
-  [sequence, drafts]);
+    (serverMapRef.current ? drafts.apply(serverMapRef.current).layers.find((layer) => layer.id === layerId) : undefined)
+      ?? authoritativeLayersRef.current[layerId],
+  [drafts]);
 
   const reader = useSignedInSqlName();
   /** Whether the page may go on with a map it has read again; else it stops,
