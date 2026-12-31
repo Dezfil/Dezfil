@@ -39,12 +39,17 @@ export async function POST(request: Request) {
       if (error instanceof ApiError) throw error;
       throw new ApiError("invalid_request", "Expected a JSON body.", 400);
     }
+    if (body.distinctName !== undefined && typeof body.distinctName !== "boolean") {
+      throw new ApiError("invalid_request", "distinctName must be true or false.", 400);
+    }
+    const distinctName = body.distinctName;
     const members = body.members === undefined ? undefined : memberChange(body.members);
     const { created, revisions } = metadataDb().transaction(() => {
       const created = createProject(scope, {
         name: body.name,
         note: body.note,
         members,
+        distinctName,
       });
       return { created, revisions: documentResults(scope, memberDocuments(members ?? {})) };
     }).immediate();

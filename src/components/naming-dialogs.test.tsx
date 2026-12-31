@@ -97,6 +97,16 @@ describe.each(DIALOGS)("$what", ({ action, path, open }) => {
     }
   });
 
+  // A second of one name could not be told from the first in the lists of projects.
+  if (path !== "/api/recipes") it("asks for a number where a project has the name", async () => {
+    await open();
+    await form.type(field(), "Berlin");
+    await form.press(form.button(action));
+    await form.settle();
+    const sent = vi.mocked(fetch).mock.calls.find(([input, init]) => input === path && init?.method === "POST");
+    expect(JSON.parse(String(sent![1]!.body))).toMatchObject({ name: "Berlin", distinctName: true });
+  });
+
   it("says a failed request and leaves the field and the focus alone", async () => {
     answers[path] = refusal(503, "internal", "The server is busy. Try again in a moment.");
     await open();

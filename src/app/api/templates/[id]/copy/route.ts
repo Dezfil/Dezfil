@@ -9,7 +9,9 @@ import { installRefusalError, TemplateRefusal } from "@/lib/templates/refusals";
 
 const BODY_MAX_BYTES = 65_536;
 
-/** The name and the version a request names, each optional. */
+/** The name, whether it may get a number, and the version a request names,
+ * each optional. */
+const FIELDS = ["name", "distinctName", "version"];
 async function copyRequest(request: Request): Promise<CopyRequest> {
   const text = await boundedBodyText(request, BODY_MAX_BYTES);
   if (text.trim() === "") return {};
@@ -19,15 +21,16 @@ async function copyRequest(request: Request): Promise<CopyRequest> {
   } catch {
     body = null;
   }
-  if (typeof body !== "object" || body === null || Array.isArray(body) || Object.keys(body).some((k) => k !== "name" && k !== "version")) {
-    throw new ApiError("invalid_request", "The request body must be a JSON object with at most a name and a version, or absent.", 400);
+  if (typeof body !== "object" || body === null || Array.isArray(body) || Object.keys(body).some((k) => !FIELDS.includes(k))) {
+    throw new ApiError("invalid_request", "The request body must be a JSON object with at most a name, distinctName and a version, or absent.", 400);
   }
-  const { name, version } = body as { name?: unknown; version?: unknown };
+  const { name, distinctName, version } = body as { name?: unknown; distinctName?: unknown; version?: unknown };
   if (name !== undefined && typeof name !== "string") throw new ApiError("invalid_request", '"name" must be a string.', 400);
+  if (distinctName !== undefined && typeof distinctName !== "boolean") throw new ApiError("invalid_request", "distinctName must be true or false.", 400);
   if (version !== undefined && !isTemplateVersion(version)) {
     throw new ApiError("invalid_request", '"version" must be a whole number from 1.', 400);
   }
-  return { ...(name === undefined ? {} : { name }), ...(version === undefined ? {} : { version: version as number }) };
+  return { ...(name === undefined ? {} : { name }), ...(distinctName === undefined ? {} : { distinctName }), ...(version === undefined ? {} : { version: version as number }) };
 }
 
 /** Make a copy of a template's installed version into a new project. */

@@ -208,7 +208,7 @@ export function ProjectsScreen({
       const response = await fetch("/api/projects", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name }),
+        body: JSON.stringify({ name, distinctName: true }),
       });
       if (!response.ok) {
         setNameProblem(await namingRefusal(response));

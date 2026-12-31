@@ -51,7 +51,8 @@ export const PROJECT_PATHS = {
       summary: "Create a project",
       description: INSTANCE_CREATION_LIMIT +
         "The name is trimmed, must not be empty, and is at most 120 " +
-        "characters; two projects may share one. `members` files " +
+        "characters; two projects may share one, unless `distinctName` " +
+        "asks for a number. `members` files " +
         "initial members in the same act — one invalid member means " +
         "nothing is created at all. Only workflows can " +
         "be project members. A map or workflow that is in another " +
@@ -73,6 +74,14 @@ export const PROJECT_PATHS = {
               type: "object",
               properties: {
                 name: { type: "string" },
+                distinctName: {
+                  type: "boolean",
+                  description:
+                    "Whether the name is numbered when a project the caller " +
+                    "reaches has it already: a second \"Trams\" becomes " +
+                    "\"Trams 2\". The answer carries the name that was " +
+                    "stored. Omitted or false, the name is kept as it was sent.",
+                },
                 note: { type: ["string", "null"] },
                 members: {
                   $ref: "#/components/schemas/ProjectMemberChange",
