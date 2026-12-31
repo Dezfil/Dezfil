@@ -96,8 +96,8 @@ it.each([
   ["isochrone", { travel_mode: "rowing" }, /^"rowing" is not a way of travelling /],
   ["filter_by_location", { relation: "within_distance" }, "Choose a distance."],
   ["filter_by_location", { relation: "intersects", distance: -4 }, "The distance must be a number of metres, more than 0."],
-  ["filter_rows", { value: undefined }, "Choose a value to compare with."],
-  ["filter_rows", { comparison: "less_than", value: null }, "Choose a value to compare with."],
+  ["filter_rows", { value: undefined }, "Choose a value."],
+  ["filter_rows", { comparison: "less_than", value: null }, "Choose a value."],
   ["join_by_key", { left_key: "" }, "Choose a column of the first dataset."],
 ] as const)("%s with %j is refused as its run refuses it", async (operation, change, message) => {
   const params = { ...ACCEPTED[operation], name: "out", ...change };

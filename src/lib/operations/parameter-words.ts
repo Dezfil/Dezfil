@@ -47,7 +47,7 @@ const FORMS = new Map<string, SettingForms>([
   ["simplify.tolerance", { choose: "a tolerance", named: "the tolerance" }],
   ["filter_rows.field", { choose: "a column", named: "the column" }],
   ["filter_rows.comparison", { choose: "how to compare", named: "how to compare" }],
-  ["filter_rows.value", { choose: "a value to compare with", named: "the value to compare with" }],
+  ["filter_rows.value", { choose: "a value", named: "the value to compare with" }],
   ["h3_cell.resolution", RESOLUTION],
   ["hotspot.resolution", RESOLUTION],
   ["hotspot.neighbours", { choose: "a number of neighbours", named: "the number of neighbours" }],
