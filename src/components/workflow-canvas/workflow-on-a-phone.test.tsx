@@ -181,6 +181,14 @@ describe("a workflow on a phone", () => {
     expect(page().textContent).toContain("Never run · 1 step");
   });
 
+  it.each([["Jonas's own", JONAS, "not in the project", "This result is not in the project"], ["Lena's", LENA, "output not available", "You don’t see this result"]])("says of %s result out of reach why it is, in the row as in the step", async (_whose, runner, word, title) => {
+    const hidden = [stepOf(buffer("near", "stops"), 0, done("near", { output: { id: "t-near", name: "near", runner }, conditions: ["output_unavailable"], condition: "output_unavailable" }))];
+    await open({ viewOnly: true, runs: true }, { owner: LENA, steps: hidden, tables: [listed("stops", 40)] });
+    expect(opener("near").querySelectorAll("span").map((s) => s.textContent)).toContain(word);
+    await form.press(opener("near"));
+    expect(step("near").querySelector("[data-hidden-result]")!.textContent).toContain(title);
+  });
+
   it("carries the notes, with the step they stand beside", async () => {
     await open({}, { notes: [note({ text: "---\nlabel: Why\n---\nOnly stops **in use**." })], sources: {} });
     expect(form.one("[data-reading-note]").textContent).toBe("WhyOnly stops in use.");

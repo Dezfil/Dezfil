@@ -31,6 +31,8 @@ import { useDatasetReads } from "./use-dataset-reads";
 import { useHeldBack } from "./use-unsaved-changes";
 import type { WorkflowRunner } from "./use-workflow-run";
 import { useRunsOffered, useViewOnly } from "./view-only";
+import { ownCopy } from "./whose-results";
+import { useWorkflowFacts } from "./workflow-facts";
 import styles from "./WorkflowReading.module.css";
 
 /** How many messages stand there before all are asked for. */
@@ -206,7 +208,11 @@ function Step({ step: { member, reads, over, under }, tables, operation, open, o
 
 /** What stands at the end of a step's row: its rows once it is up to date or
  * while it is made anew, and else what is the matter with it. */
-function State({ member: { state: { word, tone, badge } }, rows }: { member: NodeMember; rows: number | null }) {
+function State({ member: { step, state }, rows }: { member: NodeMember; rows: number | null }) {
+  const { tone, badge } = state;
+  const mine = ownCopy(step, useWorkflowFacts());
+  // The reader's own result is theirs to see: the steps after it cannot.
+  const word = mine && state.word === "output not available" ? "not in the project" : state.word;
   const calm = word === "up to date" || word === "running";
   return (
     <span className={styles.end} data-tone={tone}>
