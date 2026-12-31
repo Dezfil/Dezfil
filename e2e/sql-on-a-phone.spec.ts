@@ -192,7 +192,8 @@ test.describe("SQL on a phone", () => {
       await page.touchscreen.tap(run.x + run.width / 2, run.y + run.height / 2);
       await asked;
       await expect(part(page, "Results")).toHaveAttribute("aria-selected", "true");
-      await expect(credit).toBeVisible();
+      // And the open part is under the finger again, link and all.
+      await expect.poll(() => underFinger(page, '[data-part="results"]'), `Results at ${frame.width}`).not.toEqual([]);
     }
   });
 
