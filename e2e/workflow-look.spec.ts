@@ -690,9 +690,11 @@ for (const theme of ["light", "dark"] as const) {
     // The stack's own box, with no pad: the floating pane's shadow falls
     // across the ground just outside it, and the pane's height follows
     // whatever the run's data directory holds, so a padded frame compares
-    // a background that is not the subject.
+    // a background that is not the subject. The lock stands a little apart
+    // from the others and ends below the box, so the frame ends with it.
     const st = await box(stage(page));
-    const clip = { x: Math.ceil(st.x), y: Math.ceil(st.y), width: Math.floor(st.w), height: Math.floor(st.h) };
+    const lock = await box(stage(page).locator("[data-lock]"));
+    const clip = { x: Math.ceil(st.x), y: Math.ceil(st.y), width: Math.floor(st.w), height: Math.floor(lock.y + lock.h - st.y) };
     // A count bound for the anti-aliased edges' wobble (2 pixels differed
     // on a whole-set run and none alone; the form, ~2x the measured
     // wobble), and a per-pixel tolerance of about two levels a channel:

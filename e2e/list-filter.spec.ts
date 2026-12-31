@@ -432,6 +432,9 @@ test("the list filter across Maps, Workflows and Data", async ({
       menuRow(page, "All projects"),
       "Data: the All row, its name alone",
     ).toHaveText("All projects");
+    // This page opens before it knows the projects: their rows, and every
+    // count, come together a moment later.
+    await expect(menuRow(page, PA)).toBeVisible();
     const dataCounts = await menuCounts(page);
     expect(
       {
