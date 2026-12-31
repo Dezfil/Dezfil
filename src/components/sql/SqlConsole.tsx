@@ -21,7 +21,7 @@ import type { SqlPosition } from "../sql-editor-extensions";
 import { ErrorNote } from "../ui/ErrorNote";
 import { Tabs } from "../ui/Tabs";
 import { DatabaseIcon, HistoryIcon, PlusIcon } from "../ui/icons";
-import { focusTab, useConsolePart } from "./console-parts";
+import { focusTab, phoneReopens, useConsolePart } from "./console-parts";
 import { ConsolePanel } from "./ConsolePanel";
 import { ConsoleTop } from "./ConsoleTop";
 import { ConsoleTableBrowser } from "./ConsoleTableBrowser";
@@ -33,6 +33,7 @@ import { documentPosition, locateNamed } from "./error-locate";
 import { failureReason } from "./failure-reason";
 import { missingTable, nameToUse, placeOf, ranIn, withTableName } from "./missing-table";
 import { openNames } from "./placeholders";
+import { isOwn, ReplacedLine, useReplacedQuery, type ReplacedQuery } from "./ReplacedQuery";
 import { resultName } from "./result-name";
 import { downloadResult } from "./sql-download";
 import {
@@ -134,6 +135,7 @@ export function SqlConsole() {
      in its place, or a cleared editor, gets another mark. */
   const [textMark, setTextMark] = useState(() => Symbol("text"));
   const anotherText = useCallback(() => setTextMark(Symbol("text")), []);
+  const { replaced, note: noteReplaced, forget: forgetReplaced, givenBack } = useReplacedQuery();
   const editorRef = useRef<SqlEditorHandle | null>(null);
   const pendingInserts = useRef<string[]>([]);
   /* A replacement asked for before the editor mounted (the Data Explorer
@@ -148,15 +150,17 @@ export function SqlConsole() {
     const replace = pendingReplace.current;
     if (replace) {
       pendingReplace.current = null;
+      const old = { text: draftRef.current, seed: seedRef.current };
       if (replace.select) handle.replaceAllSelecting(replace.text, replace.select.from, replace.select.to);
       else handle.replaceAll(replace.text);
       draftRef.current = replace.text;
       anotherText();
       setLastSeed(replace.seed);
       setRestored(false);
+      if (!replace.select) noteReplaced(old, replace.text);
     }
     for (const text of pendingInserts.current.splice(0)) handle.insertAtCursor(text);
-  }, [anotherText]);
+  }, [anotherText, noteReplaced]);
   const [selection, setSelection] = useState("");
 
   /* ---- selection, view, results ---- */
@@ -389,12 +393,14 @@ export function SqlConsole() {
       pendingReplace.current = { text, seed };
       return;
     }
+    const old = { text: draftRef.current, seed: seedRef.current };
     editorRef.current.replaceAll(text);
     draftRef.current = text;
     anotherText();
     setLastSeed(seed);
     setRestored(false);
-  }, [anotherText]);
+    noteReplaced(old, text);
+  }, [anotherText, noteReplaced]);
 
   const clearDraft = useCallback(() => {
     replaceDraft("", null);
@@ -402,6 +408,16 @@ export function SqlConsole() {
     setStatus("");
     writeStored(SQL_KEYS.draft, null);
   }, [replaceDraft]);
+
+  /* The query that was replaced, back in the editor. */
+  const undoReplaced = (old: ReplacedQuery) => {
+    replaceDraft(old.text, old.seed);
+    givenBack();
+    setErrorAt(null);
+    showPart("query");
+    // The button goes with its line, and the focus must not.
+    focusTab("query");
+  };
 
   /* Use that name: the likely one goes into the query that ran, where that
      still stands in the editor, as one step that can be undone. Nothing
@@ -485,6 +501,9 @@ export function SqlConsole() {
     const t = doorTable(tables, new URLSearchParams(window.location.search).get("table"));
     doorDone.current = true;
     if (!t) return;
+    // A phone drops a page that is out of sight and loads it again. The table
+    // was opened then, and what was typed since stays.
+    if (phoneReopens(t.qualifiedName) && isOwn(draftRef.current, seedRef.current)) return;
     // Deferred a tick: the door is an action, not a render adjustment, and
     // it runs against the callbacks current once the listing has landed.
     const timer = setTimeout(() => openAsSqlRef.current(t, { door: true }), 0);
@@ -708,6 +727,7 @@ export function SqlConsole() {
                 onChange={(text) => {
                   setDraft(text);
                   setRestored(false);
+                  forgetReplaced();
                   setStatus((said) => (said === NAME_CHANGED ? "" : said));
                 }}
                 onRun={(text, meta) =>
@@ -725,6 +745,7 @@ export function SqlConsole() {
                 wrap={phone || opening["sqlConsole.lineWrap"]}
               />
             </div>
+            {phone && <ReplacedLine replaced={replaced} onUndo={undoReplaced} />}
             <EditorBar
               snippets={{ table: selected, geometryColumn: selectedGeometry }}
               onSnippet={(sql) => {
@@ -774,6 +795,7 @@ export function SqlConsole() {
               // The button goes with the run, and the focus must not.
               onCancel: () => { cancel(); focusTab("results"); },
               onInsertName: insertTable,
+              over: <ReplacedLine replaced={replaced} onUndo={undoReplaced} />,
             } : undefined}
             onBackToResult={() => setView({ kind: "result" })}
             onDismissError={() => setView(lastRun ? { kind: "result" } : { kind: "empty" })}

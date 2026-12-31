@@ -64,7 +64,7 @@ As you type, the editor offers dataset names, column names and spatial functions
 
 Select part of the text and the button reads **Run selection**: only the selected text runs. While a query runs, the button reads **Cancel**.
 
-Your editor text stays in this browser. When you come back, the line under the editor says **Restored your last draft.** **Clear** empties the editor, and an undo brings the text back.
+Your editor text stays in this browser. When you come back, the line under the editor says **Restored your last draft.** **Clear** empties the editor, and an undo brings the text back. On a phone, tap **Undo** beside **Your query was cleared.** before you type again.
 
 ## 4. See the result on a map
 

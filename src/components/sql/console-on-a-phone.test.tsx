@@ -246,3 +246,88 @@ describe("the SQL page on a phone", () => {
     expect(find('[role="tabpanel"]')).toHaveLength(0);
   });
 });
+
+describe("a query that another one takes the place of", () => {
+  const TYPED = "SELECT name FROM trips WHERE late";
+  const RAN = { id: "a", sql: "SELECT 7", at: new Date().toISOString(), ok: true, rows: 1, ms: 1, code: null, tables: [] };
+  const keepRun = () => kept.set(SQL_KEYS.history, JSON.stringify([RAN]));
+  const history = async () => { await press(tab("Sources")); await press(find('[id="sql-pane-tab-history"]')[0]); };
+  /** The line and its button in the part on screen. */
+  const told = () => panel(shown()[0]).querySelectorAll("[data-replaced]").map((line) => line.textContent.trim()).join();
+  const atTable = (name: string) => Object.assign((host.window as unknown as { location: object }).location, { search: `?table=${name}` });
+  /** The table of the address is opened a moment after the page. */
+  const opened = () => act(async () => { await new Promise((next) => setTimeout(next, 5)); });
+  const undo = () => press(button(panel(shown()[0]), "Undo"));
+
+  it.each<[string, string, () => Promise<unknown>]>([
+    ["Clear", "Query", () => press(button(panel("Query"), "Clear"))],
+    ["a query of the history", "Query", async () => { await history(); await press(find("[data-history-card]")[0]); }],
+    ["Run again", "Results", async () => { await history(); await press(button(panel("Sources"), "Run again")); }],
+    ["Open as SQL", "Results", async () => { await press(tab("Sources")); await press(find('[data-name="trips"]')[0]); await press(button(panel("Results"), "Open as SQL")); }],
+  ])("can be had back after %s", async (_, part, go) => {
+    keepRun();
+    await open();
+    await type(TYPED);
+    await go();
+    expect(editor.now.value).not.toBe(TYPED);
+    expect(shown()).toEqual([part]);
+    expect(told()).toMatch(/^Your query was (replaced|cleared)\. Undo$/);
+    await undo();
+    expect([shown(), editor.now.value, told()]).toEqual([["Query"], TYPED, ""]);
+  });
+
+  it("is told of until the next edit, and only where it was edited", async () => {
+    keepRun();
+    await open();
+    await history();
+    await press(find("[data-history-card]")[0]);
+    expect([editor.now.value, told()]).toEqual(["SELECT 7", ""]);
+    // What the page wrote and nobody touched is no loss.
+    await press(button(panel("Query"), "Clear"));
+    expect([editor.now.value, told()]).toEqual(["", ""]);
+    await type(TYPED);
+    await press(button(panel("Query"), "Clear"));
+    expect(told()).toBe("Your query was cleared. Undo");
+    await type("S");
+    expect(told()).toBe("");
+  });
+
+  it("is told of on a phone alone, where no key brings it back", async () => {
+    size(1280, 720);
+    await open();
+    await type(TYPED);
+    await press(find("button").find((b) => nameOf(b) === "Clear"));
+    expect(find("[data-replaced]").map((line) => line.textContent).join("")).toBe("");
+  });
+
+  it("is not replaced as the phone loads a page again that opened with a table", async () => {
+    atTable("trips");
+    await open();
+    await opened();
+    const starter = editor.now.value;
+    expect([starter.includes("trips"), signals.length]).toEqual([true, 1]);
+    await answer!(3);
+    await press(tab("Query"));
+    await type(TYPED);
+    close();
+    await open();
+    await opened();
+    expect([editor.now.value, shown(), signals.length]).toEqual([TYPED, ["Query"], 1]);
+    // An untouched one opens as it did, with its rows.
+    await type(starter);
+    close();
+    await open();
+    await opened();
+    expect([editor.now.value, shown(), signals.length]).toEqual([starter, ["Results"], 2]);
+  });
+
+  it("comes back where the page opens with a table over it", async () => {
+    kept.set(SQL_KEYS.draft, JSON.stringify({ text: TYPED, seed: null }));
+    atTable("trips");
+    await open();
+    await opened();
+    expect([shown(), told()]).toEqual([["Results"], "Your query was replaced. Undo"]);
+    await undo();
+    expect([shown(), editor.now.value]).toEqual([["Query"], TYPED]);
+  });
+});

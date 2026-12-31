@@ -43,6 +43,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   the card turned into the one that deletes.
 - On a phone, the **SQL** page has **Sources**, **Query** and **Results** as tabs at the top,
   each with the whole screen, and **Run query** opens the results. The three shared one screen.
+  When something takes the place of a query you typed, a line says so, with **Undo**.
 - On a phone, **SQL** and a workflow take the whole screen, with an arrow back in place of the
   side menu. The assistant is not on these two pages there.
 - On a phone, **Settings** names its tab in one row that opens the list, **Users** has a card

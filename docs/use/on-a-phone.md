@@ -43,6 +43,8 @@ The **SQL** page shows one part at a time. **Sources**, **Query** and **Results*
 2. Tap **Run query**. You should see **Results** open, with **Cancel** while the query runs.
 3. Tap **Query** to change it. Your text and the last result stay under their tabs.
 
+When **Clear**, an old query or a dataset's starter query takes the place of what you typed, a line says so. **Undo** in it brings your text back, until your next edit.
+
 **Insert name**, over a dataset's rows, puts its name into the query. For the rest, see [Query with SQL](sql.md).
 
 ## Read and run a workflow

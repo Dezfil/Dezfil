@@ -85,8 +85,8 @@ interface Props {
   onSaved: (name: string) => void;
   onDownload: (format: LayerExportFormat) => Promise<void>;
   /** On a phone the editor's bar and the lists are under other tabs: what
-   * they say and do for a result has its place here. */
-  phone?: { says: string; onCancel: () => void; onInsertName: (table: TableListing) => void };
+   * they say and do for a result has its place here, over the result. */
+  phone?: { says: string; onCancel: () => void; onInsertName: (table: TableListing) => void; over: React.ReactNode };
 }
 
 function useTableFeatures(name: string | null) {
@@ -237,6 +237,7 @@ export function ResultsPane(p: Props) {
       data-mode={shown.kind === "preview" ? "preview" : undefined}
     >
       {p.phone && <RunLine running={standing} says={running === null ? p.phone.says : ""} onCancel={p.phone.onCancel} />}
+      {p.phone?.over}
       <div className={styles.resBar} data-mode={shown.kind === "preview" ? "preview" : undefined}>
         {shown.kind === "preview" && (
           <span className={styles.lead}>

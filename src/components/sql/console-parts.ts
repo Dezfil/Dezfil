@@ -18,6 +18,17 @@ const KEPT = "dezfilSqlPart";
 export const focusTab = (part: ConsolePart): void =>
   document.getElementById(tabId(PARTS_GROUP, part))?.focus({ preventScroll: true });
 
+const DOOR = "dezfilSqlTable";
+
+/** Whether a phone loads the page again that opened with this table: the entry
+ * says so from the first time on. */
+export function phoneReopens(table: string): boolean {
+  if (builderPhoneNow() === null) return false;
+  const again = readEntry(DOOR) === table;
+  writeEntry(DOOR, table);
+  return again;
+}
+
 /** The part to open with: the one this entry was left on. A result is not
  * kept, so Results would be empty, and the text it came from is shown. */
 export function firstPart(kept: unknown): ConsolePart {
