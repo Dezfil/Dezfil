@@ -122,6 +122,46 @@ describe("the Style panel's class rows", () => {
   });
 });
 
+describe("Escape in a class boundary", () => {
+  /** Whether the box used the key up. */
+  const escape = (index: number) => {
+    const event = { key: "Escape", preventDefault: vi.fn(), stopPropagation: vi.fn() };
+    act(() => props(boundaries()[index]).onKeyDown(event));
+    return event.preventDefault.mock.calls.length > 0 && event.stopPropagation.mock.calls.length > 0;
+  };
+  const type = (index: number, value: string) => act(() => props(boundaries()[index]).onChange({ target: { value } }));
+  const leave = (index: number) => act(() => props(boundaries()[index]).onBlur({}));
+
+  it("puts the stored one back and saves nothing, also after a refused one", () => {
+    const onPaint = vi.fn();
+    render(paint([35, 97, 250]), onPaint);
+    type(1, "120");
+    expect(escape(1)).toBe(true);
+    expect(boundaries()[1].value).toBe("97");
+    leave(1);
+    type(1, "5");
+    leave(1);
+    expect(boundaries()[1].getAttribute("aria-invalid")).toBe("true");
+    expect(escape(1)).toBe(true);
+    expect([boundaries()[1].value, boundaries()[1].getAttribute("aria-invalid")]).toEqual(["97", null]);
+    // With nothing typed the key is for what is around the box.
+    expect(escape(1)).toBe(false);
+    expect(onPaint).not.toHaveBeenCalled();
+  });
+
+  it.each([["this boundary", [35, 110, 250], "110"], ["another boundary", [35, 97, 400], "97"]])(
+    "puts back what is stored now, where %s was stored anew during the typing", (_which, breaks, text) => {
+      const onPaint = vi.fn();
+      render(paint([35, 97, 250]), onPaint);
+      type(1, "120");
+      render(paint(breaks), onPaint);
+      escape(1);
+      expect(boundaries()[1].value).toBe(text);
+      leave(1);
+      expect(onPaint).not.toHaveBeenCalled();
+    });
+});
+
 describe("a class boundary typed out of order", () => {
   const wrong = (input: HostElement) => {
     const id = input.getAttribute("aria-describedby");

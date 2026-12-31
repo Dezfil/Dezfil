@@ -357,6 +357,24 @@ it.each([
   expect(await escape(name)).toBe("for what is around it");
 });
 
+it.each([
+  { name: TITLE, elsewhere: { legendTitle: "Elsewhere" }, text: "Elsewhere", legend: { title: "Elsewhere" } },
+  { name: FILL, elsewhere: { legendAttrs: { fill: "Elsewhere" } }, text: "Elsewhere", legend: { attrs: { fill: "Elsewhere" } } },
+  // Hidden meanwhile, the name is hidden again.
+  { name: FILL, elsewhere: { legendAttrs: { fill: null } }, text: "", legend: { attrs: { fill: null } } },
+  { name: label(2), elsewhere: { legendLabelsByKey: keyed(null, "Elsewhere") }, text: "Elsewhere", legend: { labels: keyed(null, "Elsewhere") } },
+])("puts back on Escape what is stored now in $name, where another text was stored during the typing: $elsewhere", async ({ name, elsewhere, text, legend }) => {
+  await type(name, "Half a te");
+  await changedElsewhere(elsewhere);
+  expect(field(name).value).toBe("Half a te");
+  expect(await escape(name)).toBe("the field's");
+  expect(field(name).value).toBe(text);
+  expect(drawn()).toMatchObject(legend);
+  await leave(name);
+  expect(w.pending("PATCH", "/api/layers/a"), "leaving the field saved the older text over the stored one").toEqual([]);
+  expect(field(name).value).toBe(text);
+});
+
 it("puts the last text it accepted back on Escape, also while that one is being saved", async () => {
   await type(TITLE, "Title A");
   await leave(TITLE);
