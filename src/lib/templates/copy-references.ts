@@ -67,8 +67,8 @@ export interface CopyReferences {
 
 function unbound(where: string, name: string | null): never {
   throw new ApiError("template_reference_unbound", name === null
-    ? `${where} could not be bound to the datasets the copy makes, so nothing was created.`
-    : `${where} names "${name}", which is not a dataset the copy makes, so nothing was created.`, 422);
+    ? `${where} could not be bound to the tables the copy makes, so nothing was created.`
+    : `${where} names "${name}", which is not a table the copy makes, so nothing was created.`, 422);
 }
 
 /** A name a reference is rewritten to, or null to leave it as written: a

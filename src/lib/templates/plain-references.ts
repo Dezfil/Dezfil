@@ -72,7 +72,7 @@ function schemaQualified(collected: ReferenceCollection, members: ReadonlySet<st
   return null;
 }
 
-const PLAIN_ONLY = "a template's SQL names its own datasets and results as plain table references only.";
+const PLAIN_ONLY = "a template's SQL names its own tables and results by their plain names only.";
 
 /**
  * The refusal for a text that names one of the template's members (its

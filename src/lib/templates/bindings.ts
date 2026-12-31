@@ -3,6 +3,7 @@ import { ApiError } from "@/lib/api/errors";
 import type { AccountScope } from "@/lib/auth/scope";
 import { filterRefs, listRefs, styleRefs, vizRefs, widgetRefs, type ColumnRef } from "@/lib/column-validation";
 import { inspectLayerGeometry } from "@/lib/layer-geometry";
+import { dataSize } from "@/lib/layer-render-copy";
 import { assertWritableRefs } from "@/lib/layer-write-refs";
 import { compileOperation } from "@/lib/operations/compile";
 import { dryRun } from "@/lib/operations/materialize";
@@ -43,8 +44,11 @@ import { templateMapLayers } from "./map-read";
  * upload's reader, since it reads them.
  */
 
+/** What an author does about a layer that is too much to draw. */
+const DRAW_LESS = "Group its data into cells, or take a part of it.";
+
 function outside(where: string, written: string): never {
-  return refuse("template_reference_outside", `${where} names "${written}", which is not a dataset of the template or a result of an earlier step.`);
+  return refuse("template_reference_outside", `${where} names "${written}", which is not a table of the template or a result of an earlier step.`);
 }
 
 /** A road's refusal, worded for where it came from in the template. A
@@ -149,13 +153,11 @@ async function admitLayers(scope: AccountScope, admitted: AdmittedTemplate, home
     const docked = map.timeline && map.timeline.layerId === layer.id ? map.timeline.field : null;
     const drawn = await underRoad(where, () => drawnFeatures(evaluation, layer, docked, cap, signal));
     if (drawn > cap) {
-      refuse("template_invalid", `${where} draws ${drawn.toLocaleString()} features, over the render cap of ${cap.toLocaleString()}. ` +
-        "A template's layer draws within the cap, its large data as an aggregation or a slice.");
+      refuse("template_invalid", `${where} draws ${drawn.toLocaleString()} features, and a layer of a template draws at most ${cap.toLocaleString()}. ` + DRAW_LESS);
     }
     const render = await underRoad(where, () => templateLayerRender(evaluation, viewed.layers[i], context, signal));
     if (render.error?.code === "render_bytes_exceeded") {
-      refuse("template_invalid", `${where} draws more than ${templateRenderBytes().toLocaleString()} bytes, the limit for one layer drawn in the map. ` +
-        "A template's layer draws within the limit, its large data as an aggregation or a slice.");
+      refuse("template_invalid", `${where} takes more than the ${dataSize(templateRenderBytes())} that a layer of a template may take to draw. ` + DRAW_LESS);
     }
     if (render.error) refuse("template_invalid", `${where}: ${render.error.message}`);
   }

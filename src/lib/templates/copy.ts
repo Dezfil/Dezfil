@@ -212,7 +212,7 @@ interface Planned {
  * transaction wrote nothing, and these are the names it found. */
 class NamesMoved extends Error {
   constructor(readonly landed: LandedNames) {
-    super("The copy's dataset names changed before its transaction.");
+    super("The copy's table names changed before its transaction.");
   }
 }
 

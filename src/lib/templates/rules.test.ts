@@ -69,12 +69,12 @@ const build = (options: TemplateFixtureOptions = {}) => buildTemplate(path.join(
  * reference, where it does. */
 const notPlain = (where: string) =>
   `${where} names "stations" inside a string or a table function's argument; ` +
-  "a template's SQL names its own datasets and results as plain table references only.";
+  "a template's SQL names its own tables and results by their plain names only.";
 
 /** The refusal of SQL qualifying the stations by a schema, where it does. */
 const schemaQualified = (where: string) =>
   `${where} qualifies "stations" by a schema; ` +
-  "a template's SQL names its own datasets and results as plain table references only.";
+  "a template's SQL names its own tables and results by their plain names only.";
 
 /** The rules over one template as a catalogue serves it: its archive
  * installed by the install's own road, both stages of the admission and
@@ -128,7 +128,7 @@ describe("the shipped set", () => {
     const check = await checkShippedSet(scope, folder);
     expect(check.versions.map((v) => v.admitted.facts.id)).toEqual(["harbour-stations"]);
     expect(check.problems).toEqual([
-      'outside version 1: template_reference_outside: The map\'s layer 1 ("Stations") names "roads", which is not a dataset of the template or a result of an earlier step.',
+      'outside version 1: template_reference_outside: The map\'s layer 1 ("Stations") names "roads", which is not a table of the template or a result of an earlier step.',
     ]);
     expect(await filesUnder(dataDir())).toEqual([]);
   });
@@ -203,8 +203,8 @@ describe("the rules every template must meet", () => {
     await mkdir(scratch);
     const expected = { id: template.facts.id, version: template.facts.version, size: template.size, sha256: template.sha256 };
     await expect(installTemplateArchive(scope, scratch, template.archive, expected, { kind: "shipped" })).rejects.toThrow(
-      `The map's layer 1 ("Stations") draws ${(300_000).toLocaleString()} features, over the render cap of ${(250_000).toLocaleString()}. ` +
-        "A template's layer draws within the cap, its large data as an aggregation or a slice.",
+      `The map's layer 1 ("Stations") draws ${(300_000).toLocaleString()} features, and a layer of a template draws at most ${(250_000).toLocaleString()}. ` +
+        "Group its data into cells, or take a part of it.",
     );
   });
 
