@@ -97,13 +97,13 @@ test("a legend label being typed on the map is taken in, and the timeline moves 
     const { page, overtaken, writes, stored, layer } = await shared(browser, request, baseURL!, people,
       { filters: [{ kind: "timerange", field: "at", min: null, max: null }], style: CLASSED },
       { timeline: { field: "at" } });
-    const before = await stored();
     const strip = page.getByTestId("timeline");
     await expect(strip).toBeVisible({ timeout: 60_000 });
     await page.getByRole("button", { name: /^Edit label/ }).first().click();
     const label = page.getByRole("textbox", { name: /^Legend label/ });
     await label.fill("Slow ships");
     await overtaken();
+    const before = await stored();
     await expect(label).toHaveCount(0);
     await expect(page.getByRole("button", { name: /^Edit label/ })).toHaveCount(0);
     await expect(page.locator("[data-drag-canvas]")).toContainText("Slow ships");
@@ -137,7 +137,8 @@ test("somebody who is made a Viewer draws no more once the map has said so", asy
     const bar = page.locator("[data-draw-bar]");
     await bar.getByRole("button", { name: "Draw points" }).click();
     await page.mouse.click(760, 420);
-    const drawn = async () => ((await (await ada.api.get(`${path}/sketches`)).json()) as { rowCount: number }[]).map(({ rowCount }) => rowCount);
+    // The answer lists the asking person's own drawings alone.
+    const drawn = async () => ((await (await bo.api.get(`${path}/sketches`)).json()) as { rowCount: number }[]).map(({ rowCount }) => rowCount);
     await expect.poll(drawn).toEqual([1]);
     await expect(page.locator("svg[data-armed]")).toHaveCount(1);
     await share(ada, project, bo, "viewer");
