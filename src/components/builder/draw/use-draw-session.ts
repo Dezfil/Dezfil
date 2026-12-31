@@ -7,7 +7,10 @@ import type { DrawingChange } from "@/lib/sketch/version";
 import { readApiError } from "../../api";
 import { useOpenSaves } from "../../auth/open-saves";
 import type { DocumentSequence } from "../../document-sequence";
+import { saverOf, type Saver } from "../../document-states/saver";
+import { useSignedInSqlName } from "../../sharing/signed-in";
 import { refusalReason, whyRefused } from "../unsaved/refused-save";
+import { removalOf } from "../unsaved/removal-of";
 import { registerDrawClose, type DrawSelection } from "./draw-mode";
 import { isDrawingGone, isShapeGone, sendShape, type ShapeAnswer } from "./send-shape";
 import type { ShapeLane } from "./shape-lane";
@@ -81,6 +84,13 @@ interface Made extends Told {
 
 type ChangeDone<T> = (answer: Exclude<ShapeAnswer<T>, { kind: "over" }>, stored: (change: StoredChange) => void) => Promise<void>;
 
+/** Why what was drawn before is not on the map any more, and where the next
+ * shapes are: another layer, which can have the same name. */
+function movedWords({ name, by }: { name: string; by: Saver }, now: string): string {
+  const gone = by.kind === "other" ? `${by.name} removed ${name}` : `${name} was removed`;
+  return `${gone}. Your next shapes are in ${now === name ? "a new layer" : now}.`;
+}
+
 /** How a change is sent until it is answered. */
 type How = Parameters<typeof sendShape>[1];
 const AT_ONCE: DrawTurn = (work) => work(fetch);
@@ -150,6 +160,7 @@ export function useDrawSession(opts: {
   const madeRef = useRef(new Map<string, { drawing: Drawing; kind: string }>());
   // Waiting ends with the page.
   const lifeRef = useRef<AbortSignal | undefined>(undefined);
+  const reader = useSignedInSqlName();
   useEffect(() => {
     const life = new AbortController();
     lifeRef.current = life.signal;
@@ -164,13 +175,17 @@ export function useDrawSession(opts: {
     if (drawing === drawingRef.current) setSession(stored);
   }, []);
 
-  /** The drawing's dataset was deleted while its dock is open: the next shape
-   * begins a new one. Undo brings shapes back to the old one alone. */
+  /** The drawing was deleted while its dock is open: the next shape begins a
+   * new one, and the page says so then. Undo brings shapes back to the old one
+   * alone. */
   const beginAnew = useCallback((drawing: Drawing) => {
+    const { layerId, layerName: name } = drawing.stored!;
+    // Asked before that shape is stored, which is then the map's last change.
+    drawing.removed = removalOf(mapId, layerId).catch(() => null).then((change) => ({ name, by: saverOf(change, null, reader) }));
     drawing.stored = null;
     for (const [id, made] of madeRef.current) if (made.drawing === drawing) madeRef.current.delete(id);
     if (drawing === drawingRef.current) setSession(null);
-  }, []);
+  }, [mapId, reader]);
 
   /** Asked before each try: one that a busy server put off may come late. */
   const request = useCallback(
@@ -213,6 +228,7 @@ export function useDrawSession(opts: {
             if (answer.kind !== "refused" || !(await isDrawingGone(answer.response))) return answer;
             beginAnew(drawing);
           }
+          await drawing.removed;
           // The turn ends without it where the editor does.
           return turn((inTurn) => sendShape<Made>(() => inTurn(`/api/maps/${mapId}/sketches`, init()), how)).catch(() => ({ kind: "over" }));
         },
@@ -232,6 +248,9 @@ export function useDrawSession(opts: {
           tell({ op: "add", featureId, table, layer: { id: layerId, name: layerName }, historyStep, drawing: became });
           keep(drawing, { table, tableId, layerId, layerName, committed: [...(stored?.committed ?? []), committed] });
           if (!stored) onLayerMinted(layerId);
+          const removed = await drawing.removed;
+          delete drawing.removed;
+          if (removed) announce(movedWords(removed, layerName));
           // The map shows it as stored before it stops showing it as drawn.
           await show(stored ? table : null);
           unsaved.drop(shape);
@@ -239,7 +258,7 @@ export function useDrawSession(opts: {
         () => unsaved.has(shape),
       );
     },
-    [beginAnew, change, keep, request, turn, mapId, onLayerMinted, show, shapes, unsaved],
+    [announce, beginAnew, change, keep, request, turn, mapId, onLayerMinted, show, shapes, unsaved],
   );
 
   const commit = useCallback(

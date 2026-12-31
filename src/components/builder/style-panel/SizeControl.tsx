@@ -8,7 +8,7 @@ import { FieldMessage, NumberInput, Select, fieldError } from "../../ui/Field";
 import { wholeOf } from "../../ui/take-back";
 import { SliderRow } from "./rows";
 import { useSliderInteraction } from "./use-slider-interaction";
-import { UnsavedField, useSentSetting } from "../unsaved/marks";
+import { UnsavedField, useLayerPart, useSentSetting } from "../unsaved/marks";
 import styles from "../StylePanel.module.css";
 
 type Range = [number, number];
@@ -155,7 +155,7 @@ export function SizeControl({
     setGivenBack(same(range, inForce) ? null : range);
     draw(range);
   };
-  const sent = useSentSetting<SizeScale>(field[1]);
+  const sent = useSentSetting<SizeScale>(field[1]), part = useLayerPart(`${field[1]}.range`);
   // The other end is the one in force, also where it was changed meanwhile.
   const typing = typed.findIndex((one) => one && !one.left) as -1 | 0 | 1;
   const range = typing === -1 ? shown : taken(typing, typed[typing]!.text);
@@ -177,6 +177,7 @@ export function SizeControl({
       step={fixedStep}
       value={typed[end]?.text ?? range[end]}
       whole={both}
+      part={part}
       disabled={disabled}
       aria-label={`${label} ${end === 0 ? "minimum" : "maximum"}`}
       {...fieldError(refusal(end), `${messageId}${end}`)}

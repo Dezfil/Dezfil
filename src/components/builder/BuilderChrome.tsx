@@ -38,6 +38,8 @@ const subscribeNever = () => () => {};
 /** The map's name in the path, renamed in its place. */
 export function MapName({ name, waits, onRename }: { name: string; waits: string | null; onRename: (name: string) => void }) {
   const [value, setValue] = useState<string | null>(null);
+  // Left as it was opened it renames nothing: the map may have another name by now.
+  const [opened, setOpened] = useState(name);
   const sent = useSentMap();
   if (value !== null) {
     return (
@@ -48,10 +50,11 @@ export function MapName({ name, waits, onRename }: { name: string; waits: string
         accepted={sent?.name}
         autoFocus
         aria-label="Map name"
+        part="name"
         onChange={(e) => setValue(e.target.value)}
         onBlur={() => {
           setValue(null);
-          if (value.trim()) onRename(value.trim());
+          if (value.trim() && value !== opened) onRename(value.trim());
         }}
         onKeyDown={(e) => {
           if (e.key === "Enter") e.currentTarget.blur();
@@ -68,7 +71,7 @@ export function MapName({ name, waits, onRename }: { name: string; waits: string
          the tooltip is where it can be read whole. */
       title={waits ? `${name}. ${waits}` : `Rename ${name}`}
       disabled={waits !== null}
-      onClick={() => setValue(name)}
+      onClick={() => { setValue(name); setOpened(name); }}
     >
       {name}
     </button>

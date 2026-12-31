@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { savesOpen, savesRefused } from "./auth/open-saves";
 import { PlaceName } from "./PlaceName";
 import { ProjectCrumbTail } from "./shell/ProjectCrumbTail";
-import { HostElement } from "./testing/dom-host";
+import { HostElement, HostEvent } from "./testing/dom-host";
 import { mountForm } from "./testing/field-host";
 import { usePlaceEdit } from "./use-place-edit";
 
@@ -32,7 +32,7 @@ it("closes once the name is stored, and says that it is on its way until then", 
   await form.render(<ProjectCrumbTail projectId="p" name="Ferries" onRename={save} />);
   await form.press(form.button("Ferries"));
   await typeAndLeave("Ferries of Crete");
-  expect(save).toHaveBeenCalledExactlyOnceWith("Ferries of Crete");
+  expect(save).toHaveBeenCalledExactlyOnceWith("Ferries of Crete", "", "Ferries");
   expect([savesOpen(), savesRefused()]).toEqual([true, false]);
   answer(null); await form.settle();
   expect([savesOpen(), savesRefused()]).toEqual([false, false]);
@@ -55,8 +55,32 @@ it("brings a refused name back into the field, without taking the focus", async 
   expect(savesRefused()).toBe(false);
 });
 
+it("brings a name that is refused after Enter back with the cursor in it, unless that is elsewhere by then", async () => {
+  const blur = HostElement.prototype.blur;
+  vi.spyOn(HostElement.prototype, "blur").mockImplementation(function (this: HostElement) {
+    blur.call(this);
+    this.dispatchEvent(new HostEvent("focusout", { bubbles: true }));
+  });
+  let answer!: (problem: string | null) => void;
+  const save = vi.fn(() => new Promise<string | null>((resolve) => { answer = resolve; }));
+  await form.render(<><ProjectCrumbTail projectId="p" name="Ferries" onRename={save} /><button>Search</button></>);
+  await form.press(form.button("Ferries"));
+  await form.typeIn(field(), "Ferries of Crete");
+  // Enter once more tries again, and again it is refused.
+  for (const times of [1, 2]) {
+    await form.pressKey("Enter");
+    expect([save.mock.calls.length, field()]).toEqual([times, undefined]);
+    answer("This name is taken."); await form.settle();
+    expect([field().value, form.document.activeElement === field()]).toEqual(["Ferries of Crete", true]);
+  }
+  await form.pressKey("Enter");
+  form.button("Search").focus();
+  answer("This name is taken."); await form.settle();
+  expect([field().value, form.document.activeElement === form.button("Search")]).toEqual(["Ferries of Crete", true]);
+});
+
 /** Several texts under one hook, as the cards of a page have them. */
-function Cards({ save, names }: { save: (text: string, of: string) => Promise<string | null>; names: Record<string, string> }) {
+function Cards({ save, names }: { save: Parameters<typeof usePlaceEdit>[0]; names: Record<string, string> }) {
   const edit = usePlaceEdit(save, 20);
   return <>
     {Object.entries(names).map(([id, name]) => edit.edit?.of === id
@@ -70,7 +94,7 @@ const shown = () => form.all("input").map((each) => [each.getAttribute("aria-lab
 /** Each save waits for its answer, by what it is of. */
 const answered = () => {
   const waiting: { of: string; end: (problem: string | null) => void }[] = [];
-  return { save: vi.fn((_text: string, of: string) => new Promise<string | null>((end) => { waiting.push({ of, end }); })),
+  return { save: vi.fn((...[, of]: [text: string, of: string, from: string]) => new Promise<string | null>((end) => { waiting.push({ of, end }); })),
     answer: async (of: string, problem: string | null) => { waiting.splice(waiting.findIndex((each) => each.of === of), 1)[0].end(problem); await form.settle(); } };
 };
 
@@ -104,6 +128,33 @@ it("opens a refused text again where its own field is opened, and holds the one 
   expect(shown()).toEqual([["Name of a", "Ports of Crete", "true"]]);
   await form.press(form.button("Delete Ports"));
   expect(shown()).toEqual([["Name of b", "Quays of the whole of Crete", "true"]]);
+});
+
+it("sends one text after the other, each on what the last one stored", async () => {
+  const { save, answer } = answered();
+  await form.render(<Cards save={save} names={NAMES} />);
+  await form.press(form.button("Ports")); await typeAndLeave("First");
+  await form.press(form.button("First")); await typeAndLeave("Second");
+  expect(save.mock.calls).toEqual([["First", "a", "Ports"]]);
+  await answer("a", null);
+  expect(save.mock.calls[1]).toEqual(["Second", "a", "First"]);
+  // Refused, it still is to replace the first; opened again, what is shown then.
+  await answer("a", "This name is taken.");
+  await typeAndLeave("Third");
+  expect(save.mock.calls[2]).toEqual(["Third", "a", "First"]);
+  await answer("a", null);
+  await form.press(form.button("Ports")); await typeAndLeave("Fourth");
+  expect(save.mock.calls[3]).toEqual(["Fourth", "a", "Ports"]);
+});
+
+it("goes on from the text that is stored by now, where the answer names one", async () => {
+  const save = vi.fn(async (_text: string, _of: string, from: string) => from === "Ports" ? { problem: "It is called Docks by now.", from: "Docks" } : null);
+  await form.render(<Cards save={save} names={NAMES} />);
+  await form.press(form.button("Ports")); await typeAndLeave("Ports of Crete"); await form.settle();
+  expect(shown()).toEqual([["Name of a", "Ports of Crete", "true"]]);
+  await form.leave(field(), form.document.body); await form.settle();
+  expect(save.mock.calls.map(([, , from]) => from)).toEqual(["Ports", "Docks"]);
+  expect(shown()).toEqual([]);
 });
 
 it("goes by the last attempt: an older refusal takes nothing from a newer text", async () => {

@@ -3,7 +3,7 @@
 import { NAME_LIMIT } from "../name-limit";
 import { PlaceName } from "../PlaceName";
 import { useSyncExternalStore } from "react";
-import { usePlaceEdit, type PlaceEdit } from "../use-place-edit";
+import { usePlaceEdit, type NotTaken, type PlaceEdit } from "../use-place-edit";
 import { createPortal } from "react-dom";
 import styles from "@/components/builder/MapBuilder.module.css";
 
@@ -51,9 +51,9 @@ export function ProjectCrumbTail({
   projectId: string;
   name: string;
   /** Answers with why the name was not taken, or null. */
-  onRename: (next: string) => Promise<string | null>;
+  onRename: (next: string, of: string, from: string) => Promise<NotTaken | null>;
 }) {
-  const renaming = usePlaceEdit((text) => onRename(text), NAME_LIMIT);
+  const renaming = usePlaceEdit(onRename, NAME_LIMIT);
   void projectId;
   // The project page's path, and so its title, is the home's own: it
   // names the project for every reader, not only the one who renames it.

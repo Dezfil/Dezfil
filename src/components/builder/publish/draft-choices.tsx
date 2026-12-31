@@ -32,6 +32,8 @@ export interface Draft extends Attempt {
   pick: (change: Picked) => void;
   /** Reads what is stored now, for a panel that opens. */
   look: () => void;
+  /** The panel closes. */
+  closes: () => void;
   /** What a publication made now has to state, or why it is not to be made,
    * or that the map is public already.
    * The choices are stored by then, so the call leaves them out and names the
@@ -83,7 +85,7 @@ function useKept(map: MapWithLayers, standby: boolean): Draft {
   const ended = useCallback(() => life.current?.signal, []);
   return useMemo(() => ({
     choices: draftChoices(picked, saved, theme), known: !asks || saved !== null, read: saved !== null, readAt: saved?.editRevision,
-    trouble, again: store.again, dismiss: store.dismiss, pick: store.pick, look, stated, outdated: store.outdated,
+    trouble, again: store.again, dismiss: store.dismiss, pick: store.pick, look, closes: store.closes, stated, outdated: store.outdated,
     publishing, note, tell, ended,
   }), [picked, saved, theme, asks, trouble, store, look, stated, publishing, note, tell, ended]);
 }

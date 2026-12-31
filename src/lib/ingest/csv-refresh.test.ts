@@ -252,6 +252,43 @@ describe("a column of dates with a short year stays one", () => {
   });
 });
 
+describe("a column of dates that is text in this file", () => {
+  const file = (...days: string[]) => `ort;tag\n${days.map((day) => `Zoo;${day}\n`).join("")}`;
+  const read = async (table: DataTable, ...of: string[]) => {
+    remote = file(...of);
+    const now = await refreshTable(scope(), table.name);
+    return { table: now, tag: (await held(now)).kinds.tag, asText: (now.sourceParams!.csvColumns as { asText: unknown }).asText };
+  };
+  const dates = (value: string | null) => [{ column: "tag", value, dates: true }];
+
+  it.each([
+    ["a word", ["31.12.2025", "15.02.2026"], ["31.12.2025", "k. A."], "k. A."],
+    ["a word behind the year in front", ["2025-12-31", "2026-02-15"], ["2025-12-31", "k. A.", "n/a"], "k. A."],
+    ["a word in a column with short years", ["31.12.25", "15.02.26"], ["k. A.", "31.12.25"], "k. A."],
+    ["a word in a column of times", ["2025-12-31 10:15:00", "2026-02-15 08:00:00"], ["2025-12-31 10:15:00", "offen"], "offen"],
+    ["a date written in another way", ["31.12.2025", "15.02.2026"], ["31.12.2025", "2026-02-15"], "2026-02-15"],
+    ["a day that there is not", ["31.12.2025", "15.02.2026"], ["31.12.2025", "31.02.2026", "15.02.2026"], "31.02.2026"],
+  ])("says so, with %s", async (_, first, then, value) => {
+    const table = await fromLink(file(...first)), { tag } = (await held(table)).kinds;
+    expect(tag).not.toBe("VARCHAR");
+    for (let turn = 0; turn < 2; turn += 1) expect(await read(table, ...then)).toMatchObject({ tag: "VARCHAR", asText: dates(value) });
+    // The next right file makes it dates again.
+    expect(await read(table, ...first)).toMatchObject({ tag, asText: [] });
+  });
+
+  it("says that nothing tells which number is the day", async () => {
+    const table = await fromLink(file("31.12.2025"));
+    expect(await read(table, "03/04/26", "05/06/26")).toMatchObject({ tag: "VARCHAR", asText: dates(null) });
+  });
+
+  it("says nothing of a column that has no value this time, nor of one that was text from the start", async () => {
+    const table = await fromLink(file("31.12.2025", "15.02.2026"));
+    expect(await read(table, "", "")).toMatchObject({ asText: [] });
+    const text = await fromLink(file("31.12.2025", "k. A."));
+    expect(await read(text, "offen", "k. A.")).toMatchObject({ tag: "VARCHAR", asText: [] });
+  });
+});
+
 it("reads a file again though the dataset's own is lost", async () => {
   const table = await fromLink(DEGREES), before = await held(table);
   await rm(fileOf(table));

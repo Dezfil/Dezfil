@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useOpenPage } from "./auth/open-page";
-import { readApiError } from "./api";
 import {
   IconDownload,
   IconFolder,
@@ -60,7 +59,8 @@ import { peopleMark } from "./sharing/people";
 import { ShareDialog } from "./sharing/ShareDialog";
 import { useProjectPeople } from "./sharing/use-project-people";
 import { useDeleteQuestion } from "./use-delete-question";
-import { usePlaceEdit } from "./use-place-edit";
+import { saveProjectText } from "./projects/save-text";
+import { usePlaceEdit, type NotTaken } from "./use-place-edit";
 import { untilViewSettled, useViewPrefs } from "./use-view-prefs";
 import gallery from "./gallery.module.css";
 import styles from "./ProjectsScreen.module.css";
@@ -245,31 +245,22 @@ export function ProjectsScreen({
   }, [draftName, mutate]);
 
   const renameProject = useCallback(
-    async (name: string, id: string): Promise<string | null> => {
+    async (name: string, id: string, from: string): Promise<NotTaken | null> => {
       const trimmed = name.trim();
       if (!trimmed || !world?.projects.some((p) => p.id === id)) return null;
       try {
-        const response = await fetch(`/api/projects/${id}`, {
-          method: "PATCH",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ name: trimmed }),
-        });
-        if (!response.ok) throw new Error(await readApiError(response));
         // The answer carries the advanced updated time: applying it
         // keeps the Recently-updated sort truthful without a reload.
-        const record = (await response.json()) as {
-          name: string;
-          note: string | null;
-          updatedAt: string;
-        };
+        const saved = await saveProjectText(id, "name", trimmed, from);
+        const { name, note, updatedAt } = saved.record;
         mutate((w) => ({
           ...w,
           projects: w.projects.map((p) =>
-            p.id === id ? { ...p, ...record } : p,
+            p.id === id ? { ...p, name, note, updatedAt } : p,
           ),
         }));
         invalidateProjects();
-        return null;
+        return "newer" in saved ? { problem: saved.newer, from: name } : null;
       } catch (e) {
         // Said under the name's own field.
         return e instanceof Error ? e.message : "The project couldn't be renamed.";

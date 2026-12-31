@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useOpenPage } from "./auth/open-page";
 import type { DataTable } from "./api";
 import type { SkippedMember } from "./skipped-members";
 import { OverturePane } from "./OverturePane";
@@ -107,7 +107,7 @@ function AddDataDialogBody({
   projectId = null,
   projectName = null,
 }: Omit<Props, "open">) {
-  const router = useRouter();
+  const openPage = useOpenPage();
   // Read as the dialog opens, and again as a batch settles: what it wrote
   // or was refused moves the free space while the dialog stays open.
   const storageLine = useStorageFullLine(
@@ -328,7 +328,7 @@ function AddDataDialogBody({
                 <PostgisPane
                   onTableCreated={onPostgisTableCreated}
                   onOpenTable={(table) =>
-                    router.push(`/tables/${encodeURIComponent(table.name)}`)
+                    openPage(`/tables/${encodeURIComponent(table.name)}`)
                   }
                   initialConnectionId={initialPostgisConnectionId}
                   projectId={projectId}

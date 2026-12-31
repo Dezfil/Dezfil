@@ -174,7 +174,7 @@ export function watchPrivateWorkspace(accountId: string, ready: (value: boolean)
     grace ??= setTimeout(() => { grace = null; if (held.length && !stopped) conceal(); }, TRAVERSAL_GRACE_MS);
     void check(false);
   };
-  const withdraw = endTraversalsWith(traverse);
+  const withdraw = endTraversalsWith(steps.end);
   const channel = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(ACCOUNT_CHANGED_EVENT);
   channel?.addEventListener("message", reload);
   window.addEventListener("storage", storage);

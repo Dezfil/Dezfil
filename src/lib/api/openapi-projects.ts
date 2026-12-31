@@ -107,7 +107,9 @@ export const PROJECT_PATHS = {
       description:
         "Renaming and the note follow the creation rules; a null " +
         "note clears it. Membership is not edited here — that is " +
-        "the members operation.",
+        "the members operation. A project has no revision: with `was`, " +
+        "the text you read last, a name or a note that is another one by " +
+        "now is refused with `stale_revision` and nothing is changed.",
       tag: "Projects",
       tool: "update_project", mcp: LOCAL_REPLACE,
       display: {"verb": "Updated the project {subject}", "subject": {"resource": "projects", "argument": "id", "name": ["name"]}},
@@ -123,6 +125,11 @@ export const PROJECT_PATHS = {
               properties: {
                 name: { type: "string" },
                 note: { type: ["string", "null"] },
+                was: {
+                  type: "object",
+                  description: "The name or the note as you read it, so that a newer one is not written over.",
+                  properties: { name: { type: "string" }, note: { type: ["string", "null"] } },
+                },
               },
             },
             example: { note: "Rings, catchments, lane density." },

@@ -117,7 +117,7 @@ export function CrumbName({
     <span className={styles.crumbTail}>
       <span className={styles.crumbSep}>/</span>
       {renaming.edit ? (
-        <PlaceName label="Workflow name" edit={renaming} className={styles.nameInput} />
+        <PlaceName label="Workflow name" part="name" edit={renaming} className={styles.nameInput} />
       ) : (
         <button
           className={styles.name}

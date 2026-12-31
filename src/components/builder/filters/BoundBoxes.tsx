@@ -24,6 +24,7 @@ export function outOfOrder(low: number, high: number, side: Side, words: { low: 
  * the reason under it, and the filter stays as it was. */
 export function BoundBoxes({
   type,
+  part,
   texts,
   accepted,
   hints,
@@ -36,6 +37,8 @@ export function BoundBoxes({
   onCommit,
 }: {
   type: "number" | "text";
+  /** Which part of the map the filter is. */
+  part?: string;
   texts: readonly [string, string];
   /** The bounds as they were sent last, for Escape. */
   accepted: readonly [string, string];
@@ -62,6 +65,7 @@ export function BoundBoxes({
       placeholder={hints[side]}
       title={texts[side] === "" ? inFull?.[side] : undefined}
       aria-label={names[side]}
+      part={part}
       {...fieldError(refused?.side === side && refused.words, messageId)}
       onFocus={(e) => onEnter(side, e.currentTarget.value)}
       onChange={(e) => onText(side, e.target.value)}

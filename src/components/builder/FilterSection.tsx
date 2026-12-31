@@ -22,6 +22,7 @@ import { useBoundTexts } from "./filters/use-bound-texts";
 import { useFieldStats } from "./filters/use-field-stats";
 import { keptValues } from "./filters/value-count";
 import { filterTally, filterWords } from "./style-panel/section-words";
+import { useLayerPart } from "./unsaved/marks";
 import styles from "./FilterSection.module.css";
 
 interface Props {
@@ -366,7 +367,7 @@ function TimeControl({
   onFilterPreviewStart?: () => void;
   onFilterPreviewEnd?: (accepted: boolean) => void;
 }) {
-  const sent = useSentFilter(filter);
+  const sent = useSentFilter(filter), part = useLayerPart("filters");
   const type = useKnownType(columnType);
   // A column of plain days is filtered by whole days. On its brush they reach
   // from the midnight the first one begins at to the one the last one ends at.
@@ -402,14 +403,18 @@ function TimeControl({
   const generationRef = useRef(0);
   const typedSavesRef = useRef(0);
 
+  useEffect(() => { authoritativeRef.current = filter; }, [filter]);
+  // By the bounds, as the numeric control does: what is being typed stays
+  // where the page goes on with a newer version of the map.
+  const { min: storedMin, max: storedMax } = filter;
   useEffect(() => {
-    authoritativeRef.current = filter;
     if (localRef.current || pendingRef.current > 0) return;
-    const next = seat(filter);
+    const stored = { min: storedMin, max: storedMax };
+    const next = seat(stored);
     selRef.current = next;
     setSel(next);
-    show(shown(filter));
-  }, [filter, seat, show, shown]);
+    show(shown(stored));
+  }, [storedMin, storedMax, seat, show, shown]);
 
   if (!stats) return <span className={styles.loading}>Loading…</span>;
 
@@ -549,6 +554,7 @@ function TimeControl({
       )}
       <BoundBoxes
         type="text"
+        part={part}
         texts={texts}
         accepted={shown(sent)}
         hints={[hints[0] || "from", hints[1] || "to"]}

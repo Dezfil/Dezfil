@@ -1,4 +1,5 @@
 import { createContext } from "react";
+import type { Saver } from "../../document-states/saver";
 import type { SketchFeatureBody } from "./use-draw-session";
 
 /** The drawing one dock opening makes: its first stored shape names the
@@ -7,6 +8,9 @@ import type { SketchFeatureBody } from "./use-draw-session";
 export interface Drawing {
   /** What the server holds of it; null before its first shape. */
   stored: DrawnSession | null;
+  /** Set once its layer is gone, until its next shape is stored in another
+   * one: the name it had, and who removed it as far as that can be told. */
+  removed?: Promise<{ name: string; by: Saver }>;
 }
 export interface DrawnSession {
   table: string;

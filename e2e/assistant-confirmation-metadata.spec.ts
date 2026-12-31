@@ -50,7 +50,7 @@ for (const [where, use] of [
 ] as const) test.describe(where, () => {
   test.use(use);
   test("every operation that asks shows its question, its sentence and its own word, whole", async ({ page, context }) => {
-    expect(asking).toHaveLength(46);
+    expect(asking).toHaveLength(48);
     await routeHouse(context, { basemapStyleStub: true });
     await page.goto("/maps");
     const map = await createMap(page, "Confirmation renderer fixture");

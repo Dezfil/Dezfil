@@ -163,6 +163,6 @@ describe.each(FIELDS)("Escape in $what", ({ screen, field, door, reads, sentAs, 
 it("walks every field outside the builder that is saved as it is left", () => {
   const listed = LISTED.filter(({ id, kept }) => kept === "left" && !/components\/(builder|map)\//.test(id)).map(({ id }) => id.replace("src/components/", ""));
   // A tag joins a list and is not saved; the text of a note stays on Escape.
-  const others = ["OsmPane.tsx :: OsmPane #2", "workflow-canvas/NoteNode.tsx :: NoteEditor"];
-  expect([...new Set(FIELDS.map(({ by }) => by)), ...others].sort()).toEqual(listed.sort());
+  const others = /^(OsmPane|workflow-canvas\/NoteNode)\.tsx /;
+  expect([...new Set(FIELDS.map(({ by }) => by))].sort()).toEqual(listed.filter((id) => !others.test(id)).sort());
 });

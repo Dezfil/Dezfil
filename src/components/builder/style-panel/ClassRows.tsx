@@ -6,7 +6,7 @@ import { toHex, fromHex } from "@/lib/style/color";
 import { classLabels } from "@/lib/style/class-labels";
 import type { LegendChannel } from "@/lib/style/legend";
 import { FieldMessage } from "../../ui/Field";
-import { useSentSetting } from "../unsaved/marks";
+import { useLayerPart, useSentSetting } from "../unsaved/marks";
 import { same } from "../unsaved/layer-fields";
 import { BreakInput, compactNumber, type Field } from "./rows";
 import { customBreaks } from "./custom-breaks";
@@ -52,7 +52,8 @@ export function ClassRows({
 }) {
   const labels = paint.type === "quantile" ? classLabels(paint) : null;
   const messageId = useId();
-  const stored = useSentSetting<FillPaint>([field].flat().at(-1) ?? "");
+  const path = [field].flat().at(-1);
+  const stored = useSentSetting<FillPaint>(path ?? ""), part = useLayerPart(`${path}.breaks`);
   /** The same classes as they were sent last. */
   const sent = paint.type === "quantile" && stored?.type === "quantile" && stored.attribute === paint.attribute && stored.breaks.length === paint.breaks.length ? stored : null;
   // The typed boundaries that were not taken, each with the one it was typed
@@ -134,6 +135,7 @@ export function ClassRows({
                     sent={sent?.breaks[i]}
                     disabled={disabled}
                     name={`${channel} class boundary ${i + 1}`}
+                    part={path && part && `${part}.${i}`}
                     refusal={refusal}
                     refusalId={`${messageId}${i}`}
                     onCommit={(v) => editBreak(i, v)}

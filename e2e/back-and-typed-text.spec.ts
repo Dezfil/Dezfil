@@ -73,12 +73,68 @@ test("a refused save keeps the page at its address, with the title and the reaso
   await expect(page).toHaveURL(url);
   await expect(title).toHaveValue("Refused");
   await expect(title).toBeFocused();
-  // Nothing typed since: the step means it, and the browser asks.
-  const [question] = await Promise.all([page.waitForEvent("dialog"), back(page)]);
-  expect(question.type()).toBe("beforeunload");
-  await question.accept();
+  // Nothing typed since: the step means it, and the browser asks. Whoever
+  // stays has the page at its own address and the cursor in the field, so a
+  // link to the page before asks as well, and so does one more Back.
+  const leave = async (by: () => Promise<unknown>, stays: boolean) => {
+    const asked: string[] = [];
+    page.once("dialog", (question) => { asked.push(question.type()); void (stays ? question.dismiss() : question.accept()); });
+    await by();
+    await expect.poll(() => asked).toEqual(["beforeunload"]);
+  };
+  const stands = async () => {
+    await expect(page).toHaveURL(url);
+    await expect(title).toHaveValue("Refused");
+  };
+  await leave(() => back(page), true);
+  await stands();
+  await expect(title).toBeFocused();
+  await leave(() => page.getByRole("link", { name: "Maps", exact: true }).first().click(), true);
+  await stands();
+  await leave(() => back(page), false);
   await expect(page.getByRole("heading", { name: "Maps", exact: true })).toBeVisible();
   expect(await savedTitle(page, layerId)).toBeNull();
+});
+
+test("who stays at the question before signing out is asked by Back and by a link as before", async ({ page }) => {
+  const { layerId, title, url } = await typeTitle(page, "Refused");
+  await page.route(`**/api/layers/${layerId}`, (route) => route.request().method() === "PATCH"
+    ? route.fulfill({ status: 400, json: { error: { code: "invalid_request", message: "This title is not allowed." } } })
+    : route.continue());
+  let ended = false;
+  page.on("request", (request) => { ended ||= request.url().endsWith("/api/auth/sign-out"); });
+  await title.press("Enter");
+  await expect(page.locator("[data-map-error][data-kept]")).toContainText("This title is not allowed.");
+  const stands = async () => {
+    await expect(page).toHaveURL(url);
+    await expect(title).toHaveValue("Refused");
+  };
+  const signOut = page.getByRole("button", { name: "Sign out", exact: true });
+  const question = page.getByRole("dialog", { name: "Sign out without saving?" });
+  const staySignedIn = async () => {
+    await signOut.focus();
+    await signOut.press("Enter");
+    await expect(question).toContainText("A change on this page could not be saved. Signing out drops it.");
+    await question.getByRole("button", { name: "Stay signed in" }).click();
+    await expect(question).toHaveCount(0);
+    await stands();
+  };
+  const leave = async (by: () => Promise<unknown>, stays: boolean) => {
+    const asked: string[] = [];
+    page.once("dialog", (dialog) => { asked.push(dialog.type()); void (stays ? dialog.dismiss() : dialog.accept()); });
+    await by();
+    await expect.poll(() => asked).toEqual(["beforeunload"]);
+  };
+  await staySignedIn();
+  await leave(() => back(page), true);
+  await stands();
+  // Asked once more, signing out waits for an answer again and moves nothing.
+  await staySignedIn();
+  await leave(() => page.getByRole("link", { name: "Maps", exact: true }).first().click(), true);
+  await stands();
+  await leave(() => back(page), false);
+  await expect(page.getByRole("heading", { name: "Maps", exact: true })).toBeVisible();
+  expect([ended, await savedTitle(page, layerId)]).toEqual([false, null]);
 });
 
 test("a server that does not answer keeps the page, and the title is stored once it does", async ({ page }) => {

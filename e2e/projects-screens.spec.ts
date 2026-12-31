@@ -155,7 +155,7 @@ test("departed project-home continuations keep project B clean", async ({ page, 
     };
 
     await test.step("a held rename settles after departure; B stays clean and the next map breadcrumb uses the saved name", async () => {
-      await heldMutation(`/api/projects/${a}`, { name: renamed }, async () => {
+      await heldMutation(`/api/projects/${a}`, { name: renamed, was: { name: nameA } }, async () => {
         await page.getByRole("button", { name: "More", exact: true }).click();
         await page.getByRole("menuitem", { name: "Rename", exact: true }).click();
         await page.getByLabel("Project name", { exact: true }).fill(renamed);

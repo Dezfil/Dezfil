@@ -12,6 +12,7 @@ import { Checkbox, TextInput } from "../ui/Field";
 import { CornerPicker } from "../ui/CornerPicker";
 import type { NamedStyle } from "../map/LegendPanel";
 import { legendIcon, LegendSign } from "../map/LegendSign";
+import { layerPart } from "../ui/typed-parts";
 import { SortableCards } from "../widgets/SortableCards";
 import { orderForLegend } from "@/lib/style/legend-order";
 import { UnsavedLayer, UnsavedThing, useSentLayer, useUnsavedMap, WithMark } from "./unsaved/marks";
@@ -527,6 +528,7 @@ function LegendEditor({
         placeholder={layer.name}
         title="Legend title"
         aria-label={`Legend title, ${layer.name}`}
+        part={layerPart(layer.id, "legendTitle")}
         onChange={(e) => {
           setTitle(e.target.value);
           onLive(layer.id, { legendTitle: e.target.value.trim() || null });
@@ -552,6 +554,7 @@ function LegendEditor({
               placeholder={hidden ? "hidden" : c.words}
               disabled={hidden}
               aria-label={`${c.heading} variable name, ${layer.name}`}
+              part={layerPart(layer.id, `legendAttrs.${c.key}`)}
               onChange={(e) => typeAttr(c.key, e.target.value)}
               // A name that somebody hid during the typing is hidden again.
               onTakeBack={(old) => typeAttr(c.key, sent.legendAttrs?.[c.key] === null ? null : old)}
@@ -592,6 +595,7 @@ function LegendEditor({
             accepted={sentTexts?.[s.key] ?? ""}
             placeholder={s.placeholder}
             aria-label={`Legend label ${i + 1}, ${layer.name}`}
+            part={layerPart(layer.id, `legendLabelsByKey.${s.key}`)}
             onChange={(ev) => {
               const next = { ...labels, [s.key]: ev.target.value };
               setLabels(next);
