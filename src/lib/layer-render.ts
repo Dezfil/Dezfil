@@ -23,7 +23,7 @@ import { layerEvaluation } from "./query/context";
 import { buildInlineAnswer } from "./query/render-features";
 import { buildInlineText } from "./query/render-text";
 import { renderBytesExceeded } from "./query/render-budget";
-import { knownOverLimit, rememberOverLimit, type OverLimitAnswer } from "./render-over-limit";
+import { knownOutcome, knownOverLimit, rememberFit, rememberOverLimit, type OverLimitAnswer } from "./render-over-limit";
 import { isNestedType } from "./nested-text";
 import { drawingsRead, type DrawingVersion } from "./sketch/version";
 
@@ -299,17 +299,76 @@ export async function layerAnswer(
 
     let sub = subFor(filters);
     let { featureCount, geometryType, held } = await summarize(sub);
+
+    // The answer is built while it is read, under Bytes drawn per layer:
+    // an answer over the limit is refused before it is complete, never
+    // after (see query/render-features). Null is that refusal. A refusal
+    // is remembered for this exact answer for half a minute from the read,
+    // so asking again within it (a tile poll, a reload) takes the road
+    // without reading up to the limit again.
+    let tooLarge: Pick<LayerRenderData, "tooLargeFor"> | null = null;
+    const asked = (from: string, live: boolean): OverLimitAnswer => ({
+      layerId: layer.id,
+      from,
+      properties: propsCols.map((c) => c.name),
+      envelope: [geometryType, live, publishedFields, readBy, tooLarge],
+      inputs: recordedInputs(conn),
+      limit: caps.bytes,
+    });
+    const inline = async (from = sub, live = liveFiltered, written = opts.written) => {
+      const answer = asked(from, live);
+      if (knownOverLimit(answer)) return null;
+      const rows = { from, geometry: geom, properties: answer.properties };
+      const compose = (features: unknown[], count: number) => ({
+        layerId: layer.id,
+        ok: true,
+        mode: "inline" as const,
+        geojson: { type: "FeatureCollection", features },
+        featureCount: count,
+        geometryType,
+        ...(live ? { liveFiltered: live } : null),
+        ...publishedFields,
+        ...drawings(),
+        ...readBy,
+        ...tooLarge,
+      });
+      try {
+        const text = written && await buildInlineText(conn, rows, compose, caps.bytes, bounds.interrupted);
+        if (text) {
+          written(text.json);
+          return compose([], text.count);
+        }
+        return await buildInlineAnswer(conn, rows, compose, caps.bytes, bounds.interrupted);
+      } catch (error) {
+        if (!(error instanceof ApiError && error.code === "render_bytes_exceeded")) throw error;
+        rememberOverLimit(answer);
+        return null;
+      }
+    };
+    /** Whether these features would fit in one answer. They are read for that
+     * alone, which is why the outcome is remembered either way. */
+    const fits = async (from: string): Promise<boolean> => {
+      const answer = asked(from, false), known = knownOutcome(answer);
+      if (known) return !known.over;
+      if (!(await inline(from, false, () => {}))) return false;
+      rememberFit(answer);
+      return true;
+    };
     // A template's layer has no tile road: it draws within the limits or
     // answers their refusal, and its copy tiles as any map does.
     const template = isTemplateDocumentId(layer.id);
     const tileable = layer.viz.type === "points" && !template;
     // What the layer is too large for is a builder's question, asked of the
     // layer as every filter leaves it: a type that cannot come from tiles
-    // draws with all of them applied.
-    const sized = async (overBytes = false) => {
+    // draws with all of them applied. So the bytes of an answer that came
+    // without some of its filters say nothing here, and those of the features
+    // that they leave are read instead.
+    const sized = async (bytes: "fit" | "over" | "unread" = "fit") => {
       if (opts.published || template) return null;
-      const features = held > caps.features && liveFiltered ? (await summarize(subFor(layer.filters))).held : held;
-      return overBytes || features > caps.features ? { tooLargeFor: [...DRAWS_EVERY_FEATURE] } : null;
+      const settled = subFor(layer.filters);
+      const features = held > caps.features && liveFiltered ? (await summarize(settled)).held : held;
+      const large = features > caps.features || bytes === "over" || (bytes === "unread" && !(await fits(settled)));
+      return large ? { tooLargeFor: [...DRAWS_EVERY_FEATURE] } : null;
     };
     // Simple features over a limit switch to tiles — live filtering rides
     // the tiles. `overBytes` names the byte limit when the count fits.
@@ -334,7 +393,7 @@ export async function layerAnswer(
       if (answer.ok) await opts.drawn?.(conn, "tiled");
       // Ready tiles were made from the very files this evaluation read.
       const drawn = answer.tiles?.state === "ready" ? drawings() : null;
-      return { ...answer, ...drawn, ...await sized(overBytes !== undefined) };
+      return { ...answer, ...drawn, ...await sized(liveFiltered ? "unread" : overBytes === undefined ? "fit" : "over") };
     };
     // A layer whose undelegated result cannot ship falls back to every
     // filter in SQL: correct results, settled on release, just not live.
@@ -368,50 +427,7 @@ export async function layerAnswer(
       };
     }
 
-    // The answer is built while it is read, under Bytes drawn per layer:
-    // an answer over the limit is refused before it is complete, never
-    // after (see query/render-features). Null is that refusal. A refusal
-    // is remembered for this exact answer for half a minute from the read,
-    // so asking again within it (a tile poll, a reload) takes the road
-    // without reading up to the limit again.
-    const tooLarge = await sized();
-    const inline = async () => {
-      const answer: OverLimitAnswer = {
-        layerId: layer.id,
-        from: sub,
-        properties: propsCols.map((c) => c.name),
-        envelope: [geometryType, liveFiltered, publishedFields, readBy, tooLarge],
-        inputs: recordedInputs(conn),
-        limit: caps.bytes,
-      };
-      if (knownOverLimit(answer)) return null;
-      const rows = { from: sub, geometry: geom, properties: answer.properties };
-      const compose = (features: unknown[], count: number) => ({
-        layerId: layer.id,
-        ok: true,
-        mode: "inline" as const,
-        geojson: { type: "FeatureCollection", features },
-        featureCount: count,
-        geometryType,
-        ...(liveFiltered ? { liveFiltered } : null),
-        ...publishedFields,
-        ...drawings(),
-        ...readBy,
-        ...tooLarge,
-      });
-      try {
-        const text = opts.written && await buildInlineText(conn, rows, compose, caps.bytes, bounds.interrupted);
-        if (text) {
-          opts.written!(text.json);
-          return compose([], text.count);
-        }
-        return await buildInlineAnswer(conn, rows, compose, caps.bytes, bounds.interrupted);
-      } catch (error) {
-        if (!(error instanceof ApiError && error.code === "render_bytes_exceeded")) throw error;
-        rememberOverLimit(answer);
-        return null;
-      }
-    };
+    tooLarge = await sized();
     const drawn = await inline();
     if (drawn) {
       await opts.drawn?.(conn, "inline");
@@ -436,7 +452,7 @@ export async function layerAnswer(
           ? templateRenderBytesRefusal(caps.bytes)
           : renderBytesExceeded(caps.bytes).message,
       ),
-      ...await sized(!aggregated),
+      ...await sized(aggregated ? "fit" : "over"),
     };
   }, { signal, scope, again: true });
 }
