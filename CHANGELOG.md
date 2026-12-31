@@ -22,7 +22,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   before you do it: for a dataset, the maps and workflows that use it and that you can open.
 - The publish panel names the layers that readers will not see, and why: a layer is hidden, it
   reads a dataset that is not available to you, or its query fails. In the API, each layer of
-  `GET /api/maps/{id}/published-fields` says so in `unseen`.
+  `GET /api/maps/{id}/published-fields` says so in `unseen`. The panel also names a layer that
+  the open map could not draw, which readers may not see either.
 
 ### Changed
 
@@ -40,14 +41,20 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   or step you changed, or that it is no longer available, with the way back to the list. It
   said "You can no longer edit this map" for each of these.
 - While a map or workflow waits for a reload, everything that would change it is off and says
-  why: a layer's settings and menu, **Add layer**, **Publish**, the name and the canvas. Some
-  of these did nothing when clicked, and others failed one by one.
+  why: a layer's settings and menu, **Add layer**, drawing, **Publish** and its open panel, the
+  name, the canvas and **Run all**. Some of these did nothing when clicked, and others failed
+  one by one.
+- The timeline of a map that waits for a reload goes on moving, in your browser alone.
 - What was deleted or is no longer shared with you is "no longer available", without which
   of the two, when you add to a project, make a copy, upload into a project or open a
   connection. It was "The requested resource was not found.", often with **Try again**.
 
 ### Fixed
 
+- Drawn shapes could still be deleted, moved and added on a map that was waiting for a reload,
+  and by somebody whom the map had just told that they can no longer edit it. What you have
+  drawn by then stays on the map, and the list of what you lose names it. A legend label you
+  were typing on the map is kept the same way. It was gone.
 - A map or workflow you have open goes on saving after somebody adds it to a project or takes it
   out. It stopped, and said that whoever moved it had saved a newer version. In the API, a change
   to its content goes through with the `editRevision` from before the move.

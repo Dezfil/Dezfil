@@ -749,7 +749,7 @@ function BuilderEditor({
   return (
     <DocumentEditorContext.Provider value={mutations}>
     <LabelToneContext.Provider value={builderLabelTone(reportedLabelTone, effBasemap.labelTone)}>
-    <BuilderPreview map={map} mutations={mutations} unsaved={states.unsaved} basemapUrl={basemapUrl} basemaps={basemaps}>
+    <BuilderPreview map={map} mutations={mutations} unsaved={states.unsaved} renders={renders} basemapUrl={basemapUrl} basemaps={basemaps}>
     <div className={styles.builder}>
       <HeaderChrome
         map={states.headed(map)}

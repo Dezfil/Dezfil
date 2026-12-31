@@ -93,7 +93,7 @@ To delete a project you own, click **⋯**, pick **Delete project** and confirm.
 ## Publish a map
 
 1. In the map builder, click **Publish** at the top right.
-2. Click **Fields readers will see** to see what each layer sends to readers, and **Edit** to choose its fields. Below are the datasets read and, with the reason, the layers readers won’t see.
+2. Click **Fields readers will see** to see what each layer sends to readers, and **Edit** to choose its fields. Below are the datasets read, the layers readers won’t see, with the reason, and the layers your page could not draw.
 3. Under **Opens in**, **Tooltips** and **Readers can**, choose what readers get. Your choices are kept while you stay on the map.
 4. Click **Publish map**.
 

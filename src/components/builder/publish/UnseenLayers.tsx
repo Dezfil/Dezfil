@@ -31,22 +31,33 @@ export const keptBack = (layer: LayerFieldsStatement, readOnly: boolean): boolea
 /**
  * The layers that readers go without, by name and with the reason, before the
  * map is published and while it is. It stops nobody: a map can well be
- * published without them.
+ * published without them. A layer that the server knows nothing against, and
+ * that this page could not draw, is named with what is known of it.
  */
-export function UnseenLayers({ layers, published, readOnly, className }: {
+export function UnseenLayers({ layers, undrawn, published, readOnly, className }: {
   layers: LayerFieldsStatement[];
+  /** The ids of the layers that this page could not draw. */
+  undrawn: ReadonlySet<string>;
   published: boolean;
   /** On somebody else's map. */
   readOnly: boolean;
   className: string;
 }) {
   const back = layers.filter((layer) => keptBack(layer, readOnly));
-  return ORDER.map((reason) => {
-    const names = back.filter((layer) => layer.unseen === reason).map((layer) => layer.name);
-    return names.length > 0 && (
-      <p key={reason} className={className} data-unseen-layers={reason}>
-        Readers {published ? "don’t" : "won’t"} see {listNames(names)}, {why(reason, names.length > 1)}.
+  const blank = layers.filter((layer) => !layer.unseen && undrawn.has(layer.layerId)).map((layer) => layer.name);
+  return <>
+    {ORDER.map((reason) => {
+      const names = back.filter((layer) => layer.unseen === reason).map((layer) => layer.name);
+      return names.length > 0 && (
+        <p key={reason} className={className} data-unseen-layers={reason}>
+          Readers {published ? "don’t" : "won’t"} see {listNames(names)}, {why(reason, names.length > 1)}.
+        </p>
+      );
+    })}
+    {blank.length > 0 && (
+      <p className={className} data-unseen-layers="undrawn">
+        This page couldn’t draw {listNames(blank)}. Readers may not see {blank.length > 1 ? "them" : "it"} either.
       </p>
-    );
-  });
+    )}
+  </>;
 }

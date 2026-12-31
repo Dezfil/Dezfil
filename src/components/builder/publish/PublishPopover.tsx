@@ -28,6 +28,7 @@ import { ReaderOptions } from "./ReaderOptions";
 import { readSharedFields, useFieldsSave, type LayerFieldsStatement } from "./shared-fields";
 import { UnpublishQuestion } from "./UnpublishQuestion";
 import { keptBack, UnseenLayers, unseenNote } from "./UnseenLayers";
+import { useUndrawn } from "./undrawn";
 import { usePublish } from "./use-publish";
 import { formatRelativeTime } from "../../when";
 import { useWaits } from "../unsaved/use-waits";
@@ -84,6 +85,7 @@ export function SharedFields({
 }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
+  const undrawn = useUndrawn();
 
   const { state, retry } = useAsync<LayerFieldsStatement[]>(
     useCallback(() => readSharedFields(mapId, published), [mapId, published]),
@@ -224,7 +226,7 @@ export function SharedFields({
           <span className={styles.fieldsCount}>{summarize(shown, readOnly)}</span>
         )}
       </button>
-      {shown && <UnseenLayers layers={shown} published={published} readOnly={readOnly} className={styles.readerNote} />}
+      {shown && <UnseenLayers layers={shown} undrawn={undrawn} published={published} readOnly={readOnly} className={styles.readerNote} />}
       <SharedDatasets mapId={mapId} revision={revision} className={styles.readerNote} />
       {filteredRows && (
         <p className={styles.readerNote}>

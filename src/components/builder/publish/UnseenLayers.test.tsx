@@ -1,11 +1,13 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import { SignedIn } from "../../sharing/signed-in";
 import { HostElement, installDomHost } from "../../testing/dom-host";
+import type { LayerRenderData } from "../render-data";
 import { PublishControl } from "./PublishControl";
 import { PublishPopover } from "./PublishPopover";
+import { UndrawnLayers } from "./undrawn";
 
 /**
  * Which layers of a map its readers will not see, and why, said to the person
@@ -95,4 +97,31 @@ it("tells somebody else than the owner which layers are hidden, and nothing of w
   expect(said()).toEqual(["Readers won’t see Parks, which is hidden."]);
   await press("Fields readers will see");
   expect(rows()).toEqual(["hidden, not published", "not available to you"]);
+});
+
+describe("a layer that the open page could not draw", () => {
+  const failed = (code: string, message = "No."): Partial<LayerRenderData> => ({ ok: false, error: { code, message } });
+  const roads = { ...seen, layerId: "roads", name: "Roads" }, wells = { ...seen, layerId: "wells", name: "Wells" };
+  const show = async (published: boolean, renders: Record<string, Partial<LayerRenderData>>) => {
+    await act(async () => root.render(<UndrawnLayers renders={renders as Record<string, LayerRenderData>}><PublishPopover map={map(published)} onChange={() => {}} /></UndrawnLayers>));
+    await settle();
+  };
+  const undrawn = () => host.document.body.querySelectorAll('[data-unseen-layers="undrawn"]').map((one) => one.textContent);
+
+  it("is named though its query can be described, before the map is published and while it is", async () => {
+    layers = [seen, roads];
+    await show(false, { l1: { ok: true }, roads: failed("geometry_not_supported") });
+    expect(undrawn()).toEqual(["This page couldn’t draw Roads. Readers may not see it either."]);
+    expect(button("Publish map").hasAttribute("disabled")).toBe(false);
+    await show(true, { roads: failed("sql_error"), l1: failed("render_cap_exceeded") });
+    expect(undrawn()).toEqual(["This page couldn’t draw Stations and Roads. Readers may not see them either."]);
+  });
+
+  it("is not named twice, nor where it is this person or the connection that kept it from the page", async () => {
+    layers = [seen, roads, wells, layer("Old wells", "failed"), layer("Parks", "hidden")];
+    await show(false, { roads: failed("network"), wells: failed("sql_error", "The dataset \"rates\" is not available to you."), l1: failed("internal"),
+      "Old wells": failed("sql_error"), Parks: failed("sql_error") });
+    expect(undrawn()).toEqual([]);
+    expect(said()).toEqual(["Readers won’t see Old wells, whose query fails.", "Readers won’t see Parks, which is hidden."]);
+  });
 });
