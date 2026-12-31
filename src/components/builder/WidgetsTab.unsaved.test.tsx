@@ -15,11 +15,13 @@ const note = { id: "w1", type: "note", layerId: null, title: "About", field: nul
 const map = { id: "m", name: "Collisions", layers: [], widgets: [note], widgetsPublished: true } as unknown as MapWithLayers;
 
 let form: ReturnType<typeof mountForm>;
+/** What the map shows of the open editor. */
+let previewed: MapWidget | null = null;
 beforeEach(() => { form = mountForm(); });
 afterEach(() => form.unmount());
 
 const tab = (focus: { id: string; nonce: number } | null, on = map, onChange: (widgets: MapWidget[]) => void = () => {}) =>
-  <WidgetsTab map={on} focus={focus} onChange={onChange} onPublishedToggle={() => {}} />;
+  <WidgetsTab map={on} focus={focus} onChange={onChange} onPreview={(widget) => { previewed = widget; }} onPublishedToggle={() => {}} />;
 const field = (value: string) => [...form.all("input"), ...form.all("textarea")].find((each) => each.value === value)!;
 const withNote = (over: Partial<MapWidget>) => ({ ...map, widgets: [{ ...note, ...over }] }) as unknown as MapWithLayers;
 
@@ -76,4 +78,22 @@ it("counts nothing as unsaved while the widget of a typed editor is not there", 
   await form.render(tab({ id: "w1", nonce: 1 }));
   expect(field("Sources")).toBeDefined();
   expect(unsavedKnown()).toBe(true);
+});
+
+it("previews no widget that is gone, and the typed one again once a redo brings it back", async () => {
+  await form.render(tab({ id: "w1", nonce: 1 }));
+  await form.type(field("About"), "Sources");
+  expect(previewed).toMatchObject({ id: "w1", title: "Sources" });
+  await form.render(tab({ id: "w1", nonce: 1 }, { ...map, widgets: [] }));
+  expect(previewed).toBeNull();
+  await form.render(tab({ id: "w1", nonce: 1 }));
+  expect(previewed).toMatchObject({ id: "w1", title: "Sources" });
+});
+
+it("previews a new widget, which is in no list yet", async () => {
+  await form.render(tab(null));
+  await form.press(form.one("[data-add-widget-row]"));
+  await form.press(form.one('[data-add-type="note"]'));
+  await form.type(form.all("textarea")[0], "Counted twice");
+  expect(previewed).toMatchObject({ type: "note", note: "Counted twice" });
 });

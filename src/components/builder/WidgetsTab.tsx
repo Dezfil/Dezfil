@@ -165,9 +165,10 @@ export function WidgetsTab({
 
   // The rail previews the open editor live: every valid keystroke flows
   // up as an overlay widget; nothing writes until Save. Keyed on the
-  // serialized shape so identical states don't churn.
+  // serialized shape so identical states don't churn. A widget that is gone
+  // is not on the map either, whatever was typed for it.
   const previewKey =
-    draft && valid ? JSON.stringify(materialize(draft)) : "";
+    draft && valid && (draft.id === null || edited) ? JSON.stringify(materialize(draft)) : "";
   useEffect(() => {
     if (!onPreview) return;
     onPreview(previewKey ? (JSON.parse(previewKey) as MapWidget) : null);
