@@ -84,8 +84,8 @@ describe("the Libraries table against the read", () => {
     const at = (name: number, address: number) => ({ name: "n".repeat(name), url: `https://tiles.example/${"a".repeat(address - 22)}` });
     expect(at(1, STYLE_LIMITS.address).url).toHaveLength(STYLE_LIMITS.address);
     expect(() => admitStyleInput(at(STYLE_LIMITS.name, STYLE_LIMITS.address))).not.toThrow();
-    expect(() => admitStyleInput(at(STYLE_LIMITS.name + 1, 30))).toThrow(/name must be 1 to 60 characters/);
-    expect(() => admitStyleInput(at(1, STYLE_LIMITS.address + 1))).toThrow(/url must be at most 2,048 characters/);
+    expect(() => admitStyleInput(at(STYLE_LIMITS.name + 1, 30))).toThrow(/name can have at most 60 characters/);
+    expect(() => admitStyleInput(at(1, STYLE_LIMITS.address + 1))).toThrow(/style address can have at most 2,048 characters/);
   });
 });
 

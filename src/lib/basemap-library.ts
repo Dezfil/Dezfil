@@ -58,21 +58,24 @@ export function libraryStyle(id: string, db: Database = metadataDb()): LibrarySt
 /** An add's name and address, as given, or the refusal naming what is wrong. */
 export function admitStyleInput(input: unknown): { name: string; url: string } {
   if (!input || typeof input !== "object" || Array.isArray(input) || Object.keys(input).some((key) => key !== "name" && key !== "url")) {
-    throw invalid("Give the style's name and its url, and nothing else.");
+    throw invalid("Send the style's name and url, and nothing else.");
   }
   const { name, url } = input as Record<string, unknown>;
   const trimmedName = typeof name === "string" ? name.trim() : "";
-  if (!trimmedName || trimmedName.length > LIBRARY_LIMITS.name) {
-    throw invalid(`name must be 1 to ${LIBRARY_LIMITS.name} characters.`);
+  if (!trimmedName) throw invalid("Name the style.");
+  if (trimmedName.length > LIBRARY_LIMITS.name) {
+    throw invalid(`The name can have at most ${LIBRARY_LIMITS.name} characters.`);
   }
   const address = typeof url === "string" ? url.trim() : "";
+  if (!address) throw invalid("Enter the style address.");
   if (address.length > LIBRARY_LIMITS.address) {
-    throw invalid(`url must be at most ${LIBRARY_LIMITS.address.toLocaleString("en-US")} characters.`);
+    throw invalid(`The style address can have at most ${LIBRARY_LIMITS.address.toLocaleString("en-US")} characters.`);
   }
   let parsed: URL | null = null;
   try { parsed = new URL(address); } catch { /* refused below */ }
-  if (!parsed || (parsed.protocol !== "http:" && parsed.protocol !== "https:") || !parsed.hostname) {
-    throw invalid("url must be an http or https address with a host.");
+  if (!parsed) throw invalid("The style address is not a complete web address. Enter it whole, such as https://example.com/style.json.");
+  if ((parsed.protocol !== "http:" && parsed.protocol !== "https:") || !parsed.hostname) {
+    throw invalid("The style address begins with https:// or http://.");
   }
   return { name: trimmedName, url: address };
 }
