@@ -196,12 +196,36 @@ it("deletes the table it was opened for, by its identifier, once", async () => {
   expect(deletes()).toHaveLength(1);
 });
 
+const missing = () => Response.json({ error: { code: "not_found", message: "The requested resource was not found." } }, { status: 404 });
+it.each<[string, () => Promise<void>]>([
+  ["as it opens", async () => { await settle(reads()[0], missing()); }],
+  ["between the question and the press", async () => {
+    await settle(reads()[0], Response.json(fixture));
+    await click("Delete table");
+    await settle(deletes()[0], missing());
+  }],
+])("says that a table deleted in another window is gone %s, and lets the list drop it", async (_when, happens) => {
+  for (const leave of [() => click("Close"), escape]) {
+    requests = []; deleted.mockClear();
+    await open();
+    await happens();
+    expect(dialog()!.getAttribute("aria-label")).toBe("roads is already gone");
+    expect(text()).toContain("The table was deleted before, for example in another window. There is nothing left to delete.");
+    expect(text()).not.toContain("requested resource");
+    expect(button("Delete table")).toBeUndefined();
+    expect(deleted).not.toHaveBeenCalled();
+    await leave();
+    expect(deleted).toHaveBeenCalledOnce();
+    await act(async () => root.render(null));
+  }
+});
+
 it("keeps the dialog open with the error when the delete is refused or the server is unreachable", async () => {
   await open();
   await settle(reads()[0], Response.json(fixture));
   await click("Delete table");
-  await settle(deletes()[0], Response.json({ error: { code: "not_found", message: "This table no longer exists." } }, { status: 404 }));
-  expect(text()).toContain("This table no longer exists.");
+  await settle(deletes()[0], Response.json({ error: { code: "forbidden", message: "Only its owner can delete this table." } }, { status: 403 }));
+  expect(text()).toContain("Only its owner can delete this table.");
   expect(deleted).not.toHaveBeenCalled();
   expect(button("Delete table").disabled).toBe(false);
 

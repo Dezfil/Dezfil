@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { TableReader, TableReaders, UnreadDocument } from "@/lib/table-readers";
 import { formatCount, readApiError } from "./api";
+import { counted } from "@/lib/counted";
 import { serverUnreachable } from "./failure-copy";
 import { IconMap, IconWorkflow } from "./gallery-icons";
 import { PublishedChip } from "./PublishChip";
@@ -19,7 +20,12 @@ export type DeletableTable = { id: string; name: string; rowCount: number };
  * table it is for, so one that arrives for another table never shows. */
 type Check =
   | { for: string; state: "answered"; readers: TableReader[]; unlisted: number; complete: boolean; unread: UnreadDocument[] }
-  | { for: string; state: "failed" };
+  | { for: string; state: "failed" }
+  /** Another window deleted it meanwhile. */
+  | { for: string; state: "gone" };
+
+/** The server has no such table for this person any more. */
+class Gone extends Error {}
 
 /**
  * Deleting a table, after saying what reads it.
@@ -33,7 +39,8 @@ type Check =
  * The dialog takes a list that could not be completed, since the readers it
  * does name are the reason to think twice, and says that it may be incomplete.
  * A check that fails leaves Delete table available: the owner can still
- * decide.
+ * decide. A table that is gone already is said to be, and leaving the dialog
+ * then ends as a delete does: the opener's list no longer shows it.
  */
 export function DeleteTableDialog({
   table,
@@ -55,8 +62,8 @@ export function DeleteTableDialog({
     const controller = new AbortController();
     readReaders(id, controller.signal).then(
       ({ readers, unlisted, complete = true, unread = [] }) => setCheck({ for: id, state: "answered", readers, unlisted, complete, unread }),
-      () => {
-        if (!controller.signal.aborted) setCheck({ for: id, state: "failed" });
+      (cause) => {
+        if (!controller.signal.aborted) setCheck({ for: id, state: cause instanceof Gone ? "gone" : "failed" });
       },
     );
     return () => controller.abort();
@@ -71,10 +78,15 @@ export function DeleteTableDialog({
     setError(null);
     try {
       const response = await fetch(`/api/tables/${encodeURIComponent(id)}`, { method: "DELETE" });
+      if (response.status === 404) throw new Gone();
       if (!response.ok) throw new Error(await readApiError(response));
     } catch (cause) {
       inFlight.current = false;
       setBusy(false);
+      if (cause instanceof Gone) {
+        setCheck({ for: id, state: "gone" });
+        return;
+      }
       setError(cause instanceof TypeError ? serverUnreachable("delete the table") : cause instanceof Error ? cause.message : "The table couldn't be deleted.");
       return;
     }
@@ -82,6 +94,24 @@ export function DeleteTableDialog({
     // delete by a navigation, and a second press must not send another.
     onDeleted();
   };
+
+  if (current?.state === "gone") {
+    return (
+      <Dialog label={`${table.name} is already gone`} className={styles.dialog} data-delete-table={id} onClose={onDeleted}>
+        <div className={home.dialogHead}>
+          <strong>{table.name} is already gone</strong>
+        </div>
+        <div className={styles.body}>
+          <p role="status">The table was deleted before, for example in another window. There is nothing left to delete.</p>
+        </div>
+        <div className={home.dialogFoot}>
+          <Button variant="primary" onClick={onDeleted}>
+            Close
+          </Button>
+        </div>
+      </Dialog>
+    );
+  }
 
   return (
     <Dialog
@@ -97,7 +127,7 @@ export function DeleteTableDialog({
       </div>
       <div className={styles.body}>
         <p>
-          This deletes the table and its {rowsPhrase(table.rowCount)}.
+          This deletes the table and its {counted(table.rowCount, "row")}.
           {current?.state === "answered" && current.readers.length > 0 && " These read from it and will stop working:"}
           {current?.state === "answered" && current.readers.length === 0 && current.unlisted === 0 &&
             (current.complete ? " No map layer or workflow step reads from it." : " No map layer or workflow step that reads from it was found.")}
@@ -163,12 +193,9 @@ function incompleteLine(listed: boolean, unread: UnreadDocument[]): string {
   return `${what} ${names.length === 1 ? "A query" : "Queries"} in ${where} could not be read.`;
 }
 
-function rowsPhrase(count: number): string {
-  return count === 1 ? "1 row" : `${formatCount(count)} rows`;
-}
-
 async function readReaders(id: string, signal: AbortSignal): Promise<TableReaders> {
   const response = await fetch(`/api/tables/${encodeURIComponent(id)}/readers?allowIncomplete=true`, { signal });
+  if (response.status === 404) throw new Gone();
   if (!response.ok) throw new Error(await readApiError(response));
   const answer = (await response.json()) as TableReaders;
   if (answer.table?.id !== id) throw new Error("The answer is for another table.");
