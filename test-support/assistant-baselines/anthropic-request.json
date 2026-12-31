@@ -4736,7 +4736,7 @@
     },
     {
       "name": "get_map_dependencies",
-      "description": "The datasets a map draws from. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Each layer's references resolve to dataset identities in the map's SQL home within the caller's reach, and each one is listed with its owner and the name the caller would type: a dataset the caller cannot reach is left out rather than named, and a same-named dataset of the caller's own never stands in for the map's. Memberships name the projects the caller reaches, and on the caller's own datasets every project they are in, one the caller no longer reaches included; producers only workflows the caller reaches, each marked with whether the caller owns it. The 14-A filing checklist's subject: every registered dataset used by at least one of the map's saved layers, exactly once, with its source, row count, project memberships, and the workflow-origin recipe that currently produces it (null otherwise), and its geometry column and sampled geometry type (both null for a non-spatial dataset; a column with no sampled type is still spatial). A layer whose statement cannot be analyzed fails the whole read with `dependencies_unresolved` — a partial answer never presents as a complete checklist.",
+      "description": "The datasets a map draws from. A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Each layer's references resolve to dataset identities in the map's SQL home within the caller's reach, and each one is listed with its owner and the name the caller would type: a dataset the caller cannot reach is left out rather than named, `unavailable` counting such references, and a same-named dataset of the caller's own never stands in for the map's. Memberships name the projects the caller reaches, and on the caller's own datasets every project they are in, one the caller no longer reaches included; producers only workflows the caller reaches, each marked with whether the caller owns it. The 14-A filing checklist's subject: every registered dataset used by at least one of the map's saved layers, exactly once, with its source, row count, project memberships, and the workflow-origin recipe that currently produces it (null otherwise), and its geometry column and sampled geometry type (both null for a non-spatial dataset; a column with no sampled type is still spatial). A layer whose statement cannot be analyzed fails the whole read with `dependencies_unresolved` — a partial answer never presents as a complete checklist.",
       "input_schema": {
         "type": "object",
         "properties": {
@@ -4913,6 +4913,10 @@
             "type": "string",
             "format": "uuid",
             "description": "The shape's id, a UUID of your own; without one the server gives it one. When no answer comes, send the same request again with the same id: a shape that is stored already is answered as it was the first time and is not drawn twice."
+          },
+          "layerId": {
+            "type": "string",
+            "description": "The layer the sketch was drawn with. Where that layer is gone from its map, as when somebody else deleted it and the dataset stayed, the change is refused with `sketch_gone` and nothing is stored that no map would show. Without it the change is stored all the same."
           }
         }
       }
@@ -4944,6 +4948,10 @@
           "position": {
             "type": "array",
             "description": "[longitude, latitude], in range."
+          },
+          "layerId": {
+            "type": "string",
+            "description": "The layer the sketch was drawn with. Where that layer is gone from its map, as when somebody else deleted it and the dataset stayed, the change is refused with `sketch_gone` and nothing is stored that no map would show. Without it the change is stored all the same."
           }
         }
       }
@@ -4961,6 +4969,10 @@
           "featureId": {
             "type": "string",
             "description": "Drawn feature id."
+          },
+          "layerId": {
+            "type": "string",
+            "description": "The layer the sketch was drawn with. Where that layer is gone from its map, as when somebody else deleted it and the dataset stayed, the change is refused with `sketch_gone` and nothing is stored that no map would show. Without it the change is stored all the same."
           }
         },
         "required": [

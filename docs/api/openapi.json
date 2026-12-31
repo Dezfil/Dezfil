@@ -49830,7 +49830,7 @@
     "/api/maps/{id}/dependencies": {
       "get": {
         "summary": "The datasets a map draws from",
-        "description": "A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Each layer's references resolve to dataset identities in the map's SQL home within the caller's reach, and each one is listed with its owner and the name the caller would type: a dataset the caller cannot reach is left out rather than named, and a same-named dataset of the caller's own never stands in for the map's. Memberships name the projects the caller reaches, and on the caller's own datasets every project they are in, one the caller no longer reaches included; producers only workflows the caller reaches, each marked with whether the caller owns it. The 14-A filing checklist's subject: every registered dataset used by at least one of the map's saved layers, exactly once, with its source, row count, project memberships, and the workflow-origin recipe that currently produces it (null otherwise), and its geometry column and sampled geometry type (both null for a non-spatial dataset; a column with no sampled type is still spatial). A layer whose statement cannot be analyzed fails the whole read with `dependencies_unresolved` — a partial answer never presents as a complete checklist.",
+        "description": "A map is reached by its owner and, while it is filed in a project, by that project's owner and people. Results cover exactly the reached maps and name each map's owner and SQL home; the map's SQL is evaluated in its home within the caller's own reach. Content changes are open to the owner, the project's owner and its editors; SQL anyone but the owner saves, directly or by undo and redo, must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. Sketches drawn on the map are content, each sketch dataset its drawer's own; deletion and publication settings stay the owner's; the server makes pictures as the owner, and an Editor may request a refresh; a snapshot is served to everyone who reaches the map and every dataset it drew. Anyone who reaches a map may duplicate it into their own space: the copy keeps the map's SQL home and its layers' SQL as stored, is filed in the map's project only when the duplicator may file there (its owner or an editor), and carries the snapshot only when the duplicator may be served it. Administrators reach nothing more. Unreached and missing map or project identities both return not_found before source access or protected changes; a reached map whose change the caller may not make returns forbidden and changes nothing. Each layer's references resolve to dataset identities in the map's SQL home within the caller's reach, and each one is listed with its owner and the name the caller would type: a dataset the caller cannot reach is left out rather than named, `unavailable` counting such references, and a same-named dataset of the caller's own never stands in for the map's. Memberships name the projects the caller reaches, and on the caller's own datasets every project they are in, one the caller no longer reaches included; producers only workflows the caller reaches, each marked with whether the caller owns it. The 14-A filing checklist's subject: every registered dataset used by at least one of the map's saved layers, exactly once, with its source, row count, project memberships, and the workflow-origin recipe that currently produces it (null otherwise), and its geometry column and sampled geometry type (both null for a non-spatial dataset; a column with no sampled type is still spatial). A layer whose statement cannot be analyzed fails the whole read with `dependencies_unresolved` — a partial answer never presents as a complete checklist.",
         "tags": [
           "Maps"
         ],
@@ -52273,6 +52273,10 @@
                     "type": "string",
                     "format": "uuid",
                     "description": "The shape's id, a UUID of your own; without one the server gives it one. When no answer comes, send the same request again with the same id: a shape that is stored already is answered as it was the first time and is not drawn twice."
+                  },
+                  "layerId": {
+                    "type": "string",
+                    "description": "The layer the sketch was drawn with. Where that layer is gone from its map, as when somebody else deleted it and the dataset stayed, the change is refused with `sketch_gone` and nothing is stored that no map would show. Without it the change is stored all the same."
                   }
                 }
               }
@@ -52401,7 +52405,7 @@
             }
           },
           "409": {
-            "description": "The sketch vanished mid-flight; nothing written."
+            "description": "`sketch_gone`: the sketch, or the layer that `layerId` names, was deleted; nothing written."
           },
           "413": {
             "description": "Error with a machine-readable code and human message.",
@@ -52726,6 +52730,10 @@
                   "position": {
                     "type": "array",
                     "description": "[longitude, latitude], in range."
+                  },
+                  "layerId": {
+                    "type": "string",
+                    "description": "The layer the sketch was drawn with. Where that layer is gone from its map, as when somebody else deleted it and the dataset stayed, the change is refused with `sketch_gone` and nothing is stored that no map would show. Without it the change is stored all the same."
                   }
                 }
               }
@@ -52851,7 +52859,7 @@
             }
           },
           "409": {
-            "description": "Not a polygon-kind feature."
+            "description": "Not a polygon-kind feature, or `sketch_gone`: the layer that `layerId` names was deleted."
           },
           "413": {
             "description": "Error with a machine-readable code and human message.",
@@ -52955,6 +52963,15 @@
               "type": "string"
             },
             "description": "Drawn feature id."
+          },
+          {
+            "name": "layerId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The layer the sketch was drawn with. Where that layer is gone from its map, as when somebody else deleted it and the dataset stayed, the change is refused with `sketch_gone` and nothing is stored that no map would show. Without it the change is stored all the same."
           }
         ],
         "responses": {
@@ -53072,14 +53089,7 @@
             }
           },
           "409": {
-            "description": "Error with a machine-readable code and human message.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "description": "`sketch_gone`: the layer that `layerId` names was deleted; nothing written."
           },
           "503": {
             "description": "Error with a machine-readable code and human message.",
@@ -88405,10 +88415,15 @@
             "items": {
               "$ref": "#/components/schemas/DependencyDataset"
             }
+          },
+          "unavailable": {
+            "type": "integer",
+            "description": "How many names in the map's queries stand for no dataset the caller reaches: one that is not shared with them, or was deleted."
           }
         },
         "required": [
-          "datasets"
+          "datasets",
+          "unavailable"
         ]
       },
       "WorkflowDependencies": {
@@ -92414,7 +92429,7 @@
               "object",
               "null"
             ],
-            "description": "As stored for the caller's own dataset. For another owner's, null when it would name a connection (a PostGIS snapshot shows its source kind and nothing more) or a map the caller does not reach. For another owner's derived dataset, `inputs` lists only the inputs the caller reaches; its `sql` and `parameters` are as stored. Parameters that re-run the import (e.g. { url }); null for single-file uploads. A CSV from a link also records how its columns were read, in `csvColumns`, and every refresh reads them so again: `commaNumbers` are the columns of numbers with a decimal comma, `texts` those that stay text, and `asText` lists each column of numbers that is text in the last file, with the first `value` that is not a number like the others, or null where its commas can stand before decimals or before thousands. The next file that fits makes such a column numbers again. A step's result that could not be added to its workflow's project, as while the project's owner is deactivated, records `waitsForProject: true`, and the step's next run adds it. Container-format tables also record { layer, group? } — the source layer and, for multi-layer imports, the shared group id; for uploads these describe provenance only, since uploads are never refreshable. For a derived table this records the operation that produced it (`operation`, the catalogue's identifier), its parameters, the SQL that ran (`sql`), its inputs by id as well as by name (`inputs`), and when it ran (`ranAt`); the inspection resolves those inputs into its own `inputs` field. A table produced by an operation that asked a **provider** carries a `disclosure` — the request it made: the endpoint's host and path (`endpoint`, null when none was recorded) and the request's other recorded facts, each operation's own — and **no `sql` at all**: its statement names a private staging path, and an absence is a better contract than a redaction that must never miss. The disclosure's endpoint is host and path only; the query string, where a key travels, is never recorded anywhere. A reader may rely on these fields as the durable provenance of the dataset: the workflow canvas's Provenance tab shows them and recomputes nothing."
+            "description": "As stored for the caller's own dataset. For another owner's, null when it would name a connection (a PostGIS snapshot shows its source kind and nothing more) or a map the caller does not reach. For another owner's derived dataset, `inputs` lists only the inputs the caller reaches; its `sql` and `parameters` are as stored. Parameters that re-run the import (e.g. { url }); null for single-file uploads. A CSV from a link also records how its columns were read, in `csvColumns`, and every refresh reads them so again: `commaNumbers` are the columns of numbers with a decimal comma, `unsettled` those read so once though no value settled it, `texts` those that stay text, and `asText` lists each column of numbers that is text in the last file, with the first `value` that is not a number like the others, or null where its commas can stand before decimals or before thousands. The next file that fits makes such a column numbers again. A step's result that could not be added to its workflow's project, as while the project's owner is deactivated, records `waitsForProject: true`, and the step's next run adds it. A table drawn on a map records the map (`mapId`, and its name at the time as `mapName`) and the layer its first shape made (`layerId`). Where that shape was sent with an id, `begun` holds it as `featureId`, with the map's `editRevision` that the new layer left: the same shape sent again is answered from it. Container-format tables also record { layer, group? } — the source layer and, for multi-layer imports, the shared group id; for uploads these describe provenance only, since uploads are never refreshable. For a derived table this records the operation that produced it (`operation`, the catalogue's identifier), its parameters, the SQL that ran (`sql`), its inputs by id as well as by name (`inputs`), and when it ran (`ranAt`); the inspection resolves those inputs into its own `inputs` field. A table produced by an operation that asked a **provider** carries a `disclosure` — the request it made: the endpoint's host and path (`endpoint`, null when none was recorded) and the request's other recorded facts, each operation's own — and **no `sql` at all**: its statement names a private staging path, and an absence is a better contract than a redaction that must never miss. The disclosure's endpoint is host and path only; the query string, where a key travels, is never recorded anywhere. A reader may rely on these fields as the durable provenance of the dataset: the workflow canvas's Provenance tab shows them and recomputes nothing."
           },
           "importedAt": {
             "type": [
