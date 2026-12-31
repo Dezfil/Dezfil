@@ -816,6 +816,14 @@
   transform: none;
 }
 
+/* A finger has no hover to bring them out, and pressed them unseen. */
+@media (hover: none) {
+  .acts {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .acts button {
   min-width: 27px;
   height: 27px;

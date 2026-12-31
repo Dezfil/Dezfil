@@ -11,10 +11,11 @@ import { wire } from "./fetch-wire";
 
 /**
  * Undo and Redo in the workflow's header say why they are closed once the
- * workflow's writes have halted, in the halted status's own words: after
- * access has ended, that the person can no longer edit, or that the item is
- * no longer available; after a stale revision, that the item has changed. The canvas is mounted through its
- * screen, as its page mounts it. The canvas closes too: its pane, its panel
+ * workflow's writes have halted, in the words the builder has for a map: after
+ * access has ended, that the person can no longer edit, or that the workflow
+ * is no longer available; after a stale revision, who saved the newer version
+ * and that a reload turns them on. The canvas is mounted through its screen,
+ * as its page mounts it. The canvas closes too: its pane, its panel
  * and its name take nothing and say why.
  */
 
@@ -48,13 +49,11 @@ vi.mock("@xyflow/react", async importOriginal => {
   };
 });
 
-const SAYS_ENDED = "You can no longer edit this item. Reload the page to continue.";
-const SAYS_GONE = "This item is no longer available.";
 const SAYS_STALE = "This item has changed. Reload it before trying again.";
 const HALTS = [
-  ["access ended (no longer reached)", 404, "not_found", "The requested resource was not found.", SAYS_GONE, "This workflow is no longer available."],
-  ["access ended (no longer theirs to change)", 403, "forbidden", "You are a Viewer here, so you can look but not change.", SAYS_ENDED, "You can no longer edit this workflow."],
-  ["a stale revision", 409, "stale_revision", SAYS_STALE, SAYS_STALE, "Reload the workflow to change it. Jonas saved a newer version of this workflow."],
+  ["access ended (no longer reached)", 404, "not_found", "The requested resource was not found.", "off: this workflow is no longer available.", "This workflow is no longer available."],
+  ["access ended (no longer theirs to change)", 403, "forbidden", "You are a Viewer here, so you can look but not change.", "off: you can no longer edit this workflow.", "You can no longer edit this workflow."],
+  ["a stale revision", 409, "stale_revision", SAYS_STALE, "off until you reload: Jonas saved a newer version.", "Reload the workflow to change it. Jonas saved a newer version of this workflow."],
 ] as const;
 
 const page: PageRead = {
@@ -73,7 +72,7 @@ afterEach(() => {
   probe.canvas = null; probe.pane = null;
 });
 
-it.each(HALTS)("closes Undo and Redo in the halted status's words after %s, and the canvas with them", async (_name, status, code, message, says, why) => {
+it.each(HALTS)("closes Undo and Redo in the words of a map after %s, and the canvas with them", async (_name, status, code, message, says, why) => {
   const host = installDomHost();
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   const container = host.document.createElement("div"); host.document.body.appendChild(container);
@@ -98,8 +97,8 @@ it.each(HALTS)("closes Undo and Redo in the halted status's words after %s, and 
   // What is not there is asked of the workflow itself, which is not there either.
   if (status === 409) await flush(() => w.pending("GET", "/api/recipes/w")[0].ok({ recipe: { ...page.recipe, lastChangedAt: "2026-12-30T10:00:00Z", lastChangedBy: { name: "Jonas Weber", sqlName: "jonas_weber" } } }));
   if (status === 404) await flush(() => w.pending("GET", "/api/recipes/w")[0].refuse(status, code, message));
-  expect(named("[data-undo]")).toBe(`Undo: ${says}`);
-  expect(named("[data-redo]")).toBe(`Redo: ${says}`);
+  expect(named("[data-undo]")).toBe(`Undo is ${says}`);
+  expect(named("[data-redo]")).toBe(`Redo is ${says}`);
   await flush(() => new Promise((done) => setTimeout(done, 5)));
   expect(probe.pane).toBe(why);
   expect(name()).toEqual([true, `Halting. ${why}`]);

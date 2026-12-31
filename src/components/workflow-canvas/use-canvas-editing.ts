@@ -7,6 +7,7 @@ import type { OperationDef } from "@/lib/operations/catalog";
 import type { TableListing } from "../api";
 import { assistantOwnsEscape } from "../builder/assistant/escape-owner";
 import { defaultOutputName, initialParameters, registeredName } from "../builder/drawer/operation-form";
+import type { HistoryOff } from "../builder/shared-history";
 import { arrangeByDependency, GRID, NODE_H, NODE_W, type Positions } from "./arrange";
 import { freeRectOf } from "./CanvasFurniture";
 import type { DropPoint } from "./CanvasPane";
@@ -24,7 +25,7 @@ import { useCanvasHistory, type HistoryPorts } from "./use-canvas-history";
 import { useCanvasLinks } from "./use-canvas-links";
 import { useCanvasLock } from "./use-canvas-lock";
 import { useHeld } from "../document-states/use-held";
-import { useWorkflowWaits } from "./use-later-workflow";
+import { useWorkflowHistoryOff, useWorkflowWaits } from "./use-later-workflow";
 import { useCanvasNotes } from "./use-canvas-notes";
 import { reducedMotion, type useCanvasView } from "./use-canvas-view";
 import { useLayoutSaves, type LayoutSnapshot, type SaveState } from "./use-layout-saves";
@@ -56,6 +57,8 @@ export interface HistoryChrome {
   canRedo: boolean;
   /** The lock's reason while locked: both buttons are inert and say it. */
   reason: string | null;
+  /** Why the workflow takes no more changes; it is said before the lock's. */
+  off: HistoryOff | null;
   press: (direction: "undo" | "redo") => void;
   /** Called on the button's pointerdown: the record is sealed as it is by
    * a pointerdown on the canvas, so a value still pending in a panel field
@@ -169,11 +172,10 @@ export function useCanvasEditing({
   }, [rawEdits, readLockReason, say]);
   const historyPress = history.press;
   const historySeal = history.seal;
-  // Halted, Undo and Redo give the halted status's own reason.
-  const historyReason = waits ? rawEdits.document!.haltMessage : gate.reason;
+  const historyOff = useWorkflowHistoryOff();
   useEffect(() => {
-    onHistory({ canUndo: history.canUndo, canRedo: history.canRedo, reason: historyReason, press: historyPress, seal: historySeal });
-  }, [onHistory, history.canUndo, history.canRedo, historyReason, historyPress, historySeal]);
+    onHistory({ canUndo: history.canUndo, canRedo: history.canRedo, reason: gate.reason, off: historyOff, press: historyPress, seal: historySeal });
+  }, [onHistory, history.canUndo, history.canRedo, gate.reason, historyOff, historyPress, historySeal]);
   // What the pane, the panels and the link handlers call: the same
   // coordinator, recording what the workflow accepts. The record's own
   // inverses travel the unrecorded road, `rawEdits`.

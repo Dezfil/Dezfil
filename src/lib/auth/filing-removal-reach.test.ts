@@ -128,11 +128,19 @@ describe("who may take something out", () => {
     ["its owner after leaving the project", "ada", () => { db().prepare("DELETE FROM project_people WHERE project_id = 'P' AND account_id = 'ada'").run(); }],
     ["the project's owner", "pat", () => {}],
   ];
-  describe.each(may)("%s", (_who, account, before) => {
-    it.each(KINDS)("takes out a %s, which changes its place and nothing else", async (kind) => {
+  describe.each(may)("%s", (who, account, before) => {
+    it.each(KINDS.flatMap((kind) => WAYS.map((way) => [kind, way] as const)))("takes out a %s over a %s, which changes its place and nothing else", async (kind, way) => {
       before();
       const was = store(), held = await files();
-      expect((await takeOut(account, kind)).status).toBe(200);
+      const answer = await takeOut(account, kind, way), revision = kind === "dataset" ? null : { kind, id: idOf(kind), editRevision: readDocumentRevision({ kind, id: idOf(kind) })!.editRevision };
+      // What is left in the project to somebody who is in it, the new mark of a
+      // document that is one's own, and a way back to who may still file there.
+      const own = account === "ada", left = await call(account, "GET", "/api/projects/P/members", undefined, way);
+      expect(answer).toEqual({ status: 200, type: "application/json", caching: null, body: {
+        ...(left.status === 200 ? left.body as object : { maps: [], recipes: [], tables: [] }),
+        revisions: own && revision ? [revision] : [], undo: own && left.status === 200 ? [{ kind, id: idOf(kind), receipt: expect.any(String) }] : [],
+      } });
+      expect(left.status).toBe(who === "its owner after leaving the project" ? 404 : 200);
       const is = store();
       // The project's own date of the last change moves with it.
       was.projects.find((row) => row.id === "P")!.updated_at = is.projects.find((row) => row.id === "P")!.updated_at;

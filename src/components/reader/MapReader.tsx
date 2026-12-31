@@ -247,6 +247,7 @@ export function ReaderStage({
         fitBounds={fitBounds}
         timeline={bar}
         audience="reader"
+        ask={ask}
         lead={
           !besidePanel || broken.length > 0 || fitFailure ? (
             <div className={styles.states} ref={leadRoom} data-reader-states>

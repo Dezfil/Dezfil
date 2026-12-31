@@ -182,7 +182,7 @@ function BuilderEditor({
     ...sheetNews(mutations),
   });
   const states = useMapStates(mapId, mutations, map);
-  const persistViewport = useBuilderCamera(mapId, viewportRef, track, { cameraRef: zoomHandleRef, saved: map?.viewport, sheet, stageEdges, rendersRef, setFitBounds });
+  const persistViewport = useBuilderCamera(mapId, viewportRef, track, { cameraRef: zoomHandleRef, saved: map?.viewport, sheet, stageEdges, rendersRef, setFitBounds, sequence: mutations.sequence });
 
   const layerDownloads = useLayerDataDownloads(mapId, map?.layers ?? []);
 

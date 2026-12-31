@@ -209,6 +209,49 @@ describe("a workflow changed while it runs", () => {
   }, 60_000);
 });
 
+describe("a workflow taken out of its project while it runs", () => {
+  const takeOut = (account: string, workflow: string, project: string) =>
+    changeMembers(scopes[account], project, { removeRecipes: [workflow], expectedRevisions: readFilingRevisions({ removeRecipes: [workflow] }) });
+  const revision = (id: string) => ({ expectedRevision: readEditRevision({ kind: "workflow", id })?.editRevision });
+  /** What somebody is answered, with the identifier asked for left out. */
+  async function answered(account: string, recipe: string, runId?: string) {
+    const request = testAccountRequest(new Request(`http://instance.test/api/recipes/${recipe}${runId ? `/runs/${runId}` : ""}`), undefined, account);
+    const response = runId
+      ? await (await import("@/app/api/recipes/[id]/runs/[runId]/route")).GET(request, { params: Promise.resolve({ id: recipe, runId }) })
+      : await (await import("@/app/api/recipes/[id]/route")).GET(request, { params: Promise.resolve({ id: recipe }) });
+    return { status: response.status, body: JSON.parse((await response.text()).replaceAll(recipe, "<workflow>")) as Record<string, unknown> };
+  }
+
+  it.each(["ada", "pat"])("goes on for its owner, whose result is hers and in no project, whoever took it out (%s)", async (by) => {
+    const run = await heldRun(() => startCascade(scopes.ada, { ...revision(W), recipeId: W }), () => { takeOut(by, W, "P"); });
+    const after = readCascade(scopes.ada, run.id);
+    expect(after.outcome, JSON.stringify(after.members)).toBe("completed");
+    for (const [step, name] of [[S, "staged"], [T, "tally"]] as const) {
+      const output = owned("ada", name)!;
+      expect([filedIn(output.id), runnerOutput(step, "ada")?.id, member(after, step).output?.id], name).toEqual([[], output.id, output.id]);
+    }
+    const { body } = await answered("ada", W);
+    expect(body).toMatchObject({ recipe: { projectId: null, steps: [{ condition: "current" }, { condition: "current" }] } });
+    // The project's owner, who may have pressed the button, learns nothing of how it ended.
+    for (const id of [undefined, run.id]) expect(await answered("pat", W, id)).toEqual(await answered("pat", "never", id));
+  }, 60_000);
+
+  it("ends for a runner who had it by the project as for one who never had it, and leaves them their result", async () => {
+    const run = await heldRun(() => startSingleRun(scopes.bob, V, VS, revision(V)), () => { takeOut("ada", V, "Q"); });
+    const output = owned("bob", "copied")!;
+    expect([read(run.id).outcome, filedIn(output.id), runnerOutput(VS, "bob")]).toEqual(["completed", [], null]);
+    for (const id of [undefined, run.id]) expect(await answered("bob", V, id)).toEqual(await answered("bob", "never", id));
+    // Its owner reads the run, and nothing in it leads to a dataset that is not hers to see.
+    const seen = await answered("ada", V, run.id);
+    const time = expect.any(String);
+    expect(seen).toEqual({ status: 200, body: { run: {
+      id: run.id, recipeId: "<workflow>", kind: "single", runner: { name: "bob", sqlName: "bob" }, outcome: "completed", cancelled: false, startedAt: time, finishedAt: time, outputs: [],
+      members: [{ stepId: VS, name: "copied", output: null, operation: "sql_step", ordinal: 0, state: "succeeded", stoppedBy: null, stoppedReason: null, jobId: time,
+        attempt: { state: "succeeded", acceptedAt: time, startedAt: time, finishedAt: time, error: null, output: null } }],
+    } } });
+  }, 60_000);
+});
+
 describe("an input withdrawn before the output commits", () => {
   it.each([
     ["unfiled by its owner", () => { unfileDataset("P", roads); }],

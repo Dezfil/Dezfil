@@ -75,7 +75,10 @@ export function useTakeOut({ landing, whereNow, onMoved }: {
       return;
     }
     setRefusal(refused.refusal);
-    if (refused.over) setTold(null);
+    if (!refused.over) return;
+    setTold(null);
+    // Where it is by now is not what the page shows.
+    void onMoved(told.subject, null);
   };
 
   return {

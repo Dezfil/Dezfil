@@ -2,6 +2,7 @@
 
 import {
   useCallback,
+  useMemo,
   useRef,
   type ComponentProps,
   type CSSProperties,
@@ -28,6 +29,7 @@ import { TooltipsShown, useTooltipChoice } from "../map/tooltips";
 import { useTimeFilterLines } from "../map/use-time-filter-lines";
 import { WidgetRail } from "../widgets/WidgetRail";
 import { SettleStatus } from "../widgets/SettleStatus";
+import { answerWords } from "../widgets/answer-words";
 import widgetStyles from "../widgets/Widgets.module.css";
 import { BuilderLegendCorners } from "./BuilderLegendCorners";
 import { CornerDrag } from "./CornerDrag";
@@ -35,6 +37,7 @@ import { coversTimeline, stageCovers } from "./phone/sheet-stops";
 import { openingView, type PhoneSheet } from "./phone/use-phone-sheet";
 import { StatusBar } from "./StatusBar";
 import { useHeld } from "../document-states/use-held";
+import { useUnsavedMap } from "./unsaved/marks";
 import { useWaits } from "./unsaved/use-waits";
 import type { MapPresentationState } from "./use-map-presentation";
 import styles from "./MapBuilder.module.css";
@@ -104,6 +107,7 @@ export const MapPresentation = drawnTogether(function MapPresentation({
   timeline,
   timeFilters,
   audience,
+  ask,
   windowRef,
   overlay,
   controls,
@@ -129,6 +133,9 @@ export const MapPresentation = drawnTogether(function MapPresentation({
   timeFilters?: TimeFilterActions;
   /** Authors keep raw failure detail; readers get the catalogue prose. */
   audience: "author" | "reader";
+  /** Whom to ask for what only the map's owner can open; the builder keeps
+   * it for the whole page. */
+  ask?: string | null;
   /** The map window, the box the host measures as the current view. */
   windowRef?: Ref<HTMLDivElement>;
   overlay?: ReactNode;
@@ -146,6 +153,7 @@ export const MapPresentation = drawnTogether(function MapPresentation({
   // reader has them, once a label that is being typed is taken in.
   const waits = useWaits(), column = useRef<HTMLDivElement>(null), held = useHeld(waits, column, "[data-legend-label]");
   const legend = held ? undefined : legendEditing, widgetActions = held ? undefined : widgetEditing;
+  const theirs = useUnsavedMap().ask, words = useMemo(() => answerWords(audience, ask ?? theirs), [audience, ask, theirs]);
   // The measured elements' setters, taken out once: they are handed to
   // `ref`, and a ref read off the state object would make the whole
   // object a ref to the compiler.
@@ -271,7 +279,7 @@ export const MapPresentation = drawnTogether(function MapPresentation({
               railRef={setCardsEl}
               values={stage.dash.values}
               valuesState={stage.dash.valuesState}
-              audience={audience}
+              words={words}
               onRetryValues={stage.dash.retryValues}
               selections={stage.dash.selections}
               onToggleCategory={stage.dash.toggleCategory}
@@ -312,7 +320,7 @@ export const MapPresentation = drawnTogether(function MapPresentation({
             layerNames={Object.fromEntries(
               map.layers.map((l) => [l.id, l.name]),
             )}
-            audience={audience}
+            words={words}
             onRetry={stage.dash.retrySettle}
             layersLoading={stage.layersLoading}
           />

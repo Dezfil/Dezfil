@@ -97,6 +97,11 @@ describe("a shared map's evaluations, through the routes", () => {
     const render = await call("bob", route.render, `/api/layers/${parks.id}/render`, { id: parks.id });
     expect(render.body).toMatchObject({ ok: false, error: { code: "sql_error", message: 'The dataset "parks" is not available to you.' } });
     expect((await call("ada", route.render, `/api/layers/${parks.id}/render`, { id: parks.id })).body).toMatchObject({ ok: true });
+    // A widget over that layer says the same of it.
+    updateMap(scopes.ada, map.id, { widgets: [{ id: "count", type: "formula", layerId: parks.id, title: "Count", field: null,
+      agg: "count", aggField: null, unit: null, note: null, format: null, visible: true }] }, { expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision });
+    const widgets = await call("bob", route.widgets, `/api/maps/${map.id}/widget-values`, { id: map.id }, "POST", {});
+    expect(widgets.body).toMatchObject({ widgets: [{ id: "count", error: 'The dataset "parks" is not available to you.', errorCode: "sql_error" }] });
   });
 
   it("refuses someone who does not reach the map exactly as a layer or map that never existed", async () => {
