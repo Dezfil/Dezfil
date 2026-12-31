@@ -20,7 +20,7 @@ import { useDatasetReads } from "./use-dataset-reads";
 import { DataTab } from "./DataTab";
 import { MapTab } from "./MapTab";
 import { ProvenanceTab } from "./ProvenanceTab";
-import { formatClockSeconds } from "../when";
+import { formatLogTime } from "../when";
 import styles from "./ResultsBand.module.css";
 
 /** A listed dataset by the name its reader types: one's own plain, someone
@@ -344,7 +344,7 @@ export function ResultsBand({
               <ol className={styles.list} data-band-entries>
                 {entries.map((e) => (
                   <li key={e.id} className={styles.entry} data-lv={e.level} data-run-id={e.runId} data-step-id={e.stepId ?? undefined}>
-                    <span className={styles.ts}>{formatClockSeconds(e.time)}{e.id.endsWith(":start") && <> · <RunInitiator actor={e.runner} /></>}</span>
+                    <span className={styles.ts}>{formatLogTime(e.time)}{e.id.endsWith(":start") && <> · <RunInitiator actor={e.runner} /></>}</span>
                     <span className={styles.lv}>{e.level}</span>
                     <span className={styles.tx}>
                       {e.stepId && e.node && nodeExists(e.stepId) ? (
@@ -352,8 +352,8 @@ export function ResultsBand({
                           {e.node}
                         </button>
                       ) : null}
-                      {/* The words after the node's name; an engine's error
-                          among them is shown as the engine wrote it. */}
+                      {/* The words after the node's name; the engine's own
+                          among them are for whoever opens them. */}
                       <EngineWords text={e.stepId && e.node && nodeExists(e.stepId) ? e.text.slice(e.node.length) : e.text} />
                     </span>
                   </li>

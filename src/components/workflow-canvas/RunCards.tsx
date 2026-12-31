@@ -1,7 +1,7 @@
 "use client";
 
 import type { Halt } from "../document-states/halt";
-import { haltWords } from "../document-states/halt-words";
+import { haltWords, NEWER_VERSION } from "../document-states/halt-words";
 import { offWhile } from "../document-states/waiting";
 import { Button } from "../ui/Button";
 import { StateCard, StateNews } from "../ui/StateCard";
@@ -21,7 +21,7 @@ const COULD_NOT: Record<RunReadFailure["of"], string> = {
 
 /** Why nothing started, in the server's words where it gave any. */
 function refusedText(refusal: RunRefusal, halted: Halt | null): string {
-  if (halted?.kind === "changed") return "There is a newer version of this workflow. Reload it first.";
+  if (halted?.kind === "changed") return NEWER_VERSION;
   if (halted) {
     const { title, way } = haltWords(halted, undefined, "workflow");
     return `${title}.${way === "here" ? " Reload the workflow first." : ""}`;

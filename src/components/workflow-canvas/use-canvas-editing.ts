@@ -17,6 +17,7 @@ import { effectiveParameters, type CanvasGraph, type NodeMember, type SourceMemb
 import { landAfter } from "./landing";
 import { acceptsClass, expectedClass, outputNameOf } from "./link-rules";
 import type { LayoutNote, LayoutRead } from "./placement";
+import { notRemoved, refusedChange } from "./refused-change";
 import { sourceKeptBecause } from "./removal-model";
 import { baselineAfterRead, nudgeDiagonal, nudgeFree, screenPositions, unechoedPlacements } from "./screen-positions";
 import { isMemberNode, isNoteNode, noteNodeId, type FlowNode, type ReadFlowEdge } from "./to-flow";
@@ -403,7 +404,7 @@ export function useCanvasEditing({
       const { registered, declared } = namesTaken(graph, tables);
       parameters.name = defaultOutputName(op, preset, (n) => registered.has(n) || declared.has(n));
       const outcome = await edits.add({ operation: op.id, parameters });
-      if (outcome.kind === "refused") say(outcome.message, "bad");
+      if (outcome.kind === "refused") say(refusedChange(outcome), "bad");
       if (outcome.kind !== "accepted" || !outcome.step) return;
       const id = outcome.step.id;
       // In the column after the selected member when pre-linked and not
@@ -708,7 +709,7 @@ export function useCanvasEditing({
       delete held.spots[spotKey];
       if (outcome.kind !== "accepted" || !outcome.step) {
         held.names.delete(name);
-        if (outcome.kind === "refused") say(outcome.message, "bad");
+        if (outcome.kind === "refused") say(refusedChange(outcome), "bad");
         return;
       }
       const added = outcome.step.id;
@@ -734,7 +735,7 @@ export function useCanvasEditing({
     const outcome = await edits.remove(m.step.id);
     setRemoving(false);
     if (outcome.kind === "refused") {
-      say(outcome.message, "bad");
+      say(notRemoved(m.label, outcome), "bad");
       return;
     }
     if (outcome.kind !== "accepted") return;

@@ -6,6 +6,7 @@ import type { OperationDef } from "@/lib/operations/catalog";
 import type { TableListing } from "../api";
 import type { CanvasGraph, NodeMember } from "./graph";
 import { linkRefusal, memberByName, outputNameOf } from "./link-rules";
+import { refusedChange } from "./refused-change";
 import { OUT_HANDLE, type ReadFlowEdge } from "./to-flow";
 import type { RecordingEdits } from "./history-recording";
 import type { EditOutcome } from "./use-recipe-edits";
@@ -73,7 +74,7 @@ export function useCanvasLinks({
       if (name === null) delete effective[port];
       else effective[port] = name;
       const outcome = await via.edit(to.step.id, effective);
-      if (outcome.kind === "refused") say(outcome.message, "bad");
+      if (outcome.kind === "refused") say(refusedChange(outcome), "bad");
       else if (outcome.kind === "accepted") {
         const label = operations.find((o) => o.id === to.step.operation)?.inputs.find((i) => i.name === port)?.label ?? port;
         say(name ? `Linked ${name} into ${label}.${outcome.applied === "proposed" ? " Run to apply." : ""}` : `Detached ${label}.`);
@@ -212,7 +213,7 @@ export function useCanvasLinks({
       void edits.composite(async (scoped) => {
         const outcome = await scoped.edit(to.step.id, effective);
         if (outcome.kind === "refused") {
-          say(outcome.message, "bad");
+          say(refusedChange(outcome), "bad");
           return;
         }
         if (outcome.kind === "accepted" && old && old.to !== to.id && old.attachment.kind === "port") {

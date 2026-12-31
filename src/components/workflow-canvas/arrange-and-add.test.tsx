@@ -2,6 +2,7 @@ import { act, useEffect, useMemo, type ComponentProps } from "react";
 import { createRoot } from "react-dom/client";
 import { setImmediate } from "node:timers/promises";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { publishedMessage } from "@/lib/api/error-catalogue";
 import { findOperation } from "@/lib/operations/catalog";
 import { installDomHost } from "../testing/dom-host";
 import { WorkflowScreen } from "../WorkflowScreen";
@@ -10,14 +11,15 @@ import type { CanvasFurniture } from "./CanvasFurniture";
 import type { CanvasPane } from "./CanvasPane";
 import type { CanvasStage } from "./CanvasStage";
 import { wire, type Wire } from "./fetch-wire";
+import type { NodeMember } from "./graph";
 import { WorkflowCanvas } from "./WorkflowCanvas";
 import type { WorkflowStage } from "./WorkflowStage";
 import { readWorkflowPage, type PageRead } from "./workflow-read";
 
 /**
- * Two things the canvas owes a press: Arrange ends with the whole workflow
- * in view, however soon its save is answered, and a tool just added is the
- * one whose panel is open. The canvas is mounted through its screen, so what
+ * What the canvas owes a press: Arrange ends with the whole workflow in view,
+ * however soon its save is answered, a tool just added is the one whose panel
+ * is open, and a node that was not removed is said to be there. The canvas is mounted through its screen, so what
  * an answer does to the page is the page's own doing.
  */
 
@@ -122,4 +124,12 @@ it("selects the tool just added and opens its panel, also beside another one tha
   await flush(() => probe.furniture!.onSelect("far"));
   await answerLayout("placed");
   expect(probe.furniture!.selected?.id).toBe("far");
+});
+
+it("says of a node that was not removed that it is still there, why, and what comes first", async () => {
+  await flush(() => probe.furniture!.onSelect("far"));
+  await flush(() => probe.furniture!.onRemove(probe.furniture!.selected as NodeMember));
+  await flush(() => document.querySelector<HTMLButtonElement>("[data-confirm-remove]")!.click());
+  await flush(() => w.pending("DELETE", "/api/recipes/w/steps/far")[0].refuse(409, "stale_revision", publishedMessage("stale_revision")));
+  expect(document.querySelector("[data-canvas-notice]")!.textContent).toBe("Buffer was not removed. There is a newer version of this workflow. Reload it first.");
 });

@@ -26,6 +26,10 @@ export function haltWords(halt: Halt, saver: Saver | undefined, noun: DocumentNo
   }
 }
 
+/** That a change was not made for a newer version of the workflow, and what
+ * comes first, where the card with the reload says the rest. */
+export const NEWER_VERSION = "There is a newer version of this workflow. Reload it first.";
+
 /** Why a control that would change the document is off. */
 export function waitingWords(halt: Halt, saver: Saver | undefined, noun: DocumentNoun): string {
   const { title, way } = haltWords(halt, saver, noun);
