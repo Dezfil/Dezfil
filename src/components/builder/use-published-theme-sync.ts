@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useRuleRefusal } from "@/components/use-instance-rules";
 import { readApiError } from "../api";
+import type { DocumentSequence } from "../document-sequence";
 
 /**
  * Keeps a published map's authored theme equal to the mode its author is
@@ -25,15 +26,20 @@ import { readApiError } from "../api";
  * A theme is a change to the publication, so while the instance's rule on
  * who may publish holds the person back the flip sends nothing: the
  * server would refuse it, and the publish popover already says why.
+ *
+ * So it is on a map that waits for a reload: the page's card says why, and
+ * the popover shows the mode the link opens in.
  */
 export function usePublishedThemeSync({
   request = fetch,
+  sequence,
   mapId,  publishToken,
   theme,
   onFailure,
   onSuccess,
 }: {
   request?: typeof fetch;
+  sequence?: Pick<DocumentSequence, "stale">;
   mapId: string | null;
   publishToken: string | null | undefined;
   theme: "light" | "dark";
@@ -64,7 +70,7 @@ export function usePublishedThemeSync({
     // Not published, or somebody else's: the next publication captures its
     // owner's mode anyway.
     if (!mapId || !publishToken) return;
-    if (heldRef.current) return;
+    if (heldRef.current || sequence?.stale) return;
     let cancelled = false;
     void (async () => {
       try {
@@ -75,7 +81,7 @@ export function usePublishedThemeSync({
         });
         if (cancelled) return;
         if (response.ok) successRef.current();
-        else failureRef.current(await readApiError(response));
+        else if (!sequence?.stale) failureRef.current(await readApiError(response));
       } catch {
         if (!cancelled) {
           failureRef.current(
@@ -87,5 +93,5 @@ export function usePublishedThemeSync({
     return () => {
       cancelled = true;
     };
-  }, [mapId, publishToken, theme, request]);
+  }, [mapId, publishToken, theme, request, sequence]);
 }

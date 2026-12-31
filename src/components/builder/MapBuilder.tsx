@@ -187,7 +187,7 @@ function BuilderEditor({
 
   // A published map follows the mode its author composes in.
   usePublishedThemeSync({
-    mapId,
+    mapId, sequence: mutations.sequence,
     request: mutations.request,
     publishToken: map?.publishToken,
     theme,

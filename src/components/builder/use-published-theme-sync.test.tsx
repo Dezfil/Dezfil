@@ -1,6 +1,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DocumentSequence } from "../document-sequence";
 import { installDomHost, type HostElement } from "../testing/dom-host";
 import { usePublishedThemeSync } from "./use-published-theme-sync";
 
@@ -16,6 +17,7 @@ import { usePublishedThemeSync } from "./use-published-theme-sync";
 
 let rule: string | null;
 let admin: boolean;
+let sequence: DocumentSequence;
 let host: ReturnType<typeof installDomHost>;
 let root: ReturnType<typeof createRoot>;
 let container: HostElement;
@@ -24,13 +26,14 @@ const onFailure = vi.fn();
 const onSuccess = vi.fn();
 
 function Probe({ theme, publishToken }: { theme: "light" | "dark"; publishToken: string | null }) {
-  usePublishedThemeSync({ request: request as unknown as typeof fetch, mapId: "m", publishToken, theme, onFailure, onSuccess });
+  usePublishedThemeSync({ request: request as unknown as typeof fetch, sequence, mapId: "m", publishToken, theme, onFailure, onSuccess });
   return null;
 }
 
 beforeEach(() => {
   rule = "everyone";
   admin = false;
+  sequence = new DocumentSequence("m");
   request.mockClear();
   onFailure.mockClear();
   onSuccess.mockClear();
@@ -94,6 +97,27 @@ describe("a live publication's theme under who may publish", () => {
     admin = true;
     await flip();
     expect(sentThemes()).toEqual([["/api/maps/m/publish", { theme: "dark" }]]);
+  });
+
+  it("sends nothing and raises nothing on a map that waits for a reload", async () => {
+    sequence.halt();
+    await flip();
+    expect(request).not.toHaveBeenCalled();
+    expect(onFailure).not.toHaveBeenCalled();
+  });
+
+  it("leaves a flip that is refused for a newer version to the page's own card", async () => {
+    request.mockImplementationOnce(async () => sequence.observe(Response.json({ error: { code: "stale_revision", message: "This item has changed. Reload it before trying again." } }, { status: 409 }), "POST", "/api/maps/m/publish"));
+    await flip();
+    expect(sentThemes()).toEqual([["/api/maps/m/publish", { theme: "dark" }]]);
+    expect(sequence.stale).toBe(true);
+    expect(onFailure).not.toHaveBeenCalled();
+  });
+
+  it("says of any other refusal what the server says", async () => {
+    request.mockImplementationOnce(async () => Response.json({ error: { code: "forbidden", message: "Only admins can publish." } }, { status: 403 }));
+    await flip();
+    expect(onFailure).toHaveBeenCalledExactlyOnceWith("Only admins can publish.");
   });
 
   it("sends the flip when the rule could not be read", async () => {
