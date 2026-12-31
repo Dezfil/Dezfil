@@ -235,6 +235,16 @@ function describedSteps(scope: AccountScope, steps: RecipeStep[], ownerId: strin
   return { steps: described, runs, copied };
 }
 
+/** Every described output the reader can open, with the artifact it holds. The
+ * workflow's names leave out what its owner does not reach; a reader's own
+ * result is theirs to see on the step wherever it is filed. */
+function reachedOutputs(scope: AccountScope, steps: RecipeStep[]): Map<string, string> {
+  const reached = reachableDatasetIds(scope);
+  const fileOf = metadataDb().prepare("SELECT file FROM data_tables WHERE id = ?");
+  return new Map(steps.flatMap(({ outputTableId: id }) =>
+    id && reached.has(id) ? [[id, (fileOf.get(id) as { file: string }).file] as const] : []));
+}
+
 /** The described outputs that still exist but lie outside the reader's
  * reach: the workflow owner's, shown to a reader with none of their own. */
 function outputsOutOfReach(steps: RecipeStep[], artifacts: ReadonlyMap<string, string>): Set<string> {
@@ -263,20 +273,21 @@ function otherOutputs(step: RecipeStep, reachable: ReadonlySet<string>): (Output
 }
 
 export async function readRecipe(scope: AccountScope, recipeId: string): Promise<RecipeView> {
-  const { recipe, standing, steps, runs, copied, others, ownerDeactivated, facts, evaluation, namespace, edgesByStep, attempts } = metadataDb().transaction(() => {
+  const { recipe, standing, steps, runs, copied, others, ownerDeactivated, facts, evaluation, namespace, outputs, edgesByStep, attempts } = metadataDb().transaction(() => {
     const recipe = requireRecipe(scope, recipeId), standing = recipeStanding(recipeId)!;
     const { steps, runs, copied } = describedSteps(scope, listSteps(scope, recipeId), standing.ownerId);
     const evaluation = workflowEvaluation(scope, recipeId);
     const namespace = namespaceFor(evaluation);
     const reachable = new Set(namespace.datasets.map((dataset) => dataset.id));
+    const outputs = reachedOutputs(scope, steps), read = new Set([...reachable, ...outputs.keys()]);
     // Child reach checks belong to the captured definition. A node can be
     // removed while SQL presentation awaits; that does not remove its workflow.
     const edgesByStep = new Map<string, ConditionEdge[]>(steps.map((step) =>
-      [step.id, reachedEdgesForStep(scope, step.id, reachable, undefined, runs.get(step.id)?.accountId ?? null)]));
+      [step.id, reachedEdgesForStep(scope, step.id, read, undefined, runs.get(step.id)?.accountId ?? null)]));
     const attempts = new Map(steps.map((step) => [step.id, latestStepAttempt(scope, step.id)]));
     const others = new Map(steps.map((step) => [step.id, otherOutputs(step, reachable)]));
     const ownerDeactivated = requireReachable(scope, "workflow", recipeId).frozen;
-    return { recipe, standing, steps, runs, copied, others, ownerDeactivated, evaluation, namespace, edgesByStep, attempts,
+    return { recipe, standing, steps, runs, copied, others, ownerDeactivated, evaluation, namespace, outputs, edgesByStep, attempts,
       facts: documentFacts({ kind: "workflow", id: recipeId }) };
   })();
   // A reader whose own space is the workflow's home reads its names as their
@@ -286,7 +297,7 @@ export async function readRecipe(scope: AccountScope, recipeId: string): Promise
   for (const edge of prospectiveEdges(namespace, steps, reads, edgesByStep)) {
     edgesByStep.get(edge.stepId)?.push(edge);
   }
-  const artifacts = new Map(namespace.datasets.map((dataset) => [dataset.id, dataset.file]));
+  const artifacts = new Map([...namespace.datasets.map((dataset) => [dataset.id, dataset.file] as const), ...outputs]);
   const conditions = deriveConditions({
     steps,
     edges: [...edgesByStep.values()].flat(),
