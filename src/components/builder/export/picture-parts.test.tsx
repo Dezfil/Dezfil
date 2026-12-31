@@ -35,14 +35,14 @@ beforeEach(() => {
 });
 afterEach(() => { act(() => root.unmount()); host.uninstall(); vi.unstubAllGlobals(); });
 
-const draw = (corner: Corner, widgets: MapWidget[] = [histogram]) => {
+const draw = (corner: Corner, widgets: MapWidget[] = [histogram], size: "xs" | "s" | "m" | "l" = "s") => {
   act(() => root.render(
     <ExportComposition width={800} height={600} outputWidth={1600}
       credit={{ corner: "bottom-right", size: "s" }} title={{ text: "Survey", size: "s" }}
       map={buildCompositionMapInputs({ definitionBasemapLayers: undefined, storedBasemapLayers: null, basemapKey: "light", appearance: "light",
         basemapUrl: "https://tiles.example.test/style.json", basemapKind: "vector", customBasemap: false, labelTone: "light", fallbackColor: "#e9ecef",
         layers: [], liveFilters: null, camera: { lng: 13.4, lat: 52.5, zoom: 11, pitch: 0, bearing: 0 } })}
-      legend={{ visible: true, corner, size: "s" }} legendLayers={[{ id: "stops", name: "Stops", style: STYLE, visible: true }]}
+      legend={{ visible: true, corner, size }} legendLayers={[{ id: "stops", name: "Stops", style: STYLE, visible: true }]}
       widgets={widgets} values={{ widgets: [{ id: "h", type: "histogram", domain: { min: 0, max: 90 }, bins: [3, 8, 5] }], layers: [] } as never}
       valuesState={{ status: "current", error: null }} selections={[{ widgetId: "h", kind: "range", min: 10, max: 40 } as never]}
       failures={["Roads could not be drawn."]} attribution={[{ label: "© OpenMapTiles", href: "https://openmaptiles.org" }]} />,
@@ -71,6 +71,19 @@ describe("the parts of an exported image", () => {
     const order = (corner: Corner) => (draw(corner).querySelector("[data-widget-rail]") as HostElement).children.map((part) => (part.hasAttribute("data-widget-stack") ? "widgets" : "legend"));
     expect(order("top-right")).toEqual(["legend", "widgets"]);
     expect(order("bottom-right")).toEqual(["widgets", "legend"]);
+  });
+
+  it("draws a legend that stands with the widgets at its own size, in their width", () => {
+    const zoom = (size: "xs" | "s" | "m" | "l") => {
+      const legend = draw("top-right", undefined, size).querySelector("[data-export-docked-legend]")!;
+      expect(legend.querySelector("[data-docked]"), "as wide as the widgets").not.toBeNull();
+      return Number(legend.style.zoom);
+    };
+    // The widgets are drawn at M here.
+    expect(zoom("m")).toBeCloseTo(1, 5);
+    expect(zoom("s")).toBeCloseTo(0.8, 5);
+    expect(zoom("l")).toBeCloseTo(1.3, 5);
+    expect(zoom("xs")).toBeLessThan(zoom("s"));
   });
 
   it("shows the range of a histogram without the handles that change it", () => {

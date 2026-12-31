@@ -258,6 +258,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   wide as the window.
 - The results band of a workflow stops where the panel of a node still shows its fields, and
   the canvas's buttons stand above it, in two columns where they have to. The band hid them.
+- **Legend size** in **Export image** also sizes a legend that stands with the widgets.
 - In the dark theme the page behind a dialog gets darker. It turned grey.
 - The box of a cell size is wide enough for "8.87 km".
 - In **Set geometry**, the line with the rows, the type and the projection stands above the

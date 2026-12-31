@@ -287,7 +287,8 @@ export const ExportComposition = drawnTogether(function ExportComposition({
                   childrenAt={legend.corner === "top-right" ? "head" : "foot"}
                 >
                   {legendDocked && (
-                    <div data-export-docked-legend data-picture-part="legend">
+                    // As wide as the widgets, and drawn at its own step in them.
+                    <div data-export-docked-legend data-picture-part="legend" style={{ zoom: legendScale / railScale }}>
                       <LegendPanel
                         layers={legendLayers}
                         docked={legendPlacement.width === "rail"}
