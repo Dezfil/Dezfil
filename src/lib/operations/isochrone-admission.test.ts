@@ -172,6 +172,18 @@ describe("the bound is derived and counts origins (K9)", () => {
         'With a provider of your own, it takes more once "Travel-time pace" and "Travel-time request limit" are lower. ' +
         `Change DEZFIL_OPERATION_TIMEOUT_S and restart to change "Time limit per run".`,
     });
+    // Where a run has no time for a single request, fewer rows are no help.
+    process.env.DEZFIL_OPERATION_TIMEOUT_S = "90";
+    expect(maxIsochroneOrigins()).toBe(0);
+    await writeFile(path.join(dir, "one.csv"), "name,lon,lat\na,13.4,52.5\n");
+    await ingestFile(testAccountScope(), path.join(dir, "one.csv"), "one.csv");
+    await expect(compile({ ...good, input: "one" })).rejects.toMatchObject({
+      code: "invalid_request",
+      message: '"one" has 1 row, and a run has no time for a single one: each row can need a request, and the run has to end in time. ' +
+        'With a provider of your own, it takes more once "Travel-time pace" and "Travel-time request limit" are lower. ' +
+        `Change DEZFIL_OPERATION_TIMEOUT_S and restart to change "Time limit per run".`,
+    });
+    process.env.DEZFIL_OPERATION_TIMEOUT_S = String(Math.ceil((2 * 40_000 + limits.queryTimeoutMs) / 1000));
     // Doubling the bands changes nothing: they travel together (K9).
     await expect(
       compile({ ...good, bands: [5, 10, 15, 20] }),

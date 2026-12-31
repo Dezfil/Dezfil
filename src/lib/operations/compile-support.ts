@@ -7,6 +7,7 @@ import { namespaceFor } from "@/lib/query/namespace";
 import { namedSql } from "@/lib/query/named-sql";
 import { qualifiedNameParts } from "@/lib/query/qualified-name";
 import { ApiError } from "@/lib/api/errors";
+import { counted } from "@/lib/counted";
 import { mayChooseGeometry } from "@/lib/geometry/eligibility";
 import { boundedEvaluation } from "@/lib/query/bounded";
 import { GROUND_METRES_MAX, type OperationDef } from "./catalog";
@@ -197,11 +198,10 @@ export function metres(
 export function refusePastBudget(table: DataTable, most: number, lower: [NumericSettingKey, NumericSettingKey]): void {
   const rows = table.rowCount ?? 0;
   if (rows <= most) return;
-  const count = (value: number) => value.toLocaleString("en-US");
   const [pace, answer] = lower.map((key) => `"${settingDefinition(key).label}"`);
   refuseSetting("input",
-    `"${table.name}" has ${count(rows)} rows, and one run takes at most ${count(most)}: each row can need a request, and the run has to end in time. ` +
-      `Filter the table first. ` + serverAdvice(`With a provider of your own, it takes more once ${pace} and ${answer} are lower. `, "") +
+    `"${table.name}" has ${counted(rows, "row")}, and ${most > 0 ? `one run takes at most ${most.toLocaleString("en-US")}` : "a run has no time for a single one"}: each row can need a request, and the run has to end in time. ` +
+      (most > 0 ? `Filter the table first. ` : "") + serverAdvice(`With a provider of your own, it takes more once ${pace} and ${answer} are lower. `, "") +
       settingRemedy("operationTimeoutS"),
   );
 }
