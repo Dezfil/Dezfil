@@ -75,7 +75,7 @@ const HARBOUR: MapWithLayers = {
   layers: [layer],
 };
 
-type Told = Partial<Parameters<typeof MapPresentation>[0]> & { dash?: Partial<ReturnType<typeof useMapPresentation>["dash"]> };
+type Told = Partial<Pick<Parameters<typeof MapPresentation>[0], "map" | "audience" | "ask">> & { dash?: Partial<ReturnType<typeof useMapPresentation>["dash"]> };
 function Stage({ legend, phone, dash, map = HARBOUR, ...told }: { legend?: LegendEditing; phone?: PhoneSheet } & Told) {
   const renders: Record<string, LayerRenderData> = {};
   const rendersRef = useRef(renders);
