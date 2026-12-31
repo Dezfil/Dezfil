@@ -161,6 +161,25 @@ describe("a step that reads what the run makes and something else", () => {
     expect((await run()).outcome).toBe("completed");
   }, 120_000);
 
+  // A dataset has one name and several ways to write it.
+  it.each(["main.made", "memory.main.made", `"made"`, `Main."MADE"`, "OWN.made"])("takes %s for the result this run makes, beside its plain name and alone", async (written) => {
+    const me = accountSqlNames([requireAccountScope(testAccountScope())]).values().next().value;
+    const named = written.replace("OWN", me!);
+    const made = buffer("stations", "made");
+    const beside = add("clip", { input: "made", clip: named, name: "beside" }), alone = add("centroid", { input: named, name: "alone" });
+    expect(await words()).toEqual([[made, true, null], [beside, true, null], [alone, true, null]]);
+    // A step that waits for it does not run without it.
+    editStep(made, { input: "gone", name: "made", distance: 100 });
+    expect((await plan()).steps.map((step) => [step.runs, step.stoppedBy])).toEqual([[false, "not_found"], [false, made], [false, made]]);
+    editStep(made, { input: "stations", name: "made", distance: 100 });
+    expect((await run()).outcome).toBe("completed");
+  }, 120_000);
+
+  it("waits by such a name only for a step before it, so that two steps never wait for each other", async () => {
+    const early = add("centroid", { input: "main.late", name: "early" }), late = add("centroid", { input: "main.early", name: "late" });
+    expect((await plan()).steps.map((step) => [step.stepId, step.runs, step.stoppedBy])).toEqual([[early, false, "not_found"], [late, false, early]]);
+  }, 60_000);
+
   it("does not run for somebody who may not read it, and tells them no more than that", async () => {
     const owner = requireAccountScope(testAccountScope());
     testAccountScope(undefined, "ben");

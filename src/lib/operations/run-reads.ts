@@ -1,7 +1,8 @@
 import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
 import { accountSqlNames } from "@/lib/metadata/accounts";
 import type { RecipeStep } from "@/lib/metadata/recipes";
-import { classifyReference } from "@/lib/query/reference-forms";
+import { qualifiedNameParts } from "@/lib/query/qualified-name";
+import { nameAsRead } from "@/lib/query/reference-forms";
 import type { DatasetScope } from "@/lib/query/access";
 import { findOperation } from "./catalog";
 import { inputTable, str } from "./compile-support";
@@ -23,12 +24,16 @@ function sqlNameOf(scope: AccountScope): string | undefined {
   return accountSqlNames([me]).get(me);
 }
 
-/** The steps this one must wait for in a run of this person's. By a name in
- * full it waits only for a step before it: the order of a workflow is kept
- * by plain names, and two steps that named each other would both wait. */
+/** The one name of what a tool's setting says: it may write `main.roads` for
+ * `roads`, as a query may, and reads the same dataset. */
+const inputAsRead = (written: string): string => nameAsRead(qualifiedNameParts(written) ?? [written]) ?? written.toLowerCase();
+
+/** The steps this one must wait for in a run of this person's. By any but the
+ * plain name it waits only for a step before it: the order of a workflow is
+ * kept by plain names, and two steps that named each other would both wait. */
 export function producersOf(scope: AccountScope, steps: RecipeStep[], step: RecipeStep, reads: string[]): string[] {
-  const mine = sqlNameOf(scope);
-  const before = steps.filter((other) => other.ordinal < step.ordinal && outputNames(other).some((name) => reads.includes(`${mine}.${name}`)));
+  const mine = sqlNameOf(scope), read = new Set(reads.map(inputAsRead));
+  const before = steps.filter((other) => other.ordinal < step.ordinal && outputNames(other).some((name) => read.has(name) || read.has(`${mine}.${name}`)));
   return [...new Set([...dependenciesWithin(steps, reads), ...before].map((producer) => producer.id))];
 }
 
@@ -46,11 +51,8 @@ export async function checkOtherReads(
   const { inputs } = findOperation(operation);
   for (const { name: input } of inputs) {
     const name = str(running, input);
-    if (name && !awaited.has(name.toLowerCase())) inputTable(evaluation, name, input);
+    if (name && !awaited.has(inputAsRead(name))) inputTable(evaluation, name, input);
   }
   if (inputs.length > 0) return;
-  await bindReads(evaluation, str(running, "sql"), (parts) => {
-    const read = classifyReference(parts);
-    return read.form !== "engine" && awaited.has(read.form === "plain" ? read.name : `${read.qualifier}.${read.name}`);
-  }, budgetMs);
+  await bindReads(evaluation, str(running, "sql"), (parts) => awaited.has(nameAsRead(parts) ?? ""), budgetMs);
 }
