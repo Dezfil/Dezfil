@@ -15,6 +15,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync } from "node:fs";
 import { readdir, rm } from "node:fs/promises";
 import path from "node:path";
+import { tilesTookTooLong } from "@/lib/layer-render-copy";
 import { limits } from "@/lib/limits";
 import { partInEnding } from "@/lib/query/bounded";
 import { filteredSql } from "@/lib/query/compile";
@@ -26,7 +27,6 @@ import {
 } from "@/lib/metadata/tiles";
 import { currentInputs } from "@/lib/table-deps";
 import { collectInputs, inputsKey, NO_INPUTS, type ArtifactInputs } from "@/lib/query/evaluation-inputs";
-import { serverAdvice } from "@/lib/settings/remedy";
 import {
   removeTileEvidence,
   evidencedLayerIds,
@@ -234,9 +234,7 @@ async function runTippecanoe(input: string, output: string, signal: AbortSignal,
   if (/no space left on device/i.test(run.detail ?? "")) throw storageExhausted();
   throw new Error(
     run.reason === "timed_out"
-      ? `Tiling exceeded the ${Math.round(
-          limits.tileBuildTimeoutMs / 1000,
-        )}s tile-build timeout. Narrow the layer, or ${serverAdvice("raise DEZFIL_TILE_BUILD_TIMEOUT_S")}.`
+      ? tilesTookTooLong(limits.tileBuildTimeoutMs)
       : run.detail || "The tiler failed.",
   );
 }

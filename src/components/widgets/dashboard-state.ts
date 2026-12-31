@@ -56,6 +56,18 @@ export function resolveAnswer(
     : { status: "failed", error: outcome.error };
 }
 
+/** A reader cannot change the map, so what is wrong with it is said without
+ * the ways to mend it, which the catalogue names for its author. */
+const TOO_MUCH = "There is too much in this layer to draw it here.";
+const FOR_READERS: Record<string, string> = {
+  [NETWORK_FAILURE.code]: NETWORK_FAILURE.message,
+  rate_limited: "Too many requests. Retry after the indicated delay.",
+  catalogue_not_published: "It reads data this link does not publish.",
+  render_cap_exceeded: TOO_MUCH,
+  render_bytes_exceeded: TOO_MUCH,
+  tiler_unavailable: TOO_MUCH,
+};
+
 /**
  * The text a failed surface shows. Authors (the builder) keep the raw
  * detail — an authenticated surface. Readers (the published viewer) get
@@ -69,12 +81,7 @@ export function failureProse(
   const fallback = "This couldn't be computed right now.";
   if (!failure) return fallback;
   if (audience === "author") return failure.message || fallback;
-  if (failure.code === NETWORK_FAILURE.code) return NETWORK_FAILURE.message;
-  if (failure.code === "rate_limited") return "Too many requests. Retry after the indicated delay.";
-  if (failure.code === "catalogue_not_published") return "It reads data this link does not publish.";
-  return (
-    (ERROR_CATALOGUE as Record<string, string>)[failure.code] ?? fallback
-  );
+  return FOR_READERS[failure.code] ?? (ERROR_CATALOGUE as Record<string, string>)[failure.code] ?? fallback;
 }
 
 /** What a failed surface says, and whether it offers another try. */

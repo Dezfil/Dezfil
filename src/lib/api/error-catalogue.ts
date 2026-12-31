@@ -107,14 +107,14 @@ export const ERROR_CATALOGUE: Record<ErrorCode, string> = {
   query_result_too_large:
     "The result is too large to return: more than 32 MB in total, or one non-geometry value over 2 MB. Select fewer rows or columns, or shorten the value.",
   tile_build_timeout:
-    "A tile-build stage exceeded the configured tile-build timeout.",
+    "Preparing the layer for the map took longer than this server allows.",
   tile_build_too_large:
-    "Preparing the layer's tiles took more disk space than this instance allows for one layer.",
+    "Preparing the layer for the map took more disk space than this server allows for one layer.",
   render_cap_exceeded:
-    "The layer's result exceeds the inline render cap; tiled rendering is unavailable for this geometry or configuration.",
+    "The layer has more features or cells than can be drawn at once, and the way it is drawn cannot be split into tiles. Filter it, or draw it as hex bins or a grid with larger cells.",
   tiler_unavailable:
-    "The result is too large for inline rendering and no tile builder is installed on this instance.",
-  tile_build_failed: "The layer's tile archive could not be built.",
+    "The layer has more than can be drawn at once, and this server has no tile builder to split it into tiles. Filter the layer, or install the tile builder.",
+  tile_build_failed: "The layer could not be prepared for the map.",
   render_unavailable:
     "The image renderer's browser is not available on this instance, so image export cannot run.",
   render_timeout:
@@ -136,7 +136,7 @@ export const ERROR_CATALOGUE: Record<ErrorCode, string> = {
   run_in_flight:
     "This workflow already has a run in flight; a workflow runs one at a time. Wait for it, or cancel it, then run again.",
   plan_changed:
-    "The workflow or a dataset changed since the run was confirmed, so the nodes it would run are not the ones confirmed. Nothing started; look at the plan again.",
+    "The workflow or one of its tables changed since this run was confirmed, so nothing started. Check what will run now, then confirm again.",
   no_step_can_run:
     "No step can run, so nothing started. The answer names the first step and what is wrong with it.",
   no_pending_edit:
@@ -183,7 +183,7 @@ export const ERROR_CATALOGUE: Record<ErrorCode, string> = {
   assistant_run_state: "This operation is not available in the current run state.",
   assistant_submission_too_large: "The assistant submission exceeds 128 KiB.",
   assistant_recovery_limit: "Further work stopped before the live recovery bound could be exceeded.",
-  assistant_plan_unavailable: "The current workflow membership could not be established. No run was approved or started.",
+  assistant_plan_unavailable: "What this run would do could not be read, so nothing started. Send a new message.",
   assistant_target_renamed: "What the question named was renamed or moved after it was asked, so the approved action did not run. The message says which. Send a new message.",
   assistant_action_uncertain: "The action outcome could not be established. Its declared resources may have changed.",
   assistant_action_interrupted: "The read was interrupted before completion.",

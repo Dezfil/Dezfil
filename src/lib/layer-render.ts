@@ -15,6 +15,7 @@ import { AGG_COUNT, AGG_ELEV, isAggregated, isOdViz, LACKS_ENDS, lacksEnds, type
 import { DRAWS_EVERY_FEATURE } from "./viz-limits";
 import { publishedFieldsFor, type PublishedMapContext } from "./publish/published-fields";
 import { renderCapRefusal, templateRenderBytesRefusal, templateRenderCapRefusal } from "./layer-render-copy";
+import { LOST_GEOMETRY_COPY } from "./layer-copy";
 import { isTemplateDocumentId } from "./templates/ids";
 import { renderFilters } from "./layer-render-filters";
 import { privateRenderFields } from "./layer-render-fields";
@@ -214,7 +215,7 @@ export async function layerAnswer(
       return errored(
         layer.id,
         "invalid_request",
-        "This layer's query no longer returns a geometry column.",
+        LOST_GEOMETRY_COPY,
       );
     }
     if (lacksEnds(layer.viz)) return errored(layer.id, "invalid_request", LACKS_ENDS);

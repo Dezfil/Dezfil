@@ -68,7 +68,7 @@ async function layerOn(fields: Partial<Pick<Layer, "viz" | "filters" | "tooltip"
 const render = (layer: Layer): Promise<LayerRenderData> =>
   renderLayer(testAccountScope(), layer, undefined, { tileAccess: privateTileAccess(testAccountScope(), layer.id) });
 const bytesOf = (answer: LayerRenderData) => Buffer.byteLength(JSON.stringify(answer), "utf8");
-const BYTE_WORDING = /^This layer's answer is larger than [\d,]+ bytes, the limit for one layer drawn in the map/;
+const BYTE_WORDING = /^This layer has more data than the [\d.,]+ (?:bytes|KB) that one layer can draw/;
 
 describe("an ordinary tile-capable layer over the byte limit", () => {
   it("draws inline exactly at the limit and takes the tile road one byte under it", async () => {

@@ -7,6 +7,7 @@ import { withConnection } from "@/lib/duckdb";
 import { lit } from "@/lib/ingest/sql";
 import { tableFeatures, type TableFeaturesResult } from "@/lib/table-service";
 import type { DataTable } from "@/lib/metadata/tables";
+import { dataSize } from "@/lib/layer-render-copy";
 
 /**
  * Dataset map features under Bytes drawn per layer: the complete answer,
@@ -48,7 +49,7 @@ async function previous(table: DataTable, sample: number | null): Promise<unknow
   });
 }
 
-const BYTE_REASON = /^This table's features are larger than [\d,]+ bytes, the limit for one layer drawn in the map, too large to draw here\.$/;
+const BYTE_REASON = /^This table has more data than the [\d.,]+ (?:bytes|KB) that can be drawn here\.$/;
 
 describe("a dataset's map features under the byte limit", () => {
   it("draws what it drew before exactly at the limit, and answers the not-ok shape one byte under", async () => {
@@ -64,14 +65,14 @@ describe("a dataset's map features under the byte limit", () => {
     expect(Object.keys(refused).sort()).toEqual(["geometryType", "name", "ok", "reason"]);
     expect(refused).toMatchObject({ ok: false, name: table.name, geometryType: "MIXED" });
     expect(refused.reason).toMatch(BYTE_REASON);
-    expect(refused.reason).toContain((bytesOf(whole) - 1).toLocaleString("en-US"));
+    expect(refused.reason).toContain(dataSize(bytesOf(whole) - 1));
   });
 
   it("refuses a requested sample that is itself over the limit, naming the sample", async () => {
     process.env.DEZFIL_RENDER_CAP_FEATURES = "3";
     const table = await fixture(MIXED);
     // Over the feature cap without a sample: the existing refusal.
-    expect((await read(table)).reason).toBe("6 features is over the render cap of 3, too many to draw here.");
+    expect((await read(table)).reason).toBe("This table has 6 features, more than the 3 that can be drawn here.");
     const sampled = await read(table, true);
     expect(sampled).toMatchObject({ ok: true, featureCount: 3, sampled: true, totalCount: 6 });
     expect(JSON.stringify((sampled.geojson as { features: unknown[] }).features)).toBe(JSON.stringify(await previous(table, 3)));
@@ -81,7 +82,7 @@ describe("a dataset's map features under the byte limit", () => {
     process.env.DEZFIL_RENDER_CAP_BYTES = String(bytesOf(sampled) - 1);
     const refused = await read(table, true);
     expect(Object.keys(refused).sort()).toEqual(["geometryType", "name", "ok", "reason"]);
-    expect(refused.reason).toMatch(/^This table's first 3 features are larger than [\d,]+ bytes, the limit for one layer drawn in the map, too large to draw here\.$/);
+    expect(refused.reason).toMatch(/^The first 3 features of this table have more data than the [\d.,]+ (?:bytes|KB) that can be drawn here\.$/);
   });
 
   it("refuses an envelope larger than the limit before reading a feature", async () => {

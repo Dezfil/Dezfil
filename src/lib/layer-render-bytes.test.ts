@@ -9,6 +9,7 @@ import { resetQueryInstance } from "@/lib/duckdb";
 import { createMap } from "@/lib/map-service";
 import { createLayer, renderLayer, updateLayer, type LayerRenderData } from "@/lib/layer-service";
 import type { Layer } from "@/lib/metadata/maps";
+import { dataSize } from "@/lib/layer-render-copy";
 
 /**
  * Bytes drawn per layer on the layer render: the complete answer, envelope
@@ -63,7 +64,7 @@ describe("Bytes drawn per layer", () => {
       ok: false,
       error: {
         code: "render_bytes_exceeded",
-        message: `This layer's answer is larger than ${(bytes - 1).toLocaleString("en-US")} bytes, the limit for one layer drawn in the map. Filter or aggregate it, or raise DEZFIL_RENDER_CAP_BYTES and restart.`,
+        message: `This layer has more data than the ${dataSize(bytes - 1)} that one layer can draw. Filter or summarize it, or raise DEZFIL_RENDER_CAP_BYTES and restart.`,
       },
       // The types this layer cannot be drawn as, its own among them.
       tooLargeFor: ["arc", "line", "cluster", "icon", "heatmap"],

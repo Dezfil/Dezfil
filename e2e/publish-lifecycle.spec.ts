@@ -69,9 +69,9 @@ test.afterEach(async ({ page }) => {
 });
 
 const TILE_BUILD_FAILED_SENTENCE =
-  "The layer's tile archive could not be built.";
+  "The layer could not be prepared for the map.";
 const TILER_UNAVAILABLE_SENTENCE =
-  "The result is too large for inline rendering and no tile builder is installed on this instance.";
+  "The layer has more than can be drawn at once, and this server has no tile builder to split it into tiles. Filter the layer, or install the tile builder.";
 
 test("publish, unpublish, republish — the link lifecycle a reader sees", async ({
   page,

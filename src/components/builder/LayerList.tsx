@@ -43,8 +43,7 @@ import { useWaits } from "./unsaved/use-waits";
 import type { Layer } from "@/lib/metadata/maps";
 import type { MapWidget } from "@/lib/widgets";
 import { useBuilderPhone } from "./phone/builder-phone";
-import { layerSwatch } from "@/lib/layer-summary";
-import { isAggregated } from "@/lib/viz";
+import { drawnWords, layerSwatch } from "@/lib/layer-summary";
 import { ExceptionStrip } from "./ExceptionStrip";
 import { offerLayer, usePickMode } from "./drawer/pick-mode";
 import type { LayerRenderData } from "./render-data";
@@ -156,9 +155,7 @@ function LayerMeta({
         <span className={styles.tileBadge}>preparing tiles…</span>
       ) : render?.ok ? (
         sketchSentence ??
-        `${render.featureCount?.toLocaleString()} ${
-          isAggregated(layer.viz) ? "cells" : "features"
-        }${render.mode === "tiled" ? " · tiled" : ""}`
+        `${drawnWords(layer.viz, render.featureCount ?? 0)}${render.mode === "tiled" ? " · tiled" : ""}`
       ) : (
         <span className={styles.loading}><Spinner size={11} /> Loading…</span>
       )}
@@ -326,7 +323,7 @@ export function LayerList({
       <p className={styles.empty}>
         {phone
           ? "No layers yet."
-          : "No layers yet. Add one with the Add layer card, or promote a SQL result from the workspace."}
+          : "No layers yet. Click Add layer to put a table on the map."}
       </p>
     );
   }

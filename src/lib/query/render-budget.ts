@@ -1,5 +1,5 @@
 import { ApiError } from "@/lib/api/errors";
-import { serverAdvice } from "@/lib/settings/remedy";
+import { layerBytesRefusal } from "@/lib/layer-render-copy";
 import type { ByteBudget } from "./result-budget";
 
 /** The refusal of a layer answer over Bytes drawn per layer. The value is
@@ -8,8 +8,7 @@ import type { ByteBudget } from "./result-budget";
 export function renderBytesExceeded(limit: number): ApiError {
   return new ApiError(
     "render_bytes_exceeded",
-    `This layer's answer is larger than ${limit.toLocaleString("en-US")} bytes, the limit for one layer drawn in the map. ` +
-      `Filter or aggregate it, or ${serverAdvice("raise DEZFIL_RENDER_CAP_BYTES and restart")}.`,
+    layerBytesRefusal(limit),
     422,
   );
 }

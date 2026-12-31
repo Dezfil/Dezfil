@@ -1,5 +1,6 @@
 import osmtogeojson from "osmtogeojson";
 import { ApiError } from "@/lib/api/errors";
+import { previewOverBytes } from "@/lib/layer-render-copy";
 import { RenderBudget } from "@/lib/query/render-budget";
 import { jsonBytes } from "@/lib/query/result-budget";
 import { featureBytes } from "./feature-bytes";
@@ -20,12 +21,11 @@ export interface OsmFeaturePreview {
  * features are never assembled. */
 class Decided extends Error {}
 
-/** Why a query does not preview over Bytes drawn per layer. The import
- * itself is not held to that limit, which is the surprise worth naming. */
+/** A query over Bytes drawn per layer does not preview. */
 function osmBytesRefusal(limit: number): ApiError {
   return new ApiError(
     "render_bytes_exceeded",
-    `This query's features are larger than ${limit.toLocaleString("en-US")} bytes, the limit for one layer drawn in the map, too large to preview here. Importing them is not affected.`,
+    previewOverBytes("query", limit),
     422,
   );
 }

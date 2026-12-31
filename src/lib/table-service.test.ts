@@ -196,7 +196,7 @@ describe("tableFeatures", () => {
     process.env.DEZFIL_RENDER_CAP_FEATURES = "1";
     const result = await tableFeatures(testAccountScope(), "stations");
     expect(result.ok).toBe(false);
-    expect(result.reason).toMatch(/render cap/);
+    expect(result.reason).toMatch(/^This table has \d+ features, more than the 1 that can be drawn here\.$/);
   });
 
   it("raises not_found for an unknown table", async () => {

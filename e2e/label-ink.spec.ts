@@ -225,7 +225,7 @@ test.describe("on the instance's own styles", () => {
     await page.goto("/maps");
     const id = await seedMap(page, "Failing", { basemap: "dark" });
     await page.goto(`/maps/${id}`);
-    await expect(page.getByText("basemap offline · data only")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText("The basemap did not load · showing the data only")).toBeVisible({ timeout: 30_000 });
     // Loaded, the Dark style would take the dark recipe.
     await expectCanvas(page, "light", "builder, Dark failing to load, light theme");
   });

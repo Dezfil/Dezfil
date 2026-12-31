@@ -1747,7 +1747,7 @@ return fetch(`/api/layers/${layerId}`, { headers: { "X-Edit-Revision": shown.edi
     // offline fallback must announce itself rather than break the page.
     await expect(page.locator(".maplibregl-canvas")).toBeVisible();
     await expect(
-      page.getByText("basemap offline · data only"),
+      page.getByText("The basemap did not load · showing the data only"),
     ).toBeVisible();
     // The styled legend made it to the viewer: its title is the layer name,
     // and its class rows are the only list items on this chrome-free page.

@@ -202,7 +202,7 @@ return fetch(`/api/layers/${id}`, {
 
     await page.goto(`/v/${token}`);
     await expect(page.locator(".maplibregl-canvas")).toBeVisible();
-    await expect(page.getByText("basemap offline · data only")).toBeVisible();
+    await expect(page.getByText("The basemap did not load · showing the data only")).toBeVisible();
     const unexpected = consoleErrors.filter(
       (e) => !isAllowedConsoleError(e.text, e.url),
     );

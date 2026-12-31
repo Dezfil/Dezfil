@@ -320,7 +320,7 @@ describe("the map's reader roads", () => {
         ok: false,
         error: {
           code: "render_bytes_exceeded",
-          message: "This layer's answer is larger than 256 bytes, the limit for one layer drawn in the map. A template draws within the limit; make a copy to draw all of it.",
+          message: "This layer has more data than the 256 bytes that a template can draw for one layer. Make a copy to draw all of it.",
         },
       });
     } finally {
@@ -402,8 +402,7 @@ describe("the map's reader roads", () => {
     const render = await call("GET", `/api/layers/${layer}/render`, byCookie());
     expect(render.body).toMatchObject({ layerId: layer, ok: false, error: { code: "render_cap_exceeded" } });
     expect((render.body!.error as { message: string }).message).toBe(
-      `This layer has ${(300_000).toLocaleString()} features, over the render cap of ${(250_000).toLocaleString()}. ` +
-        "A template draws within the cap; make a copy to draw all of it.");
+      "This layer has 300,000 features, more than the 250,000 that a template can draw. Make a copy to draw all of them.");
     expect(f.db.prepare("SELECT count(*) AS n FROM layer_tiles").get()).toEqual({ n: 0 });
     // Its other layer draws.
     expect((await call("GET", "/api/layers/template.crowded-stations.1.layer.layer-districts/render", byCookie())).body).toMatchObject({ ok: true });
@@ -415,7 +414,7 @@ describe("the map's reader roads", () => {
     expect(render.status).toBe(200);
     expect(render.body).toMatchObject({ layerId: STATIONS, ok: false, error: { code: "render_cap_exceeded" } });
     expect((render.body!.error as { message: string }).message).toBe(
-      "This layer has 6 features, over the render cap of 3. A template draws within the cap; make a copy to draw all of it.");
+      "This layer has 6 features, more than the 3 that a template can draw. Make a copy to draw all of them.");
     expect(f.db.prepare("SELECT count(*) AS n FROM layer_tiles").get()).toEqual({ n: 0 });
     expect(await readdir(path.join(dataDir(), "tiles"), { recursive: true, withFileTypes: true })
       .then((entries) => entries.filter((entry) => entry.isFile()).map((entry) => entry.name)).catch(() => [])).toEqual([]);

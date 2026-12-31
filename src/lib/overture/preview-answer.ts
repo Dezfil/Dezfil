@@ -1,5 +1,6 @@
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { ApiError } from "@/lib/api/errors";
+import { previewOverBytes } from "@/lib/layer-render-copy";
 import { currentTrustedOperation } from "@/lib/trusted-operation";
 import { buildInlineAnswer, type FeatureBuilder } from "@/lib/query/render-features";
 import { jsonBytes } from "@/lib/query/result-budget";
@@ -28,11 +29,8 @@ const feature: FeatureBuilder<PreviewFeature> = (row) => {
   return { type: "Feature", id, geometry: row.geometry(), properties: {} };
 };
 
-/** Why a selection does not preview over Bytes drawn per layer. The import
- * itself is not held to that limit, which is the surprise worth naming. */
-function overtureBytesRefusal(limit: number): string {
-  return `This selection's features are larger than ${limit.toLocaleString("en-US")} bytes, the limit for one layer drawn in the map, too large to preview here. Importing them is not affected.`;
-}
+/** A selection over Bytes drawn per layer does not preview. */
+const overtureBytesRefusal = (limit: number) => previewOverBytes("selection", limit);
 
 /**
  * A selection's preview, built while it is read under Bytes drawn per

@@ -1,5 +1,6 @@
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { ApiError } from "@/lib/api/errors";
+import { tableOverBytes } from "@/lib/layer-render-copy";
 import { currentTrustedOperation } from "@/lib/trusted-operation";
 import { buildInlineAnswer, type FeatureBuilder } from "@/lib/query/render-features";
 import { jsonBytes } from "@/lib/query/result-budget";
@@ -40,13 +41,6 @@ function feature(name: string): FeatureBuilder<DatasetMapFeature> {
     row.budget.take(jsonBytes({ type: "Feature", id, geometry: null, properties }) - 4);
     return { type: "Feature", id, geometry: row.geometry(), properties };
   };
-}
-
-/** Why the features do not draw over Bytes drawn per layer: the whole
- * dataset, or the sample asked for. */
-function overByteLimit(limit: number, sample: number | null): string {
-  const what = sample === null ? "This table's features are" : `This table's first ${sample.toLocaleString("en-US")} features are`;
-  return `${what} larger than ${limit.toLocaleString("en-US")} bytes, the limit for one layer drawn in the map, too large to draw here.`;
 }
 
 /**
@@ -90,6 +84,6 @@ export async function datasetMapAnswer(
     );
   } catch (error) {
     if (!(error instanceof ApiError && error.code === "render_bytes_exceeded")) throw error;
-    return { ok: false, name, geometryType, reason: overByteLimit(limit, sample) };
+    return { ok: false, name, geometryType, reason: tableOverBytes(limit, sample) };
   }
 }

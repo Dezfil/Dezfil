@@ -35,6 +35,7 @@ import { trackInflight } from "@/lib/query/inflight";
 import { dropTableView } from "@/lib/query/views";
 import { artifactRelation } from "@/lib/query/artifact-relation";
 import { datasetMapAnswer } from "@/lib/dataset-map-features";
+import { tableOverCount } from "@/lib/layer-render-copy";
 import { removeTileArtifacts } from "@/lib/tiles/build";
 import { geojsonColumns } from "@/lib/export/geojson-columns";
 
@@ -261,7 +262,7 @@ export async function tableFeatures(
         ok: false,
         name,
         geometryType: table.geometryType,
-        reason: `${table.rowCount.toLocaleString()} features is over the render cap of ${limits.renderCapFeatures.toLocaleString()}, too many to draw here.`,
+        reason: tableOverCount(table.rowCount, limits.renderCapFeatures),
       };
     }
     const artifact = path.join(dataDir(), table.file);
