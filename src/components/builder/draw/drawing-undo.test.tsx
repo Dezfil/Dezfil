@@ -273,13 +273,27 @@ it("says whose a shape is that only somebody else can take back, to a key as wel
   await on.draw("bob", point(10));
   await page.reload();
   expect(page.words("undo")).toBe("Can’t undo bob drawing a shape in Sketch: only bob can change these shapes.");
-  expect(page.historyButton("undo").disabled).toBe(true);
+  expect(page.historyButton("undo").getAttribute("aria-disabled")).toBe("true");
   const before = on.steps();
   await page.do(() => page.press.key("undo"));
   expect(page.sent.some((line) => line.endsWith("/undo"))).toBe(false);
   expect(on.steps()).toEqual(before);
   // The button has the reason in its hint; a key has only this.
   expect(page.warned()).toBe(page.words("undo"));
+});
+
+it.each(["key", "button"] as const)("goes on by the %s once the other person has taken their own shape back", async (way) => {
+  await points([10, 10]);
+  const mine = table();
+  await on.draw("bob", point(50));
+  await page.reload();
+  expect(page.words("undo")).toBe("Can’t undo bob drawing a shape in Sketch: only bob can change these shapes.");
+  expect((await on.replay("bob", "undo")).status).toBe(200);
+  await page.do(() => page.press[way]("undo"));
+  await page.settle();
+  expect(await stored(mine)).toEqual([10]);
+  await page.do(() => page.press[way]("undo"));
+  expect(await stored(mine)).toEqual([]);
 });
 
 it("counts what is left when the bar closes on an undo", async () => {

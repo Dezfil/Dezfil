@@ -12,7 +12,7 @@ import dot from "../assistant/WaitingDot.module.css";
 import { toolsDoor, type ToolsDoorState } from "../drawer/ToolsControl";
 import { PublishDoor } from "../PublishDoor";
 import { useSignedInSqlName } from "../../sharing/signed-in";
-import { historyControl, type Drawing, type HistoryDirection, type HistoryOff, type SharedHistory } from "../shared-history";
+import { historyControl, pressable, type Drawing, type HistoryDirection, type HistoryOff, type SharedHistory } from "../shared-history";
 import styles from "./PhoneChrome.module.css";
 
 /**
@@ -48,8 +48,8 @@ export function PhoneChrome({
   const door = toolsDoor(tools);
   const me = useSignedInSqlName();
   const step = (direction: HistoryDirection) => {
-    const { action, disabled } = historyControl(history, direction, { me, off, saving, drawing });
-    return { action, disabled };
+    const control = historyControl(history, direction, { me, off, saving, drawing });
+    return { action: control.action, ...pressable(control) };
   };
   const { open, waiting = false, triggerRef, triggerProps, onToggle } = assistant;
   return (
