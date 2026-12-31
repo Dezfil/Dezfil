@@ -36,8 +36,9 @@ export function op(config: {
    * operation contacts (the effects' `givenAddress`): the rest of what it
    * does needs no word.
    *
-   * `"when_removing"` asks only for a member change that takes something
-   * out of a project, which ends other people's access to it.
+   * `"when_removing"` asks only for a change that takes something out of a
+   * project, which ends other people's access to it: by a remove, or by an
+   * add that moves a map or workflow out of the project it is in.
    */
   confirm?: boolean | "when_wide" | "when_address" | "when_removing";
   effects: OperationEffects;

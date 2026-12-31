@@ -32,8 +32,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   each one leaves, and who will no longer see what moves. It named the datasets alone.
 - **Add to a project** says who loses a workflow that moves along out of another project.
 - Deleting a workflow that other people can open says who loses it.
-- The assistant asks before it takes something out of a project. Over MCP,
-  `update_project_members` says so with the confirmation policy `when_removing`.
+- The assistant asks before it takes something out of a project, also where adding a map or
+  workflow to another project, or to a new one, takes it out of the one it is in. The question
+  names the maps and workflows you can open that use it. Over MCP, `update_project_members` and
+  `create_project` say so with the confirmation policy `when_removing`.
 - A map or workflow you have open says what happened to it: that somebody removed the layer
   or step you changed, or that it is no longer available, with the way back to the list. It
   said "You can no longer edit this map" for each of these.

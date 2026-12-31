@@ -184,7 +184,7 @@ Dezfil runs each call at once. Let your client ask before these:
 |---|---|
 | `import_table_from_url`, `inspect_basemap_style`, `create_postgis_connection`, `add_basemap_style`, `update_instance_settings` | `required`: each call contacts an address, so ask before every one |
 | `update_map`, `update_postgis_connection` | `when_address`: ask when the call gives a `customBasemap.url`, or any of `url`, `host`, `port`, `database` and `username` |
-| `update_project_members` | `when_removing`: ask when the call gives any of `removeMaps`, `removeRecipes` and `removeTables`. It ends the access other people have [through the project](../use/take-out-of-a-project.md) |
+| `update_project_members`, `create_project` | `when_removing`: ask when something leaves a project, because that ends the access other people have [through it](../use/take-out-of-a-project.md). `removeMaps`, `removeRecipes` and `removeTables` take things out. `addMaps` and `addRecipes` do too, for what has another project in `projectId`. Call `preview_project_removal` first, and name what it lists |
 
 There, `{address}` is the address the call gives, `{host}` its host, and `button` the word on the button that agrees.
 

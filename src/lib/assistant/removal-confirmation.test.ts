@@ -1,11 +1,15 @@
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PERMISSION_REFUSAL } from "@/lib/auth/reach";
 import { resetQueryInstance } from "@/lib/duckdb";
+import { ingestFile } from "@/lib/ingest/ingest";
 import { createMap } from "@/lib/map-service";
 import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
-import { shareProject } from "@/lib/test-support/sharing";
+import { insertLayer } from "@/lib/metadata/maps";
+import { addStep, createRecipe } from "@/lib/metadata/recipes";
+import { defaultStyle } from "@/lib/style/defaults";
+import { fileDataset, shareProject } from "@/lib/test-support/sharing";
 import { pendingActions } from "./pending";
 import type { ModelProvider } from "./provider";
 import { assistantRuns } from "./runs";
@@ -14,8 +18,11 @@ import { dispatchAssistantTestRoute } from "./testing/route-dispatch";
 
 /**
  * Taking something out of a project ends other people's access, so the
- * assistant asks first, as the page does. Adding only shares, and an Undo
- * puts back what the person had there: neither asks.
+ * assistant asks first, as the page does, and says what the page says: which
+ * thing leaves which project, and what uses it as far as the person can open
+ * it. A map or workflow is in one project at most, so adding it to another
+ * one takes it out too. Adding what was in none only shares, and an Undo puts
+ * back what the person had there: neither asks.
  */
 const factory = vi.hoisted(() => ({ provider: null as ModelProvider | null }));
 vi.mock("@/lib/assistant/factory", () => ({ createProvider: () => factory.provider }));
@@ -50,9 +57,9 @@ it("asks before it takes something out, and takes it out on the word alone", asy
     await ada.ask("Take Trams out of Survey", [callsTools(["update_project_members", { id: "P", removeMaps: [map.id] }]), says("As you wish.")]);
     const [asked] = await ada.waiting();
     expect(asked.confirmation).toEqual({
-      target: "Take items out of Survey?",
+      target: "Take Trams out of Survey?",
       button: "Take out",
-      consequence: "People who rely on this project may no longer be able to open them. Nothing is deleted.",
+      consequence: "People who rely on this project may no longer be able to open it. Nothing is deleted.",
     });
     expect(projectOf(map.id)).toBe("P");
     await ada.answer(asked.id, approved);
@@ -74,6 +81,113 @@ it("asks nothing for an addition, nor for an Undo", async () => {
   await ada.ask("Put it back", [callsTools(["undo_project_removal", { id: "P", receipt }]), says("Done.")]);
   expect(await ada.waiting()).toEqual([]);
   expect(projectOf(other.id)).toBe("P");
+});
+
+describe("an addition that takes a map or workflow out of the project it is in", () => {
+  it.each(["map", "workflow"] as const)("asks before it moves a %s, naming both projects, and moves it on the word alone", async (kind) => {
+    const { ada, map } = shared();
+    const flow = createRecipe(ada.scope, "Cleaning").id;
+    metadataDb().prepare("UPDATE recipes SET project_id = 'P' WHERE id = ?").run(flow);
+    shareProject("ada", "Q", []);
+    metadataDb().prepare("UPDATE projects SET name = 'Rides' WHERE id = 'Q'").run();
+    const place = () => (kind === "map" ? projectOf(map.id) : (metadataDb().prepare("SELECT project_id AS project FROM recipes WHERE id = ?").get(flow) as { project: string | null }).project);
+    const change = kind === "map" ? { addMaps: [map.id] } : { addRecipes: [flow] }, name = kind === "map" ? "Trams" : "Cleaning";
+    for (const approved of [false, true]) {
+      await ada.ask("Add it to Rides", [callsTools(["update_project_members", { id: "Q", ...change }]), says("As you wish.")]);
+      const [asked] = await ada.waiting();
+      expect(asked.confirmation).toEqual({
+        target: `Take ${name} out of Survey?`, button: "Take out",
+        consequence: "It moves to Rides. People who rely on Survey may no longer be able to open it. Nothing is deleted.",
+      });
+      expect(place()).toBe("P");
+      await ada.answer(asked.id, approved);
+      expect(place()).toBe(approved ? "Q" : "P");
+    }
+    // There already: nothing leaves anything.
+    await ada.ask("Add it to Rides", [callsTools(["update_project_members", { id: "Q", ...change }]), says("Done.")]);
+    expect(await ada.waiting()).toEqual([]);
+  });
+
+  it("asks for a new project made of it, and for none made of what was in no project", async () => {
+    const { ada, map } = shared();
+    const other = createMap(ada.scope, "Buses");
+    await ada.ask("Make Rides of Buses", [callsTools(["list_maps", {}]), callsTools(["create_project", { name: "Rides", members: { addMaps: [other.id] } }]), says("Done.")]);
+    expect(await ada.waiting()).toEqual([]);
+    expect(projectOf(other.id)).not.toBeNull();
+    await ada.ask("Make Lines of Trams", [callsTools(["create_project", { name: "Lines", members: { addMaps: [map.id] } }]), says("Done.")]);
+    const [asked] = await ada.waiting();
+    expect(asked.confirmation).toEqual({
+      target: "Create Lines and take Trams out of Survey?", button: "Create project",
+      consequence: "People who rely on Survey may no longer be able to open it. Nothing is deleted.",
+    });
+    expect(metadataDb().prepare("SELECT 1 FROM projects WHERE name = 'Lines'").get()).toBeUndefined();
+    await ada.answer(asked.id, true);
+    expect(projectOf(map.id)).toBe((metadataDb().prepare("SELECT id FROM projects WHERE name = 'Lines'").get() as { id: string }).id);
+  });
+
+  it("does not name a project the person has left", async () => {
+    const { ada, map } = shared();
+    shareProject("ada", "Q", []);
+    metadataDb().prepare("DELETE FROM project_people WHERE account_id = 'ada'").run();
+    await ada.ask("Add it to my project", [callsTools(["update_project_members", { id: "Q", addMaps: [map.id] }]), says("As you wish.")]);
+    const [asked] = await ada.waiting();
+    expect(asked.confirmation.target).toBe("Take Trams out of a project you’re not in?");
+    expect(JSON.stringify(asked)).not.toContain("Survey");
+  });
+});
+
+describe("the question before a dataset leaves", () => {
+  async function dataset() {
+    const people = shared();
+    await writeFile(path.join(dir, "roads.csv"), "id,lon,lat\n1,1,2\n");
+    const { id } = await ingestFile(people.ada.scope, path.join(dir, "roads.csv"), "roads.csv");
+    fileDataset("P", id);
+    const drawing = (map: string, layer: string, sql: string) => insertLayer({ id: layer, mapId: map, name: layer, sql, style: defaultStyle(null), visible: true, tooltip: null, popup: null,
+      publishedFields: null, inLegend: true, viz: { type: "points" }, filters: [], legendTitle: null, legendLabels: null, legendAttrs: null, ordinal: 0, createdAt: "time", updatedAt: "time" });
+    drawing(people.map.id, "trams", "SELECT * FROM roads");
+    const flow = createRecipe(people.ada.scope, "Cleaning").id;
+    addStep(flow, { operation: "sql_step", parameters: { sql: "SELECT * FROM roads" } });
+    // Bo's own, which Ada cannot open.
+    drawing(createMap(people.bo.scope, "Bo's secret").id, "secret", "SELECT * FROM ada.roads");
+    return { ...people, id, drawing };
+  }
+  const question = async (ada: ReturnType<typeof person>, args: Record<string, unknown>) => {
+    await ada.ask("Take it out", [callsTools(["update_project_members", { id: "P", ...args }]), says("As you wish.")]);
+    return (await ada.waiting()).at(-1)!.confirmation;
+  };
+
+  it("names what uses it, as far as the person can open that, and no more", async () => {
+    const { ada, id, map } = await dataset();
+    const ends = "People who rely on this project may no longer be able to open it. Nothing is deleted.";
+    expect(await question(ada, { removeTables: [id] })).toEqual({ target: "Take roads out of Survey?", button: "Take out",
+      consequence: `${ends} Maps and workflows you can open that use it: Trams and Cleaning.` });
+    // With others, each is named, and each dataset with what uses it.
+    expect(await question(ada, { removeTables: [id], removeMaps: [map.id] })).toEqual({ target: "Take 2 items out of Survey?", button: "Take out",
+      consequence: "They are Trams and roads. People who rely on this project may no longer be able to open them. Nothing is deleted. Maps and workflows you can open that use roads: Trams and Cleaning." });
+  });
+
+  it("says that the list may lack some where a query could not be read", async () => {
+    const { ada, id, drawing } = await dataset();
+    drawing(createMap(ada.scope, "Half typed").id, "half", "SELECT * FROM (");
+    expect((await question(ada, { removeTables: [id] })).consequence).toMatch(/use it: Trams and Cleaning\. This list may be incomplete\.$/);
+  });
+
+  it("asks without a name where the thing cannot be looked at", async () => {
+    const { ada } = await dataset();
+    expect((await question(ada, { removeTables: ["not-there"] })).target).toBe("Take not-there out of Survey?");
+  });
+});
+
+it("runs nothing when the thing was moved while the question waited", async () => {
+  const { ada, map } = shared();
+  shareProject("ada", "Q", []); shareProject("ada", "R", []);
+  await ada.ask("Add it to Q", [callsTools(["update_project_members", { id: "Q", addMaps: [map.id] }]), says("Done.")]);
+  const [asked] = await ada.waiting();
+  metadataDb().prepare("UPDATE maps SET project_id = 'R', edit_revision = 'ffffffffffffffffffffffffffffffff' WHERE id = ?").run(map.id);
+  const resumed = await (await ada.call("/api/assistant/messages", { resolution: { pending: asked.id, approved: true } })).text();
+  expect(resumed.trim().split("\n").map((line) => JSON.parse(line))).toContainEqual(expect.objectContaining({ type: "error", code: "assistant_target_renamed",
+    message: "Trams was moved after this was asked, so nothing ran. Send a new message." }));
+  expect(projectOf(map.id)).toBe("R");
 });
 
 it("takes nothing out for somebody who may not, whatever they agree to", async () => {

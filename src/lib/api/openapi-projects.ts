@@ -7,7 +7,7 @@ import { resultAccess } from "./openapi-result-access";
 import { projectAccess } from "./openapi-project-access";
 import { ownedCreationOp } from "./openapi-owned-creation";
 import { PROJECT_EXPORT_TICKET } from "./openapi-tool-responses";
-import { LOCAL_ADD, LOCAL_DELETE, LOCAL_READ, LOCAL_TRANSIENT_READ, LOCAL_REPLACE } from "./operation-mcp";
+import { LOCAL_DELETE, LOCAL_MOVE, LOCAL_READ, LOCAL_TRANSIENT_READ, LOCAL_REPLACE } from "./operation-mcp";
 import { READ_ONLY, writes, resource } from "./operation-metadata";
 import { op, jsonOk, pathParam } from "./openapi-helpers";
 
@@ -54,9 +54,14 @@ export const PROJECT_PATHS = {
         "characters; two projects may share one. `members` files " +
         "initial members in the same act — one invalid member means " +
         "nothing is created at all. Only workflows can " +
-        "be project members.",
+        "be project members. A map or workflow that is in another " +
+        "project moves out of it, which ends the access people have " +
+        "through that one: ask the person first, as for " +
+        "update_project_members.",
       tag: "Projects",
-      tool: "create_project", mcp: LOCAL_ADD,
+      confirm: "when_removing",
+      confirmation: {"target": "Create a project from items of other projects?", "button": "Create project", "consequence": "They move to the new project. People who rely on the projects they are in may no longer be able to open them. Nothing is deleted.", "subject": {"path": null, "argument": "name", "name": "name"}},
+      tool: "create_project", mcp: LOCAL_MOVE,
       display: {"verb": "Created the project {subject}", "subject": {"resource": "projects", "result": "id", "name": ["name"]}},
       effects: writes(resource("projects", "", "id")),
       requestBody: {
@@ -193,7 +198,10 @@ export const PROJECT_PATHS = {
         "home and contents stay. Answers the updated composite as the caller " +
         "reads it, empty for an owner who withdrew from a project they " +
         "do not reach, and in `undo` a receipt for each thing taken out " +
-        "that the caller may put back.",
+        "that the caller may put back. Ask the person before anything " +
+        "leaves a project, by a remove or because an add moves it: read " +
+        "`projectId` of what you add, call preview_project_removal for " +
+        "what leaves, and name what it lists.",
       tag: "Projects",
       tool: "update_project_members", mcp: LOCAL_REPLACE,
       display: {"verb": "Changed the members of the project {subject}", "subject": {"resource": "projects", "argument": "id", "name": ["name"]}},
