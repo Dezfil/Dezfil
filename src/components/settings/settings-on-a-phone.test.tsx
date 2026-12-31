@@ -139,6 +139,22 @@ describe("Settings on a phone", () => {
     expect(link("Users").getAttribute("data-marked")).not.toBeNull();
   });
 
+  it("keeps the field over the answer of a search that was there as the window got narrow", async () => {
+    size(1280, 720);
+    await show(); await search("password");
+    size(390, 844);
+    await act(async () => { (form.document.defaultView as unknown as { dispatchEvent: (e: object) => void }).dispatchEvent({ type: "resize" }); });
+    expect(form.all('[id="settings-search-heading"]')).toHaveLength(1);
+    expect(row().getAttribute("aria-expanded")).toBe("true");
+    expect(column().querySelector("input")!.value).toBe("password");
+    // An empty field has the tabs under it again.
+    await form.type(column().querySelector("input")!, "");
+    expect(form.all('[id="settings-search-heading"]')).toHaveLength(0);
+    expect(links()).toHaveLength(14);
+    await press(row());
+    expect(links()).toEqual([]);
+  });
+
   it("is the whole column in a wide window", async () => {
     size(1280, 720);
     await show();

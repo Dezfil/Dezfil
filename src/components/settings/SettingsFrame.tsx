@@ -96,6 +96,13 @@ export function SettingsFrame() {
   // On a phone the column is one row, and this says whether its list is open.
   const phone = usePhonePage("beside") !== null;
   const [listed, setListed] = useState(false);
+  // A search that was there as the window got narrow keeps its field, which is
+  // in the list.
+  const [wasPhone, setWasPhone] = useState(phone);
+  if (wasPhone !== phone) {
+    setWasPhone(phone);
+    if (phone && search.searching) setListed(true);
+  }
   /** A row an address or a hit named, until its tab is on screen and has drawn it. */
   const pending = useRef<string | null>(null);
   /** A change of tab goes to the page's top once the new tab is on screen. */
