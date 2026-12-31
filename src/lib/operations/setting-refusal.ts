@@ -24,6 +24,24 @@ export function required(operation: Pick<OperationDef, "id" | "inputs">, paramet
 export const noList = (value: unknown): boolean =>
   value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0);
 
+/** The table that an input names: asked for where there is none, and anything
+ * but a name is told what it should be. */
+export function oneTable(operation: Pick<OperationDef, "id" | "inputs">, parameter: string, value: unknown): string {
+  if (noList(value)) required(operation, parameter);
+  if (typeof value !== "string") refuseSetting(parameter, "Choose one table, by its name.");
+  return value;
+}
+
+/** The one column a setting names, by itself or as a list of one. Every tool
+ * reads its single column here, and so does the check of a step whose input is
+ * still to be made. */
+export function oneColumn(operation: Pick<OperationDef, "id" | "inputs">, parameter: string, value: unknown): string {
+  const named: unknown = Array.isArray(value) && value.length === 1 ? value[0] : value;
+  if (noList(named)) required(operation, parameter);
+  if (typeof named !== "string") refuseSetting(parameter, "Choose one column, by its name.");
+  return named;
+}
+
 /** The entries of a setting that is a list, asked for where there are none. */
 export function listOf(operation: Pick<OperationDef, "id" | "inputs">, parameter: string, value: unknown): unknown[] {
   if (noList(value)) required(operation, parameter);

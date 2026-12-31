@@ -120,6 +120,21 @@ it.each([
   for (const wrong of [single, 7, { area: true }, false]) expect(await said(wrong), JSON.stringify(wrong)).toEqual([needsList, needsList]);
 }, 60_000);
 
+/** Every setting that names one table or one column, with what it needs to be asked. */
+const SINGLE = OPERATIONS.flatMap(({ id, inputs, parameters }) => [
+  ...inputs.filter(({ required }) => required).map(({ name }): [string, string, string, object] => [id, name, "Choose one table, by its name.", {}]),
+  ...parameters.filter(({ type }) => type === "field").map(({ name }): [string, string, string, object] => [id, name, "Choose one column, by its name.", id === "hotspot" ? { value: "sum" } : {}]),
+]);
+it.each(SINGLE)("%s asks for its %s only where there is none, and says what a value of the wrong kind should be: %s", async (operation, setting, wrongKind, asked) => {
+  const said = async (value: unknown) => {
+    const params = { ...ACCEPTED[operation], ...asked, name: "out", [setting]: value };
+    return [settingsProblem(operation, params), await refusal(operation, params)].map((one) => [one?.message, one?.extra]);
+  };
+  const missing = [expect.stringMatching(/^Choose (?!one )/), { parameter: setting }], wrong = [wrongKind, { parameter: setting }];
+  for (const none of [undefined, null, "", []]) expect(await said(none), JSON.stringify(none)).toEqual([missing, missing]);
+  for (const value of [7, 0, false, { name: "pts" }, ["pts", "areas"], [7]]) expect(await said(value), JSON.stringify(value)).toEqual([wrong, wrong]);
+}, 60_000);
+
 /** Choices that bring in parameters of their own. */
 const CHOSEN: [string, Record<string, unknown>][] = [
   ["filter_by_location", { relation: "within_distance", distance: 50 }],

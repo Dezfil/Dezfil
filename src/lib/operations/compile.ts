@@ -16,11 +16,12 @@ import {
   assumedCrsOf,
   columnsOf,
   crsFor,
-  columnNamed,
   fields,
   inputTable,
-  metres,
   listOf,
+  metres,
+  oneColumn,
+  oneTable,
   refuseSetting,
   required,
   str,
@@ -254,8 +255,7 @@ async function compileCatalogVerb(
    * The class is checked here, at admission, where the refusal is coded.
    */
   const inputFor = (key: string): DataTable => {
-    const named = str(params, key);
-    if (!named) required(operation, key);
+    const named = oneTable(operation, key, params[key]);
     const table = inputTable(scope, named, key);
     const declared = operation.inputs.find((input) => input.name === key);
     if (declared && !declared.accepts.includes("any")) {
@@ -334,8 +334,7 @@ async function compileCatalogVerb(
     }
     case "filter_rows": {
       const table = inputFor("input");
-      const named = columnNamed(params.field);
-      if (!named) required(operation, "field");
+      const named = oneColumn(operation, "field", params.field);
       const [field] = await fields(scope, table, named, "filter column", "field");
       const comparison = (str(params, "comparison") || "equals") as Comparison;
       if (!COMPARISONS.includes(comparison)) {
@@ -352,8 +351,7 @@ async function compileCatalogVerb(
       const right = inputFor("right");
       const matched = async (table: DataTable, key: "left_key" | "right_key") => {
         // Asked before the columns are read: no table has a column with no name.
-        const named = columnNamed(params[key]);
-        if (!named) required(operation, key);
+        const named = oneColumn(operation, key, params[key]);
         return (await fields(scope, table, named, "column to match", key))[0];
       };
       const leftKey = await matched(left, "left_key");

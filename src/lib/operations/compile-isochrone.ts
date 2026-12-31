@@ -1,4 +1,3 @@
-import { settingRemedy } from "@/lib/settings/remedy";
 import { bindingKey } from "./input-ref";
 import type { AccountScope } from "@/lib/auth/scope";
 import type { DatasetScope } from "@/lib/query/access";
@@ -13,9 +12,9 @@ import { limits } from "@/lib/limits";
 import { maxIsochroneOrigins } from "./provider-capacities";
 export { maxIsochroneOrigins, ATTEMPTS_PER_ORIGIN } from "./provider-capacities";
 import type { DataTable } from "@/lib/metadata/tables";
-import type { OperationDef } from "./catalog";
+import { findOperation, type OperationDef } from "./catalog";
 import type { CompiledVerb } from "./compile";
-import { assumedCrsOf, columnsOf, inputTable, noList, refuseSetting, required, str } from "./compile-support";
+import { assumedCrsOf, columnsOf, inputTable, noList, oneTable, refusePastBudget, refuseSetting, required, str } from "./compile-support";
 
 /**
  * Admission for the second verb that asks a provider. Everything
@@ -91,20 +90,19 @@ export function modeOf(
 async function refuseWrongGeometry(
   scope: DatasetScope,
   table: DataTable,
-  label: string,
 ): Promise<void> {
   const type = (table.geometryType ?? "").toUpperCase();
   if (!table.geometryColumn || type === "") {
     refuseSetting("input",
-      `"${table.name}" has no geometry, and ${label} asks where travel ` +
-        `starts. Geocode it first, or choose a table of points.`,
+      `"${table.name}" has no geometry, so there are no points to start from. ` +
+        `Choose a table of points, or turn addresses into points with ` +
+        `${findOperation("geocode_addresses").label} first.`,
     );
   }
   if (type !== "POINT") {
     refuseSetting("input",
-      `"${table.name}" holds ${type.toLowerCase()}, and ${label} needs ` +
-        `single points: a ${type === "MULTIPOINT" ? "multipoint has no single origin" : "point is where travel starts"}. ` +
-        `Take centroids first.`,
+      `The way starts at a single point, and "${table.name}" holds other ` +
+        `shapes. Make a point of each with ${findOperation("centroid").label} first.`,
     );
   }
   const geometryColumns = (await columnsOf(scope, table)).filter(
@@ -112,13 +110,13 @@ async function refuseWrongGeometry(
     // never the prefix test alone, which is how swallowed GEOMETRY_TYPE.
     (column) => /^GEOMETRY($|\()/.test(column.type.toUpperCase()),
   );
+  // To exclude only the active one would leave another in the output, and
+  // register the result as whatever that happens to be.
   if (geometryColumns.length > 1) {
     refuseSetting("input",
-      `"${table.name}" physically carries ${geometryColumns.length} geometry ` +
-        `columns, and ${label} replaces geometry entirely, excluding only ` +
-        `the active one would leave the other in the output and register ` +
-        `the result as whatever it happens to be. Drop the extra column ` +
-        `first with a SQL step.`,
+      `"${table.name}" has ${geometryColumns.length} geometry columns, and ` +
+        `the areas take the place of one. Leave the others out with a SQL ` +
+        `step first.`,
     );
   }
 }
@@ -137,19 +135,6 @@ async function refuseCollisions(scope: DatasetScope, table: DataTable, label: st
         `${label} writes one of that name. Rename or drop it first.`,
     );
   }
-}
-
-function refuseSize(table: DataTable, label: string): void {
-  const rows = table.rowCount ?? 0;
-  const bound = maxIsochroneOrigins();
-  if (rows <= bound) return;
-  refuseSetting("input",
-    `"${table.name}" has ${rows.toLocaleString("en-US")} rows, and ${label} ` +
-      `accepts ${bound.toLocaleString("en-US")} origins in one run; every ` +
-      `origin may cost a request, and the run has to finish inside its ` +
-      `budget. Filter the table first, or lower the pace and the request ` +
-      `deadline against your own provider. ` + settingRemedy("operationTimeoutS"),
-  );
 }
 
 export function isIsochroneVerb(id: string): boolean {
@@ -171,12 +156,11 @@ export async function compileIsochrone(
 
   const name = str(params, "name");
   if (requireName && !name) required(operation, "name");
-  const named = str(params, "input");
-  if (!named) required(operation, "input");
+  const named = oneTable(operation, "input", params.input);
   const table = inputTable(reads, named, "input");
   const assumed = assumedCrsOf([table]);
 
-  await refuseWrongGeometry(reads, table, label);
+  await refuseWrongGeometry(reads, table);
   const mode = modeOf(operation, params, label);
   const bands = bandsOf(params, operation);
   await refuseCollisions(reads, table, label);
@@ -184,7 +168,7 @@ export async function compileIsochrone(
   // end like its address: a change applies to runs admitted after it.
   const gapMs = limits.isochronePaceMs;
   const requestTimeoutMs = limits.isochroneRequestTimeoutMs;
-  refuseSize(table, label);
+  refusePastBudget(table, maxIsochroneOrigins(), ["isochronePaceMs", "isochroneRequestTimeoutS"]);
 
   return {
     sql: "",

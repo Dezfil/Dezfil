@@ -3,7 +3,7 @@ import { isRefusal } from "@/lib/query/bounded";
 import { findOperation, type OperationDef, type OperationParameter, type ParameterType } from "./catalog";
 import { boundedInteger } from "./compile-statistics";
 import { bandsOf, modeOf } from "./compile-isochrone";
-import { carriedFields, columnNamed, listOf, metres, noList, required, str } from "./compile-support";
+import { carriedFields, listOf, metres, noList, oneColumn, oneTable, required, str } from "./compile-support";
 import { parseMeasures } from "./metric-verbs";
 import { comparedValue, type Comparison } from "./table-verbs";
 
@@ -27,7 +27,7 @@ export function settingsProblem(operationId: string, params: Record<string, unkn
 }
 
 function checkSettings(operation: OperationDef, params: Record<string, unknown>): void {
-  for (const input of operation.inputs) if (input.required && !str(params, input.name)) required(operation, input.name);
+  for (const input of operation.inputs) if (input.required) oneTable(operation, input.name, params[input.name]);
   for (const parameter of operation.parameters) checkValue(operation, parameter, params);
 }
 
@@ -41,7 +41,7 @@ function chosen(operation: OperationDef, params: Record<string, unknown>, name: 
  * empty. Columns, numbers and what a filter compares with have
  * readers of their own, which know what is none. */
 const given = (type: ParameterType, value: unknown) =>
-  type === "field" ? columnNamed(value) !== "" : type.endsWith("_list") ? !noList(value) : type === "boolean" || (typeof value === "string" && value !== "");
+  type.endsWith("_list") ? !noList(value) : type === "boolean" || (typeof value === "string" && value !== "");
 
 /** One value, by the reader the operation's own admission uses. */
 function checkValue(operation: OperationDef, parameter: OperationParameter, params: Record<string, unknown>): void {
@@ -56,6 +56,7 @@ function checkValue(operation: OperationDef, parameter: OperationParameter, para
   }
   if (type === "number_list") return void bandsOf(params, operation);
   if (operation.id === "filter_rows" && name === "value") return void comparedValue(operation, chosen(operation, params, "comparison") as Comparison, params.value);
+  if (type === "field") return void ((needed || !noList(params[name])) && oneColumn(operation, name, params[name]));
   if (!given(type, params[name])) {
     if (!needed) return;
     required(operation, name);

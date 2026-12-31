@@ -13,6 +13,9 @@ import { GROUND_METRES_MAX, type OperationDef } from "./catalog";
 import { headed, spokenOf } from "./parameter-words";
 import { noList, refuseSetting, required } from "./setting-refusal";
 import { ident } from "@/lib/ingest/ingest";
+import { settingDefinition } from "@/lib/settings/catalogue";
+import type { NumericSettingKey } from "@/lib/settings/numeric";
+import { serverAdvice, settingRemedy } from "@/lib/settings/remedy";
 import type { DataTable } from "@/lib/metadata/tables";
 import { resolveMeasurementCrs, type Extent, type MeasurementCrs } from "./measurement";
 import { requireColumn } from "./table-verbs";
@@ -35,7 +38,7 @@ import type { CarriedField, ColumnType } from "./spatial-join";
  * meaning.
  */
 
-export { listOf, noList, refuseSetting, required } from "./setting-refusal";
+export { listOf, noList, oneColumn, oneTable, refuseSetting, required } from "./setting-refusal";
 
 export function str(params: Record<string, unknown>, key: string): string {
   return typeof params[key] === "string" ? (params[key] as string) : "";
@@ -188,12 +191,19 @@ export function metres(
   return value;
 }
 
-/** The one column a setting names, by itself or as a list of one; empty when
- * it names none, or several. Every tool reads its single column here, and so
- * does the check of a step whose input is still to be made. */
-export function columnNamed(value: unknown): string {
-  const named = Array.isArray(value) && value.length === 1 ? value[0] : value;
-  return typeof named === "string" ? named : "";
+/** A tool that asks a provider may spend a request on every row, and its run
+ * has to end in time. `lower` are the settings that let a run take more: they
+ * are for whoever has a provider of their own. */
+export function refusePastBudget(table: DataTable, most: number, lower: [NumericSettingKey, NumericSettingKey]): void {
+  const rows = table.rowCount ?? 0;
+  if (rows <= most) return;
+  const count = (value: number) => value.toLocaleString("en-US");
+  const [pace, answer] = lower.map((key) => `"${settingDefinition(key).label}"`);
+  refuseSetting("input",
+    `"${table.name}" has ${count(rows)} rows, and one run takes at most ${count(most)}: each row can need a request, and the run has to end in time. ` +
+      `Filter the table first. ` + serverAdvice(`With a provider of your own, it takes more once ${pace} and ${answer} are lower. `, "") +
+      settingRemedy("operationTimeoutS"),
+  );
 }
 
 /** The columns a caller named, checked against the table's own. */

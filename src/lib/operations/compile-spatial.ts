@@ -3,7 +3,7 @@ import type { DatasetScope } from "@/lib/query/access";
 import type { OperationDef } from "./catalog";
 import type { CompiledVerb } from "./compile";
 import { resolveMeasurementCrs } from "./measurement";
-import { UNMEASURED, assumedCrsOf, carriedFields, columnsOf, crsFor, extentOf, geometryToMeasure, inputTable, metres, required, str } from "./compile-support";
+import { UNMEASURED, assumedCrsOf, carriedFields, columnsOf, crsFor, extentOf, geometryToMeasure, inputTable, metres, oneTable, required, str } from "./compile-support";
 import { bufferSql, measureColumnsSql, parseMeasures, MEASURE_KIND } from "./metric-verbs";
 import { spatialJoinSql, validateSpatialJoin, type Predicate, type SpatialJoinParams } from "./spatial-join";
 
@@ -13,11 +13,9 @@ export async function compileSpatialJoin(
   operation: OperationDef,
   requireName: boolean,
 ): Promise<CompiledVerb> {
-  const leftName = str(params, "left");
-  const rightName = str(params, "right");
+  const leftName = oneTable(operation, "left", params.left);
+  const rightName = oneTable(operation, "right", params.right);
   const name = str(params, "name");
-  if (!leftName) required(operation, "left");
-  if (!rightName) required(operation, "right");
   if (requireName && !name) required(operation, "name");
 
   const left = inputTable(scope, leftName, "left");
@@ -72,9 +70,8 @@ export async function compileBuffer(
   requireName: boolean,
   rows = true,
 ): Promise<CompiledVerb> {
-  const inputName = str(params, "input");
+  const inputName = oneTable(operation, "input", params.input);
   const name = str(params, "name");
-  if (!inputName) required(operation, "input");
   if (requireName && !name) required(operation, "name");
   const distance = metres(params, "distance", operation, true)!;
 
@@ -100,9 +97,8 @@ export async function compileMeasureColumns(
   requireName: boolean,
   rows = true,
 ): Promise<CompiledVerb> {
-  const inputName = str(params, "input");
+  const inputName = oneTable(operation, "input", params.input);
   const name = str(params, "name");
-  if (!inputName) required(operation, "input");
   if (requireName && !name) required(operation, "name");
   const measures = parseMeasures(operation, params.measures);
 

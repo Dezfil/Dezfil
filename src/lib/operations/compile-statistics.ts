@@ -14,10 +14,11 @@ import {
   assumedCrsOf,
   columnsOf,
   crsFor,
-  columnNamed,
   fields,
   inputTable,
   metres,
+  oneColumn,
+  oneTable,
   required,
   str,
 } from "./compile-support";
@@ -221,8 +222,7 @@ export async function compileStatisticsVerb(
   const name = str(params, "name");
   if (requireName && !name) required(operation, "name");
 
-  const named = str(params, "input");
-  if (!named) required(operation, "input");
+  const named = oneTable(operation, "input", params.input);
   const table = inputTable(scope, named, "input");
   const accepts = operation.inputs[0].accepts;
   const held = geometryClassOf(table);
@@ -276,8 +276,7 @@ export async function compileStatisticsVerb(
       }
       let field: string | null = null;
       if (mode === "sum") {
-        const named = columnNamed(params.field);
-        if (!named) required(operation, "field");
+        const named = oneColumn(operation, "field", params.field);
         [field] = await fields(scope, table, named, "value column", "field");
         const column = (await columnsOf(scope, table)).find(
           (c) => c.name.toLowerCase() === field!.toLowerCase(),
