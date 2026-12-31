@@ -44,18 +44,27 @@ for (const change of ["parameters", "parameters and a run"]) test(`canvas keeps 
       await start();
     }
     let writes = 0; page.on("request", r => { if (["PUT", "PATCH", "POST", "DELETE"].includes(r.method()) && r.url().includes(path)) writes++; });
+    // The move is on its way while the query and the note are edited: once the
+    // page hears that the workflow is another by now, it takes no more changes.
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    await page.route(`**${path}/**`, async (route) => { if (route.request().method() !== "GET") await held; await route.continue(); });
     await move(page, node);
+    await page.locator(`.react-flow__node[data-id="${node}"] [data-node]`).click();
+    const sql = page.locator('[data-node-panel] [data-param="sql"]');
+    await sql.fill("SELECT 99 AS value"); await sql.press("Tab");
+    await page.locator('[data-note-id="note"]').dblclick();
+    await page.locator("[data-note-field]").fill("Private note draft"); await page.locator("[data-note-field]").press("Escape");
+    answer();
     const notice = page.locator("[data-stale-recovery]"); await expect(notice).toContainText("Bo saved a newer version of this workflow");
-    await expect(notice).toContainText("Your changes to SQL step are not saved. They are still here, marked unsaved.");
+    await expect(notice).toContainText("are not saved. They are still here, marked unsaved.");
+    await page.unroute(`**${path}/**`);
     await expect(notice.getByRole("button", { name: "Try again" })).toHaveCount(0);
     await expect(page.locator(`.react-flow__node[data-id="${node}"] [data-unsaved]`)).toBeVisible();
     await expect(page.locator(`[data-saved-position="${node}"]`)).toBeVisible();
     await page.locator(`.react-flow__node[data-id="${node}"] [data-node]`).click();
-    const sql = page.locator('[data-node-panel] [data-param="sql"]');
-    await sql.fill("SELECT 99 AS value"); await sql.press("Tab");
     await expect(page.locator("[data-node-panel] [data-unsaved]").first()).toBeVisible();
-    await page.locator('[data-note-id="note"]').dblclick();
-    await page.locator("[data-note-field]").fill("Private note draft"); await page.locator("[data-note-field]").press("Escape");
+    await expect(sql).toHaveValue("SELECT 99 AS value"); await expect(sql).toBeDisabled();
     await expect(page.locator('[data-note-id="note"] [data-unsaved]')).toBeVisible();
     const beforeReload = writes;
     await notice.getByRole("button", { name: "Reload…", exact: true }).click();
