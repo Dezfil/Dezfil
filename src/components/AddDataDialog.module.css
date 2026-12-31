@@ -232,6 +232,13 @@
   min-height: 44px;
 }
 
+/* On its side a phone is lower than a pane likes to be: what does not fit is
+   scrolled to. */
+.dialog[data-phone-page] .main,
+.dialog[data-phone-page] .pane {
+  min-height: 0;
+}
+
 /* The four sources stand two by two over the pane, which has the whole width. */
 @media (max-width: 759px) {
   .dialog {
@@ -241,9 +248,9 @@
   .nav {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
+    gap: 4px;
     width: auto;
-    padding: 6px 10px 10px;
+    padding: 6px 8px 8px;
     border-right: 0;
     border-bottom: 1px solid var(--border);
   }
@@ -253,7 +260,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-right: -6px;
+    margin-right: -4px;
   }
 
   .navTitle {
@@ -261,8 +268,9 @@
   }
 
   .nav > button {
+    gap: 8px;
     min-height: 44px;
-    padding: 5px 8px;
+    padding: 5px 6px;
   }
 
   /* The name and its sign are enough for a place this wide. */
@@ -277,10 +285,6 @@
   .storageLine {
     grid-column: 1 / -1;
     padding: 0 8px;
-  }
-
-  .main {
-    min-height: 0;
   }
 
   .headTitle strong {

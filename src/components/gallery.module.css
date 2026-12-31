@@ -1435,3 +1435,20 @@
 :global([data-phone-page]) .search kbd {
   display: none;
 }
+
+/* There the notice's words share the first row with its dismissal, and the
+   action stands under them. */
+:global([data-phone-page]) .notice[data-offers] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 6px;
+  padding: 4px 4px 10px 14px;
+}
+
+:global([data-phone-page]) .notice[data-offers] > :last-child {
+  grid-area: 1 / 2;
+}
+
+:global([data-phone-page]) .notice[data-offers] > button:not(:last-child) {
+  justify-self: start;
+}
