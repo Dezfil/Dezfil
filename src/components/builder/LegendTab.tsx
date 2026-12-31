@@ -41,7 +41,7 @@ interface Props {
   layers: Layer[];
   /** The layers as the legend on the map has them, which know what their
    * data is drawn as: a path has no fill, and a raised shape no outline. */
-  drawn?: readonly Pick<NamedStyle, "id" | "geometryType">[];
+  drawn?: readonly Pick<NamedStyle, "id" | "geometryType" | "intervals">[];
   /** Where the legend sits; null = bottom-left. */
   corner: Corner | null;
   /** The manual arrangement; null = follow the panel. */
@@ -152,7 +152,7 @@ export function LegendTab({
     const heatmap = layer.viz.type === "heatmap";
     const legend = heatmap
       ? null
-      : legendFor(effectiveStyle(layer.style, layer.viz), layer.viz, { geometryType: drawn?.find((one) => one.id === layer.id)?.geometryType });
+      : legendFor(effectiveStyle(layer.style, layer.viz), layer.viz, drawn?.find((one) => one.id === layer.id));
     const slots = legend ? slotsFor(legend) : [];
     const channels = legend ? channelsFor(legend) : [];
     return (

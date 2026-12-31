@@ -52,6 +52,7 @@ export function useLegendLayers({
           inLegend: l.inLegend,
           viz,
           geometryType: render?.ok ? (render.geometryType ?? null) : null,
+          intervals: render?.intervalFields,
           legendTitle:
             live?.legendTitle !== undefined ? live.legendTitle : l.legendTitle,
           legendLabelsByKey:

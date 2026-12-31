@@ -1,3 +1,4 @@
+import { readsIntervals } from "../interval-text";
 import { representativeColor, type LayerStyle, type RgbaColor, type FillPaint, type SizeScale } from "./style";
 import { AGG_VALUE, isAggregated, isOdViz, type ClusterViz, type LayerViz, type LegendChannelKey } from "../viz";
 import { classLabels } from "./class-labels";
@@ -75,6 +76,9 @@ export interface Seen {
   geometryType?: string | null;
   /** The numbers between which the clusters on the map take their colors. */
   ends?: ClusterEnds | null;
+  /** The columns that hold time differences. Their classes are kept in the
+   * engine's text, "01:30:00", and shown as "1 hour 30 minutes". */
+  intervals?: readonly string[];
 }
 
 /** A channel before the whole legend is known, which its words and its
@@ -104,13 +108,15 @@ function paintChannel(
   channel: "fill" | "stroke",
   paint: FillPaint,
   viz?: LayerViz,
+  intervals?: readonly string[],
 ): Unworded<LegendChannel> | null {
   if (paint.type === "constant") return null;
   const keys = paintKeys(channel, paint, viz);
 
   if (paint.type === "categorical") {
-    const entries = [...paint.map, { value: "other", color: paint.other }]
-      .map((e, i) => ({ key: keys[i], label: e.value, color: e.color }));
+    const said = intervals?.includes(paint.attribute) ? readsIntervals : String;
+    const entries = [...paint.map.map((e) => ({ label: said(e.value), color: e.color })), { label: "other", color: paint.other }]
+      .map((e, i) => ({ key: keys[i], ...e }));
     return { channel, attribute: paint.attribute, kind: "categorical", entries };
   }
 
@@ -181,17 +187,17 @@ function heightChannel(style: LayerStyle, viz?: LayerViz): Unworded<SizeChannel>
 }
 
 /** The class entries one paint produces — the builder's channel previews. */
-export function paintLegend(paint: FillPaint): Unworded<LegendChannel> | null {
-  return paintChannel("fill", paint);
+export function paintLegend(paint: FillPaint, intervals?: readonly string[]): Unworded<LegendChannel> | null {
+  return paintChannel("fill", paint, undefined, intervals);
 }
 
 /** An arc or a line has one color rule: its class colors or its one color,
  * and the color it blends toward where it has one. */
-function endsChannel(style: LayerStyle, viz: LayerViz): Unworded<LegendChannel> | null {
+function endsChannel(style: LayerStyle, viz: LayerViz, intervals?: readonly string[]): Unworded<LegendChannel> | null {
   if (!isOdViz(viz)) return null;
   const { from, to } = endColors(style, viz);
   const destination: LegendEntry[] = to ? [{ key: DESTINATION_KEY, label: "destination", color: to }] : [];
-  const classed = paintChannel("stroke", from, viz);
+  const classed = paintChannel("stroke", from, viz, intervals);
   if (classed) return { ...classed, entries: [...classed.entries, ...destination] };
   if (from.type !== "constant" || !to) return null;
   return {
@@ -251,14 +257,14 @@ const heading = (channel: LegendChannel["channel"] | SizeChannel["channel"], str
  * not draw. Shared by builder and viewer so they never disagree. Null when
  * nothing follows a column (such a layer shows its one color).
  */
-export function legendFor(style: LayerStyle, viz?: LayerViz, { geometryType, ends = null }: Seen = {}): Legend | null {
+export function legendFor(style: LayerStyle, viz?: LayerViz, { geometryType, ends = null, intervals }: Seen = {}): Legend | null {
   if (viz?.type === "cluster") return clusterLegend(style, viz, ends);
   const drawn = drawnChannels(style, viz, geometryType);
   const draws = <Part>(channel: DrawnChannel, part: Part | null | undefined | false) => (drawn.has(channel) && part ? part : null);
   const ofEnds = viz && isOdViz(viz) ? viz : null;
   const paints = [
-    draws("fill", paintChannel("fill", style.fill, viz)),
-    draws("stroke", ofEnds ? endsChannel(style, ofEnds) : style.strokeBy && paintChannel("stroke", style.strokeBy, viz)),
+    draws("fill", paintChannel("fill", style.fill, viz, intervals)),
+    draws("stroke", ofEnds ? endsChannel(style, ofEnds, intervals) : style.strokeBy && paintChannel("stroke", style.strokeBy, viz, intervals)),
   ].filter((p) => p !== null);
   const sizes = [
     draws("radius", style.pointRadiusBy && { ...sizeChannel("radius", style.pointRadiusBy), ...(drawn.has("fill") ? oneColor(style) : null) }),

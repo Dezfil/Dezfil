@@ -399,6 +399,7 @@ export const PublishedView = drawnTogether(function PublishedView({
           inLegend: l.inLegend,
           viz: l.viz,
           geometryType: l.render.ok ? (l.render.geometryType ?? null) : null,
+          intervals: l.render.intervalFields,
           legendTitle: l.legendTitle,
           legendLabels: l.legendLabels,
           legendLabelsByKey: l.legendLabelsByKey,
