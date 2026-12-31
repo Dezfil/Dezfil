@@ -24,6 +24,7 @@ export function RunFoot({
   running,
   failure,
   form,
+  onStartFresh,
   onRun,
 }: {
   /** What the form still needs, as a sentence; null when nothing is absent. */
@@ -40,6 +41,8 @@ export function RunFoot({
   failure: RunFailure | null;
   /** This form. */
   form: symbol;
+  /** Empties the form, while it holds something and no tool runs. */
+  onStartFresh?: () => void;
   /** Run, with the warnings that stand beside it. */
   onRun: (warnings: string[]) => void;
 }) {
@@ -106,6 +109,9 @@ export function RunFoot({
       >
         <span className={styles.runWords}>{words}</span>
       </Button>
+      {onStartFresh && running === null && (
+        <Button variant="quiet" className={styles.fresh} onClick={onStartFresh}>Start fresh</Button>
+      )}
     </>
   );
 }
