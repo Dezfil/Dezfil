@@ -11,8 +11,7 @@ import type { MapLibreOverlay } from "@deck.gl/maplibre";
 import { attachCanvasOverlay } from "./canvas-overlay";
 import { useCoordinatesMenu, type WritePlace } from "./coordinates-menu";
 import { HOVER_WASH } from "./hover-wash";
-import { shapeLayer } from "./shape-layer";
-import { drawnAsOutlines } from "@/lib/style/drawn";
+import { readBy, shapeLayer } from "./shape-layer";
 import { usePlaceMark } from "./use-place-mark";
 import type { Layer as DeckLayer } from "@deck.gl/core";
 import {
@@ -681,7 +680,7 @@ export function MapCanvas({
               ...(extrusion ? { getElevation: [extrusion] } : null),
               ...(windowing ? { getFilterValue: windowing.trigger } : null),
             },
-            onLines: drawnAsOutlines(l.style, l.viz),
+            ...readBy(l.style, l.viz),
           });
           return withLabels(l, marks, cellLabelMeters(l.viz), windowing, suffix);
         });

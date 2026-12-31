@@ -84,9 +84,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   is sent without a style.
 - Where a layer rises on a flat map, the panel says that heights are hard to see there and
   offers to tilt the map.
-- Areas drawn as outlines alone show their tooltip and pop-up on their lines. Inside them the
-  layer below answers, where the empty area lay over it. Drawn shapes are still chosen by a
-  click inside, and so is an area picked for a tool.
+- Areas drawn as outlines alone, or with a fill too faint to be seen, show their tooltip and
+  pop-up on their lines. Inside them the layer below answers, where the empty area lay over it.
+  Drawn shapes are still chosen by a click inside, and so is an area picked for a tool.
 - Tooltips and pop-ups write a list, a row or a document as text, such as
   "primary: Mitte, common: (de: Mitte, en: Centre)", with the time differences in it in words.
   They showed `[object Object]`, or the raw text of it on a layer drawn from tiles.

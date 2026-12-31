@@ -58,16 +58,23 @@ export function drawnChannels(style: LayerStyle, viz: LayerViz = POINTS_VIZ, geo
   }
 }
 
-/** Whether flat areas show as their outlines alone, with nothing of the layer
- * inside of them. */
-export function drawnAsOutlines(style: LayerStyle, viz: LayerViz = POINTS_VIZ): boolean {
+/** A fill fainter than this is not seen on a map. */
+const SEEN_FROM = 0.05;
+
+/** Whether flat areas are read as their outlines alone: inside of them there
+ * is nothing of the layer to see, no fill or one that is there and too faint.
+ * What is drawn is not decided here. */
+export function readAsOutlines(style: LayerStyle, viz: LayerViz = POINTS_VIZ): boolean {
   if (viz.type !== "points" && !isAggregated(viz)) return false;
-  return !painted(style) && raisedBy(style, viz) === null && outlined(style);
+  return fillStrength(style) < SEEN_FROM && raisedBy(style, viz) === null && outlined(style);
 }
 
+/** How strongly the inside of the marks is painted, from 0 to 1. */
+const fillStrength = (style: LayerStyle) =>
+  style.fillOpacity * (style.fill.type === "constant" ? style.fill.color.a : 1);
+
 /** Whether the inside of the marks has a color at all. */
-const painted = (style: LayerStyle) =>
-  style.fillOpacity > 0 && !(style.fill.type === "constant" && style.fill.color.a === 0);
+export const painted = (style: LayerStyle) => fillStrength(style) > 0;
 
 /** Whether lines are given a width. Without one no line is drawn, not even the
  * thinnest. */
