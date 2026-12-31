@@ -315,3 +315,35 @@ it("keeps the field render when an older answer for the layer lands after it", a
   expect(h.render().renders.renders.L).toEqual(drawn({ name: "Harbour" }));
   h.unmount();
 });
+
+// The canvas applies a date or number filter by itself, so its bounds need no
+// new answer, except where the answer said something under the old ones: which
+// types the layer is too large for, or that it cannot be drawn.
+const WHOLE = { ...drawn({ opened: "2024-01-02" }), liveFiltered: true };
+const LARGE = { ...tiled, liveFiltered: true, tooLargeFor: ["arc", "line", "cluster", "icon", "heatmap"] } as LayerRenderData;
+const until = (max: string | null): LayerFilter[] => [{ field: "opened", kind: "timerange", min: null, max }];
+
+it.each([
+  ["is few enough features now", LARGE, { ...tiled, liveFiltered: true } as LayerRenderData],
+  ["is too large again", { ...tiled, liveFiltered: true } as LayerRenderData, LARGE],
+  ["can be drawn now", { layerId: "L", ok: false, error: { code: "render_cap_exceeded", message: "" }, tooLargeFor: LARGE.tooLargeFor } as LayerRenderData, drawn({})],
+  ["was drawn with the bounds in the query", drawn({ opened: "2024-01-02" }), drawn({ opened: "2024-01-03" })],
+])("filters: a layer that %s is asked for again, although the canvas has the filter", async (_, first, next) => {
+  const saved = mapOf({ ...base, filters: until("2024-03-01") } as Layer);
+  const { w, h } = await loaded(saved, first);
+  await editLayer(w, h, saved, { filters: until("2024-02-01") }, { skipRefresh: true });
+  const [again] = renderCalls(w);
+  expect(again).toBeDefined();
+  again.ok(next);
+  await flush();
+  expect(h.render().renders.renders.L).toEqual(next);
+  h.unmount();
+});
+
+it("filters: the bounds alone ask nothing of a layer whose features are all here", async () => {
+  const saved = mapOf({ ...base, filters: until("2024-03-01") } as Layer);
+  const { w, h } = await loaded(saved, WHOLE);
+  await editLayer(w, h, saved, { filters: until("2024-02-01") }, { skipRefresh: true });
+  expect(renderCalls(w)).toHaveLength(0);
+  h.unmount();
+});

@@ -123,7 +123,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The names of a layer stand above its shapes. A tilted map cut the lower half of each name
   off, and raised shapes hid them.
 - Clusters, icons, arcs, lines and a heatmap are off for a layer with too many features to
-  draw them, and say why. They could be chosen for a layer drawn from tiles, which then drew nothing.
+  draw them, and say why. They could be chosen for a layer drawn from tiles, which then drew
+  nothing. Any filter that leaves few enough turns them on, and all features back turn them off.
 - A class boundary typed out of order, a smallest size above the largest one, a size the layer
   cannot have, and a filter's minimum above its maximum are refused in their box with the
   reason. The map and the legend stay as they were. The boundary was drawn and then failed to
