@@ -10196,7 +10196,7 @@
                         "imports.links": {
                           "key": "imports.links",
                           "label": "Who may import from links",
-                          "purpose": "Whether every account or only admins may import from web addresses and cloud storage. Link tables keep refreshing.",
+                          "purpose": "Whether every account or only admins may import from web addresses and cloud storage. Tables from links keep refreshing.",
                           "defaultValue": "everyone",
                           "documentedDefault": "everyone",
                           "scope": "instance",
@@ -13729,7 +13729,7 @@
                         "imports.links": {
                           "key": "imports.links",
                           "label": "Who may import from links",
-                          "purpose": "Whether every account or only admins may import from web addresses and cloud storage. Link tables keep refreshing.",
+                          "purpose": "Whether every account or only admins may import from web addresses and cloud storage. Tables from links keep refreshing.",
                           "defaultValue": "everyone",
                           "documentedDefault": "everyone",
                           "scope": "instance",
@@ -69316,7 +69316,7 @@
               "admins",
               null
             ],
-            "description": "Who may import from links. Whether every account or only admins may import from web addresses and cloud storage. Link tables keep refreshing. Null clears the stored value."
+            "description": "Who may import from links. Whether every account or only admins may import from web addresses and cloud storage. Tables from links keep refreshing. Null clears the stored value."
           },
           "basemaps.dark": {
             "type": [
@@ -84543,7 +84543,7 @@
                     "const": "Who may import from links"
                   },
                   "purpose": {
-                    "const": "Whether every account or only admins may import from web addresses and cloud storage. Link tables keep refreshing."
+                    "const": "Whether every account or only admins may import from web addresses and cloud storage. Tables from links keep refreshing."
                   },
                   "defaultValue": {
                     "const": "everyone"
@@ -90398,7 +90398,7 @@
                   "everyone",
                   "admins"
                 ],
-                "description": "Whether every account or only admins may import from web addresses and cloud storage. Link tables keep refreshing."
+                "description": "Whether every account or only admins may import from web addresses and cloud storage. Tables from links keep refreshing."
               }
             }
           },

@@ -1,6 +1,6 @@
 {
   "count": 174,
-  "overall": "38fda4debb2fef969fed2c947f5ee358f19d10d71593a58422a7d0cc6fdeb445",
+  "overall": "14f6e3daca4f20a6c17a944dad3f1dea05ea3686471e667ecbaae6a36ca5d13e",
   "tools": {
     "sign_everyone_out": "7db70a18e4ace6ac263fc0ff09448e2ebd66c180cc3db145c4bbbe15a60f132a",
     "get_account": "bdb509f7c0b7dd82b52b9cdd2aa6604f0c178f38eb22d8277fbab536ce86eb52",
@@ -20,8 +20,8 @@
     "update_user_access": "7cedc922914240a740c3e24d9be1c5530b314b7f8c76d4447d707467ece70862",
     "delete_user": "e112d8e62928cb7dc052c511276ff4870faf5d16b9b2851ae6bc803b584745f6",
     "issue_user_sign_in_link": "e32435e2916b8c28d1afe73c55fdb3888609d2d44f8d42e3c7ea3b3dbd14b6cd",
-    "get_instance_settings": "c23c77bcefd98677362af15e7bd2cc17766fc1fb45ef96abe2b4101371e45f2a",
-    "update_instance_settings": "16388ea55510719bce68f9dad019f656a70d02e43c9b61de6bcba98d59f8e748",
+    "get_instance_settings": "bde87ac37c096b104f04b4df5c41744babeae00df34c332b61b9be826226f242",
+    "update_instance_settings": "9ad68f9455854fe30403868a7f14e4ed0186c0d91828bdd03fc0f137745d5525",
     "clear_service_caches": "f7220a4e16ebe81b6ff42e7703601ad10d0618e1b5228308392945e64bd92093",
     "test_service": "8225f32b78f6c0b16defaf8cd1afb5e3ef000c661fd47497540b9cc05ea50a2b",
     "read_storage": "95c1b631a6d0539ce92402f3d26a7f4aa6f6a10cafbfb170c5b433b73b53ca0a",
@@ -41,7 +41,7 @@
     "preview_table_geometry": "0d2194aa6e0ccd24047d666db394b5020793e23d2b8c37c9472b98d1ff75e44d",
     "list_geometry_projections": "cdf11f09286d9af09753a8dc36588275c8f3475412ba4aeddd98227a909ccd25",
     "check_health": "0cf0f533e5e09dd52b8d45e2873a1f291ab335ade4e3d471424c5a1ad795d58a",
-    "get_config": "03640ade3cd9a61adf941ddad854542ff61283d4cc18287db41b9f3530181c69",
+    "get_config": "7438959d9154fea92bfad31d59abb1e48796f62f850c240f5e2b9f1a4869c2fe",
     "list_palettes": "5a47a8393621b7520755454eb9b6216af281f7c8314fb800865165256c2c0080",
     "create_palette": "440af3bcc7aeb04570a3b95d4cddacd26d3c501511b1b8e5cc5869664f7f901d",
     "delete_palette": "216da87db81059ef1b35a96bdc8ba8929f47dd57615d4024dabca1ddc444508f",

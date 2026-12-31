@@ -1,6 +1,6 @@
 {
   "count": 171,
-  "overall": "679ab7fe6c2ca30ac0574e2fbbccf8444cf5e53e53fbf0bd1aed1e131396c8af",
+  "overall": "9303ac159c5d0ef752e069d001de0123df8e215823104b21bb12b2bff39e4a6a",
   "tools": {
     "sign_everyone_out": "853678677242a39c4dffbd1ebad2fe8a7c00712d95146ffff3579094e6ec90ad",
     "get_account": "bd37f5c2eb19d2ede33cb10152a53d49e4029a871d9950f51d3671001efdfb66",
@@ -18,7 +18,7 @@
     "delete_user": "982c37db70b28326dc648cfbaab0bce7eb643de171b3197eadcc052a3fbc8025",
     "issue_user_sign_in_link": "92d13d7d64fcba494dc5661d013dd26565b7281106ab744dcdbca9aec8ecf1fb",
     "get_instance_settings": "489abf09c5bdb751c6b04915eaf989d2bc6e090a3b6f750a4e6a17c30acf4a1c",
-    "update_instance_settings": "aca47259071c3854803412058821e919c750d205c4147e99b8a01104b0b6a8b5",
+    "update_instance_settings": "64e608674cbe85fc2529b57acb6db773294acafed250963218d698795e037c71",
     "clear_service_caches": "90496e5f7ac7f7edfe667dae863f7f2e21a5e62f1f1b41a4758a12d39a1bfa3b",
     "test_service": "26d78cb2989476bef29316eab798afde0836fc5b1c3a4c3edcdd763b20cd8ea3",
     "read_storage": "c085d7cc20bb2060cfd9dd730977174ee4747e47815bb36324ceb047fa6eb75f",

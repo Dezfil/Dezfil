@@ -980,7 +980,7 @@
               "admins",
               null
             ],
-            "description": "Who may import from links. Whether every account or only admins may import from web addresses and cloud storage. Link tables keep refreshing. Null clears the stored value."
+            "description": "Who may import from links. Whether every account or only admins may import from web addresses and cloud storage. Tables from links keep refreshing. Null clears the stored value."
           },
           "basemaps.dark": {
             "type": [
