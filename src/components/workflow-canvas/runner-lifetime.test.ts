@@ -34,6 +34,20 @@ describe("the steps a press on Run asks for", () => {
     expect(c.h.value.state.asked).toBeNull();
   });
 
+  it("are let go at once with a run that is let go, and those of the next press stay held", async () => {
+    const c = setup(); c.w.pending("GET", list)[0].ok({ runs: [] }); await setImmediate();
+    const saves: (() => void)[] = [];
+    c.ports.settle = () => new Promise((resolve) => { saves.push(() => resolve(null)); });
+    const hold = new AbortController();
+    void c.h.value.start({ members: ["a"] }, { signal: hold.signal, sent: () => {} });
+    expect(c.h.value.state.asked).toEqual(["a"]);
+    hold.abort();
+    expect(c.h.value.state.asked).toBeNull();
+    void c.h.value.runNode("b");
+    saves[0](); await setImmediate();
+    expect(c.h.value.state.asked).toEqual(["b"]);
+  });
+
   it("are all of them until the plan names them, and then those it runs", async () => {
     const c = setup(); c.w.pending("GET", list)[0].ok({ runs: [] }); await setImmediate();
     void c.h.value.plan(undefined, true);

@@ -363,11 +363,19 @@ class Runner implements WorkflowRunner {
     this.set({ runs: (result.body as { runs: WorkflowRun[] }).runs });
   }
 
+  /** The newest press, whose steps are the ones held. */
+  private press = {};
+
   /** What a press on Run does, with its steps held still from the press on:
-   * a form that is locked only by the answer cuts off what is typed until then. */
-  private async held<T>(asked: WorkflowRunState["asked"], work: () => Promise<T>): Promise<T> {
+   * a form that is locked only by the answer cuts off what is typed until then.
+   * A start that is let go lets them go too, though its save is still on its
+   * way, and leaves those of a later press alone. */
+  private async held<T>(asked: WorkflowRunState["asked"], work: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+    const press = (this.press = {});
+    const letGo = () => { if (this.press === press) this.set({ asked: null }); };
+    signal?.addEventListener("abort", letGo, { once: true });
     this.set({ asked });
-    try { return await work(); } finally { this.set({ asked: null }); }
+    try { return await work(); } finally { letGo(); }
   }
 
   plan = (fromStepId?: string, preview = false) => this.held(fromStepId ? [fromStepId] : "all", () => this.planned(fromStepId, preview));
@@ -460,6 +468,7 @@ class Runner implements WorkflowRunner {
   start = (request: RunAsk, hold?: StartHold) => this.held(
     request.members?.filter((id) => !request.stopped?.includes(id)) ?? (request.fromStepId ? [request.fromStepId] : "all"),
     () => this.startRun(request, hold),
+    hold?.signal,
   );
 
   private startRun = async (request: RunAsk, hold?: StartHold): Promise<StartOutcome> => {
