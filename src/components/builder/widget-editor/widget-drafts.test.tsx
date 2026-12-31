@@ -133,6 +133,33 @@ describe("text typed for a widget", () => {
     expect([widgets.map(({ id }) => id), forms(), waiting().length, asks()]).toEqual([["w2"], 0, 0, false]);
   });
 
+  it.each([["with its row open", true], ["with its row closed", false]])("comes back with a widget that is deleted %s, once Undo brings that back", async (_, shown) => {
+    await open([ABOUT, NEWS]);
+    await page.press(head("w1"));
+    await page.type(field("Counted by hand"), "Counted twice");
+    if (!shown) await page.press(head("w1"));
+    await choose("Note menu for About", "Delete note");
+    expect([forms(), waiting().length, asks(), unsavedKnown()], "nothing of it is left on the page").toEqual([0, 0, false, false]);
+    await set({ widgets: [ABOUT, NEWS] });
+    expect([forms(), unsaved("w1"), unsaved("w2"), asks(), unsavedKnown()]).toEqual([0, true, false, true, true]);
+    await page.press(head("w1"));
+    expect(values()).toContain("Counted twice");
+    await page.press(page.button("Save"));
+    expect([widgets[0].note, unsaved("w1"), asks()]).toEqual(["Counted twice", false, false]);
+  });
+
+  it("leaves a widget that Undo brings back as it was, where nothing was typed in it", async () => {
+    await open([ABOUT, NEWS]);
+    await page.press(head("w1"));
+    await choose("Note menu for About", "Delete note");
+    await set({ widgets: [ABOUT, NEWS] });
+    expect([forms(), unsaved("w1"), asks()]).toEqual([0, false, false]);
+    await page.press(head("w1"));
+    await page.type(field("Counted by hand"), "Counted twice");
+    await set({ widgets: [NEWS] });
+    expect(values(), "and another step that takes it away keeps what is typed since").toContain("Counted twice");
+  });
+
   it("follows what the widget has by now, also while its row is closed", async () => {
     await open([ABOUT]);
     await page.press(head("w1"));

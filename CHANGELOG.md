@@ -445,7 +445,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   It was gone without a word when its row, another widget or the options on its card were
   clicked. Its row says **Unsaved**, and leaving or reloading the page and signing out ask first.
   When **Undo** takes the widget off the map, its card goes at once, and what you typed can be
-  added as a new widget.
+  added as a new widget. When **Undo** brings a deleted widget back, what you typed in it is
+  there again too. It came back with what was saved.
 - A look at another kind in a widget's editor keeps what you typed or chose for the first one,
   such as the text of a **Note** or the unit of a **Number**. It is there again when you go
   back to that kind, and only what belongs to the kind you save is saved.

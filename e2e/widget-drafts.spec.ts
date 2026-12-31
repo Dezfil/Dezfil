@@ -100,3 +100,23 @@ test("a look at the other kinds gives the typed text back, and Save sends the ch
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect.poll(() => stored(page, id)).toEqual(["Counted by the city"]);
 });
+
+test("a widget that is deleted comes back with its typed text by Undo", async ({ page }) => {
+  const id = await open(page, [note("w-about", "About", "Counted by hand"), note("w-news", "News", "Nothing yet")]);
+  // The history joins changes of one kind that follow each other at once: another one between them.
+  await patchMap(page, id, { name: `deleted ${run}` });
+  await page.reload();
+  await page.getByRole("tab", { name: "Widgets" }).click();
+  await head(page, "About").click();
+  await text(page).fill("Counted by the city");
+  await page.getByRole("button", { name: "Note menu for About" }).click();
+  await page.getByRole("menuitem", { name: "Delete note" }).click();
+  await expect(head(page, "About")).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Widgets", exact: true })).toBeVisible();
+  await expect.poll(() => stored(page, id)).toEqual(["Nothing yet"]);
+  await page.getByRole("button", { name: /^Undo/ }).click();
+  await expect(head(page, "About")).toContainText("Unsaved");
+  await head(page, "About").click();
+  await expect(text(page)).toHaveValue("Counted by the city");
+  await expect.poll(() => stored(page, id)).toEqual(["Counted by hand", "Nothing yet"]);
+});
