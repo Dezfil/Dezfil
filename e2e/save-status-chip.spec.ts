@@ -1001,6 +1001,8 @@ test("the canvas's bottom notice and its lock pill are untouched, together, in b
   await canvasPaneOf(page).getByRole("tab", { name: /^Tools/ }).click();
   await canvasPaneOf(page).getByRole("button", { name: "Add Centroid" }).click();
   await expectChipOn(page, "whisper", "Saved");
+  // The step's panel moves the notices, and only an open one can be closed.
+  await expect(page.locator("[data-node-panel]")).toBeVisible();
 
   let failLayout = false;
   await page.route(`**/api/recipes/${id}/layout`, (route) =>
@@ -1020,6 +1022,7 @@ test("the canvas's bottom notice and its lock pill are untouched, together, in b
         await page.waitForTimeout(500);
       }
       await page.keyboard.press("Escape");
+      await expect(page.locator("[data-node-panel]")).toHaveCount(0);
       failLayout = true;
       await page.getByRole("button", { name: "Arrange by dependency" }).click();
       await expect(failedCard(page)).toContainText("Couldn’t save your last change");
