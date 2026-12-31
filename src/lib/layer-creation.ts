@@ -77,6 +77,7 @@ export async function createLayer(
     filters: [],
     legendTitle: null,
     legendLabels: null,
+    legendLabelsByKey: null,
     legendAttrs: null,
     ordinal,
     createdAt: now,
