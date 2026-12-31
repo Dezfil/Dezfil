@@ -7,6 +7,7 @@ import type { OperationDef } from "@/lib/operations/catalog";
 import type { TableListing } from "../api";
 import { assistantOwnsEscape } from "../builder/assistant/escape-owner";
 import { defaultOutputName, initialParameters, registeredName } from "../builder/drawer/operation-form";
+import type { HistoryOff } from "../builder/shared-history";
 import { arrangeByDependency, GRID, NODE_H, NODE_W, type Positions } from "./arrange";
 import { freeRectOf } from "./CanvasFurniture";
 import type { DropPoint } from "./CanvasPane";
