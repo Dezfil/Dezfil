@@ -34,6 +34,10 @@ export function namesakesOf<P extends Reached>(project: P, projects: readonly P[
   return same.length > 1 ? same.sort((a, b) => (a.id < b.id ? -1 : 1)) : [];
 }
 
+const numbered = (at: number, all: number) => `${at} of ${all}`;
+/** Whether a mark counts, where who is in the projects says the same of two. */
+export const isNumbered = (mark: string): boolean => /^\d+ of \d+$/.test(mark);
+
 /** The mark of each project whose name is not alone. None yet while the
  * people of one of them are being read. */
 export function toldApart(projects: readonly Reached[], people: ReadonlyMap<string, PeopleRead>): Map<string, string> {
@@ -43,7 +47,7 @@ export function toldApart(projects: readonly Reached[], people: ReadonlyMap<stri
     if (same.length === 0 || places.some((place) => place.kind === "own" && place.people.status === "loading")) continue;
     const words = places.map(placeWords), at = same.indexOf(project);
     const differ = words.every((one, i) => one !== "" && words.indexOf(one) === i);
-    marks.set(project.id, differ ? words[at] : `${at + 1} of ${same.length}`);
+    marks.set(project.id, differ ? words[at] : numbered(at + 1, same.length));
   }
   return marks;
 }
