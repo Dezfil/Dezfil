@@ -333,7 +333,7 @@ describe("aggregated rendering", () => {
     const render = await renderLayer(testAccountScope(), requireLayer(testAccountScope(), layer.id), undefined, { tileAccess: privateTileAccess(testAccountScope(), (requireLayer(testAccountScope(), layer.id)).id) });
     expect(render.ok).toBe(false);
     expect(render.error?.code).toBe("render_cap_exceeded");
-    expect(render.error?.message).toMatch(/hex bins or grid/i);
+    expect(render.error?.message).toMatch(/hex bins or a grid/);
   });
 });
 
