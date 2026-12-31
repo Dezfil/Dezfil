@@ -16,7 +16,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - In the API, `GET` and `PATCH /api/maps/{id}/publish/settings` read and save those choices
   without publishing, for the owner. The tools are `get_publication_settings` and
   `update_publication_settings`. A change names the `revision` it was made from, as
-  `expectedRevision`.
+  `expectedRevision`, and leaves every control it does not name.
 - An unfinished query for a layer, and a tool's form you began to fill in, are there again
   when you open the window or the tool on that map, however you closed it. **Start fresh**
   empties them. A preview, a run or an update on its way goes on while its window is closed.

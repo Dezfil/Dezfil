@@ -46,11 +46,15 @@ export function getPublicationSettings(scope: AccountScope, id: string): Publica
   return metadataDb().transaction(() => readSettings(requireMapFor(scope, id, "publication")))();
 }
 
-/** Saves the stated choices without publishing. One that is left out stays. */
-export function savePublicationSettings(scope: AccountScope, id: string, { expectedRevision, ...stated }: SettingsChange): PublicationSettings {
+/** Saves the stated choices without publishing. One that is left out stays,
+ * each of the controls too: a call that names one of them leaves the others,
+ * where a publish call states the whole set. */
+export function savePublicationSettings(scope: AccountScope, id: string, { expectedRevision, ...change }: SettingsChange): PublicationSettings {
   return metadataDb().transaction(() => {
     const map = requireMapFor(scope, id, "publication");
-    if (readSettings(map).revision !== expectedRevision) throw new ApiError("stale_revision", ERROR_CATALOGUE.stale_revision, 409);
+    const saved = readSettings(map);
+    if (saved.revision !== expectedRevision) throw new ApiError("stale_revision", ERROR_CATALOGUE.stale_revision, 409);
+    const stated = { ...change, viewerControls: change.viewerControls && { ...saved.viewerControls, ...change.viewerControls } };
     if (map.publishToken) changeLiveChoices(scope, id, stated);
     else keepReaderChoices(id, stated);
     return readSettings(map);

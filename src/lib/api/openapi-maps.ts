@@ -648,7 +648,8 @@ export const MAP_PUBLISH_PATHS = {
       summary: "Save the settings for readers without publishing",
       description:
         "Saves what is stated and leaves the rest: `theme`, `viewerControls`, or both, each checked as POST " +
-        "/api/maps/{id}/publish checks it. The map does not become public. A map that is not published keeps the " +
+        "/api/maps/{id}/publish checks it. A control left out of `viewerControls` stays as it is saved, where a " +
+        "publish call turns it on. The map does not become public. A map that is not published keeps the " +
         "settings for its next publication, and its editRevision stays. On a published map they reach the page as " +
         "a publish call's would, under the same rule on who may publish, and the editRevision moves. " +
         "`expectedRevision` is the `revision` of the settings the change was made from: 409 stale_revision when " +

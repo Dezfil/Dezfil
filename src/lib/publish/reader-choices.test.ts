@@ -103,6 +103,19 @@ describe("a save", () => {
     expect(same).toEqual(saved);
   });
 
+  it.each([["before the map is published", false], ["on a published map", true]])("leaves each control it does not name as it was, %s", async (_, live) => {
+    const link = live ? await publish() : null;
+    await save({ viewerControls: { tilt: false, coords: false } }, (await settings()).revision);
+    const one = (await save({ viewerControls: { fit: false } }, (await settings()).revision)).body;
+    expect(one.viewerControls).toEqual({ ...ALL, tilt: false, coords: false, fit: false });
+    const back = (await save({ viewerControls: { coords: true } }, one.revision)).body;
+    expect(back.viewerControls).toEqual({ ...ALL, tilt: false, fit: false });
+    expect((await save({ viewerControls: {} }, back.revision)).body).toEqual(back);
+    if (link) expect((await page(link))!.viewerControls).toEqual(back.viewerControls);
+    // A publish call states the whole set, as it always did.
+    expect((await page(await publish({ viewerControls: { basemap: false } })))!.viewerControls).toEqual({ ...ALL, basemap: false });
+  });
+
   it("takes what a publish call takes and nothing else", async () => {
     const { revision } = await settings();
     for (const [body, message] of [
