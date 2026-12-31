@@ -8,34 +8,43 @@ import styles from "./MapCanvas.module.css";
  * viewport in the builder, so the builder's padding recenters the chip
  * on the visible map. Satellite images that are missing under a basemap
  * that did load have their own words, and a picture of the map has none.
+ * The region around it is always there: a screen reader says what comes into
+ * one it knows, and may miss one that comes with its words.
  */
 export function BasemapOfflineNotice({
+  failed,
   customBasemap,
   imagery = null,
   padding,
 }: {
+  /** The basemap itself did not load. */
+  failed: boolean;
   customBasemap: boolean;
   imagery?: MissingImagery;
   padding?: { top: number; right: number; bottom: number; left: number };
 }) {
   return (
-    <div
-      className={styles.offline}
-      data-missing-imagery={imagery ?? undefined}
-      style={
-        padding
-          ? {
-              top: padding.top + 12,
-              left: `calc(50% + ${(padding.left - padding.right) / 2}px)`,
-            }
-          : undefined
-      }
-    >
-      {imagery
-        ? imagery === "all" ? "Satellite images could not be loaded" : "Some satellite images could not be loaded"
-        : customBasemap
-        ? "this map's basemap didn't load · data only"
-        : "basemap offline · data only"}
+    <div role="status">
+      {(failed || imagery) && (
+        <div
+          className={styles.offline}
+          data-missing-imagery={failed ? undefined : (imagery ?? undefined)}
+          style={
+            padding
+              ? {
+                  top: padding.top + 12,
+                  left: `calc(50% + ${(padding.left - padding.right) / 2}px)`,
+                }
+              : undefined
+          }
+        >
+          {!failed
+            ? imagery === "all" ? "Satellite images could not be loaded" : "Some satellite images could not be loaded"
+            : customBasemap
+            ? "this map's basemap didn't load · data only"
+            : "basemap offline · data only"}
+        </div>
+      )}
     </div>
   );
 }

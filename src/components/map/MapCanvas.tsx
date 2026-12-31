@@ -1020,9 +1020,7 @@ export function MapCanvas({
           </div>
         </div>
       )}
-      {(basemapFailed || missingImagery) && (
-        <BasemapOfflineNotice customBasemap={customBasemap} imagery={basemapFailed ? null : missingImagery} padding={padding} />
-      )}
+      <BasemapOfflineNotice failed={basemapFailed} customBasemap={customBasemap} imagery={missingImagery} padding={padding} />
       <MapTooltip hover={hover} />
       <MapPopup pinned={pinned} onClose={() => setPinned(null)} />
       {coordinatesMenu}
