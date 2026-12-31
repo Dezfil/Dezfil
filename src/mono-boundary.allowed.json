@@ -2053,7 +2053,7 @@
     "layer": "digits",
     "id": "src/components/workflow-canvas/WorkflowReading.module.css :: .end",
     "elements": [
-      "src/components/workflow-canvas/WorkflowReading.tsx :: Source <span.end> {missing ? \"No longer there\" : table && ",
+      "src/components/workflow-canvas/WorkflowReading.tsx :: Source <span.end> {missing ? \"No longer available\" : table",
       "src/components/workflow-canvas/WorkflowReading.tsx :: State <span.end>"
     ],
     "inherits": [

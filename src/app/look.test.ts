@@ -30,7 +30,10 @@ function rules(css: string): Rule[] {
 
 /** A conditional block, one level deep: an at-rule and the rules inside it. */
 const CONDITIONAL = /@(?:media|supports)[^{]*\{(?:[^{}]|\{[^{}]*\})*\}/g;
-const LOOK_CSS = readFileSync("src/app/look.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+/** What a pick puts beside the page holds in a window with room for it: such a
+ * rule is keyed by the picks as the others are, and is read as one. */
+const WITH_ROOM = /@media \(min-width: 760px\)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g;
+const LOOK_CSS = readFileSync("src/app/look.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(WITH_ROOM, "$1");
 /** The one conditional rule, the stylesheet's named exception: when the
  * computer asks for less transparency or more contrast, the glass fill
  * goes opaque. Every other rule is keyed by the picks. */
