@@ -51,7 +51,7 @@ it("a drawing begun beside an open editor leaves the other person's words as the
   await point([20, 20]);
   // The shape is kept, and the page stops as at any other refused change.
   expect([page.shown.mutations.stale, waiting()]).toEqual([true, 1]);
-  await page.do(() => props(page.all("[data-widget-form] input")[0]).onChange({ target: { value: "My title" } }));
+  await page.do(() => props(page.all("[data-widget-form]")[0].querySelector("input")!).onChange({ target: { value: "My title" } }));
   await press("Save");
   expect((await stored()).widgets).toEqual([{ ...note, note: "New words" }]);
   await page.recover();

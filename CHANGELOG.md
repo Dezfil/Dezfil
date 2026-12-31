@@ -65,7 +65,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   stands before thousands: `12.345` is 12345 there. A text column of a dataset imported before
   0.14.0 stays text.
 - The first shape you draw is stored also when somebody else changed the map since you opened
-  it. The page shows the map as it is now, and goes on.
+  it. The page shows the map as it is now, and goes on. While an editor is open, such as a
+  widget's, or a change of yours is not saved, it asks you to load the map again first, and
+  keeps the shape.
 
 ### Fixed
 

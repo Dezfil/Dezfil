@@ -26,6 +26,7 @@ import { goesOnWith } from "./newer-version";
 import { sendOnNewestMap } from "./draw/on-newest-map";
 import type { DrawTurn } from "./draw/unsaved-shapes";
 import { readAgain } from "../read-again";
+import { typedKnown } from "../unsaved-note";
 
 type StateSetter<T> = Dispatch<SetStateAction<T>>;
 
@@ -217,9 +218,10 @@ export function useBuilderMutations({
   }, [drafts, reader, sequence]);
 
   /** Whether a drawing may begin on the map as somebody else left it: it is
-   * shown then. A change that waits for its turn was made on the older one. */
+   * shown then. A change that waits for its turn was made on the older one,
+   * and an open editor holds a part of it. */
   const drawnOn = useCallback((read: MapWithLayers): boolean => {
-    if (drafts.waitsAny) sequence.halt();
+    if (drafts.waitsAny || typedKnown()) sequence.halt();
     if (sequence.stale || !goesOn(read)) return false;
     known.moved();
     applyMapResponse(read, false, truthSeqRef.current);
