@@ -98,53 +98,88 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); close(); host.uninstall(); vi.unstubAllGlobals(); });
 
 const find = (selector: string) => host.document.body.querySelectorAll(selector);
-const panel = (name: string) => find(`[data-part="${name}"]`)[0];
-const shown = () => find("[data-part]").filter((part) => part.hasAttribute("data-open")).map((part) => part.getAttribute("data-part"));
+const strip = () => find('[role="tablist"]').find((s) => s.getAttribute("aria-label") === "SQL");
+const tabs = () => strip()?.querySelectorAll('[role="tab"]') ?? [];
+const nameOf = (el: HostElement) => (el.getAttribute("aria-label") ?? el.textContent).trim();
+const tab = (name: string) => tabs().find((t) => nameOf(t).startsWith(name))!;
+const chosen = () => tabs().filter((t) => t.getAttribute("aria-selected") === "true").map(nameOf).join();
+const panel = (name: string) => host.document.getElementById(tab(name).getAttribute("aria-controls")!)!;
+const shown = () => ["Sources", "Query", "Results"].filter((name) => panel(name).hasAttribute("data-open"));
 const press = (el: HostElement | undefined) => act(async () => { el!.click(); });
-const button = (within: HostElement, name: string) => within.querySelectorAll("button").find((b) => (b.getAttribute("aria-label") ?? b.textContent).trim().startsWith(name));
-const rows = () => panel("results").querySelectorAll("tbody")[0]?.querySelectorAll("tr") ?? [];
+const button = (within: HostElement, name: string) => within.querySelectorAll("button").find((b) => nameOf(b).startsWith(name));
+const rows = () => panel("Results").querySelectorAll("tbody")[0]?.querySelectorAll("tr") ?? [];
 const type = (text: string) => act(async () => { editor.now.onChange(text); });
-const toSources = () => act(async () => { host.window.dispatchEvent({ type: "keydown", metaKey: true, key: "k", preventDefault: () => {} } as never); });
+const later = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 
 describe("the SQL page on a phone", () => {
+  it("shows one part at a time, each under its tab, and leaves the assistant out", async () => {
+    await open();
+    expect(tabs().map(nameOf)).toEqual(["Sources, 2 tables", "Query", "Results"]);
+    expect([chosen(), shown()]).toEqual(["Query", ["Query"]]);
+    expect(host.document.body.getAttribute("data-phone-page")).toBe("whole");
+    for (const name of ["Sources", "Query", "Results"]) {
+      expect(panel(name).getAttribute("role")).toBe("tabpanel");
+      expect(panel(name).getAttribute("aria-labelledby")).toBe(tab(name).id);
+    }
+    await press(tab("Sources"));
+    expect([chosen(), shown()]).toEqual(["Sources, 2 tables", ["Sources"]]);
+    expect(find('[aria-label="Assistant"]')).toHaveLength(0);
+    expect(find('[role="separator"]')).toHaveLength(0);
+  });
+
   it("opens Results for every way to run", async () => {
     await open();
-    expect(shown()).toEqual(["query"]);
     await type("SELECT 1");
     const ways: [string, () => Promise<unknown>][] = [
       ["the keys in the editor", () => act(async () => { editor.now.onRun("SELECT 1"); })],
-      ["Run query", () => press(button(panel("query"), "Run query"))],
-      ["Open as SQL", async () => { await press(find('[data-name="trips"]')[0]); await press(button(panel("results"), "Open as SQL")); }],
-      ["Run again", async () => { await press(find('[id="sql-pane-tab-history"]')[0]); await press(button(panel("sources"), "Run again")); }],
+      ["Run query", () => press(button(panel("Query"), "Run query"))],
+      ["Open as SQL", async () => { await press(find('[data-name="trips"]')[0]); await press(button(panel("Results"), "Open as SQL")); }],
+      ["Run again", async () => { await press(find('[id="sql-pane-tab-history"]')[0]); await press(button(panel("Sources"), "Run again")); }],
     ];
     for (const [way, go] of ways) {
-      await toSources();
-      expect(shown(), way).toEqual(["sources"]);
+      await press(tab("Query"));
       await go();
-      expect(shown(), way).toEqual(["results"]);
+      expect(shown(), way).toEqual(["Results"]);
+      expect(chosen(), way).toBe("Results, running");
       await answer!(3);
-      expect(rows(), way).toHaveLength(3);
+      expect(chosen(), way).toBe("Results, 3 rows");
     }
     expect(signals).toHaveLength(ways.length);
   });
 
-  it("keeps the text, the running query and its result under every part, and as the phone is turned", async () => {
+  it("says in Results that the query runs, and cancels it there", async () => {
+    vi.useFakeTimers();
+    await open();
+    await type("SELECT 1");
+    await press(button(panel("Query"), "Run query"));
+    // A quick query flashes no sign.
+    expect(button(panel("Results"), "Cancel")).toBeUndefined();
+    await later(400);
+    expect(panel("Results").textContent).toContain("Running");
+    await press(button(panel("Results"), "Cancel"));
+    expect(signals[0].aborted).toBe(true);
+    expect(chosen()).toBe("Results");
+    expect(panel("Results").querySelectorAll('[role="status"]').map((s) => s.textContent)).toContain("Cancelled.");
+  });
+
+  it("keeps the text, the running query and its result under every tab, and as the phone is turned", async () => {
     await open();
     await type("SELECT n FROM trips");
-    await press(button(panel("query"), "Run query"));
-    await toSources();
+    await press(button(panel("Query"), "Run query"));
+    await press(tab("Sources"));
     await resized(844, 390);
-    expect(shown()).toEqual(["sources"]);
+    expect([chosen(), shown()]).toEqual(["Sources, 2 tables", ["Sources"]]);
     await resized(1280, 720);
-    expect(shown()).toEqual([]);
+    expect(strip()).toBeUndefined();
     expect(host.document.body.hasAttribute("data-phone-page")).toBe(false);
     await resized(390, 844);
-    expect(host.document.body.getAttribute("data-phone-page")).toBe("whole");
     // Turning it and looking elsewhere stopped nothing.
     expect(signals[0].aborted).toBe(false);
     await answer!(2);
-    expect(shown()).toEqual(["sources"]);
+    expect(shown()).toEqual(["Sources"]);
+    await press(tab("Results"));
     expect(rows()).toHaveLength(2);
+    await press(tab("Query"));
     expect(editor.now.value).toBe("SELECT n FROM trips");
     expect(editor.mounted).toBe(1);
   });
@@ -156,28 +191,58 @@ describe("the SQL page on a phone", () => {
     expect(editor.now.wrap).toBe(false);
   });
 
+  it("shows a picked table in Results, and puts its name into the query", async () => {
+    await open();
+    await type("SELECT * FROM ");
+    await press(tab("Sources"));
+    await press(find('[data-name="roads"]')[0]);
+    expect(shown()).toEqual(["Results"]);
+    expect(panel("Results").textContent).toContain("Preview");
+    await press(button(panel("Results"), "Insert name"));
+    expect(shown()).toEqual(["Query"]);
+    expect(editor.now.value).toBe('SELECT * FROM "roads"');
+  });
+
   it("opens an old query in Query", async () => {
     kept.set(SQL_KEYS.history, JSON.stringify([{ id: "a", sql: "SELECT 7", at: new Date().toISOString(), ok: true, rows: 1, ms: 1, code: null, tables: [] }]));
     await open();
-    await toSources();
+    await press(tab("Sources"));
     await press(find('[id="sql-pane-tab-history"]')[0]);
     await press(find("[data-history-card]")[0]);
-    expect([shown(), editor.now.value]).toEqual([["query"], "SELECT 7"]);
+    expect([shown(), editor.now.value]).toEqual([["Query"], "SELECT 7"]);
     expect(signals).toEqual([]);
   });
 
-  it("has the same part again after Back, but no empty Results", async () => {
+  it("has the chosen tab again after Back, but no empty Results", async () => {
     await open();
-    await toSources();
+    await press(tab("Sources"));
     close();
     await open();
-    expect(shown()).toEqual(["sources"]);
+    expect(shown()).toEqual(["Sources"]);
     // What the router keeps of the entry stays with it.
     expect(entry.state).toMatchObject({ __NA: true });
-    await press(find('[data-name="trips"]')[0]);
-    expect(shown()).toEqual(["results"]);
+    await press(tab("Results"));
     close();
     await open();
-    expect(shown()).toEqual(["query"]);
+    expect(shown()).toEqual(["Query"]);
+  });
+
+  it("puts the focus on the open tab where the part that had it was closed", async () => {
+    await open();
+    await type("SELECT 1");
+    const run = button(panel("Query"), "Run query")!;
+    run.focus();
+    await press(run);
+    expect(host.document.activeElement?.id).toBe(tab("Results").id);
+  });
+
+  it("has the way back, and is as it was in a wide window", async () => {
+    await open();
+    expect(find('[aria-label="Back"]')[0].getAttribute("href")).toBe("/");
+    await resized(1280, 720);
+    expect(find('[aria-label="Back"]')).toHaveLength(0);
+    expect(find('[aria-label="Assistant"]')).toHaveLength(1);
+    expect(find('[role="separator"]')).toHaveLength(2);
+    expect(find('[role="tabpanel"]')).toHaveLength(0);
   });
 });

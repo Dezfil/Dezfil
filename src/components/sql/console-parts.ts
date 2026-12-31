@@ -15,6 +15,9 @@ export const PARTS_GROUP = "sql-part";
 
 const KEPT = "dezfilSqlPart";
 
+export const focusTab = (part: ConsolePart): void =>
+  document.getElementById(tabId(PARTS_GROUP, part))?.focus({ preventScroll: true });
+
 /** The part to open with: the one this entry was left on. A result is not
  * kept, so Results would be empty, and the text it came from is shown. */
 export function firstPart(kept: unknown): ConsolePart {
@@ -41,7 +44,7 @@ export function useConsolePart(onPhone: boolean): { part: ConsolePart; show: (pa
     if (!onPhone) return;
     const active = document.activeElement;
     const closed = CONSOLE_PARTS.some((one) => one !== part && document.getElementById(panelId(PARTS_GROUP, one))?.contains(active));
-    if (closed) document.getElementById(tabId(PARTS_GROUP, part))?.focus({ preventScroll: true });
+    if (closed) focusTab(part);
   }, [part, onPhone]);
 
   return { part, show, restore };

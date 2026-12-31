@@ -21,8 +21,9 @@ import type { SqlPosition } from "../sql-editor-extensions";
 import { ErrorNote } from "../ui/ErrorNote";
 import { Tabs } from "../ui/Tabs";
 import { DatabaseIcon, HistoryIcon, PlusIcon } from "../ui/icons";
-import { useConsolePart } from "./console-parts";
+import { focusTab, useConsolePart } from "./console-parts";
 import { ConsolePanel } from "./ConsolePanel";
+import { ConsoleTop } from "./ConsoleTop";
 import { ConsoleTableBrowser } from "./ConsoleTableBrowser";
 import { EditorBar } from "./EditorBar";
 import type { RunFailure } from "./FailureNote";
@@ -549,15 +550,25 @@ export function SqlConsole() {
 
   return (
     <div className={styles.console} style={cssVars} data-sql-console="" data-assistant-docked={assistant.docked || undefined}>
-      <SqlAssistantHost
-        assistant={assistant}
-        context={sqlAssistantContext(draft, selection, lastExecution)}
-        facts={sqlFacts(draft, edited, lastExecution, textMark)}
-        onInsert={insertFromAssistant}
-        // A resolved run that declared writes re-reads the tables: a builder action parked under
-        // its full policy may have added or deleted one.
-        onMutate={listing.refresh}
-      />
+      {phone ? (
+        <ConsoleTop
+          part={part}
+          onPart={showPart}
+          tables={tables?.length ?? null}
+          rows={shown.kind === "result" ? shown.run.rowCount : null}
+          running={running !== null}
+        />
+      ) : (
+        <SqlAssistantHost
+          assistant={assistant}
+          context={sqlAssistantContext(draft, selection, lastExecution)}
+          facts={sqlFacts(draft, edited, lastExecution, textMark)}
+          onInsert={insertFromAssistant}
+          // A resolved run that declared writes re-reads the tables: a builder action parked under
+          // its full policy may have added or deleted one.
+          onMutate={listing.refresh}
+        />
+      )}
       <ConsolePanel of="sources" open={part} phone={phone}>
         <aside ref={paneRef} className={styles.pane} aria-label="Sources and history">
           <Tabs
@@ -756,6 +767,12 @@ export function SqlConsole() {
             draft={draft}
             onOpenAsSql={openAsSql}
             onRetrySchema={inventory.invalidate}
+            phone={phone ? {
+              says: status,
+              // The button goes with the run, and the focus must not.
+              onCancel: () => { cancel(); focusTab("results"); },
+              onInsertName: insertTable,
+            } : undefined}
             onBackToResult={() => setView({ kind: "result" })}
             onDismissError={() => setView(lastRun ? { kind: "result" } : { kind: "empty" })}
             onUseName={place === null ? undefined : useThatName}

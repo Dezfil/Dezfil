@@ -628,3 +628,8 @@
 :global(body[data-builder-phone]) :is(.topbar, .rail) {
   display: none;
 }
+
+/* SQL and a workflow have it too, each with its own row at the top. */
+:global(body[data-phone-page="whole"]) :is(.topbar, .rail) {
+  display: none;
+}

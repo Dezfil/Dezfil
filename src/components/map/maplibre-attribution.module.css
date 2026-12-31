@@ -27,3 +27,10 @@
 :global([data-theme="dark"]) .themed :global(.maplibregl-ctrl-attrib-button) {
   filter: invert(0.85);
 }
+
+/* The button stays as small as it is and takes a finger. */
+:global(body[data-phone-page]) .themed :global(.maplibregl-ctrl-attrib-button)::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+}

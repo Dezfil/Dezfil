@@ -70,3 +70,25 @@
 .detail > div {
   text-align: left;
 }
+
+/* Always there, so that a screen reader hears the words when they come. */
+.line {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: var(--text-label);
+  color: var(--fg-muted);
+}
+.line[data-on] {
+  min-height: 44px;
+  padding: 6px 8px 6px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.words {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}

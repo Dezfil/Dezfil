@@ -111,3 +111,8 @@
 :global(body[data-builder-phone]) .row {
   min-height: 44px;
 }
+
+/* On a page with a phone's form every control is a finger's size. */
+:global(body[data-phone-page]) .row {
+  min-height: 44px;
+}

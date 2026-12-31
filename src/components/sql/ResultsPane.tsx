@@ -24,7 +24,7 @@ import { counted } from "./counted";
 import { FailureNote, technicalDetail, type RunFailure } from "./FailureNote";
 import { ResultMap } from "./ResultMap";
 import { ResultTable } from "./ResultTable";
-import { RunningBlock, TooBigBlock } from "./ResultsBlock";
+import { RunLine, RunningBlock, TooBigBlock } from "./ResultsBlock";
 import type { SchemaEntry } from "./use-schema-inventory";
 import styles from "./SqlConsole.module.css";
 
@@ -84,6 +84,9 @@ interface Props {
   proposeName: (sql: string) => string;
   onSaved: (name: string) => void;
   onDownload: (format: LayerExportFormat) => Promise<void>;
+  /** On a phone the editor's bar and the lists are under other tabs: what
+   * they say and do for a result has its place here. */
+  phone?: { says: string; onCancel: () => void; onInsertName: (table: TableListing) => void };
 }
 
 function useTableFeatures(name: string | null) {
@@ -136,8 +139,9 @@ function firstGeometryColumn(columns: readonly { name: string; type: string }[])
 
 export function ResultsPane(p: Props) {
   const { shown, running, tab, onTab } = p;
+  const standing = useStanding(running !== null, QUIET_MS, String(running));
   // Nothing worth looking at is in view, so the area says what goes on.
-  const waiting = useStanding(running !== null, QUIET_MS, String(running)) && (shown.kind === "empty" || shown.kind === "error");
+  const waiting = standing && (shown.kind === "empty" || shown.kind === "error");
   // The preview reads the dataset by the name its reader types.
   const previewName = shown.kind === "preview" ? shown.table.qualifiedName : null;
   const features = useTableFeatures(previewName);
@@ -232,6 +236,7 @@ export function ResultsPane(p: Props) {
       data-waiting={waiting || undefined}
       data-mode={shown.kind === "preview" ? "preview" : undefined}
     >
+      {p.phone && <RunLine running={standing} says={running === null ? p.phone.says : ""} onCancel={p.phone.onCancel} />}
       <div className={styles.resBar} data-mode={shown.kind === "preview" ? "preview" : undefined}>
         {shown.kind === "preview" && (
           <span className={styles.lead}>
@@ -244,6 +249,11 @@ export function ResultsPane(p: Props) {
             <button type="button" className={styles.linkBtn} onClick={() => p.onOpenAsSql(shown.table)}>
               Open as SQL
             </button>
+            {p.phone && (
+              <button type="button" className={styles.linkBtn} onClick={() => p.phone?.onInsertName(shown.table)}>
+                Insert name
+              </button>
+            )}
             {shown.hasResult && backToResult}
           </span>
         )}
@@ -349,7 +359,11 @@ export function ResultsPane(p: Props) {
           <div className={styles.resEmpty}>
             <div>
               <div className={styles.resEmptyBig}>Nothing to show yet</div>
-              <div>Click a table on the left to preview it, or write a query and press ⌘/Ctrl + Enter.</div>
+              <div>
+                {p.phone
+                  ? "Pick a table in Sources, or run a query."
+                  : "Click a table on the left to preview it, or write a query and press ⌘/Ctrl + Enter."}
+              </div>
             </div>
           </div>
         )}

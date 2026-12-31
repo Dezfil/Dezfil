@@ -1,0 +1,73 @@
+/* The row at the top of a page that has a phone's whole screen, at the map
+   builder's insets, and the room under it. */
+.top {
+  position: fixed;
+  z-index: 11;
+  top: calc(12px + var(--phone-shifted, 0px));
+  left: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.back,
+.title,
+.tabs {
+  height: 44px;
+  border-radius: var(--radius-control);
+  background: var(--surface-glass-chrome-fill);
+  backdrop-filter: var(--surface-glass-chrome-blur);
+  box-shadow: var(--surface-glass-chrome-shadow);
+}
+
+.back {
+  flex: none;
+  width: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--fg-muted);
+}
+
+.back svg {
+  width: 16px;
+  height: 16px;
+}
+
+.title,
+.tabs {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--fg);
+}
+
+.title span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tabs {
+  padding: 0 4px;
+}
+
+.tabs [role="tab"] {
+  height: 44px;
+  min-width: 0;
+  padding: 0 4px;
+  gap: 5px;
+}
+
+/* A phone on its side has little left over its keyboard: the row makes room. */
+:global(body[data-phone-low]) .top {
+  display: none;
+}

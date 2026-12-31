@@ -992,6 +992,11 @@ code, .mono { font-family: var(--font-mono); }
   height: 40px;
 }
 
+/* On a page with a phone's form every control is a finger's size. */
+:global(body[data-phone-page]) .kit-button-btn[data-size] {
+  height: 44px;
+}
+
 /* --- ColumnKind.module.css (fed verbatim, namespaced) --- */
 /* A plain fact: grey, in the face the app reads in. */
 
@@ -1668,6 +1673,21 @@ textarea.kit-field-field {
   min-height: 44px;
 }
 
+/* On a page with a phone's form every control is a finger's size. */
+/* Smaller text in a field makes a phone zoom the page in as it is typed in. */
+:global(body[data-phone-page]) :is(.kit-field-field, .kit-field-dropdown)[data-size] {
+  height: 44px;
+  font-size: var(--text-touch-field);
+}
+
+:global(body[data-phone-page]) textarea.kit-field-field {
+  height: auto;
+}
+
+:global(body[data-phone-page]) .kit-field-check {
+  min-height: 44px;
+}
+
 /* --- HintLayer.module.css (fed verbatim, namespaced) --- */
 /* The one tooltip's bubble: the treatment the layer-card
    hints established, floated free of any clipping host. */
@@ -2162,6 +2182,11 @@ textarea.kit-field-field {
     background-color: transparent;
     color: HighlightText;
   }
+}
+
+/* On a page with a phone's form every control is a finger's size. */
+:global(body[data-phone-page]) .kit-menu-item {
+  min-height: 44px;
 }
 
 /* --- SaveStatusChip.module.css (fed verbatim, namespaced) --- */
@@ -2848,6 +2873,11 @@ textarea.kit-field-field {
 
 /* In the map builder on a phone. */
 :global(body[data-builder-phone]) .kit-switch-row {
+  min-height: 44px;
+}
+
+/* On a page with a phone's form every control is a finger's size. */
+:global(body[data-phone-page]) .kit-switch-row {
   min-height: 44px;
 }
 

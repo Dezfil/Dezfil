@@ -284,6 +284,13 @@ export default function SqlEditor({
           ),
           c.look.of(editorLook({ textSize: latest.current.textSize, wrap: latest.current.wrap })),
           keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
+          // Words still on their way to the caret would open over what the
+          // person went to.
+          EditorView.domEventHandlers({
+            blur: (_, v) => {
+              setTimeout(() => { if (view.current === v && !v.hasFocus) closeCompletion(v); }, 0);
+            },
+          }),
           EditorView.updateListener.of((u) => {
             if (u.docChanged) {
               latest.current.onChange(u.state.doc.toString());

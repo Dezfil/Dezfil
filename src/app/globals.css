@@ -327,6 +327,11 @@ body {
   background-attachment: fixed;
 }
 
+/* A page with a phone's form is pressed with a finger. */
+body[data-phone-page] {
+  --hit-area: 44px;
+}
+
 ::selection {
   background: color-mix(in srgb, var(--accent) 30%, transparent);
 }
