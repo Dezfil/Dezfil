@@ -258,6 +258,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   wide as the window.
 - The results band of a workflow stops where the panel of a node still shows its fields, and
   the canvas's buttons stand above it, in two columns where they have to. The band hid them.
+- One long name no longer pushes the buttons of every row out of view in the list on **Data**.
+  The name is cut, and in a narrow window the other columns leave one after the other.
 - **Legend size** in **Export image** also sizes a legend that stands with the widgets.
 - In the dark theme the page behind a dialog gets darker. It turned grey.
 - The box of a cell size is wide enough for "8.87 km".

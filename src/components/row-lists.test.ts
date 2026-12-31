@@ -52,6 +52,40 @@ describe.each(LISTS)("a row of %s", (_name, list, columns) => {
   });
 });
 
+describe("the table of the datasets", () => {
+  const data = sheet("TablesScreen"), saying = (prop: string, value: string) => expect.objectContaining({ prop, value });
+  /** As a browser draws them with their longest usual words: the source, the
+   * kind of shape with where it is assumed to lie, rows, size, project, when,
+   * and six buttons. */
+  const DRAWN: Record<number, number> = { 2: 142, 3: 194, 4: 78, 5: 72, 6: 268, 7: 98, 8: 204 };
+  const said = (card: number, column: number, prop: string) => data
+    .filter((rule) => rule.selectors.some((selector) => [`.list :is(th, td):nth-child(${column})`, `.list td:nth-child(${column})`].includes(selector)))
+    .filter((rule) => !rule.context || card <= Number(/@container \(max-width: (\d+)px\)$/.exec(rule.context)?.[1] ?? 0))
+    .flatMap((rule) => rule.decls).findLast((decl) => decl.prop === prop)?.value;
+  const widthAt = (card: number, column: number) => said(card, column, "display") === "none" ? 0
+    : Math.min(DRAWN[column], parseFloat(said(card, column, "max-width") ?? "Infinity") + ENDS);
+
+  it("leaves a name room to be read in, with the buttons of its row in view", () => {
+    for (let card = 481; card <= 1400; card += 1) {
+      const others = Object.keys(DRAWN).reduce((sum, column) => sum + widthAt(card, Number(column)), 0);
+      expect(card - others - ENDS, `a card ${card} wide`).toBeGreaterThanOrEqual(160);
+    }
+  });
+
+  it("cuts a name to that room, however long it is", () => {
+    const name = data.filter((rule) => rule.selectors.includes(".list td.nameCell") && !rule.context).flatMap((rule) => rule.decls);
+    expect(name).toEqual(expect.arrayContaining([saying("width", "100%"), saying("max-width", "0")]));
+    const words = gallery.filter((rule) => rule.selectors.includes(".nameLine > .nameText")).flatMap((rule) => rule.decls);
+    expect(words).toEqual(expect.arrayContaining([saying("overflow", "hidden"), saying("text-overflow", "ellipsis")]));
+  });
+
+  it("puts the buttons under the name on a phone, and shows them to a finger", () => {
+    const phone = data.filter((rule) => rule.context.endsWith("@container (max-width: 480px)"));
+    expect(phone.find((rule) => rule.selectors.includes(".list tr"))?.decls).toContainEqual(saying("flex-wrap", "wrap"));
+    expect(data.find((rule) => rule.context.includes("hover: none") && rule.selectors.includes(".list td:last-child > span"))?.decls).toContainEqual(saying("opacity", "1"));
+  });
+});
+
 it("the actions of a map and of a workflow have a line of their own under a finger, once their column has left", () => {
   const most = (rules: Rule[], selector: string, finger: boolean) => Math.max(...rules
     .filter((rule) => rule.selectors.includes(selector) && rule.context.includes("hover: none") === finger)

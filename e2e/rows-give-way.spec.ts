@@ -144,6 +144,33 @@ for (const [width, height, touch] of [[390, 844, true], [768, 1024, false], [102
   });
 }
 
+for (const [width, touch] of [[1440, false], [1280, false], [1024, false], [768, false], [390, true]] as const) {
+  test(`one long name leaves the buttons of every dataset in view at ${width}${touch ? " under a finger" : ""}`, async ({ browser, baseURL }) => {
+    const { context, page } = await phone(browser, baseURL!, { width, height: 900 }, { storageState: ".claude/browser-auth.json", extraHTTPHeaders: { origin: new URL(baseURL!).origin }, isMobile: touch, hasTouch: touch, deviceScaleFactor: 1 });
+    await page.route("**/api/settings", (route) => (route.request().method() === "GET" ? route.fallback() : route.fulfill({ json: {} })));
+    await page.goto("/data");
+    const long = "counting_stations_of_the_harbour_and_of_the_villages_along_the_river";
+    if ((await page.evaluate(async (name) => (await fetch(`/api/tables/${name}`)).status, long)) === 404) await seedCsv(page, long, "station,lon,lat\nOne,-8.7,38.5\n");
+    await page.reload();
+    await page.getByRole("button", { name: "List view" }).click();
+    const rows = page.locator("[data-table-row]");
+    await expect(rows.filter({ hasText: long })).toBeVisible({ timeout: 30_000 });
+    for (const row of await rows.all()) {
+      const { name, seen, buttons, card } = await row.evaluate((el) => {
+        const cell = el.querySelector("td")!, words = cell.querySelector("[title]")!, card = el.closest("table")!.parentElement!.getBoundingClientRect();
+        return {
+          name: words.textContent, seen: words.scrollWidth <= words.clientWidth + 1 || words.getBoundingClientRect().width >= 120, card: [card.left, card.right],
+          buttons: [...el.querySelectorAll("td:last-child button")].map((button) => { const { left, right } = button.getBoundingClientRect(); return [left, right]; }),
+        };
+      });
+      expect.soft(seen, name!).toBe(true);
+      expect(buttons.length, name!).toBeGreaterThan(2);
+      for (const [left, right] of buttons) { expect.soft(left, name!).toBeGreaterThanOrEqual(card[0]); expect.soft(right, name!).toBeLessThanOrEqual(card[1]); }
+    }
+    await context.close();
+  });
+}
+
 test("the box of a cell size shows its unit", async ({ browser, baseURL }) => {
   const { context, page } = await open(browser, baseURL!, 1440, 900);
   await page.goto(`/maps/${at.map}`);

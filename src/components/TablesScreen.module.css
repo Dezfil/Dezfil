@@ -21,3 +21,94 @@
   font-size: var(--text-label);
   font-weight: 500;
 }
+
+/* ---- the list ----
+
+   The name takes what the other columns leave of the row and is cut there, so
+   one long name does not push the buttons of every row out of the card. In a
+   narrow card the other columns leave first, one after the other: the project,
+   the size, the source, the kind of shape, the rows and the time. */
+.list td.nameCell {
+  width: 100%;
+  max-width: 0;
+}
+
+/* More than one word on how a file was read goes on in a second line. */
+.list td:nth-child(3) {
+  min-width: 194px;
+  white-space: normal;
+}
+
+@container (max-width: 1260px) {
+  .list td:nth-child(6) {
+    max-width: 120px;
+  }
+}
+
+@container (max-width: 1150px) {
+  .list :is(th, td):nth-child(6) {
+    display: none;
+  }
+}
+
+@container (max-width: 990px) {
+  .list :is(th, td):nth-child(5) {
+    display: none;
+  }
+}
+
+@container (max-width: 910px) {
+  .list :is(th, td):nth-child(2) {
+    display: none;
+  }
+}
+
+@container (max-width: 770px) {
+  .list :is(th, td):nth-child(3) {
+    display: none;
+  }
+}
+
+@container (max-width: 580px) {
+  .list :is(th, td):nth-child(4),
+  .list :is(th, td):nth-child(7) {
+    display: none;
+  }
+}
+
+/* On a phone the buttons stand under the name, which has a second line. */
+@container (max-width: 480px) {
+  .list tr {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .list :is(th:first-child, td.nameCell, td:last-child) {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .list th:last-child {
+    display: none;
+  }
+
+  .list td.nameCell {
+    padding-top: 10px;
+    border-bottom: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .list td:last-child > span {
+    justify-content: flex-start;
+    margin-left: -6px;
+  }
+}
+
+/* A finger has no hover to bring the buttons out. */
+@media (hover: none) {
+  .list td:last-child > span {
+    opacity: 1;
+  }
+}

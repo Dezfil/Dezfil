@@ -1185,7 +1185,27 @@
 /* ---- data table (list view of the Data screen) ---- */
 
 .tableScroll {
+  container-type: inline-size;
   overflow-x: auto;
+}
+
+/* A name in its cell, cut where the row has no room for it, with whose it is
+   behind it. */
+.nameLine {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.nameLine > * {
+  flex: none;
+}
+
+.nameLine > .nameText {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .dataTable {
