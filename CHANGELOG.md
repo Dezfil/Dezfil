@@ -432,7 +432,17 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   read as an import reads it.
 - The legend of a layer colored by time differences says them in the words of the pop-up, such
   as "1 hour 30 minutes", also in an exported picture.
-- One of a thing is counted as one: "1 feature", "1 cell", "1 row".
+- One of a thing is counted as one: "1 feature", "1 cell", "1 row", "1 column".
+- What you upload, import or make with a tool is called a **table** everywhere. Some screens,
+  messages and pages of the docs called it a dataset. A search for "dataset" among the tools
+  still finds what is there for tables, and the assistant understands both words.
+- Compatibility: In the API, descriptions and the `message` of refusals say table too. Paths,
+  fields, tool names, codes, stored data and the files of a project's export are as they were.
+- An action of the assistant that was refused, or of which nobody knows the outcome, says what
+  was to be done, such as "Delete the layer Parks". It read as if it was done.
+- A layer that the server gets ready to draw says **Preparing the layer…** on its card. The card
+  of a large layer no longer says "tiled". For labels, **Most labels** and **More label options**
+  were called "Cap" and "Thinning options".
 - Deleting a table that was deleted meanwhile in another window says that it is gone. It
   showed an error and stayed in the list.
 - A node of a workflow that could not be removed is named in the notice, with the reason and

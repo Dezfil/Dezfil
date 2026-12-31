@@ -36,7 +36,7 @@ Do things in the app: data, maps, SQL, workflows and sharing.
 - [Import data](use/import-data.md)
   - path: `docs/use/import-data.md`
   - summary: Upload files, import from a link, Overture Maps or OpenStreetMap, and take snapshots of PostGIS tables.
-  - read when: you want to upload a CSV, GeoJSON, Shapefile, GeoPackage, KML or GeoParquet file, or know which formats Dezfil reads; your CSV uploaded but shows no points, or its coordinate columns were not found; you want to import a file from a web address or a cloud storage bucket; you want places, buildings, roads or boundaries from Overture Maps or OpenStreetMap; you want to import the tables of a PostGIS database, or fetch an imported dataset again from its source
+  - read when: you want to upload a CSV, GeoJSON, Shapefile, GeoPackage, KML or GeoParquet file, or know which formats Dezfil reads; your CSV uploaded but shows no points, or its coordinate columns were not found; you want to import a file from a web address or a cloud storage bucket; you want places, buildings, roads or boundaries from Overture Maps or OpenStreetMap; you want to import the tables of a PostGIS database, or fetch an imported table again from its source
   - audience: user
 
 - [Build a map](use/build-a-map.md)
@@ -238,7 +238,7 @@ Script Dezfil over HTTP, or connect an AI agent through MCP.
 - [How the API works](api/http-api.md)
   - path: `docs/api/http-api.md`
   - summary: Call Dezfil's HTTP API from a script: the address, signing in, editing with revisions, who may do what, paging, errors and PostGIS connection strings.
-  - read when: you call Dezfil over HTTP from a script, a program or an agent; you need an API token, or want to know how the app's browser session signs in; a change to a map or workflow answers invalid_request or stale_revision; a call answers forbidden or not_found for something you expect to reach; you want to page through a long list of datasets
+  - read when: you call Dezfil over HTTP from a script, a program or an agent; you need an API token, or want to know how the app's browser session signs in; a change to a map or workflow answers invalid_request or stale_revision; a call answers forbidden or not_found for something you expect to reach; you want to page through a long list of tables
   - audience: developer, agent
 
 - [Connect an AI agent](api/mcp.md)

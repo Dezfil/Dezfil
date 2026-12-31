@@ -6,7 +6,7 @@ read_when:
   - "your CSV uploaded but shows no points, or its coordinate columns were not found"
   - "you want to import a file from a web address or a cloud storage bucket"
   - "you want places, buildings, roads or boundaries from Overture Maps or OpenStreetMap"
-  - "you want to import the tables of a PostGIS database, or fetch an imported dataset again from its source"
+  - "you want to import the tables of a PostGIS database, or fetch an imported table again from its source"
 audience:
   - user
 checked: none
@@ -15,18 +15,18 @@ order: 1
 
 ![The Add data dialog: the sources Files, Overture Maps, OpenStreetMap and PostGIS on the left, and the Upload file tab with its drop box and the formats it takes](../images/use/import-data-add-data.webp)
 
-Every import becomes a dataset: a table to put on a map, query with SQL or use in a workflow.
+Every import becomes a table, also called a dataset, to put on a map, query with SQL or use in a workflow.
 
-Open **Add data** on the **Data** page or on **Home**. In a map, **Add layer** has the same sources under **Import** and adds the result as a layer: see [Build a map](build-a-map.md).
+Open **Add data** on the **Data** page or **Home**. In a map, **Add layer** has the same sources under **Import** and adds the result as a layer: see [Build a map](build-a-map.md).
 
 ## Upload files
 
 1. Open **Data** in the side menu and click **Add data**. You should see the dialog on **Files**, with **Upload file** selected.
 2. Drop files or a folder on **Drop files. Each becomes a queryable table**, or anywhere on the **Data** page, or click to choose. You should see each file's progress.
 
-When every file has landed, the dialog closes, unless a CSV stops at [Column matching](#csv-columns). You should see a notice such as **world_cities is ready.** and a card for each new dataset.
+When every file has landed, the dialog closes, unless a CSV stops at [Column matching](#csv-columns). You should see a notice such as **world_cities is ready.** and a card per new table.
 
-Each dataset is named after its file: `World Cities.csv` becomes `world_cities`, and `Straße Köln.csv` becomes `strasse_koln`. A taken name gets `_2`, then `_3`.
+Each table is named after its file: `World Cities.csv` becomes `world_cities`, and `Straße Köln.csv` becomes `strasse_koln`. A taken name gets `_2`, then `_3`.
 
 A file that fails stays in the dialog with the reason; the rest uploads. What you import while the **Data** page shows one project joins it.
 
@@ -34,16 +34,16 @@ A file that fails stays in the dialog with the reason; the rest uploads. What yo
 
 | Format | File | What you get |
 |---|---|---|
-| GeoParquet | `.parquet`, `.geoparquet` | One dataset |
-| GeoJSON | `.geojson`, `.json` | One dataset |
-| CSV | `.csv` | One dataset, with geometry from its columns (see [CSV columns](#csv-columns)) |
-| Shapefile | `.zip` holding the `.shp` and its side files (`.shx`, `.dbf`, `.prj`, `.cpg`) | One dataset per `.shp` in the zip, named `<file>_<layer>` when there are several. Text that names no encoding and is not UTF-8 is read as Windows-1252. Every row is kept where the `.shp` and the `.dbf` differ in number |
-| GeoPackage | `.gpkg` | One dataset per layer that has geometry, named `<file>_<layer>` when there are several |
+| GeoParquet | `.parquet`, `.geoparquet` | One table |
+| GeoJSON | `.geojson`, `.json` | One table |
+| CSV | `.csv` | One table, with geometry from its columns (see [CSV columns](#csv-columns)) |
+| Shapefile | `.zip` holding the `.shp` and its side files (`.shx`, `.dbf`, `.prj`, `.cpg`) | One table per `.shp` in the zip, named `<file>_<layer>` when there are several. Text that names no encoding and is not UTF-8 is read as Windows-1252. Every row is kept where the `.shp` and the `.dbf` differ in number |
+| GeoPackage | `.gpkg` | One table per layer that has geometry, named `<file>_<layer>` when there are several |
 | KML | `.kml`, `.kmz` | As for GeoPackage; a `.kmz` is read from its `doc.kml`, or else its first `.kml` |
 
 A file that declares another coordinate system is reprojected to WGS 84, or else refused.
 
-The notice says what a dataset lacks: **Imported with something missing: trees.csv (12 of 300 rows have no geometry)**. For a CSV it also names first lines left out, and columns that came as one.
+The notice says what a table lacks: **Imported with something missing: trees.csv (12 of 300 rows have no geometry)**. For a CSV it also names first lines left out, and columns that came as one.
 
 ## CSV columns
 
@@ -66,7 +66,7 @@ With no sure match, as with `x` and `y` or a longitude beyond ±180, **Add data*
 1. Under **Format**, check the kind of geometry: **Coordinate pair**, **WKT text**, **GeoJSON**, **WKB hex** or **H3 cell**.
 2. Check or choose the column, for a pair under **Longitude · x** and **Latitude · y**.
 3. If **Projection** is empty, choose the system the numbers are in.
-4. Check the preview and the count of rows that read, then click **Set geometry**. You should see the dataset on the **Data** page.
+4. Check the preview and the count of rows that read, then click **Set geometry**. You should see the table on the **Data** page.
 
 **Keep without geometry** leaves a plain table. In a map, **Add layer** does so by itself.
 
@@ -74,7 +74,7 @@ With no sure match, as with `x` and `y` or a longitude beyond ±180, **Add data*
 
 1. In **Add data**, click **Files**, then **From URL**.
 2. Paste the file's address into **File URL**. Change the **Table name** if you want.
-3. Click **Import as table**. You should see the new dataset.
+3. Click **Import as table**. You should see the new table.
 
 The address starts with `https://`, `http://`, `s3://`, `gs://` or `az://` and ends in a file name whose extension is in [Formats](#formats).
 
@@ -91,7 +91,7 @@ Dezfil keeps a copy of the file: see [Refresh an import](#refresh-an-import).
 2. Under **Query Area**, choose the area. **Box** › **Rectangle** starts with a box around your data, or in what a zoomed-in map shows: drag its corners, and pan or zoom to move it. The line below says how much fits in one import. Without data yet, zoom in until the box appears.
 3. Under **Theme**, click **Places**, **Buildings**, **Transportation**, **Divisions**, **Base · land & water** or **Addresses**.
 4. To look first, click **Preview on map**. You should see the features and their count.
-5. Click **Import as table**. You should see the dialog close and the new dataset on the **Data** page.
+5. Click **Import as table**. You should see the dialog close and the new table on the **Data** page.
 
 Other areas: **Current View**, a polygon you **Draw** or pick with **Select from Layer**, or a **Country**, **State** or **City** under **Boundaries**.
 
@@ -105,7 +105,7 @@ Under **Area rule**, **Entirely inside** leaves out features that cross the area
 2. Under **Query Area**, choose a **Polygon** or **Box** area, as for Overture Maps.
 3. Under **Tags**, click the × on `amenity=restaurant`, the tag the form starts with.
 4. Under **Quick queries**, click **Buildings**, **Roads**, **Amenities** or **Landuse**, or type a tag such as `shop=bakery` in **Tags** and press Enter. Every tag listed is imported together.
-5. Click **Import as table**. You should see the dialog close and up to three new datasets.
+5. Click **Import as table**. You should see the dialog close and up to three new tables.
 
 **Table names start with** names them, as shown under it: `<name>_points`, `<name>_lines` and `<name>_polygons`. Empty ones are skipped. Each has the columns `name`, one per tag key you asked for, and `tags` with all tags.
 
@@ -121,7 +121,7 @@ Dezfil imports a PostGIS table as a snapshot: a copy you can refresh later. It o
 2. Fill in **Connection name**, then **Host**, **Port**, **Database**, **Username** and **Password**, or paste a [`postgres://` address](../api/http-api.md#connections) into **Paste a connection URL** to set them all: missing parts are empty, **Port** is 5432. Clear **Require SSL for this connection** for a database without SSL, or **Check the server's certificate** if yours is self-signed.
 3. Click **Test & save connection**. You should see **Connected** with the PostgreSQL and PostGIS versions, then the database's tables.
 4. Click a table. You should see a **Preview** of up to 5 rows.
-5. Click **Import**. You should see **Imported as** with the dataset's name, and **Open table** and **Import another**.
+5. Click **Import**. You should see **Imported as** with the table's name, and **Open table** and **Import another**.
 
 Use a database user that may only read. The password is stored encrypted and never shown again.
 
@@ -134,9 +134,9 @@ What people in your projects see of a connection: [Share and publish](share-and-
 
 ## Refresh an import
 
-Datasets imported from a link, Overture Maps, OpenStreetMap or PostGIS can be fetched again from their source.
+Tables imported from a link, Overture Maps, OpenStreetMap or PostGIS can be fetched again from their source.
 
-1. Open the dataset from the **Data** page.
+1. Open the table from the **Data** page.
 2. Click the refresh button, **Re-run the stored import**, at the top. You should see **updated just now** under its name. If it fails, the page says whether your data changed.
 
 A CSV's number column becomes text when a value in it is no number, and the page names it. Correct the file, then refresh again.
@@ -145,17 +145,17 @@ When a newer Overture Maps release is out, click **Update to it**.
 
 A connection's page refreshes its snapshots one by one or with **Refresh all**.
 
-An upload cannot be refreshed: a new version becomes a new dataset.
+An upload cannot be refreshed: a new version becomes a new table.
 
 ## Troubleshooting
 
 **The import says "Unsupported file type".** Convert the file to one of the [formats](#formats), with its extension.
 
-**A CSV lands without points.** Open the dataset, click **Set geometry**, fill in the fields as for **Column matching**, and click **Apply**.
+**A CSV lands without points.** Open the table, click **Set geometry**, fill in the fields as for **Column matching**, and click **Apply**.
 
-**The map is empty or wrong, and the dataset says WGS 84 assumed.** The file declared no coordinate system. On its page, click **WGS 84 assumed**, choose the file's projection and click **Apply**.
+**The map is empty or wrong, and the table says WGS 84 assumed.** The file declared no coordinate system. On its page, click **WGS 84 assumed**, choose the file's projection and click **Apply**.
 
-**A CSV came as one column, or its dataset says Header looks broken.** Look for a missing header row, rows of different lengths or an open quote, then upload again.
+**A CSV came as one column, or its table says Header looks broken.** Look for a missing header row, rows of different lengths or an open quote, then upload again.
 
 **The import says the file or area is too large.** Choose a smaller one, or ask an admin to raise the limit the message names: see [Limits](../api/limits.md).
 
@@ -169,7 +169,7 @@ An upload cannot be refreshed: a new version becomes a new dataset.
 
 ## Next steps
 
-- Put a dataset on a map: [Build a map](build-a-map.md), or **Add to a map** on its page.
-- Share datasets through a project: [Share and publish](share-and-publish.md).
-- Query your datasets: [Query with SQL](sql.md).
+- Put a table on a map: [Build a map](build-a-map.md), or **Add to a map** on its page.
+- Share tables through a project: [Share and publish](share-and-publish.md).
+- Query your tables: [Query with SQL](sql.md).
 - Import from a script or an AI agent: the [API quickstart](../api/quickstart.md) and [Connect an AI agent](../api/mcp.md).

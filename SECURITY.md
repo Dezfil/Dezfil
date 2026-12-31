@@ -17,7 +17,7 @@ Read this before deciding whether something is a vulnerability.
 Dezfil requires local account authentication for application pages and APIs,
 including MCP. The first account becomes the initial admin. Admins manage other
 accounts and instance settings; profiles, tokens and preferences are personal.
-Each account's maps, workflows and datasets are private, from admins too,
+Each account's maps, workflows and tables are private, from admins too,
 until a project's owner shares the project with other accounts as a viewer or
 an editor. Keep a new instance private until setup is complete.
 

@@ -22,10 +22,10 @@ Out of the box, Dezfil reaches four outside services, each only when a feature n
 | Destination | Reached when | What it receives | To turn it off or point it elsewhere |
 |---|---|---|---|
 | Basemap tiles at `tiles.openfreemap.org`, from browsers | A browser draws a map on a built-in style: in the builder, on a published map or an embed, in a preview map | Requests for the style and what it names (tiles, fonts, icons) for the area in view, from the visitor's IP address | `DEZFIL_BUILT_IN_BASEMAPS_URL`, at a map host of your own: see [Keep requests on your own network](#keep-requests-on-your-own-network) |
-| The same tile host, from the server | The server draws a map's card picture, on its own after the map changes; a small map for a dataset's card, while somebody who turned those on looks at it; an image export through the API; a picture for the assistant's map check | The same requests, for the area of the map or the data, from your server | The same variable: the server draws the built-in styles from the same host |
+| The same tile host, from the server | The server draws a map's card picture, on its own after the map changes; a small map for a table's card, while somebody who turned those on looks at it; an image export through the API; a picture for the assistant's map check | The same requests, for the area of the map or the data, from your server | The same variable: the server draws the built-in styles from the same host |
 | The template catalogue: the release files of `github.com/Dezfil/templates`, and the hosts GitHub redirects them to | Someone opens **Home** or **Templates**, at most once in ten minutes, or thirty seconds after a failed read; someone opens or copies a template that is not downloaded yet | Requests for the catalogue's index, its pictures and a template's archive, with no credential | Turn off **Catalogue** on the **Templates** card, or point **Catalogue address** there or `DEZFIL_TEMPLATES_CATALOGUE` at a mirror, as a firewall that lists hosts needs: see [step 3](#3-turn-off-the-template-catalogue) |
-| OpenStreetMap's public Overpass server, `overpass-api.de` | Someone previews or imports from **OpenStreetMap** in **Add data**, or refreshes a dataset imported from it | The Overpass query: the area and the tags chosen, or the person's own query | `DEZFIL_OVERPASS_URL`, or **Address** on the **OpenStreetMap** card |
-| Overture Maps' public bucket on Amazon S3, `overturemaps-us-west-2`: the listing at `overturemaps-us-west-2.s3.us-west-2.amazonaws.com`, the files on Amazon S3's hosts | Someone opens **Overture Maps** in **Add data**, or the page of their own dataset imported from it: both list the releases (a listing that worked is kept six hours). Or someone imports from it, or refreshes a dataset imported from it | A listing of the releases, then reads of the chosen release's files | No setting: see [What has no off switch](#what-has-no-off-switch) |
+| OpenStreetMap's public Overpass server, `overpass-api.de` | Someone previews or imports from **OpenStreetMap** in **Add data**, or refreshes a table imported from it | The Overpass query: the area and the tags chosen, or the person's own query | `DEZFIL_OVERPASS_URL`, or **Address** on the **OpenStreetMap** card |
+| Overture Maps' public bucket on Amazon S3, `overturemaps-us-west-2`: the listing at `overturemaps-us-west-2.s3.us-west-2.amazonaws.com`, the files on Amazon S3's hosts | Someone opens **Overture Maps** in **Add data**, or the page of their own table imported from it: both list the releases (a listing that worked is kept six hours). Or someone imports from it, or refreshes a table imported from it | A listing of the releases, then reads of the chosen release's files | No setting: see [What has no off switch](#what-has-no-off-switch) |
 
 A request from the server shows the service your server's IP address, and one from a browser the visitor's.
 
@@ -64,7 +64,7 @@ People can also point the server at addresses of their own:
 
 | Request | Reached when | What it receives | Controlled by |
 |---|---|---|---|
-| Web links (`https://`, `http://`) | Someone imports or refreshes a dataset from a **File URL** in **Add data** > **Files** | A request for the file | **Who may import from links**, for new imports |
+| Web links (`https://`, `http://`) | Someone imports or refreshes a table from a **File URL** in **Add data** > **Files** | A request for the file | **Who may import from links**, for new imports |
 | Cloud storage links (`s3://`, `gs://`, `az://`) | The same, for a cloud storage link | Anonymous reads from Google Cloud Storage and Amazon S3, or the store that `DEZFIL_S3_ENDPOINT` or **S3 address** on the **Cloud storage** card names | **Who may import from links**, for new imports |
 | PostGIS databases | Someone tests a connection, browses it, or imports or refreshes from it | The connection's user name and password, and the queries | **Who may add database connections**, for a new connection or a changed host, port or database |
 | Basemap styles from elsewhere | An admin adds a style on **Settings** > **Libraries**, or someone puts one on a single map. The server reads the style to check it, then every browser that draws a map on it loads it | The same requests as the built-in basemap | **Style addresses on single maps**, and the admins who add styles |
@@ -189,7 +189,7 @@ Preview maps draw on your host's Dark or Light, by the person's theme. Without a
 
 | Preview map | Where |
 |---|---|
-| A dataset's | On its page, also while someone chooses its geometry |
+| A table's | On its page, also while someone chooses its geometry |
 | An SQL result's, and a table's you pick | In the SQL workspace |
 | A workflow result's | On the workflow's **Map** tab |
 | The area picker of **OpenStreetMap** and of **Overture Maps** | In **Add data** and in **Add layer** |
@@ -222,7 +222,7 @@ The variable also takes a folder in the container, mounted with `-v` or under `v
 1. On **Settings** > **Data & services**, find the **Connections and imports** card.
 2. Set **Who may import from links** and **Who may add database connections** to **Admins only**. You should see **Saved** beside each row.
 
-Members keep the connections they already have, and datasets imported from links keep refreshing.
+Members keep the connections they already have, and tables imported from links keep refreshing.
 
 ### What has no off switch
 

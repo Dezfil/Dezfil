@@ -131,7 +131,7 @@ own syntax:
 3. Ask the agent about your instance:
 
 ```text title="Prompt"
-Which maps and datasets do I have in Dezfil?
+Which maps and tables do I have in Dezfil?
 ```
 
 The agent should call tools such as `list_maps` and `list_tables`, then answer
@@ -154,7 +154,7 @@ with its MCP tool name and its inputs.
 | Maps | Create, change and undo maps, draw on them, render them as images | `create_map`, `export_map_image` |
 | Layers | Add and style layers, read a field's values | `create_layer`, `update_layer` |
 | Workflows | Build workflows step by step and run them | `create_recipe`, `run_recipe` |
-| Operations | Run one operation, such as a buffer or a spatial join, into a new dataset | `run_operation` |
+| Operations | Run one operation, such as a buffer or a spatial join, into a new table | `run_operation` |
 | Projects | File work into projects, share them, publish maps | `create_project`, `publish_map` |
 | Templates | List templates and copy one into a new project | `copy_template` |
 | Account and instance | Read your account; admins also manage users and settings | `get_account`, `list_users` |

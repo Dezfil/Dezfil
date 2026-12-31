@@ -77,7 +77,7 @@ The chip then offers Opus 5, Sonnet 5 and Haiku 4: the default model is always o
 ## 4. Check that it works
 
 1. Open a map and click **Assistant** in the header. The pane opens with the box **Ask the assistant…**.
-2. Type a question, such as "Which datasets can you see?", and click **Send**. You should see an answer in the pane.
+2. Type a question, such as "Which tables can you see?", and click **Send**. You should see an answer in the pane.
 3. As an admin, open **Settings** > **System**. The **Assistant** card shows **Instance key** **Set** and the **Provider**.
 
 Only an answer shows the provider accepts the key. `GET /api/assistant` answers for the person asking: which key pays for them, and whether the instance has one.
@@ -167,7 +167,7 @@ With each message, Dezfil sends the provider:
 - on a map: its layers' names, SQL and style
 - on the SQL page: the draft, and the last run's SQL, columns and row count
 - on a workflow: its steps and its last run
-- up to 32 of the datasets you can see: names, row counts, geometry, and column names and types
+- up to 32 of the tables you can see: names, row counts, geometry, and column names and types
 - what its actions return, such as the rows of a query it runs
 - pictures of the map, when it checks its work
 

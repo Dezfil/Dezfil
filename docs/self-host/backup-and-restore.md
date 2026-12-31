@@ -59,7 +59,7 @@ To see the sizes before you copy, sign in as an admin and open **Settings** > **
 | In the data folder | What it holds | In **Storage** |
 |---|---|---|
 | `metadata.sqlite`, with its `-wal` and `-shm` files when present | Accounts, sessions, API tokens and people's AI keys; maps, layers, styles and published links; projects; workflows and their runs; connections; what admins saved in **Settings** | **Metadata database** |
-| `tables/` | Your datasets as GeoParquet files, the shapes drawn on maps among them | **Tables** |
+| `tables/` | Your tables as GeoParquet files, the shapes drawn on maps among them | **Tables** |
 | `tiles/` | Tile archives built for large layers | **Tile archives** |
 | `thumbnails/` | The pictures on map cards | **Thumbnails** |
 | `table-pictures/` | The small maps on data cards, made again when somebody looks | **Thumbnails** |

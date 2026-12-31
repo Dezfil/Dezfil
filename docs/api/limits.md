@@ -56,7 +56,7 @@ Run it with `node rows.mjs`.
 ```
 
 - `<YOUR_TOKEN>` is your API token. The [API quickstart](quickstart.md) shows how to create one.
-- `range(1001)` makes 1,001 numbered rows, so you need no dataset to try it.
+- `range(1001)` makes 1,001 numbered rows, so you need no table to try it.
 - `rowCount` counts every row of the result.
 - `preview` holds the first rows, up to **Rows shown in results**, and `previewTruncated` is `true` when rows were left out.
 
@@ -178,12 +178,12 @@ Read `previewRows`, `renderCapFeatures` and `importAreaKm2` through `GET /api/co
 
 | Work while full | Behavior |
 |---|---|
-| Uploads, imports and refreshes from every source; saving SQL as a dataset; workflow runs; sketch changes | Refused before new file work |
-| Layer and query exports; CSV and GeoJSON downloads; project export preparation | Refused. Downloading a dataset's existing GeoParquet file stays available. |
+| Uploads, imports and refreshes from every source; saving SQL as a table; workflow runs; sketch changes | Refused before new file work |
+| Layer and query exports; CSV and GeoJSON downloads; project export preparation | Refused. Downloading a table's existing GeoParquet file stays available. |
 | Template downloads and copies; image exports; map and profile pictures | Refused. The previous picture stays. |
 | Inline renders, usable tile archives and published pages | Readable. A layer needing a new archive answers `storage_full` in its initial errored-layer answer. |
 | Map and layer saves, settings and token creation | Still admitted by the threshold |
-| Starting Dezfil; signing in, revoking, unpublishing, cache clearing; deleting datasets, maps, workflows, projects and accounts | Use the recovery reserve if needed |
+| Starting Dezfil; signing in, revoking, unpublishing, cache clearing; deleting tables, maps, workflows, projects and accounts | Use the recovery reserve if needed |
 | Account compaction | Needs twice the metadata store's size free; deletion stays unfinished until space returns. |
 
 | Read | Capacity field | Caching |
@@ -208,7 +208,7 @@ See [Storage errors](errors.md#storage-errors).
 | One value that is not geometry, as JSON | 2,097,152 bytes (2 MiB) | 422 `query_result_too_large`, no rows |
 | Time for one query | **Query time limit** | 422 `query_timeout` |
 | Memory, shared by every query | **Engine memory** | 400 `query_memory_exceeded` |
-| A text value, or the WKT of a dataset's geometry, in a dataset inspection or a geometry-choice preview | 512 characters | Its first 512 and an ellipsis; the stored data stays whole |
+| A text value, or the WKT of a table's geometry, in a table inspection or a geometry-choice preview | 512 characters | Its first 512 and an ellipsis; the stored data stays whole |
 
 A value over 2 MiB refuses the whole answer:
 
@@ -252,19 +252,19 @@ The two byte limits are fixed, with no setting. They hold four reads:
 | Read | HTTP | MCP tool | Rows it shows |
 |---|---|---|---|
 | The SQL console, on the **SQL** page | `POST /api/query` | `run_sql` | **Rows shown in results** |
-| A dataset inspection, on a dataset's page | `GET /api/tables/{name}` | `inspect_table` | 50 |
+| A table inspection, on a table's page | `GET /api/tables/{name}` | `inspect_table` | 50 |
 | The geometry-choice preview, in **Set geometry** | `POST /api/tables/{name}/geometry/preview` | `preview_table_geometry` | 50 |
 | The PostGIS five-row preview | `POST /api/connections/postgis/{id}/preview` | `preview_postgis_relation` | 5 |
 
-A value's quotes and escaping count toward its size. A geometry column counts toward the whole answer only, whether it travels as WKT or GeoJSON; in a dataset inspection, only the dataset's own geometry column does. Text that holds WKT or GeoJSON counts as text.
+A value's quotes and escaping count toward its size. A geometry column counts toward the whole answer only, whether it travels as WKT or GeoJSON; in a table inspection, only the table's own geometry column does. Text that holds WKT or GeoJSON counts as text.
 
 Row and engine-memory limits still apply: a result below both byte ceilings can fail the engine-memory limit while the query runs.
 
-Downloads and saved datasets take the complete result. SQL, table and layer file exports stream every row, above both byte limits. [Errors](errors.md#answers-too-large-to-return) says what to do at each read.
+Downloads and saved tables take the complete result. SQL, table and layer file exports stream every row, above both byte limits. [Errors](errors.md#answers-too-large-to-return) says what to do at each read.
 
-An inspection that is still too large keeps the dataset's page and its **Set geometry** panel from opening. It also blocks tool column pickers, SQL schema inventory and completion, workflow dataset reads and facts, and automatic layer addition after a tool run.
+An inspection still too large keeps the table's page and its **Set geometry** panel from opening. It also blocks tool column pickers, SQL schema inventory and completion, workflow table reads and facts, and automatic layer addition after a tool run.
 
-A tool run can then report a failure even though the dataset has already been written. Existing layer rendering, dataset map features, file exports and deleting the dataset from **Data** use other reads and keep working. To open the dataset again, see [A dataset's page does not open](errors.md#a-datasets-page-does-not-open).
+A tool run can then report a failure even though the table has already been written. Existing layer rendering, table map features, file exports and deleting the table from **Data** use other reads and keep working. To open the table again, see [A table's page does not open](errors.md#a-tables-page-does-not-open).
 
 A filter's distinct values, a categorical classification, **Categories** widgets and value search hold each text value to 2 MiB too. The first two answer the same 422, a **Categories** widget shows the code as its own error, and value search names the layer under `refusedLayers` and leaves its rows out.
 
@@ -292,7 +292,7 @@ A filter's distinct values, a categorical classification, **Categories** widgets
 | Receiving a profile picture | 120 seconds, fixed | 422 `data_processing_timeout` |
 | Processing a profile picture | 20 seconds with its wait for a turn, one at a time and eight waiting, fixed | 422 `data_processing_timeout`, or 503 `operation_queue_full` |
 
-**Data processing time limit** also holds imports from links, OpenStreetMap, Overture and PostGIS, refreshes, geometry changes, template installs and exports of a dataset or a project.
+**Data processing time limit** also holds imports from links, OpenStreetMap, Overture and PostGIS, refreshes, geometry changes, template installs and exports of a table or a project.
 
 When it runs out, the work stops, and data that was there before stays as it was.
 
@@ -377,7 +377,7 @@ For a bigger file, use **Add data** or `POST /api/tables`.
 |---|---|
 | Nothing set | Each count limit defaults to `0`, meaning no limit. |
 | A limit below the count | Nothing is deleted. Reading, editing, sharing, publishing, unpublishing, exporting and deleting continue. Ownership transfers change no count. |
-| Creation at or above a limit | `409 instance_limit_reached`. A refused template copy keeps its installation and creates no project, map or dataset. Delete an item or raise the limit. The message names the editable setting, or its locking variable and a restart. With [external sign-in](../self-host/configuration/external-sign-in.md#what-changes), it says who can change a locked setting instead. |
+| Creation at or above a limit | `409 instance_limit_reached`. A refused template copy keeps its installation and creates no project, map or table. Delete an item or raise the limit. The message names the editable setting, or its locking variable and a restart. With [external sign-in](../self-host/configuration/external-sign-in.md#what-changes), it says who can change a locked setting instead. |
 | An unfinished account deletion | It occupies a place even after profile erasure. Finish it through [Users](../self-host/users.md#a-row-says-deletion-unfinished). Deactivating someone frees no place. |
 | The first owner | Creation is exempt. |
 | An invited person's arrival | Activates their existing account and consumes no extra place, in either sign-in mode. |
@@ -470,7 +470,7 @@ The server decides it, and the line under the row names the variable that change
 
 ### A geocode or travel-time run is refused as too large
 
-The dataset has more rows than one run takes. Filter it first, or raise **Time limit per tool run**; **Geocode addresses** and **Travel-time area** show the new number.
+The table has more rows than one run takes. Filter it first, or raise **Time limit per tool run**; **Geocode addresses** and **Travel-time area** show the new number.
 
 ## Next steps
 

@@ -92,7 +92,7 @@ If you set `DEZFIL_SECRET_KEY`, in `.env` or with `-e`, keep its value too, apar
 ## 5. Start the new version
 
 > [!WARNING]
-> If the version you upgrade from had no accounts, Dezfil opens on **Create the first account**. The first person to finish it becomes the admin and owns every existing map, dataset, workflow, connection and project. Keep the instance private until you have, as in [First run](../start/install.md#first-run).
+> If the version you upgrade from had no accounts, Dezfil opens on **Create the first account**. The first person to finish it becomes the admin and owns every existing map, table, workflow, connection and project. Keep the instance private until you have, as in [First run](../start/install.md#first-run).
 
 ::::tabs
 
@@ -151,7 +151,7 @@ Before it answers any request, Dezfil brings its metadata database up to date. T
 - It applies each change the database lacks, in order, however many versions apart the two are.
 - Each change is applied whole or not at all. If one fails, Dezfil does not start, its log names the error, and the next start tries that change again.
 - A version after 0.5.0 also writes a database from 0.5.0 or older anew, once, so that nothing deleted earlier stays in the file. This needs free disk space of twice the file's size. Without the space Dezfil starts all the same, says so in its log, and tries again at the next start.
-- Your datasets' files and `secret.key` stay as they are.
+- Your tables' files and `secret.key` stay as they are.
 
 When an update also changes what your data means, such as who owns it, the changelog says so in a "Compatibility" entry.
 
