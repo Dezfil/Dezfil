@@ -79,13 +79,15 @@ describe("the name in the head", () => {
 
 const pressed: string[] = [];
 const says = (name: string) => () => { pressed.push(name); };
+const make = { busy: false, onMap: says("map"), onWorkflow: says("workflow"), onData: says("data") };
 const acts = (props: { owns: boolean; files: boolean; exports: boolean }) => (
-  <ProjectHeadActs {...props} onAdd={says("add")} onExport={says("export")} onShare={says("share")} onRename={says("rename")}
+  <ProjectHeadActs {...props} make={props.files && props.exports ? make : null} onAdd={says("add")} onExport={says("export")} onShare={says("share")} onRename={says("rename")}
     onDelete={says("delete")} onLeave={says("leave")} />
 );
 const OWNER = { owns: true, files: true, exports: true };
 const EDITOR = { owns: false, files: true, exports: true };
 const VIEWER = { owns: false, files: false, exports: true };
+const NEW = ["New map", "New workflow", "Add data", "---"];
 /** The buttons in the row, by their words or their name. */
 const row = () => all("[data-head-acts]")[0].querySelectorAll("button")
   .map((b) => (b.getAttribute("aria-label") ?? b.textContent).trim());
@@ -101,8 +103,8 @@ const menu = async () => {
 
 describe("what one can do with a project", () => {
   it.each([
-    ["the owner", OWNER, ["Add items", "Share", "More"], ["Rename", "Export project", "---", "Delete project"]],
-    ["an Editor", EDITOR, ["Add items", "More"], ["Export project", "---", "Leave project"]],
+    ["the owner", OWNER, ["Add items", "Share", "More"], [...NEW, "Rename", "Export project", "---", "Delete project"]],
+    ["an Editor", EDITOR, ["Add items", "More"], [...NEW, "Export project", "---", "Leave project"]],
     ["a Viewer", VIEWER, ["More"], ["Export project", "---", "Leave project"]],
     ["the owner of an empty one", { ...OWNER, exports: false }, ["Add items", "Share", "More"], ["Rename", "---", "Delete project"]],
     ["a Viewer of an empty one", { ...VIEWER, exports: false }, ["More"], ["Leave project"]],
@@ -114,8 +116,8 @@ describe("what one can do with a project", () => {
   });
 
   it.each([
-    ["the owner", OWNER, ["Add items", "Export project", "Share", "More"], ["Rename", "---", "Delete project"]],
-    ["an Editor", EDITOR, ["Add items", "Export project", "More"], ["Leave project"]],
+    ["the owner", OWNER, ["Add items", "New", "Export project", "Share", "More"], ["Rename", "---", "Delete project"]],
+    ["an Editor", EDITOR, ["Add items", "New", "Export project", "More"], ["Leave project"]],
     ["a Viewer", VIEWER, ["Export project", "More"], ["Leave project"]],
     ["the owner of an empty one", { ...OWNER, exports: false }, ["Add items", "Share", "More"], ["Rename", "---", "Delete project"]],
   ])("on a wide window, for %s", async (_, who, buttons, lines) => {
@@ -130,7 +132,9 @@ describe("what one can do with a project", () => {
     await act(async () => root.render(acts(OWNER)));
     await menu();
     await act(async () => all('[role="menuitem"]').find((item) => item.textContent.includes("Export project"))!.click());
-    expect(pressed).toEqual(["export"]);
+    await menu();
+    await act(async () => all('[role="menuitem"]').find((item) => item.textContent.includes("New workflow"))!.click());
+    expect(pressed).toEqual(["export", "workflow"]);
     await resize(false);
     expect(row()).toContain("Export project");
   });

@@ -1,11 +1,11 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { IconDownload, IconFolderPlus } from "../gallery-icons";
 import { Button } from "../ui/Button";
 import { PencilIcon, PeopleIcon, TrashIcon } from "../ui/icons";
 import { Menu, MenuItem, MenuLine } from "../ui/Menu";
 import { useNarrowWindow } from "../use-narrow-window";
+import { NewInProject, NewRows, type MakeInProject } from "./NewInProject";
 import styles from "./ProjectHome.module.css";
 
 /**
@@ -21,8 +21,9 @@ export function ProjectHeadActs({ owns, files, exports, make, onAdd, onExport, o
   files: boolean;
   /** Whether there is anything to export. */
   exports: boolean;
-  /** The menu that makes something new in the project, beside Add items. */
-  make?: ReactNode;
+  /** Makes something new in the project: a menu beside Add items, and on a
+   * narrow window rows of the one that is there. */
+  make?: MakeInProject | null;
   onAdd: () => void;
   onExport: () => void;
   onShare: () => void;
@@ -35,6 +36,7 @@ export function ProjectHeadActs({ owns, files, exports, make, onAdd, onExport, o
   const exportRow = exports && narrow && (
     <MenuItem onSelect={onExport} icon={owns ? <IconDownload /> : undefined}>Export project</MenuItem>
   );
+  const newRows = make && narrow && <><NewRows {...make} icons={owns} /><MenuLine /></>;
   return (
     <div className={styles.headActs} data-head-acts>
       {files && (
@@ -42,7 +44,7 @@ export function ProjectHeadActs({ owns, files, exports, make, onAdd, onExport, o
           <IconFolderPlus /> Add items
         </Button>
       )}
-      {make}
+      {make && !narrow && <NewInProject {...make} />}
       {exports && !narrow && (
         <Button size="chrome" onClick={onExport}>
           <IconDownload /> Export project
@@ -63,6 +65,7 @@ export function ProjectHeadActs({ owns, files, exports, make, onAdd, onExport, o
       >
         {owns ? (
           <>
+            {newRows}
             <MenuItem onSelect={onRename} icon={<PencilIcon />}>Rename</MenuItem>
             {exportRow}
             <MenuLine />
@@ -70,6 +73,7 @@ export function ProjectHeadActs({ owns, files, exports, make, onAdd, onExport, o
           </>
         ) : (
           <>
+            {newRows}
             {exportRow}
             {exportRow && <MenuLine />}
             <MenuItem danger onSelect={onLeave}>Leave project</MenuItem>

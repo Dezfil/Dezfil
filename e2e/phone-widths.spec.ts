@@ -107,7 +107,10 @@ test("a project fits on a phone for its owner, an Editor and a Viewer, and an em
       await test.step(`${role}: Export project is in the menu on a phone and beside it on a computer`, async () => {
         const full = projects[0].id, empty = projects.at(-1)!.id;
         const own = role === "owner";
-        expect(await rows(390, full)).toEqual(own ? ["Rename", "Export project", "---", "Delete project"] : ["Export project", "---", "Leave project"]);
+        expect(await rows(390, full)).toEqual([
+          ...(role === "Viewer" ? [] : ["New map", "New workflow", "Add data", "---"]),
+          ...(own ? ["Rename", "Export project", "---", "Delete project"] : ["Export project", "---", "Leave project"]),
+        ]);
         expect(await rows(390, empty)).toEqual(own ? ["Rename", "---", "Delete project"] : ["Leave project"]);
         expect(await rows(1440, full)).toEqual(own ? ["Rename", "---", "Delete project"] : ["Leave project"]);
         await expect(page.getByRole("button", { name: "Export project" })).toBeVisible();
@@ -123,9 +126,10 @@ test("a project fits on a phone for its owner, an Editor and a Viewer, and an em
       await page.goto(`/projects/${projects[0].id}`);
       await more.focus();
       await page.keyboard.press("Enter");
-      await expect(row("Rename")).toBeFocused();
-      await page.keyboard.press("ArrowDown");
-      await expect(row("Export project")).toBeFocused();
+      for (const name of ["New map", "New workflow", "Add data", "Rename", "Export project"]) {
+        await expect(row(name)).toBeFocused();
+        if (name !== "Export project") await page.keyboard.press("ArrowDown");
+      }
       await page.keyboard.press("Enter");
       await expect(page.getByRole("dialog", { name: `Export ${projects[0].name}` })).toBeVisible();
       await page.keyboard.press("Escape");

@@ -32,7 +32,6 @@ import { EmptyProject } from "./EmptyProject";
 import { ExportProjectDialog } from "./ExportProjectDialog";
 import { ReadOnlyNote } from "./ReadOnlyNote";
 import { HomeSections } from "./HomeSections";
-import { NewInProject } from "./NewInProject";
 import { useHomeView } from "./use-home-view";
 import { KindIcon } from "./ProjectPicture";
 import { ProjectHeadActs } from "./ProjectHeadActs";
@@ -483,9 +482,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
           owns={owns}
           files={files}
           exports={hasContent}
-          make={files && hasContent && (
-            <NewInProject busy={creatingMap} onMap={() => void newMap()} onWorkflow={() => setNaming(true)} onData={() => setAddingData(true)} />
-          )}
+          make={files && hasContent ? { busy: creatingMap, onMap: () => void newMap(), onWorkflow: () => setNaming(true), onData: () => setAddingData(true) } : null}
           onAdd={() => setPicking(true)}
           onExport={() => setExporting(true)}
           onShare={() => setSharing(true)}

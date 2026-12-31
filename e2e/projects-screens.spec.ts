@@ -1070,16 +1070,16 @@ test("the project home: facts that drop zeros, only the sections with something,
         page.locator("[data-facts] [data-fact]").evaluateAll((els) => els.map((e) => e.getAttribute("data-fact"))),
       ).toEqual(["maps", "datasets", "published", "size", "updated"]);
       await expect(page.locator('[data-fact="published"]')).toHaveText("1 published");
-      // The actions, left to right: Add, Export, the owner's Share, the
+      // The actions, left to right: Add, New, Export, the owner's Share, the
       // menu, and nothing else (the switch left the head).
       const acts = page.locator("[data-head-acts]");
       const labels = await acts.locator("button, [role=group]").evaluateAll((els) =>
         els.map((e) => e.getAttribute("aria-label") ?? e.textContent?.trim() ?? ""),
       );
-      expect.soft(labels).toEqual(["Add items", "Export project", "Share", "More"]);
+      expect.soft(labels).toEqual(["Add items", "New", "Export project", "Share", "More"]);
     });
 
-    await test.step("the switch under the head where the list screens keep it; the head's four controls at one height", async () => {
+    await test.step("the switch under the head where the list screens keep it; the head's controls at one height", async () => {
       // A box read once the entrance animation has settled: two reads
       // 120ms apart agree.
       const settle = async (loc: Locator) => {
