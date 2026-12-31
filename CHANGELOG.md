@@ -73,6 +73,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   then.
 - A map that waits for a reload no longer sends the view somebody moves it to.
   That view is where the map opens for everybody.
+- A name typed in the Publish panel and not saved yet is on the list of what a
+  reload drops, with a button to copy it. It also stands in the panel again
+  after the panel was closed.
 
 ## [0.13.1]
 

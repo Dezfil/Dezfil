@@ -1,5 +1,6 @@
 import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
 import { BASEMAP_LAYER_GROUPS, BASEMAP_LAYER_GROUP_LABELS, type BasemapLayers } from "@/lib/basemap-layers";
+import { isUntitled } from "@/lib/map-name";
 import type { MapTimeline } from "@/lib/timeline";
 import type { MapWidget } from "@/lib/widgets";
 import type { DroppedChange } from "../../document-states/StaleDocumentCard";
@@ -205,6 +206,15 @@ export function drawingChanges({ shapes, unfinished }: UnsavedDrawing): MapChang
   return facts.length ? [{ id: DRAWING, tab: null, name: "Drawing", called: "the drawing", facts }] : [];
 }
 
+const TYPED_NAME = "typed-name";
+/** The name being typed in the Publish panel, which asks for one where a
+ * draft has none. */
+export function typedNameChange(typed: string | null, map: MapWithLayers | null): MapChange[] {
+  const name = typed?.trim();
+  return name && map && !map.published && isUntitled(map.name) && !isUntitled(name)
+    ? [{ id: TYPED_NAME, tab: null, name: "Map name", called: "the name", facts: [`Typed in Publish: “${name}”.`], copy: name, copyLabel: "Copy name" }] : [];
+}
+
 const only = (change: MapChange, label: string) => change.copyLabel === label && change.facts.length === 1;
 /** What one change made, with its verb, where it has a plainer name than
  * "your changes to". */
@@ -232,7 +242,7 @@ export function stillHere(changes: readonly MapChange[]): string {
  * sentence. */
 export function refusedWords(changes: readonly MapChange[]): string {
   if (changes.length === 0) return "Your last change is not saved.";
-  if (changes.every((c) => c.id === "name")) return "Your new name for it is not saved.";
+  if (changes.every((c) => c.id === "name" || c.id === TYPED_NAME)) return "Your new name for it is not saved.";
   if (changes.every((c) => c.id === DRAWING)) return "Your drawing is not saved. It is still here.";
   return `Your changes to ${inOneBreath([...new Set(changes.map((c) => c.called))])} are not saved. They are still here, marked unsaved.`;
 }
