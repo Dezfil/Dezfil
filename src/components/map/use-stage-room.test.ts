@@ -8,13 +8,14 @@ import { createStageRoom, useStageGiven, type StageGiven, type StageRoom } from 
  * sizes a browser gives them. Where each belongs `stage-room.test.ts` holds;
  * here, that the places arrive on the elements and leave with the parts. */
 
-let host: ReturnType<typeof installDomHost>, frames: (() => void)[], observers: (() => void)[], room: StageRoom;
+let host: ReturnType<typeof installDomHost>, frames: (() => void)[], observers: (() => void)[], watched: Map<unknown, () => void>, room: StageRoom;
 beforeEach(() => {
   host = installDomHost();
   frames = [];
   observers = [];
+  watched = new Map();
   vi.stubGlobal("requestAnimationFrame", (fn: () => void) => frames.push(fn));
-  vi.stubGlobal("ResizeObserver", class { constructor(heard: () => void) { observers.push(heard); } observe() {} disconnect() {} });
+  vi.stubGlobal("ResizeObserver", class { constructor(private heard: () => void) { observers.push(heard); } observe(el: unknown) { watched.set(el, this.heard); } disconnect() {} });
   room = createStageRoom();
 });
 afterEach(() => { host.uninstall(); vi.unstubAllGlobals(); });
@@ -137,6 +138,16 @@ it("places them again for each fact that changed, and at once for a part that ca
   expect(placed).toHaveBeenCalledTimes(given.length + 1);
 });
 
+it("stands the bar for drawing under the head that floats over a full-screen map", () => {
+  stand();
+  const bar = part(432, 74);
+  hold("draw", bar);
+  room.give(builder);
+  expect(bar.style.top).toBe("16px");
+  room.give({ ...builder, fullScreen: () => ({ left: 380, top: 62 }) });
+  expect(bar.style.top).toBe("62px");
+});
+
 it("moves a legend for what the builder says only where that stays", () => {
   const parts = stand();
   Object.assign(parts.stage, { offsetWidth: 608, offsetHeight: 692 });
@@ -151,6 +162,20 @@ it("moves a legend for what the builder says only where that stays", () => {
   line.removeAttribute("data-tone"); chip.removeAttribute("data-on"); line.removeAttribute("data-on");
   hold("states", part(600, 34, "", [part(300, 34, "data-state-card")]));
   expect(top()).toBe("58px");
+});
+
+it("hears when a line that passes turns into one that stays, though the corner is as large as before", () => {
+  const parts = stand();
+  Object.assign(parts.stage, { offsetWidth: 608, offsetHeight: 692 });
+  const line = part(90, 34, "data-save-status"), chip = part(90, 34, "data-save-status-chip", [line]);
+  chip.setAttribute("data-on", ""); line.setAttribute("data-on", "");
+  hold("states", part(600, 34, "", [part(0, 0), chip]));
+  room.give({ ...builder, corner: "top-left" });
+  expect(parts.legend.style.top).toBe("16px");
+  line.setAttribute("data-tone", "warn");
+  watched.get(chip)!();
+  nextFrame();
+  expect(parts.legend.style.top).toBe("58px");
 });
 
 it("leaves the credit of a published page where it is when the pointer's place joins it", () => {

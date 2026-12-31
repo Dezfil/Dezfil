@@ -1925,6 +1925,13 @@
   },
   {
     "layer": "digits",
+    "id": "src/components/viewer/CursorReadout.module.css :: .room",
+    "elements": [
+      "src/components/viewer/CursorReadout.tsx :: CursorReadout <span.room>"
+    ]
+  },
+  {
+    "layer": "digits",
     "id": "src/components/widgets/Widgets.module.css :: .axis",
     "elements": [
       "src/components/widgets/WidgetRail.tsx :: HistogramCard <div.axis>"

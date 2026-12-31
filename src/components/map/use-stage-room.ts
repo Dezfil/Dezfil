@@ -209,7 +209,7 @@ export function createStageRoom(): StageRoom {
     if (places.cards) write(parts.get("cards"), { top: px(places.cards.top), maxHeight: `calc(100% - ${px(places.cards.top + places.cards.foot)})` });
     write(parts.get("credit"), { bottom: px(places.credit.foot) });
     write(parts.get("heading"), { maxWidth: `calc(100vw - ${px(measured.edges.left + places.heading.end)})`, maxHeight: px(places.heading.most) });
-    if (places.draw) write(parts.get("draw"), stretched(places.draw));
+    if (places.draw) write(parts.get("draw"), { ...stretched(places.draw), top: px(measured.edges.top) });
     const { states } = places;
     if (measured.page === "builder") write(parts.get("states"), { left: px(states.start), right: px(states.end), top: px(states.top) });
     for (const name of HEADS) {
@@ -239,7 +239,9 @@ export function createStageRoom(): StageRoom {
       if (ready) return ready;
       const ref: RefCallback<HTMLElement> = (el) => {
         if (!el) return;
-        const watched = [el, part === "cards" ? el.querySelector("[data-widget-stack]") : null].filter((one) => one !== null);
+        // The widgets scroll in their column, and what the builder says stands
+        // in a corner as wide as its room: neither tells by its own size.
+        const watched = [el, ...(part === "cards" ? el.querySelectorAll("[data-widget-stack]") : part === "states" ? el.children : [])];
         parts.set(part, el);
         placed = "";
         const sizes = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(queue);
