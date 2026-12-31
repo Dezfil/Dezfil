@@ -1,0 +1,228 @@
+import { describe, expect, it } from "vitest";
+import { CORNERS } from "@/lib/corners";
+import { pictureFaults, placeParts, touches, type Box, type PartName, type PictureParts, type StageParts, type StagePlaces } from "./stage-room";
+
+/** The builder's stage in a window of this size, with nothing on its map but
+ * the buttons and the credit: the panel at its left is narrower from 1120
+ * down, and the page's head and foot take 76 of the height. */
+const builder = (width: number, height: number, more: Partial<StageParts> = {}): StageParts => {
+  const stage = { width: width - (width > 1120 ? 438 : 402) - 14, height: height - 76 };
+  return { page: "builder", stage, edges: { left: 16, top: 16, right: 16 }, middle: stage.width / 2, corner: "bottom-left", buttons: 8, credit: { width: 198, height: 17 }, pill: true, ...more };
+};
+const published = (width: number, height: number, more: Partial<StageParts> = {}): StageParts => ({
+  page: "published", stage: { width, height }, edges: { left: 16, top: 16, right: 16 }, middle: width / 2, corner: "bottom-left", buttons: 7,
+  heading: { width: 182, height: 45 }, credit: { width: 305, height: 22 }, ...more,
+});
+/** A signed-in reader's page: no panel, the buttons at the right. */
+const reader = (width: number, height: number, more: Partial<StageParts> = {}): StageParts => {
+  const stage = { width: width - 96, height: height - 76 };
+  return { page: "reader", stage, edges: { left: 16, top: 16, right: 16 }, middle: stage.width / 2, corner: "top-left", buttons: 6, credit: { width: 198, height: 17 }, ...more };
+};
+/** The timeline as wide as its window lets it be. */
+const timeline = (width: number) => ({ width: Math.min(680, width - 220), height: 112 });
+const legend = { width: 214, height: 223 };
+const five = { width: 248, height: 723 };
+const bar = { width: 432, height: 74 };
+
+const round = (box: Box | undefined) => box && [box.left, box.top, box.right, box.bottom].map(Math.round);
+const touching = ({ boxes }: StagePlaces): string[] => {
+  const all = Object.entries(boxes) as [PartName, Box][];
+  return all.flatMap(([a, one], i) => all.slice(i + 1).filter(([, other]) => touches(one, other, -0.5)).map(([b]) => `${a} and ${b}`));
+};
+const outside = ({ boxes }: StagePlaces, { stage }: StageParts): string[] => (Object.entries(boxes) as [PartName, Box][])
+  .filter(([, b]) => b.left < 0 || b.top < 0 || b.right > stage.width || b.bottom > stage.height).map(([name]) => name);
+
+describe("in a large window each part stands where it always did", () => {
+  const W = 988, H = 824;
+  it.each([
+    ["the lower left, over a timeline beside the widgets", builder(1440, 900, { legend, cards: five, strip: timeline(1440), draw: bar }), {
+      legend: [16, H - 182 - 223, 230, H - 182], strip: [22, H - 172, 702, H - 60], cards: [724, 16, 972, 739], credit: [774, H - 29, 972, H - 12], draw: [278, 16, 710, 90], buttons: [16, 16, 54, 362],
+    }],
+    ["the lower left on the ground, with no timeline", builder(1440, 900, { legend }), { legend: [16, H - 16 - 223, 230, H - 16] }],
+    ["the upper left, beside the buttons", builder(1440, 900, { corner: "top-left", legend, strip: timeline(1440) }), { legend: [62, 16, 276, 239], strip: [154, H - 172, 834, H - 60] }],
+    ["the upper right, without widgets", builder(1440, 900, { corner: "top-right", legend, draw: bar }), { legend: [758, 16, 972, 239], draw: [278, 16, 710, 90] }],
+    ["the lower right, without widgets", builder(1440, 900, { corner: "bottom-right", legend, strip: timeline(1440) }), { legend: [758, H - 182 - 223, 972, H - 182] }],
+    ["the lower right, under one widget", builder(1440, 900, { corner: "bottom-right", legend, cards: { width: 248, height: 110 }, strip: timeline(1440) }), { legend: [758, H - 42 - 223, 972, H - 42], cards: [724, 16, 972, 126] }],
+    ["a map without its status line", builder(1440, 900, { corner: "bottom-right", legend, strip: timeline(1440), pill: false }), {
+      strip: [154, H - 128, 834, H - 16], credit: [774, H - 138 - 17, 972, H - 138], legend: [758, H - 168 - 223, 972, H - 168],
+    }],
+    ["a published map", published(1440, 900, { legend, cards: five, strip: timeline(1440) }), {
+      heading: [16, 16, 198, 61], buttons: [16, 71, 54, 373], legend: [16, 900 - 44 - 223, 230, 900 - 44], strip: [380, 900 - 128, 1060, 900 - 16], cards: [1176, 16, 1424, 739], credit: [1123, 900 - 32, 1428, 900 - 10],
+    }],
+    ["a published map's legend under its buttons", published(1440, 900, { corner: "top-left", legend, strip: timeline(1440) }), { legend: [16, 383, 230, 606] }],
+    ["a published map's legend on its credit", published(1440, 900, { corner: "bottom-right", legend }), { legend: [1214, 900 - 42 - 223, 1428, 900 - 42] }],
+    ["a reader's page", reader(1440, 900, { legend, cards: { width: 248, height: 300 }, states: { width: 420, height: 60 } }), {
+      states: [16, 16, 436, 76], legend: [16, 86, 230, 309], cards: [1032, 16, 1280, 316], buttons: [1290, 16, 1328, 274],
+    }],
+  ])("%s", (_, parts, places) => {
+    const { boxes } = placeParts(parts);
+    for (const [name, box] of Object.entries(places)) expect(round(boxes[name as PartName]), name).toEqual(box);
+    expect(touching(placeParts(parts))).toEqual([]);
+  });
+
+  it("begins a timeline past a legend it leaves on the ground, where the whole of it fits there", () => {
+    const { boxes, strip } = placeParts(builder(1920, 1080, { legend, cards: five, strip: timeline(1920) }));
+    // 16 px from the edge, 214 wide, and 28 of daylight.
+    expect(strip!.start).toBe(258);
+    expect(boxes.legend!.bottom).toBe(1080 - 76 - 16);
+    expect(boxes.strip!.right - boxes.strip!.left).toBe(680);
+  });
+});
+
+describe("in a small window the parts give way", () => {
+  it("stands the legend beside the buttons where it would lie under them", () => {
+    const places = placeParts(builder(1280, 720, { legend, cards: five, strip: timeline(1280), draw: bar }));
+    expect(round(places.boxes.legend)).toEqual([62, 239, 276, 462]);
+    expect(places.rows).toBe(8);
+  });
+
+  it("keeps the timeline inside a map without widgets", () => {
+    expect(round(placeParts(builder(1024, 768, { strip: timeline(1024) })).boxes.strip)).toEqual([16, 520, 592, 632]);
+  });
+
+  it("gives the timeline the whole foot where the widgets leave it no width", () => {
+    const places = placeParts(builder(820, 1180, { legend, cards: five, strip: timeline(820) }));
+    expect(round(places.boxes.strip)).toEqual([16, 932, 388, 1044]);
+    expect(places.boxes.cards!.bottom).toBeLessThanOrEqual(922);
+    // No width is left beside the widgets for the legend either.
+    expect(places.legend).toMatchObject({ inCards: true, edge: "bottom", width: 248 });
+  });
+
+  it("breaks the bar for drawing before it lies on a card", () => {
+    const places = placeParts(builder(1024, 768, { cards: five, draw: { width: 274, height: 118 } }));
+    expect(round(places.boxes.draw)).toEqual([62, 16, 336, 134]);
+    // Its room is what decides, not its width in the room it had before.
+    expect(places.draw).toEqual({ start: 62, end: 272, align: "end" });
+  });
+
+  it("slides the bar for drawing no further than it has to", () => {
+    // 828 wide: the middle is 414, and the widgets begin at 564.
+    expect(round(placeParts(builder(1280, 720, { cards: five, draw: bar })).boxes.draw)).toEqual([124, 16, 556, 90]);
+  });
+
+  it("breaks the buttons into columns before they lie on the timeline", () => {
+    const low = (height: number, more: Partial<StageParts> = {}) => placeParts(builder(1280, height, { cards: five, strip: timeline(1280), ...more })).rows;
+    expect([616, 615, 440, 438].map((height) => low(height))).toEqual([8, 4, 4, 3]);
+    // The published page has its map's name over them.
+    expect(placeParts(published(900, 480, { strip: timeline(900), cards: five })).rows).toBe(4);
+    expect(placeParts(published(900, 720, { strip: timeline(900), cards: five })).rows).toBe(7);
+    // Where the timeline ends before them, they stay as they are.
+    expect(placeParts(builder(1440, 500, { strip: timeline(1440) })).rows).toBe(8);
+  });
+
+  it.each([
+    ["top-right", { edge: "top", along: 16 }],
+    ["bottom-right", { edge: "bottom", along: 42 }],
+  ] as const)("keeps a legend in its %s corner of the widgets' column", (corner, stands) => {
+    const places = placeParts(builder(1280, 720, { corner, legend, cards: five }));
+    expect(places.legend).toMatchObject({ inCards: true, width: 248, ...stands });
+    const { legend: at, cards } = places.boxes;
+    expect(at!.bottom - at!.top).toBe(223);
+    expect(corner === "top-right" ? cards!.top - at!.bottom : at!.top - cards!.bottom).toBe(10);
+    expect(Math.max(at!.bottom, cards!.bottom)).toBeLessThanOrEqual(644 - 42);
+  });
+
+  it("leaves a tall legend half of that column, and more where the cards leave it", () => {
+    const tall = { width: 240, height: 900 };
+    const high = (cards: number) => { const { legend: box } = placeParts(builder(1280, 720, { corner: "top-right", legend: tall, cards: { width: 248, height: cards } })).boxes; return box!.bottom - box!.top; };
+    expect([high(723), high(110)]).toEqual([293, 466]);
+  });
+
+  it("scrolls a legend that is higher than its room", () => {
+    const places = placeParts(builder(1280, 720, { legend: { width: 240, height: 900 }, strip: timeline(1280) }));
+    expect(round(places.boxes.legend)).toEqual([62, 16, 302, 462]);
+    expect(places.legend).toMatchObject({ edge: "bottom", along: 182 });
+  });
+
+  it("ends the widgets over the credit, also where that stands on the timeline", () => {
+    const foot = (parts: StageParts) => placeParts(parts).cards!.foot;
+    expect(foot(builder(1280, 720, { cards: five }))).toBe(42);
+    expect(foot(published(1280, 720, { cards: five }))).toBe(40);
+    const low = placeParts(published(900, 480, { cards: five, strip: timeline(900) }));
+    expect([low.cards!.foot, low.credit.foot]).toEqual([168, 138]);
+  });
+
+  it("stands what the builder says, and a line about the basemap, under the bar for drawing", () => {
+    const places = placeParts(builder(1280, 720, { cards: five, draw: bar, states: { width: 300, height: 120 }, heads: { basemap: { width: 260, height: 28, top: 12 } } }));
+    expect(round(places.boxes.states)).toEqual([62, 98, 362, 218]);
+    expect(places.boxes.basemap!.top).toBe(226);
+  });
+
+  it("says beside a legend what comes and goes with an edit, and over it where that has no room", () => {
+    const said = (width: number, corner: StageParts["corner"], cards: StageParts["cards"] = null) => {
+      const { boxes } = placeParts(builder(width, 720, { corner, legend: { width: 240, height: 900 }, cards, states: { width: 300, height: 34 } }));
+      return [boxes.states!.left, boxes.legend!.top];
+    };
+    expect([said(1280, "top-left"), said(1280, "bottom-left")]).toEqual([[310, 16], [310, 16]]);
+    expect([said(1024, "top-left", five), said(1024, "bottom-left", five)]).toEqual([[62, 58], [62, 58]]);
+  });
+
+  it("keeps clear of a pane that lies over the map, and leaves what it hides", () => {
+    const parts = { legend, cards: five, strip: timeline(1024), draw: { width: 192, height: 200 } };
+    const places = placeParts(builder(1024, 768, { ...parts, covered: { right: 354 } }));
+    for (const name of ["legend", "strip", "draw"] as const) expect(places.boxes[name]!.right, name).toBeLessThanOrEqual(254);
+    expect(places.boxes.cards).toEqual(placeParts(builder(1024, 768, { ...parts, draw: null })).boxes.cards);
+  });
+});
+
+describe("no two parts touch", () => {
+  const notes = { settle: { width: 120, height: 28, foot: 182 }, hint: { width: 220, height: 28, foot: 56 } };
+  const pages: [string, (width: number, height: number, more?: Partial<StageParts>) => StageParts, number[], number[]][] = [
+    ["in the builder", builder, [820, 1000, 1024, 1121, 1180, 1280, 1366, 1440, 1600, 1920], [640, 700, 720, 768, 800, 900, 1080]],
+    ["on a reader's page", reader, [560, 700, 780, 900, 1024, 1280, 1440, 1920], [560, 700, 768, 900, 1080]],
+    ["on a published page", published, [640, 700, 820, 900, 1000, 1024, 1280, 1440, 1920], [480, 520, 600, 720, 768, 900, 1080]],
+  ];
+  it.each(pages)("%s, whatever stands there", (_, page, widths, heights) => {
+    const faults: string[] = [];
+    let seen = 0;
+    for (const width of widths) for (const height of heights) for (const corner of CORNERS)
+      for (const lh of [60, 223, 420, 900]) for (const cards of [null, 110, 500, 1300]) for (const foot of [null, timeline(width), { width: 480, height: 40 }])
+        for (const more of [{}, { draw: true }, { heads: { basemap: { width: 260, height: 28, top: 12 } } }, { notes }, { states: { width: 300, height: 34 } }] as (Partial<StageParts> | { draw: true })[]) {
+          const base = page(width, height);
+          if ("draw" in more && base.page !== "builder") continue;
+          if ("states" in more && base.page === "published") continue;
+          const parts: StageParts = { ...base, corner, legend: { width: 240, height: lh }, cards: cards ? { width: 248, height: cards } : null, strip: foot, ...more, draw: "draw" in more ? bar : null };
+          // The bar is as wide as its room, and higher the narrower that is.
+          if (parts.draw) {
+            const room = placeParts(parts).draw!, wide = Math.min(432, parts.stage.width - room.start - room.end);
+            parts.draw = { width: wide, height: wide >= 432 ? 74 : wide >= 255 ? 118 : 162 };
+          }
+          const places = placeParts(parts);
+          seen += 1;
+          const wrong = [...touching(places), ...outside(places, parts).map((name) => `${name} outside`)];
+          if (wrong.length > 0) faults.push(`${width} × ${height} ${corner} legend ${lh} cards ${cards} strip ${foot?.height} ${JSON.stringify(more)}: ${wrong.join(", ")}`);
+        }
+    expect(seen).toBeGreaterThan(5_000);
+    expect(faults.slice(0, 12), `${faults.length} of ${seen}`).toEqual([]);
+  });
+});
+
+describe("in a picture nothing gives way, and what lies on what is named", () => {
+  const box = (left: number, top: number, right: number, bottom: number): Box => ({ left, top, right, bottom });
+  /** A square picture with everything in its own place. */
+  const whole: PictureParts = {
+    picture: box(0, 0, 600, 600), column: box(340, 12, 588, 588),
+    title: box(12, 12, 300, 44), legend: box(12, 400, 226, 588), credit: box(400, 570, 590, 592),
+    widgets: [box(340, 12, 588, 200), box(340, 210, 588, 500)],
+  };
+  it.each<[string, Partial<PictureParts>, string[]]>([
+    ["nothing", {}, []],
+    ["an edge that only meets", { title: box(12, 12, 340, 44) }, []],
+    ["a legend over the widgets", { legend: box(12, 300, 380, 588) }, ["The legend covers the widgets."]],
+    ["a long title", { title: box(12, 12, 372, 44) }, ["The title covers the first widget."]],
+    ["a tall legend under the title", { legend: box(12, 30, 226, 588) }, ["The legend covers the title."]],
+    ["widgets under the picture's foot", { widgets: [box(340, 12, 588, 200), box(340, 210, 588, 700)] }, ["The widgets run out of the picture.", "The credit lies on a widget."]],
+    // The rest of that column is the legend's, so nothing lies on it.
+    ["widgets cut by a legend under them", { column: box(340, 12, 588, 380), legend: box(340, 390, 588, 560) }, ["The widgets run out of the picture."]],
+    ["a legend higher than the picture", { legend: box(12, -80, 226, 588), title: null }, ["The legend runs out of the picture."]],
+    ["the credit on the legend", { credit: box(200, 570, 390, 592) }, ["The credit lies on the legend."]],
+    ["the parts that are off", { title: null, legend: null, credit: null, column: null, widgets: [] }, []],
+  ])("%s", (_, more, words) => {
+    expect(pictureFaults({ ...whole, ...more })).toEqual(words);
+  });
+
+  it("names every one of them", () => {
+    expect(pictureFaults({ ...whole, title: box(12, 12, 372, 420), legend: box(12, 380, 420, 588), credit: box(300, 570, 590, 592) }))
+      .toEqual(["The legend covers the widgets.", "The title covers the first widget.", "The legend covers the title.", "The credit lies on the legend."]);
+  });
+});
