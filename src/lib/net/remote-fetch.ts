@@ -4,6 +4,7 @@ import { isIP } from "node:net";
 import type { IncomingMessage } from "node:http";
 import { ApiError } from "@/lib/api/errors";
 import { egressBlockedError, isAddressAllowed, validatingLookup } from "./egress";
+import { unreachedWords } from "./unreached";
 
 /**
  * The outbound HTTP engine for user-directed fetches. Redirects are
@@ -65,14 +66,10 @@ export function abandonedError(): ApiError {
   );
 }
 
-function fetchFailed(url: string, detail: string, cause?: unknown): ApiError {
-  const error = new ApiError(
-    "remote_fetch_failed",
-    `Could not reach ${url}: ${detail}`,
-    502,
-  );
+function fetchFailed(message: string, cause?: unknown): ApiError {
+  const error = new ApiError("remote_fetch_failed", message, 502);
   // The transport's own error, for a caller that must not repeat this
-  // message (it names the address) but may name the failure's code.
+  // message (it names the host) but may name the failure's code.
   if (cause !== undefined) error.cause = cause;
   return error;
 }
@@ -80,9 +77,15 @@ function fetchFailed(url: string, detail: string, cause?: unknown): ApiError {
 /** The transport's error code behind a failed exchange (ECONNREFUSED,
  * ENOTFOUND), or null: what a caller that names no address may say. */
 export function transportCode(error: unknown): string | null {
-  const code = (error as { cause?: { code?: unknown } } | null)?.cause?.code;
-  return typeof code === "string" && /^[A-Z][A-Z_]+$/.test(code) ? code : null;
+  return codeOf((error as { cause?: unknown } | null)?.cause);
 }
+
+const codeOf = (error: unknown): string | null => {
+  const code = (error as { code?: unknown } | null | undefined)?.code;
+  return typeof code === "string" && /^[A-Z][A-Z_]+$/.test(code) ? code : null;
+};
+
+const sentAstray = (host: string) => `${host} sent the request on to something that is not a web address.`;
 
 /** URL.hostname keeps brackets on IPv6 literals; strip for isIP/policy. */
 function bareHost(parsed: URL): string {
@@ -103,6 +106,9 @@ export async function openRemote(
   let method = options.method ?? "GET";
   let body = method === "POST" ? options.body : undefined;
   let current = url;
+  /** The host that was asked last: it is the one that a failure is about,
+   * wherever the first address led. */
+  let asked = "The address";
   const state: {
     error: ApiError | null;
     active: { destroy: (error?: Error) => void } | null;
@@ -112,7 +118,7 @@ export async function openRemote(
     timer = setTimeout(() => {
       state.error =
         options.timeoutError?.() ??
-        fetchFailed(url, "the fetch exceeded its time bound");
+        fetchFailed(`${asked} took too long to answer. Try again later.`);
       state.active?.destroy(state.error);
     }, options.timeoutMs);
     timer.unref();
@@ -140,15 +146,13 @@ export async function openRemote(
       try {
         parsed = new URL(current);
       } catch {
-        throw fetchFailed(url, `invalid redirect target "${current}"`);
+        throw fetchFailed("This is not a complete web address.");
       }
       if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-        throw fetchFailed(
-          url,
-          `redirected to unsupported scheme ${parsed.protocol}//`,
-        );
+        throw fetchFailed(hop === 0 ? "A web address begins with https:// or http://." : sentAstray(asked));
       }
       const host = bareHost(parsed);
+      asked = parsed.host;
       // Node skips `lookup` for IP literals, so literals are checked here —
       // before any request exists.
       if (isIP(host) && !isAddressAllowed(host, host)) {
@@ -188,11 +192,7 @@ export async function openRemote(
         });
       } catch (error) {
         if (error instanceof ApiError) throw error;
-        throw fetchFailed(
-          url,
-          error instanceof Error ? error.message : "network error",
-          error,
-        );
+        throw fetchFailed(unreachedWords(asked, codeOf(error)), error);
       }
       state.active = response;
       // A destroy-with-error must never crash the process for want of a
@@ -214,7 +214,7 @@ export async function openRemote(
         try {
           current = new URL(location, parsed).toString();
         } catch {
-          throw fetchFailed(url, `invalid redirect target "${location}"`);
+          throw fetchFailed(sentAstray(asked));
         }
         // Only a 307 or a 308 keeps a POST and its body.
         if (method === "POST" && status !== 307 && status !== 308) {
@@ -233,7 +233,7 @@ export async function openRemote(
         finalUrl: current,
       };
     }
-    throw fetchFailed(url, `more than ${MAX_REDIRECTS} redirects`);
+    throw fetchFailed(`${asked} sent the request on more than ${MAX_REDIRECTS} times.`);
   } catch (error) {
     state.active?.destroy();
     clearDeadline();
