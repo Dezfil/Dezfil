@@ -146,6 +146,26 @@ it.each([["storage_full", 409], ["run_in_flight", 409]])("keeps the step for the
   expect(history.past).toEqual([OLDER, removal]);
 });
 
+it.each([["query_timeout", 422], ["query_memory_exceeded", 400]])("keeps a step it could not add because of %s, and adds it at the next press", async (code, status) => {
+  twoRemovals();
+  const pressed = async () => {
+    await press(removal, "undo", [OTHER, READER]);
+    w.pending("POST", RESTORE)[0].refuse(404, "removed_step_gone", "There is no record of that step.");
+    await w.settle();
+    return w.pending("POST", ADD)[0];
+  };
+  (await pressed()).refuse(status, code, "The server has too much to do.");
+  await w.settle();
+  expect(said).toEqual(["Not undone: The server has too much to do."]);
+  expect(history.past).toEqual([OLDER, removal]);
+  (await pressed()).ok({ editRevision: "added", step: step("fresh", 2, "old") });
+  await w.settle();
+  w.pending("POST", `${ADD}/fresh/move`)[0].ok({ editRevision: "moved" });
+  await w.settle();
+  expect(said.at(-1)).toMatch(/^Undone: Buffer removed/);
+  expect(history.past).toEqual([OLDER]);
+});
+
 it("adds the step from what the page knows, as never run and under a free name, when the server has no record of it", async () => {
   await press(removal, "undo", [OTHER, READER]);
   w.pending("POST", RESTORE)[0].refuse(404, "removed_step_gone", "The workflow has no record of that step any more.");
