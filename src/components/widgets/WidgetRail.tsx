@@ -238,12 +238,14 @@ function HistogramCard({
   value,
   selection,
   onBrush,
+  still,
   menu,
 }: {
   widget: MapWidget;
   value: HistogramValue | null;
   selection: WidgetSelection | undefined;
   onBrush: (min: number | null, max: number | null) => void;
+  still: boolean;
   menu: ReactNode;
 }) {
   const domain = value?.domain ?? null;
@@ -428,7 +430,7 @@ function HistogramCard({
           })}
           {bins.length === 0 && <div className={styles.sub}>No spread.</div>}
         </div>
-        {domain && bins.length > 0 && (
+        {domain && bins.length > 0 && !still && (
           <>
             <button
               className={styles.brushHandle}
@@ -487,7 +489,9 @@ export function WidgetRail({
   onReorder,
   widgetsOnlyRef,
   railRef,
+  still = false,
   children,
+  childrenAt = "foot",
 }: {
   widgets: MapWidget[];
   values: WidgetValues | null;
@@ -517,8 +521,12 @@ export function WidgetRail({
   widgetsOnlyRef?: Ref<HTMLDivElement>;
   /** The whole column, what docks under the widgets included. */
   railRef?: Ref<HTMLElement>;
-  /** Cards docked into the rail (the legend) render after the widgets. */
+  /** Drawn into an image, where nothing can be taken hold of: a histogram
+   * shows the range it is narrowed to without the handles that change it. */
+  still?: boolean;
+  /** Cards docked into the rail (the legend), at its head or at its foot. */
   children?: ReactNode;
+  childrenAt?: "head" | "foot";
 }) {
   const valueById = useMemo(() => {
     const out = new Map<string, WidgetValue>();
@@ -631,6 +639,7 @@ export function WidgetRail({
           value={ok?.type === "histogram" ? ok : null}
           selection={selection}
           onBrush={(min, max) => onBrush(w.id, min, max)}
+          still={still}
           menu={menu}
         />
       );
@@ -647,6 +656,7 @@ export function WidgetRail({
       onOptions,
       onDelete,
       onRetryValues,
+      still,
     ],
   );
 
@@ -664,6 +674,7 @@ export function WidgetRail({
       data-values-state={valuesState.status}
       data-draggable={onReorder ? "" : undefined}
     >
+      {childrenAt === "head" && children}
       <div
         className={styles.widgetStack}
         data-widget-stack
@@ -693,7 +704,7 @@ export function WidgetRail({
           ids.map((id) => <div key={id}>{card(id, false)}</div>)
         )}
       </div>
-      {children}
+      {childrenAt === "foot" && children}
     </aside>
   );
 }

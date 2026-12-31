@@ -93,7 +93,7 @@ const comeBack = async (how: "to the tab" | "to the card") => {
   });
   await look(false); await pass(FRESH_MS); await look(true); await pass(IN_VIEW_MS);
 };
-const address = (id: string, theme = "light") => `/api/tables/${id}/picture?theme=${theme}&width=544`;
+const address = (id: string, theme = "light") => `/api/tables/${id}/picture?theme=${theme}&width=720`;
 const strips = () => container.querySelectorAll("[data-table-strip]").map((el) => el.getAttribute("data-table-strip"));
 const images = () => container.querySelectorAll("img").map((img) => img.getAttribute("src"));
 const credit = () => container.querySelectorAll("[data-picture-credit]").map((el) => el.textContent);

@@ -812,7 +812,7 @@ export function TablesScreen({
               {items && view === "list" && (
                 <div className={gallery.listCard}>
                   <div className={gallery.tableScroll}>
-                    <table className={gallery.dataTable}>
+                    <table className={`${gallery.dataTable} ${styles.list}`}>
                       <thead>
                         <tr>
                           <th>Table name</th>

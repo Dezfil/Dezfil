@@ -523,7 +523,7 @@ export function ProjectsScreen({
               )}
 
               {shown && view === "list" && (
-                <div className={gallery.listCard}>
+                <div className={gallery.rowList}>
                   <ProjectsListHead />
                   {shown.map((p) => (
                     <ProjectRow

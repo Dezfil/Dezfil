@@ -108,7 +108,7 @@ describe("Home's place in the shell", () => {
 
   it("reads Home in the header path after the wordmark and the instance's chip", () => {
     const html = renderToStaticMarkup(<HeaderCrumbs />);
-    expect([...html.matchAll(/<a [^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/g)].map((m) => [m[1], m[2]])).toEqual([["/", "Home"]]);
+    expect([...html.matchAll(/<a [^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/g)].map((m) => [m[1], m[2].replace(/<[^>]+>/g, "")])).toEqual([["/", "Home"]]);
   });
 
   it.each([["an admin", "ada"], ["a member", "bo"], ["a viewer", "viv"]])(

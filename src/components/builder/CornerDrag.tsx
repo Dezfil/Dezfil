@@ -56,6 +56,9 @@ export function CornerDrag({
     ) {
       return;
     }
+    // Nor from the scroll bar of a legend higher than its room.
+    const pressed = e.target as HTMLElement;
+    if (pressed.scrollHeight > pressed.clientHeight && e.nativeEvent.offsetX > pressed.clientWidth) return;
     const startX = e.clientX;
     const startY = e.clientY;
     const canvasEl = el.current?.closest("[data-drag-canvas]") as
@@ -102,16 +105,20 @@ export function CornerDrag({
       if (commit && dragging && target && target !== corner) onDrop(target);
     };
     const up = () => finish(true);
+    // A finger that scrolls the box takes the press away.
+    const taken = () => finish(false);
     const key = (ev: KeyboardEvent) => {
       if (ev.key === "Escape") finish(false);
     };
 
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", taken);
     window.addEventListener("keydown", key);
     teardown.current = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", taken);
       window.removeEventListener("keydown", key);
     };
   };

@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MapWithLayers } from "@/lib/metadata/maps";
-import { CORNERS, type Corner } from "@/lib/corners";
 import type { MapWidget, WidgetSelection } from "@/lib/widgets";
 import type { AttributionLine, BasemapKind } from "@/lib/basemap";
 import type { BasemapLayers } from "@/lib/basemap-layers";
@@ -34,6 +33,7 @@ import { legendItems, type NamedStyle } from "../../map/LegendPanel";
 import { Dialog } from "../../ui/Dialog";
 import { Button } from "../../ui/Button";
 import { ErrorNote } from "../../ui/ErrorNote";
+import { WarnIcon } from "../../ui/icons";
 import { ExportComposition } from "./ExportComposition";
 import { buildCompositionMapInputs } from "./composition-map-inputs";
 import { ExportOptionsRail } from "./ExportOptionsRail";
@@ -142,6 +142,7 @@ export function ExportImageCard({
   const [initialWebGLFailure, setInitialWebGLFailure] = useState<string | null>(
     null,
   );
+  const [faults, setFaults] = useState<string[]>([]);
 
   // The camera the preview MOUNTS with must be the definition's, not the
   // builder's: the seed compensates the zoom for the card's wider space,
@@ -153,7 +154,6 @@ export function ExportImageCard({
   const captureRef = useRef<CaptureAtSize | null>(null);
   const cameraRef = useRef<CameraHandle | null>(null);
   const frameRef = useRef<HTMLDivElement>(null);
-  const legendScaleRef = useRef<HTMLDivElement>(null);
   const chromeRef = useRef<HTMLDivElement>(null);
 
   // ---- geometry: the authored space, and how it is displayed ----
@@ -416,29 +416,6 @@ export function ExportImageCard({
 
   const legendVisible = def.legend.visible && legendPresent;
 
-  /** The legend and the credit never share a corner. The credit control
-   * refuses the legend's corner, but the legend can be DRAGGED onto the
-   * credit's — and a map whose saved legend corner is bottom-right opens
-   * with both there. So the rule lives here, where every
-   * corner change passes, and the credit is the one that gives way: the
-   * author just chose where the legend goes. */
-  const moveLegend = useCallback(
-    (d: ExportImageDefinition, corner: Corner): ExportImageDefinition => {
-      const credit = d.credit ?? { corner: "bottom-right" as Corner, size: "m" as SizeStep };
-      const next =
-        credit.corner === corner
-          ? {
-              ...credit,
-              corner:
-                CORNERS.find((c) => c !== corner && c !== d.legend.corner) ??
-                credit.corner,
-            }
-          : credit;
-      return { ...d, legend: { ...d.legend, corner }, credit: next };
-    },
-    [],
-  );
-
   const download = useCallback(async () => {
     const capture = captureRef.current;
     const frame = frameRef.current;
@@ -454,14 +431,10 @@ export function ExportImageCard({
     setBusy(true);
     setError(null);
     try {
-      const standaloneLegend = legendScaleRef.current;
       await composeAndDownload({
         capture,
         definition: effectiveDef,
         mapName: stage.map.name,
-        legend: legendVisible && standaloneLegend
-          ? { node: standaloneLegend, corner: effectiveDef.legend.corner }
-          : null,
         chrome: chromeRef.current,
       });
     } catch (e) {
@@ -473,7 +446,7 @@ export function ExportImageCard({
     } finally {
       setBusy(false);
     }
-  }, [busy, effectiveDef, initialWebGLFailure, legendVisible, stage.map.name]);
+  }, [busy, effectiveDef, initialWebGLFailure, stage.map.name]);
 
   return (
     <Dialog
@@ -505,7 +478,6 @@ export function ExportImageCard({
                   <ExportComposition
                     frameRef={frameRef}
                     chromeRef={chromeRef}
-                    legendScaleRef={legendScaleRef}
                     width={space.w}
                     height={space.h}
                     outputWidth={def.size.width}
@@ -536,6 +508,7 @@ export function ExportImageCard({
                       captureRef.current = null;
                       setInitialWebGLFailure(message);
                     }}
+                    onFaults={setFaults}
                     legend={{ ...def.legend, visible: legendVisible }}
                     legendLayers={stage.legendLayers}
                     widgets={shownWidgets}
@@ -585,7 +558,6 @@ export function ExportImageCard({
               aspect={activeAspect}
               onAspect={onAspect}
               onWidth={onWidth}
-              onLegendCorner={moveLegend}
               aspectLabel={shapeLabel}
               mapStep={mapStep}
               onMapStep={changeMapStep}
@@ -597,6 +569,14 @@ export function ExportImageCard({
           </div>
 
           <div className={styles.railFoot} data-export-foot="">
+            <div className={styles.faults} role="status">
+              {faults.length > 0 && (
+                <p data-export-faults="">
+                  <WarnIcon />
+                  <span>{faults.join(" ")}</span>
+                </p>
+              )}
+            </div>
             <p className={styles.footNote}>PNG · attribution included</p>
             {error && (
               <ErrorNote message={error} onRetry={() => void download()} />

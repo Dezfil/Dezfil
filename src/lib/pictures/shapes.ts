@@ -7,8 +7,9 @@ import { FIT_PADDING, type FitPadding } from "@/lib/fit-camera";
  *
  * The frame takes the narrowest proportion among the boxes that must show
  * the picture's whole width: inside their edge, Home's Continue card beside
- * Start, 590 to 910 by 300, and a Maps card in the gallery grid, 344 by
- * 148. None of them then crops its sides. Its ends keep a margin that covers what the widest
+ * Start, 590 to 910 by 300, and a Maps card in the gallery grid, mostly 298
+ * to 378 by 148. None of them then crops its sides; the narrowest cards of the
+ * grid, 282, take less than 2 percent, inside the margin. Its ends keep a margin that covers what the widest
  * of them crops, plus room for the marks; its sides keep Fit's share. A
  * box wider than that range, a Maps card in the single column of a narrow
  * window or the Continue card stacked over Start, crops the ends further,

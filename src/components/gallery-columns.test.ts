@@ -8,10 +8,10 @@ import { readFileSync } from "node:fs";
  * viewport out-grew the 1720px breakpoint — beyond it the side paddings
  * count inside the border-box cap; below it they are zeroed — and the
  * card tracks were tuned to exactly the pre-shrink width, so a *wider*
- * window showed *fewer* cards. Every value here is parsed from the live
- * stylesheets; only the column intents (Maps shows four abreast at the
- * cap, Data five) and the classic-scrollbar loss are stated as product
- * facts.
+ * window showed *fewer* cards. The cards share their row since, which makes
+ * them narrower there instead. Every value here is parsed from the live
+ * stylesheets; only the column intents (four abreast at the cap, a card of
+ * 300 to 380 px) and the classic-scrollbar loss are stated as product facts.
  */
 
 const LAYOUT = readFileSync("src/app/(workspace)/layout.module.css", "utf8");
@@ -58,16 +58,19 @@ const wideContent = wideCap - 2 * sidePad;
 const narrowOwnCap = NARROW_CSS.match(/\.main\s*{[^}]*max-width:\s*(\d+)px/);
 const narrowCap = narrowOwnCap ? Number(narrowOwnCap[1]) : wideCap;
 
-/* What a full row needs: n tracks, n-1 gaps, plus the classic scrollbar
- * globals.css pins (styling ::-webkit-scrollbar forces space-consuming
- * scrollbars in Chromium, and a populated gallery always scrolls). */
+/* What a row holds: as many cards of the least width as fit, which then share
+ * it, less the classic scrollbar globals.css pins (styling
+ * ::-webkit-scrollbar forces space-consuming scrollbars in Chromium, and a
+ * populated gallery always scrolls). */
 const scrollbar = px(GLOBALS, /::-webkit-scrollbar\s*{[^}]*width:\s*(\d+)px/, "scrollbar width");
-const mapsTrack = px(GALLERY, /\.grid\s*{[^}]*repeat\(auto-fill,\s*(\d+)px\)/, "maps track");
+const least = px(GALLERY, /\.grid\s*{[^}]*repeat\(auto-fill,\s*minmax\((\d+)px, 1fr\)\)/, "a card's least width");
 const mapsGap = px(GALLERY, /\.grid\s*{[^}]*gap:\s*(\d+)px/, "maps gap");
-const dataTrack = px(GALLERY, /\.dataGrid\s*{[^}]*repeat\(auto-fill,\s*(\d+)px\)/, "data track");
 const dataGap = px(GALLERY, /\.dataGrid\s*{[^}]*gap:\s*(\d+)px/, "data gap");
 
-const rowNeed = (track: number, gap: number, n: number) => n * track + (n - 1) * gap;
+const row = (content: number, gap: number) => {
+  const room = content - scrollbar, many = Math.floor((room + gap) / (least + gap));
+  return { many, each: (room - (many - 1) * gap) / many };
+};
 
 describe("the workspace container never loses gallery columns as it grows", () => {
   it("subtracts paddings from a border-box world (the arithmetic's premise)", () => {
@@ -82,18 +85,17 @@ describe("the workspace container never loses gallery columns as it grows", () =
     expect(wideContent).toBeGreaterThanOrEqual(narrowCap);
   });
 
-  it("fits four map cards abreast at the cap, scrollbar included", () => {
-    expect(wideContent).toBeGreaterThanOrEqual(rowNeed(mapsTrack, mapsGap, 4) + scrollbar);
-  });
-
-  it("fits five data cards abreast at the cap, scrollbar included", () => {
-    expect(wideContent).toBeGreaterThanOrEqual(rowNeed(dataTrack, dataGap, 5) + scrollbar);
+  it.each([["Maps", mapsGap], ["Data", dataGap]])("shows four cards abreast at the cap on %s, scrollbar included", (_list, gap) => {
+    const { many, each } = row(wideContent, gap);
+    expect(many).toBe(4);
+    expect(each).toBeGreaterThanOrEqual(300);
+    expect(each).toBeLessThanOrEqual(380);
   });
 
   it("would fail on the pre-fix geometry (red-proven on the seeded defect)", () => {
     // The shipped defect: cap 1480 with 24px paddings inside it. The
     // bounds above must actually exclude it, or they hold nothing.
     const defective = 1480 - 2 * 24;
-    expect(defective).toBeLessThan(rowNeed(mapsTrack, mapsGap, 4) + scrollbar);
+    expect(defective).toBeLessThan(narrowCap);
   });
 });

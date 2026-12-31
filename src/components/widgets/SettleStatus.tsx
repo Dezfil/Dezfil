@@ -1,5 +1,6 @@
 "use client";
 
+import { useStageRoom } from "../map/use-stage-room";
 import { ErrorNote } from "../ui/ErrorNote";
 import { failureWords, type AnswerState, type FailureWords } from "./dashboard-state";
 import styles from "./Widgets.module.css";
@@ -29,6 +30,7 @@ export function SettleStatus({
   onRetry: (layerId: string) => void;
   layersLoading?: boolean;
 }) {
+  const room = useStageRoom();
   const failed = Object.entries(states).filter(
     ([, s]) => s.status === "failed",
   );
@@ -37,7 +39,7 @@ export function SettleStatus({
   );
   if (failed.length === 0 && !busy && !layersLoading) return null;
   return (
-    <div className={styles.settleStatus} data-settle-status>
+    <div className={styles.settleStatus} data-settle-status ref={room.hold("settle")}>
       {failed.map(([id, s]) => {
         const { says, again } = words(s.error);
         return (

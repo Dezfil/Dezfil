@@ -101,13 +101,12 @@ describe("export composition — one component, two hosts", () => {
   });
 
   it("keeps Dezfil's default look on the nodes the download rasterizes", () => {
-    // The download rasterizes the chrome layer and the standalone legend's
-    // scale node with their computed styles, and the preview shows the
-    // same nodes: each carries the look's default scope, as the
-    // composition around them does (its mono rule reads the UI face, so the
-    // scope must sit there too or the person's typeface reaches it).
+    // The download rasterizes the chrome layer with its computed styles, and
+    // the preview shows the same node: it carries the look's default scope,
+    // as the composition around it does (its mono rule reads the UI face, so
+    // the scope must sit there too or the person's typeface reaches it).
     const source = read("src/components/builder/export/ExportComposition.tsx");
-    for (const marker of ["className={styles.composition}", "ref={chromeRef}", "ref={setLegendScaleEl}"]) {
+    for (const marker of ["className={styles.composition}", "ref={setChrome}"]) {
       expect(openingTag(source, marker), marker).toMatch(/\sdata-look-default=""/);
     }
     // The frame around the composition is the card's preview: it carries no
@@ -126,12 +125,12 @@ describe("export composition — one component, two hosts", () => {
     expect(rule(".frame")).not.toMatch(/background|--font-mono/);
     expect(rule(".composition")).toMatch(/background:\s*var\(--bg-panel\)/);
     expect(rule(".composition")).toMatch(/--font-mono:\s*var\(--font-ui\)/);
-    // ...and those are the very nodes the card hands the download.
+    // ...and that is the very node the card hands the download, and the only
+    // one: a part drawn a second time would lie on the credit in the file.
     const card = read("src/components/builder/export/ExportImageCard.tsx");
     expect(card).toMatch(/chrome: chromeRef\.current/);
-    expect(card).toMatch(/const standaloneLegend = legendScaleRef\.current/);
     expect(card).toMatch(/chromeRef=\{chromeRef\}/);
-    expect(card).toMatch(/legendScaleRef=\{legendScaleRef\}/);
+    expect(read("src/components/builder/export/download.ts").match(/drawImage\(/g)).toHaveLength(1);
   });
 
   it("no second frame implementation exists beside the composition", () => {

@@ -56,6 +56,8 @@
 
 /* ---- header contributions (portaled into the shell header card) ---- */
 
+/* The name of what is open. It is cut by the header's room alone, after
+   everything beside it has given way. */
 .crumbTail {
   display: flex;
   align-items: center;
@@ -73,7 +75,6 @@
   font-size: 13px;
   font-weight: 700;
   color: var(--fg);
-  max-width: 300px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -90,16 +91,9 @@
   font-size: 13px;
   font-weight: 700;
   color: var(--fg);
-  max-width: 300px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* An open map's name, built or only viewed: it is cut by the header's room
-   alone, after everything beside it has given way. */
-.mapName {
-  max-width: none;
 }
 
 .nameInput {
@@ -297,36 +291,14 @@
   border-radius: 0;
 }
 
-/* The stage's foot while widget cards stand at its right edge: the free
-   width between the stage's left inset and the cards, a daylight of 16 px
-   on either side. What stands bottom-center (the timeline, the settle
-   notes) centers in it and is never wider. Without cards none of the three
-   is set, and each falls back to the stage's own center. A lower-left
-   legend the whole timeline fits beside moves the start past itself
-   (use-dock-start). */
-.canvasCol[data-cards] {
-  --foot-start: 16px;
-  --foot-end: calc(32px + var(--stage-stack-right) + var(--cards-width));
-  --foot-center: calc(50% + (var(--foot-start) - var(--foot-end)) / 2);
-  --foot-width: calc(100% - var(--foot-start) - var(--foot-end));
-}
-
-:global(body[data-map-full]) .canvasCol[data-cards] {
-  --foot-start: var(--stage-left);
-}
-
-/* The status pill stands under the timeline, so it follows it there. On
-   its own it keeps the stage's center and slides clear of what shares its
-   band (use-status-priority). */
-.canvasCol[data-cards][data-docked] {
-  --pill-center: var(--foot-center);
-  --pill-width: var(--foot-width);
-}
-
+/* Where the parts over the map stand on a wide screen, use-stage-room.ts says
+   and writes onto them: it knows the size of each, so none lies on another in
+   a small window. What the rules below give a part is its place before that,
+   and its look. A phone has an arrangement of its own, at the end. */
 .canvas {
   position: relative;
-  /* The docked timeline's height until it is measured, or that of its line
-     when it is closed, and above it the band a lifted corner rests on. */
+  /* On a phone: the timeline's height until it is measured, or that of its
+     line when it is closed, and above it the band the notices rest on. */
   --strip: 112px;
   --foot-clear: calc(var(--strip) + 70px);
   flex: 1;
@@ -361,39 +333,6 @@
 :global(body[data-map-full]) .stageAnchor {
   top: 62px;
   left: var(--stage-left);
-}
-
-/* In a low window the column would end on the docked timeline and lie over its
-   Play button. It breaks into as many columns as end above the timeline, as it
-   does on a phone, and what stands beside it in the corner moves over. */
-@media (max-height: 615px) {
-  :global(body:not([data-map-reader], [data-template-view], [data-builder-phone])) .canvasCol[data-docked] {
-    --stage-rows: 4;
-    --stage-stack-left: 90px;
-  }
-
-  :global(body:not([data-builder-phone])) .canvasCol[data-docked] .stageAnchor > * {
-    grid-auto-flow: column;
-    grid-template-rows: repeat(var(--stage-rows), 38px);
-  }
-}
-
-@media (max-height: 439px) {
-  :global(body:not([data-map-reader], [data-template-view], [data-builder-phone])) .canvasCol[data-docked] {
-    --stage-rows: 3;
-    --stage-stack-left: 134px;
-  }
-
-  /* Here the column is longer than the map also where no timeline stands. */
-  :global(body:not([data-map-reader], [data-template-view], [data-builder-phone])) .canvasCol:not([data-docked]) {
-    --stage-rows: 4;
-    --stage-stack-left: 90px;
-  }
-
-  :global(body:not([data-builder-phone])) .canvasCol:not([data-docked]) .stageAnchor > * {
-    grid-auto-flow: column;
-    grid-template-rows: repeat(var(--stage-rows), 38px);
-  }
 }
 
 /* The fullscreen button's icon swap — builder-only, like the button.
@@ -432,7 +371,12 @@
   pointer-events: auto;
 }
 
-/* Top-left clears the stage stack (the stack lives left now). */
+/* What one holds is on top of all it passes, the marks of the corners too. */
+.overlayCorner:has([data-dragging="true"]) {
+  z-index: 10;
+}
+
+/* Clear of the buttons at the left, or at the right in the reader. */
 .overlayCorner[data-corner="top-left"] {
   top: 16px;
   left: calc(16px + var(--stage-stack-left));
@@ -451,71 +395,11 @@
   align-items: flex-start;
 }
 
-/* Bottom-right sits above the basemap credit line. */
+/* Above the basemap credit line. */
 .overlayCorner[data-corner="bottom-right"] {
   bottom: 42px;
   right: 16px;
   align-items: flex-end;
-}
-
-/* Fullscreen: top overlays slide clear of the floating header, left
-   overlays clear of the floating inspector; with the dock open, bottom
-   overlays glide above it. */
-:global(body[data-map-full]) .overlayCorner[data-corner="top-left"],
-:global(body[data-map-full]) .overlayCorner[data-corner="top-right"] {
-  top: 62px;
-}
-
-:global(body[data-map-full]) .overlayCorner[data-corner="bottom-left"] {
-  left: var(--stage-left);
-}
-
-/* Fullscreen top-left additionally clears the relocated stage stack. */
-:global(body[data-map-full]) .overlayCorner[data-corner="top-left"] {
-  left: calc(var(--stage-left) + var(--stage-stack-left));
-}
-
-/* The docked timeline claims the bottom-center band; a bottom corner
-   overlay glides above it — but only while their horizontal extents
-   would actually collide. `data-lift` is set from a live measurement
-   (use-lift-clearance), so on a wide canvas the corner stays grounded
-   beside the bar (a field round). The offset clears the bar's fixed
-   height (112px measured) over its resting bottom. */
-.timelineDock ~ .overlayCorner[data-corner="bottom-left"][data-lift],
-.timelineDock ~ .overlayCorner[data-corner="bottom-right"][data-lift] {
-  bottom: var(--foot-clear);
-  /* Entering the lift is escape, not choreography: a collision detected
-     mid-resize has already begun, so the corner gets out fast (review
-     round two); the glide back down keeps the panel pace. */
-  transition:
-    top var(--dur-panel) var(--ease-panel),
-    left var(--dur-panel) var(--ease-panel),
-    bottom var(--dur-micro) var(--ease-panel);
-}
-
-/* With the status pill hidden, the band it held is free: the dock rests
-   where the pill sat and the lift shortens by the same 44px. */
-:global(body[data-status-pill-hidden]) .timelineDock {
-  bottom: 16px;
-}
-
-:global(body[data-status-pill-hidden])
-  .timelineDock
-  ~ .overlayCorner[data-corner="bottom-left"][data-lift] {
-  bottom: calc(var(--strip) + 26px);
-}
-
-/* Bottom-right keeps its 30px stagger over the credit, which lifts to
-   the same band with it when the lowered bar would cover it. */
-:global(body[data-status-pill-hidden])
-  .timelineDock
-  ~ .overlayCorner[data-corner="bottom-right"][data-lift] {
-  bottom: calc(var(--strip) + 56px);
-}
-
-:global(body[data-status-pill-hidden]) .timelineDock ~ .mapCredit[data-lift] {
-  bottom: calc(var(--strip) + 26px);
-  transition: bottom var(--dur-micro) var(--ease-panel);
 }
 
 /* The save status chip's corner: the
@@ -527,10 +411,9 @@
 .statusCorner {
   top: calc(16px + var(--bar-room, 0px));
   left: calc(16px + var(--stage-stack-left));
-  /* The band the chip may use: from the stack's line to the stage's own
-     inset, so a long message wraps inside the map rather than running
-     off it. The corner passes the pointer
-     through; only the chip takes it. */
+  /* The band the chip may use, so a long message wraps inside the map rather
+     than running off it. The corner passes the pointer through; only the chip
+     takes it. */
   right: 16px;
   transition:
     top var(--dur-panel) var(--ease-panel),
@@ -565,11 +448,6 @@
   --bar-room: calc(var(--draw-bar-height, 75px) + 8px);
 }
 
-:global(body[data-map-full]) .statusCorner {
-  top: calc(62px + var(--bar-room, 0px));
-  left: calc(var(--stage-left) + var(--stage-stack-left));
-}
-
 /* The basemap credit: the map's lower-right corner, under the
    bottom-right overlay stack. */
 .mapCredit {
@@ -586,9 +464,11 @@
 .previewBadge {
   position: absolute;
   top: 16px;
-  left: 50%;
+  left: 0;
+  right: 0;
+  width: fit-content;
+  margin-inline: auto;
   z-index: 6;
-  transform: translateX(-50%);
   pointer-events: none;
   padding: 5px 9px;
   border-radius: 999px;
@@ -605,43 +485,33 @@
   transition: top var(--dur-panel) var(--ease-panel);
 }
 
-:global(body[data-map-full]) .previewBadge {
-  top: 62px;
-}
-
-/* The docked timeline: bottom-center, above the status pill, and beside
-   the widget cards while there are any, narrower where it has to be.
-   In fullscreen, bottom-center overlays center on the free area right of
-   the floating inspector — the docked stage's center, so nothing jumps. */
+/* The docked timeline at the map's foot, above the status pill: as wide as its
+   own rule or a closed one's words ask for, and never wider than its room. */
 .timelineDock {
   position: absolute;
-  left: var(--foot-center, 50%);
-  max-width: var(--foot-width, none);
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  width: fit-content;
+  margin-inline: auto;
   bottom: 60px;
   z-index: 5;
   pointer-events: none;
   transition:
     left var(--dur-panel) var(--ease-panel),
-    bottom var(--dur-panel) var(--ease-panel);
+    right var(--dur-panel) var(--ease-panel),
+    bottom var(--dur-panel) var(--ease-panel),
+    max-width var(--dur-panel) var(--ease-panel);
 }
 
-/* A closed timeline's line is as wide as its words, and never wider than the
-   stage it stands on. */
+/* A closed timeline's line is as wide as its words, and never wider than an
+   open one. */
 .timelineDock[data-lines] {
-  width: max-content;
-  max-width: min(680px, var(--foot-width, calc(100% - 32px)));
+  max-width: 680px;
 }
 
 .timelineDock > * {
   max-width: 100%;
   pointer-events: auto;
-}
-
-:global(body[data-map-full]) .timelineDock {
-  /* Centred on the free area right of the edge: half of what the edge and
-     the right gutter take between them. */
-  left: var(--foot-center, calc(50% + (var(--stage-left) - var(--gutter)) / 2));
 }
 
 /* ---- errors / fallbacks ---- */
@@ -734,15 +604,6 @@
   .rail {
     width: 306px;
   }
-
-  /* Nothing here restates the edge any more: `--stage-left-base` changed once
-     above, and every site is an expression over it. The top-left overlay is
-     the one exception, because below the breakpoint it does *not* clear the
-     stage stack — a difference in behaviour rather than in arithmetic. */
-  :global(body[data-map-full]) .overlayCorner[data-corner="top-left"] {
-    left: var(--stage-left);
-  }
-
 }
 
 

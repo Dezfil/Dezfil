@@ -75,7 +75,7 @@ describe("the Maps list's columns", () => {
 
   it("lets the project's column go first where the card is too narrow, and keeps the name and the time", () => {
     const css = readFileSync("src/components/gallery.module.css", "utf8");
-    const leaves = [...css.matchAll(/@container \(max-width: (\d+)px\) \{\s*\.mapList \.(col\w+) \{\s*display: none;/g)].map((m) => [m[2], Number(m[1])] as const);
+    const leaves = [...css.matchAll(/@container \(max-width: (\d+)px\) \{\s*\.(?:mapList|rowList) \.(col\w+) \{\s*display: none;/g)].map((m) => [m[2], Number(m[1])] as const);
     expect(leaves.map(([column]) => column)).toEqual(["colProject", "colMeta", "colState", "colActs"]);
     expect([...leaves].sort((a, b) => b[1] - a[1])).toEqual(leaves);
   });

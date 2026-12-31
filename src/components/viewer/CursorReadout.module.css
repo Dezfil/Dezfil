@@ -25,3 +25,15 @@
 .flash:not([data-ok]) {
   color: var(--warn);
 }
+
+/* As wide as the longest coordinates, and out of the strip. */
+.room {
+  position: absolute;
+  visibility: hidden;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.room::before {
+  content: attr(data-cursor-room);
+}

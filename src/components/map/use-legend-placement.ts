@@ -52,15 +52,20 @@ type Measured = {
   room: boolean;
 };
 
-function renderedRailGap(widgets: HTMLElement): number {
+/** Where the widgets end with nothing under them, and the rail's gap, both as
+ * drawn. A legend docked under them takes its share of the rail, and an image
+ * cuts the stack there. Its own end would then read as room for the legend in
+ * the corner, which would go back and forth between its two places. */
+function widgetsAlone(widgets: HTMLElement): { bottom: number; gap: number } {
+  const box = widgets.getBoundingClientRect();
+  const drawn = widgets.offsetWidth ? box.width / widgets.offsetWidth : 1;
+  const scale = Number.isFinite(drawn) ? drawn : 1;
   const rail = widgets.parentElement;
-  if (!rail) return 0;
-  const style = getComputedStyle(rail);
-  const layoutGap = parseFloat(style.rowGap || style.gap) || 0;
-  const scale = rail.offsetWidth
-    ? rail.getBoundingClientRect().width / rail.offsetWidth
-    : 1;
-  return layoutGap * (Number.isFinite(scale) ? scale : 1);
+  const style = rail && getComputedStyle(rail);
+  return {
+    bottom: box.top + widgets.scrollHeight * scale,
+    gap: style ? (parseFloat(style.rowGap || style.gap) || 0) * scale : 0,
+  };
 }
 
 /** Shared builder/viewer/export legend placement. The measured elements
@@ -82,10 +87,11 @@ export function useLegendPlacement(
     let frame = 0;
     const measure = () => {
       frame = 0;
+      const alone = widgetsAlone(widgets);
       const room = bottomRightRoom(
-        widgets.getBoundingClientRect(),
+        alone,
         standaloneLegend.getBoundingClientRect(),
-        renderedRailGap(widgets),
+        alone.gap,
       );
       setMeasured((current) =>
         current?.widgets === widgets &&
@@ -103,6 +109,9 @@ export function useLegendPlacement(
 
     const ro = new ResizeObserver(queue);
     ro.observe(widgets);
+    // Cut by the legend under it, the stack keeps its size when a card in it
+    // does not.
+    for (const card of widgets.children) ro.observe(card);
     ro.observe(standaloneLegend);
     // Parent sizes move both anchors without necessarily resizing their
     // contents (canvas resize, fullscreen, export shape/step changes).

@@ -38,12 +38,11 @@ const render = (m: MapWithLayers, renders: Record<string, LayerRenderData>) => r
   <ReaderStage mapId="map-1" map={m} projectId={null} renders={renders}
     basemapUrl="https://tiles.test/style.json" basemapOverrideUrl={null} basemapOverrideAttribution={[]} basemaps={BASEMAPS} />,
 );
-/** One corner's markup: from its marker to the next corner's. */
+/** One corner's markup, box after box: the page's words and the legend each
+ * have one of their own. */
 const corner = (html: string, which: Corner) => {
-  const at = html.indexOf(`data-corner="${which}"`);
-  if (at < 0) return null;
-  const next = html.indexOf('data-corner="', at + 1);
-  return html.slice(at, next < 0 ? undefined : next);
+  const boxes = html.split('data-corner="').slice(1).filter((box) => box.startsWith(`${which}"`));
+  return boxes.length > 0 ? boxes.join("") : null;
 };
 
 describe("the reader's legend", () => {

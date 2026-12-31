@@ -4,7 +4,7 @@ import type { Database } from "better-sqlite3";
 import { dataDir } from "@/lib/config";
 import { metadataDb } from "@/lib/metadata/db";
 import { writeAtomically } from "@/lib/pictures/write-atomically";
-import { picturedTable, tableFileKey } from "./shape";
+import { picturedTable, TABLE_PICTURE_WIDTHS, tableFileKey } from "./shape";
 
 /**
  * The kept pictures of tables. Each is named by all it was drawn from
@@ -69,12 +69,12 @@ export function removePicturesOfTables(ids: readonly string[]): Promise<void> {
   return removeWhere((name) => ids.includes(name.split(".")[0]));
 }
 
-/** At the start, before any is made: what no table has any longer, and what
- * a stopped write left. */
+/** At the start, before any is made: what no table has any longer, what an
+ * earlier version made in another width, and what a stopped write left. */
 export async function sweepTablePictures(db: Database = metadataDb()): Promise<void> {
   const file = db.prepare("SELECT file FROM data_tables WHERE id = ?").pluck();
   await removeWhere((name) => {
     const table = picturedTable(name);
-    return !table || path.basename((file.get(table.id) as string | undefined) ?? "") !== table.file;
+    return !table || !TABLE_PICTURE_WIDTHS.some((width) => width === table.width) || path.basename((file.get(table.id) as string | undefined) ?? "") !== table.file;
   });
 }

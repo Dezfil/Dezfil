@@ -3,9 +3,9 @@
    drawn shape selected without drawing answers from a pill at the bottom
    centre. The overlay owns the pointer only while a shape tool is armed. */
 
-/* In the middle of the stage, with the same room left free at both sides:
-   what the map's buttons take at the left. The line of words breaks where
-   that is too narrow, and then the tools do. */
+/* In the middle of the stage, or as near to it as the widgets let it
+   (use-stage-room). The line of words breaks where its room is too narrow,
+   and then the tools do. */
 .dock {
   position: absolute;
   top: 16px;
@@ -25,14 +25,6 @@
     top var(--dur-panel) var(--ease-panel),
     left var(--dur-panel) var(--ease-panel),
     right var(--dur-panel) var(--ease-panel);
-}
-
-/* Fullscreen: under the floating header, and over the same spot of the map
-   as before, between the floating inspector and the assistant. */
-:global(body[data-map-full]) .dock {
-  top: 62px;
-  left: calc(var(--stage-left) + var(--stage-stack-left));
-  right: calc(var(--stage-right) + var(--stage-stack-left));
 }
 
 /* A drawing that was open when the window became a phone's: under the map's
@@ -124,16 +116,19 @@
   position: absolute;
   /* Above the bottom-centre status pill, which keeps its slot. */
   bottom: 52px;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 75px;
+  right: 75px;
+  width: fit-content;
+  margin-inline: auto;
   z-index: 7;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 9px;
+  gap: 4px 9px;
   padding: 8px 14px;
-  max-width: calc(100% - 150px);
-  border-radius: 999px;
-  white-space: nowrap;
+  /* As round as a pill while it is one line. In a small window its words
+     break, and it is a card. */
+  border-radius: var(--radius-card);
   overflow: hidden;
   background: var(--surface-glass-chrome-fill);
   backdrop-filter: var(--surface-glass-chrome-blur);
@@ -147,11 +142,11 @@
 @keyframes pill-rise {
   from {
     opacity: 0;
-    transform: translateX(-50%) translateY(6px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: translateX(-50%) translateY(0);
+    transform: none;
   }
 }
 

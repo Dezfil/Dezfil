@@ -40,6 +40,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   dates holds plain days, with no time of day.
 - In the API and for the assistant: `distinctName` in `POST /api/maps/{id}/layers` numbers the
   name of the new layer where the map has a layer of that name. Without it a name is kept as sent.
+- **Export image** says when parts of the image lie on each other. A line over **Download PNG**
+  names them, such as "The legend covers the widgets."
 - What you choose for a map's readers in the Publish panel is saved with the map: it is there
   when you open the panel again, after a reload and after **Unpublish**. Only the map's owner
   sees it before the map is public. **Publish map** on the **Maps** page uses it too. It was
@@ -138,6 +140,31 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   **World cities 2**. A name you type is kept.
 - In the API and for the assistant: `legendAttrs` takes `color`, the name of what clusters are
   colored by.
+- In a small window the parts over a map give way to each other, in the builder and on
+  published and embedded maps. The legend stands beside the map's buttons where it would touch
+  them, and in a right corner it keeps the top or the foot of the widgets' column while the
+  widgets scroll in the rest. The timeline is never wider than the map, the drawing bar keeps
+  to the part the widgets leave free, and the widgets end above the credit. The line about a
+  drawn shape breaks where it has no room, and an open **Tools** drawer no longer hides the
+  drawing bar. The cards about unsaved work in the builder, and those on the page of a map you
+  can only read, end above the timeline and the legend, and scroll where they are longer.
+- On a published map the credit keeps its place when the pointer enters the map. It moved up to
+  make room for the coordinates, and back down.
+- In an exported image the credit lies on top of everything else, on a ground of its own where
+  it meets another part. Its top left corner is off while the image has a title, and a
+  **Histogram** shows its range without the handles.
+- The cards of **Maps**, **Projects**, **Workflows**, **Templates** and **Data**, and those on a
+  project's page, share the width of the page. They had one fixed width, with an empty strip
+  beside them.
+- In a narrow window the path at the top of a workflow, a dataset or a project is cut before
+  the item's own name: the workspace's name goes first, then the project's, then the section's.
+- A project's buttons stand under its name where the row has no room for both, and a long name
+  goes on in a second line. It was cut.
+- In the list view of **Projects**, **Workflows** and a project's page, and under Recent on
+  **Home**, the names stay to be read in a small window. The other columns leave one after the
+  other, and on a phone the time stands under the name. The columns pushed the names out.
+- The small pictures of the tables on the **Data** page are 360 and 720 pixels wide, for the
+  wider cards. They were 272 and 544, and are made again after the update.
 - Compatibility: In the API, publishing a map uses the saved choices for what the call leaves
   out (`theme`, `viewerControls`), and unpublishing keeps them. A map that was unpublished
   and is published again without them was dark with every control on. State both for a
@@ -249,6 +276,23 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   published maps. The map was black and said nothing.
 - While the drawing tools are open, Escape closes an open menu first. It took back the
   unfinished shape, and the menu stayed.
+- A long name breaks in the menu of a layer. The question before a layer is deleted could be as
+  wide as the window.
+- The results band of a workflow stops where the panel of a node still shows its fields, and
+  the canvas's buttons stand above it, in two columns where they have to. The band hid them.
+- One long name no longer pushes the buttons of every row out of view in the list on **Data**.
+  The name is cut, and in a narrow window the other columns leave one after the other. On a
+  phone the buttons are large enough for a finger.
+- **Legend size** in **Export image** also sizes a legend that stands with the widgets.
+- In a downloaded image the middle value of a color scale stays on one line.
+- The legend shows a short layer name on one line. It broke though the card had room.
+- A legend that is pulled to another corner stays on top of the widgets and the map's buttons,
+  and selects no words on its way.
+- In the dark theme the page behind a dialog gets darker. It turned grey.
+- The box of a cell size is wide enough for "8.87 km".
+- In **Set geometry**, the line with the rows, the type and the projection stands above the
+  map's credit, which lay on it. So does the line under a dataset's **Map preview** where the
+  window is too narrow for both.
 - A published map carries nothing of settings that its map type does not draw. The column an
   arc's, a line's or an icon's earlier fill, size, outline or height followed was still in the
   page's data, with its values, and so was a name typed for it in the legend. **Fields readers

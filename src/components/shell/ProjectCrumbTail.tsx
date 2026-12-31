@@ -27,7 +27,7 @@ export function ProjectCrumbTailView({
   const shown = renaming.shown(name);
   return (
     <span className={styles.crumbTail}>
-      <span className={styles.crumbSep}>/</span>
+      <span className={styles.crumbSep} data-path-stroke="">/</span>
       {renaming.edit ? (
         <PlaceName label="Project name" edit={renaming} className={styles.nameInput} />
       ) : (

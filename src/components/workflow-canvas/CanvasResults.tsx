@@ -7,6 +7,7 @@ import { AddToMapDialog, tableSubject } from "../AddToMapDialog";
 import { ResultsBand } from "./ResultsBand";
 import type { CanvasGraph, CanvasMember } from "./graph";
 import type { WorkflowRunner } from "./use-workflow-run";
+import { canvasRoom } from "./band-store";
 import { useTemplateCanvas } from "./template-canvas";
 
 /**
@@ -28,6 +29,7 @@ function Results({
   tables,
   operations,
   runner,
+  view,
   hostHeight,
   onHeight,
   onSelectNode,
@@ -38,6 +40,7 @@ function Results({
   tables: TableListing[];
   operations: OperationDef[];
   runner: WorkflowRunner;
+  view: "full" | "framed";
   hostHeight: number;
   onHeight: (px: number) => void;
   onSelectNode: (stepId: string) => void;
@@ -50,7 +53,7 @@ function Results({
       <ResultsBand
         runs={runner.state.runs}
         activeRunId={runner.state.active?.id ?? null}
-        hostHeight={hostHeight}
+        room={canvasRoom(view, hostHeight)}
         selected={selected}
         tables={tables}
         operations={operations}
