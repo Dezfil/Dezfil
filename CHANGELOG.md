@@ -33,6 +33,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   whether all its values are whole numbers.
 - In the API and for the assistant: `distinctName` in `POST /api/maps/{id}/layers` numbers the
   name of the new layer where the map has a layer of that name. Without it a name is kept as sent.
+- **Export image** says when parts of the image lie on each other. A line over **Download PNG**
+  names them, such as "The legend covers the widgets."
 
 ### Changed
 
@@ -74,6 +76,18 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   **World cities 2**. A name you type is kept.
 - In the API and for the assistant: `legendAttrs` takes `color`, the name of what clusters are
   colored by.
+- In a small window the parts over a map give way to each other, in the builder and on
+  published and embedded maps. The legend stands beside the map's buttons where it would touch
+  them, and in a right corner it keeps the top or the foot of the widgets' column while the
+  widgets scroll in the rest. The timeline is never wider than the map, the drawing bar keeps
+  to the part the widgets leave free, and the widgets end above the credit.
+- In an exported image the credit lies on top of everything else. Its top left corner is off
+  while the image has a title, and a **Histogram** shows its range without the handles.
+- The cards of **Maps**, **Projects**, **Workflows**, **Templates** and **Data** share the width
+  of the page. They had one fixed width, with an empty strip beside them.
+- In a narrow window the path at the top of a workflow, a dataset or a project is cut before
+  the item's own name: the workspace's name goes first, then the project's, then the section's.
+- Under 900 pixels a project's buttons stand under its name, as on a phone.
 
 ### Fixed
 
@@ -96,6 +110,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   the map's legend. The abandoned text stayed, and was saved when the field was left.
 - While the drawing tools are open, Escape closes an open menu first. It took back the
   unfinished shape, and the menu stayed.
+- The results band of a workflow stops where the panel of a node still shows its fields.
+- In the dark theme the page behind a dialog gets darker. It turned grey.
+- The box of a cell size is wide enough for "8.87 km".
+- In **Set geometry**, the line with the rows, the type and the projection stands above the
+  map's credit, which lay on it.
 
 ## [0.13.1]
 
