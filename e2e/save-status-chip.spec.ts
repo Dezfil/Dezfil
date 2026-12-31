@@ -325,7 +325,46 @@ async function drawPointOnStage(page: Page) {
   const position = { x: 260, y: 240 };
   await overlay.hover({ position });
   await expect(overlay.locator("circle")).toBeVisible();
+  const box = (await overlay.boundingBox())!;
   await overlay.click({ position });
+  return { x: box.x + position.x, y: box.y + position.y };
+}
+
+/** A notice that passes by itself: a change of a stored shape which the
+ * server refuses, in the server's own words. The shape stays as it was, so
+ * there is nothing to keep and nothing to try again. (A shape that could not
+ * be saved is another matter: it stays on the map under a card of its own.)
+ * Draws a point, waits until it is stored, picks it on the map and gives
+ * what asks to delete it. */
+async function refusedDeletion(page: Page, mapId: string, message: string) {
+  const stored = page.waitForResponse(
+    (r) => r.request().method() === "POST" && new URL(r.url()).pathname === `/api/maps/${mapId}/sketches`,
+  );
+  const at = await drawPointOnStage(page);
+  expect((await stored).ok(), "the point is stored").toBe(true);
+  await page.route("**/api/sketches/*/features/*", (route) =>
+    route.request().method() === "DELETE"
+      ? route.fulfill({ status: 500, json: { error: { code: "internal", message } } })
+      : route.fallback(),
+  );
+  await page.getByRole("toolbar", { name: "Draw tools" }).getByRole("button", { name: "Select a drawn shape" }).click();
+  const remove = page.getByRole("button", { name: "Delete", exact: true });
+  // The map can still be drawing the new layer, so the press is repeated.
+  await expect(async () => {
+    await page.mouse.click(at.x, at.y);
+    await expect(remove).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+  return () => remove.click();
+}
+
+/** Closes the drawing bar, which says what was saved, and waits until these
+ * words have passed. */
+async function leaveDrawing(page: Page) {
+  const bar = page.getByRole("toolbar", { name: "Draw tools" });
+  await bar.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(bar).toBeHidden();
+  await expectChipOn(page, "notice", /1 shape/);
+  await expect(chipOf(page, "notice")).not.toHaveAttribute("data-on", "true");
 }
 
 test("the builder: both channels at the chip, live together and on their own lifetimes", async ({
@@ -345,52 +384,30 @@ test("the builder: both channels at the chip, live together and on their own lif
   await expect(page.locator("aside[data-builder-pane]")).toBeVisible();
   await expect(page.getByRole("button", { name: "Draw", exact: true })).toBeVisible({ timeout: 30_000 });
 
-  /** A drawing failure, which is a notice the import journeys never
-   * reach: the session's first shape cannot be saved and the channel
-   * says so in its own words. */
-  const drawWithTheSaveCut = async () => {
-    let intercepted = 0;
-    await page.route(`**/api/maps/${mapId}/sketches`, async route => {
-      if (route.request().method() !== "POST") return route.continue();
-      intercepted++;
-      await route.abort();
-    });
-    await drawPointOnStage(page);
-    await expect.poll(() => intercepted, { message: "the drawing save reaches the cut route" }).toBe(1);
-  };
-  const leaveDrawing = async () => {
-    await page.unroute(`**/api/maps/${mapId}/sketches`);
-    await page.keyboard.press("Escape");
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("toolbar", { name: "Draw tools" })).toBeHidden();
-  };
+  const refused = "The shape could not be deleted.";
+  const askToDelete = await refusedDeletion(page, mapId, refused);
 
-  await test.step("the notice channel carries a drawing failure, in the warning treatment, with no retry", async () => {
-    await drawWithTheSaveCut();
-    await expectChipOn(page, "notice", /could not be saved/);
+  await test.step("the notice channel carries a refused deletion, not as a failed save, and with no button", async () => {
+    await askToDelete();
+    await expectChipOn(page, "notice", refused);
     // The channel's presentation is unchanged by the wording: no danger
     // tone, and no action it never had.
     await expect(chipOf(page, "notice")).not.toHaveAttribute("data-tone", "bad");
     expect
       .soft(
         await chipOf(page, "notice").locator("button").count(),
-        "a builder failure gains no Retry",
+        "a notice that passes by itself has no button",
       )
       .toBe(0);
-    await expectNotInTheCard(page, "could not be saved");
-    await leaveDrawing();
+    await expectNotInTheCard(page, refused);
+    await expect(chipOf(page, "notice"), "it passes by itself").not.toHaveAttribute("data-on", "true");
   });
 
   await test.step("both channels stand together, in their order, each expiring on its own", async () => {
-    // Settle the drawing failure first. A new sketch would otherwise wait
-    // behind the held rename in this document's ordered write sequence.
-    await drawWithTheSaveCut();
-    await expectChipOn(page, "notice", /could not be saved/);
     // A tracked write held open: the saving indication stands until it
     // settles, which is what lets a notice run its whole hold beside it.
     let release!: () => void;
     const held = new Promise<void>((r) => (release = r));
-    await page.route("**/api/maps/*/sketches", (route) => route.continue());
     await page.route(`**/api/maps/${mapId}`, async (route) => {
       if (route.request().method() !== "PATCH") return route.fallback();
       await held;
@@ -407,7 +424,10 @@ test("the builder: both channels at the chip, live together and on their own lif
     await expectChipOn(page, "saving", "Saving…");
     await expectNotInTheCard(page, "Saving…");
 
-    await expectChipOn(page, "notice", /could not be saved/);
+    // A deletion takes its turn among the shapes and not behind the held
+    // name, so it is refused while that one is still on its way.
+    await askToDelete();
+    await expectChipOn(page, "notice", refused);
     await expectChipOn(page, "saving", "Saving…");
     const order = await page.evaluate(() => {
       const lines = Array.from(document.querySelectorAll("[data-save-status]"));
@@ -467,7 +487,7 @@ test("the builder: both channels at the chip, live together and on their own lif
         timeout: 20_000,
       })
       .toBe(null);
-    await leaveDrawing();
+    await leaveDrawing(page);
   });
 
   await test.step("the announcement is per channel, and the header keeps no second copy", async () => {
@@ -485,7 +505,7 @@ test("the builder: both channels at the chip, live together and on their own lif
     expect.soft(regions.inHeader, "no live region is left in the header").toBe(0);
   });
 
-  await test.step("with the map's status bar hidden, the chip still carries a notice and a drawing failure", async () => {
+  await test.step("with the map's status bar hidden, the chip still carries a refusal and what drawing saved", async () => {
     await page.getByRole("tab", { name: "Basemap" }).click();
     await page
       .locator("li")
@@ -495,12 +515,12 @@ test("the builder: both channels at the chip, live together and on their own lif
     await expect
       .poll(() => page.evaluate(() => document.body.hasAttribute("data-status-pill-hidden")))
       .toBe(true);
-    await drawWithTheSaveCut();
-    await expectChipOn(page, "notice", /could not be saved/);
-    await leaveDrawing();
+    const askAgain = await refusedDeletion(page, mapId, refused);
+    await askAgain();
+    await expectChipOn(page, "notice", refused);
     // Closing the session announces what it saved: the same channel,
     // still on the chip, with the bar still switched off.
-    await expectChipOn(page, "notice", /Sketch|shape/);
+    await leaveDrawing(page);
     await page
       .locator("li")
       .filter({ hasText: "Status bar" })
@@ -1269,9 +1289,10 @@ test("the chip wears the reference's face on both surfaces", async ({
 
 /** The message a long import outcome carries: partial results and the
  * reasons members were skipped (`src/components/upload-settle-notice.ts`,
- * `src/components/skipped-members.ts` compose these). Sent here through
- * the drawing channel's own failure road, which reads the server's words
- * back verbatim, so the length is real and the route is the shipped one. */
+ * `src/components/skipped-members.ts` compose these). Sent here as the
+ * server's answer to a refused deletion of a drawn shape, which the notice
+ * repeats word for word, so the length is real and the road is the shipped
+ * one. */
 const LONG_NOTICE =
   "Added 3 of 5 tables to this map. berlin_restaurants_2024 was skipped: " +
   "its geometry column holds mixed types. tram_stops_extended was skipped: " +
@@ -1294,14 +1315,8 @@ test("the builder: a long notice keeps its tail and a fast save keeps its exit",
   await expect(page.getByRole("button", { name: "Draw", exact: true })).toBeVisible({ timeout: 30_000 });
 
   await test.step("a notice too long for one line wraps inside the stage; nothing is lost off the edge", async () => {
-    let intercepted = 0;
-    await page.route(`**/api/maps/${mapId}/sketches`, async route => {
-      if (route.request().method() !== "POST") return route.continue();
-      intercepted++;
-      await route.fulfill({ status: 500, json: { error: { code: "internal", message: LONG_NOTICE } } });
-    });
-    await drawPointOnStage(page);
-    await expect.poll(() => intercepted, { message: "the drawing save reaches the refusal route" }).toBe(1);
+    const askToDelete = await refusedDeletion(page, mapId, LONG_NOTICE);
+    await askToDelete();
     await expectChipOn(page, "notice", "no spatial reference could be read");
 
     const read = await page.evaluate(() => {
@@ -1379,10 +1394,7 @@ test("the builder: a long notice keeps its tail and a fast save keeps its exit",
       )
       .toBeGreaterThanOrEqual(0);
 
-    await page.unroute(`**/api/maps/${mapId}/sketches`);
-    await page.keyboard.press("Escape");
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("toolbar", { name: "Draw tools" })).toBeHidden();
+    await leaveDrawing(page);
   });
 
   await test.step("a fast save: the words outlive the counter, so the chip closes on something legible", async () => {
