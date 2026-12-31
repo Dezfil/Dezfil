@@ -25,10 +25,13 @@ test.afterAll(() => closeAll([marta]));
 
 const settings = (page: Page) => page.getByRole("navigation", { name: "Settings" });
 const row = (page: Page) => settings(page).locator("button[aria-expanded]");
-/** The page has the button at its head, or in the middle while it is empty. */
+/** The page has the button at its head, or in the middle once it knows that it
+ * is empty: then the one at its head goes, perhaps as it is pressed. */
 const openAddData = async (page: Page) => {
   await page.goto("/data");
-  await page.getByRole("button", { name: "Add data" }).filter({ visible: true }).first().click({ timeout: 60_000 });
+  await expect(async () => {
+    await page.getByRole("button", { name: "Add data" }).filter({ visible: true }).first().click({ timeout: 2_000 });
+  }).toPass({ timeout: 60_000 });
 };
 /** Where the tab on screen begins. One tab gives way to the next in a step,
  * and in between neither has a place. */
