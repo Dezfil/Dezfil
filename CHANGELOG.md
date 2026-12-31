@@ -344,7 +344,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   the edge of the panel.
 - In **Set geometry**, the line with the rows, the type and the projection stands above the
   map's credit, which lay on it. So does the line under a dataset's **Map preview** where the
-  window is too narrow for both.
+  window is too narrow for both. On the map of a workflow's result the line stands at the left,
+  or at the top where it is narrow.
 - A published map carries nothing of settings that its map type does not draw. The column an
   arc's, a line's or an icon's earlier fill, size, outline or height followed was still in the
   page's data, with its values, and so was a name typed for it in the legend. **Fields readers
