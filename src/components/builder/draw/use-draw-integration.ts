@@ -86,6 +86,8 @@ export function useDrawIntegration(opts: {
   known: { readonly round: number; readonly drawings: Pick<ShownDrawings, "changed"> };
   mapId: string;
   reloadKey: number;
+  /** Loads the map again. */
+  reload: () => void;
   /** Loads the map with the layer of a new drawing, which arrives selected
    * and leaves the view where it is. */
   reloadDrawn: (layerId: string) => void;
@@ -181,6 +183,7 @@ export function useDrawIntegration(opts: {
       selectLayer(layerId);
     },
     refreshTable,
+    reload: opts.reload,
     reloadSketches,
     announce,
     onSelectionGone: () => setDrawSelection(null),

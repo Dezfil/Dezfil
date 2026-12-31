@@ -2,9 +2,10 @@ import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMap } from "@/lib/map-service";
 import { testAccountScope } from "@/lib/test-support/accounts";
-import { drawnMap, point, type DrawnMap } from "@/lib/test-support/drawn-map";
+import { drawnMap, point, square, type DrawnMap } from "@/lib/test-support/drawn-map";
 import { drawingPage, type Beside, type DrawingPage } from "../../testing/drawing-page";
 import { useBuilderLayerActions } from "../use-builder-layer-actions";
+import { drawState, setDrawSelection } from "./draw-mode";
 
 /**
  * The drawing on the page was deleted somewhere else: in another window with
@@ -72,5 +73,30 @@ describe.each([["ada", "bob"], ["bob", "ada"]] as const)("%s draws, and %s delet
     expect(session().layerId).not.toBe(old.layerId);
     expect([await lngs(who, session().table), layers()]).toEqual([[20, 30], [session().layerId]]);
     expect([page.said, page.notSaved(), page.shown.mutations.stale]).toEqual([[], null, false]);
+  });
+});
+
+describe.each([["with its table", "ada"], ["alone", "bob"]] as const)("a shape is changed whose layer was deleted %s", (_, who) => {
+  const chosen = async () => {
+    const { layerId, table, tableId, featureId } = (await on.draw("ada", square(13))).body;
+    await page.reload();
+    const selection = { layerId, table, tableId, featureId, kind: "polygon" };
+    await page.do(() => setDrawSelection(selection));
+    expect((await on.removeLayer(who, layerId)).status).toBe(200);
+    return selection;
+  };
+
+  it("deleting it says that it was deleted, and the layer leaves the page", async () => {
+    const selection = await chosen();
+    await page.do(() => { void page.shown.draw.session.deleteFeature(selection); });
+    expect(page.said).toEqual(["This shape was already deleted."]);
+    expect([layers(), drawState().selected, page.shown.mutations.stale]).toEqual([[], null, false]);
+  });
+
+  it("moving a corner says that it was deleted, and the layer leaves the page", async () => {
+    const selection = await chosen();
+    await page.do(() => { void page.shown.draw.moveVertex(selection, 0, [13.01, 52.01]); });
+    expect(page.said).toEqual(["This shape was deleted, so its corner did not move."]);
+    expect([layers(), drawState().selected, page.shown.mutations.stale]).toEqual([[], null, false]);
   });
 });

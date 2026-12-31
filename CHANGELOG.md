@@ -99,7 +99,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The words about a refused **Undo** go with the next change. The button that was off because of
   somebody else's change looks again when you press it, as the keys do.
 - A click on a drawn shape in a copy of a map or layer says where the shape can be changed.
-- A shape that another window deleted goes from the map when you delete it or move its corner.
+- A shape that another window deleted, alone or with its layer, goes from the map when you
+  delete it or move its corner.
 - A column that holds a time difference, or a list of numbers, is no longer offered for colors
   by value, size and height. Every choice was refused.
 - The small bars of a column's values are there when the layer has a column named `b`.

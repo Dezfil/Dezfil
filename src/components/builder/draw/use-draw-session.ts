@@ -107,6 +107,8 @@ export function useDrawSession(opts: {
   /** Refresh every layer reading the table — a duplicate or another SQL
    * layer over the sketch must not keep stale rows. */
   refreshTable: (table: string) => Promise<void> | void;
+  /** Reads the map again: it can have lost a layer. */
+  reload: () => void;
   /** The sketch summaries resync after every mutation. */
   reloadSketches: () => Promise<void>;
   /** The builder's transient notice — announcements and refusals alike. */
@@ -122,6 +124,7 @@ export function useDrawSession(opts: {
     mapId,
     onLayerMinted,
     refreshTable,
+    reload,
     reloadSketches,
     announce,
     onSelectionGone,
@@ -266,28 +269,31 @@ export function useDrawSession(opts: {
     [keep, show],
   );
 
-  /** Somebody else has deleted the shape: it goes from this map too, and the
-   * step that took it is read. */
+  /** Somebody else has deleted the shape, or its layer: it goes from this map
+   * too, and the step that took it is read. */
   const alreadyGone = useCallback(
-    async (words: string, drawing: Drawing, { table, featureId }: Pick<DrawSelection, "table" | "featureId">, tell: (change: StoredChange) => void) => {
+    async (words: string, drawing: Drawing, { table, tableId, featureId }: Pick<DrawSelection, "table" | "tableId" | "featureId">, layerToo: boolean, tell: (change: StoredChange) => void) => {
       shapes.refused();
       announce(words);
       tell({ op: "delete", featureId, table });
       onSelectionGone();
-      await forget(drawing, table, featureId);
+      if (!layerToo) return forget(drawing, table, featureId);
+      if (drawing.stored?.tableId === tableId) beginAnew(drawing);
+      reload();
     },
-    [announce, forget, onSelectionGone, shapes],
+    [announce, beginAnew, forget, onSelectionGone, reload, shapes],
   );
 
   const deleteFeature = useCallback(
-    ({ table, tableId, featureId }: DrawSelection): Promise<void> => {
+    ({ layerId, table, tableId, featureId }: DrawSelection): Promise<void> => {
       const drawing = drawingRef.current;
       return change<Told>(
-        () => fetch(`/api/sketches/${tableId}/features/${featureId}`, { method: "DELETE" }),
+        () => fetch(`/api/sketches/${tableId}/features/${featureId}?${new URLSearchParams({ layerId })}`, { method: "DELETE" }),
         Date.now(),
         async (answer, tell) => {
-          if (answer.kind === "refused" && !answer.again && await isShapeGone(answer.response)) {
-            await alreadyGone("This shape was already deleted.", drawing, { table, featureId }, tell);
+          const layerGone = answer.kind === "refused" && await isDrawingGone(answer.response);
+          if (layerGone || (answer.kind === "refused" && !answer.again && await isShapeGone(answer.response))) {
+            await alreadyGone("This shape was already deleted.", drawing, { table, tableId, featureId }, layerGone, tell);
             return;
           }
           // An earlier try of this has deleted it: its answer was lost, and
@@ -308,7 +314,7 @@ export function useDrawSession(opts: {
 
   const moveVertex = useCallback(
     (
-      { table, tableId, featureId }: DrawSelection,
+      { layerId, table, tableId, featureId }: DrawSelection,
       vertexIndex: number,
       position: [number, number],
     ): Promise<void> => {
@@ -318,12 +324,13 @@ export function useDrawSession(opts: {
           fetch(`/api/sketches/${tableId}/features/${featureId}`, {
             method: "PATCH",
             headers: JSON_BODY,
-            body: JSON.stringify({ vertexIndex, position }),
+            body: JSON.stringify({ vertexIndex, position, layerId }),
           }),
         Date.now(),
         async (answer, tell) => {
           if (answer.kind === "refused") {
-            if (await isShapeGone(answer.response)) await alreadyGone("This shape was deleted, so its corner did not move.", drawing, { table, featureId }, tell);
+            const layerGone = await isDrawingGone(answer.response);
+            if (layerGone || await isShapeGone(answer.response)) await alreadyGone("This shape was deleted, so its corner did not move.", drawing, { table, tableId, featureId }, layerGone, tell);
             else await notDone(answer);
             return;
           }

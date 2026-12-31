@@ -44,7 +44,7 @@ it.each([
     mutations = useBuilderMutations({ mapId: "m", map, setMap, rendersRef, replaceRenders: async () => null, setSelectedId() {}, refreshLayer: async () => {} });
     const notice = useTransientNotice();
     session = useDrawSession({ request: mutations.drawRequest, shapes: mutations.shapes, mapId: "m", announce: notice.show,
-      onLayerMinted() {}, refreshTable() {}, reloadSketches: async () => {}, onSelectionGone() {} });
+      onLayerMinted() {}, refreshTable() {}, reload() {}, reloadSketches: async () => {}, onSelectionGone() {} });
     const sequence = mutations.sequence;
     const server = mutations.serverMapRef;
     useEffect(() => { sequence.accept(initial); server.current = initial; }, [sequence, server]);
