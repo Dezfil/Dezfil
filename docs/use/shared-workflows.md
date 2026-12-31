@@ -46,6 +46,8 @@ Your last changes are then not saved. They stay on the canvas, marked **Unsaved*
 
 **Not now** closes the question and keeps everything on the page.
 
+Until you reload, the canvas takes no change. A node's settings stay readable and are off, and the canvas can be moved and zoomed.
+
 ## Troubleshooting
 
 **A panel says "You don’t see this result".** The dataset is not in a project you can open. Ask the workflow's owner to add it to the project.

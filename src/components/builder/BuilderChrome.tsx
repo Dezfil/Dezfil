@@ -17,6 +17,7 @@ import type { LayerRenderData } from "@/lib/layer-service";
 import { ExportControl } from "./export/ExportControl";
 import type { ToolsDoorState } from "./drawer/ToolsControl";
 import { useBuilderPhone } from "./phone/builder-phone";
+import { useWaits } from "./unsaved/use-waits";
 import { PhoneChrome } from "./phone/PhoneChrome";
 import type { LayerDataDownloadPort } from "./use-layer-data-downloads";
 import { HeadAttribution } from "../sharing/HeadAttribution";
@@ -85,7 +86,7 @@ export function HeaderChrome({
   layerDataDownloads: LayerDataDownloadPort;
 }) {
   const editor = useContext(DocumentEditorContext);
-  const phone = useBuilderPhone();
+  const phone = useBuilderPhone(), waits = useWaits();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(map.name);
   // Escape abandons a rename in progress; the blur that follows must not
@@ -153,7 +154,8 @@ export function HeaderChrome({
           className={`${styles.name} ${styles.mapName}`}
           /* The name, then what clicking does: a very long name is cut, and
              the tooltip is where it can be read whole. */
-          title={`Rename ${map.name}`}
+          title={waits ? `${map.name}. ${waits}` : `Rename ${map.name}`}
+          disabled={waits !== null}
           onClick={() => {
             setValue(map.name);
             setEditing(true);

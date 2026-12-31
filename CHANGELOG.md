@@ -24,12 +24,17 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A map or workflow you have open says what happened to it: that somebody removed the layer
   or step you changed, or that it is no longer available, with the way back to the list. It
   said "You can no longer edit this map" for each of these.
+- While a map or workflow waits for a reload, everything that would change it is off and says
+  why: a layer's settings and menu, **Add layer**, **Publish**, the name and the canvas. Some
+  of these did nothing when clicked, and others failed one by one.
 - What was deleted or is no longer shared with you is "no longer available", without which
   of the two, when you add to a project, make a copy, upload into a project or open a
   connection. It was "The requested resource was not found.", often with **Try again**.
 
 ### Fixed
 
+- After somebody else saved a map first, a layer's settings keep what they showed. The lists
+  of columns were empty, and **Color by** read **Single color** on a layer with a palette.
 - On an instance opened over plain `http`, at any address but `localhost`, a change made with
   a slider in a layer's settings is saved, and so are a new widget and a new order of the
   legend. None of them was stored before, and nothing said so.

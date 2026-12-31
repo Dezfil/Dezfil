@@ -1,7 +1,7 @@
 "use client";
 import type { OperationDef } from "@/lib/operations/catalog";
 import { DocumentGone } from "./document-states/use-later-version";
-import { useLaterWorkflow } from "./workflow-canvas/use-later-workflow";
+import { useLaterWorkflow, useWorkflowWaits } from "./workflow-canvas/use-later-workflow";
 import { readWorkflowPage, type PageRead } from "./workflow-canvas/workflow-read";
 import { CanvasRecoveryContext, withWorkflowRecovery, type WorkflowRecoveryProps } from "./workflow-canvas/WorkflowRecovery";
 import { useRecipeRefresh } from "./workflow-canvas/use-recipe-refresh";
@@ -93,7 +93,7 @@ export function CrumbName({
   readOnly?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState(name);
+  const [value, setValue] = useState(name), waits = useWorkflowWaits();
   // Escape abandons a rename in progress; the blur that follows must not
   // commit the draft (the builder's rule, found during verification).
   const cancelled = useRef(false);
@@ -136,7 +136,8 @@ export function CrumbName({
       ) : (
         <button
           className={styles.name}
-          title={`Rename ${name}`}
+          title={waits ? `${name}. ${waits}` : `Rename ${name}`}
+          disabled={waits !== null}
           onClick={() => {
             setValue(name);
             setEditing(true);

@@ -26,6 +26,12 @@ export function haltWords(halt: Halt, saver: Saver | undefined, noun: DocumentNo
   }
 }
 
+/** Why a control that would change the document is off. */
+export function waitingWords(halt: Halt, saver: Saver | undefined, noun: DocumentNoun): string {
+  const { title, way } = haltWords(halt, saver, noun);
+  return way === "here" ? `Reload the ${noun} to change it. ${title}.` : `${title}.`;
+}
+
 /** The button that goes on, and the question before it where changes are lost. */
 export function wayWords(way: HaltWords["way"], noun: DocumentNoun): { go: string; question: string; drop: string } {
   if (way !== "back") return { go: "Reload", question: "Reload and drop your changes?", drop: "Drop my changes and reload" };

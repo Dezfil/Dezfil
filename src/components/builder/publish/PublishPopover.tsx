@@ -29,6 +29,7 @@ import { readSharedFields, useFieldsSave, type LayerFieldsStatement } from "./sh
 import { UnpublishQuestion } from "./UnpublishQuestion";
 import { usePublish } from "./use-publish";
 import { formatRelativeTime } from "../../when";
+import { useWaits } from "../unsaved/use-waits";
 import styles from "./PublishPopover.module.css";
 
 /** The disclosure row's counts: published layers, and their fields. A
@@ -406,7 +407,9 @@ export function PublishPopover({
   // Who may publish, as the instance's rule has it for this person: when it
   // holds them back, publishing and changing a live publication wait, and a
   // published map keeps its link, its embed and Unpublish.
-  const refusal = useRuleRefusal("publishing.publish");
+  // Nobody publishes or unpublishes a map that waits for a reload.
+  const rule = useRuleRefusal("publishing.publish"), waits = useWaits();
+  const refusal = waits ?? rule;
   // Which other sites may frame a published page: under Off there is no
   // embed to offer, and under Listed sites the view says only they show it.
   const embedding = useInstanceRule("publishing.embedding");
@@ -518,6 +521,7 @@ export function PublishPopover({
               <Button
                 variant="quiet"
                 className={styles.unpublish}
+                disabled={waits !== null}
                 onClick={() => setAsking(true)}
               >
                 Unpublish

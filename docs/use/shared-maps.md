@@ -37,6 +37,8 @@ Your last changes are then not saved. They stay on the page, and each setting, l
 
 **Not now** closes the question and keeps everything on the page.
 
+Until you reload, the map takes no change. Its settings stay readable and are off, and so are **Add layer**, **Publish** and the layer's **Rename**, **Duplicate** and **Delete layer**. You can still copy the link and export.
+
 ## When you don't see a layer
 
 A layer reads a dataset, and that dataset may not be shared with you. The layer is then not drawn, and the map says that it is not available to you. Everybody the dataset is shared with sees the layer.
