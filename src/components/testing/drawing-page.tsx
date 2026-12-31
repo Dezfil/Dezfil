@@ -44,12 +44,14 @@ interface Rule {
 
 export async function drawingPage(account: string, mapId: string) {
   let under = 0;
+  const slow = new Map<string, number>();
   const rules: Rule[] = [], sent: string[] = [], said: string[] = [], fits: Bounds[] = [];
   const ask = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const line = `${init?.method ?? "GET"} ${String(input)}`;
     sent.push(line);
     under += 1;
     try {
+      for (const [matches, ms] of slow) if (line.startsWith(matches)) await new Promise((go) => setTimeout(go, ms));
       const at = rules.findIndex(({ matches }) => line.startsWith(matches));
       const [rule] = at < 0 ? [] : rules.splice(at, 1);
       if (rule?.before) rule.met();
@@ -157,6 +159,12 @@ export async function drawingPage(account: string, mapId: string) {
     },
     /** The next request like this never reaches the server. */
     answer(matches: string, instead: () => Response, before?: Promise<void>) { rules.push({ matches, instead, before, met: () => {} }); },
+    /** From now on every request like this takes so long. */
+    slow(matches: string, ms: number) { slow.set(matches, ms); },
+    /** The canvas has drawn the tiles it was given, which only it can tell. */
+    drawTiles: () => act(async () => {
+      for (const { layerId, tiles, drawings } of Object.values(shown.renders)) if (tiles?.url) shown.mutations.known.drawings.tilesShown(layerId, tiles.url, drawings);
+    }),
     /** The page opened anew, but for `held` answers that the test holds back. */
     async reload(held = 0) { leave(); await open(held); },
     close() {

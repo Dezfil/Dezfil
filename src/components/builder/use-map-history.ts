@@ -1,20 +1,24 @@
 "use client";
 
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { awaitingHistory, historyControl, type SharedHistory as HistoryAvailability } from "./shared-history";
-import { blockedWords, nothingMoved, type HistoryDirection } from "./history-words";
+import { blockedWords, drawingAwaited, drawingMissing, nextAfterMove, nothingMoved, type HistoryDirection } from "./history-words";
 import type { HistoryFacts, Press } from "./history-facts";
 import { readHistory } from "./read-history";
-import { editHeaders, HISTORY_STEP_HEADER } from "@/lib/edit-basis";
+import { DRAWING_VERSION_HEADER, editHeaders, HISTORY_STEP_HEADER } from "@/lib/edit-basis";
 import type { DocumentSequence } from "../document-sequence";
 import { readApiFailure } from "../api";
 import type { MapWithLayers } from "@/lib/metadata/maps";
+import type { DrawingChange } from "@/lib/sketch/version";
 import type { FailureKey } from "./use-mutation-lane";
 import type { ReplaceRenders } from "./use-layer-renders";
+import type { Renders } from "./render-order";
 import { takeBackPoint, theDraft } from "./draw/draft";
 import type { ShapeLane } from "./draw/shape-lane";
 import { underPreview } from "../map-preview/under-preview";
+
+const nextOf = (facts: HistoryAvailability, direction: HistoryDirection) => direction === "undo" ? facts.undoTarget : facts.redoTarget;
 
 /**
  * Undo/redo coordination, extracted from MapBuilder at the touch (the
@@ -35,8 +39,12 @@ export function useMapHistory(opts: {
   sequence: DocumentSequence;
   shapes: ShapeLane;
   known: HistoryFacts;
+  /** What `known` holds, for what must happen when it changes. */
+  history: HistoryAvailability;
   /** The reader's SQL name: their own steps are "your". */
   me: string | null;
+  /** What the map shows now. */
+  rendersRef: { readonly current: Readonly<Renders> };
   track: <T>(promise: Promise<T>) => Promise<T>;
   applyMapResponse: (
     body: MapWithLayers,
@@ -55,7 +63,9 @@ export function useMapHistory(opts: {
     sequence,
     shapes,
     known,
+    history,
     me,
+    rendersRef,
     track,
     applyMapResponse,
     reload,
@@ -66,16 +76,40 @@ export function useMapHistory(opts: {
     replaceRenders,
   } = opts;
 
+  // A press that took nothing says so at once. What the next one would do is
+  // known only when the map and its history have been read again, and is said
+  // then: it can be somebody else's step, or none.
+  const unsaid = useRef<HistoryDirection | null>(null);
+  const sayNext = useCallback(() => {
+    if (!unsaid.current || known.facts.waiting) return;
+    // Behind the reading of the map that is under way.
+    void sequence.enqueue(async () => {
+      const direction = unsaid.current;
+      if (!direction || known.facts.waiting || sequence.stale) return;
+      unsaid.current = null;
+      const target = nextOf(known.facts, direction), [step] = target?.eligible ? target.steps : [];
+      const missing = step && known.awaits(step, direction, known.press(shapes.lost, rendersRef.current));
+      fail("history", missing === "failed" ? drawingMissing(direction, step.name) : missing ? drawingAwaited(direction)
+        : nextAfterMove(direction, target, me));
+    }, "step").catch(() => {});
+  }, [sequence, shapes, known, me, rendersRef, fail]);
+  useEffect(sayNext, [history, sayNext]);
+  const tookNothing = useCallback((direction: HistoryDirection, words?: string) => {
+    unsaid.current = words ? null : direction;
+    fail("history", words ?? nothingMoved(direction));
+    sayNext();
+  }, [fail, sayNext]);
+
   /** The next step is not one the person has seen: nothing is taken, the
    * page reads the map again, and says so. Presses still waiting were made
    * without knowing either. */
-  const catchUp = useCallback((direction: HistoryDirection) => {
+  const catchUp = useCallback((direction: HistoryDirection, words?: string) => {
     known.moved();
     setHistory(awaitingHistory);
     shapes.replay(null, direction);
     reload();
-    fail("history", nothingMoved(direction));
-  }, [known, setHistory, shapes, reload, fail]);
+    tookNothing(direction, words);
+  }, [known, setHistory, shapes, reload, tookNothing]);
 
   // Undo/redo: the response is the refreshed map plus fresh availability
   // — swap it in and refetch render data for every layer (an undo can
@@ -88,12 +122,10 @@ export function useMapHistory(opts: {
       // a press that waited for it has nothing to take.
       if (sequence.stale || shapes.lost !== press.lost) return;
       if (known.round !== press.round) {
-        fail("history", nothingMoved(direction));
+        tookNothing(direction);
         return;
       }
-      let { facts } = known;
-      const next = () => direction === "undo" ? facts.undoTarget : facts.redoTarget;
-      let target = next();
+      let { facts } = known, target = nextOf(facts, direction);
       if (target && !target.eligible && !facts.waiting) {
         // Why this step cannot be taken may have changed since it was read,
         // as when a person may edit the map again: asked once more. If it
@@ -102,7 +134,7 @@ export function useMapHistory(opts: {
         if (sequence.stale) return;
         if (now) {
           facts = now;
-          target = next();
+          target = nextOf(facts, direction);
           if (target?.steps[0]?.id !== was?.id || now.editRevision !== sequence.revision) { catchUp(direction); return; }
           setHistory(now);
         }
@@ -113,9 +145,18 @@ export function useMapHistory(opts: {
       }
       if (!target || !facts.editRevision || historyControl(facts, direction).disabled) return;
       const [step] = target.steps;
-      if (direction === "undo" && step?.scope === "shape" && !known.shown(step, press)) {
-        catchUp(direction);
-        return;
+      // A shape's step is taken as the person saw its drawing. The server is
+      // told which version that was, and refuses when it is another by now.
+      let seen: Record<string, string> = {};
+      if (step?.scope === "shape" && !known.mine(step, direction)) {
+        const shown = known.shown(step, press);
+        if (!shown) { catchUp(direction); return; }
+        if ("missing" in shown) {
+          if (shown.missing === "failed") catchUp(direction, drawingMissing(direction, step.name));
+          else fail("history", drawingAwaited(direction));
+          return;
+        }
+        seen = { [DRAWING_VERSION_HEADER]: shown.version };
       }
       const unconfirmed = (cause: unknown) => {
         fail(
@@ -134,8 +175,8 @@ export function useMapHistory(opts: {
           : `/api/maps/${mapId}/redo`;
       let response: Response;
       try {
-        const headers = editHeaders({ editRevision: facts.editRevision }, step && { [HISTORY_STEP_HEADER]: step.id });
-        response = await track(fetch(url, { method: "POST", headers }).then(response => sequence.observe(response)));
+        const headers = editHeaders({ editRevision: facts.editRevision }, step && { [HISTORY_STEP_HEADER]: step.id, ...seen });
+        response = await track(fetch(url, { method: "POST", headers }).then(response => sequence.observe(response, "GET", "", undefined, direction)));
       } catch (cause) {
         unconfirmed(cause);
         return;
@@ -158,29 +199,28 @@ export function useMapHistory(opts: {
         if (now) setHistory(now);
         return;
       }
-      let body: MapWithLayers & { history: HistoryAvailability };
+      let body: MapWithLayers & { history: HistoryAvailability; drawing?: DrawingChange };
       try {
-        body = (await response.json()) as MapWithLayers & {
-          history: HistoryAvailability;
-        };
+        body = (await response.json()) as typeof body;
       } catch (cause) {
         unconfirmed(cause);
         return;
       }
+      unsaid.current = null;
       clearFailure("history");
-      const { history: fresh, ...mapBody } = body;
+      const { history: fresh, drawing, ...mapBody } = body;
       // An applied step is authoritative for the whole map — it
       // supersedes every lane, exactly as a reload does.
       applyMapResponse(mapBody as MapWithLayers, false, Infinity);
       setHistory(fresh);
       if (step) known[direction === "undo" ? "undone" : "made"](step.id);
+      if (drawing) known.drawings.changed(drawing);
       if (step?.scope === "shape") shapes.replay(step, direction);
       setSelectedId((sel) =>
         sel && mapBody.layers.some((l) => l.id === sel) ? sel : null,
       );
       taken();
-      const answers = await replaceRenders(mapBody.layers.map((l) => l.id));
-      if (answers) known.drawn(fresh, answers);
+      await replaceRenders(mapBody.layers.map((l) => l.id));
     },
     [
       mapId,
@@ -194,6 +234,7 @@ export function useMapHistory(opts: {
       clearFailure,
       fail,
       catchUp,
+      tookNothing,
       setHistory,
       setSelectedId,
       replaceRenders,
@@ -210,7 +251,7 @@ export function useMapHistory(opts: {
       // While an ordinary edit is on its way the button does not say yet what
       // it would take.
       if (sequence.stale || sequence.editing || known.facts.waiting) return;
-      const press = known.press(shapes.lost);
+      const press = known.press(shapes.lost, rendersRef.current);
       // One press, one step: they run one at a time, after the shapes that
       // were drawn before them and ahead of those drawn since, so two are
       // never in flight together and their responses cannot land out of
@@ -224,7 +265,7 @@ export function useMapHistory(opts: {
       }));
       await done;
     },
-    [sequence, shapes, known, takeStep],
+    [sequence, shapes, known, rendersRef, takeStep],
   );
 
   // Cmd/Ctrl+Z and Shift+Cmd+Z / Ctrl+Y — yielding to text editing,

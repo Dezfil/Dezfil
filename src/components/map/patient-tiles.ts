@@ -68,21 +68,33 @@ const load: Loads = (url, context) => loadByItself(url, {
 
 /** A vector tile layer that loads its tiles so. It says through `onTiles`
  * when other tiles are on the map than before, and waits for no slow one
- * among them. */
+ * among them, and through `onWhole` when every tile in view is there. */
 export class PatientMVTLayer extends MVTLayer {
   static layerName = "PatientMVTLayer";
   static defaultProps = {
     fetch: { type: "function", value: load },
     onTiles: { type: "function", value: null, optional: true },
+    onWhole: { type: "function", value: null, optional: true },
   } as unknown as typeof MVTLayer.defaultProps;
-  declare state: MVTLayer["state"] & { givenUp?: Tile[] };
+  declare state: MVTLayer["state"] & { givenUp?: Tile[]; failed?: WeakSet<Tile> };
 
   getTileData(tile: Parameters<MVTLayer["getTileData"]>[0]) {
     return loadPatiently(() => super.getTileData(tile), tile.signal);
   }
   _onTileError(error: unknown, tile: Tile) {
     super._onTileError(error, tile);
+    (this.state.failed ??= new WeakSet()).add(tile);
     if (error instanceof GivenUp) (this.state.givenUp ??= []).push(tile);
+  }
+  _onTileLoad(tile: Tile) {
+    super._onTileLoad(tile);
+    this.state.failed?.delete(tile);
+  }
+  /** Deck is done with a view also where a tile of it has failed. */
+  _onViewportLoad() {
+    super._onViewportLoad();
+    const { tileset, failed } = this.state;
+    if (!tileset!.selectedTiles!.some((tile) => failed?.has(tile))) (this.props as { onWhole?: (() => void) | null }).onWhole?.();
   }
   updateState(params: UpdateParameters<this>) {
     if (params.changeFlags.viewportChanged) {

@@ -81,9 +81,7 @@ async function loaded(w: Wire, first: LayerRenderData) {
   await flush();
   w.pending("GET", "/api/maps/m")[0].ok(saved);
   await flush();
-  // The drawings are asked for once the history is here.
   w.pending("GET", "/api/maps/m/history")[0].ok(history);
-  await flush();
   renderCalls(w)[0].ok(first);
   await flush();
   expect(builder.shown().L).toEqual(first);
@@ -108,7 +106,6 @@ it("keeps a sketch edit's render when a reload's older answer lands after it", a
   builder.h.render();
   await flush();
   w.pending("GET", "/api/maps/m")[0].ok(saved);
-  w.pending("GET", "/api/maps/m/history")[0].ok(history);
   await flush();
   const [reloadAnswer] = renderCalls(w);
   await moveVertex(w, builder);
@@ -191,7 +188,6 @@ it("drops the render of a layer the assistant's accepted document no longer has"
   const builder = mountBuilder();
   await flush();
   w.pending("GET", "/api/maps/m")[0].ok({ ...saved, layers: [layer, other] });
-  w.pending("GET", "/api/maps/m/history")[0].ok(history);
   await flush();
   renderCalls(w)[0].ok(at(0, 0));
   w.pending("GET", "/api/layers/K/render")[0].ok({ ...at(5, 5), layerId: "K" });
@@ -201,7 +197,6 @@ it("drops the render of a layer the assistant's accepted document no longer has"
   const turn = builder.h.value.mutations.turn(async () => {});
   await flush();
   w.pending("GET", "/api/maps/m")[0].ok({ ...saved, editRevision: "r2" });
-  w.pending("GET", "/api/maps/m/history")[0].ok({ ...history, editRevision: "r2" });
   await flush();
   expect(builder.shown()).not.toHaveProperty("K");
   renderCalls(w)[0].ok(at(1, 2));

@@ -1,13 +1,16 @@
-import { act } from "react";
+import { act, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultStyle } from "@/lib/style/defaults";
+import type { MapWithLayers } from "@/lib/metadata/maps";
+import type { CameraHandle } from "../map/camera-handle";
 import type { RenderedLayer } from "../map/MapCanvas";
 import { SettleStatus } from "../widgets/SettleStatus";
 import { installDomHost } from "../testing/dom-host";
 import type { LayerRenderData } from "./render-data";
-import { awaitsFirstDrawing, SAID_AFTER_MS, useDrawnTiles, useLayersLoading } from "./use-first-drawing";
+import { awaitsFirstDrawing, SAID_AFTER_MS, useDrawnTiles, useLayersLoading, useTilesNotComing } from "./use-first-drawing";
+import { mapWidgetEndpoints, useMapPresentation } from "./use-map-presentation";
 
 /**
  * The map's sign that layers are loading: said while a visible layer has
@@ -99,6 +102,36 @@ describe("the sign", () => {
     show([layer({ tiles: { url: "/tiles/quakes-2/{z}/{x}/{y}" } })], renders);
     pass(SAID_AFTER_MS * 2);
     expect(sign()).toBeNull();
+  });
+
+  it("tells the host of tiles that nothing will load: a hidden layer's, and all where the canvas could not start", () => {
+    const told = vi.fn();
+    const Host = ({ layers, failed = false }: { layers: RenderedLayer[]; failed?: boolean }) => { useTilesNotComing(layers, failed); return null; };
+    const given = (id: string) => ({ url: `/tiles/${id}`, onShown: () => told(id) });
+    const layers = [layer({ tiles: given("quakes") }), layer({ id: "wells", visible: false, tiles: given("wells") }), layer({ id: "roads", visible: false, geojson: collection })];
+    act(() => root.render(<Host layers={layers} />));
+    expect(told.mock.calls).toEqual([["wells"]]);
+    told.mockClear();
+    act(() => root.render(<Host layers={layers} failed />));
+    expect(told.mock.calls).toEqual([["quakes"], ["wells"]]);
+  });
+
+  it("tells the host which address the tiles on the map came from, and which drawings they show", () => {
+    const drawings = [{ tableId: "t", version: "v" }];
+    const told = vi.fn(), out: { layers?: RenderedLayer[] } = {};
+    const renders = { quakes: answer({ mode: "tiled", drawings, tiles: { state: "ready", url: tiles.url } }), wells: answer({ layerId: "wells", mode: "tiled", tiles: { state: "building" } }) };
+    const stored = (id: string) => ({ id, name: id, sql: "", style: defaultStyle("POINT"), visible: true, viz: { type: "points" }, filters: [], tooltip: null, popup: null });
+    const map = { id: "m", name: "Map", viewport: { lng: 0, lat: 0, zoom: 2 }, widgets: [], layers: [stored("quakes"), stored("wells")] } as unknown as MapWithLayers;
+    const Probe = () => {
+      out.layers = useMapPresentation({ map, renders, rendersRef: useRef(renders), mapRef: useRef<MapWithLayers | null>(map), onTilesShown: told,
+        endpoints: mapWidgetEndpoints("m", null), cameraRef: useRef<CameraHandle | null>(null), setFitBounds() {}, fail() {}, clearFailure() {} }).stagedLayers;
+      return null;
+    };
+    renderToStaticMarkup(<Probe />);
+    expect(out.layers!.map((l) => l.tiles?.url)).toEqual([tiles.url, undefined]);
+    expect(told).not.toHaveBeenCalled();
+    out.layers![0].tiles!.onShown!();
+    expect(told.mock.calls).toEqual([["quakes", tiles.url, drawings]]);
   });
 
   it("is not part of a page that does not ask for it", () => {

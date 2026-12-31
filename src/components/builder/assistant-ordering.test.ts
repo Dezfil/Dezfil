@@ -34,14 +34,12 @@ it("keeps an assistant restyle between overlapping slider intents and measures q
   expect(w.calls[1].path).toBe("/assistant-restyle");
   w.calls[1].ok({}); await w.settle();
   expect(w.calls[2].method).toBe("GET");
-  expect(w.calls[3].path).toBe("/api/maps/m/history");
-  w.calls[3].ok({ canUndo: true, canRedo: false, editRevision: "assistant" });
   w.calls[2].ok({ ...map, layers: [{ ...layer, sql: "select 2", style: { opacity: 1, fill: "blue" } }], editRevision: "assistant" });
   await turn; await w.settle();
   const sliderStarted = performance.now();
-  expect(w.calls[4].headers.get("X-Edit-Revision")).toBe("assistant");
-  expect(w.calls[4].body).toEqual({ style: { opacity: 0.4, fill: "blue" } });
-  w.calls[4].ok({ ...layer, style: { opacity: 0.4, fill: "blue" }, editRevision: "slider" });
+  expect(w.calls[3].headers.get("X-Edit-Revision")).toBe("assistant");
+  expect(w.calls[3].body).toEqual({ style: { opacity: 0.4, fill: "blue" } });
+  w.calls[3].ok({ ...layer, style: { opacity: 0.4, fill: "blue" }, editRevision: "slider" });
   await slider;
   expect(editor.sequence.stale).toBe(false);
   expect(map.layers[0].style).toMatchObject({ opacity: 0.4, fill: "blue" });

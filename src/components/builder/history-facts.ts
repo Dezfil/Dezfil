@@ -1,20 +1,19 @@
-import type { HistoryTarget } from "@/lib/history-targets";
-import type { Renders } from "./render-order";
+import type { HistoryDirection } from "./history-words";
 import type { SharedHistory } from "./shared-history";
-
-type Step = HistoryTarget["steps"][number];
-/** Per layer, when the newest step was made that its drawing holds. */
-type Seen = ReadonlyMap<string, string>;
+import type { ReadStep } from "./draw/shape-lane";
+import { ShownDrawings, type PageShown, type ShownVersion } from "./shown-drawings";
+import type { Renders } from "./render-order";
 
 /** What a press of Undo or Redo stands on, noted when it is made. */
-export interface Press { round: number; seen: Seen; lost: number }
+export interface Press { round: number; lost: number; page: PageShown }
 
 /**
  * What the page knows of the map's history, and which part of it the person
  * can see. A drawn shape does not move the map's revision, so the revision
  * cannot tell that somebody else, a program or another window has drawn
- * since. A press is only good for a shape the page shows: one drawn here, or
- * one that was there when its layer was last drawn again.
+ * since. A press is only good for a shape as the page shows it: one that this
+ * page put there or took away itself, or one of a drawing in the version that
+ * is on the map.
  */
 export class HistoryFacts {
   facts: SharedHistory = { canUndo: false, canRedo: false };
@@ -23,9 +22,10 @@ export class HistoryFacts {
   at = 0;
   /** Counts the changes a waiting press did not know of. */
   round = 0;
-  /** The steps of this page's own shapes that stand. */
-  private own = new Set<string>();
-  private seen: Seen = new Map();
+  readonly drawings = new ShownDrawings();
+  /** The steps this page made, undid or redid, and which way each would go
+   * back to what the page had before. */
+  private own = new Map<string, HistoryDirection>();
 
   /** The map changed in a way that no waiting press knew of. */
   moved(): void {
@@ -35,26 +35,31 @@ export class HistoryFacts {
     this.at += 1;
     this.facts = facts;
   }
-  /** A shape drawn, moved or deleted on this page, or done again here. */
+  /** A step made on this page, or done again here. */
   made(id: string): void {
-    this.own.add(id);
+    this.own.set(id, "undo");
   }
-  /** A step taken back here. Somebody else may do it again. */
+  /** A step taken back here. */
   undone(id: string): void {
-    this.own.delete(id);
+    this.own.set(id, "redo");
   }
-  /** The map's layers were drawn again, by answers asked for when this history
-   * was here already. Every step up to its next undo stands, so a layer that
-   * was drawn shows what they did; one that could not be drawn shows nothing. */
-  drawn({ undoTarget }: SharedHistory, answers: Renders): void {
-    const newest = undoTarget?.steps[0]?.createdAt ?? "";
-    this.seen = new Map(Object.entries(answers).filter(([, { ok }]) => ok).map(([id]) => [id, newest]));
+  /** Whether going this way only reverses what this page did itself. */
+  mine({ id }: ReadStep, direction: HistoryDirection): boolean {
+    return this.own.get(id) === direction;
   }
-  press(lost: number): Press {
-    return { round: this.round, seen: this.seen, lost };
+  press(lost: number, renders: Readonly<Renders>): Press {
+    return { round: this.round, lost, page: this.drawings.now(renders, this.facts) };
   }
-  /** Whether the person could see this step's shape when they pressed. */
-  shown({ id, targetId, createdAt }: Step, { seen }: Press): boolean {
-    return this.own.has(id) || createdAt <= (seen.get(targetId) ?? "");
+  /** The state of a step's drawing that the person had before them. */
+  shown(step: ReadStep, { page }: Press): ShownVersion {
+    return this.drawings.version(step, page);
+  }
+  /** What keeps the next step from being taken as the page stands: its
+   * drawing is on its way or could not be drawn, or null where nothing does. */
+  awaits(step: ReadStep, direction: HistoryDirection, press: Press): "coming" | "failed" | null {
+    const shown = step.scope === "shape" && !this.mine(step, direction) ? this.shown(step, press) : null;
+    if (!shown) return null;
+    if ("missing" in shown) return shown.missing;
+    return shown.until && shown.version !== step.drawing?.version ? "coming" : null;
   }
 }

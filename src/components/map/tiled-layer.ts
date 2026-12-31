@@ -46,6 +46,8 @@ export interface TiledLayerDefinition {
     maxZoom?: number;
     /** Every tile in view has drawn, or has failed for good. */
     onDrawn?: () => void;
+    /** Every tile in view is on the map, and none has failed. */
+    onShown?: () => void;
     /** Only what lies in these ranges is drawn, chosen as each tile is
      * read and not on the graphics card: for the page that draws the
      * images, whose software drawing cannot be trusted with it. */
@@ -105,6 +107,7 @@ export function createTiledLayer(
     maxZoom: tiles.maxZoom,
     extent: WHOLE_MAP,
     onViewportLoad: tiles.onDrawn,
+    onWhole: tiles.onShown,
     ...(onTiles ? { onTiles: () => onTiles(layer.id) } : null),
     // MVTLayer's default loader is the worker-only MVTWorkerLoader. Keep
     // worker use explicit while replacing its default unpkg URL locally.

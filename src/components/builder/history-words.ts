@@ -104,7 +104,30 @@ export function stepWords(direction: HistoryDirection, target: HistoryTarget | u
   return change ? `${WORD[direction]} ${change}` : WORD[direction];
 }
 
-/** Said when the next step was not the one the person could see. */
+/** What became of a press that took nothing. */
+export const nothing = (direction: HistoryDirection) => `Nothing was ${direction === "undo" ? "undone" : "redone"}`;
+
+/** Said when the next step was not the one the person could see, while the
+ * map is read again. */
 export function nothingMoved(direction: HistoryDirection): string {
-  return `Nothing was ${direction === "undo" ? "undone" : "redone"}, because the map had a newer change. The map shows it now. Press ${WORD[direction]} again to go on.`;
+  return `${nothing(direction)}, because the map had a newer change.`;
+}
+
+/** The same once it was read, with what a next press would do: `target` is
+ * the step that comes next now. */
+export function nextAfterMove(direction: HistoryDirection, target: HistoryTarget | null | undefined, me: string | null): string {
+  const next = !target ? `There is nothing left to ${direction}.`
+    : target.eligible ? `Press ${WORD[direction]} again to go on.` : blockedWords(direction, target, me);
+  return `${nothingMoved(direction)} The map shows it now. ${next}`;
+}
+
+/** Said when the next step is a shape's and its drawing is not on the map yet,
+ * as while the tiles of a large one are being made. */
+export function drawingAwaited(direction: HistoryDirection): string {
+  return `${nothing(direction)}, because the drawing is still being prepared. Press ${WORD[direction]} again once the map shows it.`;
+}
+
+/** Said when the layer of its drawing failed: the page draws it once more. */
+export function drawingMissing(direction: HistoryDirection, layer: string): string {
+  return `${nothing(direction)}, because “${layer}” could not be drawn. The map tries again now. Press ${WORD[direction]} again once it shows the drawing.`;
 }

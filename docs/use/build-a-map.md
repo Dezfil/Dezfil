@@ -203,7 +203,7 @@ To change a shape, click it on the map with **Select a drawn shape**, or while n
 | Remove the last vertex of a line or polygon you are drawing | **Undo**, or Backspace |
 | Delete the selected shape | **Delete**, or Backspace |
 | Move a vertex of a selected polygon or freehand shape | Drag its handle |
-| Take back the last shape you drew, moved or deleted | **Undo** at the top of the page, or ⌘Z (Ctrl+Z). It works after **Done** too, and when you open the map again. The layer stays, even without a shape in it. |
+| Take back the last shape you drew, moved or deleted | **Undo** at the top of the page, or ⌘Z (Ctrl+Z). It works after **Done** too, and when you open the map again. The layer stays, even without a shape in it. While a large drawing is still being prepared, **Undo** says so and changes nothing. |
 | Bring it back | **Redo**, or ⇧⌘Z (Ctrl+Y) |
 
 Only the person who drew a shape can change it or take it back. On a shared map, **Undo** stops at somebody else's shape, and its hint says whose it is.

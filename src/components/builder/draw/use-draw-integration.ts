@@ -12,6 +12,7 @@ import type { SketchGeometry } from "@/lib/sketch/geometry";
 import type { SaveWatch } from "../../save-again";
 import { useSignedInSqlName } from "../../sharing/signed-in";
 import { rowsChanged } from "../filters/rows-changed";
+import type { ShownDrawings } from "../shown-drawings";
 import {
   drawState,
   resetDraw,
@@ -82,7 +83,7 @@ export function useDrawIntegration(opts: {
   /** The map's history is told of a stored shape, and in which of its rounds
    * the shape was sent. */
   drew: (step: ReadStep | null, sentIn: number) => void;
-  known: { readonly round: number };
+  known: { readonly round: number; readonly drawings: Pick<ShownDrawings, "changed"> };
   mapId: string;
   reloadKey: number;
   /** Loads the map with the layer of a new drawing, which arrives selected
@@ -158,11 +159,12 @@ export function useDrawIntegration(opts: {
   const me = useSignedInSqlName();
   const sending = useCallback(() => {
     const { round } = known;
-    return ({ op, featureId, table, layer, historyStep }: StoredChange) => {
+    return ({ op, featureId, table, layer, historyStep, drawing }: StoredChange) => {
+      if (drawing) known.drawings.changed(drawing);
       const id = layer?.id ?? [...byLayerRef.current].find(([, of]) => of === table)?.[0];
       const name = layersRef.current.find((l) => l.id === id)?.name ?? layer?.name;
       drew(historyStep?.mapId === mapId && id && name
-        ? { id: historyStep.id, scope: "shape", targetId: id, name, op, featureId,
+        ? { id: historyStep.id, scope: "shape", targetId: id, name, op, featureId, ...(drawing ? { drawing: { tableId: drawing.tableId, version: drawing.version } } : {}),
             author: me ? { name: me, sqlName: me } : null, createdAt: "" }
         : null, round);
     };

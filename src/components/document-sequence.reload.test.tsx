@@ -137,7 +137,7 @@ describe("the builder's halted card", () => {
     const recovered = await haltedBuilder(STALE);
     await dropAndReload("Map nameRenamed to “Harbour”.");
     expect(reload).not.toHaveBeenCalled();
-    expect(reads).toEqual(["/api/maps/m", "/api/maps/m/history"]);
+    expect(reads).toEqual(["/api/maps/m"]);
     expect(recovered).toHaveBeenCalledOnce();
   });
 });

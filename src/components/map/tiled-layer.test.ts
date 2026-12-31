@@ -257,13 +257,15 @@ describe("createTiledLayer", () => {
   it("tells its host that every tile in view has drawn, and the canvas of every change of them", () => {
     const told: string[] = [];
     const result = createTiledLayer(
-      { ...tiled, tiles: { ...tiled.tiles!, onDrawn: () => told.push("host") } },
+      { ...tiled, tiles: { ...tiled.tiles!, onDrawn: () => told.push("host"), onShown: () => told.push("whole") } },
       { interactive: true, markScale: 1, labelTone: "light", onTiles: (id) => told.push(id) },
     ) as MVTLayer;
     result.props.onViewportLoad?.([]);
     expect(told).toEqual(["host"]);
     (result.props as unknown as { onTiles: () => void }).onTiles();
     expect(told).toEqual(["host", "neighborhoods"]);
+    (result.props as unknown as { onWhole: () => void }).onWhole();
+    expect(told).toEqual(["host", "neighborhoods", "whole"]);
   });
 
   it("rejects construction without a usable tiled source", () => {

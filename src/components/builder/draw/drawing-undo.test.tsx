@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createLayer } from "@/lib/layer-service";
+import { createMap } from "@/lib/map-service";
 import { metadataDb } from "@/lib/metadata/db";
+import { testAccountScope } from "@/lib/test-support/accounts";
 import { drawnMap, point, type DrawnMap, type Way } from "@/lib/test-support/drawn-map";
+import { resetTileBuilds, tileBuildsSettled } from "@/lib/tiles/build";
+import { resetTileArchives } from "@/lib/tiles/serve";
 import { drawingPage, type DrawingPage } from "../../testing/drawing-page";
 import { closeDraw, drawState, setDrawSelection } from "./draw-mode";
 
@@ -181,16 +186,32 @@ describe.each(["button", "key"] as const)("by the %s", (road) => {
     expect(page.warned()).toBe("");
   });
 
-  it("stops before a shape that it has not shown, below its own", async () => {
+  it("stops before a shape below its own that was not on the map at the press", async () => {
     await points([10, 10]);
     await on.add("ada", table(), point(99));
-    await page.do(() => page.click([20, 20]));
-    expect(await stored()).toEqual([10, 99, 20]);
-    await page.do(() => { page.press[road]("undo"); page.press[road]("undo"); });
+    // Drawn over it, and pressed while the layer still shows neither.
+    const drawing = page.hold("GET /api/layers/", "before");
+    await page.act(() => page.click([20, 20]));
+    await drawing.met;
+    await page.act(() => { page.press[road]("undo"); page.press[road]("undo"); });
+    drawing.go();
+    await page.settle();
     expect(await stored()).toEqual([10, 99]);
     expect(page.warned()).toContain("Nothing was undone");
     await press("undo");
     expect(await stored()).toEqual([10]);
+    expect(page.warned()).toBe("");
+  });
+
+  it("takes one below its own that came onto the map with it", async () => {
+    await points([10, 10]);
+    await on.add("ada", table(), point(99));
+    await page.do(() => page.click([20, 20]));
+    const [render] = Object.values(page.shown.renders) as { geojson?: { features: unknown[] } }[];
+    expect(render.geojson!.features).toHaveLength(3);
+    await page.do(() => { page.press[road]("undo"); page.press[road]("undo"); });
+    expect(await stored()).toEqual([10]);
+    expect(page.warned()).toBe("");
   });
 
   it("shows a shape drawn elsewhere before it takes it", async () => {
@@ -252,63 +273,200 @@ it("leaves the view where it is when the first shape brings its layer, and still
   expect(page.fits).toHaveLength(1);
 });
 
-describe("what counts as shown", () => {
+describe("only what the map shows is taken", () => {
   /** How many shapes the map draws now. */
   const onScreen = () => (Object.values(page.shown.renders) as { geojson?: { features: unknown[] } }[])
     .reduce((all, { geojson }) => all + (geojson?.features.length ?? 0), 0);
-  /** Two presses: whatever goes had been on the screen, and else it is said. */
-  const pressed = async () => {
-    const before = await stored(sketch), seen = onScreen();
-    await page.do(() => page.press.key("undo"));
-    const after = await stored(sketch);
-    if (seen < before.length) {
-      expect(after).toEqual(before);
-      expect(page.warned()).toContain("Nothing was undone");
-      expect(onScreen()).toBe(before.length);
-    } else expect(after).toEqual(before.slice(0, -1));
+  const press = (way: Way = "undo") => page.do(() => page.press.key(way));
+  let sketch: string, layer: string;
+  beforeEach(async () => {
+    await points([10, 10], [20, 20]);
+    sketch = table(); layer = page.shown.map!.layers[0].id;
+  });
+  /** A press that takes nothing, says so, and brings the map up to date. */
+  const refused = async (way: Way = "undo", words = `Nothing was ${way === "undo" ? "undone" : "redone"}, because the map had a newer change.`) => {
+    const before = { shapes: await stored(sketch), steps: on.steps(), cursor: on.cursor() };
+    await press(way);
+    expect({ shapes: await stored(sketch), steps: on.steps(), cursor: on.cursor() }).toEqual(before);
+    expect(page.warned()).toContain(words);
   };
-  let sketch: string;
-  beforeEach(async () => { await points([10, 10], [20, 20]); sketch = table(); });
-  const slowly = () => new Promise((go) => setTimeout(go, 1_200));
+  const takes = async (left: number[], way: Way = "undo") => {
+    await press(way);
+    expect(await stored(sketch)).toEqual(left);
+    expect(page.warned()).toBe("");
+  };
 
-  it.each(["soon", "late"])("a history that answers %s after the drawings were asked for proves nothing of them", async (when) => {
-    // The history is asked and does not answer; a program draws meanwhile.
-    const history = page.hold(`GET /api/maps/${on.mapId}/history`, "before");
+  it("not a shape that was away while its layer was drawn, and is back by now", async () => {
+    // Another window takes the newest shape back just before the layer is
+    // read, and draws it again after. The history names it all along.
+    const drawing = page.hold("GET /api/layers/", "before");
     await page.reload(1);
+    await drawing.met;
+    expect(page.words("undo")).toBe("Undo drawing a shape in Sketch");
+    await on.replay("ada", "undo");
+    drawing.go();
+    await page.settle();
+    expect(onScreen()).toBe(1);
+    await on.replay("ada", "redo");
+    await refused();
+    expect(onScreen()).toBe(2);
+    await takes([10]);
+  });
+
+  it.each(["before", "after"] as const)("not one that a history read %s the drawings knows of alone", async (when) => {
+    const late = page.hold(when === "before" ? "GET /api/layers/" : `GET /api/maps/${on.mapId}/history`, "after");
+    await page.reload(1);
+    await late.met;
+    await on.add("ada", sketch, point(99));
+    late.go();
+    await page.settle();
+    expect(onScreen()).toBe(2);
+    // Whichever step the button names, the shape was not on the map.
+    await refused();
+    expect(onScreen()).toBe(3);
+    await takes([10, 20]);
+  });
+
+  it("nor one drawn while the assistant's answer was read", async () => {
+    const history = page.hold(`GET /api/maps/${on.mapId}/history`, "before");
+    await page.act(() => { void page.shown.mutations.turn(async () => {}); });
     await history.met;
-    if (when === "late") { await page.act(() => {}); await slowly(); await page.settle(1); expect(onScreen()).toBe(2); }
+    await page.settle(1);
     await on.add("ada", sketch, point(99));
     history.go();
     await page.settle();
     expect(page.words("undo")).toBe("Undo drawing a shape in Sketch");
-    await pressed();
-    await pressed();
+    await refused();
+    await takes([10, 20]);
   });
 
-  it("nor does one read after an answer of the assistant's", async () => {
-    const history = page.hold(`GET /api/maps/${on.mapId}/history`, "before");
-    await page.act(() => { void page.shown.mutations.turn(async () => {}); });
-    await history.met;
-    await slowly(); await page.settle(1);
-    await on.add("ada", sketch, point(99));
-    history.go();
+  it("nor while the layer is not drawn yet, which is said", async () => {
+    const drawing = page.hold("GET /api/layers/", "before");
+    await page.reload(1);
+    await drawing.met;
+    await page.act(() => page.press.key("undo"));
+    drawing.go();
     await page.settle();
-    await pressed();
-    await pressed();
+    expect(await stored(sketch)).toEqual([10, 20]);
+    expect(page.warned()).toBe("Nothing was undone, because the drawing is still being prepared. Press Undo again once the map shows it.");
+    await takes([10]);
   });
 
-  it("nor does an undo whose drawings could not be read", async () => {
-    await page.do(() => { void page.shown.mutations.patchMap({ name: "Renamed" }); });
-    await on.add("ada", sketch, point(99));
+  it("nor where the layer could not be drawn, which is tried again", async () => {
     page.answer("GET /api/layers/", () => Response.json({ error: { code: "query_timeout", message: "Too slow." } }, { status: 422 }));
-    // The rename lies below the shape, so the page reads the map again first.
-    await page.do(() => page.press.key("undo"));
-    expect(page.warned()).toContain("Nothing was undone");
-    expect(await stored(sketch)).toEqual([10, 20, 99]);
+    await page.reload();
     expect(onScreen()).toBe(0);
-    await page.do(() => page.press.key("undo"));
-    expect(await stored(sketch)).toEqual([10, 20, 99]);
-    expect(onScreen()).toBe(3);
+    await refused("undo", "Nothing was undone, because “Sketch” could not be drawn. The map tries again now.");
+    expect(onScreen()).toBe(2);
+    await takes([10]);
+  });
+
+  it("nor while the tiles of a large drawing are being made, or are not on the map yet", async () => {
+    vi.stubEnv("DEZFIL_RENDER_CAP_FEATURES", "1");
+    const tiles = () => (page.shown.renders[layer] as { tiles?: { state: string } }).tiles?.state;
+    const preparing = "Nothing was undone, because the drawing is still being prepared. Press Undo again once the map shows it.";
+    const made = async () => {
+      await tileBuildsSettled();
+      for (let turns = 0; tiles() !== "ready"; turns += 1) {
+        if (turns > 60) throw new Error("The tiles never came.");
+        await page.act(() => {}); await new Promise((go) => setTimeout(go, 100));
+      }
+    };
+    await on.add("ada", sketch, point(30));
+    await page.reload();
+    expect(tiles()).toBe("building");
+    const asked = page.sent.length;
+    await refused("undo", preparing);
+    await made();
+    await refused("undo", preparing);
+    await page.drawTiles();
+    // No press before this one made the page read the map again.
+    expect(page.sent.slice(asked).filter((line) => line === `GET /api/maps/${on.mapId}`)).toEqual([]);
+    // Two quick presses go by the tiles that are on the map, and a later one
+    // by what this page has made of them, while new ones are being made.
+    await page.do(() => { page.press.key("undo"); page.press.key("undo"); });
+    expect(await stored(sketch)).toEqual([10]);
+    expect(page.warned()).toBe("");
+    await takes([10, 20], "redo");
+    expect(tiles()).toBe("building");
+    // What another window brings back is seen first.
+    await on.replay("ada", "redo");
+    await page.do(() => { void page.shown.mutations.patchMap({ name: "Renamed" }); });
+    await press();
+    expect(page.shown.map!.name).toBe("Survey");
+    expect(page.words("undo")).toBe("Undo drawing a shape in Sketch");
+    await refused("undo", preparing);
+    await refused("undo", preparing);
+    await made(); await page.drawTiles();
+    await takes([10, 20]);
+    await tileBuildsSettled(); resetTileBuilds(); resetTileArchives();
+  }, 60_000);
+
+  it("and all of it however long the history takes to read", async () => {
+    page.slow(`GET /api/maps/${on.mapId}/history`, 1_500);
+    await page.reload();
+    await page.do(() => page.press.button("undo"));
+    expect(await stored(sketch)).toEqual([10]);
+    expect(page.warned()).toBe("");
+    await on.add("ada", sketch, point(99));
+    await refused();
+    await takes([10]);
+    await takes([]);
+  }, 60_000);
+
+  it("in two windows of one person, whichever takes and redoes", async () => {
+    await page.reload();
+    await on.replay("ada", "undo");
+    await on.replay("ada", "redo");
+    await refused();
+    await takes([10]);
+    // The same for a step to redo: the other window did it and took it back.
+    await page.reload();
+    await on.replay("ada", "redo");
+    await on.replay("ada", "undo");
+    await refused("redo");
+    await takes([10, 20], "redo");
+    // Several at once stand on what was shown, and on what each one made of it.
+    await page.do(() => { page.press.key("undo"); page.press.key("undo"); page.press.key("redo"); });
+    expect(await stored(sketch)).toEqual([10]);
+    expect(page.warned()).toBe("");
+  });
+
+  it("where two maps show one drawing, and it is changed on the other", async () => {
+    const scope = testAccountScope(undefined, "ada"), other = createMap(scope, "Second").id;
+    await createLayer(scope, other, { name: "Reader", sql: `SELECT * FROM ${sketch}` }, { expectedRevision: on.revision(other) });
+    await page.reload();
+    const second = await on.shapes("ada", sketch);
+    page.close();
+    page = await drawingPage("ada", other);
+    expect(onScreen()).toBe(2);
+    await page.do(() => { void page.shown.draw.session.deleteFeature({ layerId: page.shown.map!.layers[0].id, table: sketch, featureId: second[1].id, kind: "point" }); });
+    expect(onScreen()).toBe(1);
+    // The step stands in the history of the map it was drawn on, not here.
+    await press();
+    expect(await stored(sketch)).toEqual([10]);
+    page.close();
+    page = await drawingPage("ada", on.mapId);
+    expect(page.words("undo")).toBe("Undo deleting a shape in Sketch");
+    await on.add("ada", sketch, point(99));
+    await refused();
+    await takes([10]);
+    await takes([10, 20]);
+  });
+
+  it.each([
+    ["leaves the shape out", (from: string) => `SELECT * FROM ${from} WHERE kind = 'line'`, 0],
+    ["does not read the drawing at all", () => "SELECT ST_Point(1, 1) AS geom", 1],
+  ])("where the layer's own query %s", async (_what, sql, drawn) => {
+    await page.do(() => { void page.shown.mutations.patchLayer(layer, { sql: sql(sketch) }); });
+    await page.reload();
+    expect(onScreen()).toBe(drawn);
+    await on.add("ada", sketch, point(99));
+    // Nothing more can be shown of it than its name on the button.
+    await refused();
+    expect(page.words("undo")).toBe("Undo drawing a shape in Sketch");
+    expect(onScreen()).toBe(drawn);
+    await takes([10, 20]);
   });
 });
 
@@ -328,6 +486,56 @@ it("does not take a shape again that somebody drew again after it was taken back
 });
 
 describe("a press that takes nothing says so", () => {
+  const newer = "Nothing was undone, because the map had a newer change.";
+
+  it("and that the next one works, where it will", async () => {
+    await points([10, 10]);
+    await on.add("ada", table(), point(99));
+    const history = page.hold(`GET /api/maps/${on.mapId}/history`, "before");
+    await page.act(() => page.press.key("undo"));
+    await history.met;
+    await page.settle(1);
+    // Nothing is promised before it is known.
+    expect(page.warned()).toBe(newer);
+    history.go();
+    await page.settle();
+    expect(page.warned()).toBe(`${newer} The map shows it now. Press Undo again to go on.`);
+    await page.do(() => page.press.key("undo"));
+    expect(await stored()).toEqual([10]);
+  });
+
+  it.each(["one press", "two at once"])("and that only somebody else can go on, where the newer shape is theirs, after %s", async (how) => {
+    const theirs = (await on.draw("bob", point(50))).body;
+    await page.do(() => page.shown.mutations.reload());
+    await points([10, 10]);
+    await on.add("bob", theirs.table, point(60));
+    const before = on.steps();
+    await page.do(() => { page.press.key("undo"); if (how !== "one press") page.press.key("undo"); });
+    expect(on.steps()).toEqual(before);
+    expect(page.warned()).toBe(`${newer} The map shows it now. ${page.words("undo")}`);
+    expect(page.words("undo")).toBe("Can’t undo bob drawing a shape in Sketch: only bob can change these shapes.");
+  });
+
+  it("and that nothing is left, where the newer change took it along", async () => {
+    await points([10, 10]);
+    const [layer] = page.shown.map!.layers;
+    const answer = Response.json({ error: { code: "history_changed", message: "Changed." } }, { status: 409 });
+    page.answer(`POST /api/maps/${on.mapId}/undo`, () => answer);
+    metadataDb().prepare("DELETE FROM map_history WHERE map_id = ?").run(on.mapId);
+    await page.do(() => page.press.key("undo"));
+    expect(page.warned()).toBe(`${newer} The map shows it now. There is nothing left to undo.`);
+    expect(page.shown.map!.layers.map(({ id }) => id)).toEqual([layer.id]);
+  });
+
+  it("and is no unsaved change, where somebody saved a newer version of the map", async () => {
+    await points([10, 10]);
+    await on.draw("bob", point(50));
+    await page.do(() => page.press.key("undo"));
+    const { sequence } = page.shown.mutations;
+    expect([sequence.stale, sequence.haltedStep]).toEqual([true, "undo"]);
+    expect(await stored()).toEqual([10]);
+  });
+
   const refuse = (code: string, message: string, status = 409) => page.answer(`POST /api/maps/${on.mapId}/undo`, () => Response.json({ error: { code, message } }, { status }));
 
   it.each([

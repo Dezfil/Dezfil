@@ -80,9 +80,7 @@ async function loaded(saved: MapWithLayers, first: LayerRenderData = drawn({})) 
   await flush();
   w.pending("GET", "/api/maps/m")[0].ok(saved);
   await flush();
-  // The drawings are asked for once the history is here.
   w.pending("GET", "/api/maps/m/history")[0].ok(history);
-  await flush();
   renderCalls(w)[0].ok(first);
   await flush();
   h.render();

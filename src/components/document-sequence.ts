@@ -65,18 +65,22 @@ export class DocumentSequence {
   lost = () => this.accessLost;
   /** What the halted editor says, and so every refusal after the halt. */
   get haltMessage() { return this.accessLost ? ACCESS_ENDED_MESSAGE : STALE_MESSAGE; }
-  halt(accessLost = false) {
+  /** Set where an undo or redo was refused by the halt: it changed nothing,
+   * so no change of the person's is left unsaved by it. */
+  haltedStep: "undo" | "redo" | null = null;
+  halt(accessLost = false, step: DocumentSequence["haltedStep"] = null) {
     if (accessLost) this.accessLost = true;
+    if (!this.stale) this.haltedStep = step;
     this.stale = true; this.listeners.forEach((listener) => listener());
   }
   /** Refused work keeps its old basis until an explicit discard installs a
    * new editor. A stale revision halts the sequence, and so does a write
    * refused because access has ended. */
-  async observe(response: Response, method = "GET", path = "", sent?: unknown) {
+  async observe(response: Response, method = "GET", path = "", sent?: unknown, step: DocumentSequence["haltedStep"] = null) {
     if (response.status === 409 || response.status === 403 || response.status === 404) {
       const body = await response.clone().json().catch(() => null);
       const code = body?.error?.code;
-      if (response.status === 409 && code === "stale_revision") this.halt();
+      if (response.status === 409 && code === "stale_revision") this.halt(false, step);
       else if (accessEnded(response.status, code, method, path, sent)) this.halt(true);
     }
     return response;

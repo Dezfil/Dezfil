@@ -83,6 +83,22 @@ it("makes room for the one card about everything once somebody else saved first"
   expect(page.textContent).toContain("Your changes to Collisions, the name and the basemap are not saved.");
 });
 
+it.each([["undo", "Nothing was undone."], ["redo", "Nothing was redone."]] as const)("says of an %s that nothing happened, and not that a change is lost", async (step, words) => {
+  const sequence = new DocumentSequence("map"), none = { ...states, unsaved: { ...states.unsaved, changes: [] } };
+  await sequence.observe(Response.json({ error: { code: "stale_revision", message: "" } }, { status: 409 }), "POST", "", undefined, step);
+  await show(<MapStateCards mapId="map" states={none} mutations={mutations({ stale: true, sequence })} />);
+  expect(cards()).toEqual(["Jonas saved a newer version of this map"]);
+  expect(page.textContent).toContain(words);
+  expect(page.textContent).not.toContain("not saved");
+  // What was changed besides is still not saved.
+  await show(<MapStateCards mapId="map" states={states} mutations={mutations({ stale: true, sequence })} />);
+  expect(page.textContent).toContain("Your changes to Collisions are not saved.");
+  // An edit that was refused is what the page says it is.
+  const edit = halted();
+  await show(<MapStateCards mapId="map" states={none} mutations={mutations({ stale: true, sequence: edit })} />);
+  expect(page.textContent).toContain("Your last change is not saved.");
+});
+
 it("asks before it drops the changes, one row for each, and reads the map in place", async () => {
   const sequence = halted(), recovered = vi.fn(), fresh = { ...aMap({ layers: [] }), editRevision: "new" };
   vi.stubGlobal("fetch", vi.fn(async () => Response.json(fresh)));
@@ -95,7 +111,7 @@ it("asks before it drops the changes, one row for each, and reads the map in pla
   expect(recovered).not.toHaveBeenCalled();
   await press("Reload…");
   await press("Drop my changes and reload");
-  expect(recovered).toHaveBeenCalledWith({ map: fresh, history: fresh, renders: {} });
+  expect(recovered).toHaveBeenCalledWith({ map: fresh, renders: {} });
   expect(sequence.disposed).toBe(true);
 });
 

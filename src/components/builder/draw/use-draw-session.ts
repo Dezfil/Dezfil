@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { HistoryOp } from "@/lib/metadata/history";
+import type { DrawingChange } from "@/lib/sketch/version";
 import { readApiError } from "../../api";
 import type { SaveWatch } from "../../save-again";
 import { sendUntilTaken } from "../../send-again";
@@ -48,6 +49,8 @@ export interface StoredChange {
   table: string;
   /** Its step on a map's history, as the server names it. */
   historyStep?: { mapId: string; id: string } | null;
+  /** Which version of its drawing it changed, and which one it made. */
+  drawing?: DrawingChange;
 }
 
 export interface DrawSessionApi {
@@ -67,10 +70,12 @@ export interface DrawSessionApi {
 
 const JSON_BODY = { "content-type": "application/json" };
 
+type Told = Pick<StoredChange, "historyStep" | "drawing">;
+
 /** The step a change made. An answer without one leaves it to be read. */
-const stepOf = async (response: Response): Promise<Pick<StoredChange, "historyStep">> => {
-  const body = (await response.json().catch(() => null)) as Pick<StoredChange, "historyStep"> | null;
-  return { historyStep: body?.historyStep };
+const stepOf = async (response: Response): Promise<Told> => {
+  const body = (await response.json().catch(() => null)) as Told | null;
+  return { historyStep: body?.historyStep, drawing: body?.drawing };
 };
 
 type ChangeDone = (response: Response, stored: (change: StoredChange) => void) => Promise<void>;
@@ -195,13 +200,12 @@ export function useDrawSession(opts: {
             table: string;
             layerId: string;
             layerName: string;
-            historyStep?: StoredChange["historyStep"];
-          };
-          const { featureId, historyStep } = made;
+          } & Told;
+          const { featureId, historyStep, drawing: became } = made;
           const committed = { id: featureId, kind: feature.kind };
           madeRef.current.set(featureId, { drawing, kind: feature.kind });
           const { table, layerId, layerName } = stored ?? made;
-          tell({ op: "add", featureId, table, layer: { id: layerId, name: layerName }, historyStep });
+          tell({ op: "add", featureId, table, layer: { id: layerId, name: layerName }, historyStep, drawing: became });
           if (!stored) {
             keep(drawing, { table, layerId, layerName, committed: [committed] });
             onLayerMinted(layerId);

@@ -39,7 +39,7 @@ import { useBuilderWidgets } from "./use-builder-widgets";
 import { useCameraState } from "./use-camera-state";
 import { useLegendLayers } from "./use-legend-layers";
 import { draftedStyle } from "./style-draft";
-import { useDrawnTiles, useLayersLoading } from "./use-first-drawing";
+import { useDrawnTiles, useLayersLoading, useTilesNotComing, type TilesShown } from "./use-first-drawing";
 import { useLiveFilters } from "./use-live-filters";
 
 /**
@@ -151,6 +151,8 @@ export interface MapPresentationInput {
   widenDashboard?: boolean;
   /** Authoring: receives the canvas's heatmap preview channel too. */
   onHeatmapPreviewSetter?: (set: HeatmapPreviewSetter) => void;
+  /** Authoring: told which tiles are on the map, for Undo to go by. */
+  onTilesShown?: TilesShown;
 }
 
 export type MapPresentationState = ReturnType<typeof useMapPresentation>;
@@ -175,6 +177,7 @@ export function useMapPresentation({
   widgetDraft = null,
   widenDashboard = false,
   onHeatmapPreviewSetter: hostHeatmapPreviewSetter,
+  onTilesShown,
 }: MapPresentationInput) {
   // Compass needle (integer degrees); right-drag rotation moves it, the
   // button eases the view back flat and north-up.
@@ -235,19 +238,19 @@ export function useMapPresentation({
   const renderedLayers: RenderedLayer[] = useMemo(() => {
     if (!map) return [];
     return map.layers.map((l) => {
-      const r = renders[l.id];
+      const r = renders[l.id], url = r?.ok && r.mode === "tiled" && r.tiles?.state === "ready" ? r.tiles.url : undefined;
       const preview = sliderDrafts[l.id];
       const appearance = appearanceDrafts[l.id];
       const viz = appearance?.viz ?? preview?.viz ?? l.viz;
       const layerStyle = draftedStyle(l.style, appearance);
       const tiles =
-        !preview &&
-        r?.ok && r.mode === "tiled" && r.tiles?.state === "ready" && r.tiles.url
+        !preview && url
           ? {
-              url: r.tiles.url,
-              minZoom: r.tiles.minZoom,
-              maxZoom: r.tiles.maxZoom,
+              url,
+              minZoom: r.tiles?.minZoom,
+              maxZoom: r.tiles?.maxZoom,
               onDrawn: () => onTilesDrawn(l.id),
+              onShown: () => onTilesShown?.(l.id, url, r.drawings),
             }
           : null;
       return {
@@ -266,10 +269,11 @@ export function useMapPresentation({
         tiles,
       };
     });
-  }, [map, renders, sliderDrafts, appearanceDrafts, onTilesDrawn]);
+  }, [map, renders, sliderDrafts, appearanceDrafts, onTilesDrawn, onTilesShown]);
   // A canvas that could not start draws nothing, and says so itself.
   const [canvasFailed, setCanvasFailed] = useState(false);
   const onCanvasFailed = useCallback(() => setCanvasFailed(true), []);
+  useTilesNotComing(renderedLayers, canvasFailed);
   const layersLoading = useLayersLoading(renderedLayers, renders, drawnTiles) && !canvasFailed;
 
   // The legend inputs live in their own module (the at-touch

@@ -630,7 +630,7 @@ function BuilderEditor({
     setFitBounds,
     fail,
     clearFailure,
-    statusPillHidden,
+    statusPillHidden, onTilesShown: mutations.known.drawings.tilesShown,
     fullscreen: mapFull,
     sliderDrafts: querySliderDrafts,
     appearanceDrafts,
