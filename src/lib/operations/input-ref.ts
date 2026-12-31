@@ -13,6 +13,8 @@ export interface InputTable extends DataTable {
   ref: string;
   /** The reference as compiled, lower-cased: what a binding fence is keyed by. */
   key: string;
+  /** Whether the caller can choose its geometry on its page. */
+  mayChooseGeometry: boolean;
 }
 
 /** The SQL a verb uses to read an input it resolved. */

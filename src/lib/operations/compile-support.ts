@@ -7,6 +7,7 @@ import { namespaceFor } from "@/lib/query/namespace";
 import { namedSql } from "@/lib/query/named-sql";
 import { qualifiedNameParts } from "@/lib/query/qualified-name";
 import { ApiError } from "@/lib/api/errors";
+import { mayChooseGeometry } from "@/lib/geometry/eligibility";
 import { boundedEvaluation } from "@/lib/query/bounded";
 import { GROUND_METRES_MAX, type OperationDef } from "./catalog";
 import { headed, spokenOf } from "./parameter-words";
@@ -57,7 +58,7 @@ export function inputTable(scope: DatasetScope, name: string, parameter: string)
   const qualified = classifyReference(qualifiedNameParts(name) ?? [name]).form === "qualified";
   const ref = qualified ? `${ident(dataset.ownerSqlName!)}.${ident(dataset.name)}` : ident(dataset.name);
   const key = qualified ? `${dataset.ownerSqlName}.${dataset.name}`.toLowerCase() : dataset.name.toLowerCase();
-  return { ...registryTable(dataset), ref, key };
+  return { ...registryTable(dataset), ref, key, mayChooseGeometry: mayChooseGeometry(scope, dataset) };
 }
 
 /** A probe of one input, compiled in the evaluation's namespace. */

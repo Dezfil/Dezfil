@@ -1,3 +1,4 @@
+import { choosesGeometry } from "@/lib/geometry/sources";
 import type { TableSource } from "@/lib/metadata/tables";
 
 /** Where every set-geometry door appears (default 8): the sources
@@ -8,5 +9,5 @@ import type { TableSource } from "@/lib/metadata/tables";
  * shipped. One rule for every door. */
 export function canSetGeometry(table: { source: TableSource; name?: string; qualifiedName?: string }): boolean {
   const own = table.qualifiedName === undefined || table.qualifiedName === table.name;
-  return own && (table.source === "upload" || table.source === "url");
+  return own && choosesGeometry(table.source);
 }

@@ -9,12 +9,13 @@ import type { AccountScope } from "@/lib/auth/scope";
 import { resetQueryInstance } from "@/lib/duckdb";
 import { ingestFile } from "@/lib/ingest/ingest";
 import { renderLayer } from "@/lib/layer-render";
-import { createLayer, updateLayer } from "@/lib/layer-service";
+import { createLayer, requireLayer, updateLayer } from "@/lib/layer-service";
 import { createMap } from "@/lib/map-service";
 import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
 import { removeStep, renameRecipe } from "@/lib/metadata/owned-recipes";
 import { addStep, createRecipe } from "@/lib/metadata/recipes";
 import { readDocumentRevision } from "@/lib/metadata/revisions";
+import type { TableSource } from "@/lib/metadata/tables";
 import { inspectStyle } from "@/lib/net/inspect-style";
 import { compileOperation } from "@/lib/operations/compile";
 import { refuseTakenName } from "@/lib/operations/run-admission";
@@ -23,6 +24,7 @@ import { settingsProblem } from "@/lib/operations/settings-problem";
 import { executeQuery } from "@/lib/query/execute";
 import { removeTable } from "@/lib/table-service";
 import { testAccountScope } from "@/lib/test-support/accounts";
+import { shareProject } from "@/lib/test-support/sharing";
 import { privateTileAccess } from "@/lib/tiles/access";
 import { resetTileBuilds, tileBuildsSettled } from "@/lib/tiles/build";
 import { defaultViz, type LayerViz } from "@/lib/viz";
@@ -126,11 +128,11 @@ const layer = (sql: string, type: LayerViz["type"] = "points", server: Record<st
   const map = createMap(ada, "Failures");
   const now = () => ({ expectedRevision: readDocumentRevision({ kind: "map", id: map.id })!.editRevision });
   const { id } = await createLayer(ada, map.id, { name: "Layer", sql }, now());
-  const made = await updateLayer(ada, id, { viz: defaultViz(type) }, now());
+  await updateLayer(ada, id, { viz: defaultViz(type) }, now());
   await meanwhile?.();
   try {
     for (const [name, value] of Object.entries(server)) vi.stubEnv(name, value);
-    const draw = () => renderLayer(ada, made, undefined, { tileAccess: privateTileAccess(ada, made.id) });
+    const draw = () => renderLayer(ada, requireLayer(ada, id), undefined, { tileAccess: privateTileAccess(ada, id) });
     if ((await draw()).tiles?.state === "building") await tileBuildsSettled();
     const { ok, error } = await draw();
     if (ok) throw new Error("expected a layer that cannot be drawn");
@@ -146,11 +148,12 @@ const builder = (does: string) => {
   writeFileSync(program, `#!/bin/sh\nif [ "$1" = "--version" ]; then echo "tippecanoe v0.0-test" >&2; exit 0; fi\n${does}\n`, { mode: 0o755 });
   return program;
 };
-const bring = async (name: string, rows: string) => {
+const bring = async (name: string, rows: string, scope = ada) => {
   const file = path.join(directory, `${name}.csv`);
   await writeFile(file, rows);
-  await ingestFile(ada, file, `${name}.csv`);
+  await ingestFile(scope, file, `${name}.csv`);
 };
+const from = (name: string, source: TableSource) => metadataDb().prepare("UPDATE data_tables SET source = ? WHERE name = ?").run(source, name);
 const MAPS: Row[] = [
   ["more icons than one layer draws", layer(points(3_142), "icon", { DEZFIL_RENDER_CAP_FEATURES: "1000" }),
     "This layer has 3,142 points, more than the 1,000 that can be drawn as icons.", "Filter it, or draw it as hex bins or a grid.", ""],
@@ -174,6 +177,16 @@ const MAPS: Row[] = [
   },
     "This layer has nothing to draw any more: its query returns no geometry.",
     "If its table still has coordinates, open the table in Data and use Set geometry. Otherwise change the layer’s query.", ""],
+  ["a table without points that a tool made", async () => {
+    await bring("made", "id,lon,lat\n1,13.4,52.5\n");
+    return layer("SELECT * FROM made", "points", {}, async () => { await removeTable(ada, "made"); await bring("made", "id,name\n1,Mitte\n"); from("made", "operation"); })();
+  },
+    "This layer has nothing to draw any more: its query returns no geometry.", "Change the layer’s query.", ""],
+  ["a query that leaves the points out", async () => {
+    await bring("spots", "id,lon,lat\n1,13.4,52.5\n");
+    return layer("SELECT * FROM spots", "points", {}, async () => metadataDb().prepare("UPDATE layers SET sql = 'SELECT id FROM spots' WHERE sql = 'SELECT * FROM spots'").run())();
+  },
+    "This layer has nothing to draw any more: its query returns no geometry.", "Change the layer’s query.", ""],
   ["a map without layers", async () => ({ says: text(renderToStaticMarkup(<LayerList layers={[]} {...NOTHING} />)), detail: null }),
     "No layers yet.", "Click Add layer to put a table on the map.", ""],
 ];
@@ -186,11 +199,23 @@ const setting = (operation: string, settings: Record<string, unknown>) => async 
 };
 /** What a tool says once it has read its table: in its panel, for its preview. */
 const tool = (operation: string, settings: Record<string, unknown>) => () => said(() => compileOperation(ada, operation, { name: "result", ...settings }));
+const PLACES = { left: "collisions", right: "plain", carry: [{ aggregate: "count" }] };
 const TOOLS: Row[] = [
   ["a tool without its second table", setting("union", { left: "collisions", name: "both" }), "", "Choose the second table.", ""],
   ["a tool without its distance", setting("buffer", { input: "collisions", name: "near" }), "", "Choose a distance.", ""],
   ["a tool without anything to measure", setting("measure_columns", { input: "districts", name: "sizes" }), "", "Choose what to measure.", ""],
   ["a distance that is none", setting("buffer", { input: "collisions", distance: -5, name: "near" }), "", "The distance must be a number of metres, more than 0.", ""],
+  ["a match by place with a table of one's own that has no points", async () => { await bring("plain", "id,name\n1,Mitte\n"); return tool("spatial_join", PLACES)(); },
+    '"plain" has no geometry, so nothing can be matched by its place.', "Choose another table, or use Set geometry on its page.", ""],
+  ["the same with a table that a tool made", async () => { await bring("plain_made", "id,name\n1,Mitte\n"); from("plain_made", "operation"); return tool("spatial_join", { ...PLACES, right: "plain_made" })(); },
+    '"plain_made" has no geometry, so nothing can be matched by its place.', "Choose another table.", ""],
+  ["the same with somebody else's table", async () => {
+    const bea = testAccountScope(undefined, "bea"); await bring("theirs", "id,name\n1,Mitte\n", bea);
+    const { id } = metadataDb().prepare("SELECT id FROM data_tables WHERE name = 'theirs'").get() as { id: string };
+    shareProject("bea", "P", [["ada", "editor"]], [id]);
+    return tool("spatial_join", { ...PLACES, right: "bea.theirs" })();
+  },
+    '"theirs" has no geometry, so nothing can be matched by its place.', "Choose another table.", ""],
   ["a tool whose table is gone", tool("buffer", { input: "trips", distance: 5 }),
     'The table "trips" is not available. It may have been deleted or renamed, or it is not shared with you.', "Choose another one.", ""],
   ["a result under a name that is taken", () => said(async () => refuseTakenName(ada, "districts")),

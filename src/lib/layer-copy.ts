@@ -11,8 +11,10 @@ export const NOT_MAPPABLE_COPY =
   "with a spatial function (e.g. ST_Point) if you want it on the map.";
 
 /** The same of a layer that had one: its table was replaced by one without
- * shapes, or its query was changed under it. */
-export const LOST_GEOMETRY_COPY =
+ * shapes, or its query was changed under it. `mayChoose`: the reader can give
+ * such a table its shapes back, on its page. */
+export const lostGeometryCopy = (mayChoose: boolean): string =>
   "This layer has nothing to draw any more: its query returns no geometry. " +
-  "If its table still has coordinates, open the table in Data and use Set " +
-  "geometry. Otherwise change the layer’s query.";
+  (mayChoose
+    ? "If its table still has coordinates, open the table in Data and use Set geometry. Otherwise change the layer’s query."
+    : "Change the layer’s query.");

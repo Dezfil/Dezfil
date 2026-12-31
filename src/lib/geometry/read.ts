@@ -9,6 +9,7 @@ import { requireTable } from "@/lib/table-service";
 import type { DataTable } from "@/lib/metadata/tables";
 import { artifactRelation } from "@/lib/query/artifact-relation";
 import { trackInflight } from "@/lib/query/inflight";
+import { choosesGeometry } from "./sources";
 import type { GeometryChoice } from "./types";
 
 export const GEOMETRY_SOURCE_REFUSAL = "Set geometry is available for file uploads and URL imports. SQL and workflow datasets take geometry from their SQL; PostGIS tables bring their own.";
@@ -18,7 +19,7 @@ export function geometryRevision(table: DataTable): string {
 }
 export function requireGeometryTable(scope: AccountScope, name: string, expectedRevision?: string): DataTable {
   const table = requireTable(scope, name);
-  if (table.source !== "upload" && table.source !== "url") {
+  if (!choosesGeometry(table.source)) {
     throw new ApiError("geometry_not_supported", GEOMETRY_SOURCE_REFUSAL, 409);
   }
   const revision = geometryRevision(table);

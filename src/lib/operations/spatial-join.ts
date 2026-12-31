@@ -1,4 +1,4 @@
-import { tableRef } from "./input-ref";
+import { tableRef, type InputTable } from "./input-ref";
 import { ident } from "@/lib/ingest/ingest";
 import type { DataTable } from "@/lib/metadata/tables";
 import { COLUMN_FOR_EACH } from "./parameter-words";
@@ -87,7 +87,7 @@ function defaultAlias(c: CarriedField): string {
   return c.aggregate === "count" ? "match_count" : `${c.field}_${c.aggregate}`;
 }
 
-const withoutShapes = (table: DataTable) => `"${table.name}" has no geometry, so nothing can be matched by its place. Choose another table, or use Set geometry on its page.`;
+const withoutShapes = (table: DataTable) => `"${table.name}" has no geometry, so nothing can be matched by its place. Choose another table${(table as Partial<InputTable>).mayChooseGeometry ? ", or use Set geometry on its page" : ""}.`;
 
 /**
  * Check the join before any SQL is generated.
