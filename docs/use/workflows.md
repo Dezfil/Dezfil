@@ -84,6 +84,8 @@ You should see **Running · 0 of 2 done** at the top, left of the undo button, t
 
 While a run is going, **Run all** turns into **Cancel**. A workflow runs one run at a time.
 
+If your last change is not saved yet, the dialog says so and starts the run as soon as it is.
+
 A node with a wrong or missing value stops only itself and the nodes that need its result: the dialog says why, and the rest run. A wrong value you typed stays in its field, unsaved.
 
 Each node's result is a dataset in **Data**, where a workflow's results sit together in one folder card. Its **Open workflow** brings you back to the canvas.
@@ -130,19 +132,19 @@ A node's tile wears a small badge for most states. Point at a tile for its state
 | **Edited. Run to apply.** | You changed a node that has made a dataset. Its dataset still holds the last run. | Run it, or click **Discard edit**. |
 | **Stale.** | A dataset it reads has new data, or the node it reads from ran again or is itself stale. The panel names which. | Run it again. When the node it reads from is itself stale, click **Run from here** on that node, or **Run all**. |
 | **The last run failed.** | The run stopped on the error shown under it. Any dataset from an earlier run stands. | Fix what the error names and run it again. |
-| **Cannot run.** | A dataset it reads is gone, or comes from a node that cannot run. | Link another input, or bring the dataset back. |
+| **Cannot run.** | A dataset it reads is deleted or not shared with you, or comes from a node that cannot run. | Link another input, or get the dataset back. |
 | **Output deleted.** | The dataset this node made was deleted. | Run it again to make it. |
 | **Unavailable on this instance.** | The tool needs an outside service this instance has not set up. | Ask an admin to set up the service the panel names. See [Widgets and tools](widgets-and-tools.md#troubleshooting). |
 
-On the **Workflows** page, each card sums up its workflow in one chip, such as **Up to date**, **Never run**, **2 to run again** or **1 failed**. The **Needs attention** filter keeps the workflows with a node to look at.
+On the **Workflows** page, each card sums up its workflow in one chip, such as **Up to date**, **Never run**, **2 to run again** or **1 failed**.
 
 ## The tools
 
-**Tools** lists the tools in six groups: **Data**, **Overlay**, **Proximity**, **Geometry**, **Aggregation** and **Statistics**. Click a tool to add it in view, or drag it to the spot you want. Its search box finds a tool by name or by what it does: type `join`, for example. [Widgets and tools](widgets-and-tools.md#the-tools) lists what each tool makes and the inputs it takes.
+**Tools** lists the tools in six groups: **Data**, **Overlay**, **Proximity**, **Geometry**, **Aggregation** and **Statistics**. Click a tool to add it in view, or drag it to the spot you want. Its search box finds a tool by name or by what it does, such as `join`. [Widgets and tools](widgets-and-tools.md#the-tools) lists what each tool makes and the inputs it takes.
 
 ## Save a query with a SQL step
 
-**SQL step** keeps the whole result of a query as a dataset, even one too large for the **SQL** page to return. It has no input ports: it reads the datasets its query names, listed under **Reads** in its panel: change the query to change them.
+**SQL step** keeps the whole result of a query as a dataset, even one too large for the **SQL** page to return. It has no input ports: it reads the datasets its query names, listed under **Reads** in its panel.
 
 1. Open a workflow, or [create one](#1-create-a-workflow).
 2. In **Tools**, click **SQL step** under **Data**. Its panel opens.
@@ -163,7 +165,7 @@ The buttons at the top left of the canvas change how it looks, never what it run
 | **Fill the screen**, **Framed view** | Lets the canvas fill the window, or puts it back in its frame. |
 | **Lock canvas** | Stops every change until you unlock it, so nothing moves or links by accident. |
 
-A step that an agent or a script adds lands in the column after the datasets it reads. Tiles you placed stay where they are.
+A step that an agent adds lands in the column after the datasets it reads.
 
 **Undo** and **Redo** sit in the top bar. To rename the workflow, click its name there.
 

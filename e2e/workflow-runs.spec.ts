@@ -574,9 +574,14 @@ for (const mode of ["node", "all"] as const) {
       await sql.fill(unsaved);
       const pressRun = async () => {
         if (mode === "node") await panel(page).locator("[data-run-node]").click();
-        else { await runAll(page).click(); await confirmDialog(page).locator("[data-confirm-run]").click(); }
+        else {
+          if (!await confirmDialog(page).isVisible()) await runAll(page).click();
+          await confirmDialog(page).locator("[data-confirm-run]").click();
+        }
       };
-      const notice = () => mode === "node" ? panel(page).locator("[data-run-refusal]") : page.locator("[data-save-status-corner] [data-run-refusal]");
+      // Run all has asked, and its question stays and says why nothing started.
+      const notice = () => mode === "node" ? panel(page).locator("[data-run-refusal]") : confirmDialog(page).locator("[data-plan-notice]");
+      const letGo = async () => { if (mode === "all") await confirmDialog(page).locator("[data-cancel-run]").click(); };
       // The canvas's own card about the save.
       const failed = page.locator("[data-failed-save]");
       await test.step("the completed failure/refusal, or failure while Run waits, starts nothing", async () => {
@@ -595,8 +600,7 @@ for (const mode of ["node", "all"] as const) {
         expect(starts).toBe(0);
       });
       await test.step("another node saves; close and reopen preserve the value and its recovery", async () => {
-        // Two cards stand over the canvas's corner now: the one about the run can go.
-        if (mode === "all") await notice().getByRole("button", { name: "Close", exact: true }).click();
+        await letGo();
         await selectTile(page, otherName);
         await panel(page).getByLabel(/^SQL/).fill(`SELECT name, riders FROM ${stations}`);
         await expect.poll(async () => ((await readRecipe(page, id)).steps.find((s) => s.id === b)?.parameters as Json)?.sql).toBe(`SELECT name, riders FROM ${stations}`);
@@ -608,6 +612,7 @@ for (const mode of ["node", "all"] as const) {
         else await expect(failed.getByRole("button", { name: "Try again", exact: true })).toBeVisible();
         await pressRun(); await expect(notice()).toContainText("Couldn't save the change, so nothing started.");
         expect(starts).toBe(0); expect(await listRuns(page, id)).toEqual([]);
+        await letGo();
       });
       await test.step("accepted Try again or field correction starts once and output proves the accepted value", async () => {
         blocked = false;

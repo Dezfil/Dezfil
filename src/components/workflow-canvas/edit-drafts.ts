@@ -21,6 +21,9 @@ const OF_THE_DOCUMENT = new Set(["stale_revision", "page_ended", "authentication
 const SAID_ELSEWHERE = new Set(["unsaved_draft", ...OF_THE_DOCUMENT]);
 /** A valid change on its way to the server, until it is sent. */
 const NOT_SENT = "The change has not been saved.";
+/** What a step's question and its page say of a change that was refused, with
+ * what is wrong where that is said in one breath. */
+export const notSaved = (reason?: string) => `The change typed for this step is not saved.${reason ? ` ${reason}` : ""}`;
 /** Node-owned records outlive panels. A landing may resolve only the
  * revision it sent; a successor's draft remains visible until it lands. */
 export class EditDrafts {

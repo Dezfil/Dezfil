@@ -475,11 +475,10 @@ function WorkflowEditor({
           rows={planRows(confirm.plan, (id) => nodeOf(id)?.step, (step) => nodeOf(step.id)?.label ?? step.operation, whose)}
           copiesOf={otherOwner(whose)}
           notice={confirm.notice}
-          busy={confirming}
+          busy={confirming !== null}
+          saving={confirming === "saving"}
           onConfirm={() => void confirmRun()}
-          onClose={() => {
-            if (!confirming) closeConfirm();
-          }}
+          onClose={closeConfirm}
         />
       ) : null}
       <AsyncState

@@ -69,6 +69,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   the starter query took its place.
 - The names the **SQL** editor suggests have a finger's height on a touch screen. They were
   half as high.
+- The question before a workflow runs says when it waits for your last change to be saved, and
+  **Cancel** and Escape work meanwhile. The run goes on by itself once the change is saved. If
+  the change is refused, the question stays and says why. It stood there with nothing to press,
+  and a run could start later.
 
 ## [0.13.1]
 

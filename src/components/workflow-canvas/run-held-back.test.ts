@@ -83,6 +83,8 @@ describe.each([["the form refuses", async () => typedWrong(), -5], ["the server 
     const steps = [{ stepId: "a", runs: false, changed: false, stoppedBy: "held_back", stoppedReason: "Held." }, { stepId: "b", runs: true, changed: false, stoppedBy: null, stoppedReason: null }];
     plans[0].ok({ plan: { kind: "run_all", wide: true, members: ["a", "b"], steps, refusal: null }, editRevision: "one" });
     await asking; flow.render();
+    // The question says what is wrong with the value, which the server does not know.
+    expect(flow.value.confirm?.plan.steps?.map((step) => step.stoppedReason)).toEqual([`The change typed for this step is not saved. ${WRONG}`, null]);
     const confirming = flow.value.confirmRun(); await w.settle();
     const starts = w.pending("POST", RUNS);
     expect(starts).toHaveLength(1);

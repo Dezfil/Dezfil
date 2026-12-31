@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { RunAsk, RunPlan, WorkflowRunner } from "./use-workflow-run";
 
 /**
@@ -9,7 +9,8 @@ import type { RunAsk, RunPlan, WorkflowRunner } from "./use-workflow-run";
  * second path: plan, ask when wide or when the host wants the plan asked
  * about, start exactly what was confirmed; a refusal is said at the action
  * or in the dialog; a plan that changed mid-confirm re-plans with the
- * reason after the host re-reads.
+ * reason after the host re-reads. While the page's last change is on its way
+ * the confirmed run waits for it, and can be let go: then nothing starts.
  */
 
 export interface RunFrom {
@@ -46,6 +47,12 @@ const confirmed = (plan: RunPlan): RunAsk => ({
   ...(plan.editRevision ? { editRevision: plan.editRevision } : {}),
 });
 
+const stoppedOf = (plan: RunPlan) => [...(plan.steps ?? []).filter((step) => !step.runs).map((step) => step.stepId), ...(plan.heldBack ?? [])];
+
+/** Whether two plans run the same steps, in the same order. */
+const sameRun = (one: RunPlan, other: RunPlan): boolean =>
+  one.members.join() === other.members.join() && stoppedOf(one).join() === stoppedOf(other).join();
+
 export function useRunConfirm(opts: {
   runner: Pick<WorkflowRunner, "plan" | "start">;
   /** The pre-plan guard; a sentence refuses, null proceeds. */
@@ -58,7 +65,9 @@ export function useRunConfirm(opts: {
 }): {
   confirm: RunConfirmState | null;
   refusal: RunRefusal | null;
-  confirming: boolean;
+  /** Confirmed and not answered: `saving` until the page's last change is
+   * stored, and the start can be let go; then `starting`. */
+  confirming: "saving" | "starting" | null;
   askRun: (from: RunFrom | null) => Promise<void>;
   confirmRun: () => Promise<void>;
   closeConfirm: () => void;
@@ -68,7 +77,8 @@ export function useRunConfirm(opts: {
   const [confirm, setConfirm] = useState<RunConfirmState | null>(null);
   const [refusal, setRefusal] = useState<RunRefusal | null>(null);
   const refuse = (from: RunFrom | null, why: RunRefusal) => setRefusal(from ? { ...why, from: from.id } : why);
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState<"saving" | "starting" | null>(null);
+  const hold = useRef<AbortController | null>(null);
   const dismissRefusal = useCallback(() => setRefusal(null), []);
 
   const askRun = async (from: RunFrom | null) => {
@@ -101,29 +111,54 @@ export function useRunConfirm(opts: {
   const confirmRun = async () => {
     if (!confirm) return;
     setRefusal(null);
-    setConfirming(true);
-    const outcome = await runner.start({ fromStepId: confirm.from?.id, ...confirmed(confirm.plan), heldBack: confirm.plan.heldBack });
-    setConfirming(false);
-    if (outcome.kind === "started") {
+    const { signal } = (hold.current = new AbortController());
+    let asked = confirm;
+    for (;;) {
+      const now = asked;
+      setConfirming("saving");
+      setConfirm((shown) => shown && { ...now, notice: null });
+      const outcome = await runner.start(
+        { fromStepId: now.from?.id, ...confirmed(now.plan), heldBack: now.plan.heldBack },
+        { signal, sent: () => setConfirming("starting") },
+      );
+      if (signal.aborted) return;
+      const ask = (next: Partial<RunConfirmState>) => {
+        setConfirming(null);
+        setConfirm({ ...now, ...next });
+      };
+      if (outcome.kind === "refused" && outcome.code === "plan_changed") {
+        // The workflow changed in between: plan again, with the reason.
+        await onPlanChanged?.();
+        const again = await runner.plan(now.from?.id);
+        if (signal.aborted) return;
+        if ("refused" in again) return ask({ notice: again.refused });
+        // What changed is what this page itself has saved, and the same steps
+        // run: that is the run that was confirmed.
+        if (outcome.own && sameRun(now.plan, again)) {
+          asked = { ...now, plan: again };
+          continue;
+        }
+        return ask({ plan: again, notice: outcome.message });
+      }
+      if (outcome.kind === "save_failed") return ask({ notice: unsaved(outcome.message).message });
+      setConfirming(null);
       setConfirm(null);
+      if (outcome.kind === "refused")
+        refuse(now.from, {
+          message: outcome.message,
+          code: outcome.code,
+          retry: outcome.retryable ? () => void confirmRun() : null,
+        });
       return;
     }
-    if (outcome.kind === "refused" && outcome.code === "plan_changed") {
-      // The workflow changed in between: plan again, with the reason.
-      await onPlanChanged?.();
-      const again = await runner.plan(confirm.from?.id);
-      if ("refused" in again) setConfirm({ ...confirm, notice: again.refused });
-      else setConfirm({ ...confirm, plan: again, notice: outcome.message });
-      return;
-    }
+  };
+
+  /** Not once the start is on its way: what it does is then the server's. */
+  const closeConfirm = () => {
+    if (confirming === "starting") return;
+    hold.current?.abort();
+    setConfirming(null);
     setConfirm(null);
-    if (outcome.kind === "refused")
-      refuse(confirm.from, {
-        message: outcome.message,
-        code: outcome.code,
-        retry: outcome.retryable ? () => void confirmRun() : null,
-      });
-    else if (outcome.kind === "save_failed") refuse(confirm.from, unsaved(outcome.message));
   };
 
   return {
@@ -132,7 +167,7 @@ export function useRunConfirm(opts: {
     confirming,
     askRun,
     confirmRun,
-    closeConfirm: () => setConfirm(null),
+    closeConfirm,
     dismissRefusal,
   };
 }
