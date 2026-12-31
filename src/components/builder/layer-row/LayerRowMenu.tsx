@@ -82,7 +82,7 @@ function Body({
         {widgets.length > 0 && <span className={styles.menuWords} role="none">{widgetsGo(widgets)}</span>}
         <MenuItem danger onSelect={onDelete}>
           {cascade
-            ? `Delete “${layerName}” and ${cascadeDataset ?? "its drawn dataset"}`
+            ? `Delete “${layerName}” and ${cascadeDataset ?? "its drawn table"}`
             : "Confirm delete"}
         </MenuItem>
         <MenuItem keepOpen onSelect={cancel}>
@@ -154,7 +154,7 @@ function Body({
       </div>}
       <MenuLine />
       <MenuItem {...off} danger keepOpen onSelect={(row) => ask("delete", row)} icon={<TrashIcon />}>
-        {cascade ? "Delete layer + dataset…" : "Delete layer"}
+        {cascade ? "Delete layer + table…" : "Delete layer"}
       </MenuItem>
     </span>
   );

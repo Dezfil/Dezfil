@@ -707,7 +707,7 @@ test("Data: imports under a project scope join it, said on the tile and in the d
     const pd = (
       (await api(page, "POST", "/api/projects", { name: PD })) as { id: string }
     ).id;
-    const line = `Imported datasets join ${PD}.`;
+    const line = `Imported tables join ${PD}.`;
     const membership = async (name: string) => {
       const rows = (await api(page, "GET", "/api/tables")) as {
         name: string;
@@ -857,7 +857,7 @@ test("Data: imports under a project scope join it, said on the tile and in the d
       await page.goto(`/data?project=${pl}`);
       await addData();
       await expect(dialog()).toBeVisible();
-      const note = dialog().getByText(`Imported datasets join ${longName}.`, { exact: true });
+      const note = dialog().getByText(`Imported tables join ${longName}.`, { exact: true });
       await expect(note).toBeVisible();
       const nb = (await note.boundingBox())!;
       const db = (await dialog().boundingBox())!;
@@ -881,7 +881,7 @@ test("Data: imports under a project scope join it, said on the tile and in the d
         await addData();
         await expect(dialog()).toBeVisible();
         await expect
-          .soft(dialog().getByText(/^Imported datasets join /), `${address}: no sentence`)
+          .soft(dialog().getByText(/^Imported tables join /), `${address}: no sentence`)
           .toHaveCount(0);
         await dialog()
           .locator('input[type="file"]')

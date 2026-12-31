@@ -106,7 +106,7 @@ describe("every setting of the tools that match two datasets", () => {
     expect(proposed(byKey, { left: "zones", left_key: "id", name: "other" })).toEqual([
       { name: "Rows to enrich", was: "districts", now: "zones" },
       { name: "Match this column", was: "name", now: "id" },
-      { name: "Dataset name", was: "rates", now: "other" },
+      { name: "Table name", was: "rates", now: "other" },
     ]);
     expect(proposed(spatial, { predicate: "touches" })).toEqual([
       { name: "Match when", was: "It contains the other", now: "They share only an edge or a point", plain: true },

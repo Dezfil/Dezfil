@@ -1,3 +1,4 @@
+import { counted } from "@/lib/counted";
 import type { MapOverview, TableListing } from "../api";
 import { geometryChipLabel } from "../table-chips";
 import { nodeWord, type WorkflowListing } from "../workflow-model";
@@ -78,7 +79,7 @@ export function pickerItems(input: {
         id: t.id,
         name: t.name,
         where: whereNames(t.projectIds, names),
-        fact: `${t.rowCount.toLocaleString("en-US")} rows · ${geometryChipLabel(t)}`,
+        fact: `${counted(t.rowCount, "row")} · ${geometryChipLabel(t)}`,
         table: t,
       })),
   };
@@ -209,14 +210,13 @@ export function comesWith(sel: Selection, reads: Map<string, DepsRead>, change: 
   return along;
 }
 
-const word = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /** The footer's status: what is picked and what it brings. */
 export function pickerStatus(summary: Composed["summary"]): string {
   const parts: string[] = [];
-  if (summary.maps) parts.push(word(summary.maps, "map"));
-  if (summary.workflows) parts.push(word(summary.workflows, "workflow"));
-  if (summary.datasets) parts.push(word(summary.datasets, "dataset"));
+  if (summary.maps) parts.push(counted(summary.maps, "map"));
+  if (summary.workflows) parts.push(counted(summary.workflows, "workflow"));
+  if (summary.datasets) parts.push(counted(summary.datasets, "table"));
   if (!parts.length) return "Nothing picked";
   if (summary.brought) parts.push(`${summary.brought} they bring`);
   return parts.join(" · ");
@@ -227,7 +227,7 @@ export function pickerStatus(summary: Composed["summary"]): string {
 export function pickerLabel(summary: Composed["summary"]): string {
   const total =
     summary.maps + summary.workflows + summary.datasets + summary.brought;
-  return total === 0 ? "Add" : `Add ${word(total, "item")}`;
+  return total === 0 ? "Add" : `Add ${counted(total, "item")}`;
 }
 
 export const pickerTitle = (projectName: string): string => `Add items to ${projectName}`;
@@ -237,7 +237,7 @@ export const pickerTitle = (projectName: string): string => `Add items to ${proj
 export const PICKER_LINE =
   "Only your own work is listed. A map or workflow is in one project at a time, so adding it moves it here.";
 
-const KIND_PLURAL: Record<keyof PickerLists, string> = { maps: "maps", workflows: "workflows", datasets: "datasets" };
+const KIND_PLURAL: Record<keyof PickerLists, string> = { maps: "maps", workflows: "workflows", datasets: "tables" };
 
 /** A tab with nothing to offer: all of one's own work of the kind is in the
  * project, or there is none. `others`: somebody else is in it, or may be. */

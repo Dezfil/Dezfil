@@ -60,9 +60,9 @@ describe("the Add data dialog's Files surface (as shipped)", () => {
     expect(html({ open: false })).toBe("");
   });
   it("says where imports land when the host has a project, and nothing when it has none", () => {
-    expect(text(html({ projectId: "p-berlin", projectName: "Berlin" }))).toContain("Imported datasets join Berlin.");
-    expect(text(html({ projectId: "p-berlin" }))).toContain("Imported datasets join Berlin.");
-    expect(text(html())).not.toContain("Imported datasets join");
+    expect(text(html({ projectId: "p-berlin", projectName: "Berlin" }))).toContain("Imported tables join Berlin.");
+    expect(text(html({ projectId: "p-berlin" }))).toContain("Imported tables join Berlin.");
+    expect(text(html())).not.toContain("Imported tables join");
   });
   it("names the running batch's own destination when the host's scope has moved since admission (the)", () => {
     const running = fakeQueue({ entries: [{ id: 1, name: "a.csv", state: "uploading", progress: 0.2, error: null }], active: 0, projectId: null });

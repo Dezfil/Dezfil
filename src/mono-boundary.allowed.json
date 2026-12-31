@@ -951,7 +951,7 @@
     "layer": "mono",
     "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .registered",
     "kind": "sql-name",
-    "note": "The name a typed dataset name is registered as, under the node panel's Dataset name field, when the two differ.",
+    "note": "The name a typed dataset name is registered as, under the node panel's Table name field, when the two differ.",
     "elements": [
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <span.registered> {registeredName(typedName)}"
     ]

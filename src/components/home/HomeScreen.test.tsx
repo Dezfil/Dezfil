@@ -1047,7 +1047,7 @@ describe("Recent", () => {
 
   it("says a kind that failed beside the kinds that answered, with Try again, announced where the lead does not already say it", async () => {
     answers.maps = [map("m1", { changed: at(5) }), map("m2", { changed: at(4) })];
-    answers.tables = failing("The datasets couldn't be read.");
+    answers.tables = failing("The tables couldn't be read.");
     await open();
     expect(recentNames()).toEqual(["Map m2"]);
     const note = container.querySelector('[data-recent-failure="tables"]')!;
@@ -1458,7 +1458,7 @@ describe("a read that fails", () => {
     ["maps", "The maps couldn't be read.", "[data-lead]", ["table_t1", "Flow w1"], ["harbour", "trees", "storms"]],
     ["workflows", "The workflows couldn't be read.", "[data-lead]", ["Map m1", "table_t1"], ["harbour", "trees", "storms"]],
     // The datasets and the templates fail in their own part alone.
-    ["tables", "The datasets couldn't be read.", "[data-recent]", ["Flow w1"], ["harbour", "trees", "storms"]],
+    ["tables", "The tables couldn't be read.", "[data-recent]", ["Flow w1"], ["harbour", "trees", "storms"]],
     ["templates", "The templates couldn't be read.", "[data-shelf]", ["table_t1", "Flow w1"], []],
   ] as const)("says the %s read's failure in its part with Try again, draws the rest, and Try again restores it", async (read, message, part, recent, cards) => {
     everything();

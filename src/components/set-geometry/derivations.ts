@@ -1,3 +1,4 @@
+import { counted } from "@/lib/counted";
 import type { GeometryCandidate, GeometryRecord } from "@/lib/geometry-evidence";
 import { geometryKindWord } from "../geometry-class";
 import { effectiveProjectionName } from "./projection";
@@ -109,5 +110,5 @@ export function markedRows(answer: GeometryPreview): boolean[] {
 export function readout(answer: GeometryPreview | null, record: GeometryRecord | null): string[] | null {
   const count = countSentence(answer);
   if (!count || count.readable === 0 || answer === null || awaitsProjection(answer)) return null;
-  return [`${count.readable} of ${count.total} sampled rows`, geometryKindWord(answer.geometryType), effectiveProjectionName(answer.choice, record)];
+  return [`${count.readable} of ${counted(count.total, "sampled row")}`, geometryKindWord(answer.geometryType), effectiveProjectionName(answer.choice, record)];
 }

@@ -339,13 +339,13 @@ export function ParameterForm({
         <p className={styles.help} data-result-note>
           {operation.outputGeometry.kind === "none" ||
           preview?.geometry === "none"
-            ? "Saved as a dataset. No layer: this result has no geometry."
+            ? "Saved as a table. No layer: this result has no geometry."
             : operation.outputGeometry.kind === "fixed" || preview
-              ? "Saved as a dataset and added to the map."
+              ? "Saved as a table and added to the map."
               : // Probed or input-following geometry is not known until the
                 // dry run answers — the sentence completes when it does, and Run cannot arm before
                 // then anyway.
-                "Saved as a dataset."}
+                "Saved as a table."}
         </p>
       </section>
 

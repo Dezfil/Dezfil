@@ -32,7 +32,7 @@ describe("what a finished run shows", () => {
   it("names the dataset that was made when its layer was refused, in red, with the reason closed", () => {
     const html = draw({ layerName: null, notice: null, end: { kind: "not_added", table: "stations_buffer", detail: "This item has changed." } });
     expect(html).toContain("<em>stations_buffer</em>");
-    expect(words(html)).toContain("Buffer made the dataset stations_buffer, but it could not be added to this map. You find it in Data.");
+    expect(words(html)).toContain("Buffer made the table stations_buffer, but it could not be added to this map. You find it in Data.");
     expect(html).toMatch(/data-run-end="not_added"[^>]*data-tone="danger"/);
     expect(html).toMatch(/<details[^>]*>.*This item has changed\./);
     expect(html).not.toContain("data-run-notice");

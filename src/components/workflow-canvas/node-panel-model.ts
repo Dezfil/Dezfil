@@ -1,6 +1,7 @@
+import { counted } from "@/lib/counted";
 import type { OperationDef } from "@/lib/operations/catalog";
 import { saidOf } from "@/lib/query/plain-engine";
-import { formatCount, type TableListing } from "../api";
+import type { TableListing } from "../api";
 import { optionTitle, parameterTitle } from "../builder/drawer/operation-form";
 import type { WorkflowStep } from "../workflow-model";
 import { readKey } from "../workflow-producers";
@@ -69,7 +70,7 @@ export function changedValues(step: WorkflowStep, operation: OperationDef | null
     const input = operation?.inputs.find((i) => i.name === key);
     const shown = (value: unknown) => (typeof value === "string" && value !== "" ? optionTitle(parameter, value) : showValue(value));
     out.push({
-      name: input?.label ?? (key === "name" ? "Dataset name" : parameterTitle(parameter ?? { name: key })),
+      name: input?.label ?? (key === "name" ? "Table name" : parameterTitle(parameter ?? { name: key })),
       was: shown(was),
       now: shown(now),
       ...(parameter?.optionLabels ? { plain: true as const } : {}),
@@ -148,7 +149,7 @@ export function callouts(
     out.push({ key: "cancelled", tone: "warn", head: "The last run was cancelled.", body: hasOutput ? "The previous output stands." : undefined });
   }
   if (step.conditions.includes("output_missing")) {
-    out.push({ key: "output_missing", tone: "warn", head: "Output deleted.", body: `The dataset this made is gone.${runs ? " Run again to make it." : ""}` });
+    out.push({ key: "output_missing", tone: "warn", head: "Output deleted.", body: `The table this made is gone.${runs ? " Run again to make it." : ""}` });
   }
   if (step.conditions.includes("stale")) {
     out.push({ key: "stale", tone: "warn", head: "Stale.", body: step.causes.map(causeSentence).join(" ") || undefined });
@@ -218,7 +219,7 @@ export function pickerOptions(args: {
     const key = readKey(name);
     if (seen.has(key)) continue;
     seen.add(key);
-    const fact = m.kind === "node" ? "node" : m.missing ? NOT_AVAILABLE : m.table ? `${formatCount(m.table.rowCount)} rows` : "";
+    const fact = m.kind === "node" ? "node" : m.missing ? NOT_AVAILABLE : m.table ? counted(m.table.rowCount, "row") : "";
     (reason === null ? accepted : refused).push({ name, label: name, node: m.kind === "node", reason, kind, fact });
   }
   // A workspace table not on the canvas is offered under the same rules:
@@ -238,7 +239,7 @@ export function pickerOptions(args: {
     seen.add(key);
     const kind = classOfTable(t);
     const reason = input ? classRefusal(input, name, kind) : null;
-    (reason === null ? elsewhere : refused).push({ name, label: name, node: false, reason, kind, fact: `${formatCount(t.rowCount)} rows` });
+    (reason === null ? elsewhere : refused).push({ name, label: name, node: false, reason, kind, fact: counted(t.rowCount, "row") });
   }
   const byName = (a: PickerOption, b: PickerOption) => a.label.localeCompare(b.label);
   return { accepted: accepted.sort(byName), refused: refused.sort(byName), elsewhere: elsewhere.sort(byName) };

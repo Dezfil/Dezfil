@@ -23,7 +23,7 @@ const ITEMS = new Map([
 /** The list pages, and what each lists. */
 const LISTS = new Map([
   ["maps", "maps"],
-  ["data", "datasets"],
+  ["data", "tables"],
   ["workflows", "workflows"],
   ["projects", "projects"],
   ["connections", "connections"],

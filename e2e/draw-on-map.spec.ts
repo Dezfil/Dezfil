@@ -195,7 +195,7 @@ test.describe("draw on the map", () => {
     await layersPanel.getByText("Sketch", { exact: true }).first().click();
     await page.getByRole("button", { name: "Layer menu" }).first().click();
     await page
-      .getByRole("menuitem", { name: "Delete layer + dataset…" })
+      .getByRole("menuitem", { name: "Delete layer + table…" })
       .click();
     await page
       .getByRole("menuitem", { name: /^Delete “Sketch” and draw_journey_/ })

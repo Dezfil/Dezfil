@@ -26,7 +26,7 @@ const count = (n: number, word: string) =>
   `${n} ${word}${n === 1 ? "" : "s"}`;
 
 const partialTitle = (p: ProjectOverview) =>
-  p.sizeComplete ? undefined : "Partial: a member dataset's size is unknown";
+  p.sizeComplete ? undefined : "Partial: the size of one of its tables is unknown";
 
 /** The counts line: a kind only when the project has one, the size
  * only with a dataset; a project with nothing says so. */
@@ -104,7 +104,7 @@ function ContentsCell({
       {p.tableCount > 0 && (
         <span>
           <IconData />
-          {count(p.tableCount, "dataset")}
+          {count(p.tableCount, "table")}
         </span>
       )}
     </>

@@ -39,8 +39,8 @@ describe("the node panel's callouts", () => {
     const g = graphOf([step({ id: "c", operation: "sql_step", parameters: { sql: "SELECT 1", name: "c_out" },
       condition: "output_missing", conditions: ["output_missing"] })]);
     const body = (runs?: boolean) => callouts(node(g, "c"), OPS[0], runs).map((c) => c.body);
-    expect(body()).toEqual(["The dataset this made is gone. Run again to make it."]);
-    expect(body(false)).toEqual(["The dataset this made is gone."]);
+    expect(body()).toEqual(["The table this made is gone. Run again to make it."]);
+    expect(body(false)).toEqual(["The table this made is gone."]);
   });
 
   it("orders them as discloses: in flight, cannot run, unavailable, failed, cancelled, deleted, stale, edited", () => {
@@ -138,14 +138,14 @@ describe("the input picker", () => {
     ]);
     const options = pickerOptions({ to: node(g, "b2"), port: "input", graph: g, operations: OPS, tables: TABLES });
     const stations = options.accepted.find((o) => o.name === "stations")!;
-    expect([stations.kind, stations.fact, stations.node]).toEqual(["point", "1 rows", false]);
+    expect([stations.kind, stations.fact, stations.node]).toEqual(["point", "1 row", false]);
     const bOut = options.accepted.find((o) => o.name === "b_out")!;
     expect([bOut.kind, bOut.fact, bOut.node]).toEqual(["polygon", "node", true]);
     const unnamed = options.refused.find((o) => o.fact === "not named")!;
     expect([unnamed.name, unnamed.label, unnamed.node]).toEqual(["", "Buffer", true]);
     expect(unnamed.reason).toMatch(/no name yet/);
     const cafes = options.refused.find((o) => o.name === "cafes")!;
-    expect([cafes.kind, cafes.fact]).toEqual(["none", "1 rows"]);
+    expect([cafes.kind, cafes.fact]).toEqual(["none", "1 row"]);
     expect(currentOption("stations", options)).toBe(stations);
     expect(currentOption(null, options)).toBeNull();
     const gone = currentOption("vanished", options)!;

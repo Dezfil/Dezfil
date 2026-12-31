@@ -71,7 +71,7 @@ function stepSettings(step: WorkflowStep, operation: OperationDef | undefined, d
   return {
     facts: names.flatMap((name) =>
       name === "sql" ? ["Query changed."]
-        : settingFacts(name === "name" ? "Dataset name" : titles.get(name) ?? parameterTitle({ name }), formsOf(step.operation, name), saved[name], typed[name])),
+        : settingFacts(name === "name" ? "Table name" : titles.get(name) ?? parameterTitle({ name }), formsOf(step.operation, name), saved[name], typed[name])),
     copy: names.includes("sql") && typeof typed.sql === "string" ? typed.sql : undefined,
   };
 }

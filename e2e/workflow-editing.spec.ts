@@ -150,7 +150,7 @@ test("adding, sources, linking through ports and the picker, the controls, the n
     expect(recipe.steps[0].latestAttempt).toBeNull();
     await expect.poll(async () => Object.keys((await readLayout(page, id)).steps)).toContain(recipe.steps[0].id);
     // It is the selected node, and its panel is open.
-    await expect(panel(page).getByRole("textbox", { name: "Dataset name" })).toHaveValue("result_buffer");
+    await expect(panel(page).getByRole("textbox", { name: "Table name" })).toHaveValue("result_buffer");
   });
 
   await test.step("a Tools row dragged onto the canvas lands where it was dropped; an unavailable tool cannot be added", async () => {
@@ -201,7 +201,7 @@ test("adding, sources, linking through ports and the picker, the controls, the n
     expect(recipe.steps[2].parameters).toMatchObject({ input: stations, name: `${stations}_buffer` });
     await expect(page.locator(".react-flow__edge")).toHaveCount(1);
     // The panel that was open is the new node's now.
-    await expect(panel(page).getByRole("textbox", { name: "Dataset name" })).toHaveValue(`${stations}_buffer`);
+    await expect(panel(page).getByRole("textbox", { name: "Table name" })).toHaveValue(`${stations}_buffer`);
     // Then beside a compatible node: its output pre-set.
     await selectTile(page, `${stations}_buffer`);
     await pane(page).getByRole("button", { name: "Add Buffer" }).click();
@@ -329,7 +329,7 @@ test("adding, sources, linking through ports and the picker, the controls, the n
   });
 
   await test.step("the name: blank, letterless, a table's, a sibling's and a post-normalization collision are refused naming the holder; a good one lands registered", async () => {
-    const name = panel(page).getByRole("textbox", { name: "Dataset name" });
+    const name = panel(page).getByRole("textbox", { name: "Table name" });
     const problem = panel(page).locator("[data-name-problem]");
     await name.fill("");
     await expect(problem).toHaveText("The result needs a name.");
@@ -497,7 +497,7 @@ test("proposals and discard, unparseable SQL, removal in three states, the keybo
 
   await test.step("Delete asks on a node and does nothing while a field has focus; a loose source goes without asking, a read one says why", async () => {
     await selectTile(page, centroidName);
-    await panel(page).getByLabel(/^SQL|Dataset name/).first().focus();
+    await panel(page).getByLabel(/^SQL|Table name/).first().focus();
     await page.keyboard.press("Delete");
     await expect(page.locator("[data-removal-dialog]")).toHaveCount(0);
     await selectTile(page, centroidName);
@@ -589,7 +589,7 @@ test("from an empty workflow: a source, two nodes, a chain, a parameter and a na
   const buffer = member(page, `${districts}_centroid_buffer`);
   await tileOf(buffer).click();
   await panel(page).getByRole("spinbutton", { name: /^Distance/ }).fill("120");
-  await panel(page).getByRole("textbox", { name: "Dataset name" }).fill("District rings");
+  await panel(page).getByRole("textbox", { name: "Table name" }).fill("District rings");
   await expect.poll(async () => (await readRecipe(page, id)).steps[1]?.parameters).toMatchObject({ distance: 120, name: "district_rings", input: `${districts}_centroid` });
   await page.reload();
   await settled(page);

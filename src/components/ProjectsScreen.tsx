@@ -558,7 +558,7 @@ export function ProjectsScreen({
                   <span>
                     <b>Not in a project:</b> {count(unfiled.maps, "map")} ·{" "}
                     {count(unfiled.workflows, "workflow")} ·{" "}
-                    {count(unfiled.datasets, "dataset")}
+                    {count(unfiled.datasets, "table")}
                   </span>
                 </div>
               )}

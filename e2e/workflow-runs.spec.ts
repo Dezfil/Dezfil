@@ -375,7 +375,7 @@ test("a slow statement: waiting and running across the tiles, the unsettled memb
     // preview.
     await expect(panel(page).locator("fieldset[data-inert]")).toHaveCount(3);
     await expect(panel(page).getByLabel(/^SQL/)).toBeDisabled();
-    await expect(panel(page).getByLabel("Dataset name")).toBeDisabled();
+    await expect(panel(page).getByLabel("Table name")).toBeDisabled();
     await expect(panel(page).locator("[data-remove-withheld]")).toBeVisible();
     await expect(panel(page).locator("[data-remove-node]")).toHaveCount(0);
     await page.keyboard.press("Delete");
@@ -503,7 +503,7 @@ test("one wrong step: the question says so, Run all runs the rest, and a wrong v
     await panel(page).locator("[data-run-node]").click();
     await expect(dock(page)).toHaveText("Completed · 1 node", { timeout: 60_000 });
     await runAll(page).click();
-    await expect(words).toHaveText("1 node runs. SQL step is up to date and runs again. Buffer, SQL step cannot run.");
+    await expect(words).toHaveText("1 node runs. SQL step is up to date and runs again. Buffer and SQL step cannot run.");
     await expect(rows.nth(0)).toContainText("The change typed for this step is not saved. Fix the distance first: A distance is more than 0 metres.");
     await expect(rows.nth(1)).toContainText(`It needs ${near}, which does not run.`);
     await confirmDialog(page).getByRole("button", { name: "Run 1 node" }).click();

@@ -84,7 +84,7 @@ export function CatalogTableBrowser({ listing, selected, onPick, onUpload }: Pro
       <ScopeFilter rows={rows} scope={scope} onPick={onScope} size="compact" />
       {line && (
         <p className={styles.homeLine} data-home-line>
-          In this map’s SQL, {line.asTyped ? <code>{line.whose}</code> : line.whose}’s datasets have plain names. Yours start
+          In this map’s SQL, {line.asTyped ? <code>{line.whose}</code> : line.whose}’s tables have plain names. Yours start
           with <code>{line.mine}</code>
         </p>
       )}

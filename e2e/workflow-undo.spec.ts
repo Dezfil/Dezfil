@@ -919,7 +919,7 @@ test("recipe steps, adds and edits: a node from the pane, pre-linked and pasted;
     await undo(page);
     await expect.poll(async () => definitionOf(stepById(await readRecipe(page, w.id), free))).toEqual(typed);
     // The name.
-    const name = panel(page).getByRole("textbox", { name: "Dataset name" });
+    const name = panel(page).getByRole("textbox", { name: "Table name" });
     await name.fill("Free rings");
     await expect.poll(async () => stepById(await readRecipe(page, w.id), free)?.parameters.name).toBe("free_rings");
     const renamed = definitionOf(stepById(await readRecipe(page, w.id), free));
@@ -1667,7 +1667,7 @@ test("the chord, focus and the lock: every key, a held chord, focus after a stag
     await page.keyboard.press("Escape");
     // The panel's name and a parameter field.
     await selectTile(page, w.bufName);
-    const name = panel(page).getByRole("textbox", { name: "Dataset name" });
+    const name = panel(page).getByRole("textbox", { name: "Table name" });
     const nameBefore = await name.inputValue();
     await name.click();
     await page.keyboard.type("q");

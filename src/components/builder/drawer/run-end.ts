@@ -88,8 +88,8 @@ export function runEndWords(end: RunEnd, tool: string, kept: boolean): RunEndWor
     case "open":
       return say(look, end.detail);
     case "not_added":
-      return { text: `${tool} made the dataset `, table: end.table, after: ", but it could not be added to this map. You find it in Data.", detail: end.detail };
+      return { text: `${tool} made the table `, table: end.table, after: ", but it could not be added to this map. You find it in Data.", detail: end.detail };
     case "unknown":
-      return { text: `${tool} made the dataset `, table: end.table, after: ". It is not known whether it is on this map. Reload the page to see.", detail: null };
+      return { text: `${tool} made the table `, table: end.table, after: ". It is not known whether it is on this map. Reload the page to see.", detail: null };
   }
 }

@@ -12,7 +12,7 @@ const inProject = (noun: string) =>
 const KINDS = {
   map: { title: "Map not found", text: inProject("map") },
   workflow: { title: "Workflow not found", text: inProject("workflow") },
-  dataset: { title: "Dataset not found", text: inProject("dataset") },
+  dataset: { title: "Table not found", text: inProject("table") },
   project: {
     title: "Project not found",
     text: "There's no project at this address, or it isn't shared with you. If someone sent you the link, ask them to add you to it.",

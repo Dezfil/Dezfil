@@ -1,7 +1,7 @@
 "use client";
 
 import { Handle, Position, type NodeProps } from "@xyflow/react";
-import { formatCount } from "../api";
+import { counted } from "@/lib/counted";
 import { geometryGlyphType } from "../geometry-class";
 import { GeometryGlyph } from "../ui/operation-icons";
 import type { SourceFlowNode } from "./to-flow";
@@ -21,7 +21,7 @@ import styles from "./WorkflowCanvas.module.css";
 
 export function SourceNode({ data, selected, dragging, isConnectable }: NodeProps<SourceFlowNode>) {
   const m = data.member;
-  const rows = m.missing ? NOT_AVAILABLE : m.table ? `${formatCount(m.table.rowCount)} rows` : "";
+  const rows = m.missing ? NOT_AVAILABLE : m.table ? counted(m.table.rowCount, "row") : "";
   return (
     <div
       className={styles.member}

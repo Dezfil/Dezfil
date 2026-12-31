@@ -77,14 +77,14 @@ describe("the catalogue's names on someone else's map", () => {
 
   it("carries the one line under the scope naming the surprise", async () => {
     await open("ada", ada);
-    expect(q("[data-home-line]")?.textContent).toBe("In this map’s SQL, Ada’s datasets have plain names. Yours start with bo.");
+    expect(q("[data-home-line]")?.textContent).toBe("In this map’s SQL, Ada’s tables have plain names. Yours start with bo.");
     expect(typedNames()).toEqual(["bo."]);
   });
 
   it("names a third account by its SQL name, on Ada's map and on Bo's own", async () => {
     for (const owner of [ada, bo]) {
       await open("lena_fischer", owner);
-      expect(q("[data-home-line]")?.textContent, owner.name).toBe("In this map’s SQL, lena_fischer’s datasets have plain names. Yours start with bo.");
+      expect(q("[data-home-line]")?.textContent, owner.name).toBe("In this map’s SQL, lena_fischer’s tables have plain names. Yours start with bo.");
       expect(typedNames(), owner.name).toEqual(["lena_fischer", "bo."]);
       await act(async () => root.render(null));
     }
@@ -93,7 +93,7 @@ describe("the catalogue's names on someone else's map", () => {
   it("stands on Bo's own map while its names are still Ada's", async () => {
     await open("ada", bo);
     expect(rows()).toEqual(["roads", "bo.stations"]);
-    expect(q("[data-home-line]")?.textContent).toBe("In this map’s SQL, ada’s datasets have plain names. Yours start with bo.");
+    expect(q("[data-home-line]")?.textContent).toBe("In this map’s SQL, ada’s tables have plain names. Yours start with bo.");
   });
 
   it("is left out of the map Bo handed to Ada, whose names are still Bo's", async () => {

@@ -943,7 +943,7 @@ test("the workflow: each owner rule holds at the chip, asserted one at a time", 
       await page.locator("[data-node]").nth(index).locator("[data-v]").first().click();
       const field = page
         .locator("[data-node-panel]")
-        .getByRole("textbox", { name: "Dataset name" });
+        .getByRole("textbox", { name: "Table name" });
       await expect(field).toBeVisible();
       return field;
     };

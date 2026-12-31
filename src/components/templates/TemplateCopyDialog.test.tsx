@@ -116,7 +116,7 @@ describe("the copy dialog", () => {
     expect(text("strong")).toBe("Make a copy");
     expect(text("[data-copy-sub]")).toBe("Harbour stations, version 1, becomes yours in a new project.");
     expect(input().value).toBe("Harbour stations");
-    expect(text("[data-copy-comes]")).toBe("Comes with 1 map and 2 datasets, 2.3 MB. The template stays as it is.");
+    expect(text("[data-copy-comes]")).toBe("Comes with 1 map and 2 tables, 2.3 MB. The template stays as it is.");
     expect(calls).toEqual([]);
   });
 
@@ -124,7 +124,7 @@ describe("the copy dialog", () => {
     await show("busy-stations", busy(2, false));
     expect(text("[data-copy-sub]")).toBe("Busy stations, renewed, version 2, becomes yours in a new project.");
     expect(text("[data-copy-comes]"))
-      .toBe("Comes with 1 map, 1 workflow and 4 datasets, 3.0 MB. Downloads 3.0 MB first. The template stays as it is.");
+      .toBe("Comes with 1 map, 1 workflow and 4 tables, 3.0 MB. Downloads 3.0 MB first. The template stays as it is.");
   });
 
   it("copies an installed map template under the typed name and lands in its map's builder", async () => {

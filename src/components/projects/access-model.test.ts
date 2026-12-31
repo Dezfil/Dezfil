@@ -162,10 +162,10 @@ describe("what goes along", () => {
 describe("a dataset, which is added and never moved", () => {
   it("is gained by whoever does not see it in another project, and lost by nobody", () => {
     const add = (from: Place[], to: Place) => text(accessLine({ noun: "dataset", from, to }));
-    expect(add([], kiez)).toBe("Mara Klein and Sam Ito will see the dataset.");
-    expect(add([berlin], kiez)).toBe("Sam Ito will see the dataset.");
+    expect(add([], kiez)).toBe("Mara Klein and Sam Ito will see the table.");
+    expect(add([berlin], kiez)).toBe("Sam Ito will see the table.");
     expect(add([berlin, own("Quay", sam)], kiez)).toBe("");
-    expect(add([berlin], harbor)).toBe("Everyone in Harbor will see the dataset.");
+    expect(add([berlin], harbor)).toBe("Everyone in Harbor will see the table.");
     expect(add([berlin, atlas, left], fresh)).toBe("");
     expect(add([berlin], tram)).toBe("");
   });
@@ -193,7 +193,7 @@ describe("who is in a project, in the picker", () => {
 
 describe("a layer that will be missing", () => {
   const stays = { goesAlong: false, isThere: false };
-  const LINE = "In Harbor, only people who can already open this dataset will see its layer.";
+  const LINE = "In Harbor, only people who can already open this table will see its layer.";
 
   it("is said where the dataset neither goes along nor is there already", () => {
     expect(missingLayerLine(harbor, stays)).toBe(LINE);

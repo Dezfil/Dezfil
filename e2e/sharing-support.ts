@@ -31,7 +31,7 @@ export async function expectNotFoundPage(page: Page, kind: keyof typeof NOT_FOUN
 const NOT_FOUND = {
   map: ["Map not found", "Go to Maps", "/maps"],
   workflow: ["Workflow not found", "Go to Workflows", "/workflows"],
-  dataset: ["Dataset not found", "Go to Data", "/data"],
+  dataset: ["Table not found", "Go to Data", "/data"],
   project: ["Project not found", "Go to Projects", "/projects"],
   template: ["Template not found", "Go to Templates", "/templates"],
 } as const;

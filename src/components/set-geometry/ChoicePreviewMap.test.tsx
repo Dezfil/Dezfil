@@ -49,7 +49,7 @@ describe("the page's Map preview while the panel is open", () => {
   it("the readout names the projection the answer was read under; the map takes no draft choice", () => {
     const utm33 = answer([[13.405, 52.52]], { choice: { format: "pair", columns: ["a", "b"], epsg: 25833 } });
     const html = render(utm33);
-    expect(html.replace(/<[^>]+>/g, " ")).toMatch(/1 of 1 sampled rows\s+Points\s+ETRS89 \/ UTM 33N/);
+    expect(html.replace(/<[^>]+>/g, " ")).toMatch(/1 of 1 sampled row\s+Points\s+ETRS89 \/ UTM 33N/);
     expect(html).not.toContain("UTM 32N");
   });
   it("the readout stands above the map's credit, which is 24 high and 10 from the foot", () => {

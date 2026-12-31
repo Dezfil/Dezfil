@@ -126,7 +126,7 @@ function AddDataDialogBody({
   const importLine =
     projectId === null
       ? null
-      : `Imported datasets join ${projectName ?? shellName ?? "this project"}.`;
+      : `Imported tables join ${projectName ?? shellName ?? "this project"}.`;
   // A batch admitted under an earlier scope keeps filing there, appended
   // files included (the queue's admission rule); when the host's scope
   // has moved since, the Upload surface says where THIS batch files

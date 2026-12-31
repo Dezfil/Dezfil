@@ -117,13 +117,13 @@ const ENDS = "People who rely on this project may no longer be able to open it."
 describe("the question before a dataset goes", () => {
   it("lists for its owner every map and workflow of theirs that uses it, and names nobody else's", async () => {
     await ask("ada", "dataset");
-    expect(question()).toEqual(["Take roads out of Survey?", `${ENDS} Nothing is deleted: the dataset stays yours, and stays in any other project it is in.`,
+    expect(question()).toEqual(["Take roads out of Survey?", `${ENDS} Nothing is deleted: the table stays yours, and stays in any other project it is in.`,
       USES, "Ada alone · Map", "Crossings · Map", "Cleaning · Workflow"]);
   });
 
   it("lists for the project's owner what they can open, and says no more of the rest than for the owner", async () => {
     await ask("pat", "dataset");
-    expect(question()).toEqual(["Take roads out of Survey?", `${ENDS} Nothing is deleted: the dataset stays Ada’s, and stays in any other project it is in. You can’t put it back yourself.`,
+    expect(question()).toEqual(["Take roads out of Survey?", `${ENDS} Nothing is deleted: the table stays Ada’s, and stays in any other project it is in. You can’t put it back yourself.`,
       USES, "Crossings · Map", "Pat alone · Map", "Cleaning · Workflow"]);
   });
 });
@@ -280,7 +280,7 @@ it("goes on without a name for a project one is not in", async () => {
   metadataDb().prepare("DELETE FROM project_people WHERE account_id = 'ada'").run();
   await ask("ada", "map", [{ id: "Survey", name: null }]);
   expect(question()).toEqual(["Take Crossings out of a project you’re not in?",
-    `${ENDS} Nothing is deleted: the map stays yours, and its datasets stay where they are. You can’t put it back yourself.`]);
+    `${ENDS} Nothing is deleted: the map stays yours, and its tables stay where they are. You can’t put it back yourself.`]);
   await click("Take it out");
   expect([says(), button("Undo"), placed("map")]).toEqual([["Crossings taken out of a project you’re not in."], undefined, [null]]);
 });

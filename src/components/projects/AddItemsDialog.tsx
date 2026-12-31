@@ -142,7 +142,7 @@ export function AddItemsDialog({
       kind === "map"
         ? `/api/maps/${id}/dependencies`
         : `/api/recipes/${id}/dependencies`,
-      "list the datasets",
+      "list the tables",
     )
       .then((body) => {
         setReads((current) => {
@@ -156,7 +156,7 @@ export function AddItemsDialog({
           const next = new Map(current);
           next.set(key, {
             status: "failed",
-            error: e instanceof Error ? e.message : "The datasets couldn't be read.",
+            error: e instanceof Error ? e.message : "The tables couldn't be read.",
           });
           return next;
         });
@@ -282,8 +282,8 @@ export function AddItemsDialog({
     }
     if (item.kind !== "dataset" && !by) {
       const r = reads.get(readKey(item.kind, item.id));
-      if (!r || r.status === "pending") bits.push("reading its datasets…");
-      else if (r.status === "failed") bits.push(`its datasets couldn't be read: ${r.error}`);
+      if (!r || r.status === "pending") bits.push("reading its tables…");
+      else if (r.status === "failed") bits.push(`its tables couldn't be read: ${r.error}`);
       else {
         const along = bringAlong(item.kind, r.deps, members);
         const brought = broughtLine(along, (id) => {

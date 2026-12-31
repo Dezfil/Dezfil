@@ -279,7 +279,7 @@ describe("the route tree", () => {
       }
     };
     for (const [kind, title, href] of [["map", "Map not found", "/maps"], ["workflow", "Workflow not found", "/workflows"],
-      ["dataset", "Dataset not found", "/data"], ["project", "Project not found", "/projects"],
+      ["dataset", "Table not found", "/data"], ["project", "Project not found", "/projects"],
       ["template", "Template not found", "/templates"]]) {
       const markup = await body(kind);
       expect(markup, kind).toContain(`<h1>${title}</h1>`);

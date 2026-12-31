@@ -55,11 +55,11 @@ const answer = (over: Partial<RemovalPreview> = {}): RemovalPreview =>
 const subject = (over: Partial<TakeOutSubject> = {}): TakeOutSubject => ({ kind: "map", id: "x", name: "Roads", owner: null, ...over });
 
 it.each([
-  ["one's own map", subject(), "Nothing is deleted: the map stays yours, and its datasets stay where they are."],
-  ["a published map", subject({ published: true }), "Nothing is deleted: the map stays yours, its datasets stay where they are, and its public link keeps working."],
+  ["one's own map", subject(), "Nothing is deleted: the map stays yours, and its tables stay where they are."],
+  ["a published map", subject({ published: true }), "Nothing is deleted: the map stays yours, its tables stay where they are, and its public link keeps working."],
   ["a workflow", subject({ kind: "workflow" }), "Nothing is deleted: the workflow stays yours, and its results stay where they are."],
-  ["a dataset", subject({ kind: "dataset" }), "Nothing is deleted: the dataset stays yours, and stays in any other project it is in."],
-  ["somebody else's dataset", subject({ kind: "dataset", owner: ada }), "Nothing is deleted: the dataset stays Ada’s, and stays in any other project it is in."],
+  ["a dataset", subject({ kind: "dataset" }), "Nothing is deleted: the table stays yours, and stays in any other project it is in."],
+  ["somebody else's dataset", subject({ kind: "dataset", owner: ada }), "Nothing is deleted: the table stays Ada’s, and stays in any other project it is in."],
 ])("says what ends and what stays of %s", (_, of, stays) => {
   expect(takeOutLines(of, null)).toEqual(["People who rely on this project may no longer be able to open it.", stays]);
 });

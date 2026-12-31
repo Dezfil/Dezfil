@@ -115,8 +115,8 @@ const count = (part: Part) => calls.filter((call) => call === PATHS[part]).lengt
 const KEPT = "Buffer didn’t finish. Your settings are kept, so you can run it again.";
 const OPEN = "Buffer may still finish. Look in Data before you run it again.";
 const LOST = "The connection was lost. Buffer may still finish. Look in Data before you run it again.";
-const NOT_ADDED = "Buffer made the dataset out, but it could not be added to this map. You find it in Data.";
-const UNKNOWN = "Buffer made the dataset out. It is not known whether it is on this map. Reload the page to see.";
+const NOT_ADDED = "Buffer made the table out, but it could not be added to this map. You find it in Data.";
+const UNKNOWN = "Buffer made the table out. It is not known whether it is on this map. Reload the page to see.";
 
 describe("a run that ends well", () => {
   it("is a layer over the dataset, names its tool meanwhile, and settles once", async () => {

@@ -35,7 +35,7 @@ const FORMS: Record<string, Record<string, number>> = {
   "new workflow": { Name: 35.5 },
   "template copy": { "Project name": 35.5 },
   "add to a map": { "Layer name": 35.5 },
-  "save as dataset": { "Name for the new dataset": 30 },
+  "save as dataset": { "Name for the new table": 30 },
   "new connection": { "Paste a connection URL": 34, "Connection name": 34, Host: 34, Password: 34 },
   "PostGIS import": { "Table name": 30, Filter: 30, "Row limit": 30 },
   "OpenStreetMap import": { "Table names start with": 36 },
@@ -47,7 +47,7 @@ const FORMS: Record<string, Record<string, number>> = {
   "widget editor": { "Group by": 32, "Rank by": 32, Title: 32 },
   "custom basemap": { "Style URL": 30, Name: 30 },
   "tool settings": { "Distance (m)": 32, "Table name": 32 },
-  "workflow step": { "Distance (m)": 32, "Dataset name": 32 },
+  "workflow step": { "Distance (m)": 32, "Table name": 32 },
   "set geometry": { Projection: 30 },
 };
 
@@ -247,7 +247,7 @@ test("a number in Settings left out of range says so and lets the person go on",
 
 test("a workflow step says a taken name under it while it is typed, and never takes the focus", async ({ page }) => {
   await open(page, "workflow step");
-  const name = fieldNamed(page, "Dataset name");
+  const name = fieldNamed(page, "Table name");
   await name.fill(world.table);
   await expect(name).toHaveAttribute("aria-invalid", "true");
   await expect.poll(() => problemOf(name)).toEqual({ text: expect.stringContaining("already exists"), size: "11px", gap: 6, role: null, sign: true, red: true, focused: true });

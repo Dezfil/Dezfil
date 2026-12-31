@@ -281,7 +281,7 @@ export function NodeForm({
         <Held inert={inert} locked={locked}>
           <div className={styles.sec}>
             <FieldLabel htmlFor="output-name">
-              Dataset name{unsaved("name")}
+              Table name{unsaved("name")}
             </FieldLabel>
             <TextInput
               {...fieldError(nameWrong, "output-name-problem")}
@@ -304,7 +304,7 @@ export function NodeForm({
             <FieldMessage id="output-name-problem" polite className={styles.atField} data-name-problem>
               {nameWrong}
             </FieldMessage>
-            {produced ? <p className={styles.help}>The dataset keeps its name after the first run.</p> : null}
+            {produced ? <p className={styles.help}>The table keeps its name after the first run.</p> : null}
             {!produced && !nameIssue && typedName && registeredName(typedName) !== typedName.trim() ? (
               <p className={styles.help}>Registered as <span className={styles.registered}>{registeredName(typedName)}</span>.</p>
             ) : null}

@@ -161,11 +161,11 @@ describe("a workflow example's documents for the canvas", () => {
 describe("what a copy brings, in words", () => {
   const step = (id: string) => ({ id, operation: "buffer", output: id, reads: ["stations"] });
   it("counts the map and the template's datasets for a map template", () => {
-    expect(comesWith({ kind: "map", howMade: HOW, steps: null })).toBe("1 map and 2 datasets");
-    expect(comesWith({ kind: "map", howMade: { ...HOW, datasets: HOW.datasets.slice(0, 1) }, steps: null })).toBe("1 map and 1 dataset");
+    expect(comesWith({ kind: "map", howMade: HOW, steps: null })).toBe("1 map and 2 tables");
+    expect(comesWith({ kind: "map", howMade: { ...HOW, datasets: HOW.datasets.slice(0, 1) }, steps: null })).toBe("1 map and 1 table");
   });
 
   it("counts the workflow and each step's result as a dataset for a workflow example", () => {
-    expect(comesWith({ kind: "workflow", howMade: HOW, steps: [step("a"), step("b")] })).toBe("1 map, 1 workflow and 4 datasets");
+    expect(comesWith({ kind: "workflow", howMade: HOW, steps: [step("a"), step("b")] })).toBe("1 map, 1 workflow and 4 tables");
   });
 });
