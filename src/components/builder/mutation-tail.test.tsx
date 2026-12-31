@@ -29,7 +29,7 @@ afterEach(() => { cleanups.splice(0).forEach(cleanup => cleanup()); vi.unstubAll
 const note = (text: string): MapWidget => ({ id: text, type: "note", title: "Note", note: text, visible: true, layerId: null, field: null, agg: "count", aggField: null, unit: null, format: null });
 const inputHandlers = (element: HostElement) => {
   const key = Object.keys(element).find(key => key.startsWith("__reactProps$"))!;
-  return (element as unknown as Record<string, { onChange: (event: { target: { value: string } }) => void; onBlur: () => void }>)[key];
+  return (element as unknown as Record<string, { onChange: (event: { target: { value: string } }) => void; onBlur: (event: object) => void }>)[key];
 };
 
 it("surfaces every map control's refusal, ignores held undo, and sends a lost camera again without a word or an unhandled rejection", async () => {
@@ -80,7 +80,7 @@ it("surfaces every map control's refusal, ignores held undo, and sends a lost ca
     ["rename", async () => {
       await flush(() => find('[title="Rename Map"]').click());
       await flush(() => inputHandlers(find('[aria-label="Map name"]')).onChange({ target: { value: "Renamed" } }));
-      await flush(() => inputHandlers(find('[aria-label="Map name"]')).onBlur());
+      await flush(() => inputHandlers(find('[aria-label="Map name"]')).onBlur({}));
     }],
     ["basemap", async () => {
       expect(button("Dark").getAttribute("data-active")).toBe("true");

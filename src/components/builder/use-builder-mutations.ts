@@ -189,7 +189,8 @@ export function useBuilderMutations({
     retireLegendLive,
   });
 
-  useOpenSaves({ open: () => sequence.pending && drafts.waitsAny, refused: () => sequence.stale || drafts.keepsAny });
+  // An undo or redo refused for a newer version leaves nothing unsaved.
+  useOpenSaves({ open: () => sequence.pending && drafts.waitsAny, refused: () => (sequence.stale && !sequence.haltedStep) || drafts.keepsAny });
 
   const settledLayer = useCallback((layerId: string): Layer | null =>
     drafts.waits(layerId) ? null : authoritativeLayersRef.current[layerId] ?? null,

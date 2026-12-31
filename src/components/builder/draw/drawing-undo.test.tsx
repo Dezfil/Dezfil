@@ -6,6 +6,7 @@ import { testAccountScope } from "@/lib/test-support/accounts";
 import { drawnMap, point, type DrawnMap, type Way } from "@/lib/test-support/drawn-map";
 import { resetTileBuilds, tileBuildsSettled } from "@/lib/tiles/build";
 import { resetTileArchives } from "@/lib/tiles/serve";
+import { savesRefused } from "../../auth/open-saves";
 import { drawingPage, type DrawingPage } from "../../testing/drawing-page";
 import { closeDraw, drawState, setDrawSelection } from "./draw-mode";
 
@@ -611,6 +612,8 @@ describe("a press that takes nothing says so", () => {
     await page.do(() => page.press.key("undo"));
     const { sequence } = page.shown.mutations;
     expect([sequence.stale, sequence.haltedStep]).toEqual([true, "undo"]);
+    // So Back in the browser has nothing to stay for.
+    expect(savesRefused()).toBe(false);
     expect(await stored()).toEqual([10]);
   });
 
