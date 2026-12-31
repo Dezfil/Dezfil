@@ -386,7 +386,7 @@ function TimeControl({
   const last = extent?.max != null ? isoToMs(extent.max) : null;
   const to = last === null ? null : last + unit;
   const brushable =
-    from !== null && last !== null && Number.isFinite(from) && Number.isFinite(last) && from < last;
+    from !== null && last !== null && to !== null && Number.isFinite(from) && Number.isFinite(last) && from < last;
   /** Where the brush stands for stored bounds. */
   const seat = useCallback((stored: Bounds): [number, number] => {
     const { min, max } = wholeDays(stored, whole);

@@ -158,7 +158,7 @@ export function SizeControl({
   const sent = useSentSetting<SizeScale>(field[1]);
   // The other end is the one in force, also where it was changed meanwhile.
   const typing = typed.findIndex((one) => one && !one.left) as -1 | 0 | 1;
-  const range = typing < 0 ? shown : taken(typing, typed[typing]!.text);
+  const range = typing === -1 ? shown : taken(typing, typed[typing]!.text);
   // What is typed counts as a change, also where the map does not draw it.
   const now = range.map((size, end) => { const text = typed[end]?.text; return text === undefined ? size : isNumber(text) ? Number(text) : text; });
   const refusal = (end: 0 | 1) => {
