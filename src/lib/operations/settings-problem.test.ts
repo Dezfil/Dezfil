@@ -92,13 +92,13 @@ it.each([
   ["buffer", { distance: 1e9 }, /^The distance must be at most /],
   ["h3_cell", { resolution: 99 }, /^The resolution must be between 0 and 15\./],
   ["hotspot", { value: "sum" }, "Choose the column to add up."],
-  ["isochrone", { bands: [5, 5] }, "Each band is asked once. 5 appears twice."],
+  ["isochrone", { bands: [5, 5] }, "Each travel time is asked once. 5 appears twice."],
   ["isochrone", { travel_mode: "rowing" }, /^"rowing" is not a way of travelling /],
   ["filter_by_location", { relation: "within_distance" }, "Choose a distance."],
   ["filter_by_location", { relation: "intersects", distance: -4 }, "The distance must be a number of metres, more than 0."],
   ["filter_rows", { value: undefined }, "Choose a value."],
   ["filter_rows", { comparison: "less_than", value: null }, "Choose a value."],
-  ["join_by_key", { left_key: "" }, "Choose a column of the first dataset."],
+  ["join_by_key", { left_key: "" }, "Choose a column of the first table."],
 ] as const)("%s with %j is refused as its run refuses it", async (operation, change, message) => {
   const params = { ...ACCEPTED[operation], name: "out", ...change };
   const problem = settingsProblem(operation, params);
@@ -110,7 +110,7 @@ it.each([
   ["measure_columns", "measures", "area", "Choose what to measure.", "What to measure must be a list of these: area, length, x, y."],
   ["group_summarize", "aggregates", "count", "Choose what to calculate.", "What to calculate must be a list."],
   ["spatial_join", "carry", "count", /^Choose what to bring over/, "What to bring over must be a list."],
-  ["isochrone", "bands", 5, "Choose the travel times.", expect.stringMatching(/list of .*travel times|travel times .*list/)],
+  ["isochrone", "bands", 5, "Choose the travel times.", "The travel times must be a list of up to 4 whole numbers of minutes."],
 ] as const)("%s asks for its %s only where there are none, and says that a list is needed for %j", async (operation, setting, single, asks, needsList) => {
   const said = async (value: unknown) => {
     const params = { ...ACCEPTED[operation], name: "out", [setting]: value };

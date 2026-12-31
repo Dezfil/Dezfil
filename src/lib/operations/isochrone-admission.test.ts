@@ -102,12 +102,12 @@ describe("admission refuses what it can know", () => {
   it("an input with no geometry", () =>
     refused({ ...good, input: "plain" }, /has no geometry/));
 
-  it("no bands, too many bands, a fractional band, and a duplicate", async () => {
+  it("no travel times, too many, one that is no whole number, and one twice, in the words of the form", async () => {
     await refused({ ...good, bands: [] }, /^Choose the travel times\.$/);
-    await refused({ ...good, bands: [1, 2, 3, 4, 5] }, /at most 4/);
-    await refused({ ...good, bands: [7.5] }, /whole number/);
-    await refused({ ...good, bands: [-3] }, /whole number/);
-    await refused({ ...good, bands: [10, 10] }, /asked once/);
+    await refused({ ...good, bands: [1, 2, 3, 4, 5] }, /^Choose at most 4 travel times\.$/);
+    await refused({ ...good, bands: [7.5] }, /^Each travel time is a whole number of minutes, 1 or more\. "7\.5" is not one\.$/);
+    await refused({ ...good, bands: [-3] }, /^Each travel time is a whole number of minutes, 1 or more\. "-3" is not one\.$/);
+    await refused({ ...good, bands: [10, 10] }, /^Each travel time is asked once\. 10 appears twice\.$/);
   });
 
   it("an unknown travel mode", () =>

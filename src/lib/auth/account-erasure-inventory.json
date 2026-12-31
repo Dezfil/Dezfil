@@ -4049,27 +4049,12 @@
         "memory:immutable-configuration"
       ]
     },
-    "memory:src/lib/operations/compile-geocode.ts#compileGeocode.column": {
-      "stores": [
-        "memory:request-closures"
-      ]
-    },
     "memory:src/lib/operations/compile-geocode.ts#compileGeocode.prepare.staged": {
       "stores": [
         "memory:request-closures"
       ]
     },
     "memory:src/lib/operations/compile-geocode.ts#compileGeocode.table": {
-      "stores": [
-        "memory:request-closures"
-      ]
-    },
-    "memory:src/lib/operations/compile-isochrone.ts#compileIsochrone.bands": {
-      "stores": [
-        "memory:request-closures"
-      ]
-    },
-    "memory:src/lib/operations/compile-isochrone.ts#compileIsochrone.mode": {
       "stores": [
         "memory:request-closures"
       ]

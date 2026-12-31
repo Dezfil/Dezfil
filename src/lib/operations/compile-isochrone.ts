@@ -48,10 +48,10 @@ export function bandsOf(params: Record<string, unknown>, operation: OperationDef
   const raw = params.bands;
   if (noList(raw)) required(operation, "bands");
   if (!Array.isArray(raw)) {
-    refuseSetting("bands", `"bands" is a list of travel times in minutes, up to ${MAX_BANDS} whole numbers.`);
+    refuseSetting("bands", `The travel times must be a list of up to ${MAX_BANDS} whole numbers of minutes.`);
   }
   if (raw.length > MAX_BANDS) {
-    refuseSetting("bands", `${operation.label} accepts at most ${MAX_BANDS} bands in one run; the protocol's own maximum. Ask for fewer.`);
+    refuseSetting("bands", `Choose at most ${MAX_BANDS} travel times.`);
   }
   const bands: number[] = [];
   for (const value of raw) {
@@ -61,10 +61,10 @@ export function bandsOf(params: Record<string, unknown>, operation: OperationDef
       !Number.isInteger(value) ||
       value < 1
     ) {
-      refuseSetting("bands", `A band is a positive whole number of minutes; "${String(value)}" is not one.`);
+      refuseSetting("bands", `Each travel time is a whole number of minutes, 1 or more. "${String(value)}" is not one.`);
     }
     if (bands.includes(value)) {
-      refuseSetting("bands", `Each band is asked once. ${value} appears twice.`);
+      refuseSetting("bands", `Each travel time is asked once. ${value} appears twice.`);
     }
     bands.push(value);
   }
