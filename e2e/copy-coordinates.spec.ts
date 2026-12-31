@@ -133,6 +133,62 @@ test("a long press on a published page offers them, latitude first", async ({ br
   await phone.close();
 });
 
+test("a long press offers them while a shape is drawn, also where the browser tells of none", async ({ browser, baseURL }) => {
+  const tablet = await browser.newContext({ baseURL, viewport: { width: 1180, height: 820 }, hasTouch: true, permissions: ["clipboard-read", "clipboard-write"] });
+  await routeHouse(tablet, { basemapStyleStub: true });
+  const page = await tablet.newPage();
+  // An iPhone's browser has no event for a long press.
+  await page.addInitScript(() => window.addEventListener("contextmenu", (event) => { if (event.isTrusted) { event.preventDefault(); event.stopImmediatePropagation(); } }, true));
+  await page.goto(`/maps/${map}`);
+  const pencil = page.getByRole("button", { name: "Draw", exact: true });
+  await expect(pencil).toBeEnabled({ timeout: 20_000 });
+  await pencil.tap();
+  const tool = (name: string) => page.getByRole("toolbar", { name: "Draw tools" }).getByRole("button", { name });
+  await tool("Draw a polygon").tap();
+  const over = page.locator("svg[data-armed]");
+  await expect(over).toBeVisible();
+  await page.waitForTimeout(800);
+  const stage = (await over.boundingBox())!;
+  const at = (right: number, down: number) => ({ x: stage.x + stage.width / 2 + right, y: stage.y + stage.height / 2 + down });
+  const cdp = await tablet.newCDPSession(page);
+  const finger = (type: "touchStart" | "touchMove" | "touchEnd", place?: { x: number; y: number }) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: place ? [place] : [] });
+  await page.touchscreen.tap(at(-80, -60).x, at(-80, -60).y);
+  await expect(over.locator("circle")).toHaveCount(1);
+
+  await finger("touchStart", at(100, 80));
+  await expect(row(page)).toBeVisible({ timeout: 3000 });
+  await finger("touchEnd");
+  // The finger that leaves places no corner, and the menu stays.
+  await page.waitForTimeout(500);
+  await expect(row(page)).toBeVisible();
+  await expect(over.locator("circle")).toHaveCount(1);
+  await row(page).tap();
+  await expect(page.getByRole("menu", { name: "This place" })).toContainText("Copied");
+  const spot = ground(100, -80);
+  const [lng, lat] = numbers(await copied(page));
+  expect([Math.abs(lng - spot.lng) < 0.0002, Math.abs(lat - spot.lat) < 0.0002]).toEqual([true, true]);
+  await expect(page.getByRole("menu", { name: "This place" })).toHaveCount(0);
+  // A finger that moves on is drawing.
+  await finger("touchStart", at(40, 80));
+  await finger("touchMove", at(60, 80));
+  await page.waitForTimeout(700);
+  await expect(row(page)).toHaveCount(0);
+  await finger("touchEnd");
+
+  // With a tool that draws by dragging, the press that asked draws nothing.
+  await tool("Draw a rectangle").tap();
+  const drawn = over.locator("path");
+  await finger("touchStart", at(-60, 60));
+  await expect(row(page)).toBeVisible({ timeout: 3000 });
+  await finger("touchMove", at(20, 120));
+  await expect(drawn).toHaveCount(0);
+  await finger("touchEnd");
+  await page.waitForTimeout(500);
+  await expect(drawn).toHaveCount(0);
+  await expect(row(page)).toBeVisible();
+  await tablet.close();
+});
+
 test("a page that shows no coordinates offers none", async ({ page }) => {
   for (const [path, offered] of [[`/v/${token}`, true], [`/v/${token}?embed=1`, false]] as const) {
     await page.goto(path);

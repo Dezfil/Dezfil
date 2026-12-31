@@ -299,6 +299,11 @@ export function DrawOverlay({
       });
   };
 
+  /** The press was no drawing: the browser or a long press took it. */
+  const onPointerCancel = () => {
+    if (dragDraftOf(theDraft())) setDraft(null);
+  };
+
   const onClick = (e: React.MouseEvent<SVGSVGElement>) => {
     if (!armedShape) return;
     if (onTheMap(e)) {
@@ -565,6 +570,7 @@ export function DrawOverlay({
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
+      onPointerCancel={onPointerCancel}
       onClick={onClick}
       onDoubleClick={onDoubleClick}
       onPointerLeave={() => setCursor(null)}

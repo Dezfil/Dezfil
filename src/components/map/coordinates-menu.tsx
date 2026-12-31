@@ -11,6 +11,10 @@ import styles from "./coordinates-menu.module.css";
  * published page latitude first, as people say it. */
 export type WritePlace = (place: { lng: number; lat: number }) => string;
 
+/** How long a finger is held to ask, and how far it may shake meanwhile: as
+ * the map library has it for the map itself. */
+const HOLD_MS = 500;
+const SHAKE = 3;
 /** How long the answer stands before the menu leaves by itself. */
 const ANSWER_MS = 1400;
 const EDGE = 8;
@@ -23,7 +27,9 @@ interface Asked { x: number; y: number; text: string; into: Element }
  * pointer, which moves on the way to it and which a touch screen has none of.
  * The map library tells of both gestures as one, and of neither after a drag.
  * While a shape is drawn the drawing lies over the map and takes the pointer,
- * so the gesture is heard there.
+ * so both gestures are heard there. The long press goes by its own clock, as
+ * on the map: some browsers tell of one as of a right-click, and an iPhone's
+ * tells of none.
  */
 export function useCoordinatesMenu(mapRef: RefObject<maplibregl.Map | null>, write: WritePlace | undefined): ReactNode {
   const [asked, setAsked] = useState<Asked | null>(null);
@@ -34,7 +40,7 @@ export function useCoordinatesMenu(mapRef: RefObject<maplibregl.Map | null>, wri
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !offered) return;
-    const ask = ({ clientX: x, clientY: y }: MouseEvent, place: { lng: number; lat: number }) => {
+    const ask = ({ clientX: x, clientY: y }: Pick<MouseEvent, "clientX" | "clientY">, place: { lng: number; lat: number }) => {
       const canvas = map.getContainer();
       setAsked({
         x, y, text: writeRef.current!(place),
@@ -46,18 +52,41 @@ export function useCoordinatesMenu(mapRef: RefObject<maplibregl.Map | null>, wri
       ask(event.originalEvent, event.lngLat);
       swallowTheLift(map.getContainer());
     };
+    const askAt = (at: Pick<MouseEvent, "clientX" | "clientY">) => {
+      const { left, top } = map.getContainer().getBoundingClientRect();
+      ask(at, map.unproject([at.clientX - left, at.clientY - top]));
+    };
+    let fingers = 0;
+    let held: { clientX: number; clientY: number; timer: ReturnType<typeof setTimeout> } | null = null;
+    const letGo = () => { clearTimeout(held?.timer); held = null; };
     const onDrawing = (event: MouseEvent) => {
       if (!drawingAt(event)) return;
       event.preventDefault();
-      const { left, top } = map.getContainer().getBoundingClientRect();
-      ask(event, map.unproject([event.clientX - left, event.clientY - top]));
+      if (fingers === 0) askAt(event);
+    };
+    const onFingers = ({ type, touches, target }: TouchEvent) => {
+      fingers = touches.length;
+      const [first] = touches;
+      if (type === "touchmove" && held && fingers === 1 && Math.hypot(first.clientX - held.clientX, first.clientY - held.clientY) <= SHAKE) return;
+      letGo();
+      const drawing = type === "touchstart" && fingers === 1 && drawingAt({ target });
+      if (!drawing) return;
+      const place = { clientX: first.clientX, clientY: first.clientY };
+      held = { ...place, timer: setTimeout(() => {
+        held = null;
+        takePress(drawing);
+        askAt(place);
+      }, HOLD_MS) };
     };
     const close = () => setAsked(null);
     document.addEventListener("contextmenu", onDrawing);
+    for (const type of TOUCHES) document.addEventListener(type, onFingers, { capture: true, passive: true });
     map.on("contextmenu", onAsk);
     map.on("movestart", close);
     return () => {
+      letGo();
       document.removeEventListener("contextmenu", onDrawing);
+      for (const type of TOUCHES) document.removeEventListener(type, onFingers, true);
       map.off("contextmenu", onAsk);
       map.off("movestart", close);
       close();
@@ -70,14 +99,29 @@ export function useCoordinatesMenu(mapRef: RefObject<maplibregl.Map | null>, wri
   return createPortal(<PlaceMenu key={`${place.x} ${place.y} ${place.text}`} {...place} onClose={close} />, into);
 }
 
+const TOUCHES = ["touchstart", "touchmove", "touchend", "touchcancel"] as const;
+
 /** The drawing the pointer is on, while a tool that draws is on. */
-const drawingAt = (event: Event) => (event.target as Element | null)?.closest?.<SVGElement>("svg[data-armed]") ?? null;
+const drawingAt = (event: Pick<Event, "target">) => (event.target as Element | null)?.closest?.<SVGElement>("svg[data-armed]") ?? null;
 
 /** The finger that lifts after a long press is not a tap on what lies there. */
 function swallowTheLift(surface: HTMLElement | SVGElement): void {
   const swallow = (event: Event) => event.stopPropagation();
   surface.addEventListener("click", swallow, { capture: true, once: true });
   surface.ownerDocument.addEventListener("pointerdown", () => surface.removeEventListener("click", swallow, true), { capture: true, once: true });
+}
+
+/** Takes a press back from the drawing: what it began goes, and the finger,
+ * which is still down, draws nothing until it has left. */
+function takePress(drawing: SVGElement): void {
+  drawing.dispatchEvent(new Event("pointercancel", { bubbles: true }));
+  const rest = ["pointermove", "pointerup", "pointercancel"];
+  const swallow = (event: Event) => {
+    event.stopPropagation();
+    if (event.type !== "pointermove") for (const type of rest) drawing.removeEventListener(type, swallow, true);
+  };
+  for (const type of rest) drawing.addEventListener(type, swallow, true);
+  swallowTheLift(drawing);
 }
 
 export function PlaceMenu({ x, y, text, onClose }: Omit<Asked, "into"> & { onClose: () => void }) {
