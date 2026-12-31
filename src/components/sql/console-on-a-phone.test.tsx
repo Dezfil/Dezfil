@@ -236,6 +236,18 @@ describe("the SQL page on a phone", () => {
     expect(host.document.activeElement?.id).toBe(tab("Results").id);
   });
 
+  it("takes the focus out of a part that was closed, also where the tabs are not drawn", async () => {
+    await open();
+    await type("SELECT 1");
+    const run = button(panel("Query"), "Run query")!;
+    run.focus();
+    // On its side with the keyboard up a phone has no room for the tabs, and
+    // what is not drawn takes no focus.
+    tab("Results").focus = () => {};
+    await press(run);
+    expect(host.document.activeElement).toBeNull();
+  });
+
   it("has the way back, and is as it was in a wide window", async () => {
     await open();
     expect(find('[aria-label="Back"]')[0].getAttribute("href")).toBe("/");

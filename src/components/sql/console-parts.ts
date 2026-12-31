@@ -55,7 +55,11 @@ export function useConsolePart(onPhone: boolean): { part: ConsolePart; show: (pa
     if (!onPhone) return;
     const active = document.activeElement;
     const closed = CONSOLE_PARTS.some((one) => one !== part && document.getElementById(panelId(PARTS_GROUP, one))?.contains(active));
-    if (closed) focusTab(part);
+    if (!closed) return;
+    // First out of the field: the tabs are not drawn while a phone on its side
+    // has its keyboard up, and what is not drawn takes no focus.
+    (active as HTMLElement | null)?.blur();
+    focusTab(part);
   }, [part, onPhone]);
 
   return { part, show, restore };
