@@ -253,7 +253,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
   const rename = useCallback(
     async (value: string): Promise<string | null> => {
       const trimmed = value.trim();
-      if (!world || !trimmed || trimmed === world.record.name) return null;
+      if (!world || !trimmed) return null;
       const save = beginSave("name");
       try {
         const response = await fetch(`/api/projects/${id}`, {
@@ -277,10 +277,8 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
 
   const saveNote = useCallback(
     async (value: string): Promise<string | null> => {
-      const trimmed = value.trim();
-      const current = world?.record.note ?? null;
-      const next = trimmed === "" ? null : trimmed;
-      if (!world || next === current) return null;
+      if (!world) return null;
+      const next = value.trim() || null;
       const save = beginSave("note");
       try {
         const response = await fetch(`/api/projects/${id}`, {
@@ -402,6 +400,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
   }
 
   const { record, maps, workflows, tables, names, lastRuns } = state.value;
+  const name = renaming.shown(record.name), note = noting.shown(record.note ?? "");
   const hasContent = maps.length + workflows.length + tables.length > 0;
   // How the reader stands to the project, as its read says: its owner
   // keeps the whole head; its people get the role line, and renaming, the
@@ -428,7 +427,7 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
           {renaming.edit ? (
             <PlaceName label="Project name" edit={renaming} className={styles.nameInput} />
           ) : (
-            <h1 ref={titleRef} title={record.name}><HeadName name={record.name} /></h1>
+            <h1 ref={titleRef} title={name}><HeadName name={name} /></h1>
           )}
           {!owns && record.owner && (
             <RoleLine owner={record.owner} role={role} />
@@ -440,12 +439,12 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
               <PlaceName label="Project note" edit={noting} className={styles.noteInput} />
             ) : (
               <>
-                {record.note && <span>{record.note}</span>}
+                {note && <span>{note}</span>}
                 <button
                   className={styles.noteEdit}
                   onClick={() => noting.open(record.note ?? "")}
                 >
-                  {record.note ? "Edit" : "Add a note"}
+                  {note ? "Edit" : "Add a note"}
                 </button>
               </>
             )}

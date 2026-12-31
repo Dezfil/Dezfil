@@ -17,7 +17,7 @@
   {"id":"src/components/auth/EntryForm.tsx :: EntryForm","field":"Name of the first account","kept":"button","escape":"old value"},
   {"id":"src/components/auth/EntryForm.tsx :: EntryForm #2","field":"Email to sign in with","kept":"button","escape":"old value"},
   {"id":"src/components/auth/EntryForm.tsx :: EntryForm #3","field":"Password to sign in with","kept":"button","escape":"old value"},
-  {"id":"src/components/builder/BuilderChrome.tsx :: HeaderChrome","field":"Name of a map in the header","kept":"left","escape":"ends the edit"},
+  {"id":"src/components/builder/BuilderChrome.tsx :: MapName","field":"Name of a map in the header","kept":"left","escape":"ends the edit"},
   {"id":"src/components/builder/CustomBasemapSection.tsx :: CustomBasemapSection","field":"Address of a basemap style","kept":"button","escape":"old value"},
   {"id":"src/components/builder/CustomBasemapSection.tsx :: CustomBasemapSection #2","field":"Name of a basemap style","kept":"button","escape":"old value"},
   {"id":"src/components/builder/FilterSection.tsx :: AddFilterPicker","field":"Search of the fields to filter by","kept":"search","escape":"closes its list"},

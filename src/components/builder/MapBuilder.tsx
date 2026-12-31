@@ -635,7 +635,7 @@ function BuilderEditor({
     fullscreen: mapFull,
     sliderDrafts: querySliderDrafts,
     appearanceDrafts,
-    legendLive,
+    legendLive, sent: mutations.sentMap,
     widgetDraft: widgetPreview,
     widenDashboard: !!exportCard.seed,
     onHeatmapPreviewSetter,

@@ -18,6 +18,7 @@ import type { LayerRenderData } from "@/lib/layer-service";
 import { ExportControl } from "./export/ExportControl";
 import type { ToolsDoorState } from "./drawer/ToolsControl";
 import { useBuilderPhone } from "./phone/builder-phone";
+import { useSentMap } from "./unsaved/marks";
 import { useWaits } from "./unsaved/use-waits";
 import { PhoneChrome } from "./phone/PhoneChrome";
 import type { LayerDataDownloadPort } from "./use-layer-data-downloads";
@@ -33,6 +34,46 @@ import styles from "./MapBuilder.module.css";
  * `assistant/AssistantShell.tsx`. */
 
 const subscribeNever = () => () => {};
+
+/** The map's name in the path, renamed in its place. */
+export function MapName({ name, waits, onRename }: { name: string; waits: string | null; onRename: (name: string) => void }) {
+  const [value, setValue] = useState<string | null>(null);
+  const sent = useSentMap();
+  if (value !== null) {
+    return (
+      <TextInput
+        tier="place"
+        className={styles.nameInput}
+        value={value}
+        accepted={sent?.name}
+        autoFocus
+        aria-label="Map name"
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={() => {
+          setValue(null);
+          if (value.trim()) onRename(value.trim());
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+        onCancel={() => setValue(null)}
+        onTakeBack={onRename}
+      />
+    );
+  }
+  return (
+    <button
+      className={`${styles.name} ${styles.mapName}`}
+      /* The name, then what clicking does: a very long name is cut, and
+         the tooltip is where it can be read whole. */
+      title={waits ? `${name}. ${waits}` : `Rename ${name}`}
+      disabled={waits !== null}
+      onClick={() => setValue(name)}
+    >
+      {name}
+    </button>
+  );
+}
 
 /**
  * The builder's header contributions: the shell owns the header DOM; the
@@ -88,9 +129,6 @@ export function HeaderChrome({
 }) {
   const editor = useContext(DocumentEditorContext);
   const phone = useBuilderPhone(), waits = useWaits();
-  const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState(map.name);
-
   const mounted = useSyncExternalStore(
     subscribeNever,
     () => true,
@@ -126,38 +164,7 @@ export function HeaderChrome({
 
   const crumbTail = (
     <span className={styles.crumbTail}>
-      {editing ? (
-        <TextInput
-          tier="place"
-          className={styles.nameInput}
-          value={value}
-          autoFocus
-          aria-label="Map name"
-          onChange={(e) => setValue(e.target.value)}
-          onBlur={() => {
-            setEditing(false);
-            if (value.trim()) onRename(value.trim());
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") e.currentTarget.blur();
-          }}
-          onCancel={() => setEditing(false)}
-        />
-      ) : (
-        <button
-          className={`${styles.name} ${styles.mapName}`}
-          /* The name, then what clicking does: a very long name is cut, and
-             the tooltip is where it can be read whole. */
-          title={waits ? `${map.name}. ${waits}` : `Rename ${map.name}`}
-          disabled={waits !== null}
-          onClick={() => {
-            setValue(map.name);
-            setEditing(true);
-          }}
-        >
-          {map.name}
-        </button>
-      )}
+      <MapName name={map.name} waits={waits} onRename={onRename} />
       <PathOwnerMark owner={(map as { owner?: PersonLabel }).owner} />
       <HeadAttribution value={acceptedDocumentFacts(map)} />
     </span>

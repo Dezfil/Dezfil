@@ -61,7 +61,7 @@ function Cards({ save, names }: { save: (text: string, of: string) => Promise<st
   return <>
     {Object.entries(names).map(([id, name]) => edit.edit?.of === id
       ? <PlaceName key={id} label={`Name of ${id}`} edit={edit} />
-      : <button key={id} onClick={() => edit.open(name, id)}>{name}</button>)}
+      : <button key={id} onClick={() => edit.open(name, id)}>{edit.shown(name, id)}</button>)}
     <button onClick={() => edit.forget("a")}>Delete Ports</button>
   </>;
 }
@@ -110,9 +110,36 @@ it("goes by the last attempt: an older refusal takes nothing from a newer text",
   const { save, answer } = answered();
   await form.render(<Cards save={save} names={NAMES} />);
   await form.press(form.button("Ports")); await typeAndLeave("First");
-  await form.press(form.button("Ports")); await typeAndLeave("Second");
+  await form.press(form.button("First")); await typeAndLeave("Second");
   await answer("a", "Too slow.");
   expect(shown()).toEqual([]);
   await answer("a", "This name is taken.");
   expect(shown()).toEqual([["Name of a", "Second", "true"]]);
+});
+
+it("shows a name on its way, and opens with it", async () => {
+  const { save, answer } = answered();
+  await form.render(<Cards save={save} names={NAMES} />);
+  await form.press(form.button("Ports")); await typeAndLeave("Ports of Crete");
+  await form.press(form.button("Ports of Crete"));
+  expect(field().value).toBe("Ports of Crete");
+  // Left as it is, or with a space more, it is not saved again.
+  await typeAndLeave("Ports of Crete ");
+  expect(save).toHaveBeenCalledOnce();
+  await answer("a", null);
+  expect(form.button("Ports"), "the page has the name now").toBeTruthy();
+  await form.press(form.button("Quays")); await typeAndLeave("  ");
+  await answer("b", null);
+  expect(form.button("Quays")).toBeTruthy();
+});
+
+it("saves a refused name again that is typed once more over another one", async () => {
+  const { save, answer } = answered();
+  await form.render(<Cards save={save} names={NAMES} />);
+  await form.press(form.button("Ports")); await typeAndLeave("Ports of Crete");
+  await form.press(form.button("Ports of Crete")); await form.typeIn(field(), "Ports of Rhodes");
+  await answer("a", "This name is taken.");
+  expect(shown()).toEqual([["Name of a", "Ports of Rhodes", null]]);
+  await typeAndLeave("Ports of Crete");
+  expect(save.mock.calls.map(([text]) => text)).toEqual(["Ports of Crete", "Ports of Crete"]);
 });

@@ -7,7 +7,7 @@ import { FieldMessage, NumberInput, Select, fieldError } from "../../ui/Field";
 import { wholeOf } from "../../ui/take-back";
 import { SliderRow } from "./rows";
 import { useSliderInteraction } from "./use-slider-interaction";
-import { UnsavedField, useAcceptedSetting } from "../unsaved/marks";
+import { UnsavedField, useSentSetting } from "../unsaved/marks";
 import styles from "../StylePanel.module.css";
 
 type Range = [number, number];
@@ -139,15 +139,15 @@ export function SizeControl({
   };
   const refusal = typed?.left ? problem(typed.end, typed.text) : null;
 
-  const stored = useAcceptedSetting<SizeScale>(field[1]);
+  const sent = useSentSetting<SizeScale>(field[1]);
   // The other end is the one in force, also where it was changed meanwhile.
   const range = typed && !typed.left ? taken(typed.end, typed.text) : shown;
   // What is typed counts as a change, also where the map does not draw it.
   const now: (number | string)[] = [...range];
   if (typed) now[typed.end] = isNumber(typed.text) ? Number(typed.text) : typed.text;
-  // Escape gives both ends back, as they were accepted last.
+  // Escape gives both ends back, as they were sent last.
   const both = wholeOf<(number | string)[]>(now, (range) => giveBack(range as Range),
-    stored && stored.attribute === scale?.attribute ? stored.range : inForce);
+    sent && sent.attribute === scale?.attribute ? sent.range : inForce);
   const endBox = (end: 0 | 1) => (
     <NumberInput
       tier="place"

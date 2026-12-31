@@ -135,8 +135,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   out (`theme`, `viewerControls`), and unpublishing keeps them. A map that was unpublished
   and is published again without them was dark with every control on. State both for a
   result that does not depend on what was chosen before.
-- Escape in a field takes back what you typed since the last save and closes nothing else. The
-  next Escape closes the panel or the window around it. In a search it empties the field first.
+- Escape in a field takes back what you typed since the last save, also while that save is on
+  its way, and closes nothing else. The next Escape closes the panel or the window around it.
+  In a search it empties the field first.
   The map and its legend go back with the field, and what somebody else saved during the typing
   is what comes back.
 - The smallest and the largest size by a column are saved when you leave the field, as the
@@ -242,6 +243,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   map. It could bring back a field the assistant had just taken out.
 - A name that is too long stays in its field, with the limit under it. Some fields cut it, and
   renaming a project threw it away.
+- The new name of a project or a workflow, and a project's new note, show as soon as you leave
+  the field. The old one stood there until the save was done, and typing the old name again
+  meanwhile did nothing.
 - Why a project's name or note was not saved stands under its field until you change it. It
   stood at the top of the page and went when you renamed another project.
 - When somebody saved a newer version of a map, the browser asks before you leave only if

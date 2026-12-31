@@ -386,6 +386,7 @@ export function PaintControls({
           {legend && legend.kind !== "continuous" && (
             <ClassRows
               paint={paint}
+              field={field}
               legend={legend}
               channel={channel}
               custom={method === "custom"}

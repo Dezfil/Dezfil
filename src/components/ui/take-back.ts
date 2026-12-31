@@ -6,9 +6,10 @@ import type { ChangeEvent, FocusEvent, KeyboardEvent } from "react";
  * key is not the field's, and closes the innermost window or panel.
  *
  * Only the place knows when a value is accepted. One that saves what is typed
- * (as the field is left, on Enter, a moment after the last letter) says the
- * value it has as `accepted`, which moves on by itself once a save is taken
- * and stays where it is while one waits or was refused. A form that keeps what
+ * as the field is left says as `accepted` what it sent last, also while that
+ * is on its way: the person has left the field with it. Once the server has
+ * refused it, that is the value from before. One that saves while it is typed
+ * in says the value that was stored last. A form that keeps what
  * is typed for a button of its own says none: there it is what stood in the
  * field before the first letter since it was entered. No key accepts
  * anything by itself, Enter neither.
@@ -34,7 +35,8 @@ export interface TakesBack {
    * something changed: a name that follows a choice until it is typed. */
   onTakeBack?: (old: string) => void;
   /** Ends an edit made in its place, such as a rename: what was typed goes
-   * with the field, and Escape does it without a typed change too. */
+   * with the field, and Escape does it without a typed change too. Typed over
+   * a text that was refused, it goes back to `accepted` by `onTakeBack`. */
   onCancel?: () => void;
 }
 
@@ -136,7 +138,13 @@ export function takesBack<T extends Typed>(given: Given<T>, { accepted, whole, o
       if (whole ? !all : !changed(field)) return;
       // Consumed: the window or panel around the field stays.
       event.preventDefault();
-      if (onCancel) { onCancel(); return; }
+      if (onCancel) {
+        const under = before.get(field)?.text;
+        before.delete(field);
+        onCancel();
+        if (under !== undefined && typeof accepted === "string" && under !== accepted) onTakeBack?.(accepted);
+        return;
+      }
       if (whole && all) { before.delete(field); whole.giveBack(all.was as never); return; }
       const old = oldValue(field)!;
       before.delete(field);

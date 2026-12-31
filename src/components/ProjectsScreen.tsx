@@ -247,8 +247,7 @@ export function ProjectsScreen({
   const renameProject = useCallback(
     async (name: string, id: string): Promise<string | null> => {
       const trimmed = name.trim();
-      const current = world?.projects.find((p) => p.id === id);
-      if (!current || !trimmed || trimmed === current.name) return null;
+      if (!trimmed || !world?.projects.some((p) => p.id === id)) return null;
       try {
         const response = await fetch(`/api/projects/${id}`, {
           method: "PATCH",
@@ -327,7 +326,7 @@ export function ProjectsScreen({
         onKeyDown={(e) => e.stopPropagation()}
       />
     ) : (
-      <span className={gallery.cardName}>{p.name}</span>
+      <span className={gallery.cardName}>{renaming.shown(p.name, p.id)}</span>
     );
 
   const acts = (p: ProjectOverview, rowStyle: string) => {

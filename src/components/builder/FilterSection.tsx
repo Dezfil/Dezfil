@@ -15,7 +15,7 @@ import { CollapsibleSection } from "./CollapsibleSection";
 import { BoundBoxes, outOfOrder, type Side } from "./filters/BoundBoxes";
 import { NumericControl } from "./filters/NumericControl";
 import { RangeBrush } from "./filters/RangeBrush";
-import { useAcceptedFilter } from "./filters/use-accepted-filter";
+import { useSentFilter } from "./filters/use-sent-filter";
 import { useBoundTexts } from "./filters/use-bound-texts";
 import { useFieldStats } from "./filters/use-field-stats";
 import { keptValues } from "./filters/value-count";
@@ -346,7 +346,7 @@ function TimeControl({
   onFilterPreviewStart?: () => void;
   onFilterPreviewEnd?: (accepted: boolean) => void;
 }) {
-  const stored = useAcceptedFilter(filter);
+  const sent = useSentFilter(filter);
   const [type, setType] = useState(columnType);
   if (columnType !== undefined && columnType !== type) setType(columnType);
   /** Stored bounds as the boxes show them; an open end's box is empty. */
@@ -525,7 +525,7 @@ function TimeControl({
       <BoundBoxes
         type="text"
         texts={texts}
-        accepted={shown(stored)}
+        accepted={shown(sent)}
         hints={[hints[0] || "from", hints[1] || "to"]}
         inFull={edges.map((edge) => (edge.includes(":") ? edge : undefined))}
         names={[`${filter.field} start`, `${filter.field} end`]}

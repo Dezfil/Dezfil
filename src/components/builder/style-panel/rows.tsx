@@ -39,6 +39,7 @@ export function sliderFill(
  */
 export function BreakInput({
   value,
+  sent = value,
   disabled,
   onCommit,
   name,
@@ -46,6 +47,8 @@ export function BreakInput({
   refusalId,
 }: {
   value: number;
+  /** The boundary as it was sent last, where that is another. */
+  sent?: number;
   disabled: boolean;
   /** The typed number, or null where the text is none. */
   onCommit: (v: number | null) => void;
@@ -65,6 +68,7 @@ export function BreakInput({
   }
   const commit = () => {
     if (text === shown) return onCommit(value);
+    if (text === compactNumber(sent)) return onCommit(sent);
     // The display format is enterable as-is: commas strip, exponents parse.
     const v = Number(text.replace(/,/g, ""));
     onCommit(text.trim() !== "" && Number.isFinite(v) ? v : null);
@@ -74,7 +78,7 @@ export function BreakInput({
       tier="place"
       className={styles.breakInput}
       value={text}
-      accepted={shown}
+      accepted={compactNumber(sent)}
       inputMode="decimal"
       disabled={disabled}
       aria-label={name}

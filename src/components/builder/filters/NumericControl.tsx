@@ -11,7 +11,7 @@ import {
 } from "@/lib/numeric-precision";
 import { BoundBoxes, outOfOrder, type Side } from "./BoundBoxes";
 import { RangeBrush } from "./RangeBrush";
-import { useAcceptedFilter } from "./use-accepted-filter";
+import { useSentFilter } from "./use-sent-filter";
 import { useBoundTexts } from "./use-bound-texts";
 import styles from "../FilterSection.module.css";
 
@@ -42,7 +42,7 @@ export function NumericControl({
   onFilterPreviewStart?: () => void;
   onFilterPreviewEnd?: (accepted: boolean) => void;
 }) {
-  const stored = useAcceptedFilter(filter);
+  const sent = useSentFilter(filter);
   const extent = stats?.kind === "numeric" ? stats : null;
   const from = extent?.min ?? null;
   const to = extent?.max ?? null;
@@ -249,7 +249,7 @@ export function NumericControl({
       <BoundBoxes
         type="number"
         texts={texts}
-        accepted={[boundText(stored.min), boundText(stored.max)]}
+        accepted={[boundText(sent.min), boundText(sent.max)]}
         hints={[from !== null ? exactText(from, res) : "min", to !== null ? exactText(to, res) : "max"]}
         names={[`${filter.field} minimum`, `${filter.field} maximum`]}
         refused={refused}

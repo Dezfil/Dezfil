@@ -144,6 +144,8 @@ export interface MapPresentationInput {
   appearanceDrafts?: Record<string, AppearanceDraft>;
   /** Authoring: Legend-tab text mirrored to the legend as it is typed. */
   legendLive?: Record<string, LegendLiveText>;
+  /** The map as this page sent it last, for Escape in the legend on it. */
+  sent?: MapWithLayers | null;
   /** Authoring: the open widget editor's unsaved widget. */
   widgetDraft?: MapWidget | null;
   /** Authoring: the export card is open, so values are read for every
@@ -175,6 +177,7 @@ export function useMapPresentation({
   sliderDrafts = NO_SLIDER_DRAFTS,
   appearanceDrafts = NO_APPEARANCE_DRAFTS,
   legendLive = NO_LEGEND_LIVE,
+  sent,
   widgetDraft = null,
   widenDashboard = false,
   onHeatmapPreviewSetter: hostHeatmapPreviewSetter,
@@ -285,6 +288,7 @@ export function useMapPresentation({
   // decomposition slice), carrying rendered geometry for the swatch rule.
   const legendLayers = useLegendLayers({
     map,
+    sent,
     renders,
     legendLive,
     appearanceDrafts,

@@ -782,7 +782,7 @@
       "src/components/PlaceName.tsx :: PlaceName <TextInput.field>",
       "src/components/ProjectsScreen.tsx :: ProjectsScreen <PlaceName.field.renameInput>",
       "src/components/WorkflowScreen.tsx :: CrumbName <PlaceName.field.nameInput>",
-      "src/components/builder/BuilderChrome.tsx :: HeaderChrome <TextInput.field.nameInput>",
+      "src/components/builder/BuilderChrome.tsx :: MapName <TextInput.field.nameInput>",
       "src/components/builder/LayerList.tsx :: LayerList <TextInput.field.renameInput>",
       "src/components/builder/add-layer/CatalogTableBrowser.tsx :: CatalogTableBrowser <TextInput.field.search>",
       "src/components/builder/drawer/OperationPicker.tsx :: OperationPicker <TextInput.field.search> placeholder \"Search operations…\"",

@@ -6,7 +6,9 @@ import { toHex, fromHex } from "@/lib/style/color";
 import { classLabels } from "@/lib/style/class-labels";
 import type { LegendChannel } from "@/lib/style/legend";
 import { FieldMessage } from "../../ui/Field";
-import { BreakInput, compactNumber } from "./rows";
+import { useSentSetting } from "../unsaved/marks";
+import { same } from "../unsaved/layer-fields";
+import { BreakInput, compactNumber, type Field } from "./rows";
 import { customBreaks } from "./custom-breaks";
 import styles from "../StylePanel.module.css";
 
@@ -30,6 +32,7 @@ const withBoundary = (breaks: readonly number[], index: number, value: number): 
  */
 export function ClassRows({
   paint,
+  field = [],
   legend,
   channel,
   custom,
@@ -37,6 +40,8 @@ export function ClassRows({
   onPaint,
 }: {
   paint: FillPaint;
+  /** Where it is stored; the last of several has the classes. */
+  field?: Field;
   legend: Pick<LegendChannel, "entries">;
   /** "Fill" or "Outline": the rows' accessible names carry it. */
   channel: string;
@@ -47,6 +52,9 @@ export function ClassRows({
 }) {
   const labels = paint.type === "quantile" ? classLabels(paint) : null;
   const messageId = useId();
+  const stored = useSentSetting<FillPaint>([field].flat().at(-1) ?? "");
+  /** The same classes as they were sent last. */
+  const sent = paint.type === "quantile" && stored?.type === "quantile" && stored.attribute === paint.attribute && stored.breaks.length === paint.breaks.length ? stored : null;
   // The typed boundaries that were not taken, each with the one it was typed
   // over: until that one is another, the text stays with its reason.
   const [typed, setTyped] = useState<readonly Refused[]>([]);
@@ -84,8 +92,9 @@ export function ClassRows({
       return !both && one.index !== index;
     });
     setTyped(waiting);
-    // A typed boundary keeps the value typed.
-    onPaint(customBreaks(paint, next));
+    // A typed boundary keeps the value typed. Back at those sent last, the
+    // classes have their method again as well.
+    onPaint(sent && same(next, sent.breaks) ? { ...paint, breaks: next, method: sent.method, baseMethod: sent.baseMethod } : customBreaks(paint, next));
   };
 
   /** What a boundary can be, where the typed one was not taken. */
@@ -122,6 +131,7 @@ export function ClassRows({
                   <BreakInput
                     key={`${i}:${paint.breaks[i]}`}
                     value={paint.breaks[i]}
+                    sent={sent?.breaks[i]}
                     disabled={disabled}
                     name={`${channel} class boundary ${i + 1}`}
                     refusal={refusal}

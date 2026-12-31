@@ -36,7 +36,7 @@ export function BoundBoxes({
 }: {
   type: "number" | "text";
   texts: readonly [string, string];
-  /** The bounds as they were accepted last, for Escape. */
+  /** The bounds as they were sent last, for Escape. */
   accepted: readonly [string, string];
   hints: readonly [string, string];
   /** On hover, what an empty box's hint stands for, where that is too long for
