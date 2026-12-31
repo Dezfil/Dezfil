@@ -67,6 +67,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   applied.
 - Where two of your projects have one name, **Add to a project**, **Add items** and the question
   before something is taken out say who is in each, or number them.
+- The assistant's question before it moves something tells two projects of one
+  name apart, also the one it moves to.
 
 ## [0.13.1]
 
