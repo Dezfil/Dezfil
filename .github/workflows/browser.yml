@@ -1,0 +1,213 @@
+name: Browser suite
+
+# The end-to-end browser suite, started by hand. It builds a version of
+# Dezfil, runs every spec under e2e/ against it on many machines at once, and
+# writes one table into the run's summary. With a second version it runs both
+# and says what fails on one and not on the other.
+#
+#   gh workflow run browser.yml -f version=main
+#   gh workflow run browser.yml -f version=my-branch -f compare_with=main
+#
+# It is no gate: nothing waits for it, and it never starts by itself. It holds
+# no secret and no key; the few cases that need a paid model skip and say so.
+# .github/scripts/browser-suite/setups.mjs lists the servers the specs need.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "The version to test: a branch, a tag or a commit"
+        required: true
+        default: main
+      compare_with:
+        description: "A second version to compare it with (optional)"
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.version }}-${{ inputs.compare_with }}
+  cancel-in-progress: true
+
+env:
+  # The same binary, and so the same cache, as in ci.yml.
+  TIPPECANOE_VERSION: 2.79.0
+
+jobs:
+  # Which commits are tested, and into which parts the suite is split.
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      versions: ${{ steps.plan.outputs.versions }}
+      parts: ${{ steps.plan.outputs.parts }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - id: plan
+        run: node .github/scripts/browser-suite/plan.mjs >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          COMPARE_WITH: ${{ inputs.compare_with }}
+          SHARDS: 12
+
+  # The build, with the tiler and the engine's extensions beside it, so the
+  # machines that run the tests only unpack.
+  build:
+    needs: plan
+    name: build ${{ matrix.version.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(needs.plan.outputs.versions) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.version.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Cache the tippecanoe binary
+        id: tippecanoe-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/tippecanoe-bin
+          key: tippecanoe-${{ runner.os }}-${{ env.TIPPECANOE_VERSION }}
+      - name: Build tippecanoe (only on a cache miss)
+        if: steps.tippecanoe-cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential libsqlite3-dev zlib1g-dev
+          curl -fsSL "https://github.com/felt/tippecanoe/archive/refs/tags/${TIPPECANOE_VERSION}.tar.gz" | tar -xz -C /tmp
+          make -C "/tmp/tippecanoe-${TIPPECANOE_VERSION}" -j"$(nproc)" tippecanoe
+          mkdir -p "$HOME/tippecanoe-bin"
+          install "/tmp/tippecanoe-${TIPPECANOE_VERSION}/tippecanoe" "$HOME/tippecanoe-bin/tippecanoe"
+      - name: Cache the DuckDB extensions
+        id: duckdb-extensions-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.duckdb/extensions
+          key: duckdb-extensions-${{ runner.os }}-${{ hashFiles('scripts/duckdb-extensions.mjs', 'package-lock.json') }}
+      - name: Install the DuckDB extensions (only on a cache miss)
+        if: steps.duckdb-extensions-cache.outputs.cache-hit != 'true'
+        run: node scripts/install-duckdb-extensions.mjs "$HOME/.duckdb/extensions"
+      - run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+      - name: Pack the build
+        run: |
+          tar --zstd -cf "$RUNNER_TEMP/build.tar.zst" --exclude=.next/cache --exclude=.next/standalone .next \
+            -C "$HOME" tippecanoe-bin .duckdb/extensions
+          ls -lh "$RUNNER_TEMP/build.tar.zst"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: build-${{ matrix.version.key }}
+          path: ${{ runner.temp }}/build.tar.zst
+          compression-level: 0
+          retention-days: 1
+
+  suite:
+    needs: [plan, build]
+    name: ${{ matrix.version.name }}, ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(needs.plan.outputs.versions) }}
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.version.sha }}
+          path: app
+          persist-credentials: false
+      # The scripts are this workflow's, whatever version is tested.
+      - uses: actions/checkout@v7
+        with:
+          path: suite
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+        working-directory: app
+      - uses: actions/download-artifact@v8
+        with:
+          name: build-${{ matrix.version.key }}
+          path: ${{ runner.temp }}
+      - name: Unpack the build
+        run: |
+          tar --zstd -xf "$RUNNER_TEMP/build.tar.zst" -C app .next
+          tar --zstd -xf "$RUNNER_TEMP/build.tar.zst" -C "$HOME" tippecanoe-bin .duckdb/extensions
+          rm "$RUNNER_TEMP/build.tar.zst"
+          echo "$HOME/tippecanoe-bin" >> "$GITHUB_PATH"
+      - name: Install the browsers
+        working-directory: app
+        run: npx playwright install --with-deps chromium ${{ matrix.part == 'own-2' && 'firefox webkit' || '' }}
+      # Firefox draws no WebGL on Linux without a display, headless or not.
+      - name: Run this part of the suite
+        run: xvfb-run -a node suite/.github/scripts/browser-suite/run.mjs --app app --part "$PART" --out "$RUNNER_TEMP/out" --minutes 50
+        env:
+          PART: ${{ matrix.part }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: result-${{ matrix.version.key }}-${{ matrix.part }}
+          path: ${{ runner.temp }}/out/*.json
+          retention-days: 14
+      # Only a failed try leaves a trace, so a part without one uploads
+      # nothing. npx playwright show-trace opens it.
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: traces-${{ matrix.version.key }}-${{ matrix.part }}
+          path: ${{ runner.temp }}/out/traces
+          if-no-files-found: ignore
+          retention-days: 5
+
+  summary:
+    needs: [plan, suite]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: result-*
+          path: ${{ runner.temp }}/results
+      - name: One table from all parts
+        env:
+          VERSIONS: ${{ needs.plan.outputs.versions }}
+          PARTS: ${{ needs.plan.outputs.parts }}
+        run: |
+          status=0
+          node .github/scripts/browser-suite/summary.mjs --results "$RUNNER_TEMP/results" \
+            --plan "$VERSIONS" --parts "$PARTS" --out "$RUNNER_TEMP/summary" || status=$?
+          cat "$RUNNER_TEMP/summary/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: summary
+          path: ${{ runner.temp }}/summary
+          retention-days: 30
