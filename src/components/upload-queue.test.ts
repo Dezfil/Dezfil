@@ -309,6 +309,72 @@ describe("the place of a folder that is still being read", () => {
   });
 });
 
+/** A document's account and its end: what the pages hand the queue. */
+describe("an account's files", () => {
+  function session() {
+    let account: string | null = "alice";
+    const ends = new Set<() => void>();
+    return {
+      session: { account: () => account, whenOver: (end: () => void) => { ends.add(end); return () => { ends.delete(end); }; } },
+      heard: () => ends.size,
+      over: () => { account = "bob"; for (const end of ends) end(); },
+    };
+  }
+
+  it("go out under the account of the drop", () => {
+    const { calls, transport } = fakeTransport();
+    const of = session();
+    const queue = createUploadQueue(transport, {}, of.session);
+    const deliver = queue.reserve("survey");
+    deliver(files("a.csv", "b.csv"));
+    calls[0].handlers.imported([], []);
+    expect(calls.map((c) => c.context.accountId)).toEqual(["alice", "alice"]);
+  });
+
+  it("do not go out once the account is over: not those of a folder still being read, and none that waits", () => {
+    const { calls, transport } = fakeTransport();
+    const of = session(), told = { onFileImported: vi.fn(), onListingStale: vi.fn(), onSettled: vi.fn() };
+    const queue = createUploadQueue(transport, told, of.session);
+    queue.add(files("a.csv", "b.csv"));
+    const deliver = queue.reserve("survey");
+    of.over();
+    expect(queue.getSnapshot()).toMatchObject({ entries: [], active: null, matching: null, projectId: null });
+    expect(deliver(files("c.csv"))).toBe(false);
+    // The answer to the file that was on its way: it starts nothing and tells nobody.
+    calls[0].handlers.imported([table("a")], []);
+    calls[0].handlers.lost();
+    expect(calls.map((c) => c.name)).toEqual(["a.csv"]);
+    for (const heard of Object.values(told)) expect(heard).not.toHaveBeenCalled();
+  });
+
+  it("do not go out after a step that was open when the account ended", () => {
+    const { calls, transport } = fakeTransport();
+    const of = session();
+    const queue = createUploadQueue(transport, {}, of.session);
+    const release = queue.registerMatchingGate((tables) => tables[0] ?? null);
+    queue.add(files("a.csv", "b.csv"));
+    calls[0].handlers.imported([table("a")], []);
+    const step = queue.getSnapshot().matching!;
+    of.over();
+    queue.resolveMatching(step.id, "confirmed");
+    release();
+    expect(calls.map((c) => c.name)).toEqual(["a.csv"]);
+  });
+
+  it("are listened for only while a batch is open", () => {
+    const { calls, transport } = fakeTransport();
+    const of = session();
+    const queue = createUploadQueue(transport, {}, of.session);
+    expect(of.heard()).toBe(0);
+    queue.add(files("a.csv"));
+    queue.add(files("b.csv"));
+    expect(of.heard()).toBe(1);
+    calls[0].handlers.imported([], []);
+    calls[1].handlers.imported([], []);
+    expect(of.heard()).toBe(0);
+  });
+});
+
 describe("the batch's matching steps", () => {
   /** The gate the dialog registers: which of a file's tables needs the
    * step. Here by name, so the test's expectations stand apart from the

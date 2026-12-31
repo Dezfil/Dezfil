@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { onPrivateReset, privateAccount } from "./auth/private-state";
 import { xhrTransport } from "./upload-transport";
 import {
   createUploadQueue,
@@ -47,7 +48,7 @@ export interface UploadQueue extends UploadQueueSnapshot {
  */
 export function useUploadQueue(options: UploadQueueOptions): UploadQueue {
   const [engine] = useState<UploadQueueEngine>(() =>
-    createUploadQueue(xhrTransport),
+    createUploadQueue(xhrTransport, {}, { account: privateAccount, whenOver: onPrivateReset }),
   );
   useEffect(() => {
     // The freshest host closures win at event time; queue events are

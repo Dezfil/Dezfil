@@ -32,11 +32,11 @@ export interface CsvReading {
   quoted: boolean;
 }
 /** What a dataset holds of the file already. A dataset keeps the reading it
- * was imported with, so that a refresh from the same file changes no kind. */
+ * was imported with: a refresh makes no numbers of a column of texts, whatever
+ * the file brings, as what is built on the dataset takes it for texts. */
 export interface HeldColumns {
   names: string[];
-  /** Kept as text, though every value is such a number. */
-  asText: string[];
+  texts: string[];
 }
 
 const OTHER_SEPARATORS = [";", "\t", "|"];
@@ -51,7 +51,7 @@ async function describe(conn: DuckDBConnection, from: string): Promise<Column[]>
 /** The columns of texts that are numbers, by their values and their names,
  * but for those that a dataset has as texts. */
 const numbersIn = (conn: DuckDBConnection, from: string, columns: readonly Column[], held?: HeldColumns) =>
-  commaNumbers(conn, from, columns.filter(({ name }) => !held?.asText.includes(name)), namedDegrees(columns.map(({ name }) => name)));
+  commaNumbers(conn, from, columns.filter(({ name }) => !held?.texts.includes(name)), namedDegrees(columns.map(({ name }) => name)));
 
 /** The relation with these columns as the numbers they are. */
 function withNumbers(reading: CsvReading, names: readonly string[]): CsvReading {
@@ -113,11 +113,12 @@ function headerOf(lines: readonly string[]): { separator: string; above: number 
   return line.split(separator).some((name) => isValue(name.replaceAll('"', "").trim())) ? null : { separator, above };
 }
 
-/** Whether a dataset has columns of the plain reading, and none of this one:
- * it stays with the reading it was imported with. */
+/** Whether the plain reading keeps more of a dataset's columns than this one:
+ * the dataset stays with the reading it was imported with. A single name says
+ * nothing, as a file can use one that the engine gives by itself. */
 function heldOtherwise(held: HeldColumns | undefined, plain: CsvReading, columns: readonly Column[]): boolean {
-  const has = (column: Column) => held?.names.includes(column.name) === true;
-  return plain.columns.some(has) && !columns.some(has);
+  const kept = (all: readonly Column[]) => all.filter(({ name }) => held?.names.includes(name)).length;
+  return kept(plain.columns) > kept(columns);
 }
 
 /** The file below a first line that names its separator, where all of it can
@@ -170,7 +171,6 @@ export async function readCsv(conn: DuckDBConnection, sourcePath: string, held?:
 
 /** What a dataset's own file holds, for the refresh of a CSV. */
 export async function heldColumns(conn: DuckDBConnection, artifact: string): Promise<HeldColumns> {
-  const from = `read_parquet(${lit(artifact)})`;
-  const columns = await describe(conn, from);
-  return { names: columns.map((column) => column.name), asText: await numbersIn(conn, from, columns) };
+  const columns = await describe(conn, `read_parquet(${lit(artifact)})`);
+  return { names: columns.map(({ name }) => name), texts: columns.filter(isText).map(({ name }) => name) };
 }

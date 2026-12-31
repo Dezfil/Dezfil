@@ -152,6 +152,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   what helps, where both said that the SQL failed.
 - A CSV with a decimal comma in every cell was cut at those commas and lost its header.
 - **Set geometry** forgot the columns you had chosen when you looked at another format.
+- Files still waiting to be uploaded could go to the next person who signed in, in another tab
+  of the same browser. They stop when the session ends, and the server refuses a file sent
+  for another account.
 
 ## [0.13.0]
 

@@ -61,18 +61,20 @@ async function plainly(text: string): Promise<Held | null> {
   return read(`read_parquet(${lit(artifact)})`);
 }
 const stored = (table: DataTable) => read(`read_parquet(${lit(path.join(dataDir(), table.file))})`);
-const asNumber = (text: string | null) => text === null ? null : Number(text.trim().replaceAll(".", "").replace(",", "."));
-
-/** The same rows and values, a text perhaps as its number. */
-function sameAs(held: Held, plain: Held) {
+/** The numbers a file has in a column that the engine alone leaves as text,
+ * read off the file by a person and not worked out from it here. */
+type Numbers = Record<string, (number | null)[]>;
+/** The same rows, kinds and values, but for the columns of such numbers. */
+function sameAs(held: Held, plain: Held, numbers: Numbers = {}) {
   expect(held.names).toEqual(plain.names);
+  expect(Object.keys(numbers).filter((name) => !held.names.includes(name)), "columns the file does not have").toEqual([]);
   expect(held.rows.length).toBe(plain.rows.length);
   held.names.forEach((name, i) => {
-    const now = held.rows.map((row) => row[i]), then = plain.rows.map((row) => row[i]);
-    if (held.kinds[i] === plain.kinds[i]) expect(now, name).toEqual(then);
+    const now = held.rows.map((row) => row[i]), expected = Object.hasOwn(numbers, name) ? numbers[name] : null;
+    if (expected === null) expect([held.kinds[i], ...now], name).toEqual([plain.kinds[i], ...plain.rows.map((row) => row[i])]);
     else {
       expect([held.kinds[i], plain.kinds[i]], name).toEqual(["DOUBLE", "VARCHAR"]);
-      expect(now.map((value) => value === null ? null : Number(value)), name).toEqual(then.map(asNumber));
+      expect(now.map((value) => value === null ? null : Number(value)), name).toEqual(expected);
     }
   });
 }
@@ -114,11 +116,26 @@ const OTHERS: Record<string, string> = {
   "colons in times": "zeit;wert\n12:30;1,5\n13:30;2,5\n",
 };
 
+/** Which of these files hold numbers with a decimal comma. All others come out
+ * as the engine reads them, to the kind of every column. */
+const NUMBERS: Record<string, Numbers> = {
+  "a title and semicolons": { wert: [1.5, 2.5] },
+  "two titles and semicolons": { wert: [1.5, 2.5] },
+  "names that repeat": { wert: [1.5, 3.5], wert_1: [2.5, 4.5] },
+  "a name that is empty": { column1: [1.5, 3.5], wert: [2.5, 4.5] },
+  "quotes doubled in a text": { wert: [1.5, 2.5] },
+  "colons in times": { wert: [1.5, 2.5] },
+};
+
 describe("a CSV the engine reads by itself is imported, with the same rows and values", () => {
-  it.each([...TITLED, ...Object.entries(OTHERS)])("%s", async (_, text) => {
+  it("and every file with numbers is one of them", () => {
+    const names = [...TITLED.map(([what]) => what), ...Object.keys(OTHERS)];
+    expect(Object.keys(NUMBERS).filter((what) => !names.includes(what))).toEqual([]);
+  });
+  it.each([...TITLED, ...Object.entries(OTHERS)])("%s", async (what, text) => {
     const plain = await plainly(text);
     expect(plain, "the engine reads it").not.toBeNull();
-    sameAs(await stored(await ingestFile(testAccountScope(), await written(text), "file.csv")), plain!);
+    sameAs(await stored(await ingestFile(testAccountScope(), await written(text), "file.csv")), plain!, NUMBERS[what]);
   });
 
   it("and so is a large one whose later lines contradict its first ones", async () => {
@@ -174,6 +191,25 @@ describe("a dataset whose file has changed is refreshed", () => {
     expect((await stored(table)).names).toEqual(["column0", "column1", "column2"]);
     remote = after;
     expect((await stored(await refreshTable(testAccountScope(), table.name))).names).toEqual(["column0", "column1", "column2", "column3"]);
+  });
+
+  it.each([
+    ["a line that names the separator, above a name the engine gives itself", "sep=;\ncolumn1;value\nA;one\nB;two\n",
+      { names: ["sep=", "column1"], rows: [["column1", "value"], ["A", "one"], ["B", "two"]] }],
+    ["its numbers cut at their commas, under a name the engine gives itself", "column0;b\n1,5;2,5\n3,5;4,5\n",
+      { names: ["column0", "column1", "column2"], rows: [["1", "5;2", "5"], ["3", "5;4", "5"]] }],
+  ])("unchanged, and keeps all columns and rows of its import, with %s", async (_, text, expected) => {
+    const table = await fromLink(text);
+    await asBefore(table, text);
+    expect(await stored(table)).toMatchObject(expected);
+    expect(await stored(await refreshTable(testAccountScope(), table.name))).toMatchObject(expected);
+  });
+
+  it("unchanged, and keeps the names of its first line where they are those the engine gives itself", async () => {
+    const text = "column0;column1\n1,5;2,5\n3,5;4,5\n", expected = { names: ["column0", "column1"], rows: [["1.5", "2.5"], ["3.5", "4.5"]] };
+    const table = await fromLink(text);
+    expect(await stored(table)).toMatchObject(expected);
+    expect(await stored(await refreshTable(testAccountScope(), table.name))).toMatchObject(expected);
   });
 
   it("with other names in its first line", async () => {

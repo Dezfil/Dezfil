@@ -109,12 +109,33 @@ describe("refreshed from the file it came from", () => {
   });
 });
 
-it("a column becomes a number once the word among its values is gone", async () => {
-  const table = await fromLink("ort;wert\nZoo;1,5\nMitte;k. A.\n");
-  expect((await held(table)).kinds.wert).toBe("VARCHAR");
-  remote = "ort;wert\nZoo;1,5\nMitte;2,5\n";
-  const { kinds, rows } = await held(await refreshTable(scope(), table.name));
-  expect([kinds.wert, rows]).toEqual(["DOUBLE", [["Zoo", 1.5], ["Mitte", 2.5]]]);
+describe("a column of texts stays one, whatever the file brings", () => {
+  it.each([
+    ["a value that settles the comma of the others", "ort;wert\nZoo;1,234\nMitte;2,345\n", "ort;wert\nZoo;1,234\nMitte;2,345\nPark;3,5\n",
+      [["Zoo", "1,234"], ["Mitte", "2,345"], ["Park", "3,5"]]],
+    ["no word any more among its numbers", "ort;wert\nZoo;1,5\nMitte;k. A.\n", "ort;wert\nZoo;1,5\nMitte;2,5\n", [["Zoo", "1,5"], ["Mitte", "2,5"]]],
+    ["numbers where it had nothing", "ort;wert\nZoo;\nMitte;\n", "ort;wert\nZoo;1,5\nMitte;2,5\n", [["Zoo", "1,5"], ["Mitte", "2,5"]]],
+  ])("%s", async (_, before, after, rows) => {
+    const table = await fromLink(before);
+    expect((await held(table)).kinds.wert).toBe("VARCHAR");
+    remote = after;
+    expect(await held(await refreshTable(scope(), table.name))).toEqual({ kinds: { ort: "VARCHAR", wert: "VARCHAR" }, rows });
+  });
+
+  it("under a geometry chosen by hand, which is made of it as before", async () => {
+    const table = await fromLink("ort;a;b\nZoo;13,401;52,512\n");
+    await setGeometry(scope(), table.name, geometryRevision(table), { format: "pair", columns: ["a", "b"] });
+    remote = "ort;a;b\nZoo;13,401;52,512\nMitte;13,4;52,5\n";
+    const { kinds, rows } = await held(await refreshTable(scope(), table.name));
+    expect(kinds).toMatchObject({ a: "VARCHAR", b: "VARCHAR" });
+    expect(rows).toEqual([["Zoo", "13,401", "52,512", "POINT (13.401 52.512)"], ["Mitte", "13,4", "52,5", "POINT (13.4 52.5)"]]);
+  });
+
+  it("and a column that is new in the file is read as on an import", async () => {
+    const table = await fromLink("ort;wert\nZoo;1,234\n");
+    remote = "ort;wert;neu\nZoo;1,234;1,5\n";
+    expect((await held(await refreshTable(scope(), table.name))).kinds).toEqual({ ort: "VARCHAR", wert: "VARCHAR", neu: "DOUBLE" });
+  });
 });
 
 it("reads a file again though the dataset's own is lost", async () => {

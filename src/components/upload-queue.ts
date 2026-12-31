@@ -20,6 +20,9 @@ import type { AttributedSkip, SkippedMember } from "./skipped-members";
  * go, whatever the page shows once they are known, and a dismissal in
  * between stops them as it stops any other file.
  *
+ * A batch belongs to one account. When that is over in this browser, what has
+ * not gone out never does, and nobody is told of what had.
+ *
  * The column-matching step lives here too: a landed file the mounted
  * dialog's gate holds enters a non-terminal "matching" state, the next
  * request waits behind it and settlement waits for it, until the step
@@ -127,7 +130,17 @@ export interface UploadTransportHandlers {
 export interface UploadRequestContext {
   /** The project every table of this batch files into; null = unfiled. */
   projectId: string | null;
+  /** Whose files they are; null where no account is known. */
+  accountId: string | null;
 }
+
+/** The account the page belongs to, and how a batch hears that it is over. */
+export interface UploadSession {
+  account: () => string | null;
+  /** The answer stops the listening. */
+  whenOver: (end: () => void) => () => void;
+}
+const NO_SESSION: UploadSession = { account: () => null, whenOver: () => () => {} };
 
 export type UploadTransport = (
   file: File,
@@ -199,11 +212,15 @@ const UNCONFIRMED_NOTE =
 export function createUploadQueue(
   transport: UploadTransport,
   initialOptions: UploadQueueOptions = {},
+  session: UploadSession = NO_SESSION,
 ): UploadQueueEngine {
   let options = initialOptions;
   let entries: EngineEntry[] = [];
   /** Captured at batch admission — see UploadRequestContext. */
   let batchProjectId: string | null = null;
+  let batchAccountId: string | null = null;
+  /** Stops listening for the end of the account, while a batch is open. */
+  let unhear: (() => void) | null = null;
   let active: number | null = null;
   let settled = false;
   let dismissed = false;
@@ -212,6 +229,8 @@ export function createUploadQueue(
   let tables: DataTable[] = [];
   let skips: AttributedSkip[] = [];
   let gate: MatchingGate | null = null;
+  /** Makes the queue deaf to the answer of the request that is out. */
+  let dropActive = () => {};
 
   const listeners = new Set<() => void>();
   let snapshot: UploadQueueSnapshot = {
@@ -273,6 +292,8 @@ export function createUploadQueue(
   const settleIfDone = () => {
     if (entries.length === 0 || settled) return;
     settled = true;
+    unhear?.();
+    unhear = null;
     publish();
     options.onSettled?.({
       files: entries.length,
@@ -317,6 +338,7 @@ export function createUploadQueue(
     publish();
 
     let done = false;
+    dropActive = () => { done = true; };
     const finish = (
       state: "imported" | "failed" | "unconfirmed",
       error: string | null,
@@ -367,7 +389,7 @@ export function createUploadQueue(
         // never retried; the host refreshes its listing.
         lost: () => finish("unconfirmed", UNCONFIRMED_NOTE),
       },
-      { projectId: batchProjectId },
+      { projectId: batchProjectId, accountId: batchAccountId },
     );
   };
 
@@ -393,6 +415,20 @@ export function createUploadQueue(
     skips = [];
     batchSeq += 1;
     batchProjectId = options.projectId ?? null;
+    batchAccountId = session.account();
+    unhear ??= session.whenOver(end);
+  };
+
+  /** The account is over: the batch is gone, without a word to the host. */
+  const end = () => {
+    unhear?.();
+    unhear = null;
+    dropActive();
+    active = null;
+    entries = [];
+    tables = [];
+    skips = [];
+    publish();
   };
 
   return {
