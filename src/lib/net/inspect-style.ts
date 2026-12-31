@@ -137,10 +137,10 @@ export async function inspectStyle(
   try {
     parsedUrl = new URL(url);
   } catch {
-    return { verdict: "not_style", detail: "Not a valid URL." };
+    return { verdict: "not_style", detail: "This is not a complete web address. Enter it whole, such as https://example.com/style.json." };
   }
   if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") {
-    return { verdict: "not_style", detail: "Only http(s) URLs can be a style." };
+    return { verdict: "not_style", detail: "The address of a style begins with https:// or http://." };
   }
 
   let bytes: Buffer;

@@ -66,10 +66,10 @@ describe("style inspection", () => {
       fetched = true;
       throw new Error("unreachable");
     };
-    expect((await inspectStyle("not a url", spy)).verdict).toBe("not_style");
-    expect((await inspectStyle("ftp://x.test/s.json", spy)).verdict).toBe(
-      "not_style",
-    );
+    for (const typed of ["not a url", "example.com/style.json"]) {
+      expect(await inspectStyle(typed, spy), typed).toEqual({ verdict: "not_style", detail: "This is not a complete web address. Enter it whole, such as https://example.com/style.json." });
+    }
+    expect(await inspectStyle("ftp://x.test/s.json", spy)).toEqual({ verdict: "not_style", detail: "The address of a style begins with https:// or http://." });
     expect(fetched).toBe(false);
   });
 
