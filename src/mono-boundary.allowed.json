@@ -1554,7 +1554,7 @@
       "src/components/map/TimelineBar.tsx :: TimelineBar <div.extent>"
     ],
     "inherits": [
-      "src/components/map/TimelineBar.tsx :: TimelineBar <span> {formatTimeMs(hi0, granularity)}",
+      "src/components/map/TimelineBar.tsx :: TimelineBar <span> {formatTimeMs(extent[1], granularity)}",
       "src/components/map/TimelineBar.tsx :: TimelineBar <span> {formatTimeMs(lo0, granularity)}"
     ]
   },
@@ -1562,7 +1562,7 @@
     "layer": "digits",
     "id": "src/components/map/TimelineBar.module.css :: .readout",
     "elements": [
-      "src/components/map/TimelineBar.tsx :: TimelineBar <span.readout> \"–\" {formatTimeMs(win[0], granularity)} "
+      "src/components/map/TimelineBar.tsx :: TimelineBar <span.readout> {reads}"
     ]
   },
   {

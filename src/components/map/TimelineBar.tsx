@@ -248,6 +248,8 @@ export function TimelineBar({
 
   const granularity = days ? "date" : timeGranularity(span);
   const [first, last] = out(win);
+  const [starts, ends] = [first, last].map((at) => formatTimeMs(at, granularity));
+  const reads = days && first === last ? starts : `${starts} – ${ends}`;
   const pct = (v: number) => `${((v - lo0) / span) * 100}%`;
   const widthPct = (w: number) => `${(w / span) * 100}%`;
   const speeds = TIMELINE_SPEEDS as readonly number[];
@@ -271,8 +273,7 @@ export function TimelineBar({
       <div className={styles.head}>
         <span className={styles.title}>{title}</span>
         <span className={styles.readout} data-testid="timeline-window">
-          {formatTimeMs(first, granularity)}
-          {!(days && first === last) && ` – ${formatTimeMs(last, granularity)}`}
+          {reads}
         </span>
         {onClose && (
           <button
@@ -338,7 +339,7 @@ export function TimelineBar({
             aria-valuemin={lo0}
             aria-valuemax={extent[1]}
             aria-valuenow={first}
-            aria-valuetext={formatTimeMs(first, granularity)}
+            aria-valuetext={starts}
           />
           <div
             className={styles.handle}
@@ -352,7 +353,7 @@ export function TimelineBar({
             aria-valuemin={lo0}
             aria-valuemax={extent[1]}
             aria-valuenow={last}
-            aria-valuetext={formatTimeMs(last, granularity)}
+            aria-valuetext={ends}
           />
         </div>
       </div>
