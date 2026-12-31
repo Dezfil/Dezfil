@@ -494,6 +494,19 @@ describe("what moves along, and who loses it, in the project-first picker", () =
     expect(seen()).toBe("People who are only in Port traffic will no longer see what moves out of it.");
   });
 
+  it("shows what comes along as such in its own list, and lets it go with the pick that brings it", async () => {
+    await open(flow("mine"));
+    await act(async () => { all('[role="tab"]').find((tab) => tab.textContent.startsWith("Workflows"))!.click(); });
+    const box = () => row("Station catchments").querySelector('input[type="checkbox"]') as unknown as { checked: boolean; disabled: boolean };
+    expect(row("Station catchments").querySelector("[data-picker-sub]")!.textContent).toBe("comes along with Stations map · moves out of Quay survey");
+    expect([box().checked, box().disabled]).toEqual([true, true]);
+    await act(async () => { all('[role="tab"]').find((tab) => tab.textContent.startsWith("Maps"))!.click(); });
+    await toggle(row("Stations map").querySelector('input[type="checkbox"]')!);
+    await act(async () => { all('[role="tab"]').find((tab) => tab.textContent.startsWith("Workflows"))!.click(); });
+    expect([box().checked, box().disabled]).toEqual([false, false]);
+    expect(row("Station catchments").querySelector("[data-picker-sub]")).toBeNull();
+  });
+
   it("names a workflow that is in no project without a loss, which nobody has", async () => {
     await open(flow(null));
     expect(sub()).toContain("brings stations, blocks and the workflow Station catchments");

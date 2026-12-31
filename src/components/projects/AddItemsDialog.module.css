@@ -103,6 +103,11 @@
   border-color: color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
+/* It comes with something picked, and is not to be picked by itself. */
+.row[data-brought] {
+  cursor: default;
+}
+
 .row input {
   accent-color: var(--accent);
   width: 15px;

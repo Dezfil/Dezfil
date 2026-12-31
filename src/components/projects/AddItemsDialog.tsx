@@ -3,6 +3,7 @@
 import { membershipBody, type FilingBases } from "./filing-intent";
 import { useCallback, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { inOneBreath } from "../document-states/named";
 import { WAYS_BACK } from "../document-states/no-longer-available";
 import { GeometryIcon, geometryKind } from "../gallery-icons";
 import { TextInput } from "../ui/Field";
@@ -23,6 +24,7 @@ import {
   PICKER_LINE,
   bringAlong,
   broughtLine,
+  comesWith,
   composeChange,
   emptySelection,
   pickerEmptyLine,
@@ -203,6 +205,11 @@ export function AddItemsDialog({
     () => composeChange(selection, readsById, members, displayed),
     [selection, readsById, members, displayed],
   );
+  /** What a pick brings, under the names of what brings it. */
+  const along = useMemo(() => {
+    const named = new Map([...lists.maps, ...lists.workflows].map((item) => [item.id, item.name]));
+    return new Map([...comesWith(selection, readsById, composed.members)].map(([id, by]) => [id, by.map((one) => named.get(one) ?? one)]));
+  }, [lists, selection, readsById, composed]);
   const picked =
     selection.maps.size + selection.workflows.size + selection.datasets.size;
   // Where the workflows are that move with a map, or with their own row.
@@ -267,12 +274,13 @@ export function AddItemsDialog({
         : selection.datasets.has(item.id);
 
   const subline = (item: PickItem): string | null => {
-    if (!isPicked(item)) return null;
-    const bits: string[] = [];
+    const by = along.get(item.id);
+    if (!isPicked(item) && !by) return null;
+    const bits: string[] = by ? [`comes along with ${inOneBreath(by)}`] : [];
     if (item.kind !== "dataset" && item.where.length > 0) {
       bits.push(`moves out of ${item.where[0]}`);
     }
-    if (item.kind !== "dataset") {
+    if (item.kind !== "dataset" && !by) {
       const r = reads.get(readKey(item.kind, item.id));
       if (!r || r.status === "pending") bits.push("reading its datasets…");
       else if (r.status === "failed") bits.push(`its datasets couldn't be read: ${r.error}`);
@@ -363,18 +371,19 @@ export function AddItemsDialog({
             </div>
           )}
           {shown.map((item) => {
-            const sub = subline(item);
+            const sub = subline(item), brought = along.has(item.id);
             return (
               <label
                 key={item.id}
                 className={styles.row}
                 data-picker-row={item.kind}
                 data-picked={isPicked(item) || undefined}
+                data-brought={brought || undefined}
               >
                 <input
                   type="checkbox"
-                  checked={isPicked(item)}
-                  disabled={submitting}
+                  checked={isPicked(item) || brought}
+                  disabled={submitting || brought}
                   onChange={() => toggle(item)}
                   aria-label={`Pick ${item.name}`}
                 />

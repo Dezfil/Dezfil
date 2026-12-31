@@ -192,6 +192,23 @@ export function composeChange(
   };
 }
 
+/** What comes along without being picked itself, each with what brings it, as
+ * the change that is sent has it. */
+export function comesWith(sel: Selection, reads: Map<string, DepsRead>, change: Composed["members"]): Map<string, string[]> {
+  const own = new Set([...sel.workflows, ...sel.datasets]);
+  const along = new Map<string, string[]>();
+  for (const id of [...(change.addRecipes ?? []), ...(change.addTables ?? [])]) if (!own.has(id)) along.set(id, []);
+  const from = (id: string, bringer: string) => { const by = along.get(id); if (by && !by.includes(bringer)) by.push(bringer); };
+  for (const bringer of [...sel.maps, ...sel.workflows]) {
+    const read = reads.get(bringer);
+    if (read?.status !== "ready") continue;
+    const mine = read.deps.filter(addable);
+    for (const d of mine) from(d.id, bringer);
+    if (sel.maps.has(bringer)) for (const p of distinctProducers(mine, new Set(mine.map((d) => d.id)))) from(p.id, bringer);
+  }
+  return along;
+}
+
 const word = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /** The footer's status: what is picked and what it brings. */
