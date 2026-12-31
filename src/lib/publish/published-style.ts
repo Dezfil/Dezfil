@@ -19,11 +19,6 @@ export function publishedStyle(style: LayerStyle, viz: LayerViz): LayerStyle {
   if (!followsColumn(viz, "width")) delete sent.strokeWidthBy;
   if (!followsColumn(viz, "height")) delete sent.heightBy;
   if (viz.type === "heatmap" || viz.type === "cluster") delete sent.label;
-  else if (isAggregated(viz) && sent.label) {
-    // Cells are labeled with what they count, and ranked by no column.
-    sent.label = { ...sent.label };
-    delete sent.label.priorityField;
-  }
   return sent;
 }
 

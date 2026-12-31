@@ -11,9 +11,9 @@ import {
 } from "@/lib/numeric-precision";
 import { BoundBoxes, outOfOrder, type Side } from "./BoundBoxes";
 import { RangeBrush } from "./RangeBrush";
-import { useLayerPart } from "../unsaved/marks";
-import { useAcceptedFilter } from "./use-accepted-filter";
+import { useSentFilter } from "./use-sent-filter";
 import { useBoundTexts } from "./use-bound-texts";
+import { useLayerPart } from "../unsaved/marks";
 import styles from "../FilterSection.module.css";
 
 export function NumericControl({
@@ -43,7 +43,7 @@ export function NumericControl({
   onFilterPreviewStart?: () => void;
   onFilterPreviewEnd?: (accepted: boolean) => void;
 }) {
-  const stored = useAcceptedFilter(filter), part = useLayerPart("filters");
+  const sent = useSentFilter(filter), part = useLayerPart("filters");
   const extent = stats?.kind === "numeric" ? stats : null;
   const from = extent?.min ?? null;
   const to = extent?.max ?? null;
@@ -253,11 +253,11 @@ export function NumericControl({
       )}
       <BoundBoxes
         type="number"
+        part={part}
         texts={texts}
-        accepted={[boundText(stored.min), boundText(stored.max)]}
+        accepted={[boundText(sent.min), boundText(sent.max)]}
         hints={[from !== null ? exactText(from, res) : "min", to !== null ? exactText(to, res) : "max"]}
         names={[`${filter.field} minimum`, `${filter.field} maximum`]}
-        part={part}
         refused={refused}
         onEnter={enter}
         onText={type}

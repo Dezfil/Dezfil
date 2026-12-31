@@ -54994,7 +54994,7 @@
       },
       "patch": {
         "summary": "Update a layer",
-        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Layers and widgets follow their map: everyone who reaches the map reads and evaluates them, and its owner, the project's owner and its editors change them. Layer SQL saved by anyone but the map's owner must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. A layer whose SQL names a table that does not exist fails with table_missing, naming it, for the account whose space the map's SQL reads; for anyone else it fails with sql_error, which says only that the dataset is not available to them, whether or not it exists. A published map answers sql_error. Unreached, missing or mismatched parent/child identities return not_found before query evaluation, artifact access or protected changes. New widget, timeline and layer-order references must belong to the exact map. Any of name, sql, style, visibility, tooltip or popup fields (null = automatic), the published-field list (null = derived projection), legend inclusion, viz (points | hexbin | grid | heatmap — hexbin/grid aggregate server-side and get a fill over their aggregate value automatically), filters (applied before aggregation; [] removes them), or legend text overrides. Text labels live in the style's `label` member. A change to another viz type that sends no style gives `pointRadius` and `strokeWidth` the size the new type starts with, such as larger icons and wider arcs, where they still have the one the old type started with. A paint sent is stored as sent, its `wholeNumbers` included; a change of `sql` that sends no paint removes `wholeNumbers` from the stored ramps it keeps, and a viz fill the server recomputes carries a fresh one. When `sql` is changed, it must return at least one geometry column. The first geometry column in select order is the primary geometry used for simple rendering; additional geometry columns are allowed.",
+        "description": "At most 16,777,216 wire bytes; a larger body is refused with `request_body_too_large` before JSON parsing. Layers and widgets follow their map: everyone who reaches the map reads and evaluates them, and its owner, the project's owner and its editors change them. Layer SQL saved by anyone but the map's owner must name only datasets within their own reach in the map's home, else it is refused with sql_error naming the reference as written and nothing changes. SQL that computes a dataset's name from something that changes is refused there with sql_rejected. A layer whose SQL names a table that does not exist fails with table_missing, naming it, for the account whose space the map's SQL reads; for anyone else it fails with sql_error, which says only that the dataset is not available to them, whether or not it exists. A published map answers sql_error. Unreached, missing or mismatched parent/child identities return not_found before query evaluation, artifact access or protected changes. New widget, timeline and layer-order references must belong to the exact map. Any of name, sql, style, visibility, tooltip or popup fields (null = automatic), the published-field list (null = derived projection), legend inclusion, viz (points | hexbin | grid | heatmap — hexbin/grid aggregate server-side and get a fill over their aggregate value automatically), filters (applied before aggregation; [] removes them), or legend text overrides. Text labels live in the style's `label` member. A change to another viz type that sends no style gives `pointRadius` and `strokeWidth` the size the new type starts with, such as larger icons and wider arcs, where they still have the one the old type started with, and turns on a fill that is off for clusters and icons. A paint sent is stored as sent, its `wholeNumbers` included; a change of `sql` that sends no paint removes `wholeNumbers` from the stored ramps it keeps, and a viz fill the server recomputes carries a fresh one. When `sql` is changed, it must return at least one geometry column. The first geometry column in select order is the primary geometry used for simple rendering; additional geometry columns are allowed.",
         "tags": [
           "Layers"
         ],
@@ -95966,6 +95966,10 @@
             },
             "description": "Row counts over equal bins across [min, max] — the distribution histogram behind a range brush. Empty when the extent is missing or a single value. With the classification distribution, bins are equal on `axis` and bounded by `edges`."
           },
+          "wholeDays": {
+            "type": "boolean",
+            "description": "Time fields only: whether the column holds plain days, with no time of day. A window on it is whole days, from `min` to `max` with both days in it."
+          },
           "values": {
             "type": "array",
             "items": {
@@ -96059,7 +96063,7 @@
             "properties": {
               "attribute": {
                 "type": "string",
-                "description": "Label source column; omit on aggregated layers."
+                "description": "Label source column; omit on aggregated layers, whose cells are labeled with their value. One the layer already had stays stored there, without effect, until it draws its features again."
               },
               "size": {
                 "type": "number",
@@ -96221,7 +96225,7 @@
             "properties": {
               "attribute": {
                 "type": "string",
-                "description": "Label source column; omit on aggregated layers."
+                "description": "Label source column; omit on aggregated layers, whose cells are labeled with their value. One the layer already had stays stored there, without effect, until it draws its features again."
               },
               "size": {
                 "type": "number",

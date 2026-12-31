@@ -36,6 +36,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   maps and documents with their types. In `POST /api/maps/{id}/widget-values`, a category
   carries its `label` where it reads otherwise than its value, and a histogram says in `whole`
   whether all its values are whole numbers.
+- In the API, `GET /api/layers/{id}/fields/{field}` says in `wholeDays` whether a column of
+  dates holds plain days, with no time of day.
 - In the API and for the assistant: `distinctName` in `POST /api/maps/{id}/layers` numbers the
   name of the new layer where the map has a layer of that name. Without it a name is kept as sent.
 - **Export image** says when parts of the image lie on each other. A line over **Download PNG**
@@ -115,6 +117,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   **Undo** as the change. A size you set, or one that follows a column, stays. Icons were as
   small as points, and arcs and lines a hair wide. The API does the same where a new map type
   is sent without a style.
+- Points with an outline and no fill that become clusters or icons get a fill, in the same step
+  of **Undo**, and clusters show their color also where the layer's fill is off. They were on
+  the map and nobody could see them, while the legend had all their colors.
 - Where a layer rises on a flat map, the panel says that heights are hard to see there and
   offers to tilt the map.
 - Areas drawn as outlines alone, or with a fill too faint to be seen, show their tooltip and
@@ -164,8 +169,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   out (`theme`, `viewerControls`), and unpublishing keeps them. A map that was unpublished
   and is published again without them was dark with every control on. State both for a
   result that does not depend on what was chosen before.
-- Escape in a field takes back what you typed since the last save and closes nothing else. The
-  next Escape closes the panel or the window around it. In a search it empties the field first.
+- Escape in a field takes back what you typed since the last save, also while that save is on
+  its way, and closes nothing else. The next Escape closes the panel or the window around it.
+  In a search it empties the field first.
   The map and its legend go back with the field, and what somebody else saved during the typing
   is what comes back.
 - The smallest and the largest size by a column are saved when you leave the field, as the
@@ -233,13 +239,18 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   cannot have, and a filter's minimum above its maximum are refused in their box with the
   reason. The map and the legend stay as they were. The boundary was drawn and then failed to
   save, the size moved the other end along or became the nearest one allowed, and the filter
-  emptied the map. A refused boundary is set with the next one that makes room for it.
+  emptied the map. A refused boundary is set with the next one that makes room for it, and a
+  refused size with the other end of its range.
 - The two bounds of a filter can be typed one after the other. While the first was being saved,
   its answer put the stored text back into the second box, so that 12 to 18 was saved as 12 to
   2318 and a date lost its first letters. A box that somebody is in, or whose text is not saved
   yet, is left alone, also when somebody else changes the filter or an undo comes in between.
 - A time filter on a map of points, lines or areas ends where it says. Rows up to two minutes
   after its end were drawn too.
+- On a column of plain days the timeline moves by whole days, one at least, and the timeline
+  and the filter's boxes name days alone. A window of one day had no width: it played between
+  the midnights, where no row lies, the map was empty, and the filter was left at
+  "3 May 2025, 02:32".
 - In the API and for the assistant: a time filter with a date that does not exist, such as
   2025-02-31, is refused when it is written. It was stored, and the layer then failed to draw.
 - The range of a **Histogram** over whole numbers, such as hours of the day, has whole ends.
@@ -249,12 +260,16 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   They kept the colors the points had.
 - An arc or a line without an origin and a destination asks for them. The panel said that the
   SQL failed, and the chart over the class boundaries was missing.
+- The label of a layer's points is there again after **Hex bins** or **Grid** and back, as their
+  colors and sizes are. It was gone. While cells are drawn, its column is not published.
 - Classes of whole numbers keep their labels, such as "19 – 22", after **Hex bins** or **Grid**
   and back. They read "18 – 22" from then on.
 - A widget's editor says when a layer has no column that fits, where its list was empty.
 - Settings and widgets that need numbers, such as **Scale by** for a size, do not offer time
   differences and lists any more. They offered them and refused them once chosen. A filter
-  on a time difference lists its values.
+  on a time difference lists its values, in the words of the pop-up.
+- After Enter on a size, a class boundary or a filter's number or date that is refused, the cursor
+  stays in the box: Escape takes the text back, and Enter tries again. Neither did anything.
 - **Preview** of a map without a name shows the name typed in the publish panel. It said
   **Untitled map**.
 - When satellite images cannot be loaded, a line on the map says so, in the builder and on
@@ -297,6 +312,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   and lists your text. A project's name or note says what is stored by now, and you choose.
 - A name that is too long stays in its field, with the limit under it. Some fields cut it, and
   renaming a project threw it away.
+- The new name of a project or a workflow, and a project's new note, show as soon as you leave
+  the field. The old one stood there until the save was done, and typing the old name again
+  meanwhile did nothing.
 - Why a project's name or note was not saved stands under its field until you change it. It
   stood at the top of the page and went when you renamed another project. After Enter the
   cursor is back in the field.

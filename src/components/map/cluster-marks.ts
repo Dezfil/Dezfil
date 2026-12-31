@@ -2,7 +2,7 @@ import { ScatterplotLayer } from "@deck.gl/layers";
 import { buildClusterIndex, clusterBubbles, type ClusterBubble, type ClusterIndex } from "@/lib/cluster";
 import { dimRanges, dimValues, type LiveDim } from "@/lib/live-filters";
 import { layerOpacity } from "@/lib/style/deck-style";
-import { clusterColor, clusterEnds, type ClusterEnds } from "@/lib/style/drawn";
+import { clusterColor, clusterEnds, painted, type ClusterEnds } from "@/lib/style/drawn";
 import { representativeColor, type LayerStyle, type RgbaColor } from "@/lib/style/style";
 import type { ClusterViz } from "@/lib/viz";
 import type { LabelTone } from "@/lib/style/label-recipe";
@@ -38,7 +38,9 @@ export interface ClusterSurface {
  * counts stay truthful; the GPU filter extension deliberately stays off this
  * layer. A bubble's size says its count (sqrt scale); its color is the
  * style's one color, or a step of the ramp between the lowest and the highest
- * number among the bubbles, which the legend beside the map is told.
+ * number among the bubbles, which the legend beside the map is told. A layer
+ * whose fill is off has whole bubbles: they have no outline to be seen by, and
+ * the panel of clusters has no fill to turn on.
  */
 export function clusterMarks(
   layer: { id: string; geojson: unknown; style: LayerStyle; viz: ClusterViz },
@@ -64,7 +66,7 @@ export function clusterMarks(
   const bubbles = clusterBubbles(base.index, zoom, aggregate);
   const most = Math.max(1, ...bubbles.map((bubble) => bubble.count));
   const ends = aggregate ? clusterEnds(bubbles.map((bubble) => bubble.value)) : null;
-  const seenThrough = (alpha: number) => Math.min(1, Math.max(0, alpha * style.fillOpacity));
+  const seenThrough = (alpha: number) => (painted(style) ? Math.min(1, Math.max(0, alpha * style.fillOpacity)) : 1);
   const own = representativeColor(style);
   const fixed: RgbaColor = { ...own, a: seenThrough(own.a) };
   const colorOf = (bubble: ClusterBubble): RgbaColor => (aggregate ? { ...clusterColor(bubble.value, ends), a: seenThrough(1) } : fixed);

@@ -103,6 +103,31 @@ describe("a layer that changes its type", () => {
     expect((await update(made.id, { viz: vizOf("points") })).style.strokeWidth).toBe(2);
   });
 
+  it("turns a fill on that is off where the new type draws nothing else, in the same step", async () => {
+    const rings = { fillOpacity: 0, strokeWidth: 2 };
+    for (const type of ["cluster", "icon"] as const) {
+      const made = await layer(POINTS, rings);
+      expect((await update(made.id, { viz: vizOf(type) })).style.fillOpacity, type).toBe(0.72);
+      await journey.call("undo_change", { id: made.mapId, expected_revision: (await read(made.id)).editRevision });
+      const back = await read(made.id);
+      expect([back.viz.type, back.style.fillOpacity, back.style.strokeWidth]).toEqual(["points", 0, 2]);
+    }
+    // Its own color can be what is clear.
+    const made = await layer(POINTS), clear = { type: "constant" as const, color: { r: 9, g: 8, b: 7, a: 0 } };
+    await update(made.id, { style: { ...made.style, fill: clear, strokeWidth: 2 } });
+    const icons = await update(made.id, { viz: vizOf("icon") });
+    expect([icons.style.fill, icons.style.fillOpacity]).toEqual([{ type: "constant", color: { r: 9, g: 8, b: 7, a: 1 } }, 0.72]);
+  });
+
+  it("leaves a fill alone that is on, however faint, and one that is sent or not needed", async () => {
+    const faint = await layer(POINTS, { fillOpacity: 0.02, strokeWidth: 2 });
+    expect((await update(faint.id, { viz: vizOf("cluster") })).style.fillOpacity).toBe(0.02);
+    const rings = await layer(POINTS, { fillOpacity: 0, strokeWidth: 2 });
+    expect((await update(rings.id, { viz: vizOf("cluster"), style: rings.style })).style.fillOpacity).toBe(0);
+    const cells = await layer(POINTS, { fillOpacity: 0, strokeWidth: 2 });
+    for (const type of ["arc", "hexbin", "heatmap", "points"] as const) expect((await update(cells.id, { viz: vizOf(type) })).style.fillOpacity, type).toBe(0);
+  });
+
   it("goes by what new layers start with on this instance", async () => {
     metadataDb().prepare("INSERT INTO workspace_settings (key, value, updated_at) VALUES ('instance.newLayer.pointRadius', '12', '2026-01-01')").run();
     try {

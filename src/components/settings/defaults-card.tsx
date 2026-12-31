@@ -117,7 +117,7 @@ export function DefaultsNumber({ row, index, setting, unit, snapshot, name, pref
 }) {
   const field = row.fields[index], write = setting.write;
   const range = write?.kind === "integer" || write?.kind === "decimal" ? write : null;
-  return <NumberField label={name} unitKey={field.key} value={String(snapshot.values[field.key] ?? "")} kept={String(snapshot.kept[field.key] ?? "")} prefix={prefix}
+  return <NumberField label={name} unitKey={field.key} value={String(snapshot.values[field.key] ?? "")} sent={String(snapshot.sent[field.key] ?? "")} prefix={prefix}
     unit={field.unit} step={field.step} min={range?.min} max={range?.max}
     error={snapshot.errors[field.key]} errorId={errorId(row, index)}
     onStep={text => unit.step(field.key, text)} onType={text => unit.edit(field.key, text)} onCommit={() => unit.commit(field.key)} />;

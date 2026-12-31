@@ -90,6 +90,18 @@ const DRAWN: Record<string, Drawing> = {
     style: { fill: kinds(["bus", "tram"], [ORANGE, RED]), strokeBy: classed("passengers", [1000], [PALE, BLUE]), pointRadiusBy: by("passengers", [20, 5000], [6, 16]), strokeWidthBy: by("passengers", [20, 5000], [1, 4]) },
     lines: ["fill, Kind: bus", "fill, Kind: tram", "fill, Kind: other", "size, Passengers: 20 – 5,000"],
   },
+  // With the fill off nothing of a glyph is painted, and no icon is on the map.
+  "icons whose fill is off": {
+    geometry: "POINT", viz: { type: "icon", glyph: "bus" },
+    style: { fill: kinds(["bus", "tram"], [ORANGE, RED]), fillOpacity: 0, pointRadiusBy: by("passengers", [20, 5000], [6, 16]) },
+    lines: [],
+  },
+  // Clusters are painted whole then, for they have nothing else to be seen by.
+  "clusters whose fill is off": {
+    geometry: "POINT", viz: { type: "cluster", radiusPx: 45, color: { fn: "count" }, showCounts: true }, ends: [1, 14],
+    style: { fillOpacity: 0, strokeWidth: 2 },
+    lines: ["color, Point count: 1 to 14", "size, Point count: fewer – more"],
+  },
   // Every arc leaves in the color of its class and arrives green; none is black.
   "arcs by class to one color": {
     geometry: "POINT", viz: { type: "arc", ...OD, targetColor: GREEN }, style: { strokeBy: classed("riders", [350, 700], [PALE, BLUE, NAVY]), strokeWidth: 3 },

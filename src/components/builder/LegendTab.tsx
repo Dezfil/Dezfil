@@ -12,10 +12,10 @@ import { Checkbox, TextInput } from "../ui/Field";
 import { CornerPicker } from "../ui/CornerPicker";
 import type { NamedStyle } from "../map/LegendPanel";
 import { legendIcon, LegendSign } from "../map/LegendSign";
-import { labelPart, layerPart } from "../ui/typed-parts";
+import { layerPart } from "../ui/typed-parts";
 import { SortableCards } from "../widgets/SortableCards";
 import { orderForLegend } from "@/lib/style/legend-order";
-import { UnsavedLayer, UnsavedThing, useAcceptedLayer, useUnsavedMap, WithMark } from "./unsaved/marks";
+import { UnsavedLayer, UnsavedThing, useSentLayer, useUnsavedMap, WithMark } from "./unsaved/marks";
 import panel from "./panel.module.css";
 import styles from "./LegendTab.module.css";
 
@@ -499,10 +499,10 @@ function LegendEditor({
     commitAttrs(next);
   };
 
-  // What Escape gives back: the texts as the server accepted them last, by
-  // whomever, and not one that is still on its way or was refused.
-  const accepted = useAcceptedLayer(layer.id) ?? layer;
-  const acceptedLabels = legendLabelsOf(accepted);
+  // What Escape gives back: the texts as they were sent last, by whomever,
+  // and not one that was refused.
+  const sent = useSentLayer(layer.id) ?? layer;
+  const sentTexts = legendLabelsOf(sent);
   const typeAttr = (key: LegendChannelKey, text: string | null) => {
     const next = { ...attrs, [key]: text };
     setAttrs(next);
@@ -524,7 +524,7 @@ function LegendEditor({
         tier="place"
         className={styles.titleInput}
         value={title}
-        accepted={accepted.legendTitle ?? ""}
+        accepted={sent.legendTitle ?? ""}
         placeholder={layer.name}
         title="Legend title"
         aria-label={`Legend title, ${layer.name}`}
@@ -550,14 +550,14 @@ function LegendEditor({
               tier="place"
               className={styles.attrInput}
               value={hidden ? "" : (attrs[c.key] ?? "")}
-              accepted={accepted.legendAttrs?.[c.key] ?? ""}
+              accepted={sent.legendAttrs?.[c.key] ?? ""}
               placeholder={hidden ? "hidden" : c.words}
               disabled={hidden}
               aria-label={`${c.heading} variable name, ${layer.name}`}
               part={layerPart(layer.id, `legendAttrs.${c.key}`)}
               onChange={(e) => typeAttr(c.key, e.target.value)}
               // A name that somebody hid during the typing is hidden again.
-              onTakeBack={(old) => typeAttr(c.key, accepted.legendAttrs?.[c.key] === null ? null : old)}
+              onTakeBack={(old) => typeAttr(c.key, sent.legendAttrs?.[c.key] === null ? null : old)}
               onBlur={() => commitAttrs()}
               onKeyDown={leaveOnEnter}
             />
@@ -592,10 +592,10 @@ function LegendEditor({
             tier="place"
             className={styles.entryInput}
             value={labels[s.key] ?? ""}
-            accepted={acceptedLabels?.[s.key] ?? ""}
+            accepted={sentTexts?.[s.key] ?? ""}
             placeholder={s.placeholder}
             aria-label={`Legend label ${i + 1}, ${layer.name}`}
-            part={labelPart(layer.id, s.key)}
+            part={layerPart(layer.id, `legendLabelsByKey.${s.key}`)}
             onChange={(ev) => {
               const next = { ...labels, [s.key]: ev.target.value };
               setLabels(next);

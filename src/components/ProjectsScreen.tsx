@@ -247,8 +247,7 @@ export function ProjectsScreen({
   const renameProject = useCallback(
     async (name: string, id: string, from: string): Promise<NotTaken | null> => {
       const trimmed = name.trim();
-      const current = world?.projects.find((p) => p.id === id);
-      if (!current || !trimmed || trimmed === current.name) return null;
+      if (!trimmed || !world?.projects.some((p) => p.id === id)) return null;
       try {
         // The answer carries the advanced updated time: applying it
         // keeps the Recently-updated sort truthful without a reload.
@@ -318,7 +317,7 @@ export function ProjectsScreen({
         onKeyDown={(e) => e.stopPropagation()}
       />
     ) : (
-      <span className={gallery.cardName}>{p.name}</span>
+      <span className={gallery.cardName}>{renaming.shown(p.name, p.id)}</span>
     );
 
   const acts = (p: ProjectOverview, rowStyle: string) => {

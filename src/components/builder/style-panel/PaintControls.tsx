@@ -386,12 +386,12 @@ export function PaintControls({
           {legend && legend.kind !== "continuous" && (
             <ClassRows
               paint={paint}
+              field={field}
               legend={legend}
               channel={channel}
               custom={method === "custom"}
               disabled={disabled}
               onPaint={onPaint}
-              stored={typeof field === "string" ? field : field?.at(-1)}
             />
           )}
         </>

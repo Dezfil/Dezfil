@@ -18,8 +18,6 @@ export interface TypedPart {
 /** A setting of a map's layer, by where the layer stores it: `legendTitle`,
  * `viz.cellKm`. The map's own are named by the setting alone. */
 export const layerPart = (layerId: string, path: string) => `${layerId}/${path}`;
-/** The label of a line in a layer's legend, by the key of the line. */
-export const labelPart = (layerId: string, line: string) => layerPart(layerId, `legendLabelsByKey.${line}`);
 
 const LEFT = "[data-on-leave]";
 type Field = HTMLInputElement | HTMLTextAreaElement;

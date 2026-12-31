@@ -8,6 +8,7 @@
  */
 
 import { dayInWords } from "./calendar-day";
+import { DAY_MS } from "./whole-days";
 
 /** A time window in epoch milliseconds; null = open-ended on that side. */
 export type TimeWindowMs = [number | null, number | null];
@@ -82,8 +83,6 @@ export function msToBound(ms: number): string {
 // human labels ----
 
 export type TimeGranularity = "date" | "datetime" | "time";
-
-const DAY_MS = 86_400_000;
 
 /** Label granularity from the span being described: clock time within a
  * day, dates once months apart, both in between. */

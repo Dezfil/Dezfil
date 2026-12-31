@@ -45,6 +45,23 @@ describe("the counts on clusters", () => {
   });
 });
 
+describe("the color of a cluster", () => {
+  const alphas = ({ marks }: ReturnType<typeof draw>) => new Set(marks.props.data.map((bubble) => marks.props.getFillColor(bubble)[3]));
+
+  it("is whole where the layer's fill is off, for nothing else of a cluster is seen", () => {
+    const ink = { r: 10, g: 20, b: 30, a: 1 };
+    for (const color of ["fixed", { fn: "count" }] as ClusterViz["color"][]) {
+      expect(alphas(draw({ color }, { fillOpacity: 0 }))).toEqual(new Set([255]));
+      expect(alphas(draw({ color }, { fill: { type: "constant", color: { ...ink, a: 0 } }, fillOpacity: 1 }))).toEqual(new Set([255]));
+    }
+    expect(draw({ color: "fixed" }, { fill: { type: "constant", color: ink }, fillOpacity: 0 }).marks.props.getFillColor({ value: 1 } as ClusterBubble)).toEqual([10, 20, 30, 255]);
+  });
+
+  it("is as clear as the fill where that is on", () => {
+    for (const color of ["fixed", { fn: "count" }] as ClusterViz["color"][]) expect(alphas(draw({ color }, { fillOpacity: 0.4 }))).toEqual(new Set([102]));
+  });
+});
+
 describe("the ends of the clusters' colors", () => {
   it("are the lowest and the highest number among the bubbles on the map", () => {
     expect(draw().ends).toEqual([1, 14]);

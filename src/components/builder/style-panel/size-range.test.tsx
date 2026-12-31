@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { act, useEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { SizeScale } from "@/lib/style/style";
 import { mountForm } from "../../testing/field-host";
@@ -46,6 +46,76 @@ it("refuses a largest size below the smallest one", async () => {
   await leave("Radius maximum");
   expect([drawn, taken]).toEqual([[], []]);
   expect(page.wrong(box("Radius maximum"))).toBe("The maximum is below the minimum, 2 px. Type a larger size.");
+});
+
+describe("a refused size", () => {
+  const values = () => [box("Radius minimum").value, box("Radius maximum").value];
+  const reasons = () => [page.wrong(box("Radius minimum")), page.wrong(box("Radius maximum"))];
+  const typed = async (name: string, text: string) => { await page.type(box(name), text); await leave(name); };
+
+  it("is saved with the other one that makes room for it", async () => {
+    await page.render(<Size />);
+    await typed("Radius minimum", "33");
+    await page.type(box("Radius maximum"), "3");
+    expect([values(), drawn]).toEqual([["33", "3"], [[2, 3]]]);
+    expect(reasons()).toEqual(["The minimum is above the maximum, 3 px. Type a smaller size.", null]);
+    await page.type(box("Radius maximum"), "38");
+    expect([drawn.at(-1), reasons()]).toEqual([[33, 38], [null, null]]);
+    await leave("Radius maximum");
+    expect([taken, values(), reasons()]).toEqual([[[33, 38]], ["33", "38"], [null, null]]);
+  });
+
+  it("goes the other way round as well", async () => {
+    first = [12, 20];
+    await page.render(<Size />);
+    await typed("Radius maximum", "8");
+    await typed("Radius minimum", "4");
+    expect([taken, values(), reasons()]).toEqual([[[4, 8]], ["4", "8"], [null, null]]);
+  });
+
+  it("stays with its reason where the other one makes no room, which is saved alone", async () => {
+    await page.render(<Size />);
+    await typed("Radius minimum", "33");
+    await typed("Radius maximum", "30");
+    expect([taken, values()]).toEqual([[[2, 30]], ["33", "30"]]);
+    expect(reasons()).toEqual(["The minimum is above the maximum, 30 px. Type a smaller size.", null]);
+    await typed("Radius maximum", "61");
+    expect([taken.length, values()]).toEqual([1, ["33", "61"]]);
+    expect(reasons()).toEqual(["The minimum is above the maximum, 30 px. Type a smaller size.", "A size cannot be above 60 px. Type a smaller size."]);
+  });
+
+  it("is offered, and not saved, once somebody else's change makes room for it", async () => {
+    let comes!: (range: [number, number]) => void;
+    function Shared() {
+      const [range, setRange] = useState<[number, number]>([2, 20]);
+      useEffect(() => { comes = setRange; }, []);
+      const save = async (next: SizeScale) => { taken.push(next.range); setRange(next.range); return true; };
+      return <SizeControl label="Radius" field={["style.pointRadius", "style.pointRadiusBy"]} fixed={5} fixedMin={1} fixedMax={40} fixedStep={1} rangeCap={60}
+        scale={{ attribute: "v", domain: [0, 100], range }} fields={[]} disabled={false} defaultRange={[2, 20]} resolveScale={async () => null}
+        onFixed={() => {}} onScale={(next) => { void save(next); }} onScalePreview={() => {}} onScaleCommit={save} />;
+    }
+    await page.render(<Shared />);
+    await typed("Radius minimum", "33");
+    await act(async () => comes([2, 40]));
+    expect([values(), reasons()[0]]).toEqual([["33", "40"], "33 px fits now. Press Enter in the box to use it."]);
+    await leave("Radius maximum");
+    expect(taken).toEqual([]);
+    await leave("Radius minimum");
+    expect([taken, reasons()]).toEqual([[[33, 40]], [null, null]]);
+    // The size it was typed over is another: the text goes with it.
+    await typed("Radius minimum", "50");
+    await act(async () => comes([5, 40]));
+    expect([values(), reasons()]).toEqual([["5", "40"], [null, null]]);
+  });
+
+  it("goes with the other one on Escape, in either box", async () => {
+    await page.render(<Size />);
+    await typed("Radius minimum", "33");
+    await page.typeIn(box("Radius maximum"), "38");
+    expect(await page.pressKey("Escape")).toBe(true);
+    await leave("Radius maximum");
+    expect([taken, values(), reasons()]).toEqual([[], ["2", "20"], [null, null]]);
+  });
 });
 
 it("takes an emptied box for nothing typed yet", async () => {

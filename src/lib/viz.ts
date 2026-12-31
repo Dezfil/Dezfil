@@ -223,8 +223,9 @@ export function defaultViz(type: LayerViz["type"]): LayerViz {
 
 /** The style a viewer must render: an aggregated layer draws its cells with
  * the viz fill — and cells keep one data-driven channel only, so the
- * outline/size channels are stripped; everything else draws the layer
- * style as-is. */
+ * outline/size channels are stripped, and so are the columns that features are
+ * labeled and ranked by: cells are labeled with what they count. Everything
+ * else draws the layer style as-is. */
 export function effectiveStyle(style: LayerStyle, viz: LayerViz): LayerStyle {
   if (!isAggregated(viz)) return style;
   const cells: LayerStyle = viz.fill ? { ...style, fill: viz.fill } : { ...style };
@@ -233,6 +234,11 @@ export function effectiveStyle(style: LayerStyle, viz: LayerViz): LayerStyle {
   delete cells.strokeWidthBy;
   // Cells rise by the viz elevation, never the polygon channel.
   delete cells.heightBy;
+  if (cells.label) {
+    cells.label = { ...cells.label };
+    delete cells.label.attribute;
+    delete cells.label.priorityField;
+  }
   return cells;
 }
 

@@ -25,7 +25,9 @@ const LABEL_PROPERTIES = {
   attribute: {
     type: "string",
     description:
-      "Label source column; omit on aggregated layers.",
+      "Label source column; omit on aggregated layers, whose cells are " +
+      "labeled with their value. One the layer already had stays stored " +
+      "there, without effect, until it draws its features again.",
   },
   size: {
     type: "number",

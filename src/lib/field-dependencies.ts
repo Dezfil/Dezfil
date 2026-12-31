@@ -117,10 +117,9 @@ export function styleChannelAttributes(
     read("radius", style.pointRadiusBy?.attribute),
     read("width", style.strokeWidthBy?.attribute),
     read("height", style.heightBy?.attribute),
-    style.label?.attribute ?? null,
-    // The thinning priority: the canvas ranks labels by it. Cells have no
-    // column to be ranked by.
-    isAggregated(viz) ? null : (style.label?.priorityField ?? null),
+    // The label, and the thinning priority that the canvas ranks labels by.
+    // Cells are labeled with what they count and ranked by no column.
+    ...(isAggregated(viz) ? [] : [style.label?.attribute ?? null, style.label?.priorityField ?? null]),
   ];
 }
 

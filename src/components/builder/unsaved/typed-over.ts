@@ -14,14 +14,15 @@ import type { MapChange } from "./map-changes";
 type Values = Record<string, unknown>;
 const LABELS = "legendLabelsByKey";
 const placeOf = (part: string): { layerId: string | null; path: string[] } => {
-  const cut = part.indexOf("/"), at = part.slice(cut + 1);
-  // The key of a legend's line can have points of its own.
-  return { layerId: cut < 0 ? null : part.slice(0, cut), path: at.startsWith(`${LABELS}.`) ? [LABELS, at.slice(LABELS.length + 1)] : at.split(".") };
+  const cut = part.indexOf("/"), path = part.slice(cut + 1);
+  // What a label is stored by names a column or a category, dots and all.
+  return { layerId: cut < 0 ? null : part.slice(0, cut), path: path.startsWith(`${LABELS}.`) ? [LABELS, path.slice(LABELS.length + 1)] : path.split(".") };
 };
-/** A layer with the labels of its legend by the lines they name, whichever way it has them. */
-const labelled = (layer: Layer | undefined) => layer && { ...layer, [LABELS]: legendLabelsOf(layer) };
-const holder = (map: MapWithLayers, layerId: string | null) =>
-  (layerId === null ? map : labelled(map.layers.find((layer) => layer.id === layerId))) as Values | undefined;
+const holder = (map: MapWithLayers, layerId: string | null): Values | undefined => {
+  if (layerId === null) return map as unknown as Values;
+  const layer = map.layers.find(({ id }) => id === layerId);
+  return layer && { ...layer, [LABELS]: legendLabelsOf(layer) };
+};
 
 /** What the map stores for a part; undefined where it has none of it. */
 function storedAt(map: MapWithLayers, part: string): unknown {
@@ -38,8 +39,12 @@ export function typedOver(known: MapWithLayers, read: MapWithLayers): boolean {
 /** The settings whose field holds the stored text itself. */
 const TEXTS = new Set(["name", "legendTitle", LABELS, "legendAttrs"]);
 
-const put = (value: unknown, [key, ...rest]: string[], text: string | null): unknown =>
-  key === undefined ? text : { ...(value as Values | null), [key]: put((value as Values | null)?.[key], rest, text) };
+const put = (value: unknown, [key, ...rest]: string[], text: string | null): unknown => {
+  if (key === undefined) return text;
+  const next: Values | unknown[] = /^\d+$/.test(key) ? Array.from((value as unknown[] | null) ?? []) : { ...(value as Values | null) };
+  (next as Values)[key] = put((next as Values)[key], rest, text);
+  return Array.isArray(next) ? Array.from(next, (each) => each ?? null) : next;
+};
 
 /** The map as its page shows it, with what is typed in it, for the list of
  * what is not saved. What is typed as a number or a date is a setting only
@@ -59,8 +64,8 @@ export function withTypedParts(held: MapWithLayers, typed: readonly TypedPart[])
     // A name left empty is no new name.
     if (path[0] === "name" && !text) continue;
     const written = <T extends object>(at: T): T => ({ ...at, [path[0]]: put((at as Values)[path[0]], path.slice(1), text || null) });
-    const relabelled = (at: Layer): Layer => ({ ...at, [LABELS]: withShownLabels(legendLabelsOf(at), new Map([[path[1], text || null]])) });
-    map = of ? { ...map, layers: map.layers.map((layer) => (layer === of ? (path[0] === LABELS ? relabelled : written)(layer) : layer)) } : written(map);
+    const labelled = (layer: Layer): Layer => ({ ...layer, [LABELS]: withShownLabels(legendLabelsOf(layer), new Map([[path[1], text]])) });
+    map = of ? { ...map, layers: map.layers.map((layer) => (layer !== of ? layer : path[0] === LABELS ? labelled(layer) : written(layer))) } : written(map);
   }
   return { held: map, rows };
 }

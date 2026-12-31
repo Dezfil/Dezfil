@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { enterLeaves } from "../../ui/enter-leaves";
 import { FieldMessage, TextInput, fieldError } from "../../ui/Field";
 import styles from "../FilterSection.module.css";
 
@@ -23,12 +24,12 @@ export function outOfOrder(low: number, high: number, side: Side, words: { low: 
  * the reason under it, and the filter stays as it was. */
 export function BoundBoxes({
   type,
+  part,
   texts,
   accepted,
   hints,
   inFull,
   names,
-  part,
   refused,
   onEnter,
   onText,
@@ -36,16 +37,16 @@ export function BoundBoxes({
   onCommit,
 }: {
   type: "number" | "text";
+  /** Which part of the map the filter is. */
+  part?: string;
   texts: readonly [string, string];
-  /** The bounds as they were accepted last, for Escape. */
+  /** The bounds as they were sent last, for Escape. */
   accepted: readonly [string, string];
   hints: readonly [string, string];
   /** On hover, what an empty box's hint stands for, where that is too long for
    * the box. */
   inFull?: readonly (string | undefined)[];
   names: readonly [string, string];
-  /** Which part of the map the filter is, for a page that others change too. */
-  part?: string;
   refused: Refused;
   onEnter: (side: Side, text: string) => void;
   onText: (side: Side, text: string) => void;
@@ -70,9 +71,7 @@ export function BoundBoxes({
       onChange={(e) => onText(side, e.target.value)}
       onTakeBack={(old) => onTakeBack(side, old)}
       onBlur={() => onCommit(side)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") e.currentTarget.blur();
-      }}
+      onKeyDown={enterLeaves}
     />
   );
   return (

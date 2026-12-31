@@ -9,7 +9,8 @@ interface Edit {
   /** This opening of the field, and no other: a field that goes can still be left. */
   readonly nth: number;
   readonly of: string;
-  /** What stood in the field as it was opened. */
+  /** What stood in the field as it was opened: the text that is stored, or the
+   * one on its way. */
   readonly from: string;
   readonly text: string;
   readonly problem: string | null;
@@ -30,6 +31,10 @@ export type NotTaken = string | { problem: string; from: string };
  * was opened with, or the one saved from here before it. A text longer than
  * `limit` is not sent at all: it stays in its field.
  *
+ * A text on its way is the one that the place shows, that the field opens with
+ * and that Escape goes back to: it was left with that one. The place asks for
+ * it by `shown`.
+ *
  * Where a page has several, each text is held by what it is of: one that is
  * refused while another is edited waits for that one, and comes back into its
  * own field once the other has ended.
@@ -42,6 +47,8 @@ export function usePlaceEdit(save: (text: string, of: string, from: string) => P
   const opened = useRef(0);
   const enter = (next: Omit<Edit, "nth">) => set({ ...next, nth: opened.current += 1 });
   const out = useRef(0);
+  /** The texts that were sent and not answered yet. */
+  const [sent, setSent] = useState<ReadonlyMap<string, string>>(new Map());
   /** The texts that were not taken and have no field at the moment. */
   const kept = useRef(new Map<string, Edit>());
   /** How often each was saved: only the last attempt speaks for its text. */
@@ -57,21 +64,28 @@ export function usePlaceEdit(save: (text: string, of: string, from: string) => P
     kept.current.delete(next.of);
     enter(next);
   };
-  const refuse = (text: Edit) => {
+  /** `from` is the text that is stored, as far as it was known. */
+  const refuse = (text: Edit, from: string) => {
     const open = now.current;
     if (!open) enter(text);
     else if (open.of !== text.of) kept.current.set(text.of, text);
     // Opened again meanwhile: what is typed there now goes before it.
     else if (open.text === open.from) enter(text);
+    // It was typed over one that will not be stored.
+    else set({ ...open, from });
   };
   useUnsavedNote(edit !== null);
   useOpenSaves({ open: () => out.current > 0, refused: () => now.current?.problem != null || kept.current.size > 0 });
+  const shown = (stored: string, of = "") => sent.get(of) ?? stored;
   return {
     edit,
+    /** The text as it stands in its place: the one on its way, or `stored`. */
+    shown,
     /** Why the text cannot be kept as it stands: said while it is typed. */
     long: edit && tooLong(edit.text, limit),
-    /** Opens the field over a text; `of` names which one, where a page has several. */
-    open: (text: string, of = "") => {
+    /** Opens the field over what is stored; `of` names which one, where a page has several. */
+    open: (stored: string, of = "") => {
+      const text = shown(stored, of);
       const standing = now.current, waiting = kept.current.get(of);
       if (standing?.problem != null && standing.of !== of) kept.current.set(standing.of, standing);
       kept.current.delete(of);
@@ -92,20 +106,24 @@ export function usePlaceEdit(save: (text: string, of: string, from: string) => P
       const long = tooLong(left.text, limit);
       if (long) { set({ ...left, problem: long }); return; }
       end();
-      if (left.text === left.from) return;
+      if (left.text.trim() === left.from.trim()) return;
       out.current += 1;
       const attempt = (tries.current.get(left.of) ?? 0) + 1;
       tries.current.set(left.of, attempt);
+      setSent((texts) => new Map(texts).set(left.of, left.text.trim()));
       const send = async () => {
         const own = stored.current.get(left.of), from = own && left.nth <= own.until ? own.text : left.from;
         const no = await save(left.text, left.of, from);
-        if (no === null) stored.current.set(left.of, { text: left.text, until: opened.current });
-        else if (tries.current.get(left.of) === attempt) refuse({ ...left, from, byKey, ...(typeof no === "string" ? { problem: no } : no) });
+        // What was opened or typed over this one until now stands on what is
+        // stored: this text, or where it was refused the one from before it.
+        stored.current.set(left.of, { text: no === null ? left.text : from, until: opened.current });
+        if (no !== null && tries.current.get(left.of) === attempt) refuse({ ...left, from, byKey, ...(typeof no === "string" ? { problem: no } : no) }, from);
       };
       const before = under.current.get(left.of);
       const saving = (before ? before.then(send) : send()).finally(() => {
         out.current -= 1;
         if (under.current.get(left.of) === saving) under.current.delete(left.of);
+        if (tries.current.get(left.of) === attempt) setSent((texts) => new Map([...texts].filter(([of]) => of !== left.of)));
       });
       under.current.set(left.of, saving);
     },

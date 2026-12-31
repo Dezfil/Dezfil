@@ -143,8 +143,9 @@ test("opacity, polygon extrusion, legend editing, and the external-refresh contr
     ).toBeVisible();
     // Tilt so the prisms are visible, then the canvas must move. The
     // builder's stage toggle eases the camera and can settle back under
-    // a re-render (journey 3D step) — re-click until pressed.
-    const tiltBtn = page.getByRole("button", { name: /Tilt the map|Back to flat/ });
+    // a re-render (journey 3D step) — re-click until pressed. The panel offers
+    // the tilt as well, by the same words, where heights lie on a flat map.
+    const tiltBtn = page.locator("button[aria-pressed]").and(page.getByRole("button", { name: /Tilt the map|Back to flat/ }));
     await expect
       .poll(
         async () => {

@@ -135,7 +135,7 @@ function NumberRowView({ row, setting, unit, snapshot }: { row: NumberRow; setti
   const range = pageRange(row, setting.write);
   const error = snapshot.errors[row.key], errorId = `${row.id}-error`;
   return <SettingRow id={row.id} label={row.label}>
-    <NumberField label={row.label} unitKey={row.key} value={String(snapshot.values[row.key] ?? "")} kept={String(snapshot.kept[row.key] ?? "")} unit={row.unit}
+    <NumberField label={row.label} unitKey={row.key} value={String(snapshot.values[row.key] ?? "")} sent={String(snapshot.sent[row.key] ?? "")} unit={row.unit}
       min={range.min} max={range.max} step={row.places ? 10 ** -row.places : 1} error={error} errorId={errorId}
       onStep={text => unit.step(row.key, text)} onType={text => unit.edit(row.key, text)} onCommit={() => unit.commit(row.key)} />
     {snapshot.saved.includes(row.key) && <SavedMark />}

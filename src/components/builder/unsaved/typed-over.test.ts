@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { aLayer, aMap } from "../../testing/a-map";
-import { labelPart, layerPart } from "../../ui/typed-parts";
+import { layerPart } from "../../ui/typed-parts";
 import { withTypedParts } from "./typed-over";
 
 /** Typed text on its way into the list of what is not saved. That the page
@@ -8,7 +8,7 @@ import { withTypedParts } from "./typed-over";
 const SLOW = "fill:speed.max:=12.5", FAST = "fill:speed.max:=80";
 const typed = (part: string, text: string) => ({ part, label: "Legend label 1, Roads", text });
 const labels = (held: Parameters<typeof withTypedParts>[0], text: string) => {
-  const { held: map, rows } = withTypedParts(held, [typed(labelPart("roads", SLOW), text)]);
+  const { held: map, rows } = withTypedParts(held, [typed(layerPart("roads", `legendLabelsByKey.${SLOW}`), text)]);
   expect(rows).toEqual([]);
   return map.layers[0].legendLabelsByKey;
 };

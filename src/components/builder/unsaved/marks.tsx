@@ -49,13 +49,20 @@ const AcceptedMap = createContext<MapWithLayers | null | undefined>(null);
 export const AcceptedMapProvider = AcceptedMap.Provider;
 /** One of its layers as it is there; undefined where it has it no more. */
 export const useAcceptedLayer = (id: string | null): Layer | undefined => useContext(AcceptedMap)?.layers.find((layer) => layer.id === id);
+
+const SentMap = createContext<MapWithLayers | null | undefined>(null);
 /**
- * A setting of the layer around it as the server last accepted it, which is
- * where Escape in its field goes back to: what the panel shows may still be on
- * its way, or refused. Undefined where nobody knows, or it has none.
+ * The map as this page sent it last: what the server answered with, and what
+ * is on its way to it. Nothing that was refused. Escape in a field that is
+ * saved as it is left goes back to this, and to nothing that is only typed.
  */
-export function useAcceptedSetting<V>(path: string): V | undefined {
-  const layer = useAcceptedLayer(useContext(LayerId));
+export const SentMapProvider = SentMap.Provider;
+export const useSentMap = () => useContext(SentMap);
+export const useSentLayer = (id: string | null): Layer | undefined => useSentMap()?.layers.find((layer) => layer.id === id);
+/** A setting of the layer around it as it was sent last. Undefined where
+ * nobody knows, or it has none. */
+export function useSentSetting<V>(path: string): V | undefined {
+  const layer = useSentLayer(useContext(LayerId));
   const value = layer && at(layer, path);
   return value === NOWHERE ? undefined : (value as V | undefined);
 }
