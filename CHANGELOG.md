@@ -208,8 +208,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - **Settings** is marked in the side menu on all of its tabs, **Account** included.
 - The question before a new sign-in link for somebody who never signed in names only what it
   ends: the link you gave them before.
-- In the API, a layer of arcs or lines without its two ends answers its export, its extent and a
-  place search of its map with what is missing. It was a 500.
+- In the API, a layer of arcs or lines without its two ends answers its export and its extent with
+  what is missing, and a place search of its map answers for the other layers. Each was a 500.
 
 ### Fixed
 
