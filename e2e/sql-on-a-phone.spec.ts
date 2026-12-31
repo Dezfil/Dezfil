@@ -180,6 +180,7 @@ test.describe("SQL on a phone", () => {
       });
       for (const name of ["Sources", "Query"]) {
         await part(page, name).tap();
+        await expect(part(page, name), `${name} at ${frame.width}`).toHaveAttribute("aria-selected", "true");
         expect(await underFinger(page, '[data-part="results"]'), `${name} at ${frame.width}`).toEqual([]);
         await expect(panel(page, "results")).toHaveCSS("opacity", "0");
         for (let i = 0; i < 25; i++) {
