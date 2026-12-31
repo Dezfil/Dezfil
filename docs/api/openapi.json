@@ -18815,9 +18815,10 @@
           "subject": {
             "path": "/api/catalogue/tables?names={name}",
             "argument": "name",
-            "name": "name",
+            "name": "qualifiedName",
             "collection": "tables",
-            "identity": "name"
+            "identity": "qualifiedName",
+            "otherwise": "/api/tables/{name}"
           }
         },
         "x-display": {
@@ -31608,9 +31609,10 @@
           "subject": {
             "path": "/api/catalogue/tables?names={name}",
             "argument": "name",
-            "name": "name",
+            "name": "qualifiedName",
             "collection": "tables",
-            "identity": "name"
+            "identity": "qualifiedName",
+            "otherwise": "/api/tables/{name}"
           }
         },
         "x-display": {

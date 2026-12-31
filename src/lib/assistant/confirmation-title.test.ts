@@ -131,6 +131,40 @@ it("a connection is named alone: an account has no two of one name", async () =>
   expect(await title(who, "delete_postgis_connection", { id: first.id })).toBe("Delete City data?");
 });
 
+describe("a table", () => {
+  const CLEAR = { expectedRevision: "r1" };
+  it("is asked about by every address its deletion takes, and named as it is called", async () => {
+    const who = ada(); await facts(who);
+    const { id } = metadataDb().prepare("SELECT id FROM data_tables WHERE name = 'facts'").get() as { id: string };
+    const { sql_name: ada_ } = metadataDb().prepare("SELECT sql_name FROM accounts WHERE id = 'ada'").get() as { sql_name: string };
+    for (const name of ["facts", "FACTS", `${ada_}.facts`, id]) {
+      expect(await title(who, "delete_table", { name }), name).toBe("Delete facts?");
+      expect(await title(who, "clear_table_geometry", { name, ...CLEAR }), name).toBe("Clear geometry from facts?");
+    }
+    // The address the call gives is the one that is deleted.
+    await who.ask("Delete it", [callsTools(["delete_table", { name: "Facts" }]), says("Gone.")]);
+    await who.answer((await who.waiting())[0].id, true);
+    expect(metadataDb().prepare("SELECT 1 FROM data_tables WHERE id = ?").get(id)).toBeUndefined();
+  });
+  it("of another person is named with its owner where it can be opened, and is not there otherwise", async () => {
+    const who = ada(), bea = askingPerson("bea", origin, () => {}); await facts(bea);
+    const { id } = metadataDb().prepare("SELECT id FROM data_tables WHERE name = 'facts'").get() as { id: string };
+    const { sql_name } = metadataDb().prepare("SELECT sql_name FROM accounts WHERE id = 'bea'").get() as { sql_name: string };
+    for (const name of [`${sql_name}.facts`, id, "facts"]) {
+      const runId = await who.ask("Delete it", [callsTools(["delete_table", { name }]), says("It is not there.")]);
+      expect(await who.waiting(), name).toEqual([]);
+      expect((await who.record(runId)).actions[0].status, name).toBe("refused");
+    }
+    shareProject("bea", "P", [["ada", "viewer"]], [id]);
+    for (const name of [`${sql_name}.facts`, `${sql_name}.Facts`, id]) expect(await title(who, "delete_table", { name }), name).toBe(`Delete ${sql_name}.facts?`);
+  });
+  it("is asked about by the address the call gives when it can't be read", async () => {
+    const who = ada(); await facts(who);
+    failing = ["/api/tables/Facts"];
+    expect(await title(who, "delete_table", { name: "Facts" })).toBe("Delete Facts?");
+  });
+});
+
 describe("something that is not there", () => {
   const SAID = (noun: string) => `There is no such ${noun}, or you cannot open it. It may have been deleted already. Nothing was changed.`;
   const NOWHERE = "36394cb1-79ca-45c5-99cf-a5193d115778";

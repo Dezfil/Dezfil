@@ -53,6 +53,8 @@ export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: C
   let read: unknown;
   let refused: ApiError | undefined;
   let gone = false;
+  /** Its name, where no other thing can have the same. */
+  let only: string | undefined;
   // One pass over the declared words: what a call gives is never read as a
   // placeholder of its own. An address that cannot be shown refuses here.
   const wordsWith = (filled: Record<string, string>, saved?: unknown): ResolvedConfirmation => {
@@ -66,7 +68,8 @@ export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: C
     return { target: render(words.target), button: words.button, consequence: planned ? runQuestion(planned, saved) : render(words.consequence) };
   };
   if (words.subject.path === null) return { runPlanRevision, words: wordsWith({ target: shown }) };
-  const pathname = words.subject.path.replace(/\{([^}]+)\}/g, (_, key: string) => encodeURIComponent(String(call.args[key] ?? "")));
+  const pathOf = (path: string) => path.replace(/\{([^}]+)\}/g, (_, key: string) => encodeURIComponent(String(call.args[key] ?? "")));
+  const pathname = pathOf(words.subject.path);
   try {
     const response = await get(pathname);
     if (response.ok) {
@@ -85,11 +88,22 @@ export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: C
       refused = await readRefusal(response);
       gone = response.status === 404;
     }
+    // The list may know the thing by one of its addresses alone. It is gone
+    // only when it has none of those the action takes.
+    if (gone && words.subject.otherwise !== undefined) {
+      gone = false;
+      const other = await get(pathOf(words.subject.otherwise));
+      refused = other.ok ? undefined : await readRefusal(other);
+      gone = other.status === 404;
+      if (other.ok) read = await other.json();
+      const called = valuesAt(read, words.subject.name)[0];
+      if (typeof called === "string" && called) only = called;
+    }
   } catch { /* Identity remains exact if the optional display name cannot be read. */ }
   // Nobody is asked about a thing that is not there. A read that says more
   // than that ends the turn in its own words.
   if (gone) throw refused && refused.code !== "not_found" ? refused : new SubjectNotThere(tool);
-  const { text: target, bare } = name && name !== identity
+  const { text: target, bare } = only !== undefined ? { text: only, bare: [] } : name && name !== identity
     ? await subjectName(words.subject, { id: shown, name, path: pathname, read }, deps.context?.page === "builder" ? deps.context.mapId : null, async (path) => {
       try { const response = await get(path); return response.ok ? await response.json() : undefined; }
       catch { return undefined; }

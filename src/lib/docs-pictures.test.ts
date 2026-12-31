@@ -296,9 +296,9 @@ describe("the assistant scenes", () => {
     expect(tools.get("update_layer")?.confirm).toBe(false);
     const remove = tools.get("delete_table");
     expect(remove?.confirm).toBe(true);
-    // The card names the dataset by the name in the call, the same on every
+    // The card names the table as the call does, the same on every
     // run, and never by an identity the run makes.
-    expect(remove?.confirmation).toMatchObject({ target: "Delete {target}?", subject: { argument: "name", name: "name", identity: "name" } });
+    expect(remove?.confirmation).toMatchObject({ target: "Delete {target}?", subject: { argument: "name", name: "qualifiedName", identity: "qualifiedName" } });
   });
 
   it("hold steady the action time the pane shows, under the name the pane reads it by", () => {

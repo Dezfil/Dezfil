@@ -87,6 +87,10 @@ export interface ConfirmationWords {
      * Empty collection path means the response itself is an array. */
     collection?: string;
     identity?: string;
+    /** The documented read that takes every address the action itself takes,
+     * where the list knows one alone: asked when the list has no such entry.
+     * Its answer is the subject, and the name in it is no other one's. */
+    otherwise?: string;
     /** Where the others of its kind are listed. With it, `{target}` is the
      * name alone while no other one the person can open reads the same, and a
      * thing inside another one names that one too when it was asked about from
