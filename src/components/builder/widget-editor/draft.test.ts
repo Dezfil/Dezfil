@@ -3,6 +3,7 @@ import type { MapWidget, WidgetType } from "@/lib/widgets";
 import {
   WIDGET_TYPES,
   draftOf,
+  draftOn,
   draftValid,
   emptyDraft,
   materialize,
@@ -201,5 +202,25 @@ describe("widget draft — round trip", () => {
     expect(d.type).toBe("category");
     expect(d.titled).toBe(true);
     expect(materialize(d, "w1", false)).toEqual(widget);
+  });
+});
+
+describe("widget draft: the widget changed under it", () => {
+  const was: MapWidget = { id: "w", type: "formula", layerId: LAYER, title: "Speed", field: "speed", agg: "avg", aggField: null, unit: "km/h", note: null, format: null, visible: true };
+  const on = (typedIn: Partial<Draft>, now: Partial<MapWidget>) =>
+    materialize(draftOn({ ...draftOf(was), ...typedIn }, was, { ...was, ...now }), "w", true);
+
+  it("keeps what was changed here and takes everything else from the widget", () => {
+    expect(on({ title: "Mean speed" }, { unit: "mph", note: "2026 only" })).toMatchObject({ title: "Mean speed", unit: "mph", note: "2026 only", field: "speed" });
+    expect(on({}, { title: "Pace", field: "pace", agg: "max" })).toMatchObject({ title: "Pace", field: "pace", agg: "max" });
+    // Both changed the same setting: the editor's is the later word, and it is in sight.
+    expect(on({ unit: "m/s" }, { unit: "mph" }).unit).toBe("m/s");
+  });
+
+  it("takes a column only together with its layer and its kind", () => {
+    expect(on({ field: "length", agg: "sum" }, { layerId: "layer-2", field: "riders" })).toMatchObject({ layerId: LAYER, field: "length", agg: "sum" });
+    expect(on({ title: "Lines" }, { type: "category", field: "line", agg: "count", unit: null })).toMatchObject({ type: "category", field: "line", agg: "count", title: "Lines" });
+    // A unit means nothing to a list of categories: the number stays one.
+    expect(on({ unit: "m/s" }, { type: "category", field: "line", agg: "count", unit: null })).toMatchObject({ type: "formula", field: "speed", agg: "avg", unit: "m/s" });
   });
 });

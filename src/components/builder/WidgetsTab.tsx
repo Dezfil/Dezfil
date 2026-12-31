@@ -22,6 +22,7 @@ import { useOtherOwner } from "./map-owner";
 import { WidgetDraftEditor } from "./widget-editor/WidgetDraftEditor";
 import {
   draftOf,
+  draftOn,
   draftTouched,
   draftValid,
   emptyDraft,
@@ -75,7 +76,18 @@ export function WidgetsTab({
   // What a published map shows is its owner's to choose.
   const otherOwner = useOtherOwner(map);
   const [draft, setDraft] = useState<Draft | null>(null);
-  useUnsavedNote(draft !== null);
+  // The widget the open editor goes by: when it changes on the page, what was
+  // not typed here follows it, in the same render.
+  const [under, setUnder] = useState<MapWidget | null>(null);
+  const edited = draft?.id ? widgets.find((w) => w.id === draft.id) : undefined;
+  if (draft && edited && edited !== under) {
+    setUnder(edited);
+    if (under?.id === edited.id) setDraft(draftOn(draft, under, edited));
+  }
+  // An editor with nothing of its own goes with its widget.
+  if (draft && !edited && under?.id === draft.id && !draftTouched(draft, [under])) setDraft(null);
+  const touched = draft !== null && draftTouched(draft, widgets);
+  useUnsavedNote(touched);
   const [fieldsByLayer, setFieldsByLayer] = useState<
     Record<string, LayerField[]>
   >({});
@@ -167,7 +179,7 @@ export function WidgetsTab({
   // After a refused save the open editor counts as unsaved work too, a
   // widget that is not complete yet included.
   const { onOpenWidget } = useUnsavedMap();
-  const openKey = draft && draftTouched(draft, widgets) ? JSON.stringify(materialize(draft)) : "";
+  const openKey = draft && touched ? JSON.stringify(materialize(draft)) : "";
   useEffect(() => {
     onOpenWidget(openKey ? (JSON.parse(openKey) as MapWidget) : null);
     return () => onOpenWidget(null);

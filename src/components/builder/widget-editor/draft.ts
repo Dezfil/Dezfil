@@ -111,12 +111,31 @@ export function nextDraft(
   return next;
 }
 
+/** What a widget reads: a column belongs to its layer, and its use to the kind. */
+const SOURCE = ["type", "layerId", "field", "agg", "aggField"] as const;
+/** How it says it. Another kind has none of the last three. */
+const WORDS = ["title", "unit", "note", "format"] as const;
+
+/**
+ * An open editor on a widget that was saved anew under it, by an undo, the
+ * assistant or another page: what was changed here stays, and the rest is what
+ * the widget has now, so Save writes no old setting over a newer one.
+ */
+export function draftOn(d: Draft, was: MapWidget, now: MapWidget): Draft {
+  const mine = (key: (typeof SOURCE)[number] | (typeof WORDS)[number]) => (d[key] ?? null) !== (was[key] ?? null);
+  const anotherKind = now.type !== was.type;
+  const source = SOURCE.some(mine) || (anotherKind && WORDS.some((key) => key !== "title" && mine(key)));
+  const taken = [...(source ? [] : SOURCE), ...WORDS.filter((key) => !mine(key) && (key === "title" || !(source && anotherKind)))];
+  return { ...d, ...Object.fromEntries(taken.map((key) => [key, now[key] ?? null])) };
+}
+
 /** Whether the editor holds something its widget does not: an add from its
- * first choice on, an edit once a setting differs. */
+ * first choice on, an edit once a setting differs. An editor whose widget is
+ * gone is not on the page, and nothing in it is anybody's to lose. */
 export function draftTouched(d: Draft, widgets: readonly MapWidget[]): boolean {
   if (d.id === null) return d.type !== null || d.title.trim() !== "";
   const widget = widgets.find((w) => w.id === d.id);
-  return !widget || JSON.stringify(materialize(d, widget.id, widget.visible)) !== JSON.stringify(materialize(draftOf(widget), widget.id, widget.visible));
+  return widget !== undefined && JSON.stringify(materialize(d, widget.id, widget.visible)) !== JSON.stringify(materialize(draftOf(widget), widget.id, widget.visible));
 }
 
 /** Whether the draft can be saved. An untyped draft never can — which is

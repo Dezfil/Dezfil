@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { MapWithLayers } from "@/lib/metadata/maps";
+import type { MapWidget } from "@/lib/widgets";
 import { mountForm } from "../testing/field-host";
 import { unsavedKnown } from "../unsaved-note";
 import { WidgetsTab } from "./WidgetsTab";
@@ -17,12 +18,62 @@ let form: ReturnType<typeof mountForm>;
 beforeEach(() => { form = mountForm(); });
 afterEach(() => form.unmount());
 
-it("tells the page that a widget is being written, for as long as its editor is open", async () => {
-  const tab = (focus: { id: string; nonce: number } | null) => <WidgetsTab map={map} focus={focus} onChange={() => {}} onPublishedToggle={() => {}} />;
+const tab = (focus: { id: string; nonce: number } | null, on = map, onChange: (widgets: MapWidget[]) => void = () => {}) =>
+  <WidgetsTab map={on} focus={focus} onChange={onChange} onPublishedToggle={() => {}} />;
+const field = (value: string) => [...form.all("input"), ...form.all("textarea")].find((each) => each.value === value)!;
+const withNote = (over: Partial<MapWidget>) => ({ ...map, widgets: [{ ...note, ...over }] }) as unknown as MapWithLayers;
+
+it("tells the page that a widget is being written once something in its editor differs", async () => {
   await form.render(tab(null));
   expect(unsavedKnown()).toBe(false);
   await form.render(tab({ id: "w1", nonce: 1 }));
-  expect(unsavedKnown()).toBe(true);
+  expect(unsavedKnown(), "only opened").toBe(false);
+  await form.type(field("About"), "About this map");
+  expect(unsavedKnown(), "typed").toBe(true);
+  await form.type(field("About this map"), "About");
+  expect(unsavedKnown(), "typed back").toBe(false);
+  await form.type(field("About"), "Sources");
   await form.press(form.button("Cancel"));
+  expect(unsavedKnown(), "cancelled").toBe(false);
+});
+
+it("tells it of a new widget from the first choice on", async () => {
+  await form.render(tab(null));
+  await form.press(form.one("[data-add-widget-row]"));
   expect(unsavedKnown()).toBe(false);
+  await form.press(form.one('[data-add-type="note"]'));
+  expect(unsavedKnown()).toBe(true);
+});
+
+it("saves on the widget as it is by now, not on the one the editor was opened on", async () => {
+  let sent: MapWidget[] = [];
+  const saved = (widgets: MapWidget[]) => { sent = widgets; };
+  await form.render(tab({ id: "w1", nonce: 1 }, map, saved));
+  await form.type(field("About"), "Sources");
+  // The assistant, an undo or another tab wrote the text anew meanwhile.
+  await form.render(tab({ id: "w1", nonce: 1 }, withNote({ note: "Counted by the city" }), saved));
+  expect(field("Counted by the city"), "the editor shows what Save will write").toBeDefined();
+  await form.press(form.button("Save"));
+  expect(sent).toMatchObject([{ id: "w1", title: "Sources", note: "Counted by the city" }]);
+});
+
+it("shows a newer widget in an editor nobody typed in, and closes with a widget that is gone", async () => {
+  await form.render(tab({ id: "w1", nonce: 1 }));
+  await form.render(tab({ id: "w1", nonce: 1 }, withNote({ title: "Sources" })));
+  expect(field("Sources")).toBeDefined();
+  expect(unsavedKnown()).toBe(false);
+  await form.render(tab({ id: "w1", nonce: 1 }, { ...map, widgets: [] }));
+  await form.render(tab({ id: "w1", nonce: 1 }));
+  expect(form.all("[data-widget-form]")).toEqual([]);
+});
+
+it("counts nothing as unsaved while the widget of a typed editor is not there", async () => {
+  await form.render(tab({ id: "w1", nonce: 1 }));
+  await form.type(field("About"), "Sources");
+  await form.render(tab({ id: "w1", nonce: 1 }, { ...map, widgets: [] }));
+  expect(unsavedKnown()).toBe(false);
+  // A redo brings the widget back, and what was typed with it.
+  await form.render(tab({ id: "w1", nonce: 1 }));
+  expect(field("Sources")).toBeDefined();
+  expect(unsavedKnown()).toBe(true);
 });
