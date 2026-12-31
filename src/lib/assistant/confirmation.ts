@@ -77,9 +77,7 @@ export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: C
       if (words.subject.collection !== undefined) {
         const collection = valuesAt(subject, words.subject.collection)[0], key = words.subject.identity ?? "id";
         subject = Array.isArray(collection) ? collection.find((item) => valuesAt(item, key)[0] === identity) : undefined;
-        // A name can be written in more than one way, so only an empty answer
-        // says that nothing has it; an id has one spelling.
-        gone = subject === undefined && Array.isArray(collection) && (key === "id" || collection.length === 0);
+        gone = subject === undefined && Array.isArray(collection);
       }
       const resolved = valuesAt(subject, words.subject.name)[0];
       if (typeof resolved === "string" && resolved) name = resolved;

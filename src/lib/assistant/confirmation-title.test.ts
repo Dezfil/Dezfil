@@ -9,6 +9,7 @@ import { createMap } from "@/lib/map-service";
 import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
 import { createProject } from "@/lib/metadata/projects";
 import { insertConnection } from "@/lib/metadata/connections";
+import { createCustomPalette } from "@/lib/metadata/palettes";
 import { addStep, createRecipe } from "@/lib/metadata/recipes";
 import { readDocumentRevision } from "@/lib/metadata/revisions";
 import { shareProject } from "@/lib/test-support/sharing";
@@ -202,6 +203,12 @@ describe("something that is not there", () => {
     await who.answer((await who.waiting())[0].id, true);
     const { actions } = await who.record(runId);
     expect(actions.slice(0, 2).map(({ label, status }) => [label, status])).toEqual([["Delete Roads", "succeeded"], ["Delete Roads", "refused"]]);
+  });
+  it("is not asked about when it is a palette and there are others", async () => {
+    const who = ada();
+    const { label, name } = createCustomPalette({ label: "Reef", stops: [{ position: 0, color: "#003344" }, { position: 1, color: "#88ddcc" }] });
+    expect(await answered(who, "delete_palette", { name: "custom-nowhere" })).toMatchObject({ outcome: "refused", said: SAID("palette") });
+    expect(await title(who, "delete_palette", { name })).toContain(`Delete ${label}`);
   });
   it("is told in the same words to somebody it is hidden from", async () => {
     const who = ada(), theirs = createMap(askingPerson("bea", origin, () => {}).scope, "Payroll");
