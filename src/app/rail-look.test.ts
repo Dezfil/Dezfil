@@ -185,10 +185,12 @@ describe("the Side menu pick in the stylesheets", () => {
     expect(declaration(rail, "overflow")).toBe("hidden auto");
   });
 
-  it("expands the rail on keyboard focus only under Opens on hover", () => {
+  it("expands the rail on keyboard focus only under Opens on hover, in a window with room for that", () => {
     const layout = scopedRules(readFileSync(LAYOUT, "utf8"));
     const FOCUS = ".rail:has(:focus-visible)", REDUCED = "@media (prefers-reduced-motion: reduce)";
-    const focusRules = layout.filter(rule => rule.selector.includes(FOCUS) && rule.within === null);
+    const focusRules = layout.filter(rule => rule.selector.includes(FOCUS) && rule.within !== REDUCED);
+    // Narrower, the button at its top opens it and shuts it, whatever has the focus.
+    expect(new Set(focusRules.map(rule => rule.within))).toEqual(new Set([BESIDE]));
     expect(focusRules.length).toBeGreaterThanOrEqual(3);
     for (const rule of focusRules) {
       expect(rule.selector, rule.selector).toContain(':not([data-look-rail="icons"])');

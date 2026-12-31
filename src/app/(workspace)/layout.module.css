@@ -328,15 +328,18 @@
    the lift step with one side layer of its own, the one shadow layer
    outside the steps. Only under
    the person's Opens on hover (no attribute, today's look): Icons only
-   never opens and Always open already stands open. */
-:global(:root:not([data-look-rail="icons"]):not([data-look-rail="open"])) .rail:has(:focus-visible) {
-  width: 210px;
-  background: var(--bg-panel);
-  backdrop-filter: var(--blur-glass);
-  box-shadow:
-    var(--shadow-lift),
-    16px 0 36px -18px var(--shadow);
-  transition-delay: 0.15s;
+   never opens and Always open already stands open. In a narrow window the
+   button at its top opens it and shuts it, so there a focus does neither. */
+@media (min-width: 760px) {
+  :global(:root:not([data-look-rail="icons"]):not([data-look-rail="open"])) .rail:has(:focus-visible) {
+    width: 210px;
+    background: var(--bg-panel);
+    backdrop-filter: var(--blur-glass);
+    box-shadow:
+      var(--shadow-lift),
+      16px 0 36px -18px var(--shadow);
+    transition-delay: 0.15s;
+  }
 }
 
 /* Pointer expansion — the shell sets the attribute only for non-touch
@@ -453,10 +456,12 @@
     transform 0.22s var(--ease-panel);
 }
 
-:global(:root:not([data-look-rail="icons"]):not([data-look-rail="open"])) .rail:has(:focus-visible) .railLabel {
-  opacity: 1;
-  transform: none;
-  transition-delay: 0.15s;
+@media (min-width: 760px) {
+  :global(:root:not([data-look-rail="icons"]):not([data-look-rail="open"])) .rail:has(:focus-visible) .railLabel {
+    opacity: 1;
+    transform: none;
+    transition-delay: 0.15s;
+  }
 }
 
 .rail[data-expanded] .railLabel {
@@ -523,9 +528,9 @@
   color: var(--fg-faint); opacity: 0; pointer-events: none;
   transition: opacity 0.22s ease, color var(--dur-micro) ease, background var(--dur-micro) ease;
 }
-.rail[data-expanded] .accountOut,
-:global(:root:not([data-look-rail="icons"]):not([data-look-rail="open"])) .rail:has(:focus-visible) .accountOut { opacity: 1; pointer-events: auto; }
+.rail[data-expanded] .accountOut { opacity: 1; pointer-events: auto; }
 @media (min-width: 760px) {
+  :global(:root:not([data-look-rail="icons"]):not([data-look-rail="open"])) .rail:has(:focus-visible) .accountOut { opacity: 1; pointer-events: auto; }
   :global(:root[data-look-rail="open"]) .accountOut { opacity: 1; pointer-events: auto; }
 }
 /* Icons only: the rail never opens, so Sign out cannot wait at the end of

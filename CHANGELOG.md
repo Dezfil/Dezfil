@@ -276,6 +276,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   when you click **Done**. On a phone it pointed below, with the link over it.
 - A long SQL name on a person's card in **Users** breaks in a narrow window. Its end was cut
   off.
+- In a narrow window Escape closes the open side menu with every choice under **Side menu**.
+  With **Opens on hover** it stayed open while its button had the focus.
 
 ## [0.13.1]
 

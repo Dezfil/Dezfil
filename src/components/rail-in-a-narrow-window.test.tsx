@@ -68,12 +68,19 @@ describe.each(["hover", "open", "icons"])("the side menu of a narrow window, pic
       expect(isOpen(), way).toBe(true);
       await go();
       expect(nav().getAttribute("aria-label")).toBe("Product navigation");
-      expect([button().getAttribute("aria-expanded"), form.all("[data-beside-rail]").length], way).toEqual(["false", 0]);
-      // A keyboard's focus on the button keeps the menu of Opens on hover open.
-      if (way !== "Escape") expect(isOpen(), way).toBe(false);
+      expect([isOpen(), button().getAttribute("aria-expanded"), form.all("[data-beside-rail]").length], way).toEqual([false, "false", 0]);
       await act(async () => { form.document.activeElement?.blur(); });
     }
   });
+});
+
+it("is opened by its button alone, and not by the keyboard's focus on it", async () => {
+  await show();
+  await form.press(nav().querySelectorAll("a")[0]);
+  expect(isOpen()).toBe(false);
+  await form.press(button());
+  await form.press(button());
+  expect([isOpen(), form.focused()]).toEqual([false, "button"]);
 });
 
 it("stands open beside the page again in a wide window, as it was picked, without the button", async () => {

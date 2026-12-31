@@ -31,9 +31,9 @@ import { RailModeContext, useRailMode, useRailNarrow } from "./rail-mode";
 //
 // A narrow window has no room for a rail that stands open, and a finger does
 // not hover: there a button at the top of the rail opens it over the page,
-// whatever the pick, until it is pressed again, a page is chosen, Escape is
-// pressed or the focus goes elsewhere. So does a press beside it, which is that
-// and nothing more: a layer over the page takes it.
+// whatever the pick and wherever the focus is, until it is pressed again, a
+// page is chosen, Escape is pressed or the focus goes elsewhere. A press beside
+// it shuts it too, and does nothing more: a layer over the page takes it.
 
 /** Dwell before a resting pointer expands the rail. Shipped 400ms;
  * a field round ruled it back to 150ms, and
@@ -52,7 +52,7 @@ export function RailShell({
 }) {
   const mode = useRailMode();
   const narrow = useRailNarrow();
-  // What opened it: a pointer or the keyboard resting on it, or its button.
+  // What opened it: a pointer resting on it, or its button.
   const [expanded, setExpanded] = useState<"resting" | "asked" | null>(null);
   const asked = narrow && expanded === "asked";
   if (!narrow && expanded === "asked") setExpanded(null);
@@ -83,18 +83,6 @@ export function RailShell({
   }, []);
 
   useEffect(() => cancelDwell, [cancelDwell]);
-
-  /** The keyboard's focus opens the rail by the stylesheet under Opens on
-   * hover. Always open, which is shut here, has no such rule. */
-  const onFocus = useCallback(
-    (event: React.FocusEvent<HTMLElement>) => {
-      if (narrow && event.target.matches(":focus-visible")) setExpanded((now) => now ?? "resting");
-    },
-    [narrow],
-  );
-  const onBlur = useCallback((event: React.FocusEvent<HTMLElement>) => {
-    if (!event.currentTarget.contains(event.relatedTarget)) setExpanded((now) => (now === "asked" ? now : null));
-  }, []);
 
   const onPointerMove = useCallback(
     (event: React.PointerEvent<HTMLElement>) => {
@@ -173,8 +161,6 @@ export function RailShell({
       data-hint-place="beside"
       onPointerMove={onPointerMove}
       onPointerLeave={onPointerLeave}
-      onFocus={onFocus}
-      onBlur={onBlur}
       // A click that navigates must not leave the dwell armed: the layout
       // persists across route changes, so a surviving timer would expand
       // the rail on the destination page. Nor does the rail stay over it.
@@ -183,7 +169,9 @@ export function RailShell({
         if ((event.target as Element).closest("a")) setExpanded((now) => (now === "asked" ? null : now));
       }}
     >
-      <RailModeContext.Provider value={mode}>
+      {/* Shut in a narrow window, no focus opens it: its items name themselves
+          in a hint, as under Icons only, and by their labels once it is open. */}
+      <RailModeContext.Provider value={!narrow ? mode : expanded === null ? "icons" : "hover"}>
         {narrow && (
           <button
             ref={buttonRef}
