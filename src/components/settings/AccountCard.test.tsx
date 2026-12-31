@@ -183,9 +183,9 @@ describe("the Account card", () => {
     await type("Current password to change email", "wrong");
     await save();
     await calls[0].answer(403, { error: { code: "current_password_required", message: "Enter your current password." } });
-    expect(under("Current password to change email")).toBe("Enter your current password.");
+    expect(under("Current password to change email")).toBe("This is not your current password.");
     expect(under("Email")).toBeNull();
-    expect(alerts()).toEqual(["Enter your current password."]);
+    expect(alerts()).toEqual(["This is not your current password."]);
     expect(host.document.activeElement).toBe(field("Current password to change email"));
     expect(statuses()).toEqual([]);
     expect(buttons()).toContain("Save");
@@ -252,7 +252,7 @@ describe("the Account card", () => {
     await type("New password", "12345678");
     await submit();
     await calls[0].answer(403, { error: { code: "current_password_required", message: "Enter your current password." } });
-    expect([under("Current password"), under("New password")]).toEqual(["Enter your current password.", null]);
+    expect([under("Current password"), under("New password")]).toEqual(["This is not your current password.", null]);
     expect(host.document.activeElement).toBe(field("Current password"));
     await type("Current password", "right");
     expect(alerts()).toEqual([]);
