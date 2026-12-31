@@ -18,7 +18,7 @@ let dispose: (() => void) | undefined;
 beforeEach(() => {
   vi.stubGlobal("BroadcastChannel", undefined);
   vi.stubGlobal("localStorage", memory()); vi.stubGlobal("sessionStorage", memory());
-  win = Object.assign(new EventTarget(), { location: { origin: "http://instance.test", href: "http://instance.test/maps/copied-id", replace: vi.fn() }, fetch: vi.fn<typeof fetch>(async () => Response.json({ account: { id: "alice" } })) });
+  win = Object.assign(new EventTarget(), { location: { origin: "http://instance.test", href: "http://instance.test/maps/copied-id", replace: vi.fn() }, fetch: vi.fn<typeof fetch>(async () => Response.json({ account: { id: "alice" } })), scrollTo: () => {} });
   doc = Object.assign(new EventTarget(), { documentElement: { hidden: false, toggleAttribute: vi.fn() }, visibilityState: "visible", title: "Alice's map" });
   vi.stubGlobal("window", win); vi.stubGlobal("document", doc);
   openPrivateState("alice");
