@@ -43,6 +43,6 @@ export function questionOf({ name, status }: Pick<Account, "name" | "status">, a
 
 /** With a sign-in service there is no link to give. */
 export const invitedWords = ({ name }: Pick<Person, "name">, link: boolean): string =>
-  `${name} is invited.${link ? " Give them the link below." : ""}`;
+  `${name} is invited.${link ? " Give them the sign-in link." : ""}`;
 
 export const pictureWords = ({ name }: Pick<Person, "name">): string => `${name}’s picture is removed.`;

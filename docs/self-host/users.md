@@ -38,7 +38,7 @@ Admins manage every account on the **Users** page, in the side menu. Only admins
 
 1. On **Users**, click **Invite**. A row opens at the top of the list, with **Name** and **Email** fields.
 2. Type the person's name and email address. For an admin, tick **Admin**.
-3. Click **Create account**. You should see **Ana Diaz is invited. Give them the link below.**, and their row opens on the **Sign-in link**.
+3. Click **Create account**. You should see **Ana Diaz is invited. Give them the sign-in link.**, and their row opens on the **Sign-in link**.
 4. Click **Copy link**. You should see **Copied** on the button.
 5. Send the link to the person yourself, by chat or email, then click **Done**.
 

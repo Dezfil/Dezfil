@@ -130,9 +130,12 @@ describe("with the mode off", () => {
     expect(row("Cy Marsh").querySelector("input")).not.toBeNull();
     expect(row("Cy Marsh").textContent).toContain("Copy this link now and give it to Cy yourself. It will not be shown again.");
     expect(offered("Cy Marsh")).toEqual(["Copy link", "Done"]);
-    expect(container.querySelector('[role="status"]')?.textContent).toBe("Cy Marsh is invited. Give them the link below.");
+    expect(container.querySelector('[role="status"]')?.textContent).toBe("Cy Marsh is invited. Give them the sign-in link.");
     const copy = row("Cy Marsh").querySelectorAll("button").find(button => button.textContent === "Copy link");
     expect(host.document.activeElement === copy).toBe(true); expect(shown.at(-1) === row("Cy Marsh")).toBe(true);
+    // Once it is put away nothing says any more to give it to them.
+    await press("Done");
+    expect(container.querySelector('[role="status"]')?.textContent ?? "").toBe("");
   });
 });
 

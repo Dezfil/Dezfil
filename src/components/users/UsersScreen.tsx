@@ -168,7 +168,7 @@ function UsersOpen({ onClosed }: { onClosed: () => void }) {
       handOver={handOvers.get(account.id) ?? null} external={data?.external} phone={phone} problem={error} arrived={arrived === account.id} onArrived={onArrived}
       answer={answerAt(account.id)} onToggle={() => { setOpen(open === account.id ? null : account.id); keepLinks(); }}
       onAccess={patch => change(account.id, patch)} onReset={() => reset(account.id)} onRemovePicture={() => void removePicture(account.id)}
-      onDone={() => putLinkAway(account.id)} onDelete={() => setDeleting(account)} />;
+      onDone={() => { putLinkAway(account.id); if (notice === invitedWords(account, true)) show(null); }} onDelete={() => setDeleting(account)} />;
   }
   return <div className={styles.screen}>
     <ListHeading title="Users" titleRef={title} line={null} mark={limit} action={{ label: "Invite", disabled: !data || busy || inviting,
