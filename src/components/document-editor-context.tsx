@@ -10,6 +10,8 @@ export interface DocumentEditorPort {
   turn: (work: () => Promise<void>) => Promise<void>;
   /** A layer's accepted state, unavailable while it has outstanding edits. */
   settledLayer?: (layerId: string) => Layer | null;
+  /** A layer of the open map as the page holds it. */
+  heldLayer?: (layerId: string) => Layer | undefined;
   /** Whether a change of a layer was refused and stands on the page. */
   keepsLayer?: (layerId: string) => boolean;
   /** The changes of drawn shapes on their way, on a map. */
