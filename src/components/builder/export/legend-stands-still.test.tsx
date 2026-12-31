@@ -1,7 +1,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ELEMENT_STEP_SCALE, elementScale, type SizeStep } from "@/lib/export/space";
+import type { SizeStep } from "@/lib/export/image-definition";
+import { ELEMENT_STEP_SCALE, elementScale } from "@/lib/export/space";
 import type { LayerStyle } from "@/lib/style/style";
 import type { MapWidget } from "@/lib/widgets";
 import { HostElement, installDomHost } from "../../testing/dom-host";
