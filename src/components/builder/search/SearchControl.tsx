@@ -174,6 +174,7 @@ export function SearchControl({
       <BoxInput
         ref={inputRef}
         className={styles.field}
+        accepted=""
         type="text"
         role="combobox"
         aria-label="Search this map and places"

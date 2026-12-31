@@ -48,7 +48,7 @@
   {"id":"src/components/builder/filters/NumericControl.tsx :: NumericControl","field":"Lowest number of a filter","kept":"left","escape":"old value"},
   {"id":"src/components/builder/filters/NumericControl.tsx :: NumericControl #2","field":"Highest number of a filter","kept":"left","escape":"old value"},
   {"id":"src/components/builder/publish/PublishPopover.tsx :: EmbedView","field":"Code to embed a map","kept":"shown","escape":"nothing"},
-  {"id":"src/components/builder/search/SearchControl.tsx :: SearchControl","field":"Search of a map and its places","kept":"search","escape":"old value"},
+  {"id":"src/components/builder/search/SearchControl.tsx :: SearchControl","field":"Search of a map and its places","kept":"search","escape":"empties"},
   {"id":"src/components/builder/style-panel/SizeControl.tsx :: SizeControl","field":"Smallest size by data","kept":"typing","escape":"old value"},
   {"id":"src/components/builder/style-panel/SizeControl.tsx :: SizeControl #2","field":"Largest size by data","kept":"typing","escape":"old value"},
   {"id":"src/components/builder/style-panel/rows.tsx :: BreakInput","field":"Class boundary","kept":"left","escape":"old value"},

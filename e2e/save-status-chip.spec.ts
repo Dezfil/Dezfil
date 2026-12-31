@@ -897,6 +897,8 @@ test("the workflow: each owner rule holds at the chip, asserted one at a time", 
     const wrote = page.waitForResponse(
       (r) => r.request().method() === "PUT" && r.url().includes(`/api/recipes/${id}/layout`),
     );
+    // In the field Escape would take the name back, and the failure with it.
+    await field.blur();
     await page.keyboard.press("Escape");
     await arrange().click();
     await wrote;
