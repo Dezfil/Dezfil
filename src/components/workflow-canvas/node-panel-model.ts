@@ -101,8 +101,10 @@ export function callouts(
   const out: Callout[] = [];
   const attempt = step.latestAttempt;
   const hasOutput = step.output !== null;
-  // The run in flight speaks first: its word and its reason.
-  if (member.run) {
+  // The run in flight speaks first: its word and its reason. How it ended is
+  // said once, by the attempt that keeps it: the attempt has more to say.
+  const kept = attempt?.state === "failed" ? "run failed" : attempt?.state === "cancelled" ? "cancelled" : null;
+  if (member.run && member.run.word !== kept) {
     const r = member.run;
     const head =
       r.word === "waiting"

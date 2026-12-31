@@ -70,6 +70,18 @@ describe("the node panel's callouts", () => {
     expect(callouts(node(g, "q"), OPS[0]).map((c) => c.key)).toEqual(["running"]);
     expect(callouts(node(g, "n"), OPS[0])).toEqual([]);
   });
+
+  it("says once how a run ended, with what the attempt knows of it", () => {
+    const said = (word: string, latestAttempt: unknown) => {
+      const g = graphOf([step({ id: "q", operation: "sql_step", parameters: { sql: "SELECT 1", name: "q_out" }, latestAttempt: latestAttempt as WorkflowStep["latestAttempt"] })]);
+      const member = { ...node(g, "q"), run: { word, tone: "bad", reason: "Boom." } } as unknown as NodeMember;
+      return callouts(member, OPS[0]).map((c) => `${c.head} ${c.body ?? ""}`.trim());
+    };
+    expect(said("run failed", { state: "failed", error: { code: "x", message: "Boom." } })).toEqual(["The last run failed. Boom."]);
+    expect(said("cancelled", { state: "cancelled" })).toEqual(["The last run was cancelled."]);
+    // Until the attempt is read, the run speaks for itself.
+    expect(said("run failed", null)).toEqual(["The run failed. Boom."]);
+  });
 });
 
 describe("changed values and shown values", () => {
