@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import styles from "./SaveStatusChip.module.css";
 
 /**
@@ -50,7 +50,7 @@ export function SaveStatusCorner({
   className,
   children,
   ...rest
-}: { className?: string; children: ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
+}: { className?: string; children: ReactNode } & ComponentProps<"div">) {
   return (
     <div
       className={className ? `${styles.corner} ${className}` : styles.corner}

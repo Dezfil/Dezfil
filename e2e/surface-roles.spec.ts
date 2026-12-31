@@ -67,7 +67,7 @@ import { test, expect, type Locator, type Page } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
 import { readThenWriteBrowserSetup } from "./edit-basis";
 import { rootLook } from "./look-evidence";
-import { colour, fmt, layers, maxStep, paintersAcross, range, rowLuma, sameColour, STRIPES_STYLE, stripesGeoJson, type Layer, type RGBA } from "./surface-reads";
+import { colour, fmt, layers, maxStep, paintersAcross, range, rowLuma, sameColour, STRIPES_STYLE, stripesGeoJson, VEIL, type Layer, type RGBA } from "./surface-reads";
 import {
   FIXTURES_DIR,
   addLayer,
@@ -136,11 +136,9 @@ const ROLE_VALUES: Record<Role, { fill: number; tone?: "raised"; blur: string; e
   stage: { fill: 0, blur: "none", edge: false, shadow: "deep", corner: "20px" },
 };
 
-/** The veil behind a dialog: 32 % of the ink under a 4 px blur. The rail
- * opened over the page: solid, the lift and its one side layer. A
+/** The rail opened over the page: solid, the lift and its one side layer. A
  * published page's credit chip: 55 % of the page's ground, the overlay
  * strength. */
-const VEIL = { fill: 0.32, blur: "blur(4px)" };
 const RAIL_SIDE = { x: 16, y: 0, blur: 36, spread: -18 };
 const CREDIT = { fill: 0.55, blur: "blur(8px)" };
 
@@ -281,7 +279,7 @@ interface Member {
 function want(m: Member, theme: Theme, restated?: Restatement): Want {
   const t = TONES[theme];
   let w: Want;
-  if (m.kind === "veil") w = { fill: [...t.ink, VEIL.fill] as RGBA, blur: VEIL.blur, edge: null, shadows: [] };
+  if (m.kind === "veil") w = { ...VEIL[theme], edge: null, shadows: [] };
   else if (m.kind === "rail-opened") {
     w = { fill: [...t.panel, 1] as RGBA, edge: null, corner: CORNER.rail, shadows: [stepLayer("lift", theme), { ...RAIL_SIDE, inset: false, colour: t.shadow }] };
   } else if (m.kind === "credit") w = { fill: [...t.ground, CREDIT.fill] as RGBA, blur: CREDIT.blur };

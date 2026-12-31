@@ -1,5 +1,6 @@
 .pane {
   position: relative;
+  container-type: inline-size;
   /* The detail screen is viewport-fit and hands this pane the remaining
      height — fill it, ending flush with the rail's bottom line. */
   height: 100%;
@@ -82,4 +83,24 @@
   color: var(--fg-muted);
   white-space: nowrap;
   max-width: calc(100% - 24px);
+}
+
+/* Over the map's credit, which stands in the same foot: with a projection's
+   name the line is wide enough to reach it. */
+.readout[data-choice-readout] {
+  bottom: 42px;
+}
+
+/* A long count reaches it where the pane is narrow, */
+@container (max-width: 1060px) {
+  .readout {
+    bottom: 42px;
+  }
+}
+
+/* and on a phone the credit takes two lines. */
+@container (max-width: 380px) {
+  .readout {
+    bottom: 64px;
+  }
 }

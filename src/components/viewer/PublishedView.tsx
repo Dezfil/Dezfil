@@ -63,6 +63,7 @@ import { layerTrouble } from "./layer-trouble";
 import { focusMap } from "./focus-map";
 import { useMoveFocusOn } from "./gone-with-focus";
 import { OPEN, READING, afterFailedRead, type MapRead } from "./map-read";
+import { createStageRoom, StageRoomContext } from "../map/use-stage-room";
 import { DesktopLayout } from "./DesktopLayout";
 import { ViewerTimeline } from "./ViewerTimeline";
 import { SmallLayout } from "./small/SmallLayout";
@@ -163,6 +164,18 @@ export const PublishedView = drawnTogether(function PublishedView({
   // pattern, so cursor motion re-renders only the readout.
   const [statusChannel] = useState(createStatusChannel);
   const viewerRootRef = useRef<HTMLDivElement | null>(null);
+  // What stands over the map takes its place from one room; on a small page
+  // the layout there places its own.
+  const [room] = useState(createStageRoom);
+  const holdStage = room.hold("stage");
+  const holdViewer = useCallback((el: HTMLDivElement) => {
+    viewerRootRef.current = el;
+    const letGo = holdStage(el);
+    return () => {
+      if (letGo) letGo();
+      viewerRootRef.current = null;
+    };
+  }, [holdStage]);
   // The reader's basemap, and with it the page's tone: nothing is remembered,
   // so every fresh load opens the way the author currently publishes.
   // `undefined` means untouched — distinct from an explicit Auto, which is a
@@ -637,7 +650,7 @@ export const PublishedView = drawnTogether(function PublishedView({
         : null,
     notices: (
       <>
-        {dash.hint && <div className={widgetStyles.hint}>{dash.hint}</div>}
+        {dash.hint && <div className={widgetStyles.hint} ref={room.hold("hint")}>{dash.hint}</div>}
         <SettleStatus
           states={dash.settleStates}
           layerNames={Object.fromEntries(
@@ -685,7 +698,8 @@ export const PublishedView = drawnTogether(function PublishedView({
   };
 
   return (
-    <div className={styles.viewer} ref={viewerRootRef} data-viewer-small={small ?? undefined}>
+    <StageRoomContext value={room}>
+    <div className={styles.viewer} ref={holdViewer} data-viewer-small={small ?? undefined}>
       {/* The shared tooltip, scoped to the page's tone (the Menu
           precedent — a body portal would strand it unthemed). */}
       <HintLayer scope={viewerRootRef} />
@@ -730,5 +744,6 @@ export const PublishedView = drawnTogether(function PublishedView({
         <DesktopLayout {...parts} />
       )}
     </div>
+    </StageRoomContext>
   );
 });

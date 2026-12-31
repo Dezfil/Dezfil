@@ -593,7 +593,8 @@ describe("the members of each role", () => {
     expect(resolveThroughBlock(dialog.border)).toBe("1px solid var(--border)");
     expect(resolveThroughBlock(dialog["border-radius"])).toBe("var(--radius-card)");
     expect(resolveThroughBlock(dialog["box-shadow"])).toBe("0 30px 80px var(--shadow)");
-    expect(resolveThroughBlock(scrim.background)).toBe("color-mix(in srgb, var(--fg) 32%, transparent)");
+    // The veil is a theme's own: a light one takes the ink, a dark one black.
+    expect(resolveThroughBlock(scrim.background)).toBe("var(--veil)");
     expect(resolveThroughBlock(scrim["backdrop-filter"])).toBe("blur(4px)");
   });
 

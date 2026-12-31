@@ -11,6 +11,7 @@ import {
 import { useLingering } from "../ui/use-lingering";
 import { StageButton, StageStack } from "../map/StageStack";
 import { TooltipButton, useTooltipChoice } from "../map/tooltips";
+import { useStageRoom } from "../map/use-stage-room";
 import { DrawDock } from "./draw/DrawDock";
 import { DrawPill } from "./draw/DrawPill";
 import { DrawOverlay } from "./draw/DrawOverlay";
@@ -99,6 +100,7 @@ export function BuilderStageControls({
   // itself is untouched, and an idle chip is still height-zero.
   const savingWords = useLingering(saving, SAVE_STATUS_EXIT_MS);
   const pencilRef = useRef<HTMLButtonElement>(null);
+  const room = useStageRoom();
   // The draw bar takes the top line while it is open, as high as its words
   // need: what the corner says stands under it.
   const [barHeight, setBarHeight] = useState<number | null>(null);
@@ -118,7 +120,7 @@ export function BuilderStageControls({
           between the dev server and a production build. A wrapper makes
           the placement order-independent; e2e/stage-anchor.spec.ts holds
           it. */}
-      <div className={styles.stageAnchor} data-builder-buttons="left">
+      <div className={styles.stageAnchor} data-builder-buttons="left" ref={room.hold("buttons")}>
         <StageStack cameraRef={cameraRef} bearing={bearing} pitch={pitch}>
           <StageButton
             action="Fit to data"
@@ -164,6 +166,7 @@ export function BuilderStageControls({
           spend a notice's whole hold behind a save. */}
       <SaveStatusCorner
         className={styles.statusCorner}
+        ref={room.hold("states")}
         style={barHeight === null ? undefined : ({ "--draw-bar-height": `${barHeight}px` } as CSSProperties)}
         data-save-status-corner
         data-under-draw-bar={draw.mode.open || undefined}

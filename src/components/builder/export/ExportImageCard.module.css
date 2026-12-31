@@ -314,6 +314,30 @@
   gap: 11px;
 }
 
+/* What lies on what in the image. Empty where nothing does: then it takes no
+   room, its own gap neither, and it stays in the page to be heard when it
+   speaks. */
+.faults:empty {
+  margin-bottom: -11px;
+}
+
+.faults p {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--warn);
+}
+
+.faults svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin-top: 2px;
+}
+
 .footNote {
   font-size: 12px;
   color: var(--fg-muted);

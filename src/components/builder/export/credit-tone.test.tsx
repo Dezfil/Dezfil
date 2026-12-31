@@ -22,6 +22,10 @@ import styles from "./ExportComposition.module.css";
 
 // The map surface needs a browser and plays no part in the credit's colour.
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
+// Nor do the places of the parts, which a browser measures.
+vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+vi.stubGlobal("requestAnimationFrame", () => 1);
+vi.stubGlobal("cancelAnimationFrame", () => {});
 
 /** The sheets every page loads, in the order the document loads them. */
 const SHEETS = ["src/app/globals.css", "src/app/look.css", "src/app/look-liquid.css", "src/app/look-paper.css"];
@@ -82,9 +86,10 @@ function reads(selector: string, property: string): string {
   return tokens[0];
 }
 
-/** Dezfil's default credit colours in each theme. */
-const LIGHT = { ink: "#5f6f6b", dot: "#93a19c", halo: "#ffffff" };
-const DARK = { ink: "#98a3b8", dot: "#5d6880", halo: "#10141d" };
+/** Dezfil's default credit colours in each theme, the ground it takes over
+ * another part of the image among them. */
+const LIGHT = { ink: "#5f6f6b", dot: "#93a19c", halo: "#ffffff", ground: "#ffffff" };
+const DARK = { ink: "#98a3b8", dot: "#5d6880", halo: "#10141d", ground: "#10141d" };
 
 /** The composition as a host mounts it for an image in `appearance` of a map
  * on `key` (null is Auto), on a page in the `panels` look, and the colours its
@@ -137,6 +142,7 @@ function drawn(appearance: Appearance, key: BasemapKey | null, custom = false, p
         ink: resolve(reads(".credit", "color"), credit, root),
         dot: resolve(reads(".creditDot", "color"), dot, root),
         halo: resolve(reads(".credit", "text-shadow"), credit, root),
+        ground: resolve(reads(".credit[data-on-part]", "background"), credit, root),
       },
       titleGround: resolve(reads(".titleChip", "background"), title, root),
     };

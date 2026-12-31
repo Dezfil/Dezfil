@@ -167,52 +167,69 @@
   font-size: 12px;
 }
 
-/* ---- the path over an open map ----
+/* ---- the path over an open item ----
 
-   The map's name is what one looks for up here, so it is cut last. When the
-   row is short its parts give way in this order: the project's name, down to a
-   few letters; the search, down to its least; who last changed the map, down to
-   the clock; the map's name.
+   The name of what is open is what one looks for up here, so it is cut last.
+   When the row is short its parts give way in this order: the workspace's
+   name, which leaves altogether in a narrow row; the project's name, down to a
+   few letters; the section's; the search of a map, down to its least; who last
+   changed the item, down to the clock; the item's name. Over a map there is
+   neither the workspace's name nor the section.
 
-   The card's basis is its least width with the map's name whole, where only
-   the project's name is cut, and it grows from there into the room that is
+   The card's basis is its least width with the item's name whole, where only
+   the parts before it are cut, and it grows from there into the room that is
    left. Without that room the others shrink first: each factor is a million
    times the next one's, so the next one moves only when the one before it has
-   reached its least. Inside the card the same holds for the project's name and
-   the map's. */
-.headCard[data-open-map] {
+   reached its least. Inside the card the same holds for the parts of the
+   path. */
+.headCard[data-open-item] {
   --project-least: 72px;
   width: min-content;
   max-width: max-content;
   flex: 1 1 auto;
 }
 
-.headCard[data-open-map] ~ [id="header-actions-start"] > * {
+.headCard[data-open-item] ~ [id="header-actions-start"] > * {
   flex-shrink: 1000000000000;
 }
 
-.headCard[data-open-map] ~ [id="header-attribution-slot"] > * {
+.headCard[data-open-item] ~ [id="header-attribution-slot"] > * {
   flex-shrink: 1000000;
   min-width: 17px;
 }
 
-/* A grid, because its least and its widest are two widths: a few letters, and
-   the whole name. A flex item that is cut has only one, its text's. */
-.crumbs[data-open-map] .crumbLink {
+/* Grids, because the least and the widest of a part are two widths: a few
+   letters, and the whole name. A flex item that is cut has only one, its
+   text's. */
+.headCard[data-open-item] .instChip {
+  display: grid;
+  grid-template-columns: minmax(56px, max-content);
+  flex: 0 1000000000000 auto;
+  min-width: auto;
+  /* What hides its overflow has no least width in a row. The name inside does. */
+  overflow: visible;
+}
+
+.crumbs[data-open-item] .crumbLink {
   display: grid;
   grid-template-columns: minmax(var(--project-least), max-content) max-content;
   align-items: center;
-  flex: 0 1000000 auto;
+  flex: 0 1000000000000 auto;
   min-width: auto;
   overflow: visible;
 }
 
-.crumbs[data-open-map] .crumbLink[data-short] {
+.crumbs[data-open-item] .crumbLink[data-path-section] {
+  grid-template-columns: minmax(44px, max-content);
+  flex-shrink: 1000000;
+}
+
+.crumbs[data-open-item] .crumbLink[data-short] {
   grid-template-columns: max-content max-content;
 }
 
 /* Whose project it is and as what one is in it, by a first name of any length. */
-.crumbs[data-open-map] [data-people="shared"] {
+.crumbs[data-open-item] [data-people="shared"] {
   max-width: 160px;
 }
 
@@ -220,11 +237,15 @@
    shared project keeps its sign and gives up its words, which its hint and the
    link's name still say. */
 @container path (max-width: 799px) {
-  .headCard[data-open-map] {
+  .headCard[data-open-item] {
     --project-least: 44px;
   }
 
-  .crumbs[data-open-map] [data-people="shared"] > span {
+  .headCard[data-open-item] .instChip {
+    display: none;
+  }
+
+  .crumbs[data-open-item] [data-people="shared"] > span {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -232,27 +253,32 @@
   }
 }
 
-/* No room for all of them: beside a search, who last changed the map goes, and
-   so does the shared project's mark. The owner's face stands beside the map's
-   name. */
+/* No room for all of them: the section goes, which the side bar shows too, and
+   beside a search, who last changed the map, and so does the shared project's
+   mark. The owner's face stands beside the item's name. */
 @container path (max-width: 599px) {
-  .headCard[data-open-map] {
+  .headCard[data-open-item] {
     --project-least: 28px;
   }
 
-  .headCard[data-open-map] ~ [id="header-actions-start"] > * {
-    min-width: 120px;
-  }
-
-  .headCard[data-open-map] ~ [id="header-actions-start"]:not(:empty) ~ [id="header-attribution-slot"] > * {
+  .crumbs[data-open-item] :is(.crumbLink[data-path-section], .crumbSep:has(+ .crumbLink[data-path-section])),
+  .crumbs[data-open-item] > .crumbLink[data-path-section]:first-child ~ .slot [data-path-stroke] {
     display: none;
   }
 
-  .crumbs[data-open-map] .crumbLink:has([data-people="shared"]) {
+  .headCard[data-open-item] ~ [id="header-actions-start"] > * {
+    min-width: 120px;
+  }
+
+  .headCard[data-open-item] ~ [id="header-actions-start"]:not(:empty) ~ [id="header-attribution-slot"] > * {
+    display: none;
+  }
+
+  .crumbs[data-open-item] .crumbLink:has([data-people="shared"]) {
     gap: 0;
   }
 
-  .crumbs[data-open-map] [data-people="shared"] {
+  .crumbs[data-open-item] [data-people="shared"] {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -261,10 +287,11 @@
   }
 }
 
-/* A phone's width: the map's name has the card to itself. */
+/* A phone's width: the item's name has the card to itself. */
 @container path (max-width: 439px) {
-  .crumbs[data-open-map] > :is(.crumbLink, .crumbSep),
-  .headCard[data-open-map] ~ [id="header-attribution-slot"] > * {
+  .crumbs[data-open-item] > :is(.crumbLink, .crumbSep),
+  .crumbs[data-open-item] [data-path-stroke],
+  .headCard[data-open-item] ~ [id="header-attribution-slot"] > * {
     display: none;
   }
 }

@@ -248,9 +248,11 @@ export function TableRow({
       }}
     >
       <td className={styles.nameCell}>
-        {leading}
-        {t.name}
-        {owner && <OwnerPill owner={owner} placement="inline" />}
+        <span className={gallery.nameLine}>
+          {leading}
+          <span className={gallery.nameText} title={t.name}>{t.name}</span>
+          {owner && <OwnerPill owner={owner} placement="inline" />}
+        </span>
       </td>
       <td>
         <SourceChip table={t} />

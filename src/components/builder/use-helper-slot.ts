@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
 import type { RecipeDrawerState } from "./drawer/use-recipe-drawer";
 import {
   closeHelper,
@@ -90,18 +90,18 @@ export function useHelperSlot(drawer: RecipeDrawerState, onToolsOpenedRef: React
   });
 
   // A helper the width hid: focus leaves it for its door, and the
-  // crossing frame carries no transition.
+  // crossing frame carries no transition. The mark for that comes with the
+  // offsets below, before anything reads the page's new layout.
   const hiddenBefore = useRef<Helper | null>(null);
+  useInsertionEffect(() => {
+    if (current.hidden === hiddenBefore.current) return;
+    hiddenBefore.current = current.hidden;
+    document.body.setAttribute("data-helper-swap", "");
+    const raf = requestAnimationFrame(() => requestAnimationFrame(() => document.body.removeAttribute("data-helper-swap")));
+    return () => cancelAnimationFrame(raf);
+  }, [current.hidden]);
   useLayoutEffect(() => {
-    const hidden = current.hidden;
-    if (hidden !== hiddenBefore.current) {
-      if (hidden) moveFocusToDoor(hidden);
-      document.body.setAttribute("data-helper-swap", "");
-      const raf = requestAnimationFrame(() => requestAnimationFrame(() => document.body.removeAttribute("data-helper-swap")));
-      hiddenBefore.current = hidden;
-      return () => cancelAnimationFrame(raf);
-    }
-    hiddenBefore.current = hidden;
+    if (current.hidden) moveFocusToDoor(current.hidden);
   }, [current.hidden]);
 
   // The drawer's doors: a hand open of Tools. Below the limit it replaces
@@ -146,9 +146,12 @@ export function useHelperSlot(drawer: RecipeDrawerState, onToolsOpenedRef: React
 
   const offsets = stageOffsets(slot, band);
   // **Both edges, one writer, one commit.** The two custom properties are
-  // written together, in a layout effect so the crossing frame already
+  // written together, before the first paint, so the crossing frame already
   // shows the final geometry and no transition can start from the old one.
-  useLayoutEffect(() => {
+  // And before any layout effect: the parts over the map are placed in one, by
+  // these edges, and it runs ahead of this page's own. Placed by the old edges,
+  // they set out a moment after the map's buttons, which the stylesheet moves.
+  useInsertionEffect(() => {
     document.body.style.setProperty("--drawer-offset", `${offsets.left}px`);
     document.body.style.setProperty("--assistant-offset", `${offsets.right}px`);
   }, [offsets.left, offsets.right]);

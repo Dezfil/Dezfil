@@ -1,12 +1,11 @@
-/* The canvas's own placement for the save status corner:
-   the stage's top-left overlay line, 46 px in from the control stack —
-   the stack's 38 px box and the reference's eight. Both offsets come
-   from the host's overlay properties, so the corner moves with the
-   stack between the full and framed views and nothing restates the
-   numbers the stage already keeps. */
+/* The canvas's own placement for the save status corner: the stage's
+   top-left overlay line, 8 px past the control stack, which is one button
+   wide or, over a high results band, two. The offsets come from the host's
+   properties, so the corner moves with the stack between the full and framed
+   views and nothing restates the numbers the stage already keeps. */
 .canvasCorner {
   top: var(--canvas-overlay-top);
-  left: calc(var(--canvas-overlay-left) + 46px);
+  left: calc(var(--canvas-overlay-left) + var(--canvas-buttons, 38px) + 8px);
   /* The band the cards and the chip may use, to the canvas's own gutter or
      to what an open panel leaves: a long failure wraps inside the stage
      rather than off it. */

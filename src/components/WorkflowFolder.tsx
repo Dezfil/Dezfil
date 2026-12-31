@@ -260,18 +260,20 @@ export function FolderRow({
       }}
     >
       <td className={`${nameCellClass} ${styles.rowName}`}>
-        <button
-          type="button"
-          className={styles.disclose}
-          aria-expanded={open}
-          aria-label={`${folder.name}, workflow, ${outputsWord(folder.outputs.length)}`}
-          data-folder-toggle
-          onClick={handlers.onToggle}
-        >
-          {CHEVRON}
-        </button>
-        {folder.name}
-        {owner && <OwnerPill owner={owner} placement="inline" />}
+        <span className={gallery.nameLine}>
+          <button
+            type="button"
+            className={styles.disclose}
+            aria-expanded={open}
+            aria-label={`${folder.name}, workflow, ${outputsWord(folder.outputs.length)}`}
+            data-folder-toggle
+            onClick={handlers.onToggle}
+          >
+            {CHEVRON}
+          </button>
+          <span className={gallery.nameText} title={folder.name}>{folder.name}</span>
+          {owner && <OwnerPill owner={owner} placement="inline" />}
+        </span>
       </td>
       <td>
         <span className={gallery.chip} style={{ "--dot": TABLE_SOURCES.operation.dot } as React.CSSProperties}>

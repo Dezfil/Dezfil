@@ -116,6 +116,7 @@ export function CellSizeRow({
       <TextInput
         tier="place"
         className={styles.num}
+        data-unit=""
         aria-label="Cell size value"
         part={part}
         value={text ?? formatCellKm(shown)}

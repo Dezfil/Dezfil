@@ -46,8 +46,25 @@ export const COLLAPSE_BELOW = BAND_MIN - 40;
 /** The drag gap above the card (reference 13's split), the column's own. */
 export const BAND_GAP = 14;
 
-/** A remembered height that still leaves the canvas usable. */
-export function clampHeight(height: number, hostHeight: number): number {
-  const max = Math.max(BAND_MIN, hostHeight - 240);
-  return Math.min(Math.max(BAND_MIN, Math.round(height)), max);
+/** What stays of the canvas between the top bar and the band: enough for a
+ * node's panel to show its fields. */
+const CANVAS_LEAST = 240;
+/** The top bar and the gutter under the band, which both lie on the canvas in
+ * full view. */
+const TOP_BAR = 58, GUTTER = 14;
+
+/** The height the canvas and the band share, from under the top bar to the
+ * band's foot. A framed canvas starts under the bar and ends at the gutter. */
+export function canvasRoom(view: "full" | "framed", hostHeight: number): number {
+  return view === "full" ? hostHeight - TOP_BAR - GUTTER : hostHeight;
+}
+
+/** The highest the band goes in that room. */
+export function tallestBand(room: number): number {
+  return Math.max(BAND_MIN, room - CANVAS_LEAST - BAND_GAP);
+}
+
+/** A height that still leaves the canvas usable. */
+export function clampHeight(height: number, room: number): number {
+  return Math.min(Math.max(BAND_MIN, Math.round(height)), tallestBand(room));
 }

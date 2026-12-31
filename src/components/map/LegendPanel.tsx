@@ -29,6 +29,7 @@ import type { ClusterEnds } from "@/lib/style/drawn";
 import { useDrawnEnds } from "./drawn-ends";
 import { IconSign, legendIcon, LegendSign } from "./LegendSign";
 import { fitLegendWidth } from "./legend-fit";
+import { useScrollByKeyboard } from "./scroll-by-keyboard";
 import styles from "./LegendPanel.module.css";
 
 /** The horizontal rows the width rule measures, and the fluid pieces
@@ -301,6 +302,7 @@ export function LegendPanel({
       stale = true;
     };
   }, [items, docked]);
+  useScrollByKeyboard(cardRef, items);
 
   if (items.length === 0) return null;
 

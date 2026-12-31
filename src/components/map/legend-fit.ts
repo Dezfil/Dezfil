@@ -45,6 +45,18 @@ function childNeed(child: HTMLElement, scale: number, fluid: string[]): number {
   return Math.max(child.scrollWidth, child.getBoundingClientRect().width / scale);
 }
 
+/** Reads a legend as it would be with nothing holding it: the stage around it
+ * may hold it narrower or lower than it is. Its place in what it scrolls stays. */
+export function letGo<T>(card: HTMLElement, read: () => T): T {
+  const { minWidth, maxWidth, maxHeight } = card.style;
+  const at = card.scrollTop;
+  Object.assign(card.style, { minWidth: "", maxWidth: "", maxHeight: "" });
+  const answer = read();
+  Object.assign(card.style, { minWidth, maxWidth, maxHeight });
+  if (at > 0) card.scrollTop = at;
+  return answer;
+}
+
 /**
  * Measure at the cap, shrink to the widest rendered line, clamp. The
  * card may sit inside a scale transform (the export composition), so
@@ -54,6 +66,12 @@ export function fitLegendWidth(
   card: HTMLElement,
   classes: LegendFitClasses,
 ): number {
+  const width = letGo(card, () => ownWidth(card, classes));
+  card.style.width = `${width}px`;
+  return width;
+}
+
+function ownWidth(card: HTMLElement, classes: LegendFitClasses): number {
   card.style.width = `${LEGEND_MAX_WIDTH}px`;
   const scale = card.offsetWidth
     ? card.getBoundingClientRect().width / card.offsetWidth
@@ -74,10 +92,8 @@ export function fitLegendWidth(
       widest = Math.max(widest, need);
     }
   }
-  const width = Math.min(
+  return Math.min(
     LEGEND_MAX_WIDTH,
     Math.max(LEGEND_MIN_WIDTH, Math.ceil(widest) + PAD),
   );
-  card.style.width = `${width}px`;
-  return width;
 }

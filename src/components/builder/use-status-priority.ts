@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useStageRoom } from "../map/use-stage-room";
 
 // Status-bar priority sizing. The bar drops items whole, lowest priority
 // first, when width runs out — never clipping mid-item. Capacity and
@@ -138,10 +139,17 @@ export function useStatusPriority(
     cardsRef.current = cards;
   });
 
+  const room = useStageRoom();
   const compute = useCallback(() => {
     const probe = probeEl.current;
     if (!probe) return;
     const style = window.getComputedStyle(probe);
+    // While the stage is on its way to another size, nothing stands where it
+    // will, and beside it the pill would slide about and drop what it has room
+    // for. The width it was told holds already; without one it stays as it is.
+    const moving = room.moving();
+    if (moving && !style.getPropertyValue("--pill-width")) return;
+    const boxOf = (el: HTMLElement | null) => (moving ? null : el?.getBoundingClientRect() ?? null);
     const padding =
       (parseFloat(style.paddingLeft) || 0) +
       (parseFloat(style.paddingRight) || 0);
@@ -154,20 +162,14 @@ export function useStatusPriority(
     // slide are functions of the stage, the credit and the legend, never
     // of the pill's own drawn position.
     const box = probe.getBoundingClientRect();
-    const creditBox = creditRef.current?.getBoundingClientRect() ?? null;
-    const legendBox = legendRef.current?.getBoundingClientRect() ?? null;
-    // A legend docked in the rail leaves a hidden copy in its corner for
-    // placement; nothing is drawn there.
-    const right = legendRightRef.current;
-    const rightBox = right && !right.hasAttribute("data-legend-placement-probe")
-      ? right.getBoundingClientRect() : null;
-    const cardsBox = cardsRef.current?.getBoundingClientRect() ?? null;
-    const { room } = creditClearance(box, creditBox, 0, legendBox, rightBox, cardsBox);
+    const creditBox = boxOf(creditRef.current), legendBox = boxOf(legendRef.current);
+    const rightBox = boxOf(legendRightRef.current), cardsBox = boxOf(cardsRef.current);
+    const { room: between } = creditClearance(box, creditBox, 0, legendBox, rightBox, cardsBox);
     const next = pickStatusItems(
       presentRef.current,
       widths,
       gap,
-      Math.floor(Math.min(probe.clientWidth, room) - padding),
+      Math.floor(Math.min(probe.clientWidth, between) - padding),
     );
     const width = next.length === 0 ? 0
       : next.reduce((sum, key) => sum + (widths.get(key) ?? 0), 0) + gap * (next.length - 1) + padding;
@@ -179,7 +181,7 @@ export function useStatusPriority(
     // Rounded away from centre, so the pill never stops short of daylight.
     const slide = creditClearance(box, creditBox, width, legendBox, rightBox, cardsBox).shift;
     setShift(slide < 0 ? Math.floor(slide) : Math.ceil(slide));
-  }, []);
+  }, [room]);
 
   const observer = useRef<ResizeObserver | null>(null);
 
@@ -249,6 +251,9 @@ export function useStatusPriority(
       }
     };
   }, [legend, legendRight, cards, compute]);
+
+  // What the pill stands between has been placed.
+  useLayoutEffect(() => room.onPlaced(compute), [room, compute]);
 
   // Re-pick after every commit: presence changes (pitch appearing, a
   // failed records readout) land here even when nothing resized.

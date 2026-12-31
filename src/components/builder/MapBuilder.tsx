@@ -80,6 +80,7 @@ import { useTimeline } from "./use-timeline";
 import { WidgetsTab } from "./WidgetsTab";
 import { useWidgetDrafts } from "./widget-editor/use-widget-drafts";
 import { MapPresentation } from "./MapPresentation";
+import { PreviewBadge } from "./PreviewBadge";
 import {
   mapWidgetEndpoints,
   useMapPresentation,
@@ -886,13 +887,10 @@ function BuilderEditor({
         fitBounds={fitBounds}
         timeline={states.strip(timeline.bar)} timeFilters={{ onOpen: timeline.dock, onFilters: editFilters }}
         audience="author"
+        panes={helpers.slot}
         phone={sheet}
         windowRef={mapLayerRef}
-        overlay={
-          querySliderApproximate && (
-            <div className={styles.previewBadge}>Approximate preview</div>
-          )
-        }
+        overlay={querySliderApproximate && <PreviewBadge />}
         legend={{
           dragPreview,
           onPreview: setDragPreview,

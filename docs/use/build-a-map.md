@@ -154,12 +154,12 @@ Under **Map layers**, an eye hides or shows the basemap's **Labels**, **Roads**,
 
 ## 5. Edit the legend
 
-The legend lists each visible layer, with what the colors, sizes and heights on the map mean. It starts in the bottom left corner, unless an admin chose another.
+The legend lists each visible layer, with what the colors, sizes and heights on the map mean. It starts in the bottom left corner, unless an admin chose another. Without room it steps aside or scrolls.
 
 On the map:
 
 - Drag the legend to move it to another corner.
-- Click a class label to rename it in place. Press Enter to keep it, Escape to cancel. An empty label returns to the automatic text.
+- Click a class label to rename it in place. Enter keeps it, Escape cancels, and an empty label returns to the automatic text.
 - Click a layer's title or a column's name to edit it in the **Legend** tab.
 
 To edit every text in one place:
@@ -167,12 +167,12 @@ To edit every text in one place:
 1. Click the **Legend** tab. You should see a row for each layer.
 2. Type a title in the first field. Left empty, the legend shows the layer's name.
 3. Name the column in the **variable** field, or click its eye to hide the name. You should see the legend change as you type. Left empty, the legend writes `depth_class` as **Depth class**, and so do pop-ups and the timeline.
-4. Type over any class label in the fields below.
+4. Type over any class label below.
 5. Clear a layer's checkbox. You should see it leave the legend.
 
 **Reset to automatic** clears a layer's own texts, and **Corner** moves the legend.
 
-Drag the rows to change the legend's order. **Reset order** returns it to the layer list's.
+Drag the rows to reorder the legend. **Reset order** returns to the layer list's order.
 
 ## 6. Draw on the map
 

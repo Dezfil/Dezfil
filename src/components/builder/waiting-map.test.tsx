@@ -50,7 +50,7 @@ beforeEach(() => {
   proto.blur = function (this: HostElement) { leave.call(this); this.dispatchEvent(new HostEvent("focusout", { bubbles: true })); };
   proto.getBoundingClientRect = () => ({ top: 0, left: 0, width: 0, height: 0, bottom: 0, right: 0 });
   host = installDomHost();
-  Object.assign(host.window, { location: { origin: "https://maps.example.test" }, getComputedStyle: () => ({ transform: "", transformOrigin: "" }),
+  Object.assign(host.window, { location: { origin: "https://maps.example.test" }, getComputedStyle: () => ({ transform: "", transformOrigin: "", getPropertyValue: () => "" }),
     setTimeout, clearTimeout, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
     Document: class {}, HTMLElement: class {}, SVGElement: class {} });
   vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} });
