@@ -15,6 +15,8 @@ import { test, expect, type Locator, type Page } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
 import {
   FIXTURES_DIR,
+  addLayer,
+  consumeExpected,
   createMap,
   patchMap,
   publishMap,
@@ -377,6 +379,65 @@ test.describe("draw on the map", () => {
     expect(
       consoleErrors.filter((e) => !isAllowedConsoleError(e.text, e.url)),
     ).toEqual([]);
+  });
+
+  test("what lies over the map is pressed there while a shape tool is on, and nothing is drawn under it", async ({
+    page,
+    context,
+  }) => {
+    const consoleErrors = trackConsole(page);
+    await routeHouse(context);
+    await page.goto("/");
+    const mapId = await createMap(page, `Draw under ${runId}`);
+    await patchMap(page, mapId, { viewport: { lng: 13.4, lat: 52.52, zoom: 12 } });
+    await addLayer(page, mapId, "Places", "SELECT 'Alexanderplatz' AS name, ST_Point(13.4132, 52.5219) AS geom");
+    await page.goto(`/maps/${mapId}`);
+    await basemapSettled(page);
+    await page.getByRole("button", { name: "Draw", exact: true }).click();
+    const bar = drawBar(page);
+    await bar.getByRole("button", { name: "Draw points" }).click();
+    await page.mouse.click(700, 340);
+    await expect(page.getByText("1 point", { exact: true })).toBeVisible({ timeout: 20_000 });
+    const shapes = async () => (await mapSketches(page, mapId)).map(({ rowCount }) => rowCount);
+    const armed = page.locator("svg[data-armed]");
+
+    // The marker of a search, which hangs on the map itself.
+    const search = page.getByRole("combobox", { name: "Search this map and places" });
+    await search.fill("alex");
+    await page.getByRole("option", { name: /Alexanderplatz/ }).click();
+    const dismiss = page.getByRole("button", { name: "Dismiss marker" });
+    await expect(dismiss).toBeVisible();
+    await expect(armed).toHaveCount(1);
+    // The flight there and the marker's own fall are over.
+    let was = "";
+    await expect.poll(async () => { const now = JSON.stringify(await dismiss.boundingBox()), rests = now === was; was = now; return rests; }, { intervals: [300] }).toBe(true);
+    const box = (await dismiss.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(dismiss).toHaveCount(0);
+
+    // Every button and link over the map is on top where it is seen.
+    const covered = await page.evaluate(() => [...document.querySelectorAll("button, a[href]")].filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest("svg[data-armed]");
+    }).map((el) => el.getAttribute("aria-label") ?? el.textContent));
+    expect(covered).toEqual([]);
+
+    // The card that asks for a reload, which another window brings.
+    const elsewhere = await context.newPage();
+    await elsewhere.goto("/");
+    await patchMap(elsewhere, mapId, { name: `Named elsewhere ${runId}` });
+    await elsewhere.close();
+    await page.keyboard.press("ControlOrMeta+z");
+    const card = page.locator("[data-state-card]").filter({ hasText: "saved a newer version of this map" });
+    await expect(card).toBeVisible();
+    await consumeExpected(consoleErrors, /\/undo$/, /409/);
+    await expect(armed).toHaveCount(1);
+    await card.getByRole("button", { name: "Reload", exact: true }).click({ timeout: 10_000 });
+    await expect(card).toHaveCount(0);
+    await expect(page.getByText(`Named elsewhere ${runId}`).first()).toBeVisible();
+    expect(await shapes()).toEqual([1]);
+
+    expect(consoleErrors.filter((e) => !isAllowedConsoleError(e.text, e.url))).toEqual([]);
   });
 
   test("the bar stands in the middle and clear of the map's buttons at every width", async ({

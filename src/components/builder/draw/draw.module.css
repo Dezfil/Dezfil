@@ -186,11 +186,14 @@
 }
 
 /* The draft overlay: transparent to the map until a shape tool arms it;
-   vertex handles opt back in individually while a polygon is selected. */
+   vertex handles opt back in individually while a polygon is selected. It is
+   the lowest thing on the stage: a card, a legend or a button over the map is
+   read and pressed there also while a shape is drawn, and no click on one
+   leaves a shape under it. */
 .overlay {
   position: absolute;
   inset: 0;
-  z-index: 6;
+  z-index: 3;
   width: 100%;
   height: 100%;
   pointer-events: none;

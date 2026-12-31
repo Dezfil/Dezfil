@@ -40,6 +40,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Fixed
 
 - The map stays where it is when the first shape of a drawing is saved. It jumped to the shape.
+- While a drawing tool is on, a click on what lies over the map is for that: a notice and its
+  **Reload**, the legend, a widget, the timeline, a pop-up or the marker of a search. It drew a
+  shape under it, where nobody could see it.
 
 - On an instance opened over plain `http`, at any address but `localhost`, a change made with
   a slider in a layer's settings is saved, and so are a new widget and a new order of the

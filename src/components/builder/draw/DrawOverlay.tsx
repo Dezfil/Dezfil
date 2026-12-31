@@ -42,6 +42,13 @@ const SAMPLE_PX = 3;
 
 const NONE: SketchFeatureBody[] = [];
 
+/** What hangs on the map itself, a pop-up or the marker of a search, is part
+ * of the map and so lies under this overlay. It is still what the person sees
+ * at that place, and means. */
+function onTheMap(e: { clientX: number; clientY: number }): Element | null {
+  return document.elementsFromPoint(e.clientX, e.clientY).find((el) => el.closest("[data-on-map]")) ?? null;
+}
+
 export function DrawOverlay({
   camera,
   commit,
@@ -217,8 +224,12 @@ export function DrawOverlay({
     return () => window.removeEventListener("keydown", onKey);
   }, [armedShape, finishVertexDraft]);
 
+  /** What of the map the pointer went down on, over which no shape begins. */
+  const pressedRef = useRef<Element | null>(null);
   const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     if (!armedShape || e.button !== 0) return;
+    pressedRef.current = onTheMap(e);
+    if (pressedRef.current) return;
     const ground = toGround(e);
     if (!ground) return;
     const tool = mode.tool;
@@ -232,8 +243,10 @@ export function DrawOverlay({
     if (!armedShape) return;
     const ground = toGround(e);
     if (!ground) return;
-    setCursor(ground);
     const dragged = dragDraftOf(theDraft());
+    const meant = dragged ? null : onTheMap(e);
+    e.currentTarget.style.cursor = !meant ? "" : meant.closest("button, a") ? "pointer" : "default";
+    setCursor(meant ? null : ground);
     if (!dragged) return;
     const sampled =
       dragged.tool === "freehand" &&
@@ -288,6 +301,11 @@ export function DrawOverlay({
 
   const onClick = (e: React.MouseEvent<SVGSVGElement>) => {
     if (!armedShape) return;
+    if (onTheMap(e)) {
+      // Not where a shape that was dragged from elsewhere ends on it.
+      pressedRef.current?.closest<HTMLElement>("button, a")?.click();
+      return;
+    }
     const ground = toGround(e);
     if (!ground) return;
     const tool = mode.tool;
@@ -315,7 +333,7 @@ export function DrawOverlay({
   };
 
   const onDoubleClick = (e: React.MouseEvent<SVGSVGElement>) => {
-    if (!armedShape) return;
+    if (!armedShape || onTheMap(e)) return;
     e.preventDefault();
     const placed = vertexDraftOf(theDraft());
     if (!placed) return;
