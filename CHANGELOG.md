@@ -69,6 +69,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - After a refused **Publish map** the keyboard stays on the button.
 - A window that asks for a name, such as **New project**, opens with the cursor in the field.
   **Save as dataset** on the **SQL** page does too, with the name selected.
+- In a workflow a step's form is locked from the press on **Run**. It was locked once the run
+  had started, and cut off what you were typing.
 - A query on the **SQL** page that still holds a snippet's placeholder, such as `<areas_table>`,
   is not sent, and the result names what is missing. It came back as a syntax error.
 
