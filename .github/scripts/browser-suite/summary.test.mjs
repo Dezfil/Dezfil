@@ -29,13 +29,15 @@ test("of two servers that hold a test, the one that ran it speaks", () => {
 });
 
 test("two versions are compared by what failed", () => {
-  const first = version("new", [one("p", "failed"), one("q", "failed"), one("r", "passed"), one("s", "failed")]);
-  const second = version("old", [one("p", "failed"), one("q", "flaky"), one("r", "failed")]);
-  assert.deepEqual(compare(first.tests, second.tests),
-    { onlyFirst: ["a.spec.ts › q", "a.spec.ts › s"], onlySecond: ["a.spec.ts › r"], both: ["a.spec.ts › p"] });
+  const first = version("new", [one("p", "failed"), one("q", "failed"), one("r", "passed"), one("s", "failed"), one("t", "failed")]);
+  const second = version("old", [one("p", "failed"), one("q", "flaky"), one("r", "failed"), one("t", "passed")]);
+  assert.deepEqual(compare(first.tests, second.tests), {
+    onlyFirst: ["a.spec.ts › s", "a.spec.ts › t"], onlySecond: ["a.spec.ts › r"],
+    both: ["a.spec.ts › p", "a.spec.ts › q"],
+  }, "a test that needed a second try on the other version is no difference");
   const text = render([first, second]);
   assert.match(text, /Failed only on new: 2/);
-  assert.match(text, /`a\.spec\.ts:1` q \| flaky \|/, "how it ended on the other version stands beside it");
+  assert.match(text, /`a\.spec\.ts:1` q \| failed \| flaky \|/, "how it ended on each version stands beside it");
   assert.match(text, /`a\.spec\.ts:1` s \| not in it \|/);
 });
 

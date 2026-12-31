@@ -112,13 +112,13 @@ function must(command, params, options = {}) {
 /** What a setup needs beside its server. Each answers with what it adds to
  * the environment of the server and of the test process. */
 const fixtures = {
-  async isochrone() {
-    const { child } = start("fixture-isochrone", process.execPath, ["scripts/isochrone-fixture.mjs", "3199"]);
+  async isochrone(setup) {
+    const { child } = start(`${setup}-fixture`, process.execPath, ["scripts/isochrone-fixture.mjs", "3199"]);
     await wait(1000);
     if (child.exitCode !== null) throw new Error("The travel time fixture did not start");
   },
-  async basemap() {
-    const { child } = start("fixture-basemap", process.execPath, ["scripts/loopback-basemap-serve.mjs", "3582"]);
+  async basemap(setup) {
+    const { child } = start(`${setup}-fixture`, process.execPath, ["scripts/loopback-basemap-serve.mjs", "3582"]);
     await answers("http://127.0.0.1:3582/style.json", "The basemap fixture", child);
   },
   /** A released catalogue as a folder: the journey wants nine templates or
@@ -182,7 +182,7 @@ async function runSetup(setup) {
     const test = { DEZFIL_DATA_DIR: data };
     let extra = {};
     if (setup.controlFolder) extra = { DEZFIL_PROOF_CONTROL_DIR: path.join(scratch, "control") };
-    for (const fixture of setup.fixtures ?? []) Object.assign(extra, await fixtures[fixture]());
+    for (const fixture of setup.fixtures ?? []) Object.assign(extra, await fixtures[fixture](setup.name));
     Object.assign(test, extra);
     const port = setup.port ?? PORT;
     if (setup.server !== false) {
@@ -224,7 +224,7 @@ async function runSetup(setup) {
   if (!problem && !tests.some((test) => test.outcome === "failed" || test.outcome === "flaky")) return;
   const traces = path.join(out, "traces", setup.name);
   mkdirSync(traces, { recursive: true });
-  for (const log of globSync(path.join(out, "logs", "*.log"))) copyFileSync(log, path.join(traces, path.basename(log)));
+  for (const log of globSync(path.join(out, "logs", `${setup.name}-{server,second-server,fixture}.log`))) copyFileSync(log, path.join(traces, path.basename(log)));
 }
 
 for (const setup of setupsOf(args.part)) await runSetup(setup);

@@ -48,13 +48,17 @@ export function problems(part, results) {
   return found;
 }
 
+/** What failed on one version alone. A test that failed on one and needed a
+ * second try on the other is no difference between them, so it stands under
+ * both. */
 export function compare(first, second) {
-  const failed = (tests) => [...tests].filter(([, test]) => test.outcome === "failed").map(([id]) => id);
-  const inFirst = new Set(failed(first)), inSecond = new Set(failed(second));
+  const ids = [...new Set([...first.keys(), ...second.keys()])].sort();
+  const failed = (tests, id) => tests.get(id)?.outcome === "failed";
+  const shaky = (tests, id) => failed(tests, id) || tests.get(id)?.outcome === "flaky";
   return {
-    onlyFirst: [...inFirst].filter((id) => !inSecond.has(id)).sort(),
-    onlySecond: [...inSecond].filter((id) => !inFirst.has(id)).sort(),
-    both: [...inFirst].filter((id) => inSecond.has(id)).sort(),
+    onlyFirst: ids.filter((id) => failed(first, id) && !shaky(second, id)),
+    onlySecond: ids.filter((id) => failed(second, id) && !shaky(first, id)),
+    both: ids.filter((id) => (failed(first, id) && shaky(second, id)) || (failed(second, id) && shaky(first, id))),
   };
 }
 
@@ -65,14 +69,15 @@ const where = (test) => `${test.file}:${test.line}`;
 function details(title, lines) {
   return lines.length ? [`<details><summary>${title}</summary>`, "", ...lines, "", "</details>", ""] : [];
 }
-function failures(ids, tests, other) {
+/** A table of tests; `beside` adds how each ended on the versions given. */
+function failures(ids, tests, beside = []) {
   return [
-    `| Test | ${other ? "On the other version | " : ""}First error |`,
-    `|---|${other ? "---|" : ""}---|`,
+    `| Test | ${beside.map((v) => `${cell(v.name)} | `).join("")}First error |`,
+    `|---|${beside.map(() => "---|").join("")}---|`,
     ...ids.map((id) => {
       const test = tests.get(id);
-      const state = other ? `${other.get(id)?.outcome ?? "not in it"} | ` : "";
-      return `| ${test.project === "chromium" || !test.project ? "" : `${test.project}: `}\`${where(test)}\` ${cell(test.title)} | ${state}${cell(test.error).slice(0, 300)} |`;
+      const states = beside.map((v) => `${v.tests.get(id)?.outcome ?? "not in it"} | `).join("");
+      return `| ${test.project === "chromium" || !test.project ? "" : `${test.project}: `}\`${where(test)}\` ${cell(test.title)} | ${states}${cell(test.error).slice(0, 300)} |`;
     }),
   ];
 }
@@ -98,9 +103,9 @@ export function render(versions) {
   }
   if (second) {
     const { onlyFirst, onlySecond, both } = compare(first.tests, second.tests);
-    lines.push(`## Failed only on ${cell(first.name)}: ${onlyFirst.length}`, "", ...(onlyFirst.length ? failures(onlyFirst, first.tests, second.tests) : []), "");
-    lines.push(`## Failed only on ${cell(second.name)}: ${onlySecond.length}`, "", ...(onlySecond.length ? failures(onlySecond, second.tests, first.tests) : []), "");
-    lines.push(`## Failed on both: ${both.length}`, "", ...(both.length ? failures(both, first.tests) : []), "");
+    lines.push(`## Failed only on ${cell(first.name)}: ${onlyFirst.length}`, "", ...(onlyFirst.length ? failures(onlyFirst, first.tests, [second]) : []), "");
+    lines.push(`## Failed only on ${cell(second.name)}: ${onlySecond.length}`, "", ...(onlySecond.length ? failures(onlySecond, second.tests, [first]) : []), "");
+    lines.push(`## Failed on both: ${both.length}`, "", ...(both.length ? failures(both, first.tests, versions) : []), "");
   } else {
     const failed = [...first.tests].filter(([, test]) => test.outcome === "failed").map(([id]) => id).sort();
     if (failed.length) lines.push("## Failed", "", ...failures(failed, first.tests), "");
@@ -109,6 +114,9 @@ export function render(versions) {
     const of = second ? ` on ${cell(v.name)}` : "";
     const flaky = [...v.tests].filter(([, test]) => test.outcome === "flaky").map(([id]) => id).sort();
     lines.push(...details(`Flaky${of}: ${flaky.length}`, flaky.length ? failures(flaky, v.tests) : []));
+    const waiting = [...v.tests.values()].filter((test) => test.outcome === "not run");
+    lines.push(...details(`Not run${of}: ${waiting.length}, behind a failure earlier in their group or past the time limit`,
+      waiting.map((test) => `- \`${where(test)}\` ${cell(test.title)}`)));
     lines.push(...details(`Skipped${of}: ${count(v.tests, "skipped")}`, skipped(v.tests)));
     lines.push(...details(`Time of each job${of}`, v.times.map(({ part, minutes }) => `- ${part}: ${minutes} min`)));
     const compared = [...v.tests.values()].filter((test) => test.comparisons);
