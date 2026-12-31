@@ -97,7 +97,7 @@ Each node's result is a table in **Data**, where a workflow's results sit togeth
 
 You should see 15 small marks on the map, one cell for each city of more than ten million people, and 15 features in the corner. Scroll on one to zoom in on its hexagon.
 
-**Data** shows the table's first rows. **How it was made** names the tool, when it ran, what it read and its SQL.
+**Data** shows the table's first rows. **Origin** names the tool, when it ran, what it read and its SQL.
 
 To draw the result on a map, click **Add to a map**, then **New map** or one of your maps. The map builder opens with the result as a layer, ready to [style](build-a-map.md).
 

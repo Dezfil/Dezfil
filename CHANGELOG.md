@@ -519,7 +519,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - What you upload, import or make with a tool is called a **table** everywhere. Some screens,
   messages and pages of the docs called it a dataset. A search for "dataset" among the tools
   still finds what is there for tables, and the assistant understands both words.
-- The tab **Provenance** under a workflow is called **How it was made**.
+- The tab **Provenance** under a workflow is called **Origin**.
 - A choice in **Settings** › **Appearance** that could not be saved says so under its own row, in
   sight. The message stood at the end of the card, often below the window.
 - A tool's setting that is one of a few choices is refused when it is something else, also when it

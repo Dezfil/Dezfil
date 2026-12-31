@@ -466,7 +466,7 @@ test.describe("census checks", () => {
       await expect(panel.getByRole("button", { name: /Run this node|Run again/ })).toBeVisible();
       // The result tabs, the actions, a grid cell and its Copy, the map and
       // the provenance are named; a source table shows them all.
-      for (const name of ["Data", "Map", "How it was made"]) await expect(page.getByRole("tab", { name })).toBeVisible();
+      for (const name of ["Data", "Map", "Origin"]) await expect(page.getByRole("tab", { name })).toBeVisible();
       await page.keyboard.press("Escape");
       await page.locator('.react-flow__node[aria-label$=", source table"]').first().click();
       await page.getByRole("tab", { name: "Data" }).click();
@@ -480,7 +480,7 @@ test.describe("census checks", () => {
       await page.getByRole("tab", { name: "Map" }).click();
       await expect(page.locator("[data-band-readout]")).toBeVisible({ timeout: 30_000 });
       expect(await page.locator("[data-band-map] canvas.maplibregl-canvas").getAttribute("aria-label"), "the band's map is named").toBeTruthy();
-      await page.getByRole("tab", { name: "How it was made" }).click();
+      await page.getByRole("tab", { name: "Origin" }).click();
       await expect(page.locator("[data-band-provenance='imported']")).toBeVisible();
       // Notes: the tool, a note as an annotation with its own name and
       // description, its menu's swatches and buttons, its text.
@@ -800,7 +800,7 @@ test.describe("census checks", () => {
         cutTable = table;
         let cut = true;
         await page.route(`**/api/tables/${table}`, async (route) => (cut ? route.abort() : route.continue()));
-        await page.getByRole("tab", { name: "How it was made" }).click();
+        await page.getByRole("tab", { name: "Origin" }).click();
         const retry = page.locator("[data-band-read-failed]").getByRole("button", { name: "Retry" });
         await expectRing(page, retry, "the band's Retry");
         cut = false;
