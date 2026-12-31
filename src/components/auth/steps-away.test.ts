@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { takeTraversals } from "./kept-traversals";
-import { giveUpUnsaved, watchSaves } from "./open-saves";
+import { departure, leaveWithout } from "./departure";
+import { watchSaves } from "./open-saves";
 import { openPrivateState } from "./private-state";
 import { watchPrivateWorkspace } from "./private-workspace";
 import { STEP_SAID_MS, STEP_WAIT_MS, type StepWords } from "./steps-away";
@@ -84,7 +85,7 @@ beforeEach(async () => {
   win.addEventListener("popstate", router);
   await after(0);
 });
-afterEach(() => { dispose(); letGo.splice(0).forEach((go) => go()); vi.useRealTimers(); vi.unstubAllGlobals(); });
+afterEach(() => { touch(); dispose(); letGo.splice(0).forEach((go) => go()); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe("Back with something typed in a field that saves when it is left", () => {
   it("waits for a slow save, then goes where the browser stands", async () => {
@@ -259,14 +260,74 @@ describe("a reload or a Back into another document", () => {
       expect(doc.activeElement).toBe(at);
     }
   });
-  // The last one: it holds for as long as the document does.
-  it("asks nothing once the person said, to the page's own question, that it may go", () => {
+  it("is asked about while a step waits as well: what waits its turn was not sent", async () => {
     const save = saves();
-    save.refuse();
+    doc.activeElement = savingField(save.sent); touch();
+    browser.step(-1); await after(STEP_SAID_MS);
     expect(unload()).toBe(true);
-    giveUpUnsaved();
+    expect(save.sent).toHaveBeenCalledOnce();
+    save.take(); await after(200);
     expect(unload()).toBe(false);
+  });
+});
+
+describe("a person who has decided to go", () => {
+  const unload = () => { const event = new Event("beforeunload", { cancelable: true }); win.dispatchEvent(event); return event.defaultPrevented; };
+  /** Typed, refused and brought back into its field by a first Back. */
+  const broughtBack = async () => {
+    const save = saves(), field = savingField(save.sent);
+    doc.activeElement = field; touch();
+    browser.step(-1); save.refuse(); await after(500);
+    expect([save.sent.mock.calls.length, doc.activeElement]).toEqual([1, field]);
+    return { save, field };
+  };
+
+  it("sends nothing by the second Back, nor by the question before the page goes", async () => {
+    const { save } = await broughtBack();
     browser.step(-1);
     expect(win.location.replace).toHaveBeenCalledOnce();
+    expect([unload(), save.sent.mock.calls.length]).toEqual([true, 1]);
+  });
+
+  it("sends nothing by a reload either, once the text was brought back and nothing typed since", async () => {
+    const { save } = await broughtBack();
+    expect([unload(), save.sent.mock.calls.length]).toEqual([true, 1]);
+    // Typed again, it is a change like any other.
+    doc.dispatchEvent(new Event("input"));
+    expect([unload(), save.sent.mock.calls.length]).toEqual([true, 2]);
+  });
+
+  it("who then stays has the page as it was before: what is typed is sent and waited for", async () => {
+    const { save, field } = await broughtBack();
+    browser.step(-1);
+    expect(unload()).toBe(true);
+    browser.step(1);
+    // Stay, and typing goes on.
+    touch(); doc.activeElement = field; doc.dispatchEvent(new Event("input"));
+    expect(departure()).toBeNull();
+    win.location.replace.mockClear();
+    browser.step(-1); await after(100);
+    expect([save.sent.mock.calls.length, win.location.replace.mock.calls.length]).toEqual([2, 0]);
+  });
+
+  it("by the page's own question is not asked again, and nothing is sent", () => {
+    const save = saves();
+    save.refuse();
+    doc.activeElement = savingField(save.sent);
+    expect(unload()).toBe(true);
+    save.sent.mockClear(); doc.activeElement = savingField(save.sent);
+    leaveWithout("asked");
+    expect(unload()).toBe(false);
+    browser.step(-1);
+    expect([win.location.replace.mock.calls.length, save.sent.mock.calls.length]).toEqual([1, 0]);
+  });
+
+  it("and whose page did not go is asked again from the next touch on, a key still held aside", () => {
+    saves().refuse();
+    leaveWithout("asked");
+    doc.dispatchEvent(Object.assign(new Event("keydown"), { repeat: true }));
+    expect(unload()).toBe(false);
+    doc.dispatchEvent(new Event("pointerdown"));
+    expect(unload()).toBe(true);
   });
 });

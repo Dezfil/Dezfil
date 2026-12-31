@@ -1,6 +1,7 @@
 import { pause } from "../server-wait";
 import { leavesTyped } from "../ui/take-back";
-import { savesOpen, savesRefused, sendSaves, unsavedGivenUp } from "./open-saves";
+import { departure, leaveWithout } from "./departure";
+import { savesOpen, savesRefused, sendSaves } from "./open-saves";
 
 /**
  * A Back or Forward that leaves the page.
@@ -95,6 +96,8 @@ export function watchStepsAway({ go, over, say }: {
     return saves ? field : null;
   };
   const wrong = (field: Element | null | undefined) => !!field?.isConnected && field.getAttribute("aria-invalid") === "true";
+  /** What stands on the page that the server does not have. */
+  const unsaved = () => savesOpen() || savesRefused() || document.querySelector(WRONG_TYPED) !== null;
   const takenBy = async (field: HTMLElement | null): Promise<"taken" | "refused" | "open"> => {
     const until = Date.now() + STEP_WAIT_MS;
     await pause(0);
@@ -111,15 +114,12 @@ export function watchStepsAway({ go, over, say }: {
   };
 
   const away = () => {
-    const again = broughtBack && (savesOpen() || savesRefused() || wrong(document.activeElement));
+    // The person has decided: what they give up is not sent once more.
+    if (departure() === null && broughtBack && (unsaved() || wrong(document.activeElement))) leaveWithout("to ask");
+    if (departure() !== null) { go(); return; }
     const field = leaveField();
     sendSaves();
     if (!field && !savesOpen() && !savesRefused()) { go(); return; }
-    if (again) {
-      window.addEventListener("beforeunload", ask, { once: true });
-      go();
-      return;
-    }
     waiting = true;
     const said = setTimeout(() => say("saving"), STEP_SAID_MS);
     void takenBy(field).then((how) => {
@@ -143,16 +143,17 @@ export function watchStepsAway({ go, over, say }: {
   };
 
   const ask = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
-  // A reload, or a Back into another document, cannot wait: what was typed is
-  // sent, and the browser asks while anything is on its way, wherever the
-  // focus is by now, and while a text stands on the page that was not taken
-  // or cannot be sent as it is.
+  // A reload, a closed tab, or a Back into another document cannot wait, also
+  // while a step does: what was typed is sent, and the browser asks while
+  // anything is on its way, wherever the focus is by now, and while a text
+  // stands on the page that was not taken or cannot be sent as it is. A text
+  // that was brought back, and not typed since, was sent already.
   const unload = (event: BeforeUnloadEvent) => {
-    if (over() || waiting || unsavedGivenUp()) return;
+    if (over() || departure() === "asked") return;
+    if (departure() === "to ask") { ask(event); return; }
     const typedWrong = wrong(document.activeElement) && leavesTyped(document.activeElement);
-    leaveField();
-    sendSaves();
-    if (typedWrong || savesOpen() || savesRefused() || document.querySelector(WRONG_TYPED)) ask(event);
+    if (!broughtBack) { leaveField(); sendSaves(); }
+    if (typedWrong || unsaved()) ask(event);
   };
   const touches = ["pointerdown", "keydown", "focusin"] as const;
   for (const touch of touches) document.addEventListener(touch, stand, true);

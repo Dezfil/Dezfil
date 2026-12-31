@@ -39,12 +39,6 @@ export function useOpenSaves(of: OpenSaves): void {
   }), []);
 }
 
-let givenUp = false;
-/** The person said, to the page's own question, that what is not saved may go
- * with the document. It ends now, and nothing asks a second time. */
-export const giveUpUnsaved = (): void => { givenUp = true; };
-export const unsavedGivenUp = (): boolean => givenUp;
-
 export const sendSaves = (): void => { some((of) => { of.send?.(); return false; }); };
 export const savesOpen = (): boolean => some((of) => of.open());
-export const savesRefused = (): boolean => !givenUp && some((of) => of.refused());
+export const savesRefused = (): boolean => some((of) => of.refused());

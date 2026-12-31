@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Button } from "../ui/Button";
 import { CopyIcon } from "../ui/icons";
 import { StateCard, StateList, StateNews, StateRow } from "../ui/StateCard";
-import { giveUpUnsaved } from "../auth/open-saves";
+import { leaveWithout } from "../auth/departure";
 import { useUnsavedNavigation } from "../use-unsaved-navigation";
 import { saverWords, type DocumentNoun, type Saver } from "./saver";
 import { useCopied } from "./use-copied";
@@ -58,7 +58,7 @@ export function StaleDocumentCard({ noun, stale, ended, saver, changes, told: re
   // ask a second time.
   useEffect(() => {
     if (!leaving) return;
-    giveUpUnsaved();
+    leaveWithout("asked");
     window.location.reload();
   }, [leaving]);
 

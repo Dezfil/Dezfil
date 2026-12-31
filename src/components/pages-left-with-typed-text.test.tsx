@@ -87,6 +87,8 @@ beforeEach(() => {
   steps = watchStepsAway({ go: gone, over: () => false, say: () => {} });
 });
 afterEach(() => {
+  // An attempt to leave ends with the next touch, as in a browser.
+  page.document.dispatchEvent(new HostEvent("pointerdown", { bubbles: true }));
   steps.stop();
   page.unmount();
   HostElement.prototype.blur = hostBlur;
@@ -137,6 +139,8 @@ describe("a workflow", () => {
     await rename("Ferries of Crete");
     await back();
     expect([w.pending("PATCH", NAME).length, savesOpen(), gone.mock.calls.length]).toEqual([0, true, 0]);
+    // Nobody has sent the name yet: a reload meanwhile asks.
+    expect(reload()).toBe(true);
     await turn(() => w.pending("POST", RUN)[0].refuse(NOT_STARTED.status, NOT_STARTED.code, NOT_STARTED.message));
     await wait(100);
     expect([w.pending("PATCH", NAME)[0].body, gone.mock.calls.length]).toEqual([{ name: "Ferries of Crete" }, 0]);
@@ -193,6 +197,20 @@ describe("a number in Settings", () => {
     await answer("PATCH", SETTINGS, instanceReadFixture({}, {}));
     expect(gone).toHaveBeenCalledOnce();
   });
+
+  it("that is refused is not sent once more by the Back that gives it up", async () => {
+    const field = () => page.all("input").find((each) => each.getAttribute("type") === "number")!;
+    const typed = String(Number(field().value) + 1);
+    await page.typeIn(field(), typed);
+    await back();
+    await turn(() => w.pending("PATCH", SETTINGS)[0].refuse(400, "invalid_request", `${field().getAttribute("data-unit-key")}: Not this one.`));
+    await wait(150);
+    expect([gone.mock.calls.length, field().value]).toEqual([0, typed]);
+    await back();
+    expect([gone.mock.calls.length, reload()]).toEqual([1, true]);
+    await wait(50);
+    expect(w.calls.filter((call) => call.method === "PATCH")).toHaveLength(1);
+  });
 });
 
 describe("the name of a project", () => {
@@ -227,6 +245,18 @@ describe("the name of a project", () => {
     await answer("PATCH", "/api/projects/b", project("b", "Quays of Crete"));
     expect([gone.mock.calls.length, at.href, field()!.value, field()!.getAttribute("aria-invalid")]).toEqual([0, HERE, "Ports of Crete", "true"]);
     expect(reload()).toBe(true);
+  });
+
+  it("that is refused is not sent once more by the Back that gives it up", async () => {
+    await rename("Ports", "Ports of Crete");
+    await back();
+    await turn(() => w.pending("PATCH", "/api/projects/a")[0].refuse(400, "invalid_request", "This name is taken."));
+    await wait(150);
+    expect([gone.mock.calls.length, at.href, field()!.value]).toEqual([0, HERE, "Ports of Crete"]);
+    await back();
+    expect([gone.mock.calls.length, reload()]).toEqual([1, true]);
+    await wait(50);
+    expect(w.calls.filter((call) => call.method === "PATCH")).toHaveLength(1);
   });
 
   it("that is too long is not sent, and a reload asks before it goes", async () => {
