@@ -2,6 +2,7 @@ import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HostElement, HostEvent, installDomHost } from "../testing/dom-host";
+import { askedPages } from "../auth/open-saves";
 import { openPrivateState } from "../auth/private-state";
 import { endTraversalsWith, traversalKept, traversalTaken } from "../auth/kept-traversals";
 import { DISPLAY_NAME_EVENT } from "../UserBadge";
@@ -530,6 +531,21 @@ describe("leaving a tab with unsaved text", () => {
     expect(nav.push).not.toHaveBeenCalled();
     await back();
     expect(nav.push).toHaveBeenCalledWith("/settings/tokens", { scroll: false });
+  });
+
+  it("asks the same before signing out, while the session still stands", async () => {
+    await open("/settings/account");
+    expect(await askedPages()).toBeNull();
+    await type("Display name", "Ada Lovelace");
+    for (const [label, goes] of [["Keep editing", false], ["Discard changes", true]] as const) {
+      let asked!: Promise<boolean | null>;
+      await act(async () => { asked = askedPages(); });
+      expect(dialog()?.querySelector("h2")?.textContent).toBe("Discard unsaved changes?");
+      await answer(label);
+      expect(await asked).toBe(goes);
+      expect(dialog()).toBeNull();
+    }
+    expect(byId("account")).not.toBeNull();
   });
 
   it("asks while a new token's secret is on screen, in its own words", async () => {

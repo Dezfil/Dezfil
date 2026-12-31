@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { watchLeaving } from "./leave-watch";
 import { watchPrivateWorkspace } from "../auth/private-workspace";
 import { keepTraversals, letTraversalGo, takeTraversals } from "../auth/kept-traversals";
-import { openPrivateState } from "../auth/private-state";
+import { accountChanged, openPrivateState } from "../auth/private-state";
 
 /**
  * Leaving the Settings tab on screen while it holds unsaved text: a link,
@@ -516,6 +516,15 @@ describe("reload and closing", () => {
     const free = browser.unload();
     expect(free.defaultPrevented).toBe(false);
     expect(free.returnValue).toBeUndefined();
+  });
+
+  it("asks nothing any more once the session has ended, since the page is empty then", () => {
+    const browser = fakeBrowser(["/settings/account"]);
+    watch(browser);
+    expect(browser.unload().defaultPrevented).toBe(true);
+    accountChanged();
+    expect(browser.unload().defaultPrevented).toBe(false);
+    openPrivateState("alice");
   });
 
   it("leaves nothing listening once stopped", () => {
