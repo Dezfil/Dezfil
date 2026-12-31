@@ -148,6 +148,9 @@ export async function receiveUpload(request: Request, accountId?: string, bounds
     try {
       bb = own(Busboy({
         headers: { "content-type": contentType },
+        // A form's file names are UTF-8 and do not say so; the parser would
+        // otherwise read their bytes as Latin-1.
+        defParamCharset: "utf8",
         // The parser refuses a part that reaches its limit.
         limits: { files: 1, fileSize: limit.fileBytes + 1 },
       }), interrupted);
@@ -172,7 +175,9 @@ export async function receiveUpload(request: Request, accountId?: string, bounds
         ));
         return;
       }
-      filename = info.filename;
+      // macOS stores an umlaut as a letter and its dots: composed, the name
+      // is the one a person types and every page shows.
+      filename = info.filename?.normalize("NFC");
       part.on("limit", () => fail(tooLarge()));
       try {
         const destination = own(createWriteStream(tmpPath!), storageFailure);

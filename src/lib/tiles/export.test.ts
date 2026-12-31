@@ -1,10 +1,11 @@
 import { testAccountScope } from "@/lib/test-support/accounts";
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { closeMetadataDb } from "@/lib/metadata/db";
 import { resetQueryInstance } from "@/lib/duckdb";
 import { ingestFile } from "@/lib/ingest/ingest";
+import { statementPlaces } from "@/lib/query/statement-places";
 import { exportGeoJsonSeq } from "./export";
 import { ensureTileDirs, tileScratchDir, tilesDir } from "./paths";
 
@@ -147,6 +148,17 @@ describe("tile export", () => {
         out,
       ),
     ).rejects.toMatchObject({ code: "sql_rejected" });
+  });
+
+  it("says why it was stopped, not only that it was", async () => {
+    const stop = new AbortController(), because = new Error("the layer is gone");
+    const running = exportGeoJsonSeq(testAccountScope(), {
+      sql: "SELECT s.name, s.geometry FROM stations s, range(400000000)", filters: [], geometryColumn: "geometry", columns: ["name"],
+    }, path.join(tileScratchDir(), "stopped.geojsonl"), stop.signal);
+    void running.catch(() => {});
+    await vi.waitFor(() => expect(statementPlaces().state().running).toBe(1), { timeout: 20_000 });
+    stop.abort(because);
+    await expect(running).rejects.toBe(because);
   });
 
   it("fence: refuses to write outside the scratch directory", async () => {

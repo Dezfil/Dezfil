@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { onPrivateReset, privateAccount } from "./auth/private-state";
 import { xhrTransport } from "./upload-transport";
 import {
   createUploadQueue,
@@ -21,6 +22,8 @@ export type {
 
 export interface UploadQueue extends UploadQueueSnapshot {
   add: (files: File[]) => void;
+  /** A place for the files of a dropped folder, kept from the drop on. */
+  reserve: UploadQueueEngine["reserve"];
   dismiss: () => number;
   reset: () => void;
   /** The engine's LIVE snapshot — for async consumers (the builder's
@@ -45,7 +48,7 @@ export interface UploadQueue extends UploadQueueSnapshot {
  */
 export function useUploadQueue(options: UploadQueueOptions): UploadQueue {
   const [engine] = useState<UploadQueueEngine>(() =>
-    createUploadQueue(xhrTransport),
+    createUploadQueue(xhrTransport, {}, { account: privateAccount, whenOver: onPrivateReset }),
   );
   useEffect(() => {
     // The freshest host closures win at event time; queue events are
@@ -62,6 +65,7 @@ export function useUploadQueue(options: UploadQueueOptions): UploadQueue {
   return {
     ...snapshot,
     add: engine.add,
+    reserve: engine.reserve,
     dismiss: engine.dismiss,
     reset: engine.reset,
     current: engine.getSnapshot,

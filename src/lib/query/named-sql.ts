@@ -5,7 +5,7 @@ import { localName, qualifiedNameParts } from "./qualified-name";
 import type { DuckDBConnection } from "@duckdb/node-api";
 import { ApiError, QUERY_AT_FAULT, sqlRejected } from "@/lib/api/errors";
 import { isOutOfMemory } from "./bounded";
-import { DatasetUnavailable, refusedForItsText, sqlError, UNKNOWN_TABLE_MESSAGE } from "./engine-message";
+import { DatasetUnavailable, refusedForItsText, sqlError, TableMissing, UNKNOWN_TABLE_MESSAGE } from "./engine-message";
 import { readOnlySql } from "./guard";
 import { classifyReference, writtenReference } from "./reference-forms";
 import { isCteReference } from "./references";
@@ -77,21 +77,24 @@ export async function bindsAsRelation(conn: DuckDBConnection, parts: readonly st
  * a qualified name outside reach, a declared output this runner has not
  * produced, and, when the caller is not the SQL home, a plain name the home's
  * reachable datasets do not hold. For the home itself an unknown plain name
- * keeps the engine's own refusal, as it always has. The console is left to
- * the engine: the same generic refusal for a hidden and a missing name.
+ * in a map is a table that does not exist, and in a workflow keeps the
+ * engine's own refusal. The console is left to the engine: the same generic
+ * refusal for a hidden and a missing name.
  */
 async function refuseUnbound(conn: DuckDBConnection, plan: MountPlan | undefined, parts: readonly string[]): Promise<void> {
   if (!plan || plan.purpose !== "resource") return;
   const classified = classifyReference(parts);
   if (classified.form === "engine") return;
+  const missing = () => new TableMissing(writtenReference(parts), QUERY_AT_FAULT);
   if (classified.form === "qualified") {
-    if (!plan.qualified.has(`${classified.qualifier}.${classified.name}`)) throw unbound(plan, parts);
-    return;
+    if (plan.qualified.has(`${classified.qualifier}.${classified.name}`)) return;
+    throw plan.tellsMissing && classified.qualifier === plan.namespace.home.sqlName ? missing() : unbound(plan, parts);
   }
   const view = plan.plain.get(classified.name);
   if (view === null) throw unbound(plan, parts);
-  if (view !== undefined || (plan.callerIsHome && !plan.namespace.shared)) return;
-  if (!await bindsAsRelation(conn, parts)) throw unbound(plan, parts);
+  if (view !== undefined || (plan.callerIsHome && !plan.namespace.shared && !plan.tellsMissing)) return;
+  if (await bindsAsRelation(conn, parts)) return;
+  throw plan.tellsMissing ? missing() : unbound(plan, parts);
 }
 
 /** A publication whose owner holds datasets its map does not name reads

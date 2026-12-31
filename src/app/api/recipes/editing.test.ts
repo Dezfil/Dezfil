@@ -137,6 +137,31 @@ describe("the name rule at add and edit", () => {
     expect((await body(other)).applied).toBe("proposed");
   }, 90_000);
 
+  it("takes a name again as it was typed, though names are made from letters otherwise since the dataset got its own", async () => {
+    const id = await newRecipe();
+    // What "Straße" used to become.
+    const added = await add(id, "SELECT name FROM stations", "stra_e");
+    const stepId = ((await body(added)).step as Json).id as string;
+    const send = async (sql: string, name: string) =>
+      editStep(withFixtureRevision(testAccountRequest(post({ parameters: { sql, name } })), readEditRevision({ kind: "workflow", id: id })?.editRevision), PS(id, stepId));
+    expect((await runStep(withFixtureRevision(testAccountRequest(post({})), readEditRevision({ kind: "workflow", id: id })?.editRevision), PS(id, stepId))).status).toBe(202);
+    await laneSettled();
+    const changed = await send("SELECT name, lon FROM stations", "Straße");
+    expect(changed.status).toBe(200);
+    const answer = await body(changed);
+    expect([answer.applied, ((answer.step as Json).proposedParameters as Json).name]).toEqual(["proposed", "stra_e"]);
+    // The definition it ran with, sent as it was sent then, is no change.
+    expect((await body(await send("SELECT name FROM stations", "Straße"))).applied).toBe("active");
+    await refused(await send("SELECT name FROM stations", "Strasse"), "invalid_request", /"stra_e" keeps its name after its first run/);
+    await refused(await send("SELECT name FROM stations", "Straße 2"), "invalid_request", /"stra_e" keeps its name after its first run/);
+  }, 90_000);
+
+  it("makes the name of a step that has not run from its letters as they are made now", async () => {
+    const id = await newRecipe();
+    const added = await add(id, "SELECT name FROM stations", "Straße");
+    expect((((await body(added)).step as Json).parameters as Json).name).toBe("strasse");
+  });
+
 });
 
 describe("proposals and their discard", () => {

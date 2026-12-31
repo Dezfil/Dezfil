@@ -6,9 +6,11 @@ import { failureProse } from "../widgets/dashboard-state";
  * A reference the reader cannot reach fails with the resource diagnostic,
  * the product's own sentence: the dataset's name as written, and that it is
  * not available to them. It says what to fix and nothing about whether the
- * dataset exists or whose it is, so it leads the note as written. Every
- * other failure keeps the catalogue's line, with the engine's own text one
- * click deeper for an author and nowhere for a reader.
+ * dataset exists or whose it is, so it leads the note as written. To the
+ * person whose table it would be the refusal says that it does not exist,
+ * and the note says what helps. Every other failure keeps the catalogue's
+ * line, with the engine's own text one click deeper for an author and nowhere
+ * for a reader.
  */
 
 const UNAVAILABLE = /^The dataset "[^"\n]+" is not available to you\.$/;
@@ -36,12 +38,22 @@ export function unavailableDataset(failure: LayerFailure | null): string | null 
   return datasetUnavailable(failure)?.match(/"([^"]+)"/)?.[1] ?? null;
 }
 
+/** The table a layer reads and that is gone, as its query writes it. */
+export function missingTable(failure: LayerFailure | null): string | null {
+  return failure?.code === "table_missing" ? /^The table "([^"\n]+)" does not exist\.$/.exec(failure.message)?.[1] ?? null : null;
+}
+
 export function layerFailureCopy(
   failure: LayerFailure | null,
   audience: "author" | "reader",
 ): { message: string; detail: string | null } {
   const unavailable = datasetUnavailable(failure);
   if (unavailable) return { message: unavailable, detail: null };
+  const gone = missingTable(failure);
+  if (gone) {
+    const help = audience === "author" ? " Import it again under this name, or change the layer’s query." : "";
+    return { message: `The table “${gone}” is gone.${help}`, detail: null };
+  }
   return {
     message: failureProse(failure, "reader"),
     detail: audience === "author" ? (failure?.message ?? null) : null,

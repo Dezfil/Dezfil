@@ -39,6 +39,7 @@ function readInspection(table: ReturnType<typeof requireGeometryTable>) {
 import { parseGeometryChoice, validateGeometryColumns } from "./choice";
 import { evaluateGeometry } from "./evaluate";
 import { measureGeometry, sampleGeometry } from "./preview";
+import { whyUnread } from "./pair-numbers";
 import { pairSuggestion } from "./pair-suggestion";
 import type { GeometryPreview } from "./types";
 
@@ -53,11 +54,13 @@ export function previewGeometry(scope: AccountScope, name: string, expectedRevis
       validateGeometryColumns(choice, columns, native);
       const evaluated = await evaluateGeometry(conn, from, choice, native, INSPECT_PREVIEW_ROWS);
       try {
+        const measured = await measureGeometry(conn, evaluated);
         const answer: GeometryPreview = {
           tableId: table.id, revision: geometryRevision(table), choice,
           canApply: evaluated.issues.length === 0, issues: evaluated.issues,
-          ...await measureGeometry(conn, evaluated), degreeCompatible: evaluated.degreeCompatible,
-          projectionSuggestion: await pairSuggestion(scope, conn, from, table, choice, INSPECT_PREVIEW_ROWS),
+          ...measured, degreeCompatible: evaluated.degreeCompatible,
+          projectionSuggestion: await pairSuggestion(scope, conn, from, table, choice, evaluated.pair, INSPECT_PREVIEW_ROWS),
+          unreadableReason: evaluated.pair && measured.unreadableCount > 0 ? await whyUnread(conn, from, choice, evaluated.pair, INSPECT_PREVIEW_ROWS) : null,
           sample: { rows: [], features: { type: "FeatureCollection", features: [] } },
         };
         const budget = new ResultBudget();

@@ -60,7 +60,7 @@ const inspection = (candidates: GeometryCandidate[], revision = "r1"): GeometryI
 });
 const answer = (choice: GeometryChoice, revision = "r1"): GeometryPreview => ({
   tableId: "t1", revision, choice, canApply: true, issues: [], rowCount: 3, unreadableCount: 0, geometryType: "POINT",
-  extent: [8, 50, 9, 51], degreeCompatible: true, projectionSuggestion: null,
+  extent: [8, 50, 9, 51], degreeCompatible: true, projectionSuggestion: null, unreadableReason: null,
   sample: { rows: [{ index: 0, values: { id: 1 }, status: "readable" }], features: { type: "FeatureCollection", features: [] } },
 });
 const setResult = (choice: GeometryChoice): GeometrySetResult => ({
@@ -69,15 +69,16 @@ const setResult = (choice: GeometryChoice): GeometrySetResult => ({
   revision: "r2", currentChoice: choice, mode: "set", extent: [8, 50, 9, 51],
 });
 
-async function opened(candidates: GeometryCandidate[]) {
+async function opened(candidates: GeometryCandidate[], read: (name: string) => Promise<Record<string, unknown>[]> = async () => [{ id: 1, x: 8.5 }]) {
   const fake = fakeClient();
+  const rows = vi.fn(read);
   const resolved: { outcome: StepOutcome; table: DataTable }[] = [];
-  const step = createMatchingStep({ client: fake.client, table: landed, onResolved: (outcome, table) => resolved.push({ outcome, table }) });
+  const step = createMatchingStep({ client: fake.client, readRows: rows, table: landed, onResolved: (outcome, table) => resolved.push({ outcome, table }) });
   const opening = step.open();
   fake.inspects[0].resolve(inspection(candidates));
   await opening;
   await flush();
-  return { ...fake, step, resolved };
+  return { ...fake, rows, step, resolved };
 }
 
 describe("the column-matching step's state", () => {
@@ -93,11 +94,35 @@ describe("the column-matching step's state", () => {
     expect(previews[0].args).toEqual(["weak_pair", "r1", { format: "pair", columns: ["lat", "lon"] }]);
   });
 
-  it("with no candidate, opens on the first format with the first columns it accepts, in column order", async () => {
-    const { step, previews } = await opened([]);
-    expect(step.getState().panel.choice.format).toBe("pair");
-    expect(step.getState().panel.choice.columns).toEqual(["id", "x"]);
-    expect(previews[0].args[2]).toEqual({ format: "pair", columns: ["id", "x"] });
+  it("with no candidate, opens empty on a pair, shows the table's own rows to choose by, and asks for a preview once both columns are chosen", async () => {
+    const { step, previews, rows } = await opened([]);
+    expect(step.getState().panel.choice).toMatchObject({ format: "pair", columns: [] });
+    expect(step.getState().confirmable).toBe(false);
+    expect(previews).toHaveLength(0);
+    expect(rows).toHaveBeenCalledWith("weak_pair");
+    expect(step.getState().rows).toEqual([{ id: 1, x: 8.5 }]);
+    step.controller.setColumn(0, "x");
+    expect(previews).toHaveLength(0);
+    step.controller.setColumn(1, "y");
+    expect(previews[0].args[2]).toEqual({ format: "pair", columns: ["x", "y"] });
+    step.controller.setFormat("wkt");
+    await flush();
+    expect(rows, "read once").toHaveBeenCalledTimes(1);
+  });
+
+  it("knows what the import said of the file, which stands in the upload's answer beside the table", () => {
+    const step = (table: DataTable) => createMatchingStep({ client: fakeClient().client, readRows: async () => [], table }).getState().lacks;
+    const answer = { ...landed, skipped: [{ layer: "weak_pair.csv", reason: "its first line is left out", imported: true }] };
+    expect([step(landed), step(answer)]).toEqual([null, "its first line is left out"]);
+  });
+
+  it("does not read the table's rows while a preview shows them, and a choice can be made where they cannot be read", async () => {
+    expect((await opened([preferred])).rows).not.toHaveBeenCalled();
+    const { step, previews } = await opened([], () => Promise.reject(new Error("The server could not be reached.")));
+    expect(step.getState().rows).toEqual([]);
+    step.controller.setColumn(0, "x");
+    step.controller.setColumn(1, "y");
+    expect(previews).toHaveLength(1);
   });
 
   it("Confirm waits for a readable, applicable preview, then sends the set with the read revision and resolves confirmed with the set's table", async () => {
@@ -220,7 +245,7 @@ describe("the column-matching step's state", () => {
   it("an inspection the API refuses leaves the step unopened with the sentence, and Cancel still resolves the plain table", async () => {
     const fake = fakeClient();
     const resolved: StepOutcome[] = [];
-    const step = createMatchingStep({ client: fake.client, table: landed, onResolved: (outcome) => resolved.push(outcome) });
+    const step = createMatchingStep({ client: fake.client, readRows: async () => [], table: landed, onResolved: (outcome) => resolved.push(outcome) });
     const opening = step.open();
     fake.inspects[0].reject(new GeometryApiError("geometry_not_supported", "This dataset's source cannot carry a geometry choice.", 409));
     await opening;

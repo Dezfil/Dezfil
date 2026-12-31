@@ -1,6 +1,6 @@
 import type { AccountScope } from "@/lib/auth/scope";
 import { reachableDatasetIds, requirePermitted, requireReachable } from "@/lib/auth/reach";
-import { ApiError, sqlRejected } from "@/lib/api/errors";
+import { ApiError, isSqlFailure, sqlRejected } from "@/lib/api/errors";
 import { getMap, listLayers } from "@/lib/metadata/maps";
 import { listSteps } from "@/lib/metadata/owned-recipes";
 import { findOperation } from "@/lib/operations/catalog";
@@ -164,7 +164,7 @@ export async function admitMapHandover(scope: AccountScope, mapId: string, signa
 /** An admission whose refusal says what it stopped and what helps. */
 async function heldBack(what: string, remedy: string, admit: () => Promise<SavedAdmission>): Promise<SavedAdmission> {
   try { return await admit(); } catch (error) {
-    if (error instanceof ApiError && (error.code === "sql_error" || error.code === "sql_rejected")) {
+    if (error instanceof ApiError && (isSqlFailure(error) || error.code === "sql_rejected")) {
       throw new ApiError(error.code, `${what} ${error.message} ${remedy}`, error.status);
     }
     throw error;

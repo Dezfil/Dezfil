@@ -41,6 +41,9 @@ import { collectReferences, serializeSql } from "@/lib/query/references";
  *
  * Strict: a definition that cannot be analyzed, or a scan that outlives its
  * budget, fails the whole read. A shorter list must never pass as complete.
+ * A caller who says it takes an incomplete list gets what could be read, with
+ * a mark that says so: one half-typed query, anyone's, would otherwise keep
+ * every owner from seeing what a delete breaks.
  *
  * Disclosure is decided after the analysis, by a second read: the caller
  * must still own the table, and each reader's document is listed only when
@@ -71,7 +74,30 @@ export interface TableReaders {
   /** How many more layers and steps read the table, in maps and workflows
    * the caller cannot open. */
   unlisted: number;
+  /** Only for a caller who takes an incomplete list: whether every query
+   * could be read. False means the table may have readers beyond these. */
+  complete?: boolean;
+  /** Beside `complete`: the maps and workflows holding a query that could not
+   * be read, those the caller can open. One they cannot open is never hinted
+   * at: `complete` alone says that something is missing. */
+  unread?: UnreadDocument[];
 }
+
+export interface UnreadDocument { kind: "map" | "workflow"; id: string; name: string }
+
+export interface ReadersOptions {
+  /** The caller's departure stops the scan. */
+  signal?: AbortSignal;
+  /** Answer with what could be read, marked, where the read would otherwise
+   * be refused for a query that could not be. */
+  allowIncomplete?: boolean;
+}
+
+/** A definition that could not be read stands in the way of a complete
+ * answer: the scan is over for a caller who needs one, and goes on without it
+ * for a caller who does not. */
+type OnUnread = (document: DocumentRef) => void;
+interface DocumentRef { kind: "map" | "workflow"; id: string }
 
 interface MapRow { id: string; name: string; home: string | null }
 interface LayerRow { id: string; map_id: string; name: string; sql: string; ordinal: number }
@@ -80,7 +106,7 @@ interface StepRow { id: string; recipe_id: string; ordinal: number; operation: s
 
 /** One definition to analyze: where it binds and what it says. */
 interface Candidate {
-  document: { kind: "map" | "workflow"; id: string };
+  document: DocumentRef;
   /** The layer or the step it is. */
   id: string;
   namespace: Namespace;
@@ -90,7 +116,7 @@ interface Candidate {
 
 /** The question's world, read at once: the target, every candidate
  * definition and the namespace each binds in. */
-function capture(scope: AccountScope, address: string, db: Database) {
+function capture(scope: AccountScope, address: string, onUnread: OnUnread, db: Database) {
   return db.transaction(() => {
     const reached = requireOwnDataset(scope, address, "readers");
     const target = reachableDatasets([reached.table.id], db)[0];
@@ -102,10 +128,10 @@ function capture(scope: AccountScope, address: string, db: Database) {
       FROM recipe_steps s JOIN recipes r ON r.id = s.recipe_id WHERE r.origin = 'workflow'
       ORDER BY s.recipe_id, s.ordinal`).all() as StepRow[];
     const sqlNames = accountSqlNames([...maps.map((m) => m.home), ...recipes.map((r) => r.home)], db);
-    const home = (id: string | null, document: Candidate["document"]) => {
+    const home = (id: string | null, document: DocumentRef) => {
       // Homes are stamped when a document is made; one without is never
       // guessed at, since a guess could name the wrong table.
-      if (id === null) throw unresolved(document, scope, db);
+      if (id === null) { onUnread(document); return null; }
       return { id, sqlName: sqlNames.get(id) ?? null };
     };
 
@@ -115,34 +141,44 @@ function capture(scope: AccountScope, address: string, db: Database) {
       const map = mapHome.get(layer.map_id);
       if (!map) continue;
       const document = { kind: "map" as const, id: map.id };
-      candidates.push({
+      const space = home(map.home, document);
+      if (space) candidates.push({
         document,
         id: layer.id,
-        namespace: { home: home(map.home, document), datasets: [target], outputs: new Map() },
+        namespace: { home: space, datasets: [target], outputs: new Map() },
         definition: { sql: layer.sql },
       });
     }
     const recipeOf = new Map(recipes.map((r) => [r.id, r]));
-    const outputsOf = new Map<string, Map<string, string | null>>();
+    const outputsOf = new Map<string, Map<string, string | null> | null>();
     for (const step of steps) {
       const recipe = recipeOf.get(step.recipe_id)!;
       const document = { kind: "workflow" as const, id: recipe.id };
       let outputs = outputsOf.get(recipe.id);
-      if (!outputs) outputsOf.set(recipe.id, outputs = declaredOutputs(recipe.id, target.ownerId, db));
-      candidates.push({
+      if (outputs === undefined) outputsOf.set(recipe.id, outputs = outputsNamed(recipe.id, target.ownerId, db));
+      const space = home(recipe.home, document);
+      const definition = stepDefinition(step);
+      if (!definition || !outputs) onUnread(document);
+      if (space && definition && outputs) candidates.push({
         document,
         id: step.id,
-        namespace: { home: home(recipe.home, document), datasets: [target], outputs },
-        definition: stepDefinition(step, document, scope, db),
+        namespace: { home: space, datasets: [target], outputs },
+        definition,
       });
     }
     return { target, candidates };
   })();
 }
 
+/** The outputs a workflow declares, or null where its stored steps do not say. */
+function outputsNamed(recipeId: string, runnerId: string | null, db: Database): Map<string, string | null> | null {
+  try { return declaredOutputs(recipeId, runnerId, db); }
+  catch { return null; }
+}
+
 /** A step's current definition: its declared dataset parameters, or its
- * query. One that cannot be read fails the whole read. */
-function stepDefinition(row: StepRow, document: Candidate["document"], scope: AccountScope, db: Database): Candidate["definition"] {
+ * query. Null where it cannot be read. */
+function stepDefinition(row: StepRow): Candidate["definition"] | null {
   try {
     const step: StepDefinition = {
       operation: row.operation,
@@ -154,7 +190,7 @@ function stepDefinition(row: StepRow, document: Candidate["document"], scope: Ac
     const params = step.proposedParameters ?? step.parameters;
     return { sql: typeof params.sql === "string" ? params.sql : "" };
   } catch {
-    throw unresolved(document, scope, db);
+    return null;
   }
 }
 
@@ -173,7 +209,7 @@ async function referencesOf(conn: DuckDBConnection, sql: string): Promise<string
 /** The refusal for a definition that could not be analyzed. It names the
  * document only when the caller can open it; otherwise it says nothing
  * about whose it is or what it holds. */
-function unresolved(document: Candidate["document"], scope: AccountScope, db: Database): ApiError {
+function unresolved(document: DocumentRef, scope: AccountScope, db: Database): ApiError {
   const named = canReach(scope, document.kind, document.id, db)
     ? `the ${document.kind} "${nameOf(document, db)}"`
     : "a map or workflow";
@@ -184,24 +220,24 @@ function unresolved(document: Candidate["document"], scope: AccountScope, db: Da
   );
 }
 
-function nameOf(document: Candidate["document"], db: Database): string {
+function nameOf(document: DocumentRef, db: Database): string {
   const table = document.kind === "map" ? "maps" : "recipes";
   const row = db.prepare(`SELECT name FROM ${table} WHERE id = ?`).get(document.id) as { name: string } | undefined;
   return row?.name ?? "";
 }
 
-/** Which candidates bind the target. */
+/** Which candidates bind the target, and the documents whose query could not
+ * be read. Unless the caller takes an incomplete answer, the first of those
+ * ends the scan. */
 async function readerIds(
   scope: AccountScope,
   target: ReachableDataset,
   candidates: Candidate[],
-  signal: AbortSignal | undefined,
-  db: Database,
-): Promise<Set<string>> {
-  const outcome: { failed: Candidate["document"] | null } = { failed: null };
-  const found = await boundedEvaluation(async (conn) => {
-    outcome.failed = null;
+  { signal, allowIncomplete = false }: ReadersOptions,
+): Promise<{ ids: Set<string>; unread: DocumentRef[] }> {
+  return boundedEvaluation(async (conn, bounds) => {
     const ids = new Set<string>();
+    const unread: DocumentRef[] = [];
     // Each query is read as written in its own document, whose names the
     // caller's mounts do not hold: read them under a plan that binds none.
     const mounted = mountPlanOf(conn);
@@ -214,9 +250,12 @@ async function readerIds(
         else {
           try {
             references = await referencesOf(conn, candidate.definition.sql);
-          } catch {
-            outcome.failed = candidate.document;
-            return ids;
+          } catch (error) {
+            // Past the budget every query fails, whatever it says.
+            if (bounds.interrupted()) throw error;
+            unread.push(candidate.document);
+            if (!allowIncomplete) break;
+            continue;
           }
         }
         for (const parts of references) {
@@ -227,7 +266,7 @@ async function readerIds(
           }
         }
       }
-      return ids;
+      return { ids, unread };
     } finally {
       setMountPlan(conn, mounted);
     }
@@ -242,8 +281,6 @@ async function readerIds(
       422,
     ),
   });
-  if (outcome.failed) throw unresolved(outcome.failed, scope, db);
-  return found;
 }
 
 /** The readers, as the caller may see them now. */
@@ -300,15 +337,33 @@ function documentId(reader: TableReader): string {
   return reader.kind === "layer" ? reader.map.id : reader.workflow.id;
 }
 
+/** The documents with a query that could not be read, as the caller may see
+ * them now: maps first, then workflows, each once and by name. */
+function discloseUnread(scope: AccountScope, unread: DocumentRef[], db: Database): UnreadDocument[] {
+  const seen = new Map(unread.map((document) => [`${document.kind} ${document.id}`, document]));
+  return [...seen.values()]
+    .filter((document) => canReach(scope, document.kind, document.id, db))
+    .map(({ kind, id }) => ({ kind, id, name: nameOf({ kind, id }, db) }))
+    .sort((a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+}
+
 /** What reads one of the caller's own tables, addressed as a delete
  * addresses it: by name or by identifier. */
 export async function readTableReaders(
   scope: AccountScope,
   address: string,
-  signal?: AbortSignal,
+  options: ReadersOptions = {},
   db: Database = metadataDb(),
 ): Promise<TableReaders> {
-  const { target, candidates } = capture(scope, address, db);
-  const ids = await readerIds(scope, target, candidates, signal, db);
-  return disclose(scope, target.id, ids, db);
+  const unread: DocumentRef[] = [];
+  const onUnread: OnUnread = (document) => {
+    if (!options.allowIncomplete) throw unresolved(document, scope, db);
+    unread.push(document);
+  };
+  const { target, candidates } = capture(scope, address, onUnread, db);
+  const found = await readerIds(scope, target, candidates, options);
+  for (const document of found.unread) onUnread(document);
+  const answer = disclose(scope, target.id, found.ids, db);
+  if (!options.allowIncomplete) return answer;
+  return { ...answer, complete: unread.length === 0, unread: discloseUnread(scope, unread, db) };
 }

@@ -200,6 +200,82 @@ describe("a statement that does not stop at its limit", () => {
   });
 });
 
+describe("a statement that does not stop when it is told to", () => {
+  const lives = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+  const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+  /** Goes on in its own time: the engine is well, and only it does not hear. */
+  const deaf: Work<unknown[]> = async (conn) => { vi.spyOn(conn, "interrupt").mockImplementation(() => {}); return rowsOf(SLOW)(conn); };
+  const stopped = (work: Work<unknown[]>, options: Partial<EvaluationOptions> = {}) => {
+    const stop = new AbortController(), asked = evaluate(work, { budgetMs: 60_000, signal: stop.signal, stopEnds: true, ...options });
+    void asked.catch(() => {});
+    return { asked, stop: () => stop.abort() };
+  };
+
+  it("is ended within the grace, long before its time limit, and settles when its process is gone", async () => {
+    const pid = (await inPlace()).pid!, { asked, stop } = stopped(hanging);
+    await underWay(1); await wait(200);
+    expect(lives(pid)).toBe(true);
+    const begun = performance.now();
+    stop();
+    await expect(asked).rejects.toBeInstanceOf(EvaluationCancelled);
+    expect(lives(pid)).toBe(false);
+    expect(performance.now() - begun).toBeLessThan(5_000);
+    expect(await ask("SELECT 8")).toEqual([[8]]);
+  });
+
+  it("waits for work beside it that could not be done again", async () => {
+    const engine = await inPlace(), keeps = Promise.withResolvers<void>();
+    const beside = evaluate(async (conn) => { await keeps.promise; return rowsOf("SELECT 'kept'")(conn); });
+    const { asked, stop } = stopped(deaf);
+    await underWay(1);
+    stop();
+    await wait(3_500);
+    expect(engine.ended).toBeNull();
+    keeps.resolve();
+    expect(await beside).toEqual([["kept"]]);
+    const begun = performance.now();
+    await expect(asked).rejects.toBeInstanceOf(EvaluationCancelled);
+    expect(performance.now() - begun).toBeLessThan(2_000);
+    expect(engine.ended?.reason).toBe("a statement did not stop when it was told to");
+  }, 20_000);
+
+  it("waits for nobody at its time limit", async () => {
+    const engine = await inPlace(), keeps = Promise.withResolvers<void>();
+    const beside = evaluate(() => keeps.promise);
+    const { asked, stop } = stopped(deaf, { budgetMs: 2_500 });
+    await underWay(1);
+    stop();
+    await expect(asked).rejects.toBeInstanceOf(EvaluationCancelled);
+    expect(engine.ended?.reason).toBe("a statement did not stop at its time limit");
+    keeps.resolve();
+    await expect(beside).rejects.toMatchObject(ENDED);
+  }, 20_000);
+
+  it("costs a query beside it only a second run", async () => {
+    const innocent = vi.fn<Work<unknown[]>>(async (conn) => {
+      if (innocent.mock.calls.length === 1) await conn.run(SLOW);
+      return rowsOf("SELECT 'right'")(conn);
+    });
+    const beside = evaluate(innocent, { again: true });
+    await underWay(1);
+    const { asked, stop } = stopped(deaf);
+    await underWay(2);
+    stop();
+    expect(await beside).toEqual([["right"]]);
+    await expect(asked).rejects.toBeInstanceOf(EvaluationCancelled);
+    expect(innocent).toHaveBeenCalledTimes(2);
+  }, 20_000);
+
+  it("is left to its time limit where nobody waits for its end", async () => {
+    const engine = await inPlace(), { asked, stop } = stopped(deaf, { stopEnds: false, budgetMs: 5_000 });
+    await underWay(1);
+    stop();
+    await wait(3_000);
+    expect(engine.ended).toBeNull();
+    await expect(asked).rejects.toBeInstanceOf(EvaluationCancelled);
+  }, 20_000);
+});
+
 describe("those that may have ended an engine", () => {
   const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
   /** The one that kills comes to the line after the other. */

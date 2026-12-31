@@ -9,6 +9,20 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- A folder dropped on **Add data**, or anywhere on the **Data** page, uploads the files in it
+  and in its subfolders.
+- **Disk space to prepare a layer**, a limit in **Settings** › **Limits** › **Queries**
+  (`tileBuildMaxMb`, `DEZFIL_TILE_BUILD_MAX_MB`): the most the server may take while it
+  prepares one large layer for the map. It is 10,240 MB until you change it. A layer above it
+  is not drawn and says why (`tile_build_too_large`), and what it had written is removed.
+  Raise the limit, or show fewer rows or columns, and the layer is prepared again.
+- A CSV that comes in as one column although its lines look like several says so, on the page
+  and in the API's answer: under `skipped`, with `imported: true`. So does one whose first
+  lines are left out because they do not fit the rest.
+- In the API, `GET /api/tables/{name}/readers?allowIncomplete=true` lists what uses a table
+  also when a query somewhere cannot be read. The answer says with `complete` whether the
+  list is whole, and with `unread` which maps and workflows that you can open hold such a
+  query.
 - `POST /api/recipes/{id}/steps/{stepId}/restore` brings a removed step of a workflow back,
   with its settings, its place and the datasets it had made. A workflow keeps the last 50
   steps removed from it. Only the person who removed a step and the workflow's owner can bring
@@ -20,6 +34,36 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- Compatibility: A CSV whose columns are separated by semicolons, tabs or bars gives numbers
+  where it gave text: a column becomes a number when each value is one with a decimal comma
+  or a whole number, and at least one, such as `52,5`, cannot mean thousands. Coordinates
+  written so are found and drawn, also under the names `Längengrad` and `Breitengrad`.
+  Datasets you have keep their columns, also when they are refreshed. Import the file again to
+  get the numbers. A column that holds only values such as `1,234` stays text, unless its
+  name says longitude or latitude and every value is one: `13,401` is then 13.401.
+- A CSV whose first line is `sep=;`, as Excel writes it, or names another separator, is read
+  with that separator, and the line is neither a name nor a row.
+- **Set geometry** and **Column matching** read a coordinate pair from texts with decimal
+  commas, also in datasets you have, and the texts stay. If rows cannot be read, a line says
+  why, with one of the values. The API's preview has it as `unreadableReason`.
+- Compatibility: A large layer whose preparation takes more than 10,240 MB of disk space is
+  refused the next time it is prepared: after its data is refreshed or its query changes.
+  Until then it draws from the tiles it has. Raise **Disk space to prepare a layer**, or set
+  `DEZFIL_TILE_BUILD_MAX_MB`, if you have such layers. The tile builder's temporary files
+  count too. They now lie in the data folder, in `tiles/scratch`, where they were in the
+  system's temporary folder: give the volume the room.
+- Compatibility: A layer whose table is gone answers `table_missing` in the API, with the
+  table's name, to whoever owns the space that the map reads. It answered `sql_error`. For
+  anyone else, and on a published map, it stays `sql_error`.
+- Compatibility: Downloads and exports keep the letters of every script in their file names.
+  The `Content-Disposition` header has the whole name in `filename*`, and a plain one for
+  older programs in `filename`.
+- Names made from text spell letters out: `Straße Köln.csv` becomes `strasse_koln`, where it
+  became `stra_e_koln`. Existing names stay. An API client that sends such a text again as the
+  name of a workflow step that has run still means the dataset it has.
+- **Set geometry** and **Column matching** fill in only columns that can be coordinates by
+  their names and their values. If there are none, the fields are empty and ask, and the
+  import shows the file's rows to choose by.
 - **Run all** in a workflow runs what can run. A step with a wrong or missing value stops only
   itself and the steps that need its result. Before, one such step refused the whole run. The
   question before the run names the steps that were changed and those that cannot run, and
@@ -34,12 +78,19 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
-- After a run of a changed step, the next change in the workflow is saved. It was refused as
-  if somebody else had changed the workflow, until the page was loaded again.
-- **Undo** of a removed step brings it back with its dataset and the time of its last run. It
-  was refused while the dataset was still there.
-- A wrong value typed in one step no longer stops the runs of the others.
-- **Arrange by dependency** ends with the whole workflow in view.
+- Files dropped on **Add data** were uploaded twice.
+- Files still waiting to be uploaded could go to the next person who signed in, in another tab
+  of the same browser. They stop when the session ends, and the server refuses a file sent
+  for another account.
+- Umlauts and other letters in the name of an uploaded file came out garbled.
+- Deleting a table did not say what uses it when a query in any map or workflow could not be
+  read. It lists what it can now, and says that the list may be incomplete.
+- Deleting a layer, its map or its table stops the preparation of that layer at once and
+  removes its files. It went on to its end, took up the disk and held up every other layer.
+- A layer whose table is gone says "Table trips is gone" in the layer list, and in its panel
+  what helps, where both said that the SQL failed.
+- A CSV with a decimal comma in every cell was cut at those commas and lost its header.
+- **Set geometry** forgot the columns you had chosen when you looked at another format.
 - On an instance opened over plain `http`, at any address but `localhost`, a change made with
   a slider in a layer's settings is saved, and so are a new widget and a new order of the
   legend. None of them was stored before, and nothing said so.
@@ -70,6 +121,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   the pointer leaves the map.
 - A member who opens the address of **Users** gets a page that says only admins can see it,
   with a way back. It was a bare error text. The API still answers 403.
+- After a run of a changed step, the next change in the workflow is saved. It was refused as
+  if somebody else had changed the workflow, until the page was loaded again.
+- **Undo** of a removed step brings it back with its dataset and the time of its last run. It
+  was refused while the dataset was still there.
+- A wrong value typed in one step no longer stops the runs of the others.
+- **Arrange by dependency** ends with the whole workflow in view.
 
 ## [0.13.0]
 

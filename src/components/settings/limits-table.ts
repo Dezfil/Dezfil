@@ -70,6 +70,8 @@ export const LIMITS_CARDS: readonly LimitsCard[] = [
     setting("renderCapFeatures", "set-render-cap", "Features drawn per layer", "render cap features layer map points tiles",
       { meta: "Past this, point layers switch to tiles." }),
     setting("renderCapBytes", "set-render-bytes", "Bytes drawn per layer", "render bytes layer json uncompressed"),
+    setting("tileBuildMaxMb", "set-tile-build-space", "Disk space to prepare a layer", "tiles tile build archive disk storage space size large layer",
+      { meta: "Past this, a layer drawn from tiles is refused and says why." }),
   ] },
   { id: "limits-tools", title: "Tools", keys: "operations tools workflow run", rows: [
     setting("operationConcurrency", "set-tools-at-once", "Tools running at once", "concurrency operations parallel lane",

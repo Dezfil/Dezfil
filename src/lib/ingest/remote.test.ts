@@ -99,6 +99,12 @@ describe("parseRemoteUrl", () => {
     expect(() => parseRemoteUrl("not a url")).toThrow(/not a valid URL/);
   });
 
+  it("reads a name with other letters, however the link stores it", () => {
+    for (const form of ["NFC", "NFD"]) {
+      expect(parseRemoteUrl(`https://x.org/${encodeURIComponent("Übung Straße.csv".normalize(form))}`).filename).toBe("Übung Straße.csv");
+    }
+  });
+
   it("requires a file path with a supported extension", () => {
     expect(() => parseRemoteUrl("https://x.org/")).toThrow(/no file path/);
     // zip is admitted (a Shapefile container).gml is not.

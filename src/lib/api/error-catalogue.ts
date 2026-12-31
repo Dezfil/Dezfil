@@ -91,6 +91,7 @@ export const ERROR_CATALOGUE: Record<ErrorCode, string> = {
   not_found: "The requested resource was not found.",
   sql_rejected: "The SQL was not an accepted read-only query.",
   sql_error: "The SQL failed to parse or execute.",
+  table_missing: "The SQL of a layer names a table that does not exist. It may have been deleted.",
   query_timeout: "The query exceeded the configured timeout.",
   engine_memory_exceeded: "Trusted data work exceeded its shared memory or scratch budget. Reduce the work, or raise DEZFIL_TRUSTED_MEMORY_MB and restart.",
   data_processing_timeout: "Data processing exceeded its admitted time limit. An admin can change Data processing time limit for new work; a picture's limits are fixed.",
@@ -104,6 +105,8 @@ export const ERROR_CATALOGUE: Record<ErrorCode, string> = {
     "The result is too large to return: more than 32 MB in total, or one non-geometry value over 2 MB. Select fewer rows or columns, or shorten the value.",
   tile_build_timeout:
     "A tile-build stage exceeded the configured tile-build timeout.",
+  tile_build_too_large:
+    "Preparing the layer's tiles took more disk space than this instance allows for one layer.",
   render_cap_exceeded:
     "The layer's result exceeds the inline render cap; tiled rendering is unavailable for this geometry or configuration.",
   tiler_unavailable:

@@ -78,19 +78,31 @@ describe("the opening choice", () => {
     expect(opened.mode).toBe("first");
     expect(previewable(opened.choice)).toBe(true);
   });
-  it("with nothing to open on, the first format takes the first accepted columns in column order; a one-column text table falls to WKT", () => {
+  it("with nothing to open on, the first format that could take the columns opens empty and asks; a one-column text table falls to WKT", () => {
     const pair = openingChoice({ inspection: inspection({}), table });
-    expect(pair.choice).toMatchObject({ format: "pair", columns: ["column00", "column01"] });
+    expect(pair.choice).toMatchObject({ format: "pair", columns: [] });
+    expect(previewable(pair.choice)).toBe(false);
     const text = openingChoice({ inspection: inspection({ columns: [column("payload")] }), table });
-    expect(text.choice).toMatchObject({ format: "wkt", columns: ["payload"] });
+    expect(text.choice).toMatchObject({ format: "wkt", columns: [] });
+    expect(previewable(text.choice)).toBe(false);
     const nothing = openingChoice({ inspection: inspection({ columns: [column("n", "BIGINT")] }), table });
     expect(nothing.choice.columns).toEqual([]);
     expect(previewable(nothing.choice)).toBe(false);
   });
-  it("a corrected consumed dataset with nothing else to offer opens on its stored column, so the API's refusal is reachable", () => {
+  it("numbers that only fall into the range of degrees are not proposed under names that say otherwise", () => {
+    const opened = openingChoice({
+      inspection: inspection({
+        columns: [column("district"), column("age", "BIGINT"), column("share", "DOUBLE")],
+        candidates: [candidate({ columns: ["age", "share"], format: "pair", orientations: [{ lon: "age", lat: "share" }] })],
+      }),
+      table,
+    });
+    expect(opened.choice).toMatchObject({ format: "pair", columns: [] });
+  });
+  it("a corrected consumed dataset opens on its stored column, whatever other columns it has, so the API's refusal is reachable", () => {
     const record: GeometryRecord = { columns: ["wkt"], format: "wkt", signal: "manual", rule: "manual", crs: { stance: "declared", srid: 25833, label: "ETRS89 / UTM 33N (EPSG:25833)" }, unreadableCount: 0 };
     const opened = openingChoice({
-      inspection: inspection({ columns: [column("id", "BIGINT"), column("geometry", "GEOMETRY")], geometryColumn: "geometry", geometryRecord: record, candidates: [] }),
+      inspection: inspection({ columns: [column("id", "BIGINT"), column("name"), column("place"), column("geometry", "GEOMETRY")], geometryColumn: "geometry", geometryRecord: record, candidates: [] }),
       table: { geometryColumn: "geometry", crsAssumed: false },
     });
     expect(opened.choice).toMatchObject({ format: "wkt", columns: ["geometry"], projection: { kind: "implicit" } });

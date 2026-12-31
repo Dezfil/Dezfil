@@ -537,9 +537,9 @@ describe("a template's datasets", () => {
     // Read by a viewer of the map's project: the resource refusal names the reference.
     const viewer = await call("GET", `/api/layers/${ownLayer}/render`, byAdminCookie());
     expect(viewer.body).toMatchObject({ ok: false, error: { code: "sql_error", message: 'The dataset "stations" is not available to you.' } });
-    // Read by its owner, whose home it binds in: the home's unknown-table refusal, as for any name it lacks.
+    // Read by its owner, whose home it binds in: there is no such table there, as for any name it lacks.
     const owner = await call("GET", `/api/layers/${ownLayer}/render`, byCookie());
-    expect(owner.body).toMatchObject({ ok: false, error: { code: "sql_error", message: UNKNOWN_TABLE_MESSAGE } });
+    expect(owner.body).toMatchObject({ ok: false, error: { code: "table_missing", message: 'The table "stations" does not exist.' } });
   });
 
   it("are the only ones a template's layer binds: one naming the caller's own dataset is refused naming it", async () => {

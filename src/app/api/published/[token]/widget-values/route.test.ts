@@ -209,8 +209,7 @@ describe("published widget-values reader gate", () => {
       /does not exist|Catalog|Binder|LINE \d/,
     );
 
-    // The builder's own computation keeps the engine's diagnostic — the
-    // authenticated-equivalent carve-out.
+    // The builder's own computation says which table is gone.
     const record = mapWithLayers(testAccountScope(), mapId);
     const raw = await computeWidgetValues(testAccountScope(), record, record.layers, []);
     const failed = raw.widgets.filter(
@@ -218,7 +217,7 @@ describe("published widget-values reader gate", () => {
     );
     expect(failed.length).toBeGreaterThan(0);
     expect(
-      failed.some((w) => w.error === "The query refers to an unknown table."),
+      failed.some((w) => w.error === 'The table "points" does not exist.'),
     ).toBe(true);
   });
 });

@@ -2,6 +2,7 @@ import type { TableFormat } from "@/lib/metadata/tables";
 import type { GeometryCandidate, GeometryRecord } from "@/lib/geometry-evidence";
 import { GRIDS } from "@/lib/query/crs-grids.mjs";
 import { currentTrustedOperation } from "@/lib/trusted-operation";
+import type { HeldColumns } from "./csv-reading";
 import { planCsvSource } from "./csv-source";
 import { shown } from "./engine-words";
 import { crsFromType, fileRelation, jsonSystem, ownMember, type FileColumn } from "./file-reader";
@@ -126,6 +127,7 @@ export async function planSource(
   conn: import("@duckdb/node-api").DuckDBConnection,
   format: TableFormat,
   sourcePath: string,
+  held?: HeldColumns,
 ): Promise<SourcePlan> {
   switch (format) {
     case "geoparquet": {
@@ -208,7 +210,7 @@ export async function planSource(
       // road (gdal-formats.ts); reaching this switch with one is a bug.
       throw new Error(`format "${format}" takes the spatial ingest road`);
     case "csv":
-      return planCsvSource(conn, sourcePath);
+      return planCsvSource(conn, sourcePath, held);
   }
 }
 

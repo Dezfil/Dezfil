@@ -218,7 +218,7 @@ SELECT * FROM earthquakes WHERE ST_X(geometry) BETWEEN -178 AND 178
 
 **Add layer or Update layer is grayed out.** The dialog says why: there is no geometry column, or the query has a mistake. If it offers **Set geometry**, click it to give the dataset one on its page. Then add it again.
 
-**A layer's card says error.** Click the card: its style panel says what went wrong. Fix the query with **More actions** › **Edit source**.
+**A layer's card says error, or that a table is gone.** Click the card to read why. Import the dataset again, or fix the query with **More actions** › **Edit source**.
 
 **Custom… is grayed out.** Your instance takes only the styles its library offers, and the panel says so. An admin can add a style, or allow others, in **Settings** › **Libraries** › **Basemaps**. See [Basemaps and imagery](../self-host/configuration/libraries.md).
 
@@ -228,7 +228,7 @@ SELECT * FROM earthquakes WHERE ST_X(geometry) BETWEEN -178 AND 178
 
 **The Map layers eyes are grayed out.** They work on vector styles only, not on **Satellite**. Your choices are kept for the next vector style.
 
-**Draw is grayed out.** The map is still loading; Draw turns on once it has drawn.
+**Draw is grayed out.** Wait until the map has drawn.
 
 ## Next steps
 

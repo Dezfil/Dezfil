@@ -22,12 +22,14 @@ const CODES = [...Object.keys(ERROR_CATALOGUE), "query_failed", "constructor", "
 describe("why a layer is not on the map", () => {
   it.each([
     ["sql_error", "grey", CHANGED, false],
+    ["table_missing", "grey", CHANGED, false],
     ["sql_rejected", "grey", CHANGED, false],
     ["invalid_request", "grey", CHANGED, false],
     ["catalogue_not_published", "grey", NOT_SHARED, false],
     ["render_cap_exceeded", "grey", TOO_LARGE, false],
     ["render_bytes_exceeded", "grey", TOO_LARGE, false],
     ["tiler_unavailable", "grey", TOO_LARGE, false],
+    ["tile_build_too_large", "grey", TOO_LARGE, false],
     ["tile_build_failed", "red", NOT_PREPARED, true],
     ["query_timeout", "red", TOO_LONG, true],
     ["query_memory_exceeded", "red", FAULT, true],

@@ -1,4 +1,5 @@
 import { deriveTableName } from "@/lib/ingest/naming";
+import { plainName } from "@/lib/plain-name";
 import type { OperationDef, OperationParameter } from "@/lib/operations/catalog";
 import { suitsFieldType } from "@/lib/operations/column-types";
 import { COLUMN_FOR_EACH, formsOf, headed } from "@/lib/operations/parameter-words";
@@ -64,7 +65,7 @@ export function nameProblem(
   // usable in it does not come back empty — it comes back as the fallback
   // `table`, so a user who typed punctuation would be promised their name and
   // handed a stranger's. Refusing here is what keeps the promise honest.
-  if (!/[a-z0-9]/i.test(trimmed.normalize("NFKD"))) {
+  if (plainName(trimmed) === "") {
     return "That name has no letters or digits in it.";
   }
   const registered = registeredName(trimmed);

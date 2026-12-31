@@ -33,7 +33,7 @@ describe("the Limits label table against the read", () => {
     const drawn = limitsSettingRows().map(row => row.key);
     expect(new Set(drawn).size).toBe(drawn.length);
     expect(drawn.filter(key => settings[key]?.editable).sort()).toEqual(editable.sort());
-    expect(editable).toHaveLength(18);
+    expect(editable).toHaveLength(19);
     for (const key of drawn) expect(settings[key]?.kind).toBe("number");
   });
 
@@ -92,7 +92,7 @@ describe("the Limits label table against the read", () => {
   it("lays out the six cards in the order and under the labels the page shows", () => {
     expect(LIMITS_CARDS.map(card => [card.title, card.rows.map(row => row.label)])).toEqual([
       ["Imports", ["Largest upload", "Data processing time limit", "Largest link import", "Link import time limit", "OpenStreetMap area", "Overture area"]],
-      ["Queries", ["Query time limit", "Rows shown in results", "Features drawn per layer", "Bytes drawn per layer"]],
+      ["Queries", ["Query time limit", "Rows shown in results", "Features drawn per layer", "Bytes drawn per layer", "Disk space to prepare a layer"]],
       ["Tools", ["Tools running at once", "Tools waiting", "Time limit per tool run", "Geocode addresses", "Travel-time area"]],
       ["Image export", ["Largest image", "Images at once", "Time limit per image"]],
       ["Public requests", ["Requests per visitor", "Tile requests per visitor"]],
@@ -114,7 +114,7 @@ describe("the units the page shows", () => {
       row.kind === "setting" || row.kind === "counted" ? [shownUnit(row.key, settings[row.key].unit)] : row.kind === "image" ? [row.unit] : [])]);
     expect(shown).toEqual([
       ["Imports", ["MB", "seconds", "MB", "seconds", "km²", "km²"]],
-      ["Queries", ["seconds", "rows", "features", "bytes"]],
+      ["Queries", ["seconds", "rows", "features", "bytes", "MB"]],
       ["Tools", ["", "", "seconds"]],
       ["Image export", ["px per side", "", "seconds"]],
       ["Public requests", ["every 10 seconds", "every 10 seconds"]],

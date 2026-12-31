@@ -38,6 +38,7 @@ export const NUMERIC_SETTINGS = [
   numeric("sliderPreviewRows", "DEZFIL_SLIDER_PREVIEW_ROWS", "Slider preview rows", "Source points transferred for interactive slider previews.", 50000, "rows"),
   numeric("publishFreshnessS", "DEZFIL_PUBLISH_FRESHNESS_S", "Published freshness", "Cache window for published views.", 30, "seconds"),
   numeric("tileBuildTimeoutS", "DEZFIL_TILE_BUILD_TIMEOUT_S", "Tile build time limit", "Time budget for each background tile-build stage.", 600, "seconds"),
+  numeric("tileBuildMaxMb", "DEZFIL_TILE_BUILD_MAX_MB", "Disk space to prepare a layer", "The most disk space the server may take while it prepares one large layer for the map; above it the layer is not drawn and says why.", 10240, "MB", integer(1, 1024000)),
   numeric("exportRenderTimeoutS", "DEZFIL_EXPORT_RENDER_TIMEOUT_S", "Time limit per image", "Time for one image, its wait for a turn included.", 90, "seconds", integer(10, 300)),
   numeric("exportRequestTimeoutS", "DEZFIL_EXPORT_REQUEST_TIMEOUT_S", "Image request time limit", "Deadline for each request made by the render page.", 20, "seconds"),
   numeric("exportRenderConcurrency", "DEZFIL_EXPORT_RENDER_CONCURRENCY", "Images at once", "Images the server draws at the same time.", 2, "renders", integer(1, 8), "positive-integer"),

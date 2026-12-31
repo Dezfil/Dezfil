@@ -1,4 +1,5 @@
 import { streamPrivateCopy } from "@/lib/export/copy-stream";
+import { attachment } from "@/lib/export/download-name";
 import { admitResourceWork, inDeletionWork } from "@/lib/auth/account-deletion-work";
 import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
 import { openPrivateExport } from "@/lib/export/private-file";
@@ -243,7 +244,7 @@ async function preparedDownload(
     headers: {
       "content-type": claimed.contentType,
       ...savedLength(claimed.size),
-      "content-disposition": `attachment; filename="${claimed.filename}"`,
+      "content-disposition": attachment(claimed.filename),
       "cache-control": "no-store",
     },
   });

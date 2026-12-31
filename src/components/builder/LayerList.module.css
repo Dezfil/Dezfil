@@ -158,6 +158,12 @@
   letter-spacing: 0.06em;
 }
 
+/* Names a table: a long one wraps, since the name is what helps. */
+.gone {
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+
 /* Not this person's to see: a fact, not a fault. */
 .locked {
   display: inline-flex;

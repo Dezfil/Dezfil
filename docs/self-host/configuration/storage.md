@@ -26,6 +26,8 @@ Each of these is a variable, read when the server starts. The **System** tab of 
 <!-- settings-storage:end -->
 
 - Without `DEZFIL_SECRET_KEY`, Dezfil makes a key the first time it needs one, such as when someone saves a connection password, and keeps it as `secret.key` in the data folder. Until then, **System** shows **Not created yet**. With a lost or changed key, Dezfil cannot read the saved connection passwords and service addresses. Back it up with the data, as [Back up and restore](../backup-and-restore.md#the-encryption-key) says.
+- While the tile builder prepares a large layer, its temporary files lie in the data folder too, in `tiles/scratch`. **Disk space to prepare a layer** holds them down: see [Limits](../../api/limits.md#layers-tools-and-images).
+- Deleting a layer stops its preparation and removes these files. If the query engine does not stop at once and also works on an export or a tool run that would be lost with it, the preparation ends after that work, or at the **Tile build time limit**.
 - The image ships the tile builder and the image renderer where these defaults find them.
 - The data folder also holds the optional model catalogue file: see [Offer other models](../assistant.md#offer-other-models).
 

@@ -39,16 +39,16 @@ const trajectoriesCsv = () =>
     ])
     .join("\n");
 
-/** An unnamed numeric pair whose values fit both degree ranges: a weak
- * ambiguous candidate (the strip and the hint). Swapped, the first point
+/** A numeric pair under the names a file without a header gets, whose values
+ * fit both degree ranges: a weak ambiguous candidate (the strip and the hint). Swapped, the first point
  * lands on the Somali coast. The readings sit outside both degree ranges,
- * so no pair with them reads and `a`/`b`, adjacent, is the best candidate
+ * so no pair with them reads and `column2`/`column3`, adjacent, is the best candidate
  * own order: `id` alone fits any range, which
  * is what a wide numeric table looks like. */
 const PAIR_LON = 8.5717;
 const PAIR_LAT = 50.0492;
 const pairCsv = () =>
-  ["id,reading,a,b", `1,250.5,${PAIR_LON},${PAIR_LAT}`, "2,310.1,8.58,50.05", "3,412.3,8.56,50.04"].join("\n");
+  ["id,reading,column2,column3", `1,250.5,${PAIR_LON},${PAIR_LAT}`, "2,310.1,8.58,50.05", "3,412.3,8.56,50.04"].join("\n");
 
 /** Berlin in ETRS89 / UTM 33N: bare x/y names, projected values. Under
  * 25833 the first point is 13.405 / 52.52 (known answer); the same
@@ -382,7 +382,7 @@ test.describe("set geometry", () => {
     // the strip for a weak pair candidate, with the drawn sentence; Not now removes it for the
     // visit and puts the door at the top.
     const strip = page.locator("[data-proposal-strip]");
-    await expect(strip).toContainText("a and b look like coordinates.");
+    await expect(strip).toContainText("column2 and column3 look like coordinates.");
     await expect(strip.locator('[data-set-geometry-door="strip"]')).toBeVisible();
     await expect(page.locator("[data-set-geometry-door]")).toHaveCount(1);
     await attach(page, info, "strip-light");
@@ -401,16 +401,16 @@ test.describe("set geometry", () => {
     await page.getByRole("tab", { name: "Map preview" }).click();
     await expect(dock(page)).toBeVisible();
     await expect(dock(page).getByRole("button", { name: "Coordinate pair" })).toHaveAttribute("aria-pressed", "true");
-    await expect(dock(page).getByLabel("Longitude column")).toHaveValue("a");
-    await expect(dock(page).getByLabel("Latitude column")).toHaveValue("b");
+    await expect(dock(page).getByLabel("Longitude column")).toHaveValue("column2");
+    await expect(dock(page).getByLabel("Latitude column")).toHaveValue("column3");
     // the hint from the candidate's two orientations; the points at the airport; then the swap
     // lands them on the Somali coast, the inset saying so.
     await expect(dock(page)).toContainText("Both columns fit both ranges. If the map is wrong, swap them.");
     await expectInk(page, "light", [[PAIR_LON, PAIR_LAT]]);
     await expectInset(page, [8.57, 50.0446]);
     await dock(page).getByRole("button", { name: "Swap the two columns" }).click();
-    await expect(dock(page).getByLabel("Longitude column")).toHaveValue("b");
-    await expect(dock(page).getByLabel("Latitude column")).toHaveValue("a");
+    await expect(dock(page).getByLabel("Longitude column")).toHaveValue("column3");
+    await expect(dock(page).getByLabel("Latitude column")).toHaveValue("column2");
     await expect(dock(page)).toContainText("3 of 3 sampled rows read as points.");
     await expectInk(page, "light", [[PAIR_LAT, PAIR_LON]]);
     await expectInset(page, [50.0446, 8.57]);
@@ -422,7 +422,7 @@ test.describe("set geometry", () => {
     // The pair fields offer a text-typed column too: the id column is numeric, the reading numeric;
     // every column is offered.
     const offered = await dock(page).getByLabel("Longitude column").locator("option").allInnerTexts();
-    expect(offered.map((o) => o.split(" · ")[0])).toEqual(["id", "reading", "a", "b"]);
+    expect(offered.map((o) => o.split(" · ")[0])).toEqual(["id", "reading", "column2", "column3"]);
     clean(errors);
     await context.close();
   });
@@ -574,6 +574,10 @@ test.describe("set geometry", () => {
     await expect(projectionField(page)).toHaveCount(0);
     await chooseFormat(page, "WKT text");
     await expect(projectionField(page)).toBeVisible();
+    // no text reads as WKT, so none is proposed; chosen all the same, no row reads.
+    await expect(dock(page).getByLabel("Column")).toHaveValue("");
+    await expect(applyButton(page)).toBeDisabled();
+    await dock(page).getByLabel("Column").selectOption("cell");
     await expect(dock(page)).toContainText("0 of 3 sampled rows can be read.");
     await expect(page.locator("[data-preview-refusal]")).toContainText("No sampled row can be read this way.");
     await expect(applyButton(page)).toBeDisabled();
@@ -752,6 +756,8 @@ test.describe("set geometry", () => {
     // a change to a format no row reads turns Apply off before the answer lands and keeps it off
     // after.
     await chooseFormat(page, "WKB hex");
+    await expect(applyButton(page)).toBeDisabled();
+    await dock(page).getByLabel("Column").selectOption("geom_wkt");
     await expect(applyButton(page)).toBeDisabled();
     await expect(dock(page)).toContainText("0 of 21 sampled rows can be read.");
     await expect(applyButton(page)).toBeDisabled();

@@ -143,6 +143,7 @@ Read `previewRows`, `renderCapFeatures` and `importAreaKm2` through `GET /api/co
 | **Rows shown in results** | `DEZFIL_PREVIEW_ROWS` | `previewRows` | `1000` rows | 10 to 100,000 in Settings; any number above 0 as a variable | Row cap for result previews. | In Settings, live; by variable, after a restart |
 | **Features drawn per layer** | `DEZFIL_RENDER_CAP_FEATURES` |  | `250000` features | Any number above 0 | The most features a layer draws, and the count past which a points layer is drawn from tiles. | By variable, after a restart |
 | **Bytes drawn per layer** | `DEZFIL_RENDER_CAP_BYTES` |  | `134217728` bytes | Any number above 0, rounded down to a whole number of at least 1 | The largest answer one layer may draw from, in bytes of uncompressed JSON. | By variable, after a restart |
+| **Disk space to prepare a layer** | `DEZFIL_TILE_BUILD_MAX_MB` | `tileBuildMaxMb` | `10240` MB | 1 to 1,024,000 in Settings; any number above 0 as a variable | The most disk space the server may take while it prepares one large layer for the map; above it the layer is not drawn and says why. | In Settings, live; by variable, after a restart |
 | **Tools running at once** | `DEZFIL_OPERATION_CONCURRENCY` | `operationConcurrency` | `1` | 1 to 8 in Settings; any number above 0 as a variable, rounded down to a whole number of at least 1 | Tool runs at the same time; they share the engine that runs people's SQL. | In Settings, live; by variable, after a restart |
 | **Tools waiting** | `DEZFIL_OPERATION_QUEUE_MAX` | `operationQueueMax` | `20` | 1 to 200 in Settings; any number above 0 as a variable, rounded down to a whole number of at least 1 | Tool runs that may wait for a turn. | In Settings, live; by variable, after a restart |
 | **Time limit per tool run** | `DEZFIL_OPERATION_TIMEOUT_S` | `operationTimeoutS` | `600` seconds | 30 to 7,200 in Settings; any number above 0 as a variable | Time for one tool run, not counting its wait for a turn. | In Settings, live; by variable, after a restart |
@@ -317,6 +318,7 @@ A reverse proxy in front of Dezfil has a body limit of its own, which must allow
 | One layer's answer, as JSON | **Bytes drawn per layer** | A points layer draws as tiles. Another layer answers `render_bytes_exceeded`. |
 | A slider, Overture or OpenStreetMap preview, or a sketch's features, as JSON | **Bytes drawn per layer** | 422 `render_bytes_exceeded`, with no part of the answer |
 | One stage of building a layer's tiles | **Tile build time limit** | The layer answers `tile_build_failed`, naming the time limit |
+| The files of building one layer's tiles | **Disk space to prepare a layer** | The layer answers `tile_build_too_large`, and the files are removed |
 | Tools running at once | **Tools running at once** | Later runs wait |
 | Tool runs waiting | **Tools waiting** | 503 `operation_queue_full` |
 | One tool run, waiting not counted | **Time limit per tool run** | 422 `operation_timeout` |

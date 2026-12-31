@@ -4987,7 +4987,7 @@
         "file:tile-scratch"
       ],
       "roots": [
-        "tiles/scratch/*.*"
+        "tiles/scratch/*.*/layer.geojsonl"
       ]
     },
     "writer:src/lib/tiles/evidence.ts#writeTileEvidence:mkdirSync": {
@@ -8158,7 +8158,7 @@
         "file:tiles"
       ],
       "roots": [
-        "tiles/scratch/*.*"
+        "tiles/scratch/*.*/layer.pmtiles"
       ]
     },
     "writer:src/lib/tiles/publish-archive.ts#publishTileArchive:renameSync": {
@@ -8503,6 +8503,101 @@
       ],
       "roots": [
         "table-pictures/*"
+      ]
+    },
+    "memory:src/lib/export/download-name.ts#FOREIGN": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
+    "memory:src/lib/export/project-archive.ts#BETWEEN_WORDS": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
+    "memory:src/lib/plain-name.ts#WHOLE": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
+    "memory:src/lib/engine/remote.ts#RemoteInstance.left": {
+      "stores": [
+        "memory:src/lib/duckdb.ts#queryInstancePromise"
+      ]
+    },
+    "memory:src/lib/query/bounded.ts#open": {
+      "stores": [
+        "memory:provider-scheduling"
+      ]
+    },
+    "memory:src/lib/tiles/build.ts#start.stop": {
+      "stores": [
+        "memory:src/lib/tiles/build.ts#active"
+      ]
+    },
+    "location:src/lib/tiles/build.ts#runBuild.archiveFile:path.join": {
+      "stores": [
+        "file:tile-scratch"
+      ],
+      "roots": [
+        "tiles/scratch/*.*/layer.pmtiles"
+      ]
+    },
+    "location:src/lib/tiles/build.ts#runBuild.exportFile:path.join": {
+      "stores": [
+        "file:tile-scratch"
+      ],
+      "roots": [
+        "tiles/scratch/*.*/layer.geojsonl"
+      ]
+    },
+    "writer:src/lib/tiles/build.ts#runBuild:mkdirSync": {
+      "stores": [
+        "file:tile-scratch"
+      ],
+      "roots": [
+        "tiles/scratch/*.*"
+      ]
+    },
+    "memory:src/lib/tiles/size-watch.ts#watchSize.closed": {
+      "stores": [
+        "memory:src/lib/tiles/build.ts#active"
+      ]
+    },
+    "memory:src/lib/tiles/size-watch.ts#watchSize.pid": {
+      "stores": [
+        "memory:src/lib/tiles/build.ts#active"
+      ]
+    },
+    "memory:src/lib/tiles/size-watch.ts#watchSize.timer": {
+      "stores": [
+        "memory:src/lib/tiles/build.ts#active"
+      ]
+    },
+    "memory:src/lib/tiles/size-watch.ts#watchSize.tooLarge": {
+      "stores": [
+        "memory:src/lib/tiles/build.ts#active"
+      ]
+    },
+    "memory:src/lib/tiles/size-watch.ts#watchSize.underWay": {
+      "stores": [
+        "memory:src/lib/tiles/build.ts#active"
+      ]
+    },
+    "location:src/lib/ingest/refresh.ts#heldBy:dataDir": {
+      "stores": [
+        "file:tables"
+      ],
+      "roots": [
+        "."
+      ]
+    },
+    "location:src/lib/ingest/refresh.ts#heldBy:path.join": {
+      "stores": [
+        "file:tables"
+      ],
+      "roots": [
+        "*"
       ]
     }
   },

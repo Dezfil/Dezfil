@@ -3,6 +3,7 @@ import { GeometryApiError, type GeometryClient } from "./client";
 import { openingChoice } from "./opening-choice";
 import { awaitsProjection } from "./derivations";
 import { chooseProjection, previewable, requestChoice, setColumn, setFormat, swapPair, takeSuggestion, typeOtherCode, withoutSuggestion } from "./projection";
+import { suggestedChoice } from "./suggestion";
 import type { GeometryInspection, GeometryPreview, GeometrySetResult, PanelChoice, SeedChoice } from "./types";
 
 export interface PreviewState {
@@ -120,6 +121,9 @@ export function createPanelController({ client, name, onOpen: initialOnOpen }: {
   // decides what they look at.
   let decided = false;
   let placed = false;
+  // What stood under each format when the person went to look at another one,
+  // since the panel opened: going back finds it again.
+  const left = new Map<GeometryFormat, PanelChoice>();
   const listeners = new Set<() => void>();
   let attempt = 0;
   // The generation of the panel's opening: every open, cancel and close advances it, so an
@@ -201,6 +205,7 @@ export function createPanelController({ client, name, onOpen: initialOnOpen }: {
       attempt += 1;
       const mine = ++generation;
       decided = placed = false;
+      left.clear();
       set({ ...CLOSED_STATE, phase: "opening" });
       let inspection: GeometryInspection;
       try {
@@ -236,7 +241,9 @@ export function createPanelController({ client, name, onOpen: initialOnOpen }: {
     setFormat(format) {
       const { inspection, choice } = state;
       if (inspection === null) return;
-      change(setFormat(choice, format, inspection.columns, table.geometryColumn));
+      if (format === choice.format) return change(choice);
+      left.set(choice.format, choice);
+      change(left.get(format) ?? setFormat(choice, format, suggestedChoice(inspection.candidates, format)?.columns ?? []));
     },
     setColumn(index, column) {
       change(setColumn(state.choice, index, column));

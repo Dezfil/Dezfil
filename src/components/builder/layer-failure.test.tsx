@@ -1,4 +1,4 @@
-import { layerUnavailable } from "./layer-failure";
+import { layerFailureCopy, layerUnavailable, missingTable } from "./layer-failure";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
@@ -32,6 +32,19 @@ describe("the missing-dataset failure note", () => {
   it("tells a layer that is not this person's to see from one that is broken", () => {
     expect([unavailable, engine, null].map((error) => layerUnavailable({ ok: false, error }))).toEqual([true, false, false]);
     expect([layerUnavailable({ ok: true }), layerUnavailable(undefined)]).toEqual([false, false]);
+  });
+
+  it("names the table that is gone and what to do about it, in the panel and in the layer's row", () => {
+    const gone = { code: "table_missing", message: 'The table "trips" does not exist.' };
+    const note = html(gone);
+    expect(note).toContain("The table “trips” is gone. Import it again under this name, or change the layer’s query.");
+    expect(note).toContain("data-render-error");
+    expect(note).not.toContain(ERROR_CATALOGUE.sql_error);
+    expect(note).not.toContain("Technical detail");
+    expect(missingTable(gone)).toBe("trips");
+    expect(layerFailureCopy(gone, "reader")).toEqual({ message: "The table “trips” is gone.", detail: null });
+    expect(layerUnavailable({ ok: false, error: gone }), "this person's to see, and broken").toBe(false);
+    expect([missingTable(engine), missingTable(unavailable), missingTable(null)]).toEqual([null, null, null]);
   });
 
   it("keeps any other failure in the catalogue's words with the detail behind the disclosure", () => {
