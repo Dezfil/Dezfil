@@ -47,6 +47,7 @@ export function TextInput({ tier = "compact", className, accepted, whole, onTake
       {...rest}
       {...takesBack(rest, { accepted, whole, onTakeBack, onCancel })}
       type={rest.type ?? "text"}
+      data-asks-focus={rest.autoFocus || undefined}
       data-size={tier}
       className={withField(className)}
     />

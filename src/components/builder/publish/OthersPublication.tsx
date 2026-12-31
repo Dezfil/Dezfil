@@ -8,7 +8,7 @@ import { PAUSE_LEAD } from "@/lib/publish/published-pause";
 import { PreviewButton } from "../../map-preview/preview-door";
 import { sendsFilteredRows } from "./filtered-rows";
 import { Audience, PublishedSince, sharedFieldsRevision, SharedFields } from "./PublishPopover";
-import { ReaderControls } from "./ReaderControls";
+import { OthersChoices } from "./ReaderControls";
 import styles from "./PublishPopover.module.css";
 
 /**
@@ -74,7 +74,7 @@ export function OthersPublication({ map, owner }: { map: MapWithLayers; owner: s
         />
         {fields}
         <div className={styles.rule} />
-        <ReaderControls mapId={map.id} publishedAt={map.publishedAt} locked why={`Only ${owner} can change this`} />
+        <OthersChoices mapId={map.id} publishedAt={map.publishedAt} why={`Only ${owner} can change this`} />
       </div>
     </div>
   );

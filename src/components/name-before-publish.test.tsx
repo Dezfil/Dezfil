@@ -37,7 +37,7 @@ const draft = (name: string) => ({
 
 let refusesName: boolean;
 /** The mode the owner chose for the map's readers before. */
-let chosen: "light" | "dark" | null;
+let chosen: "light" | "dark" | null, otherwise: boolean;
 let writes: { method: string; url: string; body: unknown; basis: string | null }[];
 let changed: ReturnType<typeof vi.fn<() => void>>;
 let host: ReturnType<typeof installDomHost>;
@@ -45,7 +45,7 @@ let root: ReturnType<typeof createRoot>;
 let container: HostElement;
 
 beforeEach(() => {
-  refusesName = false; chosen = null; writes = []; changed = vi.fn();
+  refusesName = false; chosen = null; otherwise = false; writes = []; changed = vi.fn();
   vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
     const url = String(input), method = init?.method ?? "GET";
     if (method !== "GET") writes.push({ method, url, body: JSON.parse(String(init!.body)), basis: new Headers(init!.headers).get("X-Edit-Revision") });
@@ -57,6 +57,7 @@ beforeEach(() => {
         : Response.json({ id: "m", editRevision: "r2" });
     }
     if (url === "/api/maps/m/publish/settings") return Response.json({ published: false, theme: chosen, viewerControls: CONTROLS, revision: "s1" });
+    if (url === "/api/maps/m/publish" && otherwise) return Response.json({ error: { code: "settings_changed", message: "Read them again." } }, { status: 409 });
     if (url === "/api/maps/m/publish") return Response.json({ token: "t", publishedAt: "2026-10-08T00:00:00Z", editRevision: "r3" });
     return Response.json({}, { status: 404 });
   }));
@@ -82,7 +83,7 @@ const enter = async () => { await act(async () => props(field()!).onKeyDown({ ke
 const named = (text: string) => host.document.querySelectorAll("button").find(button => button.textContent === text);
 const RENAMED = { method: "PATCH", url: "/api/maps/m", body: { name: "Berths" } };
 const CONTROLS = { tilt: false, fit: true, tooltips: true, tooltipButton: true, basemap: true, coords: true };
-const PUBLISHED = { method: "POST", url: "/api/maps/m/publish", body: { theme: "light" } };
+const PUBLISHED = { method: "POST", url: "/api/maps/m/publish", body: { theme: "light", settingsRevision: "s1" } };
 
 describe("in the builder's panel", () => {
   const open = async (name: string) => {
@@ -177,7 +178,15 @@ describe("on the Maps page", () => {
     chosen = "dark";
     await open("Berth occupancy");
     await press(named("Publish map"));
-    expect(writes).toEqual([{ ...PUBLISHED, body: {}, basis: "r1" }]);
+    expect(writes).toEqual([{ ...PUBLISHED, body: { settingsRevision: "s1" }, basis: "r1" }]);
+  });
+
+  it("names the choices it read, and says that the map is not published where they were others by then", async () => {
+    otherwise = true;
+    await open("Berth occupancy");
+    await press(named("Publish map"));
+    expect(writes).toEqual([{ ...PUBLISHED, basis: "r1" }]);
+    expect(container.textContent).toContain("The map is not published. The choices for readers were changed elsewhere.");
   });
 
   it("sends nothing on Cancel, and keeps the present name when it is left as it is", async () => {

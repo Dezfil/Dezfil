@@ -5,6 +5,7 @@ import type { OperationParameter } from "@/lib/operations/catalog";
 import type { Aggregate } from "@/lib/operations/spatial-join";
 import { fieldError, FieldLabel, FieldMessage, NumberInput, Select, Textarea, TextInput } from "../../ui/Field";
 import { Switch } from "../../ui/Switch";
+import { useRowKeys } from "../../ui/row-keys";
 import { wholeOf } from "../../ui/take-back";
 import {
   ceilingSentence,
@@ -297,19 +298,21 @@ function CarriedValues({
   onChange: (value: unknown) => void;
 }) {
   const rows = value as Calculation[];
-  // A row that was added or taken out is not saved yet: the names have moved.
-  const was = last && asRows(last.value).length === rows.length ? asRows(last.value) : null;
+  const { keys, acceptedRow, move } = useRowKeys(rows, last ? asRows(last.value) : null);
+  const change = (next: Calculation[], from: (number | null)[]) => { move(next, from); onChange(next); };
+  const places = rows.map((_, i) => i);
+  const savedName = (index: number) => { const row = acceptedRow(index); return row === undefined ? undefined : (row?.as ?? ""); };
   // The control the refusal is about; one with no name to type says it at its first.
   const wrong = refusal ? refusedCalculation(rows, refusal) : null;
   const wrongPart = wrong?.part === "as" && !aliasable ? "aggregate" : wrong?.part;
   const problem = (row: number, part: CalculationPart) => fieldError(wrong?.row === row && wrongPart === part && refusal, messageId);
   const update = (index: number, patch: Record<string, unknown>) =>
-    onChange(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+    change(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)), places);
 
   return (
     <div className={styles.carry} role="group" aria-labelledby={nameId} aria-describedby={refusal ? messageId : undefined}>
       {rows.map((row, index) => (
-        <div key={index} className={styles.carryRow}>
+        <div key={keys[index]} className={styles.carryRow}>
           <Select
             {...problem(index, "aggregate")}
             tier="place"
@@ -366,7 +369,7 @@ function CarriedValues({
             data-carry-as={index}
             placeholder="call it…"
             value={row.as ?? ""}
-            accepted={was ? (was[index].as ?? "") : undefined}
+            accepted={savedName(index)}
             onChange={(e) =>
               update(index, { as: e.target.value === "" ? undefined : e.target.value })
             }
@@ -375,7 +378,7 @@ function CarriedValues({
           <button
             className={styles.dropRow}
             aria-label={`Remove value ${index + 1}`}
-            onClick={() => onChange(rows.filter((_, i) => i !== index))}
+            onClick={() => change(rows.filter((_, i) => i !== index), places.filter((i) => i !== index))}
           >
             Remove
           </button>
@@ -384,7 +387,7 @@ function CarriedValues({
       <button
         className={styles.addRow}
         data-carry-add
-        onClick={() => onChange([...rows, { aggregate: "count" }])}
+        onClick={() => change([...rows, { aggregate: "count" }], [...places, null])}
       >
         Add a value
       </button>

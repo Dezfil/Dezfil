@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { takeTraversals } from "./kept-traversals";
-import { giveUpUnsaved, watchSaves } from "./open-saves";
+import { keepTraversals, takeTraversals } from "./kept-traversals";
+import { departure, leaveWithout } from "./departure";
+import { watchSaves } from "./open-saves";
 import { openPrivateState } from "./private-state";
 import { watchPrivateWorkspace } from "./private-workspace";
 import { STEP_SAID_MS, STEP_WAIT_MS, type StepWords } from "./steps-away";
@@ -51,8 +52,8 @@ function savingField(save: (typed: string) => void, more: Record<string, string>
   };
 }
 
-let win: EventTarget & { location: { origin: string; href: string; replace: ReturnType<typeof vi.fn> }; fetch: typeof fetch; history?: unknown; navigation?: unknown };
-let doc: EventTarget & { documentElement: { hidden: boolean; toggleAttribute: () => void }; visibilityState: string; title: string; activeElement: object | null; querySelector: () => null };
+let win: EventTarget & { location: { origin: string; href: string; replace: ReturnType<typeof vi.fn>; assign: ReturnType<typeof vi.fn> }; fetch: typeof fetch; history?: unknown; navigation?: unknown };
+let doc: EventTarget & { documentElement: { hidden: boolean; toggleAttribute: () => void }; visibilityState: string; title: string; activeElement: object | null; querySelector: () => object | null };
 let browser: ReturnType<typeof browserHistory>;
 let dispose: () => void;
 let said: StepWords[];
@@ -63,7 +64,7 @@ const letGo: (() => void)[] = [];
 function saves() {
   let out = false, refused = false;
   letGo.push(watchSaves({ open: () => out, refused: () => refused }));
-  return { sent: vi.fn(() => { out = true; }), take: () => { out = false; }, refuse: () => { out = false; refused = true; } };
+  return { sent: vi.fn(() => { out = true; }), take: () => { out = false; }, refuse: () => { out = false; refused = true; }, again: () => { refused = false; } };
 }
 const touch = () => doc.dispatchEvent(new Event("keydown"));
 const after = (ms: number) => vi.advanceTimersByTimeAsync(ms);
@@ -72,7 +73,7 @@ beforeEach(async () => {
   vi.useFakeTimers();
   vi.stubGlobal("BroadcastChannel", undefined);
   vi.stubGlobal("localStorage", undefined); vi.stubGlobal("sessionStorage", undefined);
-  win = Object.assign(new EventTarget(), { location: { origin: "http://instance.test", href: "http://instance.test/maps/a", replace: vi.fn() }, fetch: vi.fn<typeof fetch>(async () => Response.json({ account: { id: "alice" } })) });
+  win = Object.assign(new EventTarget(), { location: { origin: "http://instance.test", href: "http://instance.test/maps/a", replace: vi.fn(), assign: vi.fn() }, fetch: vi.fn<typeof fetch>(async () => Response.json({ account: { id: "alice" } })) });
   doc = Object.assign(new EventTarget(), { documentElement: { hidden: false, toggleAttribute: vi.fn() }, visibilityState: "visible", title: "A map", activeElement: null, querySelector: () => null });
   browser = browserHistory(win);
   Object.assign(win, { history: browser.history, navigation: browser.navigation });
@@ -84,7 +85,7 @@ beforeEach(async () => {
   win.addEventListener("popstate", router);
   await after(0);
 });
-afterEach(() => { dispose(); letGo.splice(0).forEach((go) => go()); vi.useRealTimers(); vi.unstubAllGlobals(); });
+afterEach(() => { touch(); dispose(); letGo.splice(0).forEach((go) => go()); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe("Back with something typed in a field that saves when it is left", () => {
   it("waits for a slow save, then goes where the browser stands", async () => {
@@ -259,14 +260,154 @@ describe("a reload or a Back into another document", () => {
       expect(doc.activeElement).toBe(at);
     }
   });
-  // The last one: it holds for as long as the document does.
-  it("asks nothing once the person said, to the page's own question, that it may go", () => {
+  it("is asked about while a step waits as well: what waits its turn was not sent", async () => {
     const save = saves();
-    save.refuse();
+    doc.activeElement = savingField(save.sent); touch();
+    browser.step(-1); await after(STEP_SAID_MS);
     expect(unload()).toBe(true);
-    giveUpUnsaved();
+    expect(save.sent).toHaveBeenCalledOnce();
+    save.take(); await after(200);
     expect(unload()).toBe(false);
+  });
+});
+
+describe("a link to another page", () => {
+  const unload = () => { const event = new Event("beforeunload", { cancelable: true }); win.dispatchEvent(event); return event.defaultPrevented; };
+  /** The router's own handler on the link: the page changes, the document stays. */
+  let opened: ReturnType<typeof vi.fn<() => void>>;
+  beforeEach(() => { opened = vi.fn<() => void>(); doc.addEventListener("click", opened); });
+  const link = (href = "/data", more: Record<string, string> = {}) => {
+    const attributes: Record<string, string> = { href, ...more };
+    const it = {
+      isConnected: true,
+      closest: () => it,
+      getAttribute: (name: string) => attributes[name] ?? null,
+      hasAttribute: (name: string) => name in attributes,
+      click: (keys: Record<string, unknown> = {}) => {
+        const event = Object.assign(new Event("click", { cancelable: true }), keys);
+        Object.defineProperty(event, "target", { value: it });
+        doc.dispatchEvent(event);
+        return event.defaultPrevented;
+      },
+    };
+    return it;
+  };
+  const asked = () => win.location.assign.mock.calls.map(([to]) => to);
+
+  it("is followed at once with nothing to save", () => {
+    saves();
+    expect([link().click(), opened.mock.calls.length, asked()]).toEqual([false, 1, []]);
+  });
+
+  it("has the browser ask where a change was not taken", () => {
+    saves().refuse();
+    expect([link().click(), opened.mock.calls.length, asked()]).toEqual([true, 0, ["http://instance.test/data"]]);
+    expect(unload()).toBe(true);
+  });
+
+  it("has the browser ask where a text stands in its field that cannot be sent", () => {
+    doc.querySelector = () => savingField(() => undefined);
+    expect([link().click(), opened.mock.calls.length, asked()]).toEqual([true, 0, ["http://instance.test/data"]]);
+    expect(unload()).toBe(true);
+  });
+
+  it("is followed while a change is on its way, which arrives without the page", () => {
+    saves().sent(); touch();
+    expect([link().click(), opened.mock.calls.length, asked()]).toEqual([false, 1, []]);
+  });
+
+  it("has the browser ask where the press itself sends a refused change once more", () => {
+    const save = saves(); save.refuse();
+    // The press leaves the field with the text in it, and so saves it again.
+    touch(); save.sent(); save.again();
+    expect([link().click(), opened.mock.calls.length, asked()]).toEqual([true, 0, ["http://instance.test/data"]]);
+    expect(unload()).toBe(true);
+  });
+
+  it("is followed once a refused change is typed over and on its way", () => {
+    const save = saves(); save.refuse(); save.again();
+    touch(); save.sent();
+    expect([link().click(), opened.mock.calls.length, asked()]).toEqual([false, 1, []]);
+  });
+
+  it.each([
+    ["opens another tab", () => link("/data", { target: "_blank" }).click()],
+    ["brings a file", () => link("/data", { download: "" }).click()],
+    ["goes to another site, where the browser asks by itself", () => link("https://example.org/").click()],
+    ["stays on the page", () => link("/maps/a#layers").click()],
+    ["is pressed with a key for another tab", () => link().click({ metaKey: true })],
+  ])("is let through where it %s", (_, press) => {
+    saves().refuse();
+    expect([press(), opened.mock.calls.length, asked()]).toEqual([false, 1, []]);
+  });
+
+  it("is left to a page that has a question of its own", () => {
+    saves().refuse();
+    letGo.push(takeTraversals(() => true, vi.fn()));
+    expect([link().click(), opened.mock.calls.length, asked()]).toEqual([false, 1, []]);
+    letGo.pop()!();
+    letGo.push(keepTraversals(() => true));
+    expect([link().click(), opened.mock.calls.length, asked()]).toEqual([false, 2, []]);
+  });
+});
+
+describe("a person who has decided to go", () => {
+  const unload = () => { const event = new Event("beforeunload", { cancelable: true }); win.dispatchEvent(event); return event.defaultPrevented; };
+  /** Typed, refused and brought back into its field by a first Back. */
+  const broughtBack = async () => {
+    const save = saves(), field = savingField(save.sent);
+    doc.activeElement = field; touch();
+    browser.step(-1); save.refuse(); await after(500);
+    expect([save.sent.mock.calls.length, doc.activeElement]).toEqual([1, field]);
+    return { save, field };
+  };
+
+  it("sends nothing by the second Back, nor by the question before the page goes", async () => {
+    const { save } = await broughtBack();
     browser.step(-1);
     expect(win.location.replace).toHaveBeenCalledOnce();
+    expect([unload(), save.sent.mock.calls.length]).toEqual([true, 1]);
+  });
+
+  it("sends nothing by a reload either, once the text was brought back and nothing typed since", async () => {
+    const { save } = await broughtBack();
+    expect([unload(), save.sent.mock.calls.length]).toEqual([true, 1]);
+    // Typed again, it is a change like any other.
+    doc.dispatchEvent(new Event("input"));
+    expect([unload(), save.sent.mock.calls.length]).toEqual([true, 2]);
+  });
+
+  it("who then stays has the page as it was before: what is typed is sent and waited for", async () => {
+    const { save, field } = await broughtBack();
+    browser.step(-1);
+    expect(unload()).toBe(true);
+    browser.step(1);
+    // Stay, and typing goes on.
+    touch(); doc.activeElement = field; doc.dispatchEvent(new Event("input"));
+    expect(departure()).toBeNull();
+    win.location.replace.mockClear();
+    browser.step(-1); await after(100);
+    expect([save.sent.mock.calls.length, win.location.replace.mock.calls.length]).toEqual([2, 0]);
+  });
+
+  it("by the page's own question is not asked again, and nothing is sent", () => {
+    const save = saves();
+    save.refuse();
+    doc.activeElement = savingField(save.sent);
+    expect(unload()).toBe(true);
+    save.sent.mockClear(); doc.activeElement = savingField(save.sent);
+    leaveWithout("asked");
+    expect(unload()).toBe(false);
+    browser.step(-1);
+    expect([win.location.replace.mock.calls.length, save.sent.mock.calls.length]).toEqual([1, 0]);
+  });
+
+  it("and whose page did not go is asked again from the next touch on, a key still held aside", () => {
+    saves().refuse();
+    leaveWithout("asked");
+    doc.dispatchEvent(Object.assign(new Event("keydown"), { repeat: true }));
+    expect(unload()).toBe(false);
+    doc.dispatchEvent(new Event("pointerdown"));
+    expect(unload()).toBe(true);
   });
 });

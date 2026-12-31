@@ -74,6 +74,9 @@ export type ErrorCode =
   | "stale_revision"
   /** The step an undo or redo means is not the one that comes next. */
   | "history_changed"
+  /** What the owner chose for a map's readers is not what the call was made
+   * from. The map itself may be as it was, so this is no `stale_revision`. */
+  | "settings_changed"
   | "setting_locked"
   | "instance_limit_reached"
   | "invalid_request"

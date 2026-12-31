@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { watchLeaving } from "./leave-watch";
+import { departure } from "../auth/departure";
 import { watchPrivateWorkspace } from "../auth/private-workspace";
 import { keepTraversals, letTraversalGo, takeTraversals } from "../auth/kept-traversals";
 import { accountChanged, openPrivateState } from "../auth/private-state";
@@ -416,6 +417,7 @@ describe("leaving through back and forward", () => {
     browser.settle();
     expect(browser.address).toBe("/settings/account");
     expect(browser.unload().defaultPrevented).toBe(false);
+    expect(departure()).toBe("asked");
     browser.key();
     expect(browser.entries).toEqual(["/settings/account", "/settings/account"]);
     expect(browser.unload().defaultPrevented).toBe(true);

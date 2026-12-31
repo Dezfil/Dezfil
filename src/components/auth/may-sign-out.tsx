@@ -6,7 +6,7 @@ import { pause } from "../server-wait";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { unsavedKnown } from "../unsaved-note";
-import { askedPages, savesOpen, savesRefused, sendSaves, workOn } from "./open-saves";
+import { askedPages, notTaken, savesOpen, sendSaves, workOn } from "./open-saves";
 import { answerOtherTabs, otherTabsBusy } from "./other-tabs";
 import { STEP_WAIT_MS } from "./steps-away";
 
@@ -16,7 +16,7 @@ const LOOK_MS = 50;
 async function lostBySigningOut(pageAsked: boolean): Promise<string[]> {
   const here = pageAsked ? null
     : savesOpen() ? "Your last change is not saved yet. Signing out drops it."
-    : savesRefused() ? "A change on this page could not be saved. Signing out drops it."
+    : notTaken() ? "A change on this page could not be saved. Signing out drops it."
     : unsavedKnown() ? "Something on this page is not saved. Signing out drops it." : null;
   const upload = workOn() ? "A file is still being uploaded. Signing out stops it." : null;
   const tabs = await otherTabsBusy() ? "Another tab of this browser has something that is not saved, or a file that is still being uploaded. Signing out ends that too." : null;
@@ -33,7 +33,7 @@ async function lostBySigningOut(pageAsked: boolean): Promise<string[]> {
 export function useMaySignOut(): { may: () => Promise<boolean>; question: ReactNode } {
   const [asking, setAsking] = useState<{ lines: string[]; answer: (go: boolean) => void } | null>(null);
   const said = useId();
-  useEffect(() => answerOtherTabs(() => savesOpen() || savesRefused() || workOn() || unsavedKnown()), []);
+  useEffect(() => answerOtherTabs(() => savesOpen() || notTaken() || workOn() || unsavedKnown()), []);
 
   const may = useCallback(async (): Promise<boolean> => {
     sendSaves();

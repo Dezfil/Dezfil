@@ -2953,6 +2953,11 @@
         "memory:immutable-configuration"
       ]
     },
+    "memory:src/lib/api/openapi-document-facts.ts#settingsMapRevisionParam": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
     "memory:src/lib/api/openapi-example-answers.ts#ANTHROPIC_KEY": {
       "stores": [
         "memory:immutable-configuration"

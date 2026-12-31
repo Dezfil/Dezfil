@@ -58,10 +58,21 @@ export function useSliderInteraction<T>({
     }
   };
 
+  /** Escape in a field: this value stands again. Where it is the one in force
+   * the interaction is over with nothing to save, else it is one more. */
+  const takeBack = (to: T) => {
+    preview(to);
+    if (!split || JSON.stringify(to) !== JSON.stringify(value)) return;
+    activeRef.current = false;
+    draftRef.current = null;
+    setDraft(null);
+  };
+
   return {
     shown: split && draft !== null ? draft : value,
     begin,
     preview,
     finish,
+    takeBack,
   };
 }

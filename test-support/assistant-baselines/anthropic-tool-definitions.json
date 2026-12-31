@@ -1,6 +1,6 @@
 {
   "count": 168,
-  "overall": "3d1eaa4af5cf644e5de791ff7edd04f6077f03bc812ce8c470e109252a127ccc",
+  "overall": "0f39643fe143668c575e772a3c21e612dd80b4b7a04aad20ac5d48e5d2ea85fc",
   "tools": {
     "sign_everyone_out": "09ab01aec6b8434cd60cce88f22408cade7f8ad6283718bdf31fd599f0837b8c",
     "get_account": "f9449c42bd1f10ea7744e222cc62614d4a204d733c1126e6dcc7d958fb005cb1",
@@ -160,10 +160,10 @@
     "compute_fill": "47c6eb1d9c88c69311136b02a9dc5aa8f19dbfec4d6cc0418b12a527d74b038f",
     "compute_scale": "8c085292ef615ea8cb7170e63a76a6c59551a742946e816b03b8993dc942707a",
     "get_publication_state": "b86660731c4daa4736e769b7d10d1a00b559fe4e38db3bb435457e58a06bd4b2",
-    "publish_map": "79cce9cea1a06c48206de7b266326e50910f904f9e82f80ba18f7518c07d4c2a",
+    "publish_map": "14bdc37e6fedd4af349cfab3ffd4c22d034e15dda91519a0f7d62ab08fcd2de9",
     "unpublish_map": "22f6366a12747cc1e587ad5bc9445a0aea2a1adb358afc138fb3c4e328a4d038",
     "get_publication_settings": "7b4872e3a9aad7e3148e374334e99f9b9c5b0933f586c8afc283c208fd73e523",
-    "update_publication_settings": "9ddc3f15646302e4df6fac9eb62cd28e566275767417002353f34d7847f88163",
+    "update_publication_settings": "0c67e7e6f92a66c4016c86082eaeaaa92b330d325c3f13923ce81442fa2dc468",
     "get_published_fields": "1618d797144ffee81f22b264134c0c87d16da79452ae3c2c622f7838839c666b",
     "preview_map": "fd256facb6ca974866133f82153d78dfebf0f3abdf7474ade748503741f48155",
     "revoke_inactive_publication": "0f7c0395aaec779f94f9189a6cb3d351e2e95d719b82e870f2e22f9ac681bd91",

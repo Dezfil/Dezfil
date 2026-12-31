@@ -6,6 +6,7 @@ import { useEditorRequest } from "../../document-editor-context";
 import { serverUnreachable } from "../../failure-copy";
 import type { Draft } from "./draft-choices";
 import { answerLost, NOT_KNOWN, NOT_PUBLISHED, readStanding } from "./publish-ends";
+import { SETTINGS_CHANGED } from "./saved-choices";
 
 /**
  * Publishes a draft with what was chosen for its readers, under the name that
@@ -15,14 +16,14 @@ import { answerLost, NOT_KNOWN, NOT_PUBLISHED, readStanding } from "./publish-en
  * draft and not to the panel, which may be closed by the time of the answer.
  * Publishing answers with the link's token once the server has given it.
  */
-export function usePublish(map: MapWithLayers, { stated, publishing, tell, ended }: Draft, onChange: () => void) {
+export function usePublish(map: MapWithLayers, { stated, outdated, publishing, tell, ended }: Draft, onChange: () => void) {
   const request = useEditorRequest();
-  const send = async (path: string, method: string, body: unknown): Promise<{ answer: Response } | { refused: string } | "lost"> => {
+  const send = async (path: string, method: string, body: unknown): Promise<{ answer: Response } | { refused: string; code: string } | "lost"> => {
     const response = await request(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
     if (!response) return "lost";
     if (response.ok) return { answer: response };
-    const { message, unread } = await readApiFailure(response);
-    return answerLost(response.status, unread) ? "lost" : { refused: message };
+    const { message, code, unread } = await readApiFailure(response);
+    return answerLost(response.status, unread) ? "lost" : { refused: message, code };
   };
   /** An emptied field keeps the name the map has. */
   const rename = async (typed: string) => {
@@ -54,8 +55,11 @@ export function usePublish(map: MapWithLayers, { stated, publishing, tell, ended
         return null;
       }
       const choices = await stated();
+      // Published elsewhere meanwhile: the page takes the map as it is, with
+      // its link, and nothing is sent.
+      if (choices === "published") { changed = true; return null; }
       if ("why" in choices) {
-        tell({ note: `The map is not published. ${choices.why}` });
+        tell({ note: choices.published ? choices.why : `The map is not published. ${choices.why}` });
         return null;
       }
       const sent = await send(`/api/maps/${map.id}/publish`, "POST", choices.states);
@@ -67,7 +71,9 @@ export function usePublish(map: MapWithLayers, { stated, publishing, tell, ended
         return null;
       }
       if ("refused" in sent) {
-        tell({ note: sent.refused });
+        const instead = sent.code === SETTINGS_CHANGED ? await outdated() : null;
+        changed ||= instead === "published";
+        if (instead !== "published") tell({ note: instead ? `The map is not published. ${instead.why}` : sent.refused });
         return null;
       }
       changed = true;

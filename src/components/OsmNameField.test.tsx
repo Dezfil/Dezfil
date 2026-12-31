@@ -32,7 +32,7 @@ beforeEach(() => {
 afterEach(() => { page.unmount(); vi.unstubAllGlobals(); });
 
 async function open() {
-  await page.render(<SignedIn account={mine}><OsmPane onTableCreated={() => {}} /></SignedIn>);
+  await page.render(<SignedIn account={mine}><OsmPane place="map m" onTableCreated={() => {}} /></SignedIn>);
   await page.settle();
 }
 const field = () => page.one("[id=\"osm-name\"]");

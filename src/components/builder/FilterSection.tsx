@@ -13,6 +13,7 @@ import { popoverTriggerProps, usePopoverDismiss } from "../ui/Popover";
 import { CollapsibleSection } from "./CollapsibleSection";
 import { NumericControl } from "./filters/NumericControl";
 import { RangeBrush } from "./filters/RangeBrush";
+import { useAcceptedFilter } from "./filters/use-accepted-filter";
 import { useFieldStats } from "./filters/use-field-stats";
 import { keptValues } from "./filters/value-count";
 import { filterTally, filterWords } from "./style-panel/section-words";
@@ -338,6 +339,7 @@ function TimeControl({
   onFilterPreviewStart?: () => void;
   onFilterPreviewEnd?: (accepted: boolean) => void;
 }) {
+  const stored = useAcceptedFilter(filter);
   const extent = stats?.kind === "time" ? stats : null;
   const from = extent?.min != null ? isoToMs(extent.min) : null;
   const to = extent?.max != null ? isoToMs(extent.max) : null;
@@ -503,7 +505,7 @@ function TimeControl({
           className={styles.bound}
           type="text"
           value={minText}
-          accepted={filter.min ?? ""}
+          accepted={stored.min ?? ""}
           placeholder={extent?.min ?? "from"}
           aria-label={`${filter.field} start`}
           onChange={(e) => {
@@ -519,7 +521,7 @@ function TimeControl({
           className={styles.bound}
           type="text"
           value={maxText}
-          accepted={filter.max ?? ""}
+          accepted={stored.max ?? ""}
           placeholder={extent?.max ?? "to"}
           aria-label={`${filter.field} end`}
           onChange={(e) => {

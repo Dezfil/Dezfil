@@ -104,6 +104,17 @@ it("asks about a change that was refused, and drops it for who means it", async 
   expect([sent, replaced]).toEqual(SIGNED_OUT);
 });
 
+it("asks about a text that cannot be saved as it is", async () => {
+  const field = host.document.createElement("input");
+  field.setAttribute("data-on-leave", ""); field.setAttribute("aria-invalid", "true");
+  container.appendChild(field);
+  await signOut();
+  expect(dialog()!.textContent).toContain("A change on this page could not be saved. Signing out drops it.");
+  await press("Stay signed in");
+  container.removeChild(field);
+  expect(sent).toEqual([]);
+});
+
 it("asks about whatever else the page holds", async () => {
   letGo.push(noteUnsaved(() => true));
   await signOut();

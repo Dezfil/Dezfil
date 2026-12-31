@@ -2877,7 +2877,7 @@ export function buildOpenApiDocument() {
               description: "The mode the page opens in; null while nobody chose one, and publishing without one opens it dark.",
             },
             viewerControls: { $ref: "#/components/schemas/ViewerControls" },
-            revision: { type: "string", description: "Send it as `expectedRevision` with a change made from these settings." },
+            revision: { type: "string", description: "Send it as `settingsRevision` with a change made from these settings, or to publish exactly these." },
           },
           required: ["published", "theme", "viewerControls", "revision"],
         },
