@@ -75,7 +75,7 @@ afterEach(() => { page.unmount(); Reflect.deleteProperty(HostElement.prototype, 
 
 const CASES = {
   "src/components/PlaceName.tsx :: PlaceName": { opens: "Flood risk", at: "Workflow name", of: "name", hers: "Flood risk 2027", his: "Floods", listed: { kind: "name", facts: ["Renamed to “Flood risk 2027”."] } },
-  "src/components/workflow-canvas/NoteNode.tsx :: NoteEditor": { opens: "Edit note", at: "Note text", of: "note", hers: "My words", his: "His words", listed: { kind: "note", facts: ["New text."], copy: "My words" } },
+  "src/components/workflow-canvas/NoteNode.tsx :: TypedNote": { opens: "Edit note", at: "Note text", of: "note", hers: "My words", his: "His words", listed: { kind: "note", facts: ["New text."], copy: "My words" } },
 } as const;
 const field = (name: string) => [...page.all("input"), ...page.all("textarea")].find((each) => each.getAttribute("aria-label") === name)!;
 const end = async () => { await act(async () => { await turn(); }); await page.settle(); await page.press(page.button("Again")); };
