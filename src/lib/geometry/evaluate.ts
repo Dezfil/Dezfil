@@ -5,7 +5,7 @@ import { crsEvidence, decoderSql, degreeSql, presentSql } from "@/lib/ingest/con
 import { ident, lit } from "@/lib/ingest/sql";
 import { readCrsDeclarations } from "@/lib/ingest/content-crs";
 import { pairNumbers } from "./pair-numbers";
-import { projectionSupported } from "./projections";
+import { projectionSupported, unusableProjection } from "./projections";
 import type { GeometryChoice, GeometryIssue } from "./types";
 import { stageGeometry } from "./stage";
 
@@ -27,7 +27,7 @@ export async function evaluateGeometry(conn: DuckDBConnection, from: string, cho
     } else if (issues.length === 0) crs = crsEvidence("wkt", [choice.epsg]);
   }
   const epsg = crs.srid ?? 4326;
-  if (issues.length === 0 && !await projectionSupported(conn, epsg)) issues.push({ code: "unsupported_projection", message: `EPSG:${epsg} cannot be transformed to WGS 84.` });
+  if (issues.length === 0 && !await projectionSupported(conn, epsg)) issues.push({ code: "unsupported_projection", message: choice.epsg === undefined ? `The column says that it is in EPSG:${epsg}, a projection that cannot be used here.` : unusableProjection(epsg) });
   let decode = native ? ident(choice.columns[0]) : decoderSql(choice.format, choice.columns);
   if (choice.format === "h3" && !native && !await trustedH3Ready()) {
     issues.push({ code: "h3_unavailable", message: "H3 validation is unavailable on this instance." });

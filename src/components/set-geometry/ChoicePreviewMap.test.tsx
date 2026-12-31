@@ -59,7 +59,7 @@ describe("the page's Map preview while the panel is open", () => {
     expect(none).not.toContain("data-choice-readout");
     const berlin = render(answer([null], { canApply: false, geometryType: null, issues: [{ code: "projection_required", message: "api" }] }));
     expect(berlin).toContain(NOTHING_UNTIL_PROJECTION);
-    const unsupported = render(answer([null], { canApply: false, issues: [{ code: "unsupported_projection", message: "EPSG:999999 cannot be transformed to WGS 84." }] }));
-    expect(unsupported).toContain("EPSG:999999 cannot be transformed to WGS 84.");
+    const unsupported = render(answer([null], { canApply: false, issues: [{ code: "unsupported_projection", message: "The projection EPSG:999999 cannot be used here. Check the code, or choose another projection." }] }));
+    expect(unsupported).toContain("The projection EPSG:999999 cannot be used here. Check the code, or choose another projection.");
   });
 });

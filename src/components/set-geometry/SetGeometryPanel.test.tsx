@@ -67,8 +67,8 @@ describe("the set-geometry panel's controls (03 P and C)", () => {
     expect(berlin).not.toContain("EPSG code, for example 31467");
     const other = html(state({ choice: { ...pair, projection: { kind: "other", code: null, text: "" } } }));
     expect(other).toContain("EPSG code, for example 31467");
-    const unsupported = html(state({ choice: pair, preview: { status: "ready", key: "k", answerKey: "k", message: null, answerRecord: null, answer: answer(["unreadable"], { canApply: false, issues: [{ code: "unsupported_projection", message: "EPSG:999999 cannot be transformed to WGS 84." }] }) } }));
-    expect(text(unsupported)).toContain("EPSG:999999 cannot be transformed to WGS 84.");
+    const unsupported = html(state({ choice: pair, preview: { status: "ready", key: "k", answerKey: "k", message: null, answerRecord: null, answer: answer(["unreadable"], { canApply: false, issues: [{ code: "unsupported_projection", message: "The projection EPSG:999999 cannot be used here. Check the code, or choose another projection." }] }) } }));
+    expect(text(unsupported)).toContain("The projection EPSG:999999 cannot be used here. Check the code, or choose another projection.");
     expect(text(unsupported)).not.toContain(NOT_DEGREES);
   });
   it("the native path's field is marked and holds no code", () => {

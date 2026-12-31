@@ -44,13 +44,15 @@ export const AMBIGUOUS_PAIR = "Both columns fit both ranges. If the map is wrong
 
 /** What the answer has to say against the choice: that the numbers are not
  * degrees, in the suggestion's words where there is one, else the API's
- * sentence for its issue. */
-export function panelNotice(answer: GeometryPreview | null): { kind: "not-degrees" | "issue"; text: string } | null {
+ * sentence for its issue. One about the projection that was chosen is the
+ * projection field's; any other is about the columns. */
+export function panelNotice(answer: GeometryPreview | null): { kind: "not-degrees" | "projection" | "issue"; text: string } | null {
   if (answer?.projectionSuggestion) return { kind: "not-degrees", text: answer.projectionSuggestion.reason };
   const issue = answer?.issues[0];
   if (!issue) return null;
   if (issue.code === "projection_required") return { kind: "not-degrees", text: NOT_DEGREES };
-  return { kind: "issue", text: issue.message };
+  const chosen = issue.code === "unsupported_projection" && answer.choice.epsg !== undefined;
+  return { kind: chosen ? "projection" : "issue", text: issue.message };
 }
 
 /** The line under the projection field: why the code in it was chosen, or

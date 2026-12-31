@@ -51,10 +51,12 @@ describe("what the panel derives from the API's sample", () => {
     expect(sampleCollection(mixed).features).toEqual([]);
     expect(awaitsProjection(answer(["readable"]))).toBe(false);
   });
-  it("every other issue appears in the notice's place with the API's own sentence", () => {
-    const unsupported = answer(["unreadable"], { canApply: false, issues: [{ code: "unsupported_projection", message: "EPSG:999999 cannot be transformed to WGS 84." }] });
-    expect(panelNotice(unsupported)).toEqual({ kind: "issue", text: "EPSG:999999 cannot be transformed to WGS 84." });
-    expect(mapNotice(unsupported)).toBe("EPSG:999999 cannot be transformed to WGS 84.");
+  it("an issue keeps the API's own sentence, and is the projection field's where it is about the projection that was chosen", () => {
+    const declared = "The column says that it is in EPSG:999999, a projection that cannot be used here.";
+    expect(panelNotice(answer(["unreadable"], { canApply: false, issues: [{ code: "unsupported_projection", message: declared }] }))).toEqual({ kind: "issue", text: declared });
+    const unsupported = answer(["unreadable"], { canApply: false, choice: { format: "pair", columns: ["x", "y"], epsg: 999999 }, issues: [{ code: "unsupported_projection", message: "The projection EPSG:999999 cannot be used here. Check the code, or choose another projection." }] });
+    expect(panelNotice(unsupported)).toEqual({ kind: "projection", text: "The projection EPSG:999999 cannot be used here. Check the code, or choose another projection." });
+    expect(mapNotice(unsupported)).toBe("The projection EPSG:999999 cannot be used here. Check the code, or choose another projection.");
     expect(mapNotice(answer(["readable"]))).toBeNull();
   });
   it("the ambiguity hint shows only when the candidate evidence lists both orientations for the chosen pair", () => {

@@ -498,8 +498,8 @@ test.describe("set geometry", () => {
     await expect(page.locator("[data-choice-readout]")).toContainText("EPSG:31467");
     await code.fill("999999");
     await code.press("Enter");
-    await expect(dock(page).locator('[data-notice="issue"]')).toContainText("EPSG:999999 cannot be transformed to WGS 84.");
-    await expect(page.locator("[data-preview-refusal]")).toContainText("EPSG:999999 cannot be transformed to WGS 84.");
+    await expect(dock(page).locator('[data-notice="projection"]')).toContainText("The projection EPSG:999999 cannot be used here. Check the code, or choose another projection.");
+    await expect(page.locator("[data-preview-refusal]")).toContainText("The projection EPSG:999999 cannot be used here. Check the code, or choose another projection.");
     await expect(applyButton(page)).toBeDisabled();
     // apply under 25833 and reopen: the code is kept and sent.
     await projectionField(page).selectOption("25833");

@@ -30,6 +30,8 @@ export async function projectionSupported(conn: DuckDBConnection, epsg: number):
     throw error;
   }
 }
+/** Said of a code that somebody chose and PROJ cannot work with. */
+export const unusableProjection = (epsg: number) => `The projection EPSG:${epsg} cannot be used here. Check the code, or choose another projection.`;
 export async function listProjections(query?: string, signal?: AbortSignal) {
   return withTrustedOperation({ kind: "interactive-read", name: "Projection lookup", signal }, async () => {
     let resolved: ReturnType<typeof entry> | null = null;
@@ -38,7 +40,7 @@ export async function listProjections(query?: string, signal?: AbortSignal) {
       const epsg = Number(query.replace(/^EPSG:/i, ""));
       if (!Number.isSafeInteger(epsg) || epsg <= 0) throw new ApiError("invalid_request", "Enter a positive EPSG code.", 400);
       if (!await withConnection(conn => projectionSupported(conn, epsg))) {
-        throw new ApiError("geometry_choice_invalid", `EPSG:${epsg} cannot be transformed to WGS 84.`, 422);
+        throw new ApiError("geometry_choice_invalid", unusableProjection(epsg), 422);
       }
       resolved = entry(epsg);
     }
