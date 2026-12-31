@@ -29,12 +29,15 @@ let host: ReturnType<typeof installDomHost>;
 let root: ReturnType<typeof createRoot>;
 let container: HostElement;
 let mounted: boolean;
+/** What the page was moved to, so that it is in sight. */
+let shownAt: HostElement[];
+Object.assign(HostElement.prototype, { scrollIntoView(this: HostElement) { shownAt.push(this); } });
 
 const read = () => ({ displayName: "Ada", instanceName: null, viewPrefs: {}, sourceGrouping: "kind", look: { ...stored } });
 
 beforeEach(() => {
   stored = { ...defaultLook(), color: "harbor", rail: "icons" };
-  mode = "accept"; holding = false; held = []; requests = [];
+  mode = "accept"; holding = false; held = []; requests = []; shownAt = [];
   vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit = {}) => {
     const method = init.method ?? "GET", body = init.body ? JSON.parse(String(init.body)) : undefined;
     if (url !== "/api/settings") return Response.json({ error: { code: "not_found", message: "Not found." } }, { status: 404 });
@@ -170,7 +173,23 @@ describe("the Appearance tab", () => {
     expect(onRoot()).toEqual({ color: "harbor", rail: "icons" });
     expect(picked("set-typeface")).toEqual(["Inter"]);
     expect(saved("set-typeface")).toEqual([]);
-    expect(card("Text").textContent).toContain("The settings could not be saved.");
+    // By the pictures that were pressed, read out, and in sight.
+    const note = row("set-typeface").querySelector('[role="alert"]');
+    expect(note?.textContent).toContain("The settings could not be saved.");
+    expect(card("Text").textContent.split("The settings could not be saved.")).toHaveLength(2);
+    expect(shownAt.map(each => row("set-typeface").contains(each) && each.contains(note))).toEqual([true]);
+  });
+
+  it("says at a card's head, by its Reset, that the reset was not kept", async () => {
+    stored = { ...defaultLook(), corners: "soft", rail: "open" };
+    await open();
+    mode = "fail";
+    await press(card("Layout"), "Reset to defaults: Layout");
+    await settle();
+    const at = card("Layout"), note = at.querySelector('[role="alert"]')!;
+    expect(note.textContent).toContain("The settings could not be saved.");
+    expect(at.textContent.indexOf("The settings could not be saved.")).toBeLessThan(at.textContent.indexOf(row("set-corners").textContent));
+    expect(shownAt.map(each => at.contains(each) && each.contains(note))).toEqual([true]);
   });
 
   it("resets one card's picks in one write of their defaults, then Undo writes them back in one", async () => {
