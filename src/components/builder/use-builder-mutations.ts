@@ -194,8 +194,9 @@ export function useBuilderMutations({
   /** The same, once the page has stopped at an older version. */
   const savedMap = stale ? acceptedMap : null;
 
-  // An undo or redo refused for a newer version leaves nothing unsaved.
-  useOpenSaves({ open: () => sequence.pending && drafts.waitsAny, refused: () => (sequence.stale && !sequence.haltedStep) || drafts.keepsAny });
+  // A newer version alone leaves nothing unsaved, where it was an undo or a
+  // publication that met it: only a change that is still to be stored does.
+  useOpenSaves({ open: () => sequence.pending && drafts.waitsAny, refused: () => drafts.keepsAny || (sequence.stale && drafts.waitsAny) });
 
   const settledLayer = useCallback((layerId: string): Layer | null =>
     drafts.waits(layerId) ? null : authoritativeLayersRef.current[layerId] ?? null,

@@ -61,6 +61,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   renaming a project threw it away.
 - Why a project's name or note was not saved stands under its field until you change it. It
   stood at the top of the page and went when you renamed another project.
+- When somebody saved a newer version of a map, the browser asks before you leave only if
+  something of yours is not saved.
 - A query on the **SQL** page that still holds a snippet's placeholder, such as `<areas_table>`,
   is not sent, and the result names what is missing. It came back as a syntax error.
 
