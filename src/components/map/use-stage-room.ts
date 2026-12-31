@@ -45,8 +45,9 @@ const OVER_STRIP = 70;
 
 /** Between the coordinates and the credit behind them. */
 const CREDIT_GAP = 6;
-/** From the end of the builder's cards to where they are cut off when they
- * scroll: the lower margin of `.stateCards`, turned round. */
+/** From the end of the cards at the top left to where they are cut off when they
+ * scroll: the lower margin of the builder's `.stateCards` and of the reader's
+ * `.states`, turned round. */
 const UNDER_CARDS = 10;
 
 type Held = "stage" | PartName;
@@ -135,6 +136,12 @@ export function createStageRoom(): StageRoom {
     return size.width > 0 ? size : null;
   }
 
+  /** What a reader's page says, and the whole of it where that scrolls. */
+  function readerSaid(): Size | null {
+    const now = sizeOf("states"), box = parts.get("states")?.children[0];
+    return now && box ? { ...now, height: now.height + box.scrollHeight - box.clientHeight } : now;
+  }
+
   /** The credit with the room of the coordinates, which join it while the
    * pointer is over a published map: it stands from the start where it has room
    * for both, and does not leave its place under the reader's hand. */
@@ -169,7 +176,7 @@ export function createStageRoom(): StageRoom {
       strip,
       credit: creditSize(),
       draw: wordsOf("draw"),
-      states: facts.page === "builder" ? saidSize(parts.get("states")) : sizeOf("states"),
+      states: facts.page === "builder" ? saidSize(parts.get("states")) : readerSaid(),
       heads: lines(HEADS, (name) => ({ top: HEAD_TOP[name] + edges.top - 16 })),
       notes: lines(NOTES, (name) => ({ foot: name === "settle" ? (facts.page === "published" ? 160 : (strip?.height ?? STRIP) + OVER_STRIP) : NOTE_FOOT[name] })),
     };
@@ -227,7 +234,9 @@ export function createStageRoom(): StageRoom {
     const { states } = places;
     // Its cards scroll where they have too little room.
     const scrolls = (measured.states?.height ?? 0) > states.most;
-    if (measured.page === "builder") write(parts.get("states"), { left: px(states.start), right: px(states.end), top: px(states.top), ...(scrolls ? { maxHeight: px(states.most - UNDER_CARDS) } : {}) });
+    const within = scrolls ? { maxHeight: px(states.most - UNDER_CARDS) } : {};
+    if (measured.page === "builder") write(parts.get("states"), { left: px(states.start), right: px(states.end), top: px(states.top), ...within });
+    else if (measured.page === "reader") { write(parts.get("states"), within); mark(parts.get("states"), "data-scrolls", scrolls ? "" : null); }
     for (const name of HEADS) {
       const at = places.heads[name], el = parts.get(name);
       if (!at || !el) continue;
@@ -245,7 +254,7 @@ export function createStageRoom(): StageRoom {
     written.clear();
     placed = "";
     mark(parts.get("buttons"), "data-button-rows", null);
-    mark(panelIn(parts.get("legend")), "data-scrolls", null);
+    for (const el of [panelIn(parts.get("legend")), parts.get("states")]) mark(el, "data-scrolls", null);
     for (const name of ["--pill-center", "--pill-width"]) parts.get("stage")?.style.removeProperty(name);
   }
 

@@ -261,6 +261,34 @@ it("lets the cards scroll that have too little room over the legend, and measure
   expect(corner.style.maxHeight).toBe("");
 });
 
+it("lets what a reader's page says scroll in a low window, and measures the whole of it", () => {
+  // A window 700 × 560: what the page says would push the legend onto the timeline.
+  const parts = stand();
+  Object.assign(parts.stage, { offsetWidth: 604, offsetHeight: 484 });
+  parts.letGo.cards();
+  const said = part(312, 320, "data-reader-states"), corner = part(312, 320, "", [said]);
+  const letGo = hold("states", corner);
+  const reader: StageGiven = { page: "reader", corner: "top-left", pill: false };
+  room.give(reader);
+  const most = parseFloat(String(corner.style.maxHeight));
+  const under = -parseFloat(/margin: -8px -16px (-\d+)px/.exec(cssRules("src/components/reader/MapReader.module.css").find(({ selector }) => selector === ":global([data-scrolls]) > .states")!.body)![1]);
+  expect(corner.hasAttribute("data-scrolls")).toBe(true);
+  // Under it the legend, as low as it can still be read, and under that the timeline.
+  expect(16 + most + under + 10).toBe(parseFloat(String(parts.legend.style.top)));
+  expect(parseFloat(String(parts.legend.style.top)) + parseFloat(String(parts.panel.style.maxHeight))).toBe(484 - 16 - 112 - 10);
+  // It is that high now, and stays so when it is measured again.
+  Object.assign(corner, { getBoundingClientRect: () => ({ left: 0, top: 0, right: 312, bottom: most, width: 312, height: most }) });
+  Object.assign(said, { scrollHeight: 338, clientHeight: most + 18 });
+  watched.get(said)!();
+  nextFrame();
+  expect(corner.style.maxHeight).toBe(`${most}px`);
+  // Without a timeline there is room for all of it.
+  parts.letGo.strip();
+  nextFrame();
+  expect([corner.style.maxHeight, corner.hasAttribute("data-scrolls")]).toEqual(["", false]);
+  letGo();
+});
+
 it("gives a card more width than a line of words", () => {
   const parts = stand();
   Object.assign(parts.stage, { offsetWidth: 474, offsetHeight: 644 });

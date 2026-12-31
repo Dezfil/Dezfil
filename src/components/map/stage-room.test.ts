@@ -248,8 +248,7 @@ describe("no two parts touch", () => {
   const wide: Partial<StageParts> = { covered: { right: 354 } }, tools: Partial<StageParts> = { covered: { left: 354 } };
   type More = [string, Partial<StageParts>, from?: number];
   /** What else may stand over the map, alone and together. All five lines at
-   * once are more than a low window under 1180 has room for, and so are two
-   * cards on a reader's page under 900. */
+   * once are more than a low window under 1180 has room for. */
   const more: Record<StageParts["page"], More[]> = {
     builder: [
       ["alone", {}], ["drawing", { draw: bar }], ["a basemap that failed", { heads: line }], ["notes", { notes }], ["a drawn shape", { notes: shape }], ["a message", { states }],
@@ -262,7 +261,7 @@ describe("no two parts touch", () => {
       ["a drawn shape, a message, notes and a failed basemap", { notes: { ...shape, ...notes }, states, heads: line }, 1180],
     ],
     reader: [["alone", {}], ["a basemap that failed", { heads: line }], ["notes", { notes }], ["a message", { states }], ["a message, notes and a failed basemap", { states, notes, heads: line }],
-      ["a card", { states: { width: 420, height: 116 } }], ["two cards", { states: { width: 420, height: 240 } }, 900], ["two cards and a failed basemap", { states: { width: 420, height: 240 }, heads: line }, 900]],
+      ["a card", { states: { width: 420, height: 116 } }], ["two cards", { states: { width: 420, height: 240 } }], ["two cards and a failed basemap", { states: { width: 420, height: 240 }, heads: line }]],
     published: [
       ["alone", {}], ["a basemap that failed", { heads: line }], ["notes", { notes }], ["layers that failed", { heading: failed }],
       ["a credit with room for the coordinates", { credit: { width: 431, height: 22 } }],

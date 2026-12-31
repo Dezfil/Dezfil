@@ -31,6 +31,16 @@
   gap: 8px;
 }
 
+/* In a low window it scrolls before it reaches the legend and the timeline. The
+   padding is the shadow's room, which a scrolling box would cut. */
+:global([data-scrolls]) > .states {
+  box-sizing: content-box;
+  min-height: 0;
+  margin: -8px -16px -10px;
+  padding: 8px 16px 10px;
+  overflow-y: auto;
+}
+
 /* A chip is as wide as its words. */
 .states > [data-state-chip] {
   align-self: flex-start;

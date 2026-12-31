@@ -337,11 +337,12 @@ function arrange(parts: StageParts, where: LegendTry, spare: Spare): Arranged | 
   if (statesEnd - statesStart < leastStates) statesEnd = statesMostEnd;
   if (statesEnd - statesStart < LEAST_STATES) statesEnd = rightLine;
   const passing = parts.states?.passing === true;
-  // The builder's cards scroll, so they end above what stands at the foot.
-  let statesMost = page === "reader" ? Infinity : H - 2 * INSET - statesTop;
+  // Cards scroll, so they end above what stands at the foot. A reader's legend
+  // stands under them as cards stand under each other.
+  const underStates = page === "reader" ? CARD_GAP : DAYLIGHT;
+  let statesMost = H - 2 * INSET - statesTop;
   const endStates = (at: number) => {
-    if (page === "reader") return;
-    statesMost = Math.min(statesMost, Math.max(LEAST_CARD.height, at - DAYLIGHT - statesTop));
+    statesMost = Math.min(statesMost, Math.max(LEAST_CARD.height, at - underStates - statesTop));
     if (boxes.states) boxes.states.bottom = Math.min(boxes.states.bottom, statesTop + statesMost);
   };
   if (parts.states && parts.states.width > 0 && parts.states.height > 0) {
@@ -355,11 +356,16 @@ function arrange(parts: StageParts, where: LegendTry, spare: Spare): Arranged | 
   const roomUnder = (at: number, lines: number) => (lines > 0 ? Math.max(at, Number.isFinite(firstNote) ? firstNote : 0) + lines : at);
   let column: { top: number; bottom: number } | null = null;
   if (cards) {
-    const over = [boxes.draw, passing ? undefined : boxes.states].filter((box): box is Box => !!box && across(box, { left: cardsLeft, right: cardsRight }, DAYLIGHT));
-    column = {
-      top: Math.max(edges.top, ...over.map((box) => box.bottom + DAYLIGHT)),
-      bottom: H - roomUnder(Math.max(overCredit, spans ? overStrip : 0), spare.cards),
-    };
+    const span = { left: cardsLeft, right: cardsRight }, bottom = H - roomUnder(Math.max(overCredit, spans ? overStrip : 0), spare.cards);
+    const said = passing ? undefined : boxes.states;
+    // Under what the page says, the widgets and a legend among them keep the
+    // least they can be read in.
+    if (said && across(said, span, DAYLIGHT)) {
+      const least = [cards.height, ...(legend && inCards ? [legend.height] : [])].map((height) => Math.min(height, LEAST_LEGEND.height));
+      endStates(bottom - least.reduce((sum, height) => sum + height + CARD_GAP, -CARD_GAP));
+    }
+    const over = [boxes.draw, said].filter((box): box is Box => !!box && across(box, span, DAYLIGHT));
+    column = { top: Math.max(edges.top, ...over.map((box) => box.bottom + DAYLIGHT)), bottom };
   }
 
   // ---- the legend
@@ -422,7 +428,7 @@ function arrange(parts: StageParts, where: LegendTry, spare: Spare): Arranged | 
       } else if (!passing) {
         // A legend scrolls too, and each leaves the other the least it needs.
         endStates(H - floor - Math.min(least, legend.height));
-        ceiling = Math.max(ceiling, said.bottom + (page === "reader" ? CARD_GAP : DAYLIGHT));
+        ceiling = Math.max(ceiling, said.bottom + underStates);
       }
     }
     const high = H - floor - ceiling;

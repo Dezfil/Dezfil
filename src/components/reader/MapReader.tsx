@@ -13,6 +13,7 @@ import { acceptedDocumentFacts } from "../accepted-document-facts";
 import { PlainCrumbTail } from "../shell/PlainCrumbTail";
 import { StageButton, StageStack } from "../map/StageStack";
 import { TooltipButton, useTooltipChoice } from "../map/tooltips";
+import { useScrollByKeyboard } from "../map/scroll-by-keyboard";
 import { useStageRoom } from "../map/use-stage-room";
 import type { CameraHandle } from "../map/camera-handle";
 import { useAsync } from "../ui/AsyncState";
@@ -227,6 +228,8 @@ export function ReaderStage({
   // Data that is not this reader's to see is no fault of the layer.
   const hidden = broken.filter((l) => layerUnavailable(renders[l.id]));
   const failed = broken.filter((l) => !hidden.includes(l));
+  const said = useRef<HTMLDivElement>(null);
+  useScrollByKeyboard(said, `${broken.map((l) => l.id).join(" ")} ${fitFailure ?? ""}`);
   const reader = useSignedInSqlName();
   const { owner = null, ownerDeactivated = false } = map as { owner?: PersonLabel; ownerDeactivated?: boolean };
   // A template belongs to nobody, and its page has its own way to a copy.
@@ -256,7 +259,7 @@ export function ReaderStage({
         ask={ask}
         lead={
           !besidePanel || broken.length > 0 || fitFailure ? (
-            <div className={styles.states} data-reader-states>
+            <div ref={said} className={styles.states} data-reader-states>
               {!besidePanel && <StandingCard noun="map" id={mapId} owner={owner} ownerDeactivated={ownerDeactivated} />}
               {hidden.length > 0 && (
                 <StateChip icon={<LockIcon />} data-reader-layers-hidden>
