@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  clockToMs,
   timeToMs,
   windowToRange,
   msToBound,
@@ -61,6 +62,19 @@ describe("timeToMs", () => {
     expect(timeToMs("2021-03-01T08:30:00Z")).toBe(
       timeToMs("2021-03-01 08:30:00+00"),
     );
+  });
+
+  it("keeps the last moment of a day in the day", () => {
+    expect(timeToMs("2025-08-07T23:59:59.999999")).toBe(Date.UTC(2025, 7, 8) - 1);
+    expect(timeToMs("2025-08-07T08:30:00.0005")).toBe(Date.UTC(2025, 7, 7, 8, 30));
+  });
+
+  it("reads the clock a value is written with, for comparing it as the engine does", () => {
+    for (const zone of ["", "Z", "+00", "+02", "-05:30"]) {
+      expect(clockToMs(`2025-08-07 23:30:00.25${zone}`), zone).toBe(Date.UTC(2025, 7, 7, 23, 30, 0, 250));
+    }
+    expect(clockToMs("2025-08-07")).toBe(Date.UTC(2025, 7, 7));
+    expect(clockToMs(null)).toBe(NULL_TIME_MS);
   });
 
   it("maps missing and unparseable values to the null sentinel", () => {

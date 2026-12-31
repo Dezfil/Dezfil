@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { watchWork } from "./auth/open-saves";
 import { onPrivateReset, privateAccount } from "./auth/private-state";
 import { xhrTransport } from "./upload-transport";
 import {
@@ -55,6 +56,9 @@ export function useUploadQueue(options: UploadQueueOptions): UploadQueue {
     // asynchronous, so the effect always lands first.
     engine.setOptions(options);
   });
+
+  // An upload ends with the session.
+  useEffect(() => watchWork(() => engine.getSnapshot().active !== null), [engine]);
 
   const snapshot = useSyncExternalStore(
     engine.subscribe,

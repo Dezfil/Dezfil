@@ -134,12 +134,14 @@ export function registerTable(
   record: Omit<DataTable, "name">,
   desiredName: string,
   db: Database = metadataDb(),
+  /** Names to keep clear of besides those the account's datasets have. */
+  avoid: ReadonlySet<string> = new Set(),
 ): DataTable {
   requireAccountScope(scope, db);
   for (let attempt = 0; ; attempt++) {
     const named: DataTable = {
       ...record,
-      name: deriveTableName(desiredName, ownedTableNames(scope, db)),
+      name: deriveTableName(desiredName, new Set([...ownedTableNames(scope, db), ...avoid])),
     };
     try {
       insertTable(scope, named, db);

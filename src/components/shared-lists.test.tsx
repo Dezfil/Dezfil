@@ -33,7 +33,8 @@ vi.mock("./scope/use-scope-world", () => ({
 
 const ada = { name: "Ada Okafor", sqlName: "ada" };
 const bo = { name: "Bo Lindqvist", sqlName: "bo" };
-const projects = [{ id: "berlin", name: "Berlin housing study" }];
+/** Ada's project, where Bo is an Editor. */
+const projects = [{ id: "berlin", name: "Berlin housing study", role: "editor", owner: ada }];
 
 const map = (id: string, name: string, owner: typeof ada, published = false): MapOverview =>
   ({
@@ -54,6 +55,8 @@ const workflow = (id: string, name: string, owner: typeof ada): WorkflowListing 
 function asBo(node: React.ReactNode) {
   return renderToStaticMarkup(<SignedIn account={bo}>{node}</SignedIn>);
 }
+
+const takeOutOf = (html: string) => [...html.matchAll(/aria-label="(Take out of [^"]*)"/g)].map((m) => m[1]);
 
 describe.each(["grid", "list"] as const)("the Maps list (%s)", (layout) => {
   const render = () => {
@@ -79,6 +82,13 @@ describe.each(["grid", "list"] as const)("the Maps list (%s)", (layout) => {
     expect(html).not.toMatch(/aria-label="[^"]*project[^"]*: Station catchments"/i);
     expect(html).toContain('aria-label="Delete Berth occupancy"');
     expect(html).toContain('aria-label="Publish Berth occupancy"');
+  });
+
+  it("takes Bo's own map out of Ada's project, and Ada's out of Bo's", () => {
+    expect(takeOutOf(render())).toEqual(["Take out of the project: Berth occupancy"]);
+    lists.world = { projects: [{ ...projects[0], role: "owner", owner: bo }], all: [], scoped: [map("m-ada", "Station catchments", ada), map("m-bo", "Berth occupancy", bo)] };
+    expect(takeOutOf(asBo(<MapsScreen pictureBasemaps={BUILT_IN_PICTURE_BASEMAPS} />)))
+      .toEqual(["Take out of the project: Station catchments", "Take out of the project: Berth occupancy"]);
   });
 
   it("marks nothing while the signed-in person is unknown", () => {
@@ -174,7 +184,7 @@ describe("the Data list's card and row", () => {
     const row = (ids: string[]) => renderToStaticMarkup(
       <table><tbody><TableRow table={t} actions={actions(t)} projectFact={datasetProjectFact(ids, { kind: "all" }, new Map([["berlin", "Berlin housing study"]]))} /></tbody></table>,
     ).split("<td").find((cell) => cell.includes("projCell"))!;
-    const hint = "Its people still see this dataset. The folder button takes it out.";
+    const hint = "Its people still see this dataset. You can take it out.";
     expect(row(["gone"])).toContain(`data-hint="${hint}" data-hint-always=""`);
     expect(row(["gone"])).toContain(`<span role="img" aria-label="in a project you’re not in. ${hint}">in a project you’re not in</span>`);
     expect(row(["berlin"])).toMatch(/^ class="[^"]*">Berlin housing study<\/td>$/);

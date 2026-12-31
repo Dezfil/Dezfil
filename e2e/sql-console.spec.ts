@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { isAllowedConsoleError } from "./console-allowlist";
-import { consumeExpected, routeHouse, seedCsv, trackConsole } from "./support";
+import { consumeExpected, drawn, routeHouse, seedCsv, trackConsole } from "./support";
 
 const FIXTURES_DIR = path.join(__dirname, "fixtures");
 const runId = Date.now().toString(36);
@@ -526,6 +526,14 @@ test("the SQL console end to end", async ({ page, context }) => {
     await expect(page.getByText("stored as")).toBeVisible();
     const save = panel.getByRole("button", { name: "Save", exact: true });
     await expect(save).toBeVisible();
+    // The panel is placed again as its words grow: read where it stands
+    // only once it stands.
+    await expect.poll(async () => {
+      await drawn(page);
+      const at = JSON.stringify(await save.boundingBox());
+      await drawn(page);
+      return JSON.stringify(await save.boundingBox()) === at;
+    }).toBe(true);
     const box = (await save.boundingBox())!;
     const viewport = page.viewportSize()!;
     expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);

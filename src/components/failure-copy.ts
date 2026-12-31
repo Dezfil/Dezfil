@@ -15,3 +15,14 @@ export function unexplainedAnswer(status: number): string {
   if (status === 502 || status === 504) return "The server did not answer.";
   return `Request failed (${status})`;
 }
+
+/** The server's one sentence for what does not exist and for what this person
+ * may not reach: it does not say which. */
+const NOT_FOUND = "The requested resource was not found.";
+export const NO_LONGER_AVAILABLE = "This is no longer available.";
+
+/** The server's reason as a screen says it. A sentence of the server's own
+ * about the case is kept. */
+export function screenWords(message: string): string {
+  return message === NOT_FOUND ? NO_LONGER_AVAILABLE : message;
+}

@@ -103,7 +103,7 @@ it("points to the newer version instead of repeating the refusal of a halted pag
   const document = new WorkflowDocument("w"); document.halt();
   await show({ refusal: { code: "save_failed", message: "Couldn't save the change, so nothing started. This item has changed." } }, document);
   expect(cards()).toEqual(["The run didn’t start | There is a newer version of this workflow. Reload it first."]);
-  document.halt(true);
+  document.halt({ kind: "ended" });
   await show({ refusal: { code: "stale_revision", message: "This item has changed." } }, document);
   expect(cards()).toEqual(["The run didn’t start | You can no longer edit this workflow."]);
 });

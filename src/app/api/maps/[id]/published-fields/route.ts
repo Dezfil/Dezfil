@@ -1,7 +1,8 @@
 import { factsOf } from "@/lib/metadata/document-facts";
 import { requireRequestScope } from "@/lib/auth/scope-http";
 import { NextResponse } from "next/server";
-import { errorResponse } from "@/lib/api/errors";
+import { ApiError, errorResponse } from "@/lib/api/errors";
+import { DatasetUnavailable } from "@/lib/query/engine-message";
 import { mapWithLayers } from "@/lib/map-service";
 import { baseFields } from "@/lib/layer-service";
 import {
@@ -18,10 +19,19 @@ interface LayerStatement extends Partial<PublishedFieldsStatement> {
    * surface entirely, and the statement says so instead of deriving a
    * set no wire will carry. */
   hidden?: boolean;
+  /** Why readers will not see the layer, where that is known. */
+  unseen?: "hidden" | "unavailable" | "failed";
   /** Present when the layer's SQL cannot be described right now — the
    * statement degrades per layer, the rest of the map keeps answering. */
   error?: string;
 }
+
+/** Readers see what the map's owner can open. A layer whose query names
+ * something else, or does not run, is not drawn for them either; one that a
+ * busy server could not look at may well be. */
+const unseenFor = (error: unknown): Pick<LayerStatement, "unseen"> =>
+  error instanceof DatasetUnavailable ? { unseen: "unavailable" }
+    : error instanceof ApiError && (error.code === "sql_error" || error.code === "table_missing") ? { unseen: "failed" } : {};
 
 /**
  * What each layer will share when this map is published: the effective
@@ -41,6 +51,7 @@ export async function GET(request: Request, { params }: Params) {
             layerId: layer.id,
             name: layer.name,
             hidden: true,
+            unseen: "hidden",
             fields: [],
           };
         }
@@ -57,6 +68,7 @@ export async function GET(request: Request, { params }: Params) {
           return {
             layerId: layer.id,
             name: layer.name,
+            ...unseenFor(error),
             error:
               error instanceof Error
                 ? error.message

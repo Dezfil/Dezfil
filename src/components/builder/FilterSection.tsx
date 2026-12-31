@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { Layer } from "@/lib/metadata/maps";
 import type { FieldStats, LayerField } from "@/lib/layer-service";
 import { isAggregated, type LayerFilter } from "@/lib/viz";
 import type { MapTimeline } from "@/lib/timeline";
 import { windowToRange } from "@/lib/time";
-import { boundFromWords, boundInWords } from "@/lib/time-bound";
+import { boundFromWords, boundInWords, endFromWords, endInWords } from "@/lib/time-bound";
 import { BoxInput, FieldBox, TextInput } from "../ui/Field";
 import { SearchIcon, TimelineIcon, TrashIcon } from "../ui/icons";
 import { IconButton } from "../ui/IconButton";
@@ -192,6 +192,7 @@ export function FilterSection({
               <TimeControl
                 filter={f}
                 stats={stats(f.field)}
+                columnType={field?.type}
                 docked={
                   timeline?.layerId === layer.id && timeline.field === f.field
                 }
@@ -316,12 +317,10 @@ function msToIso(ms: number): string {
   return new Date(ms).toISOString().slice(0, 19);
 }
 
-/** A stored bound as its box shows it; an open end's box is empty. */
-const shownBound = (bound: string | null) => (bound === null ? "" : boundInWords(bound));
-
 function TimeControl({
   filter,
   stats,
+  columnType,
   docked = false,
   onChange,
   onLive,
@@ -333,6 +332,8 @@ function TimeControl({
 }: {
   filter: Extract<LayerFilter, { kind: "timerange" }>;
   stats?: FieldStats;
+  /** The column's type, which is unknown while the layer is being read. */
+  columnType?: string;
   /** Docked to the map timeline: the widget is the brush,
    * so the row keeps only its precise bound inputs. */
   docked?: boolean;
@@ -346,7 +347,17 @@ function TimeControl({
   onFilterPreviewEnd?: (accepted: boolean) => void;
 }) {
   const stored = useAcceptedFilter(filter);
+  const [type, setType] = useState(columnType);
+  if (columnType !== undefined && columnType !== type) setType(columnType);
+  /** Stored bounds as the boxes show them; an open end's box is empty. */
+  const shown = useCallback(({ min, max }: { min: string | null; max: string | null }): readonly [string, string] =>
+    [min === null ? "" : boundInWords(min), max === null ? "" : endInWords(max, type)], [type]);
   const extent = stats?.kind === "time" ? stats : null;
+  const edges = shown({ min: extent?.min ?? null, max: extent?.max ?? null });
+  // Two whole days take in all the data as well as its two times do, and fit
+  // their boxes. Within one day only the times say anything.
+  const days = [extent?.min, extent?.max].map((edge) => (edge ? boundInWords(edge.slice(0, 10)) : ""));
+  const hints = days[0] === days[1] ? edges : days;
   const from = extent?.min != null ? isoToMs(extent.min) : null;
   const to = extent?.max != null ? isoToMs(extent.max) : null;
   const brushable =
@@ -356,7 +367,7 @@ function TimeControl({
     filter.max !== null ? isoToMs(filter.max) : (to ?? 0),
   ]);
   const selRef = useRef(sel);
-  const { texts, refused, now, show, release, refuse, enter, type, takeBack, leave } = useBoundTexts([shownBound(filter.min), shownBound(filter.max)]);
+  const { texts, refused, now, show, release, refuse, enter, type: write, takeBack, leave } = useBoundTexts(shown(filter));
   const authoritativeRef = useRef(filter);
   const localRef = useRef(false);
   const pendingRef = useRef(0);
@@ -372,8 +383,8 @@ function TimeControl({
     ];
     selRef.current = next;
     setSel(next);
-    show([shownBound(filter.min), shownBound(filter.max)]);
-  }, [filter, from, to, show]);
+    show(shown(filter));
+  }, [filter, from, to, show, shown]);
 
   if (!stats) return <span className={styles.loading}>Loading…</span>;
 
@@ -393,8 +404,18 @@ function TimeControl({
     ];
     selRef.current = next;
     setSel(next);
-    show([shownBound(current.min), shownBound(current.max)]);
+    show(shown(current));
     onLive?.(next);
+  };
+
+  /** Where the brush stands, as bounds: an end at the extent's edge is open,
+   * and one nobody moved keeps the bound it has, to its last digit. */
+  const bounds = ([low, high]: [number, number]): Pick<typeof filter, "min" | "max"> => {
+    const stays = (at: number, bound: string | null, edge: number | null) => at === (bound === null ? edge : isoToMs(bound));
+    return {
+      min: stays(low, filter.min, from) ? filter.min : low <= from! ? null : msToIso(low),
+      max: stays(high, filter.max, to) ? filter.max : high >= to! ? null : msToIso(high),
+    };
   };
 
   const commitSel = async () => {
@@ -402,8 +423,7 @@ function TimeControl({
     const generation = generationRef.current;
     localRef.current = false;
     pendingRef.current += 1;
-    const min = selRef.current[0] <= from ? null : msToIso(selRef.current[0]);
-    const max = selRef.current[1] >= to ? null : msToIso(selRef.current[1]);
+    const { min, max } = bounds(selRef.current);
     let accepted = false;
     try {
       accepted =
@@ -417,7 +437,7 @@ function TimeControl({
     }
     if (generation !== generationRef.current || localRef.current) return;
     if (accepted) {
-      show([shownBound(min), shownBound(max)]);
+      show(shown({ min, max }));
     } else {
       resetToAuthoritative();
     }
@@ -426,26 +446,26 @@ function TimeControl({
   };
 
   const commitText = async (side: Side) => {
-    if (!leave(side)) return show([shownBound(filter.min), shownBound(filter.max)]);
+    if (!leave(side)) return show(shown(filter));
     // A box that still shows its bound holds exactly that bound. `undefined`
     // is a text that names no date.
-    const parse = (s: string, stored: string | null) =>
-      s === shownBound(stored) ? stored : s.trim() === "" ? null : (boundFromWords(s) ?? undefined);
-    const min = parse(now.current[0], filter.min);
-    const max = parse(now.current[1], filter.max);
+    const parse = (s: string, shows: string, stored: string | null, named: (text: string) => string | null) =>
+      s === shows ? stored : s.trim() === "" ? null : (named(s) ?? undefined);
+    const min = parse(now.current[0], shown(filter)[0], filter.min, boundFromWords);
+    const max = parse(now.current[1], shown(filter)[1], filter.max, (text) => endFromWords(text, type));
     if (min === undefined || max === undefined) {
       return refuse({
         side: min === undefined && (side === 0 || max !== undefined) ? 0 : 1,
-        words: "Type a date like 15 Jun 2025 or 2025-06-15.",
+        words: "This date cannot be read. Type it like 15 Jun 2025 or 2025-06-15.",
       });
     }
     if (min === filter.min && max === filter.max) {
       release();
-      return show([shownBound(min), shownBound(max)]);
+      return show(shown({ min, max }));
     }
     const start = min ?? extent?.min ?? null, end = max ?? extent?.max ?? null;
     const wrong = start === null || end === null ? null : outOfOrder(isoToMs(start), isoToMs(end), side, {
-      low: `The start is after the end, ${boundInWords(end)}. Type an earlier date.`,
+      low: `The start is after the end, ${endInWords(end, type)}. Type an earlier date.`,
       high: `The end is before the start, ${boundInWords(start)}. Type a later date.`,
     });
     if (wrong) return refuse(wrong);
@@ -484,11 +504,7 @@ function TimeControl({
       );
     }
     if (onFilterPreview && from !== null && to !== null) {
-      onFilterPreview({
-        ...filter,
-        min: next[0] <= from ? null : msToIso(next[0]),
-        max: next[1] >= to ? null : msToIso(next[1]),
-      });
+      onFilterPreview({ ...filter, ...bounds(next) });
     }
   };
 
@@ -509,13 +525,14 @@ function TimeControl({
       <BoundBoxes
         type="text"
         texts={texts}
-        accepted={[shownBound(stored.min), shownBound(stored.max)]}
-        hints={[shownBound(extent?.min ?? null) || "from", shownBound(extent?.max ?? null) || "to"]}
+        accepted={shown(stored)}
+        hints={[hints[0] || "from", hints[1] || "to"]}
+        inFull={edges.map((edge) => (edge.includes(":") ? edge : undefined))}
         names={[`${filter.field} start`, `${filter.field} end`]}
         refused={refused}
         onEnter={enter}
-        onText={type}
-        onTakeBack={(side, old) => takeBack(side, old, old === shownBound([filter.min, filter.max][side]))}
+        onText={write}
+        onTakeBack={(side, old) => takeBack(side, old, old === shown(filter)[side])}
         onCommit={(side) => void commitText(side)}
       />
     </>

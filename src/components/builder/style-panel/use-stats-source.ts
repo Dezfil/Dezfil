@@ -32,5 +32,7 @@ export function useStatsSource(layer: Layer, sourceOf: (layer: Layer) => string 
   const acceptedSource = accepted ? sourceOf(accepted) : null;
   const [held, setHeld] = useState(acceptedSource);
   if (acceptedSource !== null && acceptedSource !== held) setHeld(acceptedSource);
+  // On a map that takes no more changes, neither does an edit still on its way.
+  if (editor?.sequence?.stale && held !== null) return { source: held, settled: true };
   return { source, settled: (acceptedSource ?? held) === source };
 }

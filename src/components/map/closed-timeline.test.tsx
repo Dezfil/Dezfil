@@ -5,6 +5,7 @@ import type { LayerFilter } from "@/lib/viz";
 import { aLayer, aMap } from "../testing/a-map";
 import { mountForm } from "../testing/field-host";
 import { ClosedTimeline } from "./ClosedTimeline";
+import { useTimeFilterLines } from "./use-time-filter-lines";
 
 /**
  * A timeline that is closed keeps filtering its layer: the window is the
@@ -23,6 +24,14 @@ describe("what a closed timeline leaves on the map", () => {
     expect(dates(when("2025-02-14T00:00:00", null))).toEqual(["dates from 14 Feb 2025"]);
     expect(dates(when(null, "2025-03-03"))).toEqual(["dates until 3 Mar 2025"]);
     expect(dates(when("2025-02-14T09:36:12", "2025-03-03T18:00:00"))).toEqual(["dates from 14 Feb 2025, 09:36 to 3 Mar 2025, 18:00"]);
+  });
+
+  it("ends with the day where the end is all of it, and at midnight where it is that", () => {
+    const until = (max: string, type?: string) => timeFilterLines(aMap({ layers: [aLayer({ filters: [when(null, max)] })] }), () => type)[0].dates;
+    expect(until("2025-08-07T23:59:59.999999")).toBe("dates until 7 Aug 2025");
+    expect(until("2025-08-07", "TIMESTAMP")).toBe("dates until 7 Aug 2025, 00:00");
+    expect(until("2025-08-07", "DATE")).toBe("dates until 7 Aug 2025");
+    expect(dates(when("2025-08-07", "2025-08-07T23:59:59.999999"))).toEqual(["dates from 7 Aug 2025 to 7 Aug 2025"]);
   });
 
   it("names the seconds only where the window is short", () => {
@@ -53,6 +62,25 @@ describe("the line on the map", () => {
   let page: ReturnType<typeof mountForm>;
   beforeEach(() => { page = mountForm(); });
   afterEach(() => { page.unmount(); vi.unstubAllGlobals(); });
+
+  it("asks for the column's type only where an end stands at midnight, and once", async () => {
+    const asked = vi.fn(async () => Response.json({ styling: [], geometryColumns: [], filterable: [
+      { name: "happened_at", type: "TIMESTAMP", numeric: false, kind: "time" }, { name: "day", type: "DATE", numeric: false, kind: "time" }] }));
+    vi.stubGlobal("fetch", asked);
+    function Lines({ filters }: { filters: LayerFilter[] }) {
+      return <ClosedTimeline lines={useTimeFilterLines(aMap({ layers: [aLayer({ filters })] }))} onOpen={vi.fn()} onFilters={vi.fn()} />;
+    }
+    const words = async (...filters: LayerFilter[]) => {
+      await page.render(<Lines filters={filters} />);
+      await page.settle();
+      return page.main.textContent;
+    };
+    expect(await words(when("2025-02-14", "2025-08-07T23:59:59.999999"))).toContain("dates from 14 Feb 2025 to 7 Aug 2025.");
+    expect(asked).not.toHaveBeenCalled();
+    expect(await words(when(null, "2025-08-07"))).toContain("dates until 7 Aug 2025, 00:00.");
+    expect(await words(when(null, "2025-08-07", "day"))).toContain("dates until 7 Aug 2025.");
+    expect(asked).toHaveBeenCalledTimes(1);
+  });
 
   it("opens the timeline again, and gives all dates back without touching another filter", async () => {
     const onOpen = vi.fn(), onFilters = vi.fn(async () => true);

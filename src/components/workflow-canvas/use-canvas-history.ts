@@ -460,6 +460,7 @@ export function useCanvasHistory({
       runPress(direction, {
         screen: () => ports.current,
         edits,
+        labelOf,
         record: readRecord,
         seal,
         apply: async (step, d) => {
@@ -467,7 +468,7 @@ export function useCanvasHistory({
           if (p) await apply(step, d, p);
         },
       }),
-    [apply, edits, ports, readRecord, seal],
+    [apply, edits, labelOf, ports, readRecord, seal],
   );
 
   const press = useCallback(

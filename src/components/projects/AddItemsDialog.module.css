@@ -170,9 +170,27 @@
   color: var(--fg-muted);
 }
 
+/* Who loses what moves here, above the buttons: the empty line gives its gap
+   back. */
+.leaving {
+  flex: none;
+  padding-bottom: 6px;
+}
+
+.leaving:empty {
+  margin-top: -10px;
+  padding-bottom: 0;
+}
+
 .refusal {
   flex: none;
   padding-bottom: 10px;
+}
+
+.back {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
 }
 
 .foot {

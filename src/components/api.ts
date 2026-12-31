@@ -4,7 +4,7 @@ import type { RecipeOrigin } from "@/lib/metadata/recipes";
 import type { WorkflowListing } from "./workflow-model";
 import type { MapOverview } from "@/lib/map-service";
 import type { OperationDef } from "@/lib/operations/catalog";
-import { unexplainedAnswer } from "./failure-copy";
+import { screenWords, unexplainedAnswer } from "./failure-copy";
 import { readJson, readList } from "./read-failure";
 
 export type { DataTable, TableInspection, TableListing, MapOverview };
@@ -28,7 +28,7 @@ export interface ApiErrorBody {
 export async function readApiError(response: Response): Promise<string> {
   try {
     const body = (await response.json()) as ApiErrorBody;
-    return body.error.message;
+    return screenWords(body.error.message);
   } catch {
     return unexplainedAnswer(response.status);
   }
@@ -42,7 +42,7 @@ export async function readApiFailure(
 ): Promise<ApiErrorBody["error"]> {
   try {
     const body = (await response.json()) as ApiErrorBody;
-    if (body?.error?.code && body?.error?.message) return body.error;
+    if (body?.error?.code && body?.error?.message) return { ...body.error, message: screenWords(body.error.message) };
   } catch {
     // fall through to the generic shape
   }

@@ -173,6 +173,12 @@ export const IconFolderPlus = () => (
   </Stroke>
 );
 
+export const IconFolderMinus = () => (
+  <Stroke>
+    <path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.9l2 2.4h8.1A1.5 1.5 0 0 1 21 8.9v9.6a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5v-12ZM9 14h6" />
+  </Stroke>
+);
+
 export const IconRename = () => (
   <Stroke>
     <path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17l-1 4ZM14 6l3 3" />

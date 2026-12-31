@@ -1,6 +1,7 @@
 import type { Layer } from "@/lib/metadata/maps";
 import { allDates, type TimeFilterLine } from "@/lib/closed-timeline";
 import type { LayerFilter } from "@/lib/viz";
+import { offWhile } from "../document-states/waiting";
 import { Button } from "../ui/Button";
 import styles from "./ClosedTimeline.module.css";
 
@@ -24,8 +25,9 @@ export function tellHeight(dock: HTMLElement): () => void {
 }
 
 /** In the timeline's place, what its window still holds back: the dates that
- * show, a layer to a line, and the ways to open it and to show all dates. */
-export function ClosedTimeline({ lines, onOpen, onFilters }: TimeFilterActions & { lines: TimeFilterLine[] }) {
+ * show, a layer to a line, and the ways to open it and to show all dates. Both
+ * change the map, so they are off while `waits` says why it takes none. */
+export function ClosedTimeline({ lines, waits = null, onOpen, onFilters }: TimeFilterActions & { lines: TimeFilterLine[]; waits?: string | null }) {
   return (
     <div className={styles.lines} role="status" data-testid="closed-timeline">
       {lines.map((line) => (
@@ -34,8 +36,8 @@ export function ClosedTimeline({ lines, onOpen, onFilters }: TimeFilterActions &
             <strong title={line.layer.name}>{line.layer.name}</strong> shows only {line.dates}.
           </p>
           <span className={styles.ways}>
-            {line.opens && <Button variant="quiet" onClick={() => onOpen(line.layer.id, line.field)}>Open timeline</Button>}
-            <Button variant="quiet" onClick={() => void onFilters(line.layer, allDates(line))}>Show all dates</Button>
+            {line.opens && <Button variant="quiet" {...offWhile(waits)} onClick={() => onOpen(line.layer.id, line.field)}>Open timeline</Button>}
+            <Button variant="quiet" {...offWhile(waits)} onClick={() => void onFilters(line.layer, allDates(line))}>Show all dates</Button>
           </span>
         </div>
       ))}

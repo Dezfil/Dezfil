@@ -137,13 +137,13 @@ export interface MaterializeRequest {
   replaceTable?: { id: string; name: string };
 
   /**
-   * Runs inside the publication transaction, after a NEW dataset's row is
-   * inserted and before commit: where a workflow output's project
+   * Runs inside the publication transaction, after the dataset's row is
+   * written and before commit: where a workflow output's project
    * membership is written, so it commits with the row or not at all.
-   * Never invoked on the replacement path — a re-run preserves the
-   * existing dataset's memberships.
+   * `replaced` is the dataset as it was before a re-run, which preserves
+   * its memberships, and null for a new one.
    */
-  onPublished?: (table: DataTable, db: Database) => void;
+  onPublished?: (table: DataTable, db: Database, replaced: DataTable | null) => void;
   /**
    * The input generations this run's SQL was built for.
    *

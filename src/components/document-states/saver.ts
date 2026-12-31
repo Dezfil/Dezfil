@@ -1,4 +1,5 @@
 import { isDeletedActor } from "@/lib/account-actor";
+import { changedBetween } from "@/lib/edit-basis";
 import type { LastChange } from "../sharing/LastChanged";
 import { firstName } from "../sharing/people";
 
@@ -8,12 +9,18 @@ export type DocumentNoun = "map" | "workflow";
 /** Who saved the newer version, as far as it can be told. */
 export type Saver = { kind: "other"; name: string } | { kind: "reader" } | { kind: "unknown" };
 
+/** A document's last change, with the version it left. */
+export type Changed = LastChange & { editRevision?: string | null };
+
 /** `held` is the last change the page knows of: a document that moved on
- * without a newer one moved on with nobody's save. */
-export function saverOf(later: LastChange | null | undefined, held: LastChange | null, reader: string | null): Saver {
+ * without a newer one moved on with nobody's save. Where it was moved or
+ * handed over too, whoever changed it last may have done no more than that,
+ * and then nobody is named. */
+export function saverOf(later: Changed | null | undefined, held: Changed | null, reader: string | null): Saver {
   const by = later?.lastChangedBy;
   const same = !!later?.lastChangedAt && later.lastChangedAt === held?.lastChangedAt;
-  if (!by || same || isDeletedActor(by)) return { kind: "unknown" };
+  const placed = !!later?.editRevision && !!held?.editRevision && changedBetween(held.editRevision, later.editRevision).place;
+  if (!by || same || placed || isDeletedActor(by)) return { kind: "unknown" };
   return by.sqlName === reader ? { kind: "reader" } : { kind: "other", name: firstName(by.name) };
 }
 

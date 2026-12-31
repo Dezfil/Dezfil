@@ -14,7 +14,7 @@ import { test, expect } from "@playwright/test";
 import type { Page, Route } from "@playwright/test";
 import { isAllowedConsoleError } from "./console-allowlist";
 import { layerNameFor } from "../src/components/layer-name";
-import { listAnswered } from "./support";
+import { drawn, listAnswered } from "./support";
 
 const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
@@ -62,11 +62,13 @@ async function consumeExpected(errors: ConsoleError[], route: RegExp) {
 /** An overlay's settled box: the corners glide on a CSS transition, so a
  * box is read only once two reads 250ms apart agree. */
 async function settledBox(page: Page, sel: string): Promise<Box> {
+  await drawn(page);
   let last = await page.locator(sel).boundingBox();
   await expect
     .poll(
       async () => {
         await page.waitForTimeout(250);
+        await drawn(page);
         const next = await page.locator(sel).boundingBox();
         const stable =
           last !== null &&

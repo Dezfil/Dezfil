@@ -15,6 +15,7 @@ import { useStageRoom } from "../map/use-stage-room";
 import { DrawDock } from "./draw/DrawDock";
 import { DrawPill } from "./draw/DrawPill";
 import { DrawOverlay } from "./draw/DrawOverlay";
+import { ShapesNotSaved } from "./draw/ShapesNotSaved";
 import { closeDraw, openDraw } from "./draw/draw-mode";
 import type { useDrawIntegration } from "./draw/use-draw-integration";
 import type { CameraHandle } from "../map/camera-handle";
@@ -24,6 +25,7 @@ import type { SaveWatch } from "../save-again";
 import { useStepLine } from "../auth/step-line";
 import { useSaveLine } from "../use-save-line";
 import { useBuilderPhone } from "./phone/builder-phone";
+import { useWaits } from "./unsaved/use-waits";
 import {
   SAVE_STATUS_EXIT_MS,
   SaveStatusChip,
@@ -87,7 +89,7 @@ export function BuilderStageControls({
   // An edit that waits for the server has its own line in place of
   // "Saving…".
   const { waiting, line } = useSaveLine(saves);
-  const phone = useBuilderPhone() !== null;
+  const phone = useBuilderPhone() !== null, waits = useWaits();
   const [tooltips, showTooltips] = useTooltipChoice();
   const { saving: stepping, line: stepLine } = useStepLine();
   const saving = writing && !waiting && !stepping;
@@ -147,11 +149,11 @@ export function BuilderStageControls({
             screen and no drawing, so it has neither button. */}
           {(!phone || draw.mode.open) && <StageButton
             ref={pencilRef}
-            action={draw.mode.open ? "Finish drawing" : "Draw"}
+            action={draw.mode.open ? "Finish drawing" : waits ? `Draw: ${waits}` : "Draw"}
             icon={<PencilIcon />}
             aria-pressed={draw.mode.open}
             data-active={draw.mode.open || undefined}
-            disabled={!draw.mode.open && drawCamera === null}
+            disabled={!draw.mode.open && (drawCamera === null || waits !== null)}
             onClick={() => (draw.mode.open ? closeDraw() : openDraw())}
           />}
         </StageStack>
@@ -169,7 +171,7 @@ export function BuilderStageControls({
         data-save-status-corner
         data-under-draw-bar={draw.mode.open || undefined}
       >
-        <div className={styles.stateCards}>{cards}</div>
+        <div className={styles.stateCards}>{cards}<ShapesNotSaved session={draw.session} /></div>
         <SaveStatusChip
           channels={[
             {

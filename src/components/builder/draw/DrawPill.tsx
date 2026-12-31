@@ -1,5 +1,6 @@
 "use client";
 
+import { useWaits } from "../unsaved/use-waits";
 import { DrawHintLine } from "./DrawHintLine";
 import { setDrawSelection, useDrawMode, type DrawSelection } from "./draw-mode";
 import { selectedHint } from "./draw-words";
@@ -16,13 +17,14 @@ export function DrawPill({
 }: {
   onDeleteSelected: (selection: DrawSelection) => void;
 }) {
-  const mode = useDrawMode();
+  const mode = useDrawMode(), waits = useWaits();
   const room = useStageRoom();
   if (mode.open || !mode.selected) return null;
   return (
     <div className={styles.pill} role="status" ref={room.hold("shape")} data-picked-shape>
       <DrawHintLine
-        hint={selectedHint(mode.selected)}
+        hint={selectedHint(mode.selected, waits)}
+        waits={waits}
         onDelete={onDeleteSelected}
       />
       <button

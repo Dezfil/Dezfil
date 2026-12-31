@@ -183,13 +183,13 @@ function BuilderEditor({
     ...sheetNews(mutations),
   });
   const states = useMapStates(mapId, mutations, map);
-  const persistViewport = useBuilderCamera(mapId, viewportRef, track, { cameraRef: zoomHandleRef, saved: map?.viewport, sheet, stageEdges, rendersRef, setFitBounds });
+  const persistViewport = useBuilderCamera(mapId, viewportRef, track, { cameraRef: zoomHandleRef, saved: map?.viewport, sheet, stageEdges, rendersRef, setFitBounds, sequence: mutations.sequence });
 
   const layerDownloads = useLayerDataDownloads(mapId, map?.layers ?? []);
 
   // A published map follows the mode its author composes in.
   usePublishedThemeSync({
-    mapId,
+    mapId, sequence: mutations.sequence,
     request: mutations.request,
     publishToken: map?.publishToken,
     theme,
@@ -610,8 +610,8 @@ function BuilderEditor({
   // for server-side computation. Nothing writes.
   const [widgetPreview, setWidgetPreview] = useState<MapWidget | null>(null);
   const widgetEndpoints = useMemo(
-    () => mapWidgetEndpoints(mapId, widgetPreview),
-    [mapId, widgetPreview],
+    () => mapWidgetEndpoints(mapId, widgetPreview, states.asked),
+    [mapId, widgetPreview, states.asked],
   );
   // The style panel's heatmap previews drive the canvas's channel; the
   // presentation hands it to the live filters too.
@@ -623,7 +623,7 @@ function BuilderEditor({
   // camera and its fitting) lives in use-map-presentation.ts and draws
   // through MapPresentation; authoring's drafts arrive as its inputs.
   const presentation = useMapPresentation({
-    map: states.drawn,
+    map: states.drawn, valuesUnder: states.asked && `${states.asked.min} ${states.asked.max}`,
     renders,
     rendersRef,
     mapRef: serverMapRef,
@@ -646,7 +646,7 @@ function BuilderEditor({
   // it (use-timeline.ts). Its settle and speed persist, so it stays with
   // the author; the presentation draws the bar it is handed.
   const timeline = useTimeline({
-    map,
+    map: states.timed,
     patchMap,
     patchLayer,
     preview: live.preview,
@@ -724,8 +724,8 @@ function BuilderEditor({
   // use-draw-integration; the builder carries wiring only. ----
   const draw = useDrawIntegration({
     mapId,
-    request: mutations.drawRequest, saves: mutations.sequence.saves, shapes: mutations.shapes, drew: mutations.drew, known: mutations.known,
-    reloadKey,
+    turn: mutations.drawTurn, sequence: mutations.sequence, shapes: mutations.shapes, drew: mutations.drew, known: mutations.known,
+    reloadKey, reload,
     reloadDrawn: mutations.reloadDrawn,
     selectLayer: setSelectedId,
     refreshLayer: rereadRows,
@@ -745,7 +745,7 @@ function BuilderEditor({
   return (
     <DocumentEditorContext.Provider value={mutations}>
     <LabelToneContext.Provider value={builderLabelTone(reportedLabelTone, effBasemap.labelTone)}>
-    <BuilderPreview map={map} mutations={mutations} unsaved={states.unsaved} basemapUrl={basemapUrl} basemaps={basemaps}>
+    <BuilderPreview map={map} mutations={mutations} unsaved={states.unsaved} renders={renders} basemapUrl={basemapUrl} basemaps={basemaps}>
     <div className={styles.builder}>
       <HeaderChrome
         map={states.headed(map)}
@@ -812,9 +812,9 @@ function BuilderEditor({
                       render={renders[layer.id]}
                       labelCount={labelCounts[layer.id] ?? null}
                       pitch={presentation.pitch}
-                      onPitch={(deg, animate = false) =>
-                        zoomHandleRef.current?.setPitch(deg, animate)
-                      }
+                      /* Where the server lacked room for the layer. */
+                      onRetry={() => refreshLayer(layer.id)}
+                      onPitch={(deg, animate = false) => zoomHandleRef.current?.setPitch(deg, animate)}
                       onStyle={(style) => void patchLayer(layer.id, { style })}
                       onStylePreview={(partial) =>
                         previewStyleAppearance(layer.id, partial)
@@ -937,7 +937,7 @@ function BuilderEditor({
         theme={theme}
         stageEdges={stageEdges}
         fitBounds={fitBounds}
-        timeline={timeline.bar} timeFilters={{ onOpen: timeline.dock, onFilters: editFilters }}
+        timeline={states.strip(timeline.bar)} timeFilters={{ onOpen: timeline.dock, onFilters: editFilters }}
         audience="author"
         panes={helpers.slot}
         phone={sheet}

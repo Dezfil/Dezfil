@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useReducer, type ReactNode } from "react";
+import { ReadingButton } from "../document-states/waiting";
 import { ChevronIcon } from "../ui/icons";
 import { useCutWords } from "../ui/use-cut-words";
 import panel from "./panel.module.css";
@@ -61,8 +62,7 @@ export function CollapsibleSection({
   };
   return (
     <section className={panel.section}>
-      <button
-        type="button"
+      <ReadingButton
         className={panel.sectionHead}
         aria-expanded={open}
         data-hint={said && cut ? said : undefined}
@@ -87,7 +87,7 @@ export function CollapsibleSection({
         <span className={panel.sectionChevron} data-open={open}>
           <ChevronIcon />
         </span>
-      </button>
+      </ReadingButton>
       {open && inside(children)}
     </section>
   );

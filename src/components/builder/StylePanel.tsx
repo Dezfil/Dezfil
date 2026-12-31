@@ -98,8 +98,8 @@ export interface StylePanelProps {
   onLivePreview?: (field: string, range: [number, number]) => void;
   onLivePreviewStart?: () => void;
   onLivePreviewEnd?: (accepted: boolean) => void;
+  onRetry?: () => Promise<void>;
 }
-
 
 /** Fresh scale ranges when a size channel first goes data-driven (px). */
 const DEFAULT_RADIUS_RANGE: [number, number] = [4, 28];
@@ -141,7 +141,7 @@ export function StylePanel({
   liveFields,
   onLivePreview,
   onLivePreviewStart,
-  onLivePreviewEnd,
+  onLivePreviewEnd, onRetry,
 }: StylePanelProps) {
   const {
     busy, channelError, dismissChannelError, classify, recolor, resolveScale, style, viz, kind,
@@ -173,7 +173,7 @@ export function StylePanel({
 
   return (
     <LayerFields layer={layer}><ShortPanelProvider value={short ? openAtFirst(kind, viz) : null}><div className={styles.panel}>
-      <PanelFailureNotes
+      <PanelFailureNotes onRetry={onRetry}
         renderError={render && !render.ok ? (render.error ?? null) : null}
         channelError={channelError}
         onDismissChannelError={dismissChannelError}

@@ -2246,7 +2246,7 @@ export function buildOpenApiDocument() {
             "3, > 3); otherwise classes read ≤ b, shared-boundary ranges " +
             "and > b. A value equal to a break belongs to the lower class. " +
             "Edits that keep the classes keep wholeNumbers; a layer write " +
-            "that changes sql or the aggregation without sending a paint " +
+            "that changes sql without sending a paint " +
             "removes it from the stored ramps the server does not " +
             "recompute.",
           properties: { type: { type: "string" } },
@@ -2494,7 +2494,9 @@ export function buildOpenApiDocument() {
             "aggregation. Range: {field, kind: 'range', min, max} (numbers; " +
             "a null bound is open-ended). Time range: {field, kind: " +
             "'timerange', min, max} (ISO-8601 strings, e.g. '2021-03-01' or " +
-            "'2021-03-01T08:30:00'; for date/timestamp fields; a time that " +
+            "'2021-03-01T08:30:00'; for date/timestamp fields; a date alone " +
+            "is its midnight, so a max that takes in a whole day of a " +
+            "timestamp field is '2021-03-31T23:59:59.999999'; a time that " +
             "does not exist, as on 31 February, is refused). Value set: " +
             "{field, kind: 'values', values} (an empty set matches " +
             "nothing); with exclude: true the set inverts — keep everything " +
@@ -2613,6 +2615,17 @@ export function buildOpenApiDocument() {
                       "A hidden layer shares nothing — it is absent from " +
                       "the published surface entirely; its statement " +
                       "carries an empty field set.",
+                  },
+                  unseen: {
+                    type: "string",
+                    enum: ["hidden", "unavailable", "failed"],
+                    description:
+                      "Why readers will not see this layer: it is hidden, " +
+                      "its query reads a dataset that is not available to " +
+                      "the caller, or its query does not run. Readers see " +
+                      "what the map's owner can open, so for anybody else " +
+                      "`unavailable` is about the caller alone. Absent " +
+                      "where nothing is known to keep the layer back.",
                   },
                   mode: {
                     type: "string",

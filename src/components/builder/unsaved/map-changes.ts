@@ -1,11 +1,13 @@
 import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
 import { BASEMAP_LAYER_GROUPS, BASEMAP_LAYER_GROUP_LABELS, type BasemapLayers } from "@/lib/basemap-layers";
+import { isUntitled } from "@/lib/map-name";
 import { legendLabelsOf } from "@/lib/style/legend-keys";
 import type { MapTimeline } from "@/lib/timeline";
 import type { MapWidget } from "@/lib/widgets";
 import type { DroppedChange } from "../../document-states/StaleDocumentCard";
 import { inOneBreath } from "../../document-states/named";
 import type { RailTab } from "../builder-shell-state";
+import type { UnsavedDrawing } from "../draw/draft";
 import type { LegendLiveText } from "../LegendTab";
 import { same, styleChanges, vizChanges, type FieldChange } from "./layer-fields";
 
@@ -192,6 +194,25 @@ export function mapChanges({ saved, held, typed, open }: HeldMap): MapChange[] {
   ];
 }
 
+const DRAWING = "drawing";
+const TOOL_SHAPES: Record<NonNullable<UnsavedDrawing["unfinished"]>, string> = {
+  line: "line", polygon: "polygon", rectangle: "rectangle", circle: "circle", freehand: "freehand shape",
+};
+/** What was drawn on this page and is not stored. */
+export function drawingChanges({ shapes, unfinished }: UnsavedDrawing): MapChange[] {
+  const facts = [...(shapes ? [`${shapes} ${shapes === 1 ? "shape" : "shapes"}.`] : []), ...(unfinished ? [`An unfinished ${TOOL_SHAPES[unfinished]}.`] : [])];
+  return facts.length ? [{ id: DRAWING, tab: null, name: "Drawing", called: "the drawing", facts }] : [];
+}
+
+const TYPED_NAME = "typed-name";
+/** The name being typed in the Publish panel, which asks for one where a
+ * draft has none. */
+export function typedNameChange(typed: string | null, map: MapWithLayers | null): MapChange[] {
+  const name = typed?.trim();
+  return name && map && !map.published && isUntitled(map.name) && !isUntitled(name)
+    ? [{ id: TYPED_NAME, tab: null, name: "Map name", called: "the name", facts: [`Typed in Publish: “${name}”.`], copy: name, copyLabel: "Copy name" }] : [];
+}
+
 const only = (change: MapChange, label: string) => change.copyLabel === label && change.facts.length === 1;
 /** What one change made, with its verb, where it has a plainer name than
  * "your changes to". */
@@ -215,10 +236,14 @@ export function stillHere(changes: readonly MapChange[]): string {
   return `${words} still here, but only on this page.`;
 }
 
+const shapesWait = (shapes: number) => (shapes === 1 ? "The shape you drew is" : `The ${shapes} shapes you drew are`);
 /** What a map that somebody else saved first leaves behind, in the card's
- * sentence. */
-export function refusedWords(changes: readonly MapChange[]): string {
+ * sentence: the changes, and the drawn shapes that a reload saves. */
+export function refusedWords(changes: readonly MapChange[], shapes = 0): string {
+  if (shapes && changes.length === 0) return `${shapesWait(shapes)} not saved yet, and will be when you reload.`;
+  if (shapes) return `${refusedWords(changes)} ${shapesWait(shapes)} saved when you reload.`;
   if (changes.length === 0) return "Your last change is not saved.";
-  if (changes.every((c) => c.id === "name")) return "Your new name for it is not saved.";
+  if (changes.every((c) => c.id === "name" || c.id === TYPED_NAME)) return "Your new name for it is not saved.";
+  if (changes.every((c) => c.id === DRAWING)) return "Your drawing is not saved. It is still here.";
   return `Your changes to ${inOneBreath([...new Set(changes.map((c) => c.called))])} are not saved. They are still here, marked unsaved.`;
 }

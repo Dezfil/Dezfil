@@ -1,5 +1,5 @@
 import { MapLibreOverlay } from "@deck.gl/maplibre";
-import { drawnAsOutlines } from "@/lib/style/drawn";
+import { readAsOutlines } from "@/lib/style/drawn";
 import { pointerHandlers, type PointerContext } from "./canvas-pointer";
 import { wireCaptureHandles } from "./capture";
 import { endHoverOnLeaving } from "./hover-wash";
@@ -18,7 +18,7 @@ export function attachCanvasOverlay(pointer: PointerContext, capture: CaptureOpt
       ...pointer,
       // Outlines answer near their lines; only a click that may choose one asks
       // a second time, for the shape it lies in.
-      chosenAt: (info) => (pointer.layersRef.current.some((layer) => layer.visible && drawnAsOutlines(layer.style, layer.viz))
+      chosenAt: (info) => (pointer.layersRef.current.some((layer) => layer.visible && readAsOutlines(layer.style, layer.viz))
         ? pickWholeShape(overlay, info) : info),
     }),
     // The canvas is already in the page when the map mounts, so the device

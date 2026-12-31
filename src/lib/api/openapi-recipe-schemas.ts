@@ -29,7 +29,14 @@ export const RECIPE_SCHEMAS = {
     properties: {
       reason: {
         type: "string",
-        enum: ["source_changed", "upstream_stale", "upstream_re_ran"],
+        enum: ["settings_changed", "source_changed", "upstream_stale", "upstream_re_ran"],
+        description:
+          "`settings_changed`: the output was made with other settings " +
+          "than the step has now, as when somebody else ran the changed " +
+          "step; `tableId` and `tableName` then name the output itself. " +
+          "The others name an input: `source_changed` has new data, " +
+          "`upstream_re_ran` was written again by its step, and " +
+          "`upstream_stale` comes from a step that is itself out of date.",
       },
       tableId: { type: "string" },
       tableName: { type: "string" },

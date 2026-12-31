@@ -60,7 +60,7 @@ describe("the Maps list's columns", () => {
     // The name is whole in the hint where the column cuts it.
     expect(cell("Collisions through the year")).toMatch(/aria-label="Project: Berlin cycling safety" title="Berlin cycling safety">Berlin cycling safety<\/span>$/);
     expect(cell("Modal filters")).toBe("");
-    expect(cell("Bike lane gaps")).toContain('data-hint="Its people still see this map. The folder button takes it out."');
+    expect(cell("Bike lane gaps")).toContain('data-hint="Its people still see this map. You can take it out."');
     expect(cell("Bike lane gaps")).toMatch(/>in a project you’re not in<\/span>$/);
   });
 

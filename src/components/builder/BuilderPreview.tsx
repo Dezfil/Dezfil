@@ -9,6 +9,8 @@ import { MapPreview } from "../map-preview/MapPreview";
 import { PreviewDoorProvider, usePreviewDoor, type PreviewDoor } from "../map-preview/preview-door";
 import { notStored } from "./not-stored";
 import { DraftChoicesProvider, useDraft } from "./publish/draft-choices";
+import { UndrawnLayers } from "./publish/undrawn";
+import type { LayerRenderData } from "./render-data";
 import { AcceptedMapProvider, UnsavedMapProvider, type UnsavedOnMap } from "./unsaved/marks";
 import type { useBuilderMutations } from "./use-builder-mutations";
 
@@ -19,10 +21,17 @@ interface Built {
   basemaps: BasemapStyle[];
 }
 
+const NO_RENDERS: Record<string, LayerRenderData> = {};
+
 /** The builder with a preview of its map to hand: the way in for what stands
- * in it, what a draft of it would be published with, and the preview over it
- * once it is open. */
-export function BuilderPreview({ unsaved, children, ...built }: Built & { unsaved: UnsavedOnMap; children: ReactNode }) {
+ * in it, what a draft of it would be published with and without, and the
+ * preview over it once it is open. */
+export function BuilderPreview({ unsaved, renders = NO_RENDERS, children, ...built }: Built & {
+  unsaved: UnsavedOnMap;
+  /** What came of drawing each layer. */
+  renders?: Record<string, LayerRenderData>;
+  children: ReactNode;
+}) {
   const door = usePreviewDoor(built.map.id);
   // The open widget editor says what stands in it, to the preview as well.
   const [widget, setWidget] = useState<MapWidget | null>(null);
@@ -34,7 +43,7 @@ export function BuilderPreview({ unsaved, children, ...built }: Built & { unsave
       <UnsavedMapProvider value={told}>
         <PreviewDoorProvider value={door}>
           <DraftChoicesProvider map={built.map}>
-            {children}
+            <UndrawnLayers renders={renders}>{children}</UndrawnLayers>
             {door.open && <OpenPreview {...built} listed={unsaved.changes} widget={widget} door={door} />}
           </DraftChoicesProvider>
         </PreviewDoorProvider>

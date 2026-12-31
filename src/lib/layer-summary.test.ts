@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { layerSwatch } from "./layer-summary";
-import type { LayerStyle, RgbaColor } from "@/lib/style/style";
+import { CLUSTER_COLORS } from "@/lib/style/drawn";
+import { representativeColor, type LayerStyle, type RgbaColor } from "@/lib/style/style";
 import type { LayerViz } from "@/lib/viz";
 
 const c = (r: number, g: number, b: number): RgbaColor => ({ r, g, b, a: 1 });
@@ -106,6 +107,25 @@ describe("layerSwatch — the drawn channel", () => {
       colors: [css(GRAY)],
       ramp: false,
     });
+  });
+
+  it("reads what is drawn as an outline from the outline", () => {
+    const cells: LayerViz = { type: "grid", cellKm: 1, aggregate: { fn: "count" }, fill: { type: "quantile", attribute: "value", palette: "inferno", colors: RAMP, breaks: [1, 2, 3, 6] } };
+    const outline = { ...base, fillOpacity: 0 };
+    expect(layerSwatch(outline, cells)).toEqual({ colors: [css(GRAY)], ramp: false });
+    expect(layerSwatch(outline, points).colors).toEqual([css(GRAY)]);
+    // A faint fill is drawn, and with no outline either the fill is all there is to name.
+    expect(layerSwatch({ ...outline, fillOpacity: 0.02 }, cells).colors).toEqual(RAMP.map(css));
+    expect(layerSwatch({ ...outline, strokeOpacity: 0 }, cells).colors).toEqual(RAMP.map(css));
+  });
+
+  it("shows clusters and a heatmap in the colors they have on the map", () => {
+    const kinds: LayerStyle = { ...base, fill: { type: "categorical", attribute: "kind", palette: "set2", map: [{ value: "a", color: RAMP[0] }, { value: "b", color: RAMP[1] }], other: GRAY } };
+    const cluster = (color: "fixed" | { fn: "count" }): LayerViz => ({ type: "cluster", radiusPx: 40, color, showCounts: true });
+    expect(layerSwatch(kinds, cluster({ fn: "count" }))).toEqual({ colors: CLUSTER_COLORS.map(css), ramp: true });
+    expect(layerSwatch(kinds, cluster("fixed"))).toEqual({ colors: [css(representativeColor(kinds))], ramp: false });
+    expect(layerSwatch(base, cluster("fixed"))).toEqual({ colors: [css(RED)], ramp: false });
+    expect(layerSwatch(kinds, { type: "heatmap", radiusPx: 30, intensity: 1, weight: null }).colors).toEqual(CLUSTER_COLORS.map(css));
   });
 
   // The old fallback for an empty data-driven fill was an invented green;

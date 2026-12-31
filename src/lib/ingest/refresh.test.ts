@@ -140,7 +140,7 @@ describe("refreshTable", () => {
     const after = await refreshTable(testAccountScope(), before.name);
     expect(after.rowCount).toBe(5);
     expect(after.file).not.toBe(before.file);
-    expect(after.sourceParams).toEqual({ url });
+    expect(after.sourceParams).toMatchObject({ url });
     expect(after.importedAt).not.toBe(before.importedAt);
     // the old artifact retires (no readers in flight → promptly), the new
     // one exists

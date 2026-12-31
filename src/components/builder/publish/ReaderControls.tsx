@@ -33,7 +33,7 @@ export function OwnersChoices({ draft, live, locked, why }: {
   return (
     <>
       {trouble && (
-        <ErrorNote message={trouble.words} onRetry={trouble.about === "others" ? undefined : () => { draft.tell({ note: null }); draft.again(); }} onDismiss={draft.dismiss} />
+        <ErrorNote message={trouble.words} onRetry={trouble.about === "others" || (why && trouble.about === "save") ? undefined : () => { draft.tell({ note: null }); draft.again(); }} onDismiss={draft.dismiss} />
       )}
       {draft.read && <ReaderOptions live={live} value={draft.choices} locked={locked} why={why} onChange={draft.pick} />}
     </>

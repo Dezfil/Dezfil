@@ -11,7 +11,6 @@ import type { LiveDim } from "@/lib/live-filters";
 import type { HeldTypes } from "@/lib/nested-text";
 import { featurePasses } from "@/lib/map-extent";
 import { MAP_MAX_LATITUDE, MAP_MIN_LATITUDE } from "@/lib/map-runtime-limits";
-import { drawnAsOutlines } from "@/lib/style/drawn";
 import { paintedLabel } from "@/lib/style/label-paint";
 import type { LabelTone } from "@/lib/style/label-recipe";
 import type { LayerStyle } from "@/lib/style/style";
@@ -19,7 +18,7 @@ import type { LayerViz } from "@/lib/viz";
 import { HOVER_WASH } from "./hover-wash";
 import { readLabel } from "./label-marks";
 import { PatientMVTLayer } from "./patient-tiles";
-import { shapeLayer } from "./shape-layer";
+import { readBy, shapeLayer } from "./shape-layer";
 import { mvtRenderSubLayers, type LiveWindowing } from "./text-sublayer";
 
 /**
@@ -103,8 +102,8 @@ export function createTiledLayer(
   const label = own && paintedLabel(own, labelTone);
   const tiledExtrusion = extrusionScale(layer.style, layer.viz);
   const dims = tiles.dims ?? [];
-  const onLines = drawnAsOutlines(layer.style, layer.viz);
-  const marks = (props: Record<string, unknown>) => shapeLayer({ ...props, onLines });
+  const reads = readBy(layer.style, layer.viz);
+  const marks = (props: Record<string, unknown>) => shapeLayer({ ...props, ...reads });
   // Tiled labels remain exempt from global thinning because each sublayer
   // only sees one tile.
   const perTile = label && labelFont ? mvtRenderSubLayers(label, marks, labelFont) : marks;
@@ -143,10 +142,10 @@ export function createTiledLayer(
       // Tiles already drawn take their labels once the face arrives,
       // repaint them when the tone under them changes, and answer on their
       // lines from the moment their areas go.
-      renderSubLayers: [onLines, ...(label ? [labelFont, labelTone] : [])],
+      renderSubLayers: [reads.onLines, reads.faintFill, ...(label ? [labelFont, labelTone] : [])],
     },
     ...(dims.length > 0
       ? { renderSubLayers: (props: TileProps) => perTile({ ...props, data: within(props.data, dims) }) }
-      : (label && labelFont) || onLines ? { renderSubLayers: perTile } : null),
+      : (label && labelFont) || reads.onLines ? { renderSubLayers: perTile } : null),
   } as ConstructorParameters<typeof MVTLayer>[0]) as unknown as DeckLayer;
 }

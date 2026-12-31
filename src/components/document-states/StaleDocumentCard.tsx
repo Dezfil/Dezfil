@@ -6,7 +6,10 @@ import { CopyIcon } from "../ui/icons";
 import { StateCard, StateList, StateNews, StateRow } from "../ui/StateCard";
 import { leaveWithout } from "../auth/departure";
 import { useUnsavedNavigation } from "../use-unsaved-navigation";
-import { saverWords, type DocumentNoun, type Saver } from "./saver";
+import type { Halt } from "./halt";
+import { haltWords, wayWords } from "./halt-words";
+import { WAYS_BACK } from "./no-longer-available";
+import type { DocumentNoun, Saver } from "./saver";
 import { useCopied } from "./use-copied";
 
 /** One thing on the page that the server does not have, as the question
@@ -28,15 +31,14 @@ function CopyText({ text, label = "Copy text" }: { text: string; label?: string 
 }
 
 /**
- * The page can save nothing more: somebody saved a newer version, or the
- * person may no longer edit. It says who and what is not saved, and before a
- * reload drops that, it asks with the changes one by one.
+ * The page can save nothing more: somebody saved a newer version, a part of
+ * the document or all of it is not there any more, or the person may no
+ * longer edit. It says that and what is not saved, and before the way on
+ * drops the changes, it asks with them one by one.
  */
-export function StaleDocumentCard({ noun, stale, ended, saver, changes, told: refused, onAsk, onReload }: {
+export function StaleDocumentCard({ noun, halt, saver, changes, told: refused, onAsk, onReload }: {
   noun: DocumentNoun;
-  stale: boolean;
-  /** The person may no longer edit: no version to wait for. */
-  ended: boolean;
+  halt: Halt;
   /** Undefined while the server is being asked. */
   saver: Saver | undefined;
   changes: readonly DroppedChange[];
@@ -51,18 +53,21 @@ export function StaleDocumentCard({ noun, stale, ended, saver, changes, told: re
   const [busy, setBusy] = useState(false);
   const [failures, setFailures] = useState(0);
   const [leaving, setLeaving] = useState(false);
+  const { title, version, way } = haltWords(halt, saver, noun);
+  const { go, question, drop } = wayWords(way, noun);
   // What was refused changed nothing where the list is empty: nothing to lose.
   const nothing = changes.length === 0;
-  useUnsavedNavigation(stale && !leaving && !nothing);
+  useUnsavedNavigation(!leaving && !nothing);
   // Ended access is not recovered in place: the page reloads, and the server
-  // decides what the person may now see. The guard above lets go first (an
-  // effect's cleanup runs before any effect starts), so the browser does not
-  // ask a second time.
+  // decides what the person may now see. A document that is gone is left for
+  // the list it stood in. The guard above lets go first (an effect's cleanup
+  // runs before any effect starts), so the browser does not ask a second time.
   useEffect(() => {
     if (!leaving) return;
     leaveWithout("asked");
-    window.location.reload();
-  }, [leaving]);
+    if (way === "back") window.location.assign(WAYS_BACK[noun].href);
+    else window.location.reload();
+  }, [leaving, noun, way]);
 
   // The question takes the focus, and gives it back to the button that asked.
   const card = useRef<HTMLDivElement>(null), door = useRef<HTMLButtonElement>(null);
@@ -73,11 +78,10 @@ export function StaleDocumentCard({ noun, stale, ended, saver, changes, told: re
     (step === "told" ? door.current : card.current)?.focus();
   }, [step]);
 
-  const { title, version } = saverWords(saver ?? { kind: "unknown" }, noun);
   const reload = async () => {
     if (busy) return;
     setBusy(true);
-    if (ended) { setLeaving(true); return; }
+    if (way !== "here") { setLeaving(true); return; }
     // Where the card still stands after it, it has something else to say: the
     // person may no longer edit.
     try { await onReload(); setStep("told"); }
@@ -93,12 +97,12 @@ export function StaleDocumentCard({ noun, stale, ended, saver, changes, told: re
     back();
   };
 
-  const told = ended ? `You can no longer edit this ${noun}` : title;
-  const news = step === "failed" ? `failed ${failures}` : ended ? "ended" : saver === undefined ? null : "stale";
+  const unknown = saver === undefined && (halt.kind === "changed" || halt.kind === "missing");
+  const news = step === "failed" ? `failed ${failures}` : unknown ? null : halt.kind;
   const failedTitle = "Couldn’t reload", failedText = `Check your connection, then try again.${nothing ? "" : " Your changes are still here."}`;
   return (
     <>
-      <StateNews of={news} urgent={step === "failed"} words={step === "failed" ? `${failedTitle}. ${failedText}` : `${told}. ${refused}`} />
+      <StateNews of={news} urgent={step === "failed"} words={step === "failed" ? `${failedTitle}. ${failedText}` : `${title}. ${refused}`} />
       {step === "failed" ? (
         <StateCard ref={card} tabIndex={-1} onKeyDown={onKeyDown} tone="red" data-stale-recovery="failed" title={failedTitle} text={failedText}
           actions={<>
@@ -106,10 +110,10 @@ export function StaleDocumentCard({ noun, stale, ended, saver, changes, told: re
             <Button variant="quiet" onClick={back} disabled={busy}>Not now</Button>
           </>} />
       ) : step === "asked" && !nothing ? (
-        <StateCard ref={card} tabIndex={-1} onKeyDown={onKeyDown} tone="amber" data-stale-recovery="asked" title="Reload and drop your changes?"
-          text={`${ended ? "Copy what you want to keep." : version} You lose:`}
+        <StateCard ref={card} tabIndex={-1} onKeyDown={onKeyDown} tone="amber" data-stale-recovery="asked" title={question}
+          text={`${version} You lose:`}
           actions={<>
-            <Button variant="danger" onClick={() => void reload()} busy={busy} keepsFocus>Drop my changes and reload</Button>
+            <Button variant="danger" onClick={() => void reload()} busy={busy} keepsFocus>{drop}</Button>
             <Button variant="quiet" onClick={back} disabled={busy}>Not now</Button>
           </>}>
           <StateList label="What you lose">
@@ -120,12 +124,12 @@ export function StaleDocumentCard({ noun, stale, ended, saver, changes, told: re
           </StateList>
         </StateCard>
       ) : (
-        <StateCard tone="amber" data-stale-recovery="told" title={told} text={refused}
+        <StateCard tone="amber" data-stale-recovery="told" title={title} text={refused}
           actions={<Button ref={door} busy={busy} keepsFocus onClick={() => {
             if (nothing) { void reload(); return; }
             onAsk();
             setStep("asked");
-          }}>{nothing ? "Reload" : "Reload…"}</Button>} />
+          }}>{nothing ? go : `${go}…`}</Button>} />
       )}
     </>
   );

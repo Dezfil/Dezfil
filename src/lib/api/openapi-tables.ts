@@ -550,7 +550,26 @@ export const TABLE_SCHEMAS = {
           "For another owner's derived dataset, `inputs` lists only the " +
           "inputs the caller reaches; its `sql` and `parameters` are as stored. " +
           "Parameters that re-run the import (e.g. { url }); null " +
-          "for single-file uploads. Container-format tables " +
+          "for single-file uploads. A CSV from a link also records how " +
+          "its columns were read, in `csvColumns`, and every refresh reads " +
+          "them so again: `commaNumbers` are the columns of numbers with a " +
+          "decimal comma, `unsettled` those read so once though no value " +
+          "settled it, `texts` those that stay text, `dates` says whether the " +
+          "`day`, the `month` or the `year` stands first in a column of " +
+          "dates between slashes or dashes, and `asText` lists " +
+          "each column of numbers that is text in the last file, with the " +
+          "first `value` that is not a number like the others, or null " +
+          "where its commas can stand before decimals or before thousands. " +
+          "The next file that fits makes such a column numbers again. " +
+          "A step's result that could not be added to its workflow's " +
+          "project, as while the project's owner is deactivated, records " +
+          "`waitsForProject: true`, and the step's next run adds it. " +
+          "A table drawn on a map records the map (`mapId`, and its name " +
+          "at the time as `mapName`) and the layer its first shape made " +
+          "(`layerId`). Where that shape was sent with an id, `begun` " +
+          "holds it as `featureId`, with the map's `editRevision` that the " +
+          "new layer left: the same shape sent again is answered from it. " +
+          "Container-format tables " +
           "also record { layer, group? } — the source layer and, " +
           "for multi-layer imports, the shared group id; for " +
           "uploads these describe provenance only, since uploads " +

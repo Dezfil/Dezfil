@@ -1,6 +1,6 @@
-// A layer drawn only as outlines is read on its lines. Inside of them nothing
-// of it is on the map, so the pointer reads what one sees there: the layer
-// below. A drawn shape is still chosen by a click anywhere inside of it.
+// A layer of which one sees only the outlines is read on its lines, whether its
+// areas have no fill or one that is too faint. The pointer reads what one sees
+// inside of them: the layer below. A drawn shape is still chosen by a click anywhere inside of it.
 //
 // Environment: the documented gate (isolated server, fresh data dir).
 // Run with DEZFIL_BASE_URL at the server.
@@ -20,22 +20,22 @@ const tooltip = (page: Page) => page.locator("[data-map-tooltip]");
 /** Where a longitude is on a published page, on a line through the squares off their middle. */
 const at = (lng: number, beside = 0) => [640 + (lng - VIEW.lng) * DEGREE + beside, 330] as const;
 
-async function outlined(page: Page, layer: string) {
+async function outlined(page: Page, layer: string, fillOpacity = 0) {
   const { style } = await readLayer<{ style: object }>(page, layer);
-  await patchLayer(page, layer, { style: { ...style, ...OUTLINE } });
+  await patchLayer(page, layer, { style: { ...style, ...OUTLINE, fillOpacity } });
 }
 
-test("outlines answer on their lines, and the layer below inside of them", async ({ page, context }) => {
+for (const fill of [0, 0.02]) test(`outlines over a fill of ${fill} answer on their lines, and the layer below inside of them`, async ({ page, context }) => {
   await routeHouse(context, { basemapStyleStub: true });
   await page.goto("/maps");
-  const file = async (name: string, features: object[]) => (await seedFile(page, `${name}_${run}.geojson`, JSON.stringify({ type: "FeatureCollection", features }), "application/geo+json")).name;
-  const map = await createMap(page, `outlines ${run}`);
+  const file = async (name: string, features: object[]) => (await seedFile(page, `${name}_${fill * 100}_${run}.geojson`, JSON.stringify({ type: "FeatureCollection", features }), "application/geo+json")).name;
+  const map = await createMap(page, `outlines ${fill} ${run}`);
   await patchMap(page, map, { viewport: VIEW });
   const counts = await addLayer(page, map, "Counts", `SELECT * FROM "${await file("counts", [square(0, 2, { collisions: 47 })])}"`);
   const districts = await addLayer(page, map, "Districts", `SELECT * FROM "${await file("districts", [square(0, 1, { district: "Westend" }), square(1, 2, { district: "Ostend" })])}"`);
   await patchLayer(page, counts, { tooltip: ["collisions"], popup: ["collisions"] });
   await patchLayer(page, districts, { tooltip: ["district"], popup: ["district"] });
-  await outlined(page, districts);
+  await outlined(page, districts, fill);
   await page.goto(`/v/${await publishMap(page, map)}`);
   await expect(page.locator(".maplibregl-canvas")).toBeVisible();
 
@@ -44,11 +44,17 @@ test("outlines answer on their lines, and the layer below inside of them", async
     await page.mouse.move(...at(0.5));
     await expect(tooltip(page)).toHaveText("Collisions47", { timeout: 1000 });
   }).toPass({ timeout: 20_000 });
+  // Nothing is lit where the layer below is read, and on a line not the area.
+  const inside = async () => (await page.screenshot({ clip: { x: at(0.75)[0], y: 330, width: 4, height: 4 } })).toString("base64");
+  await page.mouse.move(5, 5);
+  await expect(tooltip(page)).toHaveCount(0);
+  const plain = await inside();
   // On the line, and a finger's shake beside it.
   for (const beside of [0, -4, 4]) {
     await page.mouse.move(...at(0, beside));
     await expect(tooltip(page), `${beside} pixels beside the line`).toHaveText("DistrictWestend");
   }
+  expect(await inside(), "the area is lit with its line").toBe(plain);
 
   await page.mouse.click(...at(0.5));
   await expect(page.getByRole("group", { name: "Counts", exact: true })).toContainText("47");

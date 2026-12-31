@@ -1,3 +1,4 @@
+import { offWhile } from "../../document-states/waiting";
 import type { DrawSelection } from "./draw-mode";
 import type { DrawHint } from "./draw-words";
 import styles from "./draw.module.css";
@@ -6,9 +7,12 @@ import styles from "./draw.module.css";
  * shape. The box and its ground are the host's. */
 export function DrawHintLine({
   hint,
+  waits = null,
   onDelete,
 }: {
   hint: DrawHint;
+  /** Why nothing can be deleted now. */
+  waits?: string | null;
   onDelete: (selection: DrawSelection) => void;
 }) {
   const { name, text, extra, selected } = hint;
@@ -22,6 +26,7 @@ export function DrawHintLine({
             type="button"
             className={styles.pillDelete}
             onClick={() => onDelete(selected)}
+            {...offWhile(waits)}
           >
             Delete
           </button>

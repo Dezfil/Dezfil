@@ -1,8 +1,10 @@
 "use client";
 
+import { offWhile } from "../document-states/waiting";
 import { Button } from "../ui/Button";
 import { PlayIcon, XIcon } from "../ui/icons";
 import { outcomeLine, settledCount } from "./run-overlay";
+import { useWorkflowWaits } from "./use-later-workflow";
 import type { WorkflowRunner } from "./use-workflow-run";
 import { useRunsOffered } from "./view-only";
 import styles from "./WorkflowCanvas.module.css";
@@ -36,7 +38,9 @@ export function RunWords({ runner }: { runner: WorkflowRunner }) {
 /**
  * The primary action at the header's far right: *Run all* until a run is in
  * flight, *Cancel* while one is. The spinner stands where the icon was, and
- * both have one width, so the buttons beside it stay where they are.
+ * both have one width, so the buttons beside it stay where they are. A
+ * workflow that waits for a reload starts no run, and one under way can
+ * still be cancelled.
  */
 export function RunDock({ runner, onRunAll, empty = false }: {
   runner: WorkflowRunner;
@@ -45,7 +49,7 @@ export function RunDock({ runner, onRunAll, empty = false }: {
   empty?: boolean;
 }) {
   // A Viewer watches a run's progress and starts or stops none.
-  const runs = useRunsOffered();
+  const runs = useRunsOffered(), waits = useWorkflowWaits();
   const { active, phase } = runner.state;
   const inFlight = active !== null && active.outcome === null;
   const busy = phase === "starting" || phase === "cancelling";
@@ -72,6 +76,7 @@ export function RunDock({ runner, onRunAll, empty = false }: {
           busy={phase === "starting"}
           disabled={busy || phase === "settling" || empty}
           title={empty ? NOTHING_TO_RUN : undefined}
+          {...offWhile(waits)}
           data-run-action="run-all"
         >
           {phase !== "starting" && <PlayIcon />} Run all

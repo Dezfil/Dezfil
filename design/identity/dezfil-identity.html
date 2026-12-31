@@ -1809,7 +1809,7 @@ textarea.kit-field-field {
   color: var(--accent);
 }
 
-.kit-iconbutton-iconBtn:disabled {
+.kit-iconbutton-iconBtn:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.3;
   cursor: default;
 }
@@ -2243,6 +2243,13 @@ textarea.kit-field-field {
   transition: opacity var(--dur-entrance) ease;
 }
 
+/* The way out is for words that still stand. A box they have left goes with
+   them. */
+.kit-savestatuschip-chip[data-empty],
+.kit-savestatuschip-line[data-empty] {
+  transition: none;
+}
+
 /* One channel's line inside the pill. A line at rest takes no height, so
    a notice standing alone sits on the corner's own line rather than
    under an empty band.
@@ -2385,8 +2392,14 @@ textarea.kit-field-field {
   transition: transform 0.12s ease;
 }
 
-.kit-slider-slider:hover::-webkit-slider-thumb {
+.kit-slider-slider:hover:not(:disabled)::-webkit-slider-thumb {
   transform: scale(1.12);
+}
+
+/* Held, as while a map waits for its reload: the value stays readable. */
+.kit-slider-slider:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 .kit-slider-slider::-moz-range-track {

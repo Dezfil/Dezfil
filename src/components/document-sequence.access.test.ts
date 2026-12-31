@@ -17,8 +17,9 @@ import type { Wire } from "./workflow-canvas/fetch-wire";
 /**
  * An editor left open after its person loses access: removed from the
  * project (the document answers as absent), made a Viewer, or its owner
- * deactivated (the change is refused as not theirs). Every later save
- * would meet the same refusal, so the write sequence halts on it as it
+ * deactivated (the change is refused as not theirs). A part of the document
+ * that somebody removed answers as absent too. Every later save would meet
+ * the same refusal, so the write sequence halts on it as it
  * does on a stale revision: what is queued is not sent, and the editor
  * shows its halted state rather than failing save after save.
  */
@@ -164,10 +165,12 @@ describe("the workflow canvas", () => {
 });
 
 const SAYS_ENDED = "You can no longer edit this item. Reload the page to continue.";
+/** Until the document has been asked, it is not known what is not there. */
+const SAYS_MISSING = "Something your change needs is no longer available. Reload before trying again.";
 const SAYS_STALE = "This item has changed. Reload it before trying again.";
 /** Each way a write sequence halts, and the words every later refusal says. */
 const HALTS = [
-  ...REFUSALS.map(([name, status, code, message]) => [`access ended (${name})`, status, code, message, SAYS_ENDED] as const),
+  ...REFUSALS.map(([name, status, code, message]) => [`access ended (${name})`, status, code, message, status === 404 ? SAYS_MISSING : SAYS_ENDED] as const),
   ["a stale revision", 409, "stale_revision", SAYS_STALE, SAYS_STALE] as const,
 ];
 

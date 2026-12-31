@@ -45,6 +45,7 @@ import { IconButton } from "../../ui/IconButton";
 import { XIcon } from "../../ui/icons";
 import { datasetGeometryHref } from "../../dataset-doors";
 import { useBuilderPhone } from "../phone/builder-phone";
+import { useWaits } from "../unsaved/use-waits";
 import phone from "../phone/PhoneSheet.module.css";
 import styles from "./AddLayerCatalog.module.css";
 
@@ -62,11 +63,12 @@ export type { CatalogRequest };
  * everything the phone leaves out. On a map without a layer it is the next
  * step, and the filled button. */
 export function AddLayerTrigger({ onOpen, first = false }: { onOpen: () => void; first?: boolean }) {
+  const waits = useWaits();
   if (useBuilderPhone() !== null) {
     return <p className={phone.wider}>Adding a layer, editing its SQL, drawing, search and export need a wider window.</p>;
   }
   return (
-    <button className={styles.trigger} data-first={first || undefined} onClick={onOpen}>
+    <button className={styles.trigger} data-first={first || undefined} disabled={waits !== null} data-hint={waits ?? undefined} data-hint-always={waits ? "" : undefined} onClick={onOpen}>
       <svg viewBox="0 0 24 24" aria-hidden>
         <path d="M12 5v14M5 12h14" />
       </svg>

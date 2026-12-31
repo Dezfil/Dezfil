@@ -11,8 +11,7 @@ import type { MapLibreOverlay } from "@deck.gl/maplibre";
 import { attachCanvasOverlay } from "./canvas-overlay";
 import { useCoordinatesMenu, type WritePlace } from "./coordinates-menu";
 import { HOVER_WASH } from "./hover-wash";
-import { shapeLayer } from "./shape-layer";
-import { drawnAsOutlines } from "@/lib/style/drawn";
+import { readBy, shapeLayer } from "./shape-layer";
 import { usePlaceMark } from "./use-place-mark";
 import type { Layer as DeckLayer } from "@deck.gl/core";
 import {
@@ -149,10 +148,9 @@ export type HeatmapPreviewSetter = (
 /** One shared GPU filter, fixed at the slot maximum: the extension object
  * never changes shape, so a layer's deck id only changes when it gains or
  * loses its first live dimension. Unused slots pass their padded values
- * by construction. */
-const LIVE_FILTER_EXTENSION = new DataFilterExtension({
-  filterSize: LIVE_FILTER_SLOTS,
-});
+ * by construction. In single precision a date is two minutes wide, and a day
+ * would take in the first rows of the next one. */
+const LIVE_FILTER_EXTENSION = new DataFilterExtension({ filterSize: LIVE_FILTER_SLOTS, fp64: true });
 
 /** Heatmaps draw the layer's point features as a density surface. With live
  * dimensions given, each point carries its values so window and slider
@@ -682,7 +680,7 @@ export function MapCanvas({
               ...(extrusion ? { getElevation: [extrusion] } : null),
               ...(windowing ? { getFilterValue: windowing.trigger } : null),
             },
-            onLines: drawnAsOutlines(l.style, l.viz),
+            ...readBy(l.style, l.viz),
           });
           return withLabels(l, marks, cellLabelMeters(l.viz), windowing, suffix);
         });
@@ -1022,9 +1020,7 @@ export function MapCanvas({
           </div>
         </div>
       )}
-      {(basemapFailed || missingImagery) && (
-        <BasemapOfflineNotice customBasemap={customBasemap} imagery={basemapFailed ? null : missingImagery} padding={padding} />
-      )}
+      <BasemapOfflineNotice failed={basemapFailed} customBasemap={customBasemap} imagery={missingImagery} padding={padding} />
       <MapTooltip hover={hover} />
       <MapPopup pinned={pinned} onClose={() => setPinned(null)} />
       {coordinatesMenu}

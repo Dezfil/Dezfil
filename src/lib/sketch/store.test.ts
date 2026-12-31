@@ -5,7 +5,7 @@ import { mkdtemp, rm, access } from "node:fs/promises";
 import path from "node:path";
 import { closeMetadataDb } from "@/lib/metadata/db";
 import { createProject, fileMap, tableProjectIds } from "@/lib/metadata/projects";
-import { getTableByName } from "@/lib/metadata/tables";
+import { deleteTable, getTableByName } from "@/lib/metadata/tables";
 import { getLayer, getMap, listLayers } from "@/lib/metadata/maps";
 import {
   historyAvailability,
@@ -99,6 +99,18 @@ describe("createSketch", () => {
     const second = await createSketch(testAccountScope(), map.id, point, { expectedRevision: readEditRevision({ kind: "map", id: map.id })?.editRevision });
     expect(second.table.name).toBe("map_v1_2_sketch_2");
     expect(second.layerName).toBe("Sketch 2");
+  });
+
+  it("takes no name that a layer still reads, so a layer whose table was deleted stays empty", async () => {
+    const map = createMap(testAccountScope(), "Trees"), other = createMap(testAccountScope(), "Trees");
+    const basis = (id: string) => ({ expectedRevision: readEditRevision({ kind: "map", id })?.editRevision });
+    const first = await createSketch(testAccountScope(), map.id, point, basis(map.id));
+    expect(deleteTable(first.table.name)).toBe(true);
+    const second = await createSketch(testAccountScope(), map.id, point, basis(map.id));
+    expect(second.table.name).toBe("trees_sketch_2");
+    expect(listLayers(map.id).map(({ sql }) => sql)).toEqual(["SELECT * FROM trees_sketch", "SELECT * FROM trees_sketch_2"]);
+    // The same on another map of the person, where the name would be free too.
+    expect((await createSketch(testAccountScope(), other.id, point, basis(other.id))).table.name).toBe("trees_sketch_3");
   });
 
   it("refuses a malformed feature and leaves nothing behind", async () => {

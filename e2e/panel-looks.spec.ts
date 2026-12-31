@@ -1351,11 +1351,19 @@ function bestShift(bent: number[], plain: number[], from: number, to: number): n
   return best;
 }
 
-/** Sample a surface's drawn blur and size every frame for a while, from the page. */
-async function sampleFrames(page: Page, selector: string, ms: number, act: () => Promise<void>): Promise<{ t: number; blur: string; lens: string | null; size: string; inline: string }[]> {
-  await page.evaluate(({ selector, ms }) => {
-    const out: { t: number; blur: string; lens: string | null; size: string; inline: string }[] = [];
-    (window as { __frames?: typeof out }).__frames = out;
+/** One frame of a surface: its drawn blur, whether the blur is bent, its
+ * size, and whether an entrance runs on it or on what carries it. */
+interface SurfaceFrame { t: number; blur: string; lens: string | null; size: string; inline: string; entering: boolean }
+/** The fewest frames a sample holds, however few a second the machine draws. */
+const FEWEST_FRAMES = 12;
+
+/** Sample a surface's drawn blur and size every frame from the page, for a
+ * while and until there are frames enough to judge. */
+async function sampleFrames(page: Page, selector: string, ms: number, act: () => Promise<void>): Promise<SurfaceFrame[]> {
+  await page.evaluate(({ selector, ms, fewest }) => {
+    const out: SurfaceFrame[] = [];
+    const sample = { out, done: false };
+    (window as { __frames?: typeof sample }).__frames = sample;
     const start = performance.now();
     const tick = () => {
       const el = document.querySelector<HTMLElement>(selector);
@@ -1365,15 +1373,17 @@ async function sampleFrames(page: Page, selector: string, ms: number, act: () =>
         const filter = url ? document.getElementById(url[1]) : null;
         const std = filter?.querySelector("feGaussianBlur")?.getAttribute("stdDeviation");
         const box = el.getBoundingClientRect();
-        out.push({ t: performance.now() - start, blur, lens: url ? (std == null ? "missing" : `blur(${2 * Number(std)}px)`) : null, size: `${Math.round(box.width)}x${Math.round(box.height)}`, inline: el.style.cssText });
+        out.push({ t: performance.now() - start, blur, lens: url ? (std == null ? "missing" : `blur(${2 * Number(std)}px)`) : null, size: `${Math.round(box.width)}x${Math.round(box.height)}`, inline: el.style.cssText,
+          entering: document.getAnimations().some((a) => a instanceof CSSAnimation && a.playState === "running" && a.effect instanceof KeyframeEffect && a.effect.target?.contains(el)) });
       }
-      if (performance.now() - start < ms) requestAnimationFrame(tick);
+      if (performance.now() - start < ms || out.length < fewest) requestAnimationFrame(tick);
+      else sample.done = true;
     };
     requestAnimationFrame(tick);
-  }, { selector, ms });
+  }, { selector, ms, fewest: FEWEST_FRAMES });
   await act();
-  await page.waitForTimeout(ms + 200);
-  return page.evaluate(() => (window as { __frames?: { t: number; blur: string; lens: string | null; size: string; inline: string }[] }).__frames ?? []);
+  await page.waitForFunction(() => (window as { __frames?: { done: boolean } }).__frames?.done, undefined, { timeout: 30_000 });
+  return page.evaluate(() => (window as unknown as { __frames: { out: SurfaceFrame[] } }).__frames.out);
 }
 
 test("the bend in Chromium: a map button's backdrop pulled inward across its bezel, its rim lit, the map soft; resized and sliding surfaces bend once settled; no button grows", async ({ browser, request, baseURL, browserName }) => {
@@ -1517,7 +1527,9 @@ test("the bend in Chromium: a map button's backdrop pulled inward across its bez
       expect(frames.length, "frames were read").toBeGreaterThan(10);
       expect(new Set(frames.map((f) => f.size)).size, "one size throughout").toBe(1);
       expect(frames.every((f) => (f.lens ?? f.blur) === LIQUID_BLUR.light), "always the menus' blur, bent or plain").toBe(true);
-      expect(frames.slice(0, 5).every((f) => f.lens === null), "plain while it slides in").toBe(true);
+      const sliding = frames.filter((f) => f.entering);
+      expect(sliding.length, "the harness: a frame of the slide was read").toBeGreaterThan(0);
+      expect(sliding.filter((f) => f.lens !== null), "plain while it slides in").toEqual([]);
       const drawer = page.locator(selector);
       const box = (await drawer.boundingBox())!;
       await expect.poll(async () => (await readEl(drawer)).lens?.size, { message: "bent once settled" }).toBe(`${Math.round(box.width)}x${Math.round(box.height)}`);

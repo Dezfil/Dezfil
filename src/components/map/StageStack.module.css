@@ -54,6 +54,14 @@
   color: var(--accent);
 }
 
+/* One that is off, such as Draw while the map waits for a reload, stays whole
+   with its sign set back: through a faded one the map's own words show. */
+button.stageBtn:is(:disabled, [aria-disabled="true"]) {
+  color: var(--fg-faint);
+  opacity: 1;
+  transform: none;
+}
+
 /* The needle tracks the view's bearing; short linear ease so a rotate
    drag reads as tracking, not lagging. A bold full-height needle (no
    enclosing ring — it read faint at this size) carries the same visual
@@ -82,13 +90,6 @@
 :global([data-builder-phone]) .stageStack {
   grid-auto-flow: column;
   grid-template-rows: repeat(var(--stage-rows), 44px);
-}
-
-/* Undo and Redo with nothing to do: the button stays whole, since a faded one
-   cannot be told from the map under it. */
-:global([data-builder-phone]) .stageBtn:disabled {
-  color: var(--fg-faint);
-  opacity: 1;
 }
 
 :global(:is([data-viewer-small], [data-builder-phone])) .stageBtn {

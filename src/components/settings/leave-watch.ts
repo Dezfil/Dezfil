@@ -35,6 +35,7 @@
  */
 
 import { leaveWithout } from "../auth/departure";
+import { privateStateOpen } from "../auth/private-state";
 
 /** Marks the extra entry in its history state, with the watch it belongs to. */
 const HOLD_KEY = "settingsHold";
@@ -259,7 +260,8 @@ export function watchLeaving(win: Window, doc: Document, options: LeaveWatchOpti
   };
 
   const onUnload = (event: BeforeUnloadEvent) => {
-    if (released || !guard.holding()) return;
+    // Once the session has ended the page is empty: nobody can stay on it.
+    if (released || !privateStateOpen() || !guard.holding()) return;
     event.preventDefault();
     // Older browsers ask only when this is set.
     event.returnValue = "";

@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { cssRules } from "../testing/css-rules";
 import {
   SaveStatusChip,
   SaveStatusCorner,
@@ -35,6 +36,18 @@ describe("the save status chip", () => {
     expect(html.match(/data-on="true"/g) ?? []).toHaveLength(2);
     expect(html).toContain("Saving…");
     expect(html).not.toContain("data-tone");
+  });
+
+  it("goes at once with its words, and fades only where they still stand", () => {
+    const empty = (channels: SaveStatusChannel[]) => [...renderToStaticMarkup(<SaveStatusChip channels={channels} />).matchAll(/<(div|span)[^>]*data-empty="true"/g)].length;
+    // The chip and both of its lines; the resting line; none.
+    expect(empty([saving, notice])).toBe(3);
+    expect(empty([saving, { ...notice, message: { text: "Saved" } }])).toBe(1);
+    // Switched off, its words kept for the way out.
+    expect(empty([{ ...saving, on: false, message: { text: "Saving…" } }])).toBe(0);
+    for (const box of [".chip[data-empty]", ".line[data-empty]"]) {
+      expect(cssRules("src/components/ui/SaveStatusChip.module.css").find(({ selector }) => selector === box)?.body, box).toMatch(/transition: none/);
+    }
   });
 
   it("holds both channels at once, in the order it was given them", () => {

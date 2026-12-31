@@ -3,6 +3,7 @@ import type { Database } from "better-sqlite3";
 import { ApiError } from "@/lib/api/errors";
 import { ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
 import { requirePermitted } from "@/lib/auth/reach";
+import { changedBetween, REVISION_HALF } from "@/lib/edit-basis";
 import { requireAccountScope, type AccountScope } from "@/lib/auth/scope";
 import { metadataDb } from "./db";
 
@@ -11,7 +12,13 @@ export type DocumentExpectation = (
   | { kind: "map"; action?: "edit" | "publish" | "sketch" | "delete" | "transfer" }
   | { kind: "workflow"; action?: "edit" | "run" | "delete" | "transfer" }
 ) & { id: string; expectedRevision: unknown };
-export type CoveredChange = DocumentKey & { executable?: boolean };
+export type CoveredChange = DocumentKey & {
+  executable?: boolean;
+  /** What the change renews: what the document holds, unless told otherwise,
+   * and where it is and whose, where told. */
+  content?: boolean;
+  place?: boolean;
+};
 export interface DocumentRevision extends DocumentKey {
   /** Nullable at the storage boundary; document creation and upgrade fill it. */
   editRevision: string | null;
@@ -23,6 +30,7 @@ export interface DocumentRevision extends DocumentKey {
 const tableFor = (document: DocumentKey) => document.kind === "map" ? "maps" : "recipes";
 const keyFor = (document: DocumentKey) => `${document.kind}:${document.id}`;
 const newRevision = () => randomBytes(16).toString("hex");
+const newHalf = () => randomBytes(REVISION_HALF / 2).toString("hex");
 const revisionPattern = /^[0-9a-f]{32}$/;
 const recordings = new WeakMap<Database, {
   actor: string;
@@ -40,18 +48,22 @@ export function validateEditRevision(value: unknown, input = "X-Edit-Revision"):
 }
 
 /** A preflight before asynchronous validation, repeated inside the content
- * transaction. Permission always precedes any revision fact. */
+ * transaction. Permission always precedes any revision fact. A document that
+ * was only moved since holds what the caller read, so a change of its content
+ * goes on; deleting and handing over are about the place too. */
 export function requireDocumentRevision(scope: AccountScope, document: DocumentExpectation, db: Database = metadataDb()): void {
   if (document.kind === "map") requirePermitted(scope, "map", document.id, document.action ?? "edit", db);
   else requirePermitted(scope, "workflow", document.id, document.action ?? "edit", db);
-  compareDocumentRevision(document, db);
+  const placed = document.action === "delete" || document.action === "transfer";
+  compareDocumentRevision(document, db, undefined, placed ? "all" : "content");
 }
 
 /** Internal comparison after operation-specific authorization, including filing
  * withdrawal which does not require content-edit permission. */
-export function compareDocumentRevision(document: DocumentKey & { expectedRevision: unknown }, db: Database = metadataDb(), input = "X-Edit-Revision"): void {
+export function compareDocumentRevision(document: DocumentKey & { expectedRevision: unknown }, db: Database = metadataDb(), input = "X-Edit-Revision", of: "all" | "content" = "all"): void {
   const expected = validateEditRevision(document.expectedRevision, input);
-  if (readDocumentRevision(document, db)?.editRevision !== expected) {
+  const current = readDocumentRevision(document, db)?.editRevision;
+  if (!current || (of === "all" ? current !== expected : changedBetween(expected, current).content)) {
     throw new ApiError("stale_revision", ERROR_CATALOGUE.stale_revision, 409);
   }
 }
@@ -100,8 +112,8 @@ export function recordAcceptedDocumentChanges(actor: string, changes: readonly C
   const unique = new Map<string, CoveredChange>();
   for (const change of changes) {
     if (change.executable && change.kind !== "workflow") throw new Error("Only a workflow has an executable revision.");
-    const key = keyFor(change);
-    unique.set(key, { ...change, executable: change.executable || unique.get(key)?.executable });
+    const key = keyFor(change), { content = true, place = false } = change, before = unique.get(key);
+    unique.set(key, { ...change, executable: change.executable || before?.executable, content: content || before?.content, place: place || before?.place });
   }
   const pending = recordings.get(db);
   if (pending) {
@@ -116,9 +128,11 @@ export function recordAcceptedDocumentChanges(actor: string, changes: readonly C
     // Deleted documents have no resulting revision. Restoring an identity
     // through a later operation always mints a fresh token here.
     const executable = change.executable ? ", executable_revision = @executable" : "";
-    db.prepare(`UPDATE ${tableFor(change)} SET edit_revision = @revision,
+    const halves = [change.content ? "@content" : `substr(edit_revision, 1, ${REVISION_HALF})`, change.place ? "@place" : `substr(edit_revision, ${REVISION_HALF + 1})`];
+    db.prepare(`UPDATE ${tableFor(change)} SET edit_revision = COALESCE(${halves.join(" || ")}, @whole),
       last_changed_at = @time, last_changed_by = @actor${executable} WHERE id = @id`).run({
-      revision: newRevision(), time: changedAt, actor, id: change.id,
+      whole: newRevision(), time: changedAt, actor, id: change.id,
+      ...(change.content ? { content: newHalf() } : {}), ...(change.place ? { place: newHalf() } : {}),
       ...(change.executable ? { executable: newRevision() } : {}),
     });
   }

@@ -26,6 +26,9 @@ describe("recognizeCsvGeometry", () => {
     expect(
       recognizeCsvGeometry(cols(["lon", "VARCHAR"], ["lat", "DOUBLE"])),
     ).toBeNull();
+    expect(recognizeCsvGeometry(cols(["lon", "UINTEGER"], ["lat", "INTEGER"]))).toEqual({ kind: "point", lon: "lon", lat: "lat" });
+    // A length of time is no whole number, though its name begins like one.
+    expect(recognizeCsvGeometry(cols(["lon", "INTERVAL"], ["lat", "INTERVAL"]))).toBeNull();
   });
 
   it("accepts an exact-pair member when the reader found it all blank", () => {

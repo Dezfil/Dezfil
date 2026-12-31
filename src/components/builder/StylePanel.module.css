@@ -137,6 +137,11 @@
   font-size: 12px;
 }
 
+/* Held: the color itself stays as it is, to be read. */
+.color:disabled {
+  cursor: default;
+}
+
 .color::-webkit-color-swatch-wrapper {
   padding: 2px;
 }

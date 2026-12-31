@@ -83,12 +83,19 @@ export function useMapHistory(opts: {
   }, [known, shapes, rendersRef]);
 
   // Words about a drawing that is not there yet stand only until it is. Any
-  // other words are said once and stay until the next press.
+  // other words are said once and stay until the next press, or until what a
+  // press would take is something else: they are about a step that was next.
   const awaited = useRef<{ direction: HistoryDirection; words: string } | null>(null);
+  const said = useRef<{ next: string | null } | null>(null);
   const say = useCallback((words: string, of: HistoryDirection | null = null) => {
     awaited.current = of && { direction: of, words };
+    said.current = { next: null };
     fail("history", words);
   }, [fail]);
+  const unsay = useCallback(() => {
+    awaited.current = said.current = null;
+    clearFailure("history");
+  }, [clearFailure]);
   const sayHeld = useCallback((direction: HistoryDirection, { why, layer }: { why: NotShown; layer: string }) =>
     say(why === "failed" ? drawingMissing(direction, layer, "next") : drawingAwaited(direction), direction), [say]);
 
@@ -101,23 +108,30 @@ export function useMapHistory(opts: {
     // Behind the reading of the map that is under way.
     void sequence.enqueue(async () => {
       if (known.facts.waiting || sequence.stale) return;
-      const said = awaited.current, direction = unsaid.current ?? said?.direction;
+      const waits = awaited.current, direction = unsaid.current ?? waits?.direction;
       if (!direction) return;
       const now = held(direction);
       if (unsaid.current) {
         unsaid.current = null;
         if (now) sayHeld(direction, now);
         else say(nextAfterMove(direction, nextOf(known.facts, direction), me));
-      } else if (!now) {
-        awaited.current = null;
-        clearFailure("history");
-      } else if (now.why === "failed" && said?.words !== drawingMissing(direction, now.layer, "next")) sayHeld(direction, now);
+      } else if (!now) unsay();
+      else if (now.why === "failed" && waits?.words !== drawingMissing(direction, now.layer, "next")) sayHeld(direction, now);
     }, "step").catch(() => {});
-  }, [sequence, known, me, held, say, sayHeld, clearFailure]);
+  }, [sequence, known, me, held, say, sayHeld, unsay]);
   // Looked at with everything that the page shows anew, and when tiles come,
   // which only the canvas knows of.
   useEffect(lookAgain);
   useEffect(() => known.drawings.watch(lookAgain), [known, lookAgain]);
+  useEffect(() => {
+    if (!said.current || unsaid.current) return;
+    // A map that takes no more changes has its own words for that.
+    if (sequence.stale) { unsay(); return; }
+    if (awaited.current || known.facts.waiting) return;
+    const next = JSON.stringify([known.facts.undoTarget, known.facts.redoTarget].map((target) => target && [target.eligible, target.steps[0]?.id]));
+    if (said.current.next === null) said.current.next = next;
+    else if (said.current.next !== next) unsay();
+  });
   const tookNothing = useCallback((direction: HistoryDirection, words?: string) => {
     unsaid.current = words ? null : direction;
     say(words ?? nothingMoved(direction), words ? direction : null);
@@ -185,7 +199,9 @@ export function useMapHistory(opts: {
         seen = { [DRAWING_VERSION_HEADER]: shown.version };
       }
       const unconfirmed = (cause: unknown) => {
-        say(
+        // What the map reads next is the answer, and not what ends the words.
+        awaited.current = said.current = null;
+        fail("history",
           `The ${direction} could not be confirmed. ${
             cause instanceof Error ? cause.message : "Network failure."
           }`,
@@ -231,8 +247,8 @@ export function useMapHistory(opts: {
         unconfirmed(cause);
         return;
       }
-      unsaid.current = awaited.current = null;
-      clearFailure("history");
+      unsaid.current = null;
+      unsay();
       const { history: fresh, drawing, ...mapBody } = body;
       // An applied step is authoritative for the whole map — it
       // supersedes every lane, exactly as a reload does.
@@ -256,8 +272,9 @@ export function useMapHistory(opts: {
       track,
       applyMapResponse,
       reload,
-      clearFailure,
+      fail,
       say,
+      unsay,
       held,
       catchUp,
       tookNothing,
@@ -273,7 +290,7 @@ export function useMapHistory(opts: {
     async (direction: HistoryDirection): Promise<void> => {
       // Redo has nothing to do with a shape that is not one yet.
       if (theDraft()) {
-        if (direction === "undo") takeBackPoint();
+        if (direction === "undo" && !sequence.stale) takeBackPoint();
         return;
       }
       // While an ordinary edit is on its way the button does not say yet what

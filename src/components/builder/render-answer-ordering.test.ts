@@ -55,7 +55,7 @@ function mountBuilder() {
       replaceRenders: renders.replaceRenders, setFitBounds: noop, whenPlaced: renders.whenPlaced, cameraRef,
     });
     const draw = useDrawIntegration({
-      mapId: "m", request: mutations.drawRequest, shapes: mutations.shapes, drew: mutations.drew, known: mutations.known, reloadKey: mutations.reloadKey, reloadDrawn: mutations.reloadDrawn,
+      mapId: "m", turn: mutations.drawTurn, shapes: mutations.shapes, drew: mutations.drew, known: mutations.known, reloadKey: mutations.reloadKey, reload: mutations.reload, reloadDrawn: mutations.reloadDrawn,
       selectLayer: noop, refreshLayer: renders.refreshLayer, layers: map?.layers ?? NO_LAYERS,
       announce: noop, offerPickedLayer: () => false,
     });
@@ -91,7 +91,7 @@ async function loaded(w: Wire, first: LayerRenderData) {
 /** A vertex of the layer's sketch moves: the write lands, then the
  * layer asks for its render again (the sketch session's own path). */
 async function moveVertex(w: Wire, builder: ReturnType<typeof mountBuilder>) {
-  void builder.h.value.draw.moveVertex({ layerId: "L", table: "sketch_t", featureId: "f1", kind: "point" }, 0, [1, 2]);
+  void builder.h.value.draw.moveVertex({ layerId: "L", table: "sketch_t", tableId: "sketch_t", featureId: "f1", kind: "point" }, 0, [1, 2]);
   await flush();
   w.pending("PATCH", "/api/sketches/sketch_t/features/f1")[0].ok({});
   await flush();

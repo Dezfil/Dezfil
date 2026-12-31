@@ -129,7 +129,15 @@ test("a project fits on a phone for its owner, an Editor and a Viewer, and an em
       await page.keyboard.press("Enter");
       await expect(page.getByRole("dialog", { name: `Export ${projects[0].name}` })).toBeVisible();
       await page.keyboard.press("Escape");
+      // An open menu closes when its window is resized, so the next one is
+      // opened only once the page has heard of its new size.
+      const heard = await page.evaluateHandle(() => {
+        const size = { changed: false };
+        addEventListener("resize", () => { size.changed = true; }, { once: true });
+        return size;
+      });
       await page.setViewportSize({ width: 1440, height: 900 });
+      await page.waitForFunction((size) => size.changed, heard);
       await more.focus();
       await page.keyboard.press("Enter");
       await expect(row("Rename")).toBeFocused();

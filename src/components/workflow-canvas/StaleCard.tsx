@@ -8,13 +8,13 @@ import { useCanvasRecovery } from "./WorkflowRecovery";
 
 /** What a workflow's canvas says once it can save nothing more. */
 export function StaleCard({ changes }: { changes: readonly UnsavedChange[] }) {
-  const { document, recover, stale } = useCanvasRecovery();
+  const { document, recover, halt } = useCanvasRecovery();
   const { later, askLater, reader } = useWorkflowFacts();
+  if (!halt) return null;
   return (
     <StaleDocumentCard
       noun="workflow"
-      stale={stale}
-      ended={document?.accessLost === true}
+      halt={halt}
       saver={later === undefined ? undefined : saverOf(later, document?.recipe ?? null, reader)}
       changes={changes}
       told={refusedWords(changes)}

@@ -59,7 +59,7 @@ export interface OperationPorts {
   /** The screen as it stands now, or null once the canvas is gone. */
   screen: () => OperationScreen | null;
   /** The recipe as it stands: read before the first attempt and before every resume. */
-  read: () => Promise<ReadStep[] | null>;
+  read: () => Promise<ReadStep[] | "gone" | null>;
   /** The record as it stands, and the record after a move. */
   record: () => History;
   put: (next: History) => void;
@@ -74,12 +74,13 @@ export interface OperationPorts {
   enqueue: (job: () => Promise<void>) => void;
 }
 
-/** The recipe as it stands, or null when it could not be read. Every
- * inverse reads before its first attempt and before every Retry, so no
- * stage is ever applied twice. */
-export async function readRecipe(id: string): Promise<ReadStep[] | null> {
+/** The recipe as it stands, null when it could not be read, and "gone" where
+ * the server has none for this person. Every inverse reads before its first
+ * attempt and before every Retry, so no stage is ever applied twice. */
+export async function readRecipe(id: string): Promise<ReadStep[] | "gone" | null> {
   try {
     const response = await fetch(`/api/recipes/${id}`);
+    if (response.status === 404) return "gone";
     if (!response.ok) return null;
     return ((await response.json()) as { recipe: { steps: ReadStep[] } }).recipe.steps;
   } catch {
@@ -167,6 +168,12 @@ export function runInverse(step: RecipeStep, direction: Direction, p: OperationP
       return;
     }
     const read = await p.read();
+    if (read === "gone") {
+      // No later try finds it, so none is offered.
+      finish(s);
+      s.say(notDone(direction, "This workflow was deleted, or it is no longer shared with you."), "bad");
+      return;
+    }
     if (!read) {
       // The read is part of the inverse, so its failure is the
       // inverse's: the notice says why and the frame's whisper offers

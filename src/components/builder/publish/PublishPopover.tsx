@@ -26,16 +26,20 @@ import { sendsFilteredRows } from "./filtered-rows";
 import { OwnersChoices } from "./ReaderControls";
 import { readSharedFields, useFieldsSave, type LayerFieldsStatement } from "./shared-fields";
 import { UnpublishQuestion } from "./UnpublishQuestion";
+import { keptBack, UnseenLayers, unseenNote } from "./UnseenLayers";
+import { useUndrawn } from "./undrawn";
 import { usePublish } from "./use-publish";
 import { formatRelativeTime } from "../../when";
+import { UnsavedThing, useUnsavedMap } from "../unsaved/marks";
+import { useWaits } from "../unsaved/use-waits";
 import styles from "./PublishPopover.module.css";
 
 /** The disclosure row's counts: published layers, and their fields. A
- * hidden layer appears in the detail and in neither number; when any
- * published layer's fields are unresolvable the field count is withheld
- * rather than understated. */
-function summarize(layers: LayerFieldsStatement[]): string {
-  const published = layers.filter((l) => !l.hidden);
+ * layer that readers go without appears in the detail and in neither number;
+ * when any published layer's fields are unresolvable the field count is
+ * withheld rather than understated. */
+function summarize(layers: LayerFieldsStatement[], readOnly: boolean): string {
+  const published = layers.filter((l) => !keptBack(l, readOnly));
   const layerCount = `${published.length} ${published.length === 1 ? "layer" : "layers"}`;
   if (published.some((l) => l.error)) return layerCount;
   const fields = published.reduce((n, l) => n + (l.fields?.length ?? 0), 0);
@@ -71,7 +75,8 @@ export function SharedFields({
   published: boolean;
   /** Readers receive rows that a filter on the map hides. */
   filteredRows: boolean;
-  /** Held by the instance's rule on who may publish: shown, not changed. */
+  /** Held by the instance's rule on who may publish, or by a map that waits
+   * for a reload: shown, not changed. */
   locked: boolean;
   /** On somebody else's map: which fields each layer shares can be looked
    * up, and nothing offers to edit them. */
@@ -80,6 +85,7 @@ export function SharedFields({
 }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
+  const undrawn = useUndrawn();
 
   const { state, retry } = useAsync<LayerFieldsStatement[]>(
     useCallback(() => readSharedFields(mapId, published), [mapId, published]),
@@ -121,8 +127,8 @@ export function SharedFields({
           <div key={layer.layerId} className={styles.fieldsLayer}>
             <div className={styles.layerLine}>
               <span className={styles.layerName}>{layer.name}</span>
-              {layer.hidden ? (
-                <span className={styles.layerNote}>hidden, not published</span>
+              {unseenNote(layer) ? (
+                <span className={styles.layerNote}>{unseenNote(layer)}</span>
               ) : layer.error ? (
                 <span className={styles.layerNote}>fields unavailable</span>
               ) : (
@@ -206,9 +212,10 @@ export function SharedFields({
         </span>
         {fieldsHeading(published)}
         {shown !== null && (
-          <span className={styles.fieldsCount}>{summarize(shown)}</span>
+          <span className={styles.fieldsCount}>{summarize(shown, readOnly)}</span>
         )}
       </button>
+      {shown && <UnseenLayers layers={shown} undrawn={undrawn} published={published} readOnly={readOnly} className={styles.readerNote} />}
       <SharedDatasets mapId={mapId} revision={revision} className={styles.readerNote} />
       {filteredRows && (
         <p className={styles.readerNote}>
@@ -381,9 +388,12 @@ export function PublishPopover({
 }) {
   // A map nobody has named asks for its name here, with the present one to
   // type over. An emptied field keeps it. The field stays with the panel, so
-  // a name that Enter kept can still be read, and changed again.
-  const [typed, setTyped] = useState<string | null>(null);
+  // a name that Enter kept can still be read, and changed again. What is typed
+  // outlives the panel.
+  const { typedName, onTypeName } = useUnsavedMap();
+  const [typed, setTyped] = useState(typedName);
   const name = typed ?? map.name;
+  const typeName = (next: string) => { setTyped(next); onTypeName(next); };
   const [asksName] = useState(() => isUntitled(map.name));
   const [copied, flagCopied] = useTransientFlag();
   const [view, setView] = useState<"main" | "embed">("main");
@@ -397,7 +407,9 @@ export function PublishPopover({
   // Who may publish, as the instance's rule has it for this person: when it
   // holds them back, publishing and changing a live publication wait, and a
   // published map keeps its link, its embed and Unpublish.
-  const refusal = useRuleRefusal("publishing.publish");
+  // Nobody publishes or unpublishes a map that waits for a reload.
+  const rule = useRuleRefusal("publishing.publish"), waits = useWaits();
+  const refusal = waits ?? rule;
   // Which other sites may frame a published page: under Off there is no
   // embed to offer, and under Listed sites the view says only they show it.
   const embedding = useInstanceRule("publishing.embedding");
@@ -497,6 +509,7 @@ export function PublishPopover({
               <Button
                 variant="quiet"
                 className={styles.unpublish}
+                disabled={waits !== null}
                 onClick={() => setAsking(true)}
               >
                 Unpublish
@@ -519,7 +532,7 @@ export function PublishPopover({
         <>
           <div className={styles.head}>
             {draft.note && <ErrorNote message={draft.note} onDismiss={() => draft.tell({ note: null })} />}
-            {asksName && !refusal && <MapNameField value={name} accepted={map.name} disabled={draft.publishing} onChange={setTyped} onEnter={() => void keepName(name)} />}
+            {asksName && !rule && <MapNameField value={name} accepted={map.name} disabled={draft.publishing || waits !== null} mark={<UnsavedThing id="typed-name" />} onChange={typeName} onEnter={() => void keepName(name)} />}
             <div className={styles.unpub}>
               <Button
                 variant="primary"
@@ -548,7 +561,7 @@ export function PublishPopover({
               revision={revision}
               published={false}
               filteredRows={sendsFilteredRows(map)}
-              locked={false}
+              locked={waits !== null}
               onLayerChange={onChange}
             />
             <div className={styles.rule} />

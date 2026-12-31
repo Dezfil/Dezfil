@@ -18,6 +18,7 @@ import { ErrorNote } from "../ui/ErrorNote";
 import { FieldLabel, Select, TextInput } from "../ui/Field";
 import { Spinner } from "../Spinner";
 import { useSignedInSqlName } from "../sharing/signed-in";
+import { DataLeftOut } from "./DataLeftOut";
 import { archiveBaseName } from "@/lib/export/project-archive";
 import {
   datasetSub,
@@ -485,6 +486,7 @@ export function ExportProjectDialog({
             <b>Left out:</b> {left}
           </div>
         )}
+        {picked && sel && <DataLeftOut maps={picked.maps} included={sel.datasets} />}
         {refusal !== null && (
           <ErrorNote message={refusal} onDismiss={() => setRefusal(null)} />
         )}

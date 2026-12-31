@@ -1,6 +1,6 @@
 import type { Database } from "better-sqlite3";
 import type { AccountScope } from "@/lib/auth/scope";
-import { compareDocumentRevision, recordDocumentChanges, type DocumentKey } from "./revisions";
+import { compareDocumentRevision, recordDocumentChanges, type CoveredChange, type DocumentKey } from "./revisions";
 
 const projectOf = (document: DocumentKey, db: Database) =>
   (db.prepare(`SELECT project_id FROM ${document.kind === "map" ? "maps" : "recipes"} WHERE id = ?`)
@@ -11,9 +11,11 @@ const projectOf = (document: DocumentKey, db: Database) =>
 export function recordFiling<T>(scope: AccountScope, documents: DocumentKey[], apply: () => T, db: Database): T {
   const before = documents.map(document => projectOf(document, db));
   const value = apply();
-  recordDocumentChanges(scope, documents.filter((document, i) => projectOf(document, db) !== before[i]), db);
+  recordDocumentChanges(scope, documents.filter((document, i) => projectOf(document, db) !== before[i]).map(moved), db);
   return value;
 }
+/** The document is somewhere else, and holds what it held. */
+export const moved = (document: DocumentKey): CoveredChange => ({ ...document, content: false, place: true });
 export function filedDocuments(projectId: string, db: Database): DocumentKey[] {
   return db.prepare(`SELECT 'map' AS kind, id FROM maps WHERE project_id = ?
     UNION ALL SELECT 'workflow' AS kind, id FROM recipes WHERE project_id = ?`).all(projectId, projectId) as DocumentKey[];

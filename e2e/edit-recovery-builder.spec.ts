@@ -49,20 +49,33 @@ for (const sameAccount of [true, false]) test(`builder keeps refused SQL and leg
     expect(changed.status()).toBe(200);
     let writes = 0;
     page.on("request", req => { if (req.method() === "PATCH" && req.url().includes(`/api/layers/${layer.id}`)) writes++; });
+    // The legend's title is on its way while the query is edited: once the
+    // page hears that the map is another by now, it takes no more changes.
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    await page.route(`**/api/layers/${layer.id}`, async (route) => { if (route.request().method() === "PATCH") await held; await route.continue(); });
+    const title = page.getByRole("textbox", { name: "Legend title, Berths" });
+    await page.getByRole("tab", { name: "Legend", exact: true }).click();
+    await title.fill("Draft legend");
+    await title.press("Tab");
+    await page.getByRole("tab", { name: "Layers", exact: true }).click();
     await row.getByRole("button", { name: "Layer menu", exact: true }).click();
     await page.getByRole("menuitem", { name: "Edit source" }).click();
     const sql = "SELECT ST_Point(14, 53) AS geometry";
     const editor = page.getByRole("textbox", { name: "Layer SQL query" });
     await editor.fill(sql); await page.getByRole("button", { name: "Update layer", exact: true }).click();
+    answer();
     const faster = sameAccount ? "You saved a newer version of this map somewhere else" : "Bo saved a newer version of this map";
     await expect(page.locator("[data-stale-source]")).toContainText(faster);
     await expect(page.locator("[data-stale-source]")).toContainText("So this query can’t be saved here. Copy it, close this window and reload the map.");
     await expect(page.getByRole("button", { name: "Update layer", exact: true })).toBeDisabled();
     await expect(editor).toHaveText(sql);
     await page.getByRole("button", { name: "Close", exact: true }).click();
-    await page.getByRole("tab", { name: "Legend", exact: true }).click();
-    await page.getByRole("textbox", { name: "Legend title, Berths" }).fill("Draft legend");
-    await page.getByRole("textbox", { name: "Legend title, Berths" }).press("Tab");
+    await page.unroute(`**/api/layers/${layer.id}`);
+    // It keeps what was typed, and stays readable.
+    await page.getByRole("tab", { name: "Legend, unsaved changes", exact: true }).click();
+    await expect(title).toHaveValue("Draft legend");
+    await expect(title).toBeDisabled();
     const notice = page.locator("[data-stale-recovery]");
     await expect(page.locator("[data-unsaved]").first()).toBeVisible();
     await expect(notice).toContainText(faster);

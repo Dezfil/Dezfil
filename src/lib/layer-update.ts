@@ -195,7 +195,7 @@ export async function deriveAndCommitUpdate(
   }
 
   // A stored paint the write keeps loses its whole-number fact when the
-  // SQL or the aggregation behind it changes.
+  // SQL behind it changes.
   fields = { ...fields, ...clearedPaintFacts(layer, fields, sent) };
 
   // A label's source must match the visualization: aggregated cells label

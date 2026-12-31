@@ -15,7 +15,8 @@ import { creationBaseline } from "@/lib/test-support/creation-baseline";
  * sketch's history step was written into it when shapes became steps, and
  * the version of its drawing when the answer began to name it, and an
  * empty set of legend labels by line when a layer began to answer with it:
- * the rows that are stored are the same.
+ * the rows that are stored are the same. So was how often the map's place in
+ * a project changed, never, when the store began to count it.
  */
 const FIXTURE = path.join(process.cwd(), "src/lib/settings/fixtures/creation-baseline.json");
 const root = process.env.DEZFIL_DATA_DIR!;

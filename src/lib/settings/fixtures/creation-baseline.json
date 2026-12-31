@@ -251,7 +251,8 @@
       "home_account_id": "test-account",
       "edit_revision": "<revision 5>",
       "last_changed_at": "<time>",
-      "last_changed_by": "test-account"
+      "last_changed_by": "test-account",
+      "filing_changes": 0
     },
     "layers": [
       {

@@ -2,7 +2,8 @@ import type { DuckDBConnection } from "@duckdb/node-api";
 import { trustedH3Ready } from "@/lib/duckdb";
 import { COORDINATE_PAIRS, isNumericCsvType, suspectCsvHeader, type CsvColumn } from "./csv-geometry";
 import { recognizeCsvContent } from "./content-recognition";
-import { readCsv, type HeldColumns } from "./csv-reading";
+import { readCsv } from "./csv-reading";
+import { recordAfter, type HeldColumns } from "./csv-record";
 import { csvWarnings } from "./csv-warnings";
 import { ident } from "./sql";
 
@@ -55,5 +56,6 @@ export async function planCsvSource(conn: DuckDBConnection, sourcePath: string, 
     ...await recognizeCsvContent(conn, from, columns, trustedH3Ready),
     headerSuspect: suspectCsvHeader(columns),
     missing: await csvWarnings(sourcePath, reading),
+    csvColumns: recordAfter(reading, held),
   };
 }

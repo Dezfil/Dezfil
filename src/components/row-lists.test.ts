@@ -12,9 +12,9 @@ import { parseRules } from "../../scripts/check-class-pairs.mjs";
 
 type Rule = { selectors: string[]; context: string; decls: { prop: string; value: string }[] };
 const sheet = (file: string): Rule[] => parseRules(readFileSync(`src/components/${file}.module.css`, "utf8"));
-const gallery = sheet("gallery"), projects = sheet("ProjectsScreen"), sections = sheet("projects/HomeSections");
+const gallery = sheet("gallery"), projects = sheet("ProjectsScreen"), sections = sheet("projects/HomeSections"), maps = sheet("MapsScreen");
 
-/** The column's width in a card this wide, for a mouse; 0 once it has left. */
+/** The column's width in a card this wide; 0 once it has left. */
 function widthOf(rules: Rule[], column: string, list: string, card: number): number {
   let width = 0, there = true;
   // A rule for the column in its list is stronger than the column's own.
@@ -50,6 +50,19 @@ describe.each(LISTS)("a row of %s", (_name, list, columns) => {
   it("leaves its name room to be read in, however narrow the card", () => {
     for (let card = 481; card <= 1400; card += 1) expect(nameIn(card), `a card ${card} wide`).toBeGreaterThanOrEqual(140);
   });
+});
+
+it("the actions of a map and of a workflow have a line of their own under a finger, once their column has left", () => {
+  const most = (rules: Rule[], selector: string, finger: boolean) => Math.max(...rules
+    .filter((rule) => rule.selectors.includes(selector) && rule.context.includes("hover: none") === finger)
+    .map((rule) => Number(/@container \(max-width: (\d+)px\)$/.exec(rule.context)?.[1] ?? 0)));
+  const gone = most(gallery, ".rowList .colActs", false);
+  expect(gone).toBeGreaterThan(480);
+  expect(most(maps, ".listRowActs", true)).toBe(gone);
+  expect(most(maps, ".listRowWrap > button", true)).toBe(gone);
+  // Beside a side bar on a phone 390 wide the card is 270: five actions fit.
+  const said = (selector: string, prop: string) => parseFloat(maps.findLast((rule) => rule.context.includes("hover: none") && rule.selectors.includes(selector) && rule.decls.some((decl) => decl.prop === prop))!.decls.find((decl) => decl.prop === prop)!.value);
+  expect(said(".listRowActs", "left") + 5 * said(".listRowActs > span > button", "min-width") + 4 * said(".listRowActs > span", "gap")).toBeLessThanOrEqual(270);
 });
 
 describe("on a phone", () => {

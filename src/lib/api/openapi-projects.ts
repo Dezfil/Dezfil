@@ -1,4 +1,5 @@
 import { projectSubject } from "./confirmation-subjects";
+import { PROJECT_REMOVAL_PATHS, PROJECT_REMOVAL_SCHEMAS, REMOVED_FILINGS_SCHEMA } from "./openapi-project-removal";
 import { INSTANCE_CREATION_LIMIT } from "./openapi-instance-limits";
 import { editRevisionResponses } from "./openapi-document-facts";
 import { DOCUMENT_FACT_PROPERTIES, DOCUMENT_RESULTS_SCHEMA } from "./openapi-document-facts";
@@ -6,7 +7,7 @@ import { resultAccess } from "./openapi-result-access";
 import { projectAccess } from "./openapi-project-access";
 import { ownedCreationOp } from "./openapi-owned-creation";
 import { PROJECT_EXPORT_TICKET } from "./openapi-tool-responses";
-import { LOCAL_ADD, LOCAL_DELETE, LOCAL_READ, LOCAL_TRANSIENT_READ, LOCAL_REPLACE } from "./operation-mcp";
+import { LOCAL_DELETE, LOCAL_MOVE, LOCAL_READ, LOCAL_TRANSIENT_READ, LOCAL_REPLACE } from "./operation-mcp";
 import { READ_ONLY, writes, resource } from "./operation-metadata";
 import { op, jsonOk, pathParam } from "./openapi-helpers";
 
@@ -53,9 +54,14 @@ export const PROJECT_PATHS = {
         "characters; two projects may share one. `members` files " +
         "initial members in the same act — one invalid member means " +
         "nothing is created at all. Only workflows can " +
-        "be project members.",
+        "be project members. A map or workflow that is in another " +
+        "project moves out of it, which ends the access people have " +
+        "through that one: ask the person first, as for " +
+        "update_project_members.",
       tag: "Projects",
-      tool: "create_project", mcp: LOCAL_ADD,
+      confirm: "when_removing",
+      confirmation: {"target": "Create a project from items of other projects?", "button": "Create project", "consequence": "They move to the new project. People who rely on the projects they are in may no longer be able to open them. Nothing is deleted.", "subject": {"path": null, "argument": "name", "name": "name"}},
+      tool: "create_project", mcp: LOCAL_MOVE,
       display: {"verb": "Created the project {subject}", "subject": {"resource": "projects", "result": "id", "name": ["name"]}},
       effects: writes(resource("projects", "", "id")),
       requestBody: {
@@ -186,13 +192,22 @@ export const PROJECT_PATHS = {
         "removal of what is not filed there changes nothing. An owner " +
         "who no longer reaches the project may still withdraw their " +
         "own resources from it; anyone else is answered as for an " +
-        "unknown project. Answers the updated composite as the caller " +
+        "unknown project. Taking something out ends the access that " +
+        "came through this project alone, for people and for links to " +
+        "private tiles and pictures; it deletes nothing, and owner, SQL " +
+        "home and contents stay. Answers the updated composite as the caller " +
         "reads it, empty for an owner who withdrew from a project they " +
-        "do not reach.",
+        "do not reach, and in `undo` a receipt for each thing taken out " +
+        "that the caller may put back. Ask the person before anything " +
+        "leaves a project, by a remove or because an add moves it: read " +
+        "`projectId` of what you add, call preview_project_removal for " +
+        "what leaves, and name what it lists.",
       tag: "Projects",
       tool: "update_project_members", mcp: LOCAL_REPLACE,
       display: {"verb": "Changed the members of the project {subject}", "subject": {"resource": "projects", "argument": "id", "name": ["name"]}},
       effects: writes(resource("projects", "id")),
+      confirm: "when_removing",
+      confirmation: {"target": "Take items out of {target}?", "button": "Take out", "consequence": "People who rely on this project may no longer be able to open them. Nothing is deleted.", "subject": projectSubject},
       parameters: [pathParam("id", "Project id.")],
       requestBody: {
         "x-byte-limit": 16_777_216,
@@ -211,6 +226,7 @@ export const PROJECT_PATHS = {
       responses: { ...editRevisionResponses, "200": jsonOk("#/components/schemas/ProjectMembersChanged") },
     })),
   },
+  ...PROJECT_REMOVAL_PATHS,
   "/api/projects/{id}/export": {
     post: op(resultAccess(projectAccess({
       summary: "Export a project as one archive",
@@ -521,7 +537,8 @@ export const PROJECT_SCHEMAS = {
     items: { $ref: "#/components/schemas/Project" },
   },
   ProjectCreated: { allOf: [{ $ref: "#/components/schemas/Project" }, DOCUMENT_RESULTS_SCHEMA] },
-  ProjectMembersChanged: { allOf: [{ $ref: "#/components/schemas/ProjectMembers" }, DOCUMENT_RESULTS_SCHEMA] },
+  ProjectMembersChanged: { allOf: [{ $ref: "#/components/schemas/ProjectMembers" }, DOCUMENT_RESULTS_SCHEMA, REMOVED_FILINGS_SCHEMA] },
+  ...PROJECT_REMOVAL_SCHEMAS,
   ProjectMembers: {
     type: "object",
     description:

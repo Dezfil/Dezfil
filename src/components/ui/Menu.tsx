@@ -447,6 +447,7 @@ export function MenuItem({
   className,
   title,
   disabled,
+  why,
   current,
   keepOpen,
   expanded,
@@ -471,6 +472,9 @@ export function MenuItem({
    * receive focus so its visible reason can be discovered. aria-disabled
    * conveys the state; activation is intentionally a no-op. */
   disabled?: boolean;
+  /** The id of the words that say why, where they stand once in the menu for
+   * several rows. */
+  why?: string;
   /** The row that stands for what is picked now. Its tick is a drawing, so
    * this says it. */
   current?: boolean;
@@ -521,6 +525,7 @@ export function MenuItem({
         title={title}
         aria-current={current || undefined}
         aria-disabled={disabled || undefined}
+        aria-describedby={why}
         onClick={handle}
       >
         {body}
@@ -535,6 +540,7 @@ export function MenuItem({
       aria-expanded={expanded}
       aria-current={current || undefined}
       aria-disabled={disabled || undefined}
+      aria-describedby={why}
       data-danger={danger || undefined}
       onClick={handle}
     >
