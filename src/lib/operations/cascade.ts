@@ -3,7 +3,6 @@ import { assertStorageWritersOpen } from "@/lib/system/storage-fence";
 import type { AccountActor } from "@/lib/account-actor";
 import { accountActors } from "@/lib/metadata/account-actors";
 import { readDocumentRevision, requireDocumentRevision } from "@/lib/metadata/revisions";
-import type { DatasetScope } from "@/lib/query/access";
 import { settleInactiveCascade } from "./cascade-inactive";
 import { resourceAbsent } from "@/lib/auth/owned-resource";
 import { driveCascade, cancelAdmittedMember, settleCoordinatorFailure, type Graph } from "./cascade-driver";
@@ -33,7 +32,6 @@ import { isTerminal } from "@/lib/metadata/jobs";
 // Planning and starting a run are for whoever may run the workflow; its
 // definition is read as they reach it.
 import { getRecipe, listSteps, type RecipeStep } from "@/lib/metadata/owned-recipes";
-import { dependenciesWithin } from "./recipe-order";
 import {
   markAndSignalMemberCancellation,
   pruneRunCancellation,
@@ -41,6 +39,7 @@ import {
   type RunCancellation,
 } from "./run";
 import { nothingRuns, stoppedMembers, type Stop } from "./run-composition";
+import { producersOf } from "./run-reads";
 import { startStepRun } from "./step-execution";
 import { readsByStep } from "./step-reads";
 
@@ -83,14 +82,11 @@ export function cascadeSettled(id: string): Promise<void> {
   return driving.get(id) ?? Promise.resolve();
 }
 
-async function dependencyGraph(scope: DatasetScope, steps: RecipeStep[], unreadable: Map<string, ApiError>): Promise<Graph> {
+async function dependencyGraph(scope: AccountScope, steps: RecipeStep[], unreadable: Map<string, ApiError>): Promise<Graph> {
   const reads = await readsByStep(scope, steps, (stepId, refusal) => unreadable.set(stepId, refusal));
   const graph: Graph = new Map();
   for (const step of steps) {
-    graph.set(
-      step.id,
-      dependenciesWithin(steps, reads.get(step.id) ?? []).map((d) => d.id),
-    );
+    graph.set(step.id, producersOf(scope, steps, step, reads.get(step.id) ?? []));
   }
   return graph;
 }

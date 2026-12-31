@@ -8,6 +8,7 @@ import type { RecipeStep } from "@/lib/metadata/recipes";
 import { findOperation } from "./catalog";
 import { bindStatement } from "./materialize";
 import { admitOwned, refuseTakenName } from "./run-admission";
+import { checkOtherReads } from "./run-reads";
 import { settingsProblem } from "./settings-problem";
 import { planPublication } from "./step-run";
 
@@ -26,8 +27,10 @@ import { planPublication } from "./step-run";
  * that does not bind. What only the data can say stays the run's to find out,
  * and a check that could not finish stops nothing.
  *
- * **A step whose input this run has still to make is checked by its settings
- * alone.** The table that stands there now is not the one it will read.
+ * **A step that reads what this run has still to make is checked by its
+ * settings, and by whatever else it reads.** The table that stands there now
+ * is not the one it will read, but a mask or a second table that nobody makes
+ * is as missing before the run as it would be in it.
  */
 
 /** Why a member does not run: `by` is the id of the step it waits for, or a
@@ -57,13 +60,13 @@ export interface Composition {
 
 /** The members that do not run, each with what stops it. */
 export async function stoppedMembers(scope: AccountScope, { recipeId, members, graph, unreadable, heldBack }: Composition): Promise<Map<string, Stop>> {
-  const inRun = new Set(members.map((step) => step.id));
+  const inRun = new Map(members.map((step) => [step.id, step]));
   const problems = new Map<string, ApiError>();
   const waiting = members.filter((step) => !heldBack.has(step.id));
   const checkNext = async (): Promise<void> => {
     for (let step = waiting.shift(); step; step = waiting.shift()) {
-      const madeByRun = (graph.get(step.id) ?? []).some((id) => inRun.has(id));
-      const problem = unreadable.get(step.id) ?? await problemOf(scope, recipeId, step, madeByRun);
+      const made = (graph.get(step.id) ?? []).flatMap((id) => inRun.get(id) ?? []);
+      const problem = unreadable.get(step.id) ?? await problemOf(scope, recipeId, step, made);
       if (problem) problems.set(step.id, problem);
     }
   };
@@ -79,18 +82,20 @@ export async function stoppedMembers(scope: AccountScope, { recipeId, members, g
   return stops;
 }
 
-/** What the step's own run would be refused for, or null. */
-async function problemOf(scope: AccountScope, recipeId: string, step: RecipeStep, madeByRun: boolean): Promise<ApiError | null> {
+/** What the step's own run would be refused for, or null. `made` are the
+ * steps of this run whose results it reads. */
+async function problemOf(scope: AccountScope, recipeId: string, step: RecipeStep, made: RecipeStep[]): Promise<ApiError | null> {
   requireAccountScope(scope);
   try {
     const { running, replaceTable } = planPublication(scope, step.id);
-    if (madeByRun) {
+    const evaluation = workflowEvaluation(scope, recipeId);
+    if (made.length > 0) {
       const problem = settingsProblem(step.operation, running);
       if (problem) return problem;
       refuseTakenName(scope, String(running.name), replaceTable);
+      await checkOtherReads(scope, evaluation, { operation: step.operation, running, made }, BIND_MS);
       return null;
     }
-    const evaluation = workflowEvaluation(scope, recipeId);
     const { sql } = await admitOwned(scope, { operation: step.operation, parameters: running, subject: step.id }, replaceTable, evaluation, { rows: false });
     // A tool's statement is ours and its tables were looked up; a person's
     // query is bound, which finds the table or the column that is not there.

@@ -9,9 +9,12 @@ import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
 import { readDocumentRevision } from "@/lib/metadata/revisions";
 import { addStep, createRecipe, editStep } from "@/lib/metadata/recipes";
 import { listCascades, type CascadeRun } from "@/lib/metadata/cascades";
+import { accountSqlNames } from "@/lib/metadata/accounts";
 import { deleteTable, getTableByName } from "@/lib/metadata/tables";
 import { listJobs } from "@/lib/metadata/jobs";
+import { requireAccountScope } from "@/lib/auth/scope";
 import { testAccountRequest, testAccountScope } from "@/lib/test-support/accounts";
+import { shareProject } from "@/lib/test-support/sharing";
 import { cascadeSettled, planCascade, readCascade, startCascade, startSingleRun } from "./cascade";
 import * as admission from "./run-admission";
 import { resetLane } from "./lane";
@@ -128,6 +131,71 @@ describe("a step that cannot run", () => {
     expect((await plan()).refusal).toMatchObject(said);
     await expect(startCascade(testAccountScope(), basis())).rejects.toMatchObject(said);
     expect([listCascades(id), listJobs()]).toEqual([[], []]);
+  }, 120_000);
+});
+
+describe("a step that reads what the run makes and something else", () => {
+  const words = async (extra: object = {}, who?: string) => (await planCascade(testAccountScope(undefined, who), { recipeId: id, ...extra })).steps.map((s) => [s.stepId, s.runs, s.stoppedReason]);
+
+  it("does not run when the something else is not there, for a tool and for a query", async () => {
+    const made = buffer("stations", "made");
+    const tool = add("clip", { input: "made", clip: "gone", name: "by_tool" }), after = add("centroid", { input: "by_tool", name: "after" });
+    const query = sql("WITH near AS (SELECT * FROM made) SELECT near.* FROM near, gone", "by_query"), alone = sql("SELECT * FROM gone", "alone");
+    const [, clipped, , joined, said] = await words();
+    expect(clipped).toEqual([tool, false, `The clip input "gone" is not a table in this workspace.`]);
+    expect(said[2]).toContain(`"gone"`);
+    // The query says it in the words of one that reads nothing else.
+    expect(joined).toEqual([query, false, said[2]]);
+    const ran = await run();
+    expect(ran.members.map((m) => [m.stepId, m.state, m.jobId === null])).toEqual([
+      [made, "succeeded", false], [tool, "not_run", true], [after, "not_run", true], [query, "not_run", true], [alone, "not_run", true]]);
+    expect(member(ran, after).stoppedBy).toBe(tool);
+  }, 120_000);
+
+  it("runs when it is there, also where the engine provides it", async () => {
+    buffer("stations", "made");
+    add("clip", { input: "made", clip: "made", name: "by_tool" });
+    sql("SELECT made.* FROM made JOIN stops USING (name)", "joined");
+    sql("SELECT made.name FROM made, information_schema.tables LIMIT 1", "listed");
+    expect((await words()).map(([, runs, reason]) => [runs, reason])).toEqual([[true, null], [true, null], [true, null], [true, null]]);
+    expect((await run()).outcome).toBe("completed");
+  }, 120_000);
+
+  it("does not run for somebody who may not read it, and tells them no more than that", async () => {
+    const owner = requireAccountScope(testAccountScope());
+    testAccountScope(undefined, "ben");
+    shareProject(owner, "P", [["ben", "editor"]]);
+    metadataDb().prepare("UPDATE recipes SET project_id = 'P' WHERE id = ?").run(id);
+    sql("SELECT 1 AS n", "made");
+    const query = sql("SELECT made.* FROM made, stations", "by_query"), alone = sql("SELECT * FROM stations", "alone");
+    const [, joined, said] = await words({}, "ben");
+    expect(joined).toEqual([query, false, said[2]]);
+    expect(said).toEqual([alone, false, `The dataset "stations" is not available to you.`]);
+    expect((await words()).map(([, runs]) => runs)).toEqual([true, true, true]);
+  }, 120_000);
+
+  it("does not run when the something else is a step's result that this run does not make and nobody has made", async () => {
+    buffer("stops", "other");
+    const from = buffer("stations", "made"), both = sql("SELECT made.* FROM made, other", "both");
+    expect(await words({ fromStepId: from })).toEqual([[from, true, null], [both, false, expect.stringContaining(`"other"`)]]);
+    expect((await words()).map(([, runs]) => runs)).toEqual([true, true, true]);
+  }, 120_000);
+});
+
+describe("a query that names an earlier result by its owner", () => {
+  it("runs after the step that makes it, also the first time", async () => {
+    const me = accountSqlNames([requireAccountScope(testAccountScope())]).values().next().value;
+    const first = sql("SELECT 1 AS n", "first"), second = sql(`SELECT n + 1 AS n FROM ${me}.first`, "second");
+    expect((await plan()).steps.map((s) => [s.stepId, s.runs, s.stoppedReason])).toEqual([[first, true, null], [second, true, null]]);
+    expect((await run()).outcome).toBe("completed");
+    expect(getTableByName("second")?.rowCount).toBe(1);
+  }, 120_000);
+
+  it("does not run when that step does not", async () => {
+    const me = accountSqlNames([requireAccountScope(testAccountScope())]).values().next().value;
+    const wrong = buffer("stations", "wrong", -5), needs = sql(`SELECT * FROM ${me}.wrong`, "needs"), free = buffer("stops", "free");
+    expect((await plan()).steps.map((s) => [s.stepId, s.runs, s.stoppedBy])).toEqual([[wrong, false, "invalid_request"], [needs, false, wrong], [free, true, null]]);
+    expect((await run()).members.map((m) => m.state)).toEqual(["not_run", "not_run", "succeeded"]);
   }, 120_000);
 });
 

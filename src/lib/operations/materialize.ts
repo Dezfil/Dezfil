@@ -4,6 +4,7 @@ import { admitEvaluationWork } from "@/lib/query/work-admission";
 import { registerAccountFile, removeAccountFile } from "@/lib/ingest/file-ownership";
 import type { StagingInput } from "@/lib/query/staging";
 import type { DatasetScope } from "@/lib/query/access";
+import type { DuckDBConnection } from "@duckdb/node-api";
 import { getOwnedTableByName, requireOwnedTableReference } from "@/lib/metadata/owned-tables";
 import { publishDataset, nameTaken } from "./dataset-publication";
 export { LostAuthority } from "./dataset-publication";
@@ -332,17 +333,30 @@ export async function dryRun(
  * the words its run would use, with the table's name where the engine leaves
  * it out. Nothing is computed and nothing is written. */
 export async function bindStatement(scope: DatasetScope, sql: string, budgetMs: number): Promise<void> {
+  await boundedEvaluation((conn) => bindOn(conn, scope, sql), { scope, again: true, budgetMs });
+}
+
+/** The same for each dataset a statement reads, one by one, but for those
+ * that are `awaited`: they are still to be made, so there is nothing yet to
+ * bind the statement itself to. */
+export async function bindReads(scope: DatasetScope, sql: string, awaited: (parts: readonly string[]) => boolean, budgetMs: number): Promise<void> {
   await boundedEvaluation(async (conn) => {
-    try {
-      await geometryColumnOfResult(conn, await namedSql(conn, sql));
-    } catch (error) {
-      if (engineRefusal(error)?.message !== UNKNOWN_TABLE_MESSAGE) asSqlError(error);
-      const { reads } = await resolveSql(conn, sql, bindingNamespace(conn, scope));
-      const absent = reads.find(({ resolution }) => resolution.status === "unbound" || resolution.status === "reserved");
-      if (!absent) asSqlError(error);
-      throw new ApiError("sql_error", `The query reads "${absent.written}", which is not a table in this workspace.`, 400);
-    }
+    const { reads } = await resolveSql(conn, sql, bindingNamespace(conn, scope));
+    const others = new Set(reads.filter(({ reference }) => !awaited(reference.parts)).map(({ reference }) => reference.parts.map(ident).join(".")));
+    for (const other of others) await bindOn(conn, scope, `SELECT * FROM ${other}`);
   }, { scope, again: true, budgetMs });
+}
+
+async function bindOn(conn: DuckDBConnection, scope: DatasetScope, sql: string): Promise<void> {
+  try {
+    await geometryColumnOfResult(conn, await namedSql(conn, sql));
+  } catch (error) {
+    if (engineRefusal(error)?.message !== UNKNOWN_TABLE_MESSAGE) asSqlError(error);
+    const { reads } = await resolveSql(conn, sql, bindingNamespace(conn, scope));
+    const absent = reads.find(({ resolution }) => resolution.status === "unbound" || resolution.status === "reserved");
+    if (!absent) asSqlError(error);
+    throw new ApiError("sql_error", `The query reads "${absent.written}", which is not a table in this workspace.`, 400);
+  }
 }
 
 async function describeResult(

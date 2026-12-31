@@ -43,6 +43,12 @@ export interface OrderCheck {
  */
 function ownersByName(steps: RecipeStep[]): Map<string, RecipeStep> {
   const owners = new Map<string, RecipeStep>();
+  for (const step of steps) for (const name of outputNames(step)) owners.set(name, step);
+  return owners;
+}
+
+/** The names a step's output goes by, lower-cased. */
+export function outputNames(step: RecipeStep): string[] {
   // Through the same sanitizer the registry will apply, because that is the
   // name the consumer's SQL will have to write: a step declaring "Chain One"
   // produces `chain_one`, and matching on the raw text would find no dependency
@@ -52,18 +58,10 @@ function ownersByName(steps: RecipeStep[]): Map<string, RecipeStep> {
     params && typeof params.name === "string" && params.name !== ""
       ? deriveTableName(params.name, new Set())
       : null;
-  for (const s of steps) {
-    // Least specific first: what it has actually produced wins over what it
-    // says it will, and a proposal is what it would produce next.
-    for (const name of [
-      declared(s.parameters),
-      declared(s.proposedParameters),
-      s.outputTableName,
-    ]) {
-      if (name) owners.set(name.toLowerCase(), s);
-    }
-  }
-  return owners;
+  // Least specific first: what it has actually produced wins over what it
+  // says it will, and a proposal is what it would produce next.
+  return [declared(step.parameters), declared(step.proposedParameters), step.outputTableName]
+    .flatMap((name) => (name ? [name.toLowerCase()] : []));
 }
 
 /**
