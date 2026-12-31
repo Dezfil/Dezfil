@@ -84,11 +84,13 @@ export function ListArea({
   const onGone = useCallback(() => {
     dropped.current = true;
   }, []);
-  // After the commit: React puts the focus back where it was before it.
+  // After the commit: React puts the focus back where it was before it. A
+  // focus that stands somewhere by then was not dropped, or was given on.
   useLayoutEffect(() => {
     if (!dropped.current) return;
     dropped.current = false;
-    title.current?.focus();
+    const at = document.activeElement;
+    if (!at?.isConnected || at === document.body) title.current?.focus();
   });
 
   // Before the browser finds the button out of sight and drops its focus.
