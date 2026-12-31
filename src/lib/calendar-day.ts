@@ -43,10 +43,10 @@ export function dayFromWords(text: string): string | null {
  * they can be read in more than one way: a wrong day looks like a right one.
  * One value says of itself what a column of an imported file says with all of
  * its values together (ingest/short-dates.ts), and is read by the same rules:
- * between points the day comes first, between slashes or dashes the numbers
- * have to say it. */
+ * between points the day comes first, between slashes, dashes or spaces the
+ * numbers have to say it. */
 export function dayFromNumbers(text: string): string | null {
-  const parts = /^(\d{1,2}|\d{4})([./-])(\d{1,2})\2(\d{1,2}|\d{4})$/.exec(text.trim());
+  const parts = /^(\d{1,2}|\d{4})([./ -])(\d{1,2})\2(\d{1,2}|\d{4})$/.exec(text.trim());
   if (!parts) return null;
   const [, first, between, second, last] = parts;
   // No day is larger than 31 and none is 0.
