@@ -108,8 +108,7 @@ describe("an address that holds nothing", () => {
     ["/connections/gone", () => <ItemNotFound kind="connection" />, "Connections/This connection is no longer available", "This connection is no longer available"],
   ])("%s says so in the bar, after the way back, and in the browser's tab", async (path, Page, inBar, inTab) => {
     page.path = path;
-    // The bar stands before the page does.
-    await act(async () => root.render(<><HeaderCrumbs /><ShellTitle /></>));
+    // The bar comes in the same moment as the page, as when the address is typed.
     await act(async () => root.render(<><HeaderCrumbs /><ShellTitle />{Page()}</>));
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
     expect(bar.querySelector("nav")!.textContent).toBe(inBar);
