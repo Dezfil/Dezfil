@@ -7,7 +7,6 @@ import { FieldLabel } from "../../ui/Field";
 import { layerNameFor } from "../../layer-name";
 import { acceptsTable, geometryClass } from "./derived-tables";
 import {
-  defaultOutputName,
   helpLine,
   activeParameters,
   initialParameters,
@@ -25,6 +24,7 @@ import { ParameterRow } from "./parameter-controls";
 import { RunFoot } from "./RunFoot";
 import { TablePicker } from "./TablePicker";
 import type { RunFailure } from "./use-author-step";
+import { useOutputName } from "./use-output-name";
 import { useDryRun, type DryRunGate, type DryRunPreview } from "./use-dry-run";
 import { filteredSql } from "@/lib/query/compile";
 import type { LayerFilter } from "@/lib/viz";
@@ -146,22 +146,11 @@ export function ParameterForm({
       tables.some((t) => t.name.toLowerCase() === name.toLowerCase()),
     [tables],
   );
-  const [name, setName] = useState(() =>
-    defaultOutputName(operation, inputName, taken),
-  );
-  // **The derived default follows the input until the user takes it over.**
-  // A name settled before an input was chosen reads `result_buffer` for ever,
-  // which is not the specified default. Once they type, it is theirs.
-  const [nameEdited, setNameEdited] = useState(false);
+  const { name, type: typeName, takeBack: takeNameBack } = useOutputName(operation, inputName, taken);
   /** The layer a Select pick arrived through (D1): a
    * topbar-started action whose input came from Select names its result
    * from the picked layer, not from the snake_case table. */
   const [pickedLayer, setPickedLayer] = useState<string | null>(null);
-  const [namedFor, setNamedFor] = useState(inputName);
-  if (namedFor !== inputName) {
-    setNamedFor(inputName);
-    if (!nameEdited) setName(defaultOutputName(operation, inputName, taken));
-  }
   const problem = nameProblem(name, taken);
   /**
    * D1's derived display name: the contextual layer's name when the input
@@ -350,9 +339,9 @@ export function ParameterForm({
           problem={problem}
           onChange={(typed) => {
             onDirtyChange?.(true);
-            setNameEdited(true);
-            setName(typed);
+            typeName(typed);
           }}
+          onTakeBack={takeNameBack}
         />
         {/* **What the run makes, said before Run**. The
             table-only case is known from the catalog where the verb declares

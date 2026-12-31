@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { contributePath, releasePath } from "@/components/shell/path-model";
 import { useHeaderReach } from "@/components/shell/use-header-reach";
@@ -88,9 +88,6 @@ export function HeaderChrome({
   const phone = useBuilderPhone();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(map.name);
-  // Escape abandons a rename in progress; the blur that follows must not
-  // commit the draft (found during verification).
-  const renameCancelled = useRef(false);
 
   const mounted = useSyncExternalStore(
     subscribeNever,
@@ -135,18 +132,12 @@ export function HeaderChrome({
           onChange={(e) => setValue(e.target.value)}
           onBlur={() => {
             setEditing(false);
-            if (!renameCancelled.current && value.trim()) {
-              onRename(value.trim());
-            }
-            renameCancelled.current = false;
+            if (value.trim()) onRename(value.trim());
           }}
           onKeyDown={(e) => {
             if (e.key === "Enter") e.currentTarget.blur();
-            if (e.key === "Escape") {
-              renameCancelled.current = true;
-              e.currentTarget.blur();
-            }
           }}
+          onCancel={() => setEditing(false)}
         />
       ) : (
         <button

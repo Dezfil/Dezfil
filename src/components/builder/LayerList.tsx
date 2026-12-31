@@ -403,7 +403,6 @@ export function LayerList({
                         value={renameValue}
                         autoFocus
                         aria-label="Layer name"
-
                         onChange={(e) => setRenameValue(e.target.value)}
                         onBlur={() => {
                           setRenamingId(null);
@@ -412,8 +411,8 @@ export function LayerList({
                         }}
                         onKeyDown={(e) => {
                           if (e.key === "Enter") e.currentTarget.blur();
-                          if (e.key === "Escape") setRenamingId(null);
                         }}
+                        onCancel={() => setRenamingId(null)}
                       />
                     ) : (
                       <button

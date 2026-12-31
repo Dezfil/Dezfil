@@ -6,7 +6,7 @@ import type { FieldStats, LayerField } from "@/lib/layer-service";
 import { isAggregated, type LayerFilter } from "@/lib/viz";
 import type { MapTimeline } from "@/lib/timeline";
 import { windowToRange } from "@/lib/time";
-import { FieldBox, TextInput } from "../ui/Field";
+import { BoxInput, FieldBox, TextInput } from "../ui/Field";
 import { SearchIcon, TimelineIcon, TrashIcon } from "../ui/icons";
 import { IconButton } from "../ui/IconButton";
 import { popoverTriggerProps, usePopoverDismiss } from "../ui/Popover";
@@ -260,7 +260,8 @@ function AddFilterPicker({
         <div className={styles.picker} id={panelId} ref={panelRef}>
           <FieldBox inner className={styles.searchRow}>
             <SearchIcon />
-            <input
+            <BoxInput
+              accepted={null}
               className={styles.search}
               placeholder="Search fields…"
               aria-label="Search fields"
@@ -586,6 +587,7 @@ function ValuesControl({
           <TextInput
             tier="place"
             className={styles.valuesSearch}
+            accepted=""
             placeholder="Search values…"
             aria-label={`Search ${filter.field} values`}
             value={query}

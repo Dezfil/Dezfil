@@ -120,7 +120,7 @@ function LimitsRowView({ row, now, unit, card, words }: {
   const range = setting.write?.kind === "integer" ? setting.write : null;
   return <SettingRow id={row.id} label={row.label} meta={row.meta}>
     {/* The count takes the place of a unit: a limit has none, and the two read as one. */}
-    <NumberField label={row.label} unitKey={row.key} value={String(card.values[row.key] ?? "")} unit={count ?? shownUnit(row.key, setting.unit)}
+    <NumberField label={row.label} unitKey={row.key} value={String(card.values[row.key] ?? "")} kept={String(card.kept[row.key] ?? "")} unit={count ?? shownUnit(row.key, setting.unit)}
       min={range?.min} max={range?.max} error={error} errorId={errorId}
       onStep={text => unit.step(row.key, text)} onType={text => unit.edit(row.key, text)} onCommit={() => unit.commit(row.key)} />
     {card.saved.includes(row.key) && <SavedMark />}

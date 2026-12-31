@@ -26,7 +26,7 @@ import { FieldLabel, TextInput } from "../../ui/Field";
 import { ErrorNote } from "../../ui/ErrorNote";
 import { CatalogTablesView } from "./CatalogTablesView";
 import { CatalogWorkbench } from "./CatalogWorkbench";
-import { followName, followSeed, homeLine, impliedQuery, NO_NAME, typedInHome, typeName } from "./catalog-state";
+import { followName, followSeed, homeLine, impliedQuery, nameBefore, NO_NAME, typedInHome, typeName } from "./catalog-state";
 import { layerNameFor } from "../../layer-name";
 import { useSignedInSqlName } from "../../sharing/signed-in";
 import type { PersonLabel } from "../../sharing/people";
@@ -490,6 +490,7 @@ export function AddLayerCatalog({
             onPick={pick}
             name={name.text}
             onName={nameTyped}
+            onNameBack={(old) => setName(nameBefore(old, picked && layerNameFor(picked.name)))}
             busy={busy}
             error={createError}
             onDismissError={() => setCreateError(null)}
@@ -519,6 +520,7 @@ export function AddLayerCatalog({
                   value={name.text}
                   placeholder="Untitled layer"
                   onChange={(e) => nameTyped(e.target.value)}
+                  onTakeBack={(old) => setName(nameBefore(old, picked && layerNameFor(picked.name)))}
                 />
               </label>
             </footer>

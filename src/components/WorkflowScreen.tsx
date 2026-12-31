@@ -91,9 +91,6 @@ export function CrumbName({
 }) {
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(name);
-  // Escape abandons a rename in progress; the blur that follows must not
-  // commit the draft (the builder's rule, found during verification).
-  const cancelled = useRef(false);
   if (readOnly) {
     return (
       <span className={styles.crumbTail}>
@@ -119,16 +116,12 @@ export function CrumbName({
           onBlur={() => {
             setEditing(false);
             const next = value.trim();
-            if (!cancelled.current && next && next !== name) onRename(next);
-            cancelled.current = false;
+            if (next && next !== name) onRename(next);
           }}
           onKeyDown={(e) => {
             if (e.key === "Enter") e.currentTarget.blur();
-            if (e.key === "Escape") {
-              cancelled.current = true;
-              e.currentTarget.blur();
-            }
           }}
+          onCancel={() => setEditing(false)}
         />
       ) : (
         <button

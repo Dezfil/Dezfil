@@ -448,8 +448,8 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
               onBlur={() => void rename(nameDraft)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") e.currentTarget.blur();
-                if (e.key === "Escape") setNameDraft(null);
               }}
+              onCancel={() => setNameDraft(null)}
             />
           ) : (
             <h1 ref={titleRef} title={record.name}><HeadName name={record.name} /></h1>
@@ -471,8 +471,8 @@ function ProjectHomeVisit({ id, home, files: filesAsServed, pictureBasemaps, ren
                 onBlur={() => void saveNote(noteDraft)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") e.currentTarget.blur();
-                  if (e.key === "Escape") setNoteDraft(null);
                 }}
+                onCancel={() => setNoteDraft(null)}
               />
             ) : (
               <>

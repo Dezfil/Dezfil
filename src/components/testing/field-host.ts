@@ -18,6 +18,8 @@ export function mountForm() {
     hostFocus.call(this);
     this.dispatchEvent(new HostEvent("focusin", { bubbles: true }));
   };
+  // React follows the selection in a focused field at every key; there is none here.
+  (host.window as unknown as { getSelection: () => object }).getSelection = () => ({ anchorNode: null, anchorOffset: 0, focusNode: null, focusOffset: 0 });
   const main = host.document.createElement("main");
   host.document.body.appendChild(main);
   const root = createRoot(main as unknown as Element);
@@ -52,6 +54,18 @@ export function mountForm() {
     render: (node: ReactNode) => act(async () => root.render(node)),
     type: (field: HostElement, value: string) => act(async () => props(field).onChange?.({ target: { value }, currentTarget: { value } })),
     key: (field: HostElement, key: string) => act(async () => props(field).onKeyDown?.({ key, preventDefault() {}, stopPropagation() {}, currentTarget: field, target: field })),
+    /** Type over what a field holds, as a browser reports it: the field holds it first. */
+    typeIn: (field: HostElement, value: string) => act(async () => {
+      if (host.document.activeElement !== field) field.focus();
+      field.value = value;
+      props(field).onChange?.({ target: field, currentTarget: field });
+    }),
+    /** Press a key where the focus is; true when something took it. */
+    pressKey: async (key: string, more: object = {}) => {
+      const event = Object.assign(new HostEvent("keydown", { bubbles: true, cancelable: true }), { key, ...more });
+      await act(async () => { (host.document.activeElement ?? host.document.body).dispatchEvent(event); });
+      return event.defaultPrevented;
+    },
     /** Leave a field, as Tab does: its own blur, and the focus on what comes next. */
     leave: (field: HostElement, next: HostElement) => act(async () => { props(field).onBlur?.({ target: field, currentTarget: field, relatedTarget: next }); next.focus(); }),
     press: (target: HostElement) => act(async () => { target.focus(); target.click(); }),

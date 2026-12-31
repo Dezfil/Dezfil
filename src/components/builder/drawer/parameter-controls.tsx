@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import type { OperationParameter } from "@/lib/operations/catalog";
 import type { Aggregate } from "@/lib/operations/spatial-join";
 import { fieldError, FieldLabel, FieldMessage, NumberInput, Select, Textarea, TextInput } from "../../ui/Field";
@@ -98,6 +98,7 @@ export function ParameterRow({
               className={styles.textarea}
               data-param={parameter.name}
               rows={5}
+              accepted={null}
               value={typeof value === "string" ? value : ""}
               onChange={(e) => onChange(e.target.value)}
             />
@@ -578,6 +579,9 @@ function NumberListControl({
     onChange(next.filter((item) => item !== undefined));
   };
   const none = !held.some((_, index) => offending(index));
+  // An emptied box leaves the list, and the others move up: Escape puts the
+  // whole list back as it was when the box was entered.
+  const entered = useRef(held);
   return (
     <>
       <div className={styles.numberList} data-param={parameter.name}>
@@ -595,7 +599,9 @@ function NumberListControl({
             step={parameter.itemInteger ? 1 : "any"}
             placeholder="—"
             value={held[index] ?? ""}
+            onFocus={() => { entered.current = held; }}
             onChange={(e) => set(index, e.target.value)}
+            onTakeBack={() => onChange(entered.current)}
           />
         ))}
       </div>

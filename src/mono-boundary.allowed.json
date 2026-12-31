@@ -402,7 +402,7 @@
     "kind": "keeps",
     "note": "The field a tag filter is typed into, key=value.",
     "elements": [
-      "src/components/OsmPane.tsx :: OsmPane <input> placeholder \"key=value ⏎\""
+      "src/components/ui/Field.tsx :: BoxInput <input>"
     ]
   },
   {

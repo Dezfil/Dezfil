@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { onPrivateReset } from "../../auth/private-state";
 import { pinnedPopupOpen } from "../../map/use-pinned-popup";
 import { underPreview } from "../../map-preview/under-preview";
+import { escapeBelongsToField } from "../../ui/take-back";
 import {
   armedPickLabel,
   disarmPick,
@@ -124,6 +125,8 @@ function onKeydown(e: KeyboardEvent) {
     // An armed pick-mode owns this press — its own capture handler
     // disarms; the next press reaches this ladder.
     if (armedPickLabel() !== null) return;
+    // A name being typed beside the dock gives its old value back first.
+    if (escapeBelongsToField(e.target)) return;
     // With no tool armed (so no draft) and nothing selected, a pinned map
     // pop-up closes before the dock does: the press goes on to the canvas.
     if (state.tool === null && state.selected === null && pinnedPopupOpen()) return;

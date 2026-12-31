@@ -10,7 +10,7 @@ import { PlugIcon } from "@/components/ui/icons";
 import { ListArea } from "@/components/ui/ListArea";
 import { listShown } from "@/components/list-states";
 import { ErrorNote } from "@/components/ui/ErrorNote";
-import { FieldBox, Select } from "@/components/ui/Field";
+import { BoxInput, FieldBox, Select } from "@/components/ui/Field";
 import { ListCount, ListHeading } from "@/components/ListHeading";
 import { useAsyncCollection } from "@/components/use-async-collection";
 import { useSearchShortcut } from "@/components/use-search-shortcut";
@@ -161,8 +161,9 @@ export function ConnectionsLedger({ refusal }: {
       <div className={gallery.toolbar}>
         <FieldBox as="label" className={gallery.search}>
           <IconSearch />
-          <input
+          <BoxInput
             ref={searchRef}
+            accepted=""
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search connections…"

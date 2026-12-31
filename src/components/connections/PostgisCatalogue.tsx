@@ -55,6 +55,7 @@ export function PostgisCatalogue({
             aria-label="Search relations"
             placeholder="Search tables"
             value={search}
+            accepted=""
             onChange={(event) => setSearch(event.target.value)}
           />
           <div className={styles.segmented} role="group" aria-label="Relation kind">

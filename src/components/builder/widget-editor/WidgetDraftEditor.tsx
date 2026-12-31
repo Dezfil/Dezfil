@@ -15,7 +15,7 @@ import {
 import type { ReactNode } from "react";
 import { FieldLabel, Select, Textarea, TextInput } from "../../ui/Field";
 import type { Draft } from "./draft";
-import { WIDGET_TYPES } from "./draft";
+import { suggestTitle, WIDGET_TYPES } from "./draft";
 import styles from "../WidgetsTab.module.css";
 
 /** Minimal glyphs in the visualization grid's voice. */
@@ -218,6 +218,10 @@ export function WidgetDraftEditor({
             maxLength={WIDGET_TITLE_MAX}
             onChange={(e) =>
               patchDraft({ title: e.target.value, titled: true })
+            }
+            // A title nobody typed goes on following the field.
+            onTakeBack={(old) =>
+              patchDraft({ title: old, titled: draft.id !== null || old !== suggestTitle(draft) })
             }
           />
         </label>

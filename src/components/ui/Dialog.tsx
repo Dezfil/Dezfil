@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { createPortal } from "react-dom";
 import styles from "./Dialog.module.css";
 import { handFocusBack } from "./focus-for-now";
+import { useInnermost } from "./innermost";
 
 /** The modality contract, not merely a shell.
  *
@@ -47,6 +48,7 @@ export function Dialog({
   children: ReactNode;
 } & Record<`data-${string}`, string | boolean | undefined>) {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const innermost = useInnermost(true);
   // The host node is minted once, in a state initialiser rather than an
   // effect: an effect would render the dialog nowhere on the first pass and
   // then again once the host existed. It is only attached in the effect
@@ -128,6 +130,8 @@ export function Dialog({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        // The field, list or window inside this one has taken it, or will.
+        if (e.defaultPrevented || !innermost()) return;
         // Consumed: an outer surface must not also dismiss on this press.
         e.preventDefault();
         onClose();
@@ -162,7 +166,7 @@ export function Dialog({
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, innermost]);
 
   if (!host) return null;
 

@@ -43,7 +43,7 @@ function AdminInstance({ setting }: { setting: ReadSetting }) {
     <form className={cardFormClass} noValidate onSubmit={event => { event.preventDefault(); unit.save(); }}>
       <LabelledField id={NAME.id} label={NAME.label} inputId={`${ids}-name`} saved={card.saved.includes("instanceName")}
         error={error} errorId={`${ids}-name-error`}>
-        <TextInput id={`${ids}-name`} data-unit-key="instanceName" value={String(card.values.instanceName ?? "")} maxLength={80}
+        <TextInput id={`${ids}-name`} data-unit-key="instanceName" value={String(card.values.instanceName ?? "")} accepted={String(card.kept.instanceName ?? "")} maxLength={80}
           disabled={card.busy} {...fieldError(error, `${ids}-name-error`)}
           onChange={event => unit.edit("instanceName", event.target.value)} />
       </LabelledField>

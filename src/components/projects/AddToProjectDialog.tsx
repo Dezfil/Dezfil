@@ -444,6 +444,7 @@ export function AddToProjectDialog({
             aria-label="Find a project"
             autoFocus
             value={query}
+            accepted=""
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key !== "Enter") return;

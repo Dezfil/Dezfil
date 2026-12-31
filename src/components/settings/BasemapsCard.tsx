@@ -218,7 +218,7 @@ function AddStyleForm({ onAdded, onCancel }: { onAdded: (style: LibraryStyleRead
       onAdded(await accountRequest<LibraryStyleRead>(LIBRARY, "POST", { name: name.trim(), url: url.trim() }));
     } catch (failure) { setError(failureMessage(failure)); setBusy(false); }
   }
-  const escape = (event: KeyboardEvent) => { if (event.key === "Escape" && !busy) { event.preventDefault(); onCancel(); } };
+  const escape = (event: KeyboardEvent) => { if (event.key === "Escape" && !event.defaultPrevented && !busy) { event.preventDefault(); onCancel(); } };
   const fields = { name: `${ids}-name`, url: `${ids}-url` };
   return <form className={styles.form} noValidate onSubmit={event => void add(event)} onKeyDown={escape}>
     <LabelledField label="Name" inputId={fields.name} error={errors.name} errorId={`${fields.name}-error`}>

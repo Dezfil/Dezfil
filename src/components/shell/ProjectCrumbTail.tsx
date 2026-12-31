@@ -46,8 +46,8 @@ export function ProjectCrumbTailView({
           onBlur={onCommit}
           onKeyDown={(e) => {
             if (e.key === "Enter") e.currentTarget.blur();
-            if (e.key === "Escape") onCancel();
           }}
+          onCancel={onCancel}
         />
       ) : (
         <button

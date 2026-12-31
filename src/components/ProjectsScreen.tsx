@@ -27,7 +27,7 @@ import { listShown } from "./list-states";
 import { Button } from "./ui/Button";
 import { Dialog } from "./ui/Dialog";
 import { ErrorNote } from "./ui/ErrorNote";
-import { FieldBox, Select, TextInput } from "./ui/Field";
+import { BoxInput, FieldBox, Select, TextInput } from "./ui/Field";
 import { ListCount, ListHeading } from "./ListHeading";
 import { PictureRendererNotice } from "./PictureRendererNotice";
 import { readPictureListing } from "./picture-poll";
@@ -346,8 +346,8 @@ export function ProjectsScreen({
           // project mid-rename).
           e.stopPropagation();
           if (e.key === "Enter") e.currentTarget.blur();
-          if (e.key === "Escape") setEditing(null);
         }}
+        onCancel={() => setEditing(null)}
       />
     ) : (
       <span className={gallery.cardName}>{p.name}</span>
@@ -477,8 +477,9 @@ export function ProjectsScreen({
       <div className={gallery.toolbar}>
         <FieldBox as="label" className={gallery.search}>
           <IconSearch />
-          <input
+          <BoxInput
             ref={searchRef}
+            accepted=""
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search projects…"

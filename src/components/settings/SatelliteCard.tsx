@@ -82,7 +82,7 @@ function CreditRow({ settings, root, onAnswer }: { settings: Settings; root: { r
   return <SettingRow id={SATELLITE_CREDIT_ROW.id} label={SATELLITE_CREDIT_ROW.label}>
     <form className={styles.credit} noValidate onSubmit={event => { event.preventDefault(); unit.save(); }}>
       <span className={styles.creditLine}>
-        <TextInput className={styles.creditField} aria-label={SATELLITE_CREDIT_ROW.label} data-unit-key={SATELLITE_CREDIT_ROW.key} value={text}
+        <TextInput className={styles.creditField} aria-label={SATELLITE_CREDIT_ROW.label} data-unit-key={SATELLITE_CREDIT_ROW.key} value={text} accepted={String(snapshot.kept[SATELLITE_CREDIT_ROW.key] ?? "")}
           maxLength={SATELLITE_CREDIT_ROW.maxLength} disabled={snapshot.busy} {...fieldError(error, errorId)}
           onChange={event => unit.edit(SATELLITE_CREDIT_ROW.key, event.target.value)} />
         {snapshot.saved.includes(SATELLITE_CREDIT_ROW.key) && <SavedMark />}

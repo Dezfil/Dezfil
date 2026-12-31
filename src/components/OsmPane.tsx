@@ -24,7 +24,7 @@ import { QueryAreaPicker, type QueryAreaMode } from "./QueryAreaPicker";
 import { QueryDrawer } from "./QueryDrawer";
 import { Spinner } from "./Spinner";
 import { ErrorNote } from "./ui/ErrorNote";
-import { FieldBox } from "./ui/Field";
+import { BoxInput, FieldBox } from "./ui/Field";
 import type { DrawnShape, MiniViewport, AreaMode } from "./MiniMap";
 import {
   FORM_DRIVEN,
@@ -381,7 +381,7 @@ export function OsmPane({
                   </button>
                 </span>
               ))}
-              <input
+              <BoxInput
                 list="osm-tag-suggestions"
                 placeholder="key=value ⏎"
                 aria-label="Add a tag filter"
@@ -412,6 +412,10 @@ export function OsmPane({
             onChange={(value) => {
               setName(value);
               setNameEdited(true);
+            }}
+            onTakeBack={(old) => {
+              setName(old);
+              setNameEdited(old !== suggestStem(selectors));
             }}
           />
 

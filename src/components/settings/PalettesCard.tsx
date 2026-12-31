@@ -89,7 +89,7 @@ export function PalettesCard() {
     finally { setBusy(false); }
   }
 
-  const escape = (event: KeyboardEvent) => { if (event.key === "Escape" && !busy) { event.preventDefault(); close(); } };
+  const escape = (event: KeyboardEvent) => { if (event.key === "Escape" && !event.defaultPrevented && !busy) { event.preventDefault(); close(); } };
   const closeDialog = () => { if (!busy) { setDeleting(null); setDeleteError(null); } };
   const nameId = `${ids}-name`, nameErrorId = `${ids}-name-error`;
   return <SettingsCard id={PALETTES_CARD.id} title={PALETTES_CARD.title} count={palettes ? String(palettes.length) : undefined}

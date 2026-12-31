@@ -228,7 +228,7 @@
     "id": "src/components/builder/search/SearchControl.module.css :: .field::placeholder",
     "kind": "placeholder",
     "elements": [
-      "src/components/builder/search/SearchControl.tsx :: SearchControl <input.field> placeholder \"Search map & places\""
+      "src/components/builder/search/SearchControl.tsx :: SearchControl <BoxInput.field> placeholder \"Search map & places\""
     ]
   },
   {
@@ -687,36 +687,28 @@
     "id": "src/components/ui/Field.module.css :: .box > :is(input, textarea)::placeholder",
     "kind": "placeholder",
     "elements": [
-      "src/components/OsmPane.tsx :: OsmPane <datalist>",
-      "src/components/OsmPane.tsx :: OsmPane <input> placeholder \"key=value ⏎\"",
-      "src/components/OsmPane.tsx :: OsmPane <span.chip> {entry}",
-      "src/components/MapsScreen.tsx :: MapsScreen <input> placeholder \"Search maps…\"",
       "src/components/MapsScreen.tsx :: MapsScreen <kbd> \"/\"",
-      "src/components/ProjectsScreen.tsx :: ProjectsScreen <input> placeholder \"Search projects…\"",
+      "src/components/OsmPane.tsx :: OsmPane <datalist>",
+      "src/components/OsmPane.tsx :: OsmPane <span.chip> {entry}",
       "src/components/ProjectsScreen.tsx :: ProjectsScreen <kbd> \"/\"",
-      "src/components/TablesScreen.tsx :: TablesScreen <input> placeholder \"Search data…\"",
       "src/components/TablesScreen.tsx :: TablesScreen <kbd> \"/\"",
-      "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <input> placeholder \"Search workflows…\"",
       "src/components/WorkflowsScreen.tsx :: WorkflowsScreen <kbd> \"/\"",
-      "src/components/builder/FilterSection.tsx :: AddFilterPicker <input.search> placeholder \"Search fields…\"",
-      "src/components/connections/ConnectionsLedger.tsx :: ConnectionsLedger <input> placeholder \"Search connections…\"",
+      "src/components/builder/FilterSection.tsx :: AddFilterPicker <BoxInput.search> placeholder \"Search fields…\"",
       "src/components/connections/ConnectionsLedger.tsx :: ConnectionsLedger <kbd> \"/\"",
       "src/components/gallery-icons.tsx :: IconSearch <circle>",
       "src/components/gallery-icons.tsx :: IconSearch <path>",
       "src/components/gallery-icons.tsx :: Stroke <svg> {children}",
       "src/components/settings/SettingsSearch.tsx :: SearchField <IconButton.clear.hint.iconBtn>",
-      "src/components/settings/SettingsSearch.tsx :: SearchField <input> placeholder \"Search settings\"",
-      "src/components/sharing/ShareDialog.tsx :: ShareDialog <input.pickInput>",
+      "src/components/sharing/ShareDialog.tsx :: ShareDialog <BoxInput.pickInput>",
       "src/components/sharing/ShareDialog.tsx :: ShareDialog <span.token>",
-      "src/components/sql/ConsoleTableBrowser.tsx :: ConsoleTableBrowser <input.searchInput>",
-      "src/components/templates/TemplatesScreen.tsx :: TemplatesScreen <input> placeholder \"Search templates…\"",
+      "src/components/sql/ConsoleTableBrowser.tsx :: ConsoleTableBrowser <BoxInput.searchInput>",
       "src/components/templates/TemplatesScreen.tsx :: TemplatesScreen <kbd> \"/\"",
+      "src/components/ui/Field.tsx :: BoxInput <input>",
       "src/components/ui/icons.tsx :: SearchIcon <circle>",
       "src/components/ui/icons.tsx :: SearchIcon <path>",
       "src/components/ui/icons.tsx :: Svg <svg> {children}",
-      "src/components/users/UsersScreen.tsx :: UsersOpen <input> placeholder \"Search users…\"",
       "src/components/users/UsersScreen.tsx :: UsersOpen <kbd> \"/\"",
-      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <input.searchInput> placeholder \"Search sources…\""
+      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <BoxInput.searchInput> placeholder \"Search sources…\""
     ]
   },
   {
@@ -1351,10 +1343,10 @@
       "src/components/OsmPane.tsx :: OsmPane <div.sectT> \"Query Area\"",
       "src/components/OsmPane.tsx :: OsmPane <div.sectT> \"Quick queries\"",
       "src/components/OsmPane.tsx :: OsmPane <div.sectT> \"Tags\"",
-      "src/components/OsmPane.tsx :: OsmPane <input> placeholder \"key=value ⏎\"",
       "src/components/OsmPane.tsx :: OsmPane <span.chip> {entry}",
       "src/components/ui/ChoiceGroup.tsx :: ChoiceGroup <button> {choice.label}",
-      "src/components/ui/ChoiceGroup.tsx :: ChoiceGroup <span> {choice.title}"
+      "src/components/ui/ChoiceGroup.tsx :: ChoiceGroup <span> {choice.title}",
+      "src/components/ui/Field.tsx :: BoxInput <input>"
     ]
   },
   {
@@ -1702,8 +1694,8 @@
       "src/components/ui/Menu.tsx :: MenuRow <span.description> {description}",
       "src/components/ui/Menu.tsx :: MenuRow <span.label> {children}",
       "src/components/ui/Switch.tsx :: Switch <input.switch>",
+      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <BoxInput.searchInput> placeholder \"Search sources…\"",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <MenuHeading> {g.title}",
-      "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <input.searchInput> placeholder \"Search sources…\"",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <li.none> \"No source matches “\" \"”.\" {query.trim()",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.fact> {chosen.node ? <span className={styles.n",
       "src/components/workflow-canvas/InputPicker.tsx :: InputPicker <span.fact> {o.node ? <span className={styles.nodeTa",

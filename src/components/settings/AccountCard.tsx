@@ -77,7 +77,7 @@ export function AccountCard({ account, external = false, service = null }: { acc
     <form ref={form} className={cardFormClass} noValidate onSubmit={event => { event.preventDefault(); unit.save(); }}>
       <LabelledField id="set-display-name" label="Display name" inputId={`${ids}-name`} saved={card.saved.includes("name")}
         error={card.errors.name} errorId={`${ids}-name-error`}>
-        <TextInput id={`${ids}-name`} data-unit-key="name" value={text("name")} maxLength={80} required autoComplete="name"
+        <TextInput id={`${ids}-name`} data-unit-key="name" value={text("name")} accepted={String(card.kept.name ?? "")} maxLength={80} required autoComplete="name"
           disabled={card.busy} {...invalid("name")} onChange={event => unit.edit("name", event.target.value)} />
       </LabelledField>
       <p id="set-sql-name" className={styles.sqlName}><span>SQL name</span><code>{account.sqlName}</code></p>
@@ -86,7 +86,7 @@ export function AccountCard({ account, external = false, service = null }: { acc
         <TextInput id={`${ids}-email`} type="email" value={account.email} readOnly data-held autoComplete="email" />
       </LabelledField> : <LabelledField id="set-email" label="Email" inputId={`${ids}-email`} saved={card.saved.includes("email")}
         error={card.errors.email} errorId={`${ids}-email-error`}>
-        <TextInput id={`${ids}-email`} data-unit-key="email" type="email" value={text("email")} required autoComplete="email"
+        <TextInput id={`${ids}-email`} data-unit-key="email" type="email" value={text("email")} accepted={String(card.kept.email ?? "")} required autoComplete="email"
           disabled={card.busy} {...invalid("email")} onChange={event => {
             // The current password goes with the change it was asked for.
             if (normal(event.target.value) === normal(card.kept.email) && text("currentPassword")) unit.edit("currentPassword", "");

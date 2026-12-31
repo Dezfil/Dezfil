@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "rea
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { ErrorNote } from "../ui/ErrorNote";
-import { FieldBox } from "../ui/Field";
+import { BoxInput, FieldBox } from "../ui/Field";
 import { CheckIcon, ChevronIcon, PlugIcon, XIcon } from "../ui/icons";
 import { Menu, MenuItem, MenuLine } from "../ui/Menu";
 import { Face } from "../people/Face";
@@ -274,7 +274,8 @@ export function ShareDialog({
                 </button>
               </span>
             ))}
-            <input
+            <BoxInput
+              accepted=""
               className={styles.pickInput}
               ref={field}
               type="text"

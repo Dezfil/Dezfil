@@ -57,11 +57,11 @@ describe("the fields a person types in", () => {
     expect(rows.filter(({ kept, escape }) => (kept === "shown") !== (escape === "nothing"))).toEqual([]);
   });
 
-  it.fails("are drawn by the kit, which knows Escape", () => {
+  it("are drawn by the kit, which knows Escape", () => {
     expect(fields.filter((field) => !drawnByTheKit(field)).map(({ id }) => id)).toEqual([NOTE]);
   });
 
-  it.fails("do with Escape what the list says", () => {
+  it("do with Escape what the list says", () => {
     const wrong = fields.filter(({ id }) => id !== NOTE)
       .map(({ id, escape }) => ({ id, says: SAID[row.get(id)?.escape ?? ""], does: escape }))
       .filter(({ says, does }) => says !== does);

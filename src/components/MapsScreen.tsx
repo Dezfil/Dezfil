@@ -37,7 +37,7 @@ import { useScopeWorld } from "./scope/use-scope-world";
 import { ListArea } from "./ui/ListArea";
 import { listShown, scopeAt } from "./list-states";
 import { ErrorNote } from "./ui/ErrorNote";
-import { FieldBox, Select } from "./ui/Field";
+import { BoxInput, FieldBox, Select } from "./ui/Field";
 import { CheckIcon, PlusIcon } from "./ui/icons";
 import { describedByTag, ProjectTag, projectTagId } from "./ProjectTag";
 import { PublishChip } from "./PublishChip";
@@ -416,8 +416,9 @@ export function MapsScreen({
         />
         <FieldBox as="label" className={gallery.search}>
           <IconSearch />
-          <input
+          <BoxInput
             ref={searchRef}
+            accepted=""
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search maps…"
