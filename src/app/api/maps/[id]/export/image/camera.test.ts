@@ -43,6 +43,16 @@ const refusals = [
   ["zoom", 24.01, "maximum", 24], ["zoom", 26, "maximum", 24], ["zoom", -0.01, "minimum", 0],
 ] as [keyof typeof camera, number, string, number][];
 
+describe("image file name", () => {
+  it("keeps the letters of the map's name", async () => {
+    id = createMap(testAccountScope(), 'Übersicht "Straßen"').id;
+    const response = await submit(camera);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-disposition"))
+      .toBe("attachment; filename=\"Ubersicht Strassen.png\"; filename*=UTF-8''%C3%9Cbersicht%20Stra%C3%9Fen.png");
+  });
+});
+
 describe("image camera contract", () => {
   it.each(refusals)("refuses %s %s with %s %s and no side effects", async (field, value, direction, bound) => {
     const before = raw();

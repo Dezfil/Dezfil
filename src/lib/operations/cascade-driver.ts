@@ -93,6 +93,9 @@ function recordFailedCascade(
   const current = getCascade(scope, cascadeId);
   if (!current) return false; // Deletion won while admitted jobs were draining.
   for (const member of members) {
+    const recorded = current.members.find((candidate) => candidate.stepId === member.stepId);
+    // It was never to run, and its own reason is on record.
+    if (recorded?.state === "not_run") continue;
     const jobId = admitted.get(member.stepId);
     const job = (jobId ? getJob(scope, jobId) : null) ?? drained.get(member.stepId);
     if (!job) {
@@ -106,7 +109,6 @@ function recordFailedCascade(
       continue;
     }
     snapshotAttempt(scope, cascadeId, member.stepId, job);
-    const recorded = current.members.find((candidate) => candidate.stepId === member.stepId);
     if (recorded?.state === "succeeded" && job.state === "succeeded") continue;
     setMember(scope, cascadeId, member.stepId, {
       state: "failed",
@@ -148,12 +150,17 @@ export async function driveCascade(
   cascadeId: string,
   members: { stepId: string; ordinal: number }[],
   graph: Graph,
-  /** A member admitted before the drive began (a node's own run): already
-   * running, its job in flight, so the loop only waits for it. */
-  preadmitted?: { stepId: string; jobId: string },
+  { preadmitted, stopped }: {
+    /** A member admitted before the drive began (a node's own run): already
+     * running, its job in flight, so the loop only waits for it. */
+    preadmitted?: { stepId: string; jobId: string };
+    /** Members the composition recorded as not able to run. They are never
+     * admitted, and stop what depends on them as a failed one does. */
+    stopped?: ReadonlySet<string>;
+  } = {},
 ): Promise<void> {
   const states = new Map<string, MemberState>(
-    members.map((m) => [m.stepId, m.stepId === preadmitted?.stepId ? "running" : "pending"]),
+    members.map((m) => [m.stepId, m.stepId === preadmitted?.stepId ? "running" : stopped?.has(m.stepId) ? "not_run" : "pending"]),
   );
   const inflight = new Map<string, Promise<string>>();
   const admitted = new Map<string, string>();

@@ -9,10 +9,21 @@ const without = (value: object, ignored: string[]) => Object.fromEntries(Object.
 export const stable = (value: unknown): string => JSON.stringify(value, (_key, item) =>
   item && typeof item === "object" && !Array.isArray(item)
     ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b))) : item);
-const definition = (step: WorkflowStep) => without(step, [...facts, "summary", "output", "condition", "conditions", "causes", "missingInputs", "inputs", "reads", "latestAttempt", "lastSuccessAt"]);
-export const recipeContents = (recipe: WorkflowListing) => ({
-  ...without(recipe, [...facts, "summary"]), steps: recipe.steps.map(definition),
-});
+/** What a run writes about a step, and nobody edits. */
+const results = ["summary", "output", "otherOutputs", "templateResult", "condition", "conditions", "causes", "missingInputs", "inputs", "reads", "latestAttempt", "lastSuccessAt"];
+const definition = (step: WorkflowStep) => without(step, [...facts, ...results]);
+/** A step whose waiting settings a run has made the ones that count. Only the
+ * end of a run does that: an edit of a step that has a result waits. Where
+ * those settings came from counts with them, and a read tells of it only
+ * from then on. */
+const counted = (step: WorkflowStep) => without({ ...definition(step), parameters: step.proposedParameters, proposedParameters: null }, ["origin"]);
+const sameStep = (before: WorkflowStep, now: WorkflowStep) => stable(definition(before)) === stable(definition(now)) ||
+  (before.proposedParameters != null && now.proposedParameters == null && stable(counted(before)) === stable(without(definition(now), ["origin"])));
+/** Whether two reads hold the same workflow, whatever runs did in between: a
+ * run that ends is not somebody else's change. */
+export const sameRecipe = (before: WorkflowListing, now: WorkflowListing) =>
+  stable(without(before, [...facts, "summary", "steps"])) === stable(without(now, [...facts, "summary", "steps"])) &&
+  before.steps.length === now.steps.length && before.steps.every((step, index) => sameStep(step, now.steps[index]));
 export const layoutContents = (layout: LayoutRead, recipe: WorkflowListing) => ({
   ...without(layout, facts),
   // Reads prune positions of deleted nodes; a preceding accepted removal
@@ -38,10 +49,9 @@ export function additionRecovery(document: WorkflowDocument, input: AddInput): (
       const step = added[0];
       const origin = (step as WorkflowStep & { origin?: unknown }).origin;
       if (read.steps.at(-1) !== step || step.ordinal !== before.steps.length || step.operation !== input.operation ||
-          stable(step.parameters) !== stable(input.parameters) || step.proposedParameters != null ||
-          origin != null || step.output != null || step.lastSuccessAt != null) return null;
+          stable(step.parameters) !== stable(input.parameters) || step.proposedParameters != null || origin != null) return null;
       const remainder = { ...read, steps: read.steps.filter(candidate => candidate.id !== step.id) };
-      if (stable(recipeContents(before)) !== stable(recipeContents(remainder)) ||
+      if (!sameRecipe(before, remainder) ||
           stable(layoutContents(layout, before)) !== stable(layoutContents(positions, read))) return null;
       document.install(read, positions);
       return step;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PanelChoice } from "./types";
-import { CURATED_PROJECTIONS, chooseProjection, effectiveProjectionName, previewable, projectionFieldValue, requestChoice, setFormat, swapPair, typeOtherCode } from "./projection";
+import { CURATED_PROJECTIONS, chooseProjection, effectiveProjectionName, previewable, projectionFieldValue, requestChoice, setColumn, setFormat, swapPair, typeOtherCode } from "./projection";
 
 const pair: PanelChoice = { format: "pair", columns: ["lon", "lat"], projection: { kind: "implicit", code: null, text: "" } };
 
@@ -29,10 +29,19 @@ describe("the projection rule and the swap", () => {
   it("H3 and GeoJSON never send a projection, whatever the field held before the format changed", () => {
     const utm = chooseProjection(pair, "25833");
     for (const format of ["h3", "geojson"] as const) {
-      const switched = setFormat(utm, format, [{ name: "cell", type: "VARCHAR" }], null);
+      const switched = setFormat(utm, format, ["cell"]);
       expect(requestChoice(switched)).toEqual({ format, columns: ["cell"] });
       expect(previewable(switched)).toBe(true);
     }
+  });
+  it("a column picked for the latitude first leaves the longitude open, and one picked twice moves", () => {
+    const empty = { ...pair, columns: [] };
+    const latitude = setColumn(empty, 1, "lat");
+    expect(latitude.columns).toEqual(["", "lat"]);
+    expect(previewable(latitude)).toBe(false);
+    expect(previewable(setColumn(latitude, 0, "lon"))).toBe(true);
+    expect(setColumn(latitude, 0, "lat").columns).toEqual(["lat", ""]);
+    expect(swapPair(latitude).columns).toEqual(["lat", ""]);
   });
   it("the readout names the projection in effect: the explicit code, the declared record, else WGS 84", () => {
     expect(effectiveProjectionName(requestChoice(pair), null)).toBe("WGS 84");

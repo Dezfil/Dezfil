@@ -119,10 +119,15 @@ Agents can read the same list from the [API description](openapi.json):
 | `invalid_request` | 400, in a few cases 404, 409, 410 or 422 | The request is malformed, or a field fails validation. A change to a map or workflow that sends no edit revision, or a malformed one, answers this too. | Fix what the message names. Read a map or workflow before you change it, and send its `editRevision` in the `X-Edit-Revision` header, or over MCP as the `expected_revision` argument. |
 | `method_not_allowed` | 405 | The path exists, but not with this method. | Use a method from the `Allow` header. |
 | `stale_revision` | 409 | Someone changed the item after you read it. Your change was not applied. | Read the item again, then redo your change on what you find. |
+| `history_changed` | 409 | The step you named in an undo or redo is not the next one any more, or its drawing is not in the version you sent. Nothing changed. | Read the map's history again, and send the step it names if you still mean that one. |
 | `input_changed` | 409 | A dataset or a PostGIS connection was changed while your change to it ran. Nothing was saved. | Read the item again, then redo your change on what you find. |
 | `instance_limit_reached` | 409 | The instance holds its limit of maps, projects or people. Nothing is created. | Delete an item or raise the setting named by `key`. A locked setting needs its variable changed and a restart. See [Limits](limits.md#maps-projects-and-people). |
 | `name_taken` | 409, or 400 when you save a workflow step | A dataset of that name exists already, or you have a connection of that name. | Choose another name. |
 | `run_in_flight` | 409 | The workflow is already running, and a workflow runs one run at a time. | Wait for the run to finish, or cancel it, then start again. |
+| `no_step_can_run` | 409 | Every step of the run has something wrong, or needs one that has. Nothing started. | Correct the step the message names, then start again. With `plan: true` the answer says what stops each step. |
+| `plan_changed` | 409 | The run would carry other steps than the `members` or `stopped` you sent. Nothing started. | Ask for the plan again with `plan: true`, then start what it says. |
+| `no_pending_edit` | 409 | You discarded a change of a workflow step, and none is waiting. A run that finished since has made it count. | Read the workflow again. |
+| `removed_step_gone` | 404 | There is no record of the removed step for you to bring back. A workflow keeps the last 50, each for the person who removed it and for the workflow's owner, and none after a move to another project or owner. | Add the step again. |
 | `refresh_in_flight` | 409 | A refresh of this dataset is already running. | Retry when it finishes. |
 | `request_body_too_large` | 413 | The body is over the operation's byte limit. | Send a smaller body. The [operation reference](https://dezfil.io/docs/api/reference/) gives each operation's limit. |
 | `upload_too_large` | 413 | The file is over the instance's largest upload, or a picture is over its fixed 10 MB. | Send a smaller file, or ask an admin to raise the limit. A picture's limit is fixed. See [Limits](limits.md). |
@@ -137,6 +142,7 @@ Agents can read the same list from the [API description](openapi.json):
 |---|---|---|---|
 | `sql_rejected` | 400 | The SQL is not one read-only `SELECT`, or it reads a file directly. | Send one `SELECT` over your datasets. |
 | `sql_error` | 400 | The SQL failed to parse or run, or it names a dataset you cannot reach. | Fix the SQL. `position` points at the problem when the engine gives one. Another person's dataset is `<sql name>.<dataset>`: see [Who may do what](http-api.md#who-may-do-what). |
+| `table_missing` | 400 | A layer's SQL names a table that does not exist. You get this for a map whose SQL reads your own space; for a table that is not yours to see, `sql_error` says only that it is not available to you. | Import the table again under this name, or change the layer's SQL. |
 | `query_timeout` | 422 | The query ran past the instance's query time limit. | Narrow the query, with a `WHERE` or fewer columns. The message names the setting that raises the limit. See [Limits](limits.md). |
 | `query_engine_ended` | 500 | The query engine stopped while it ran the query. It starts again for the next query. | Send the query once more. If it ends the engine again, change it. |
 | `query_memory_exceeded` | 400 | The query needed more memory than the engine allows SQL. | Narrow the query, or ask the operator to raise `DEZFIL_QUERY_MEMORY_MB`. |

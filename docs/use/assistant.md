@@ -40,7 +40,7 @@ While it works, the box reads **Working…** and **Send** turns into **Stop**.
 
 An action's line shows a spinner, then a check mark when it is done or a cross when it is not. The cross is red after an error, and grey when you said no or stopped.
 
-Changes from one message form one step in the map's history, so **Undo** in the top bar takes them back together. An edit of your own in between starts a new step.
+Changes from one message form one step in the map's history: **Undo** in the top bar takes them back together. Your edit in between, or a drawn shape, starts a new step.
 
 ### What it checked
 

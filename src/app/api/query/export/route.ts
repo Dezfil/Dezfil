@@ -1,4 +1,5 @@
 import { streamPrivateCopy } from "@/lib/export/copy-stream";
+import { attachment } from "@/lib/export/download-name";
 import { admitResourceWork, inDeletionWork } from "@/lib/auth/account-deletion-work";
 import { largeJsonValue } from "@/lib/api/json-body";
 import { requireRequestScope } from "@/lib/auth/scope-http";
@@ -149,7 +150,7 @@ export async function GET(request: Request) {
       headers: {
         "content-type": claimed.contentType,
         ...savedLength(claimed.size),
-        "content-disposition": `attachment; filename="${claimed.filename}"`,
+        "content-disposition": attachment(claimed.filename),
         "cache-control": "no-store",
       },
     });

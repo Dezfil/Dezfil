@@ -10,7 +10,7 @@ async function move(page: Page, id: string) {
   await page.mouse.move(x, y); await page.mouse.down();
   await page.mouse.move(x + 100, y + 70, { steps: 8 }); await page.mouse.up();
 }
-for (const change of ["parameters", "promotion"]) test(`canvas keeps a stale drag, parameters and note after ${change}`, async ({ browser, request, baseURL }) => {
+for (const change of ["parameters", "parameters and a run"]) test(`canvas keeps a stale drag, parameters and note after ${change}`, async ({ browser, request, baseURL }) => {
   const people: Person[] = [];
   try {
     const tag = runTag();
@@ -31,7 +31,8 @@ for (const change of ["parameters", "promotion"]) test(`canvas keeps a stale dra
     if (change === "parameters") {
       expect((await readThenWriteRequestSetup(bo.api, path, () => ({ method: "PATCH", path: `${path}/steps/${node}`, options: { data: { parameters: { name: `output_${tag}`, sql: "SELECT 2 AS value" } } } }))).status()).toBe(200);
     } else {
-      // Materialise once, then propose and run a replacement to exercise promotion.
+      // Materialise once, then change it and run the change: the edit is what
+      // this page has not seen, and the run after it hides nothing of that.
       const start = async () => {
         const plan = await bo.api.post(`${path}/runs`, { data: { plan: true } }); expect(plan.status()).toBe(200);
         const started = await bo.api.post(`${path}/runs`, { data: {}, headers: { "X-Edit-Revision": (await plan.json()).editRevision } }); expect(started.status()).toBe(202);

@@ -7,7 +7,7 @@ import type { TileAccess } from "./tiles/access";
 import type { DatasetScope } from "./query/access";
 import { limits } from "./limits";
 import { ApiError } from "./api/errors";
-import { DatasetUnavailable, safeEngineMessage } from "./query/engine-message";
+import { namesReference, safeEngineMessage } from "./query/engine-message";
 import { boundedEvaluation, EvaluationCancelled } from "./query/bounded";
 import { effectiveSql, filteredSql, wrappable, OD_GEOMETRY } from "./query/compile";
 import type { Layer } from "./metadata/maps";
@@ -24,6 +24,7 @@ import { buildInlineAnswer } from "./query/render-features";
 import { buildInlineText } from "./query/render-text";
 import { renderBytesExceeded } from "./query/render-budget";
 import { knownOverLimit, rememberOverLimit, type OverLimitAnswer } from "./render-over-limit";
+import { drawingsRead, type DrawingVersion } from "./sketch/version";
 
 function ident(s: string): string { return `"${s.replace(/"/g, '""')}"`; }
 
@@ -71,6 +72,10 @@ export interface LayerRenderData {
    * the interaction lists through, so the response never names a field
    * the wire lacks. */
   publishedFields?: string[];
+  /** The drawings the layer reads, each in the state this answer shows: for
+   * tiles the one they were made from, and absent while they are being made.
+   * Only for a caller that asked, and only where the layer reads one. */
+  drawings?: DrawingVersion[];
   /** Present when any of the properties is a time difference: their names.
    * The values are the engine's text, `1 day 02:00:00`, which for a short one
    * looks like a time of day, so whoever shows them has to be told. */
@@ -126,6 +131,8 @@ export interface RenderLayerOpts {
    * what only that connection can tell of it: an inline answer is complete,
    * a tiled one has its archive or waits for it. */
   drawn?: (conn: DuckDBConnection, mode: "inline" | "tiled") => Promise<void>;
+  /** Names the drawings the answer shows and their states. */
+  drawings?: boolean;
   /** Takes a complete inline answer as the JSON it goes out as, where the
    * engine can write it, which costs a third of building it here. The answer
    * returned then says what it is and holds no features. */
@@ -162,7 +169,7 @@ export async function renderLayer(
       layer.id,
       error instanceof ApiError ? error.code : "sql_error",
       error instanceof Error
-        ? error instanceof DatasetUnavailable ? error.message : safeEngineMessage(error.message)
+        ? namesReference(error) ? error.message : safeEngineMessage(error.message)
         : "The layer could not render.",
     );
   }
@@ -278,6 +285,11 @@ export async function layerAnswer(
       };
     };
 
+    const drawings = () => {
+      const read = opts.drawings ? drawingsRead(conn) : [];
+      return read.length > 0 ? { drawings: read } : null;
+    };
+
     let sub = subFor(filters);
     let { featureCount, geometryType, held } = await summarize(sub);
     // A template's layer has no tile road: it draws within the limits or
@@ -312,7 +324,9 @@ export async function layerAnswer(
         },
       );
       if (answer.ok) await opts.drawn?.(conn, "tiled");
-      return { ...answer, ...await sized(overBytes !== undefined) };
+      // Ready tiles were made from the very files this evaluation read.
+      const drawn = answer.tiles?.state === "ready" ? drawings() : null;
+      return { ...answer, ...drawn, ...await sized(overBytes !== undefined) };
     };
     // A layer whose undelegated result cannot ship falls back to every
     // filter in SQL: correct results, settled on release, just not live.
@@ -373,6 +387,7 @@ export async function layerAnswer(
         geometryType,
         ...(liveFiltered ? { liveFiltered } : null),
         ...publishedFields,
+        ...drawings(),
         ...intervalFields,
         ...tooLarge,
       });

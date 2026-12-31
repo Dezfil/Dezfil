@@ -86,6 +86,11 @@ export const limits = {
   get tileBuildTimeoutMs(): number {
     return resolveNumber("tileBuildTimeoutS") * 1000;
   },
+  /** The most one tile build may have on the disk, in bytes (default 10 GB):
+   * its export, its archive and the tiler's temporary files together. */
+  get tileBuildMaxBytes(): number {
+    return resolveNumber("tileBuildMaxMb") * 1024 * 1024;
+  },
   /** Server image-render budget in milliseconds (default 90 s) — spans
    * queue wait through response; a render past it dies with the coded
    * error, never lingers. */

@@ -2,12 +2,16 @@
  * Stores register their own reset without pulling the builder into the shell. */
 const resets = new Set<() => void>();
 let closed = false;
+let account: string | null = null;
 export const ACCOUNT_STORAGE_KEY = "dezfil:account";
 const TAB_ACCOUNT_KEY = "dezfil:tab-account";
 export const ACCOUNT_CHANGED_EVENT = "dezfil:account-changed";
 
-export function onPrivateReset(reset: () => void): void { resets.add(reset); }
+/** The answer takes the reset away again. */
+export function onPrivateReset(reset: () => void): () => void { resets.add(reset); return () => { resets.delete(reset); }; }
 export function privateStateOpen(): boolean { return !closed; }
+/** The account the page belongs to, once the server has named it. */
+export function privateAccount(): string | null { return account; }
 
 function storage(kind: "localStorage" | "sessionStorage"): Storage | undefined {
   try { return globalThis[kind]; } catch { return undefined; }
@@ -42,6 +46,7 @@ export function openPrivateState(accountId: string): void {
   }
   write(local, ACCOUNT_STORAGE_KEY, accountId);
   write(session, TAB_ACCOUNT_KEY, accountId);
+  account = accountId;
   closed = false;
 }
 

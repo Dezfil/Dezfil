@@ -1,16 +1,17 @@
 import { deriveTableName } from "@/lib/ingest/naming";
 import { readStored } from "../save-again";
 import type { WorkflowListing, WorkflowStep } from "../workflow-model";
-import { layoutContents, recipeContents, stable } from "./addition-recovery";
+import { layoutContents, sameRecipe, stable } from "./addition-recovery";
 import type { LayoutRead } from "./placement";
 import type { WorkflowDocument } from "./workflow-document";
 
 /**
  * Whether a save whose answer never came is stored after all: the workflow
  * as the server holds it differs from the one the save was made on by that
- * save, and by nothing else. A change beside it is somebody else's, so
- * nothing is found, and the save meets the server's own refusal instead of
- * taking their work for its own.
+ * save, and by nothing else. What a run did in the meantime is not a change.
+ * A change beside the save is somebody else's, so nothing is found, and the
+ * save meets the server's own refusal instead of taking their work for its
+ * own.
  */
 
 export interface Held { recipe: WorkflowListing; layout: LayoutRead }
@@ -25,7 +26,6 @@ async function changed(document: WorkflowDocument): Promise<{ before: Held; now:
   if (now.recipe.editRevision === revision || now.recipe.editRevision !== positions.layout.editRevision) return null;
   return { before: { recipe, layout }, now: { recipe: now.recipe, layout: positions.layout } };
 }
-const sameRecipe = (a: WorkflowListing, b: WorkflowListing) => stable(recipeContents(a)) === stable(recipeContents(b));
 const sameLayout = (a: LayoutRead, b: LayoutRead, recipe: WorkflowListing) => stable(layoutContents(a, recipe)) === stable(layoutContents(b, recipe));
 
 export async function storedLayout(document: WorkflowDocument, sent: Pick<LayoutRead, "steps" | "sources" | "notes">): Promise<Held | null> {

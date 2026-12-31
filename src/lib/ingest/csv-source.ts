@@ -2,7 +2,9 @@ import type { DuckDBConnection } from "@duckdb/node-api";
 import { trustedH3Ready } from "@/lib/duckdb";
 import { COORDINATE_PAIRS, isNumericCsvType, suspectCsvHeader, type CsvColumn } from "./csv-geometry";
 import { recognizeCsvContent } from "./content-recognition";
-import { ident, lit } from "./sql";
+import { readCsv, type HeldColumns } from "./csv-reading";
+import { csvWarnings } from "./csv-warnings";
+import { ident } from "./sql";
 
 const EXACT_COORDINATE_MEMBER_NAMES = new Set(
   COORDINATE_PAIRS.flatMap((pair) => [pair.lon, pair.lat]),
@@ -46,14 +48,12 @@ export async function withBlankCoordinateFacts(
   }));
 }
 
-export async function planCsvSource(conn: DuckDBConnection, sourcePath: string) {
-  const from = `read_csv(${lit(sourcePath)})`;
-  const described = (await conn.runAndReadAll(`DESCRIBE SELECT * FROM ${from}`)).getRowObjects();
-  const columns = await withBlankCoordinateFacts(conn, from, described.map(c => ({
-    name: String(c.column_name), type: String(c.column_type),
-  })));
+export async function planCsvSource(conn: DuckDBConnection, sourcePath: string, held?: HeldColumns) {
+  const reading = await readCsv(conn, sourcePath, held), { from } = reading;
+  const columns = await withBlankCoordinateFacts(conn, from, reading.columns);
   return {
     ...await recognizeCsvContent(conn, from, columns, trustedH3Ready),
     headerSuspect: suspectCsvHeader(columns),
+    missing: await csvWarnings(sourcePath, reading),
   };
 }

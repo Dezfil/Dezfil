@@ -1,9 +1,9 @@
 import { DOCUMENT_FACT_PROPERTIES, EDIT_REVISION_SCHEMA, editRevisionParam, editRevisionResponses } from "./openapi-document-facts";
 import { datasetAccess } from "./openapi-dataset-access";
 import { ownedCreationOp } from "./openapi-owned-creation";
-import { SKETCH_ROW_COUNT_RESPONSE } from "./openapi-tool-responses";
+import { DRAWING_CHANGE_SCHEMA, HISTORY_STEP_SCHEMA, SKETCH_ROW_COUNT_RESPONSE } from "./openapi-tool-responses";
 import { LOCAL_ADD, LOCAL_DELETE, LOCAL_READ, LOCAL_REPLACE } from "./operation-mcp";
-import { READ_ONLY, writes, resource } from "./operation-metadata";
+import { READ_ONLY, stepped, writes, resource } from "./operation-metadata";
 import { op, pathParam, ERROR_RESPONSE } from "./openapi-helpers";
 
 export const SKETCH_PATHS = {
@@ -54,7 +54,10 @@ export const SKETCH_PATHS = {
         "First commit of a draw session: mints the sketch " +
         "dataset — named from the map's name plus _sketch, advancing " +
         "a visible numeric suffix on collision — and its owning layer " +
-        "together, provenance recorded, no history step. The feature " +
+        "together, provenance recorded. The new layer gives the map a " +
+        "new editRevision. The shape is a step of the " +
+        "map's history: undoing it takes the shape and leaves the " +
+        "empty layer. The feature " +
         "passes the same structural gate as every later commit: kind " +
         "one of point, line, polygon, rectangle, circle, freehand; " +
         "geometry the kind's GeoJSON family (polygon kinds are one " +
@@ -67,7 +70,7 @@ export const SKETCH_PATHS = {
       tag: "Sketches",
       storage: "write", tool: "create_sketch", mcp: LOCAL_ADD,
       display: {"verb": "Started a sketch on the map {subject}", "subject": {"resource": "maps", "argument": "id"}},
-      effects: writes(resource("tables", "", "tableId"), resource("layers", "", "layerId"), resource("maps", "id")),
+      effects: stepped(writes(resource("tables", "", "tableId"), resource("layers", "", "layerId"), resource("maps", "id"))),
       parameters: [pathParam("id", "Map id."), editRevisionParam],
       requestBody: {
         "x-byte-limit": 16_777_216,
@@ -120,8 +123,10 @@ export const SKETCH_PATHS = {
                   layerId: { type: "string" },
                   layerName: { type: "string" },
                   featureId: { type: "string" },
+                  historyStep: HISTORY_STEP_SCHEMA,
+                  drawing: DRAWING_CHANGE_SCHEMA,
                 },
-                required: ["table", "layerId", "featureId"],
+                required: ["table", "layerId", "featureId", "historyStep", "drawing"],
               },
             },
           },
@@ -168,13 +173,15 @@ export const SKETCH_PATHS = {
         "under the same structural gate and vertex ceiling as the " +
         "first. The dataset's id and name never change; the artifact " +
         "is rewritten and every dependent layer's render refreshes. " +
+        "Each shape is a history step of its own, also within one " +
+        "turn, and leaves the map's editRevision as it is. " +
         "A sketch's features change only by its drawer, whatever the " +
         "map's role grants; anyone else who reaches it is refused with " +
         "forbidden.",
       tag: "Sketches",
       storage: "write", tool: "append_sketch_feature", mcp: LOCAL_ADD,
       display: {"verb": "Added a feature to the sketch {subject}", "subject": {"resource": "tables", "argument": "name"}},
-      effects: writes(resource("tables", "name")),
+      effects: stepped(writes(resource("tables", "name"))),
       parameters: [pathParam("name", "Sketch table name.")],
       requestBody: {
         "x-byte-limit": 16_777_216,
@@ -191,7 +198,7 @@ export const SKETCH_PATHS = {
       },
       responses: {
         "201": {
-          description: "The appended feature's id and the new count.",
+          description: "The appended feature's id, the new count, its history step and the drawing's version.",
           content: {
             "application/json": {
               schema: {
@@ -199,8 +206,10 @@ export const SKETCH_PATHS = {
                 properties: {
                   featureId: { type: "string" },
                   rowCount: { type: "integer" },
+                  historyStep: HISTORY_STEP_SCHEMA,
+                  drawing: DRAWING_CHANGE_SCHEMA,
                 },
-                required: ["featureId", "rowCount"],
+                required: ["featureId", "rowCount", "historyStep", "drawing"],
               },
             },
           },
@@ -220,11 +229,12 @@ export const SKETCH_PATHS = {
         "polygon or freehand feature. Kind and vertex count are " +
         "preserved; points, lines, rectangles and circles refuse; the " +
         "moved ring passes the same structural gate as a fresh commit. " +
+        "The move is a step of the map's history. " +
         "Only the sketch's drawer moves a vertex.",
       tag: "Sketches",
       storage: "write", tool: "move_sketch_vertex", mcp: LOCAL_REPLACE,
       display: {"verb": "Moved a vertex of the sketch {subject}", "subject": {"resource": "tables", "argument": "name"}},
-      effects: writes(resource("tables", "name")),
+      effects: stepped(writes(resource("tables", "name"))),
       parameters: [
         pathParam("name", "Sketch table name."),
         pathParam("featureId", "Drawn feature id."),
@@ -262,14 +272,15 @@ export const SKETCH_PATHS = {
     delete: op(datasetAccess({
       summary: "Delete one drawn feature",
       description:
-        "Removes exactly that row. The dataset keeps its id " +
+        "Removes exactly that row, as a step of the map's history: " +
+        "undoing it gives the same shape back. The dataset keeps its id " +
         "and name; deleting the last row leaves the empty dataset " +
         "and its layer in place. Only the sketch's drawer deletes a " +
         "feature.",
       tag: "Sketches",
       storage: "write", tool: "delete_sketch_feature", mcp: LOCAL_DELETE,
       display: {"verb": "Deleted a feature of the sketch {subject}", "subject": {"resource": "tables", "argument": "name"}},
-      effects: writes(resource("tables", "name")),
+      effects: stepped(writes(resource("tables", "name"))),
       parameters: [
         pathParam("name", "Sketch table name."),
         pathParam("featureId", "Drawn feature id."),

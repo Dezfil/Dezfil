@@ -163,7 +163,7 @@ describe("a failed member", () => {
   }, 180_000);
 
   it("keeps the server's sentence for a member refused before any job", async () => {
-    // Refused at *admission* — the input is not a table — so no job is minted
+    // Refused before *admission* — the input is not a table — so no job is minted
     // and the only channel that could carry the reason is the member row.
     // This kept `not_found` and threw the sentence away, so a stopped run
     // could never say which input it meant.
@@ -176,7 +176,7 @@ describe("a failed member", () => {
     const cascade = await runAll();
 
     const member = memberOf(cascade, refused.id);
-    expect(member.state).toBe("failed");
+    expect(member.state).toBe("not_run");
     expect(member.jobId).toBeNull();
     expect(member.stoppedBy).toBe("not_found");
     // The half a user can act on: which table is missing, by name.
@@ -861,7 +861,8 @@ describe("what the cascade record keeps for itself", () => {
 describe("a run reads whole on its own", () => {
   it("keeps each attempted member's attempt with the run, and names a removed node", async () => {
     const one = step("SELECT name FROM stations", "whole_one");
-    const two = step("SELECT name FROM nowhere_at_all", "whole_two");
+    // Binds, so it is admitted; the cast fails once rows are read.
+    const two = step("SELECT CAST(name AS INTEGER) AS name FROM stations", "whole_two");
     const three = step("SELECT name FROM whole_two", "whole_three");
     const run = await runAll();
     expect(run.outcome).toBe("partly_completed");
@@ -872,11 +873,12 @@ describe("a run reads whole on its own", () => {
     expect(first.attempt?.acceptedAt).toBeTruthy();
     expect(first.attempt?.finishedAt).toBeTruthy();
     expect(first.attempt?.output?.name).toBe("whole_one");
-    // The failed member's attempt retains the safe query failure.
+    // The failed member's attempt keeps what the engine said.
     const failed = memberOf(run, two.id);
     expect(failed.state).toBe("failed");
     expect(failed.attempt?.state).toBe("failed");
-    expect(failed.attempt?.error?.message).toBe("The query refers to an unknown table.");
+    const said = failed.attempt!.error!.message;
+    expect(said).toContain("alex");
     // A member never attempted has no attempt.
     const blocked = memberOf(run, three.id);
     expect(blocked.state).toBe("not_run");
@@ -888,7 +890,7 @@ describe("a run reads whole on its own", () => {
     const after = readCascade(testAccountScope(), run.id);
     expect(memberOf(after, one.id).attempt?.state).toBe("succeeded");
     expect(memberOf(after, one.id).attempt?.output?.name).toBe("whole_one");
-    expect(memberOf(after, two.id).attempt?.error?.message).toBe("The query refers to an unknown table.");
+    expect(memberOf(after, two.id).attempt?.error?.message).toBe(said);
     // The node removed, the run still names it.
     removeStep(two.id);
     expect(memberOf(readCascade(testAccountScope(), run.id), two.id).name).toBe("whole_two");

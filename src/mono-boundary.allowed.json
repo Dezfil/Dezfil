@@ -1234,10 +1234,11 @@
       "src/components/builder/LayerList.tsx :: LayerMeta <span.meta> {layerUnavailable(render) ? ( <span clas"
     ],
     "inherits": [
-      "src/components/builder/LayerList.tsx :: LayerMeta <span.errBadge> \"error\"",
       "src/components/builder/LayerList.tsx :: LayerMeta <span.loading> \"Loading…\"",
       "src/components/builder/LayerList.tsx :: LayerMeta <span.locked> \"Not available to you\"",
-      "src/components/builder/LayerList.tsx :: LayerMeta <span.tileBadge> \"preparing tiles…\""
+      "src/components/builder/LayerList.tsx :: LayerMeta <span.tileBadge> \"preparing tiles…\"",
+      "src/components/builder/LayerList.tsx :: LayerTrouble <span.errBadge> \"error\"",
+      "src/components/builder/LayerList.tsx :: LayerTrouble <span.gone> \"Table\" \"is gone\" {gone}"
     ]
   },
   {

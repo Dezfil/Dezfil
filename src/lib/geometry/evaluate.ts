@@ -4,6 +4,7 @@ import type { GeometryCrs } from "@/lib/geometry-evidence";
 import { crsEvidence, decoderSql, degreeSql, presentSql } from "@/lib/ingest/content-decoders";
 import { ident, lit } from "@/lib/ingest/sql";
 import { readCrsDeclarations } from "@/lib/ingest/content-crs";
+import { pairNumbers } from "./pair-numbers";
 import { projectionSupported } from "./projections";
 import type { GeometryChoice, GeometryIssue } from "./types";
 import { stageGeometry } from "./stage";
@@ -32,7 +33,8 @@ export async function evaluateGeometry(conn: DuckDBConnection, from: string, cho
     issues.push({ code: "h3_unavailable", message: "H3 validation is unavailable on this instance." });
     decode = "NULL::GEOMETRY";
   }
-  if (!native && choice.format === "pair") decode = `CASE WHEN ${presentSql(choice.columns)} THEN ST_Point(TRY_CAST(${ident(choice.columns[0])} AS DOUBLE), TRY_CAST(${ident(choice.columns[1])} AS DOUBLE)) END`;
+  const pair = !native && choice.format === "pair" ? await pairNumbers(conn, from, choice) : null;
+  if (pair) decode = `CASE WHEN ${presentSql(choice.columns)} THEN ST_Point(${pair.sql.join(", ")}) END`;
   // A physical stage makes the parse and vertex check
   // reusable across the degree verdict, measurement and artifact write.
   // A subquery/CTE alone is inlined anew by each separate SQL statement.
@@ -53,7 +55,7 @@ export async function evaluateGeometry(conn: DuckDBConnection, from: string, cho
     const transformed = `SELECT *, ${transform} AS ${ident(placed)} FROM ${stage}`;
     const placedFits = epsg === 4326 ? fitsColumn : degreeSql(ident(placed));
     const evaluated = `SELECT *, ST_SetCRS(CASE WHEN ${placedFits} THEN ${ident(placed)} END, 'OGC:CRS84') AS ${ident(output)} FROM (${transformed})`;
-    return { from: `(${evaluated})`, raw, present, placed, output, crs, issues, degreeCompatible, dispose };
+    return { from: `(${evaluated})`, raw, present, placed, output, crs, issues, degreeCompatible, pair, dispose };
   } catch (error) {
     await dispose();
     throw error;

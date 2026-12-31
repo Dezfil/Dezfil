@@ -5,7 +5,7 @@ vi.mock("./edits-context", () => ({ useEdits: () => context.edits }));
 vi.mock("./run-context", () => ({ useRunner: () => context.runner }));
 const context = vi.hoisted(() => ({ edits: null as unknown, runner: null as unknown }));
 import { HookHarness } from "./hook-harness";
-import { RecipeEditor } from "./use-recipe-edits";
+import { RecipeEditor, savesForRun } from "./use-recipe-edits";
 import { useWorkflowRun } from "./use-workflow-run";
 import { usePanelDraft } from "./use-panel-draft";
 import { useRunConfirm } from "./use-run-confirm";
@@ -21,7 +21,7 @@ function setup() {
   vi.stubGlobal("document", { addEventListener() {}, removeEventListener() {}, activeElement: null });
   const states: SaveState[] = [];
   const editor = new RecipeEditor("w", { onState: (s) => states.push(s), onAccepted() {} }, { lockReason: () => null, say() {} });
-  const h = new HookHarness(() => useWorkflowRun("w", { settle: editor.settled, onRecipeChanged: async () => true, onTablesChanged: async () => true, onRunSeen() {} }));
+  const h = new HookHarness(() => useWorkflowRun("w", { ...savesForRun(editor), onRecipeChanged: async () => true, onTablesChanged: async () => true, onRunSeen() {} }));
   cleanups.push(() => h.unmount());
   w.pending("GET", "/api/recipes/w/runs")[0].ok({ runs: [] });
   context.edits = editor; context.runner = h.value;
@@ -132,7 +132,9 @@ describe("review: structural rejections belong to the settle window", () => {
   });
 });
 
-async function blocked(c: ReturnType<typeof setup>) {
+/** What stands unsaved stops Run: a save that failed stops every run, a value
+ * that was refused stops its own step and is left out of the others' run. */
+async function blocked(c: ReturnType<typeof setup>, kind = "failed") {
   // Give a leaked start an immediate refusal, so a regression fails on its
   // actual outcome/request count instead of timing out on our manual wire.
   const fetch = vi.fn(async (path: RequestInfo | URL, init?: RequestInit) => {
@@ -143,7 +145,13 @@ async function blocked(c: ReturnType<typeof setup>) {
   vi.stubGlobal("fetch", fetch);
   for (let i = 0; i < 2; i++) {
     expect(await c.runner.runNode("a")).toMatchObject({ kind: "save_failed" });
-    expect(await c.runner.start({})).toMatchObject({ kind: "save_failed" });
+    expect(await c.runner.start(kind === "failed" ? {} : { fromStepId: "a" })).toMatchObject({ kind: "save_failed" });
+  }
+  if (kind === "refused") {
+    expect(await c.runner.start({})).toMatchObject({ kind: "refused", code: "unexpected_start" });
+    expect(fetch.mock.calls.map(([path, init]) => [String(path), JSON.parse(String(init?.body))])).toEqual([["/api/recipes/w/runs", { heldBack: ["a"] }]]);
+    vi.stubGlobal("fetch", c.w.fetch);
+    return;
   }
   const confirm = new HookHarness(() => useRunConfirm({ runner: c.runner }));
   await confirm.value.askRun(null); confirm.render();
@@ -161,14 +169,14 @@ describe("owned failures", () => {
     const flushing = c.runner.flushPanel();
     if (kind === "failed") { c.w.pending("PATCH", patch)[0].refuse(500, "internal", "Couldn't save the change."); await c.w.unchanged("w"); } else c.w.pending("PATCH", patch)[0].refuse(422, "invalid", "Distance refused");
     await flushing; panel.render();
-    await blocked(c);
+    await blocked(c, kind);
     const other = c.editor.edit("b", { distance: 20 }); c.w.pending("PATCH", "/api/recipes/w/steps/b")[0].ok({ step: stepOf("b", { distance: 20 }), applied: "active" }); await other;
-    await blocked(c);
+    await blocked(c, kind);
     panel.unmount(); panel = new HookHarness(() => usePanelDraft(props)); cleanups.push(() => panel.unmount());
     expect(panel.value.values.distance).toBe(99);
     if (kind === "refused") expect(panel.value.refusals.distance).toBe("Distance refused");
     else expect(c.states.at(-1)?.kind).toBe("failed");
-    await blocked(c);
+    await blocked(c, kind);
     // The message is about the value that was refused, so it goes with the first
     // change to it. The draft stays unsaved, and a run stays blocked, until it lands.
     panel.value.set("distance", 30, true); panel.render();
@@ -230,14 +238,14 @@ describe("owned failures", () => {
   });
 });
 
-it("found on the way: a locally invalid draft survives close and still blocks Run", async () => {
+it("found on the way: a locally invalid draft survives close and still holds its step back from Run", async () => {
   const c = setup(); await c.w.settle();
   const props = { step: stepOf("a", { distance: 10 }), operation: null, effective: { distance: 10 } };
   let panel = new HookHarness(() => usePanelDraft(props));
   panel.value.set("distance", -1, false); panel.render(); panel.value.setInvalid("Fix distance first.");
   panel.unmount(); expect(await c.editor.settled()).toMatchObject({ kind: "refused", message: "Fix distance first." });
   panel = new HookHarness(() => usePanelDraft(props)); cleanups.push(() => panel.unmount());
-  expect(panel.value.values.distance).toBe(-1); await blocked(c);
+  expect(panel.value.values.distance).toBe(-1); await blocked(c, "refused");
   panel.value.set("distance", 20, true); panel.render(); panel.value.setInvalid(null);
   const flush = c.runner.flushPanel(); c.w.pending("PATCH", patch)[0].ok({ step: stepOf("a", { distance: 20 }), applied: "active" }); await flush;
   expect(await c.editor.settled()).toBeNull();

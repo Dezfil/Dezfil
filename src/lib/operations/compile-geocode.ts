@@ -13,7 +13,7 @@ import type { DataTable } from "@/lib/metadata/tables";
 import type { OperationDef } from "./catalog";
 import { isTextColumn } from "./column-types";
 import type { CompiledVerb } from "./compile";
-import { columnsOf, fields, inputTable, required, str } from "./compile-support";
+import { columnNamed, columnsOf, fields, inputTable, required, str } from "./compile-support";
 
 /**
  * Admission for the verb that asks a provider.
@@ -64,9 +64,9 @@ async function addressColumn(
   params: Record<string, unknown>,
   label: string,
 ): Promise<string> {
-  const named = await fields(scope, table, params.column, "address column");
-  if (named.length !== 1) required(label, "column");
-  const column = named[0];
+  const named = columnNamed(params.column);
+  if (!named) required(label, "column");
+  const [column] = await fields(scope, table, named, "address column");
   const described = (await columnsOf(scope, table)).find(
     (c) => c.name.toLowerCase() === column.toLowerCase(),
   );

@@ -1,5 +1,4 @@
 import { GEOMETRY_PROJECTION_NAMES, type GeometryFormat, type GeometryRecord } from "@/lib/geometry-evidence";
-import { acceptedColumns, type ColumnEntry } from "./columns";
 import type { GeometryChoice, PanelChoice, PanelProjection, ProjectionEntry } from "./types";
 
 /** The seven drawn entries in the drawn order (03 C). */
@@ -58,29 +57,21 @@ export function swapPair(choice: PanelChoice): PanelChoice {
   return { ...choice, columns: [choice.columns[1], choice.columns[0]] };
 }
 
-/** A format change keeps the projection state and takes the first columns
- * the new format accepts, keeping a still-accepted column where it can. */
-export function setFormat(
-  choice: PanelChoice,
-  format: GeometryFormat,
-  columns: readonly ColumnEntry[],
-  geometryColumn: string | null,
-): PanelChoice {
-  if (format === choice.format) return choice;
-  const accepted = acceptedColumns(format, columns, geometryColumn).map((c) => c.name);
-  const kept = choice.columns.filter((c) => accepted.includes(c));
-  const next = format === "pair"
-    ? [...kept, ...accepted.filter((c) => !kept.includes(c))].slice(0, 2)
-    : [kept[0] ?? accepted[0]].filter((c): c is string => c !== undefined);
-  return { ...choice, format, columns: next };
+/** A format chosen for the first time keeps the projection state and takes
+ * the columns that are proposed for it, or none. */
+export function setFormat(choice: PanelChoice, format: GeometryFormat, columns: readonly string[]): PanelChoice {
+  return { ...choice, format, columns: [...columns] };
 }
 
+/** A column that is still to be chosen is an empty name. */
 export function setColumn(choice: PanelChoice, index: 0 | 1, name: string): PanelChoice {
-  const columns = [...choice.columns];
+  if (choice.format !== "pair") return { ...choice, columns: [name] };
+  const columns = [choice.columns[0] ?? "", choice.columns[1] ?? ""];
+  const before = columns[index];
   columns[index] = name;
   // A pair names two distinct columns: picking the other field's column
   // exchanges them rather than doubling one.
-  if (choice.format === "pair" && columns[0] === columns[1]) columns[1 - index] = choice.columns[index];
+  if (columns[0] === columns[1]) columns[1 - index] = before;
   return { ...choice, columns };
 }
 

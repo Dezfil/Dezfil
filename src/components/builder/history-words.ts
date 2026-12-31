@@ -54,16 +54,20 @@ function listed(names: string[], map: boolean): string {
   return all.join(" and ");
 }
 
+/** What was done to a drawn shape. */
+const SHAPE_ACT = { add: "drawing a shape in", delete: "deleting a shape in", update: "moving a corner in" } as const;
+
 /** What pressing takes back or does again, after the verb: "Jonas’s change
- * to Collisions", "adding Lane gaps". Empty when no step is known. */
+ * to Collisions", "adding Lane gaps", "drawing a shape in Sketch". Empty when
+ * no step is known. */
 export function changeWords(steps: Steps, me: string | null): string {
   if (steps.length === 0) return "";
   const who = whose(steps[0].author, me), { names, map, op } = things(steps);
-  if (op !== "update") {
-    const act = `${op === "add" ? "adding" : "removing"} ${names[0]}`;
-    if (who === "own" || who === "unknown") return act;
-    return `${who === "deleted" ? "a deleted account" : who.name} ${act}`;
-  }
+  const acted = (act: string) => who === "own" || who === "unknown" ? act
+    : `${who === "deleted" ? "a deleted account" : who.name} ${act}`;
+  // A shape's step stands alone, whoever drew it and in whatever turn.
+  if (steps[0].scope === "shape") return acted(`${SHAPE_ACT[steps[0].op]} ${steps[0].name}`);
+  if (op !== "update") return acted(`${op === "add" ? "adding" : "removing"} ${names[0]}`);
   const many = names.length + (map ? 1 : 0) > 1, to = `to ${listed(names, map)}`;
   if (who === "own") return `your ${many ? "changes" : "change"} ${to}`;
   if (typeof who === "object") return `${who.name}’s ${many ? "changes" : "change"} ${to}`;
@@ -98,4 +102,35 @@ export function offWords(direction: HistoryDirection, off: HistoryOff): string {
 export function stepWords(direction: HistoryDirection, target: HistoryTarget | undefined, me: string | null): string {
   const change = target ? changeWords(target.steps, me) : "";
   return change ? `${WORD[direction]} ${change}` : WORD[direction];
+}
+
+/** What became of a press that took nothing. */
+export const nothing = (direction: HistoryDirection) => `Nothing was ${direction === "undo" ? "undone" : "redone"}`;
+
+/** Said when the next step was not the one the person could see, while the
+ * map is read again. */
+export function nothingMoved(direction: HistoryDirection): string {
+  return `${nothing(direction)}, because the map had a newer change.`;
+}
+
+/** The same once it was read, with what a next press would do: `target` is
+ * the step that comes next now. */
+export function nextAfterMove(direction: HistoryDirection, target: HistoryTarget | null | undefined, me: string | null): string {
+  const next = !target ? `There is nothing left to ${direction}.`
+    : target.eligible ? `Press ${WORD[direction]} again to go on.` : blockedWords(direction, target, me);
+  return `${nothingMoved(direction)} The map shows it now. ${next}`;
+}
+
+/** Said when the next step is a shape's and its drawing is not on the map yet,
+ * as while the tiles of a large one are being made. */
+export function drawingAwaited(direction: HistoryDirection): string {
+  return `${nothing(direction)}, because the drawing is still being prepared. Press ${WORD[direction]} again once the map shows it.`;
+}
+
+/** Said when the layer of its drawing failed, or a tile of it. A press has the
+ * page draw it once more: this one did, or the next one will. */
+export function drawingMissing(direction: HistoryDirection, layer: string, tried: "now" | "next"): string {
+  const again = tried === "now" ? `The map tries again now. Press ${WORD[direction]} again once it shows the drawing.`
+    : `Press ${WORD[direction]} again and the map tries once more.`;
+  return `${nothing(direction)}, because “${layer}” could not be drawn. ${again}`;
 }

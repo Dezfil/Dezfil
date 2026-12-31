@@ -1,6 +1,7 @@
 import type { Bbox } from "@/lib/bbox";
 import type { Ring } from "@/lib/overture/query";
 import { geometryParts, type PolygonalGeometry } from "@/lib/geo-shape";
+import { plainName } from "@/lib/plain-name";
 
 /**
  * Pure OverpassQL shaping — shared by the pane's live drawer and the
@@ -168,9 +169,5 @@ export function promotedKeys(selectors: Selector[]): string[] {
 export function suggestStem(selectors: Selector[]): string {
   const valued = selectors.find((s) => s.value);
   const pick = valued?.value ?? selectors[0]?.key ?? "import";
-  const cleaned = pick
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "");
-  return `osm_${cleaned || "import"}`;
+  return `osm_${plainName(pick) || "import"}`;
 }

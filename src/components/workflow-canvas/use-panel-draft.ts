@@ -69,7 +69,7 @@ export function usePanelDraft({ step, operation, effective }: { step: WorkflowSt
     return () => document.removeEventListener("focusout", onOut, true);
   }, [sessions]);
   // What the visible draft cannot save (an out-of-bounds value, a refused
-  // name): a run asked while it stands is refused with this, never run
+  // name): a run asked while it stands leaves this step out, never runs it
   // over an older payload.
   const invalidRef = useRef<string | null>(null);
   const seed = JSON.stringify({ effective, unresolved: unresolved?.revision ?? null });
@@ -107,7 +107,7 @@ export function usePanelDraft({ step, operation, effective }: { step: WorkflowSt
     const waiting = pending.take();
     // The draft on screen is what would run; if it cannot be saved as it
     // stands, nothing older is sent in its place.
-    if (invalidRef.current) return Promise.resolve({ kind: "failed", message: invalidRef.current });
+    if (invalidRef.current) return Promise.resolve({ kind: "refused", code: "unsaved_draft", message: invalidRef.current });
     return waiting ? dispatch(waiting) : Promise.resolve(null);
   }, [dispatch, pending]);
   const flushRef = useRef(flush);

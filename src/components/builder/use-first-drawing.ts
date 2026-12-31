@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useStanding } from "../ui/use-standing";
 import type { RenderedLayer } from "../map/MapCanvas";
 import type { LayerRenderData } from "./render-data";
@@ -32,6 +32,23 @@ export function useDrawnTiles() {
     setDrawnTiles((drawn) => drawn.has(layerId) ? drawn : new Set(drawn).add(layerId));
   }, []);
   return { drawnTiles, onTilesDrawn };
+}
+
+/** Told that a layer's tiles from this address are on the map, and which
+ * drawings they were made from. */
+export type TilesShown = (layerId: string, url: string, drawings: LayerRenderData["drawings"]) => void;
+/** Told that a tile of those an answer named has failed for good. */
+export type TilesFailed = (render: LayerRenderData) => void;
+
+/** A hidden layer loads no tiles, and neither does a canvas that could not
+ * start: nothing more of them will come, so the host is told at once. */
+export function useTilesNotComing(
+  layers: readonly Pick<RenderedLayer, "visible" | "tiles">[],
+  canvasFailed: boolean,
+): void {
+  useEffect(() => {
+    for (const { visible, tiles } of layers) if (canvasFailed || !visible) tiles?.onShown?.();
+  }, [layers, canvasFailed]);
 }
 
 /** Whether to say on the map that layers are loading. */

@@ -63,6 +63,7 @@ export class RemoteInstance {
   private last = 0;
   private over: EngineEnded | null = null;
   private readonly told = Promise.withResolvers<EngineEnded>();
+  private readonly left = Promise.withResolvers<void>();
 
   private constructor(private readonly child: ChildProcess) {
     child.on("message", (answer: Answer) => {
@@ -72,8 +73,9 @@ export class RemoteInstance {
       if (answer.error !== undefined) asked?.reject(new Error(answer.error));
       else asked?.resolve(answer.value as never);
     });
-    child.on("exit", (code, signal) => this.finish(signal ?? `exit code ${code}`));
-    child.on("error", (error) => this.finish(error.message));
+    child.on("exit", (code, signal) => { this.finish(signal ?? `exit code ${code}`); this.left.resolve(); });
+    // One that never started leaves nothing to wait for.
+    child.on("error", (error) => { this.finish(error.message); if (child.pid === undefined) this.left.resolve(); });
     // A process that ended closes its channel first: its exit says why. One
     // that lives on without it can answer nobody.
     child.on("disconnect", () => { child.kill("SIGKILL"); });
@@ -92,6 +94,9 @@ export class RemoteInstance {
   get ended(): EngineEnded | null { return this.over; }
   /** Resolves when the process has ended, whatever ended it. */
   get whenEnded(): Promise<EngineEnded> { return this.told.promise; }
+  /** Resolves when the process is gone from the machine: it is told to end
+   * first, and may hold and write its files until then. */
+  get whenGone(): Promise<void> { return this.left.promise; }
   /** For a test that ends the process from outside. */
   get pid(): number | undefined { return this.child.pid; }
 
@@ -99,7 +104,7 @@ export class RemoteInstance {
   closeSync(): void { this.end("closed"); }
   /** End the process now, and with it everything it was asked: for one
    * connection's sake, where it is named. */
-  end(reason: string, conn?: number): void { this.finish(reason, conn === undefined ? undefined : new Set([conn])); this.child.kill("SIGKILL"); }
+  end(reason: string, conn?: number): void { this.finish(reason, conn === undefined ? undefined : new Set([conn])); }
 
   ask<T>(name: string, given: Record<string, unknown> & { conn?: number } = {}): Promise<T> {
     if (this.over) return Promise.reject(this.over);
@@ -121,6 +126,8 @@ export class RemoteInstance {
     const asked = [...this.waiting.values()];
     this.over = new EngineEnded(reason, at ?? new Set(asked.flatMap((one) => one.conn ?? [])));
     this.waiting.clear(); this.idle();
+    // Nobody is answered from here on, so it must not work on either.
+    this.child.kill("SIGKILL");
     for (const one of asked) one.reject(this.over);
     this.told.resolve(this.over);
   }

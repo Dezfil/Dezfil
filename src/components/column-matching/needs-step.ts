@@ -1,5 +1,6 @@
 import type { GeometryCandidate } from "@/lib/geometry-evidence";
 import type { DataTable } from "../api";
+import { fittingCandidate } from "../set-geometry/suggestion";
 
 /**
  * When a landed file needs the column-matching step (default 1): its
@@ -18,9 +19,9 @@ export function needsStep(table: DataTable): boolean {
 }
 
 /** Why the step stands there, in one line above the choice: some columns look
- * like coordinates but not surely, or none does. */
+ * like coordinates but not surely, and they are filled in, or none does. */
 export function whyItAsks(candidates: readonly GeometryCandidate[]): string {
-  return candidates.length > 0
+  return fittingCandidate(candidates) !== null
     ? "Dezfil could not tell for sure which columns hold the coordinates. Check the choice below."
     : "No columns look like coordinates. Choose them, or keep the file as a plain table.";
 }

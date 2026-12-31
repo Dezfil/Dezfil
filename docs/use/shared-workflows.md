@@ -46,6 +46,8 @@ Your last changes are then not saved. They stay on the canvas, marked **Unsaved*
 
 **Not now** closes the question and keeps everything on the page.
 
+A run is not a newer version. When one ends, yours or somebody else's, your next change is saved as usual.
+
 ## Troubleshooting
 
 **A panel says "You don’t see this result".** The dataset is not in a project you can open. Ask the workflow's owner to add it to the project.

@@ -1,4 +1,5 @@
 import { execFile, type ExecFileException } from "node:child_process";
+import path from "node:path";
 import { executableFound } from "@/lib/system/executable";
 
 /**
@@ -43,7 +44,7 @@ interface ProgramRun {
  * started still holds its output pipes is stopped like any other, its pipes
  * let go, so the helper cannot keep the run open.
  */
-function runProgram(bin: string, args: string[], limitMs: number, signal?: AbortSignal): Promise<ProgramRun> {
+function runProgram(bin: string, args: string[], limitMs: number, signal?: AbortSignal, started?: (pid: number) => void): Promise<ProgramRun> {
   return new Promise((resolve) => {
     let stopped = false;
     let ending = false;
@@ -55,6 +56,7 @@ function runProgram(bin: string, args: string[], limitMs: number, signal?: Abort
       ended = { error, stdout: String(stdout), stderr: String(stderr) };
       settle();
     });
+    if (child.pid !== undefined) started?.(child.pid);
     /** Ask the program to stop, and end it outright past the grace. */
     function end(): void {
       if (ending || exited) return;
@@ -145,15 +147,20 @@ export type TilerRun =
  * One bounded run of the tiler: newline-delimited GeoJSON in, one PMTiles
  * archive out. Past `timeoutMs`, or once `signal` aborts, the process is
  * stopped, ended outright if it does not stop, and the run returns only
- * once it is gone. The layer build lane and the tile builder's Test both
- * run the tiler through here; neither waits for the other.
+ * once it is gone. Its temporary files lie beside its output, on the volume
+ * that has the room, and not in the machine's shared folder for them.
+ * `started` is told the number of the process. The layer build lane and the
+ * tile builder's Test both run the tiler through here; neither waits for the
+ * other.
  */
-export async function runTiler(input: string, output: string, timeoutMs: number, signal?: AbortSignal): Promise<TilerRun> {
+export async function runTiler(input: string, output: string, timeoutMs: number, signal?: AbortSignal, started?: (pid: number) => void): Promise<TilerRun> {
   const run = await runProgram(
     tippecanoePath(),
     [
       "-o",
       output,
+      "-t",
+      path.dirname(output),
       "-l",
       "features",
       "-zg",
@@ -166,6 +173,7 @@ export async function runTiler(input: string, output: string, timeoutMs: number,
     ],
     timeoutMs,
     signal,
+    started,
   );
   if (!run.error && !run.stopped) return { ok: true };
   const detail = run.stderr.trim().split("\n").slice(-3).join(" ");

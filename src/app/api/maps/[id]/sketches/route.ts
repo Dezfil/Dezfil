@@ -22,8 +22,8 @@ export async function GET(_request: Request, { params }: Params) {
 
 /**
  * First commit of a draw session: one failure-safe outcome minting the
- * sketch dataset and its owning layer together. Nothing enters map
- * history.
+ * sketch dataset and its owning layer together. The shape is a step of the
+ * map's history; the dataset and the layer are not.
  */
 export async function POST(request: Request, { params }: Params) {
   try {
@@ -45,6 +45,8 @@ export async function POST(request: Request, { params }: Params) {
         layerId: created.layerId,
         layerName: created.layerName,
         featureId: created.featureId,
+        historyStep: created.historyStep,
+        drawing: created.drawing,
       },
       { status: 201 },
     );

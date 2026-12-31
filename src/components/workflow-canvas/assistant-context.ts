@@ -24,8 +24,10 @@ export function lastObservedRun(runner: { active: WorkflowRun | null; ended: Wor
   return runner.active ?? runner.ended ?? null;
 }
 
-export function workflowAssistantContext(recipeId: string, member: CanvasMember | null, run: WorkflowRun | null): WorkflowAssistantContext {
-  return { page: "workflow", recipeId, selectedStepId: selectedStep(member)?.id ?? null, lastRunId: run?.id ?? null };
+/** `heldBack`: the steps with a value typed here that could not be saved. */
+export function workflowAssistantContext(recipeId: string, member: CanvasMember | null, run: WorkflowRun | null, heldBack: string[] = []): WorkflowAssistantContext {
+  return { page: "workflow", recipeId, selectedStepId: selectedStep(member)?.id ?? null, lastRunId: run?.id ?? null,
+    ...(heldBack.length ? { heldBackStepIds: heldBack } : {}) };
 }
 
 export function workflowFacts(workflowName: string, member: CanvasMember | null, run: WorkflowRun | null, members: CanvasMember[]): WorkflowPageFacts {

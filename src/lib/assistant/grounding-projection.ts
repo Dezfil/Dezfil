@@ -1,3 +1,5 @@
+import { HELD_REASON } from "@/lib/operations/held-back";
+
 /** Whitelist server envelopes. Text and SQL values remain exact data snapshots. */
 type RecordValue = Record<string, unknown>;
 export function record(value: unknown): RecordValue {
@@ -13,9 +15,12 @@ export function projectAttempt(value: unknown) {
   const source = record(value);
   return { ...attempt, error: source.error ? pick(source.error, ["code", "message"]) : null, output: source.output ? pick(source.output, ["id", "name"]) : null };
 }
-export function projectStep(value: unknown) {
+/** `held`: the page has a value for the step that could not be saved, so the
+ * settings here are not the ones on the screen, and a run leaves it out. */
+export function projectStep(value: unknown, held = false) {
   const step = record(value);
   return {
+    ...(held ? { heldBack: HELD_REASON } : {}),
     ...pick(step, ["id", "recipeId", "ordinal", "operation", "condition", "conditions", "lastSuccessAt"]),
     parameters: step.parameters, proposedParameters: step.proposedParameters,
     output: step.output ? pick(step.output, ["id", "name"]) : null,

@@ -28,7 +28,7 @@ beforeEach(() => {
   calls = [];
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     calls.push(`${init?.method ?? "GET"} ${url}`);
-    const readers = /^\/api\/tables\/([^/]+)\/readers$/.exec(url);
+    const readers = /^\/api\/tables\/([^/]+)\/readers\?allowIncomplete=true$/.exec(url);
     if (readers) return Response.json({ table: { id: readers[1], name: readers[1].slice(2), rowCount: 2 }, readers: [], unlisted: 0 });
     if (init?.method === "DELETE") return new Response(null, { status: 204 });
     throw new Error(`unexpected fetch ${url}`);
@@ -76,7 +76,7 @@ it("asks about the table whose trash was pressed, and deletes nothing on Cancel"
   await act(async () => root.render(<List names={["alpha", "beta"]} />));
   byLabel("Delete beta")!.focus();
   await act(async () => { byLabel("Delete beta")!.click(); });
-  expect(calls).toEqual(["GET /api/tables/t-beta/readers"]);
+  expect(calls).toEqual(["GET /api/tables/t-beta/readers?allowIncomplete=true"]);
   await act(async () => { button("Cancel").click(); });
   expect(byLabel("Delete beta")).not.toBeNull();
   expect(active()).toBe(byLabel("Delete beta"));

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import type { UploadQueue } from "./use-upload-queue";
+import { takeDroppedFiles } from "./dropped-files";
 import { attributedSkippedNotice } from "./skipped-members";
 import { ErrorNote } from "./ui/ErrorNote";
 import { Progress } from "./ui/Status";
@@ -34,11 +35,12 @@ const FORMAT_FAMILIES = [
  */
 export function UploadZone({ queue }: Props) {
   const [drag, setDrag] = useState(false);
+  const [dropNote, setDropNote] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const active = queue.active !== null ? queue.entries[queue.active] : null;
   const running = active !== null || queue.entries.some(
-    (e) => e.state === "queued",
+    (e) => e.state === "queued" || e.state === "reading",
   );
   const total = queue.entries.length;
   // Present for every batch, a batch of one included (the rule's position is unconditional).
@@ -61,10 +63,11 @@ export function UploadZone({ queue }: Props) {
         }}
         onDragLeave={() => setDrag(false)}
         onDrop={(e) => {
+          // Marks the drop as taken: a page that takes drops anywhere on it
+          // sees this one too, and leaves it alone.
           e.preventDefault();
           setDrag(false);
-          const files = Array.from(e.dataTransfer.files);
-          if (files.length > 0) queue.add(files);
+          takeDroppedFiles(e.dataTransfer, queue, (_, note) => setDropNote(note));
         }}
         onClick={() => inputRef.current?.click()}
         role="button"
@@ -128,6 +131,9 @@ export function UploadZone({ queue }: Props) {
           </>
         )}
       </div>
+      {dropNote && (
+        <ErrorNote tone="warn" message={dropNote} onDismiss={() => setDropNote(null)} />
+      )}
       {noted.map((entry) => (
         <ErrorNote
           key={entry.id}

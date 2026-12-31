@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { HostElement, installDomHost } from "../../testing/dom-host";
 import { SaveWatch } from "../../save-again";
 import { armDrawTool, openDraw, closeDraw } from "./draw-mode";
+import { ShapeLane } from "./shape-lane";
 import { useDrawSession, type DrawSessionApi } from "./use-draw-session";
 
 /**
@@ -22,6 +23,7 @@ let api: DrawSessionApi;
 let answers: (() => Response | Promise<Response>)[];
 let sent: string[];
 const saves = new SaveWatch();
+let shapes: ShapeLane;
 const announce = vi.fn(), onSelectionGone = vi.fn(), minted = vi.fn(), refreshTable = vi.fn(async () => {}), reloadSketches = vi.fn(async () => {});
 
 const ask = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -36,7 +38,7 @@ const ask = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
 
 function Harness() {
   const drawn = useDrawSession({
-    request: ask, saves, mapId: "m1", announce, onLayerMinted: minted, refreshTable, reloadSketches, onSelectionGone,
+    request: ask, saves, shapes, mapId: "m1", announce, onLayerMinted: minted, refreshTable, reloadSketches, onSelectionGone,
   });
   useEffect(() => { api = drawn; });
   return null;
@@ -46,7 +48,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ now: 0 });
   vi.spyOn(Math, "random").mockReturnValue(0);
   vi.stubGlobal("fetch", ask);
-  answers = []; sent = [];
+  answers = []; sent = []; shapes = new ShapeLane();
   [announce, minted, refreshTable, reloadSketches, ask].forEach((mock) => mock.mockClear());
   host = installDomHost();
   const container: HostElement = host.document.createElement("div");

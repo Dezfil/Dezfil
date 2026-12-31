@@ -79,7 +79,8 @@ export type AssistantEvent =
       subject?: RecordedSubject;
       /** Execution time around the dispatch alone. */
       elapsedMs?: number;
-      /** The map and change group where the change qualifies for history. */
+      /** The map and change group where the change qualifies for history,
+       * or the map and the step of a drawn shape. */
       history?: HistoryAssociation;
       /** For the call a resolution settled: how it was settled. */
       decision?: Extract<Decision, "approved" | "declined">;

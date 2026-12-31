@@ -126,16 +126,19 @@ export function carriedFields(value: unknown): CarriedField[] {
   });
 }
 
+/** The column a measured verb works on, or the refusal of a table without one. */
+export function geometryToMeasure(table: DataTable, verb: string): string {
+  if (table.geometryColumn) return table.geometryColumn;
+  throw new ApiError(
+    "invalid_request",
+    `"${table.name}" has no geometry column, so ${verb} has nothing to ` +
+      `measure.`,
+    400,
+  );
+}
+
 export async function extentOf(scope: DatasetScope, table: DataTable, verb: string): Promise<Extent> {
-  if (!table.geometryColumn) {
-    throw new ApiError(
-      "invalid_request",
-      `"${table.name}" has no geometry column, so ${verb} has nothing to ` +
-        `measure.`,
-      400,
-    );
-  }
-  const geom = ident(table.geometryColumn);
+  const geom = ident(geometryToMeasure(table, verb));
   const bounds = await boundedEvaluation(async (conn) => {
     const reader = await conn.runAndReadAll(await probe(conn,
       `SELECT ST_XMin(e) AS min_lon, ST_YMin(e) AS min_lat,
@@ -170,6 +173,10 @@ export async function extentOf(scope: DatasetScope, table: DataTable, verb: stri
   }
   return { minLon, minLat, maxLon, maxLat };
 }
+
+/** Stands in for a projection nobody asked the data for. A statement built
+ * with it is checked and thrown away, never run. */
+export const UNMEASURED: MeasurementCrs = { crs: "", local: true };
 
 /** Which inputs carry an assumed rather than a declared CRS. */
 export const assumedCrsOf = (tables: DataTable[]): string[] =>
@@ -207,6 +214,14 @@ export function metres(
   }
   refusePastCeiling(key, value);
   return value;
+}
+
+/** The one column a setting names, by itself or as a list of one; empty when
+ * it names none, or several. Every tool reads its single column here, and so
+ * does the check of a step whose input is still to be made. */
+export function columnNamed(value: unknown): string {
+  const named = Array.isArray(value) && value.length === 1 ? value[0] : value;
+  return typeof named === "string" ? named : "";
 }
 
 /** The columns a caller named, checked against the table's own. */
@@ -263,7 +278,13 @@ export async function crsFor(
   scope: DatasetScope,
   tables: DataTable[],
   verb: string,
+  /** False for a check that reads no rows: the extent is a scan of every one. */
+  rows = true,
 ): Promise<MeasurementCrs> {
+  if (!rows) {
+    for (const table of tables) geometryToMeasure(table, verb);
+    return UNMEASURED;
+  }
   const extents = await Promise.all(tables.map((t) => extentOf(scope, t, verb)));
   const combined = extents.reduce((a, b) => ({
     minLon: Math.min(a.minLon, b.minLon),

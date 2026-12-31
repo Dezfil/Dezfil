@@ -3,6 +3,7 @@ import type { DataTable, TableFormat } from "@/lib/metadata/tables";
 import { ApiError } from "@/lib/api/errors";
 import { isCanonicalEquivalent } from "@/lib/crs";
 import { suspectCsvHeader } from "@/lib/ingest/csv-geometry";
+import { readCsv, type HeldColumns } from "@/lib/ingest/csv-reading";
 import { crsFromType, fileRelation, jsonSystem } from "@/lib/ingest/file-reader";
 import { requireNamedSystems } from "@/lib/ingest/json-system";
 import { noneOnEarth } from "@/lib/ingest/left-out";
@@ -56,12 +57,12 @@ export async function declaredSystem(conn: DuckDBConnection, from: string, colum
   if (named !== false || crs === "") return crs;
   return await noneOnEarth(conn, from, column) ? null : "EPSG:4326";
 }
-export async function replayFileGeometry(conn: DuckDBConnection, format: TableFormat, sourcePath: string, artifact: string, replay: GeometryReplay) {
+export async function replayFileGeometry(conn: DuckDBConnection, format: TableFormat, sourcePath: string, artifact: string, replay: GeometryReplay, held?: HeldColumns) {
   if (format === "geojson") {
     const { from, columns, named } = await fileRelation(conn, format, sourcePath);
     return replayGeometryRelation(conn, from, artifact, replay, async ({ name, type }) => declaredSystem(conn, from, name, await jsonSystem(conn, sourcePath, crsFromType(type), named, columns)));
   }
-  const from = format === "csv" ? `read_csv(${lit(sourcePath)})` : `read_parquet(${lit(sourcePath)})`;
+  const from = format === "csv" ? (await readCsv(conn, sourcePath, held)).from : `read_parquet(${lit(sourcePath)})`;
   if (format !== "geoparquet") return replayGeometryRelation(conn, from, artifact, replay);
   requireNamedSystems(format, await geometryColumns(conn, from));
   return replayGeometryRelation(conn, from, artifact, replay, async (column) => column.type.startsWith("GEOMETRY") ? declaredSystem(conn, from, column.name, await parquetSystem(conn, sourcePath, column)) : null);

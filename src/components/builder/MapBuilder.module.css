@@ -342,8 +342,7 @@
   position: absolute;
   top: 16px;
   left: 16px;
-  /* Over the layer that takes the clicks while a shape is drawn (at 6): the
-     map can still be zoomed then, and the pencil still ends the drawing. */
+  /* Over the notices of the stage, as the bar for drawing is. */
   z-index: 7;
   transition:
     top var(--dur-panel) var(--ease-panel),

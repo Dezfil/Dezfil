@@ -28,7 +28,7 @@ const table: TableInspection = {
 const shaped: TableInspection = { ...table, geometryColumn: "geometry", geometryType: "LINESTRING" };
 const answer: GeometryPreview = {
   tableId: "t", revision: "r1", choice: { format: "wkt", columns: ["column01"] }, canApply: true, issues: [], rowCount: 1000, unreadableCount: 0, geometryType: "LINESTRING",
-  extent: [1, 2, 3, 4], degreeCompatible: true, projectionSuggestion: null,
+  extent: [1, 2, 3, 4], degreeCompatible: true, projectionSuggestion: null, unreadableReason: null,
   sample: { rows: [{ index: 0, values: { id: 1, column01: "LINESTRING(1 2, 3 4)" }, status: "readable" }, { index: 1, values: { id: 2, column01: "bad" }, status: "unreadable" }], features: { type: "FeatureCollection", features: [] } },
 };
 const controller = { getState: () => CLOSED_STATE, subscribe: () => () => {}, configure: vi.fn(), open: vi.fn(), openByAddress: vi.fn(), setFormat: vi.fn(), setColumn: vi.fn(), swap: vi.fn(), chooseProjection: vi.fn(), typeOtherCode: vi.fn(), apply: vi.fn(), cancel: vi.fn(), dismiss: vi.fn() };

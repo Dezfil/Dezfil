@@ -16,7 +16,7 @@ vi.mock("../map/FeaturePreviewMap", async (original) => ({
 function answer(points: ([number, number] | null)[], over: Partial<GeometryPreview> = {}): GeometryPreview {
   return {
     tableId: "t", revision: "r1", choice: { format: "pair", columns: ["a", "b"] }, canApply: true, issues: [], rowCount: points.length,
-    unreadableCount: 0, geometryType: "POINT", extent: null, degreeCompatible: true, projectionSuggestion: null,
+    unreadableCount: 0, geometryType: "POINT", extent: null, degreeCompatible: true, projectionSuggestion: null, unreadableReason: null,
     sample: {
       rows: points.map((p, index) => ({ index, values: {}, status: p ? "readable" : "unreadable" })),
       features: { type: "FeatureCollection", features: points.map((p, id) => ({ type: "Feature", id, geometry: p ? { type: "Point", coordinates: p } : null, properties: {} })) },

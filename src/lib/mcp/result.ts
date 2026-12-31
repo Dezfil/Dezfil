@@ -1,9 +1,10 @@
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import type { ToolDef } from '@/lib/tools/tools';
 import type { ToolResult } from '@/lib/tools/execute';
+import type { HistoryAssociation } from '@/lib/assistant/runs';
 import { byteLocation } from '@/lib/tools/output-schema';
 
-export function mcpResult(tool: ToolDef, result: ToolResult, history: { mapId: string; group: string } | null): CallToolResult {
+export function mcpResult(tool: ToolDef, result: ToolResult, history: HistoryAssociation | null): CallToolResult {
   const text = typeof result.body === 'string' ? result.body : JSON.stringify(result.body) ?? '';
   const content: CallToolResult['content'] = [{ type: 'text', text }];
   let structured = result.body;

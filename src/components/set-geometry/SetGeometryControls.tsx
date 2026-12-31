@@ -28,7 +28,8 @@ const FITS = 12;
 
 /** The columns by their kind, each kind as a heading in the open list, and
  * each column with the database's own word for its type. The closed field then
- * shows the name alone, which is what one looks for. */
+ * shows the name alone, which is what one looks for, or asks for a column
+ * while none is chosen. */
 function ColumnSelect({ value, options, onChange, label }: {
   value: string;
   options: { name: string; type: string }[];
@@ -40,6 +41,7 @@ function ColumnSelect({ value, options, onChange, label }: {
   const long = value.length > FITS;
   return (
     <Select value={value} aria-label={label} data-hint={long ? value : undefined} data-hint-always={long ? "" : undefined} onChange={(e) => onChange(e.target.value)}>
+      {value === "" && <option value="">Choose a column</option>}
       {kinds.map(([kind, columns]) => (
         <optgroup key={kind} label={kind}>
           {columns.map((c) => <option key={c.name} value={c.name} title={c.type}>{c.name}</option>)}
@@ -186,6 +188,7 @@ export function SetGeometryControls({ state, controller, hasMap = true }: { stat
           )}
         </p>
       )}
+      {count && preview.answer?.unreadableReason && <p className={styles.hint} data-unreadable-reason="">{preview.answer.unreadableReason}</p>}
     </div>
   );
 }

@@ -64,7 +64,7 @@ export function parseRemoteUrl(raw: string): RemoteRef {
   }
   const filename = decodeURIComponent(
     parsed.pathname.split("/").filter(Boolean).pop() ?? "",
-  );
+  ).normalize("NFC");
   if (!filename) {
     throw new ApiError(
       "invalid_request",

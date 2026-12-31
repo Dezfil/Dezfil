@@ -43,8 +43,8 @@ afterEach(() => { resetQueryInstance(); resetLane(); resetRateLimits(); vi.useRe
 describe("editable numeric consumer matrix", () => {
   it("covers every editable deployment setting and every inventoried consumer", () => {
     coverage();
-    expect(inventory).toHaveLength(26);
-    expect(inventory.flatMap(row => row.consumers)).toHaveLength(26);
+    expect(inventory).toHaveLength(27);
+    expect(inventory.flatMap(row => row.consumers)).toHaveLength(27);
   });
   it("rejects an additional consumer with no observation in the matrix", () => {
     expect(() => coverage({ ...sources, "src/lib/extra-consumer.ts":

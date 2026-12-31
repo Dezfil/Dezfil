@@ -2,7 +2,7 @@ import { notifyPicture } from "@/lib/pictures/hooks";
 import { documentFacts, type DocumentFacts } from "./metadata/document-facts";
 import { recordDocumentChanges, requireDocumentRevision } from "./metadata/revisions";
 import { ERROR_CATALOGUE } from "./api/error-catalogue";
-import { historyTarget, type HistoryTarget } from "./history-targets";
+import { historyTarget, withDrawings, type HistoryTarget } from "./history-targets";
 import { assertHistoryRefs } from "./map-history-refs";
 import type { AccountScope } from "@/lib/auth/scope";
 import { ApiError } from "@/lib/api/errors";
@@ -17,12 +17,17 @@ import { refuseTemplateDocument } from "./templates/map-read";
 import { historyChangesPublication, requireLivePublicationChange } from "./publication-settings";
 import { requireOfferedReplay } from "./basemap-rule";
 import { listLayers } from "@/lib/metadata/maps";
+import { HISTORY_STEP_HEADER } from "./edit-basis";
 import { admitMapSql, recheckSaved, savesAsOwner, type SavedAdmission } from "./save-admission";
+import { historyChanged, replayShape } from "./sketch/replay";
+import type { DrawingChange } from "./sketch/version";
 
 /** The map + fresh history availability — what undo/redo return, and what
  * the builder seeds its buttons from. */
 export interface MapWithHistory extends MapWithLayers, DocumentFacts {
   history: MapHistoryAvailability;
+  /** Where the step was a drawn shape's: what became of its drawing. */
+  drawing?: DrawingChange;
 }
 
 export interface MapHistoryAvailability extends HistoryAvailability, DocumentFacts {
@@ -45,7 +50,8 @@ async function presentHistory(scope: AccountScope, id: string, snapshot: ReturnT
     historyTarget(scope, snapshot.map, snapshot.layers, snapshot.redo, "redo", snapshot.facts.editRevision),
   ]);
   requireMap(scope, id);
-  return { ...snapshot.availability, ...snapshot.facts, undoTarget, redoTarget };
+  return { ...snapshot.availability, ...snapshot.facts,
+    undoTarget: withDrawings(scope, undoTarget, snapshot.undo), redoTarget: withDrawings(scope, redoTarget, snapshot.redo) };
 }
 export async function mapHistory(scope: AccountScope, id: string): Promise<MapHistoryAvailability> {
   return presentHistory(scope, id, captureHistory(scope, id));
@@ -104,6 +110,27 @@ function restoredSql(steps: HistoryStep[], direction: "undo" | "redo"): string[]
   return [...sql];
 }
 
+/** What one undo or redo would replay now: read whole each time it is asked. */
+const nextSteps = (id: string, direction: "undo" | "redo") => direction === "undo" ? undoSteps(id) : redoSteps(id);
+
+/** What the caller means to replay: the state of the map they saw, the step
+ * they saw next, by the id the history read gives it, and the state of the
+ * drawing they saw where that step is a drawn shape's. */
+interface Meant { expectedRevision?: unknown; step?: unknown; version?: unknown }
+
+/** The step the caller names must be the one that comes next. A drawn shape's
+ * has to be named: drawing leaves the map's revision as it is, so without a
+ * name two quick undos, or one with a shape drawn in between, would take back
+ * whatever is newest by then. */
+function requireMeantStep(next: HistoryStep | undefined, named: unknown): void {
+  if (named !== undefined && named !== null) {
+    if (next?.id !== named) throw historyChanged();
+  } else if (next?.scope === "shape") {
+    throw new ApiError("invalid_request",
+      `The next change is a drawn shape. Read the map's history and send the id of that step in ${HISTORY_STEP_HEADER}.`, 400);
+  }
+}
+
 const stepKey = (steps: HistoryStep[]) => steps.map((step) => step.id).join("|");
 
 /**
@@ -112,10 +139,10 @@ const stepKey = (steps: HistoryStep[]) => steps.map((step) => step.id).join("|")
  * the map's home. Admitted before the replay's transaction, which applies
  * only the steps admitted and refuses whole if the timeline moved meanwhile.
  */
-async function admitReplay(scope: AccountScope, id: string, direction: "undo" | "redo", expectedRevision: unknown):
+async function admitReplay(scope: AccountScope, id: string, direction: "undo" | "redo", { expectedRevision, step }: Meant):
   Promise<{ key: string; saved: SavedAdmission[] } | null> {
   const map = requireMapFor(scope, id, "edit");
-  const steps = direction === "undo" ? undoSteps(id) : redoSteps(id);
+  const steps = nextSteps(id, direction);
   // A replay that would change a publication setting is refused before any
   // SQL it restores is evaluated.
   if (historyChangesPublication(map, listLayers(id), steps, direction)) { requireMapFor(scope, id, "publication"); requireLivePublicationChange(scope, id); }
@@ -124,31 +151,59 @@ async function admitReplay(scope: AccountScope, id: string, direction: "undo" | 
   requireOfferedReplay(map, steps, direction);
   assertHistoryRefs(scope, id, steps, direction);
   requireDocumentRevision(scope, { kind: "map", id, expectedRevision });
+  requireMeantStep(steps[0], step);
   if (savesAsOwner(scope, "map", id)) return null;
   const saved: SavedAdmission[] = [];
   for (const sql of restoredSql(steps, direction)) saved.push(await admitMapSql(scope, id, sql));
   return { key: stepKey(steps), saved };
 }
 
+/** A drawn shape's step is replayed alone, with the shape's own rules. The
+ * map itself does not change by it, so its revision stays. */
+async function applyShapeStep(scope: AccountScope, id: string, direction: "undo" | "redo", step: HistoryStep,
+  meant: Meant): Promise<MapWithHistory> {
+  const accepted = await replayShape(scope, step, direction, {
+    seen: meant.version,
+    admit: () => {
+      requireMapFor(scope, id, "edit");
+      requireDocumentRevision(scope, { kind: "map", id, expectedRevision: meant.expectedRevision });
+      requireMeantStep(step, meant.step);
+      requireMeantStep(nextSteps(id, direction)[0], step.id);
+    },
+    settle: (drawing) => {
+      setHistoryCursor(id, direction === "undo" ? step.seq - 1 : step.seq);
+      return { map: mapWithLayersFor(scope, id, "edit"), history: captureHistory(scope, id), drawing };
+    },
+  });
+  return { ...accepted.map, history: await presentHistory(scope, id, accepted.history), drawing: accepted.drawing };
+}
+
 async function applyHistory(
   scope: AccountScope,
   id: string,
   direction: "undo" | "redo",
-  expectedRevision: unknown,
+  meant: Meant,
 ): Promise<MapWithHistory> {
+  requireMapFor(scope, id, "edit");
+  const [next] = nextSteps(id, direction);
+  if (next?.scope === "shape") return applyShapeStep(scope, id, direction, next, meant);
   const removedLayers: string[] = [];
-  const admitted = await admitReplay(scope, id, direction, expectedRevision);
+  const admitted = await admitReplay(scope, id, direction, meant);
   const accepted = metadataDb().transaction(() => {
     // Undo and redo are content changes; one that would put back or take
     // away a publication setting is the owner's alone, refused whole, and on
     // a live publication who may publish decides it too.
     const map = requireMapFor(scope, id, "edit");
-    const steps = direction === "undo" ? undoSteps(id) : redoSteps(id);
+    const steps = nextSteps(id, direction);
+    // A shape drawn since the admission does not move the map's revision, and
+    // its step is replayed in its own way.
+    if (steps[0]?.scope === "shape") throw historyChanged();
     if (historyChangesPublication(map, listLayers(id), steps, direction)) { requireMapFor(scope, id, "publication"); requireLivePublicationChange(scope, id); }
     requireOfferedReplay(map, steps, direction);
     if (admitted) recheckSaved(scope, ...admitted.saved);
     assertHistoryRefs(scope, id, steps, direction);
-    requireDocumentRevision(scope, { kind: "map", id, expectedRevision });
+    requireDocumentRevision(scope, { kind: "map", id, expectedRevision: meant.expectedRevision });
+    requireMeantStep(steps[0], meant.step);
     if (steps.length === 0) {
       throw new ApiError(
         "invalid_request",
@@ -173,11 +228,11 @@ async function applyHistory(
 }
 
 /** Revert the latest step. Only consecutive edits in one group by the same actor undo together. */
-export function undoChange(scope: AccountScope, id: string, opts: { expectedRevision?: unknown } = {}): Promise<MapWithHistory> {
-  return applyHistory(scope, id, "undo", opts.expectedRevision);
+export function undoChange(scope: AccountScope, id: string, meant: Meant = {}): Promise<MapWithHistory> {
+  return applyHistory(scope, id, "undo", meant);
 }
 
 /** Re-apply the most recently undone step. Only consecutive edits in one group by the same actor redo together. */
-export function redoChange(scope: AccountScope, id: string, opts: { expectedRevision?: unknown } = {}): Promise<MapWithHistory> {
-  return applyHistory(scope, id, "redo", opts.expectedRevision);
+export function redoChange(scope: AccountScope, id: string, meant: Meant = {}): Promise<MapWithHistory> {
+  return applyHistory(scope, id, "redo", meant);
 }

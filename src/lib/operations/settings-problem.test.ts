@@ -1,0 +1,138 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import { resetQueryInstance } from "@/lib/duckdb";
+import { ingestFile } from "@/lib/ingest/ingest";
+import { closeMetadataDb } from "@/lib/metadata/db";
+import { testAccountScope } from "@/lib/test-support/accounts";
+import { findOperation, OPERATIONS } from "./catalog";
+import { compileOperation } from "./compile";
+import { settingsProblem } from "./settings-problem";
+
+/**
+ * The check of the settings alone stands in for a run's own admission while
+ * the input is still to be made. It must never refuse what the run accepts,
+ * and it finds a missing or impossible value where the run would.
+ */
+
+const POINTS = "pts", AREAS = "areas", ADDRESSES = "addresses";
+let dir: string;
+beforeAll(async () => {
+  dir = await mkdtemp(path.join(process.env.DEZFIL_DATA_DIR!, "settings-"));
+  vi.stubEnv("DEZFIL_DATA_DIR", path.join(dir, "data"));
+  vi.stubEnv("DEZFIL_ISOCHRONE_URL", "http://127.0.0.1:9/ors/v2/isochrones");
+  vi.stubEnv("DEZFIL_GEOCODER_URL", "http://127.0.0.1:9/search");
+  closeMetadataDb(); resetQueryInstance();
+  await writeFile(path.join(dir, "pts.csv"), "town,n,lon,lat\nalex,1,13.41,52.52\nzoo,5,13.33,52.51\nzoo,9,13.35,52.50\n");
+  await ingestFile(testAccountScope(), path.join(dir, "pts.csv"), "pts.csv");
+  await writeFile(path.join(dir, "addresses.csv"), "address,n\nAlexanderplatz,3\n");
+  await ingestFile(testAccountScope(), path.join(dir, "addresses.csv"), "addresses.csv");
+  const ring = (x: number) => [[[x, 52], [x + 0.1, 52], [x + 0.1, 52.1], [x, 52.1], [x, 52]]];
+  await writeFile(path.join(dir, "areas.geojson"), JSON.stringify({ type: "FeatureCollection", features: [13, 13.3].map((x, i) => ({
+    type: "Feature", properties: { area: `a${i}` }, geometry: { type: "Polygon", coordinates: ring(x) } })) }));
+  await ingestFile(testAccountScope(), path.join(dir, "areas.geojson"), "areas.geojson");
+}, 60_000);
+afterAll(async () => { closeMetadataDb(); resetQueryInstance(); vi.unstubAllEnvs(); await rm(dir, { recursive: true, force: true }); });
+
+/** One set of settings each tool accepts, as sparse as it accepts them. The
+ * tests walk the catalog, so a new tool needs its line here. */
+const ACCEPTED: Record<string, Record<string, unknown>> = {
+  sql_step: { sql: "SELECT 1 AS n" },
+  spatial_join: { left: AREAS, right: POINTS, carry: [{ aggregate: "count" }] },
+  buffer: { input: POINTS, distance: 10 },
+  measure_columns: { input: AREAS, measures: ["area"] },
+  nearest_join: { left: POINTS, right: AREAS },
+  filter_by_location: { input: POINTS, mask: AREAS },
+  clip: { input: POINTS, clip: AREAS },
+  difference: { input: POINTS, erase: AREAS },
+  union: { left: AREAS, right: AREAS },
+  dissolve: { input: AREAS },
+  group_summarize: { input: POINTS, aggregates: [{ aggregate: "count" }] },
+  centroid: { input: AREAS },
+  convex_hull: { input: POINTS },
+  simplify: { input: AREAS, tolerance: 5 },
+  filter_rows: { input: POINTS, field: "town", value: "zoo" },
+  join_by_key: { left: POINTS, right: POINTS, left_key: "town", right_key: "town" },
+  h3_cell: { input: POINTS, resolution: 8 },
+  hotspot: { input: POINTS, resolution: 8 },
+  cluster_by_distance: { input: POINTS, distance: 100 },
+  geocode_addresses: { input: ADDRESSES, column: "address" },
+  isochrone: { input: POINTS, bands: [5, 10] },
+};
+const TOOLS = OPERATIONS.map(({ id }) => id);
+/** A column of each dataset, for the settings that name one. */
+const COLUMN: Record<string, string> = { [POINTS]: "town", [AREAS]: "area", [ADDRESSES]: "address" };
+
+it("has settings for every tool of the catalog", () => {
+  expect(Object.keys(ACCEPTED).sort()).toEqual([...TOOLS].sort());
+});
+
+const refusal = async (operation: string, params: Record<string, unknown>) => {
+  try { await compileOperation(testAccountScope(), operation, params, { rows: false }); return null; } catch (error) { return error as { code: string; message: string }; }
+};
+
+it.each(TOOLS)("accepts what %s runs with, and misses what it cannot run without", async (operation) => {
+  const whole: Record<string, unknown> = { ...ACCEPTED[operation], name: "out" };
+  expect(await refusal(operation, whole)).toBeNull();
+  expect(settingsProblem(operation, whole)).toBeNull();
+  for (const key of Object.keys(whole)) {
+    const without = { ...whole }; delete without[key];
+    const problem = settingsProblem(operation, without);
+    // Never stricter than the run itself.
+    if (problem) expect(await refusal(operation, without)).toMatchObject({ code: "invalid_request" });
+    // What is missing is named, by its word where the comparison says it.
+    expect(problem?.message, key).toMatch(key === "value" ? /needs a value to compare against/ : `"${key}"`);
+  }
+}, 60_000);
+
+it.each([
+  ["buffer", { distance: -5 }, `"distance" must be a positive number of metres on the ground.`],
+  ["buffer", { distance: "12" }, `"distance" must be a positive number of metres on the ground.`],
+  ["buffer", { distance: 1e9 }, /^"distance" must be at most /],
+  ["h3_cell", { resolution: 99 }, /^"resolution" must be between 0 and 15\./],
+  ["hotspot", { value: "sum" }, /^The Hotspot .* needs a "field" parameter\.$/],
+  ["isochrone", { bands: [5, 5] }, "Each band is asked once. 5 appears twice."],
+  ["isochrone", { travel_mode: "rowing" }, /^"rowing" is not a way of travelling /],
+  ["filter_by_location", { relation: "within_distance" }, `The Filter by location needs a "distance" parameter.`],
+  ["filter_by_location", { relation: "intersects", distance: -4 }, `"distance" must be a positive number of metres on the ground.`],
+  ["filter_rows", { value: undefined }, `The "equals" comparison needs a value to compare against.`],
+  ["filter_rows", { comparison: "less_than", value: null }, `The "less than" comparison needs a value to compare against.`],
+  ["join_by_key", { left_key: "" }, `The Join by key needs a column of the first dataset ("left_key").`],
+] as const)("%s with %j is refused as its run refuses it", async (operation, change, message) => {
+  const params = { ...ACCEPTED[operation], name: "out", ...change };
+  const problem = settingsProblem(operation, params);
+  expect(problem?.message).toEqual(typeof message === "string" ? message : expect.stringMatching(message));
+  expect(await refusal(operation, params)).toMatchObject({ code: problem!.code, message: problem!.message });
+}, 60_000);
+
+/** Choices that bring in parameters of their own. */
+const CHOSEN: [string, Record<string, unknown>][] = [
+  ["filter_by_location", { relation: "within_distance", distance: 50 }],
+  ["hotspot", { value: "sum", field: "n" }],
+  ...["not_equals", "greater_than", "less_than", "contains", "is_null", "is_not_null"].map((comparison): [string, Record<string, unknown>] => ["filter_rows", { comparison }]),
+];
+const EMPTY = ["", 0, false, [], null, undefined];
+/** A value by itself where a list is meant, and in a list where one is. */
+const reshaped = (value: unknown): unknown[] => value === undefined ? [] : Array.isArray(value) ? [value[0]] : [[value], [value, value]];
+/** Refusals that the settings alone cannot give. */
+const NEEDS_THE_TABLE = /has no column called|must be the name of a column|is already a column of/;
+
+it.each([...TOOLS.map((operation): [string, Record<string, unknown>] => [operation, {}]), ...CHOSEN])(
+  "takes every empty value in %s %j, and one in another shape, as its run takes it", async (operation, choice) => {
+    const accepted: Record<string, unknown> = { ...ACCEPTED[operation], ...choice, name: "out" };
+    expect(await refusal(operation, accepted)).toBeNull();
+    const { inputs, parameters } = findOperation(operation), stricter: unknown[] = [], missed: unknown[] = [];
+    const columns = Object.fromEntries(parameters.flatMap(({ name, ofInput }) => ofInput ? [[name, COLUMN[String(accepted[ofInput])]]] : []));
+    for (const { name } of [...inputs, ...parameters]) for (const value of [...EMPTY, ...reshaped(accepted[name] ?? columns[name])]) {
+      const params = { ...accepted, [name]: value };
+      const run = await refusal(operation, params), alone = settingsProblem(operation, params);
+      if (alone && !run) stricter.push([name, value, alone.message]);
+      if (run && !alone && !NEEDS_THE_TABLE.test(run.message)) missed.push([name, value, run.message]);
+    }
+    expect({ stricter, missed }).toEqual({ stricter: [], missed: [] });
+  }, 60_000);
+
+it("leaves a setting alone that is no part of the question", () => {
+  expect(settingsProblem("hotspot", { ...ACCEPTED.hotspot, name: "out", value: "count", field: "" })).toBeNull();
+  expect(settingsProblem("filter_rows", { input: POINTS, field: "town", comparison: "is_null", name: "out" })).toBeNull();
+});

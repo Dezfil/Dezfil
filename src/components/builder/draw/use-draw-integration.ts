@@ -10,7 +10,11 @@ import {
 import type { FeaturePickHandler, PickedFeature } from "../../map/canvas-pointer";
 import type { SketchGeometry } from "@/lib/sketch/geometry";
 import type { SaveWatch } from "../../save-again";
+import { useSignedInSqlName } from "../../sharing/signed-in";
+import { rowsChanged } from "../filters/rows-changed";
+import type { ShownDrawings } from "../shown-drawings";
 import {
+  drawState,
   resetDraw,
   setDrawSelection,
   useDrawMode,
@@ -18,7 +22,8 @@ import {
   type DrawSelection,
 } from "./draw-mode";
 import { builderCanvasPick } from "./canvas-pick";
-import { useDrawSession, type DrawSessionApi } from "./use-draw-session";
+import type { ReadStep, ShapeLane } from "./shape-lane";
+import { useDrawSession, type DrawSessionApi, type StoredChange } from "./use-draw-session";
 import { underPreview } from "../../map-preview/under-preview";
 import {
   sketchSentence,
@@ -63,17 +68,31 @@ export interface DrawIntegration {
   onCanvasFeaturePick: FeaturePickHandler;
 }
 
+/** Word-boundary match, the table-deps rule: every layer whose SQL reads the
+ * table, duplicates included. */
+const readerOf = (table: string) => {
+  const pattern = new RegExp(`\\b${table}\\b`, "i");
+  return (layer: { sql: string }) => pattern.test(layer.sql);
+};
+
 export function useDrawIntegration(opts: {
   request?: typeof fetch;
   saves?: SaveWatch;
+  /** The changes of shapes in their order, with the map's Undo among them. */
+  shapes: ShapeLane;
+  /** The map's history is told of a stored shape, and in which of its rounds
+   * the shape was sent. */
+  drew: (step: ReadStep | null, sentIn: number) => void;
+  known: { readonly round: number; readonly drawings: Pick<ShownDrawings, "changed"> };
   mapId: string;
   reloadKey: number;
-  /** Reload the map; the minted layer id arrives selected. */
-  reload: () => void;
+  /** Loads the map with the layer of a new drawing, which arrives selected
+   * and leaves the view where it is. */
+  reloadDrawn: (layerId: string) => void;
   selectLayer: (layerId: string) => void;
   refreshLayer: (layerId: string) => Promise<void> | void;
   /** The map's layers, for refreshing every reader of a mutated table. */
-  layers: { id: string; sql: string }[];
+  layers: { id: string; name: string; sql: string }[];
   announce: (message: string) => void;
   /** The pick-mode half of the seam — an armed picker answers first. */
   offerPickedLayer: (layerId: string) => boolean;
@@ -81,12 +100,15 @@ export function useDrawIntegration(opts: {
   const {
     mapId,
     reloadKey,
-    reload,
+    reloadDrawn,
     selectLayer,
     refreshLayer,
     layers,
     announce,
     offerPickedLayer,
+    shapes,
+    drew,
+    known,
   } = opts;
   const mode = useDrawMode();
 
@@ -125,24 +147,37 @@ export function useDrawIntegration(opts: {
   }, [layers]);
   const refreshTable = useCallback(
     async (table: string) => {
-      // Word-boundary match, the table-deps rule: every layer whose SQL
-      // reads the table refreshes, duplicates included.
-      const pattern = new RegExp(`\\b${table}\\b`, "i");
       await Promise.all(
-        layersRef.current
-          .filter((l) => pattern.test(l.sql))
-          .map((l) => refreshLayer(l.id)),
+        layersRef.current.filter(readerOf(table)).map((l) => refreshLayer(l.id)),
       );
     },
     [refreshLayer],
   );
 
+  // What a stored shape means for Undo: its step, as the history would say
+  // it, so the next press needs no reading in between.
+  const me = useSignedInSqlName();
+  const sending = useCallback(() => {
+    const { round } = known;
+    return ({ op, featureId, table, layer, historyStep, drawing }: StoredChange) => {
+      if (drawing) known.drawings.changed(drawing);
+      const id = layer?.id ?? [...byLayerRef.current].find(([, of]) => of === table)?.[0];
+      const name = layersRef.current.find((l) => l.id === id)?.name ?? layer?.name;
+      drew(historyStep?.mapId === mapId && id && name
+        ? { id: historyStep.id, scope: "shape", targetId: id, name, op, featureId, ...(drawing ? { drawing: { tableId: drawing.tableId, version: drawing.version } } : {}),
+            author: me ? { name: me, sqlName: me } : null, createdAt: "" }
+        : null, round);
+    };
+  }, [known, drew, mapId, me]);
+
   const session = useDrawSession({
     request: opts.request,
     saves: opts.saves,
+    shapes,
+    sending,
     mapId,
     onLayerMinted: (layerId) => {
-      reload();
+      reloadDrawn(layerId);
       selectLayer(layerId);
     },
     refreshTable,
@@ -178,8 +213,11 @@ export function useDrawIntegration(opts: {
           features: { id: string; geometry: SketchGeometry }[];
         };
         const feature = body.features.find((f) => f.id === sel.featureId);
-        if (alive && feature)
+        if (!alive) return;
+        if (feature)
           setSelectedRing({ selection: sel, geometry: feature.geometry });
+        // Undone here, or taken away elsewhere: nothing is selected then.
+        else if (drawState().selected === sel) setDrawSelection(null);
       } catch {
         // The mark and handles stay absent; selection and delete still work.
       }
@@ -188,6 +226,23 @@ export function useDrawIntegration(opts: {
       alive = false;
     };
   }, [mode.selected, ringEpoch]);
+
+  // An undo or redo changed shapes, or somebody else did. The map answers
+  // with its layers, which say nothing of the rows under them.
+  const { replayed } = session;
+  useEffect(() => shapes.onReplay((step, direction) => {
+    const table = step && byLayerRef.current.get(step.targetId);
+    layersRef.current
+      .filter(table ? readerOf(table) : () => true)
+      .forEach((l) => rowsChanged(l.id));
+    if (step?.featureId) {
+      const there = (step.op === "delete") === (direction === "undo") || step.op === "update";
+      replayed(step.featureId, there);
+      if (!there && drawState().selected?.featureId === step.featureId) setDrawSelection(null);
+    }
+    setRingEpoch((n) => n + 1);
+    void reloadSketches();
+  }), [shapes, replayed, reloadSketches]);
 
   const moveVertex = useCallback(
     async (

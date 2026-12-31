@@ -2,7 +2,8 @@ import https from "node:https";
 import type { ClientRequest } from "node:http";
 import { EventEmitter } from "node:events";
 import { Readable } from "node:stream";
-import { rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { expect, vi } from "vitest";
 import type { Database } from "better-sqlite3";
 import { writeStoredSettings } from "../src/lib/settings/store";
@@ -14,6 +15,7 @@ import { resolveRemoteSource } from "../src/lib/ingest/remote";
 import * as network from "../src/lib/net/remote-fetch";
 import * as engine from "../src/lib/duckdb";
 import { boundedEvaluation } from "../src/lib/query/bounded";
+import { watchSize } from "../src/lib/tiles/size-watch";
 import { executeQuery } from "../src/lib/query/execute";
 import { assertOsmAreaWithinBudget } from "../src/lib/osm/import";
 import { assertAreaWithinBudget } from "../src/lib/overture/import";
@@ -111,6 +113,19 @@ export const numericConsumerProbes: Record<string, Probe> = {
     finally { held.resolve(); await pending.catch(() => {}); }
     writeStoredSettings({ dataProcessingTimeoutS: null }, db);
     expect(captureIngestBudget().dataProcessingTimeoutMs).toBe(3_600_000);
+  },
+  tileBuildMaxMb: async db => {
+    // The watch over a layer's preparation holds it to the limit of the moment.
+    const folder = await mkdtemp(path.join(process.env.DEZFIL_DATA_DIR!, "tile-space-"));
+    const stopped = vi.fn(), watch = watchSize(folder, stopped);
+    try {
+      await writeFile(path.join(folder, "rows"), payload);
+      writeStoredSettings({ tileBuildMaxMb: 2 }, db);
+      await watch.check();
+      writeStoredSettings({ tileBuildMaxMb: 1 }, db);
+      await expect(watch.check()).rejects.toMatchObject({ code: "tile_build_too_large", status: 422 });
+      expect(stopped).toHaveBeenCalledTimes(1);
+    } finally { watch.close(); await rm(folder, { recursive: true, force: true }); }
   },
   uploadMaxMb: async db => {
     const request = () => {
