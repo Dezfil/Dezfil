@@ -329,7 +329,7 @@ describe("the map's stage", () => {
     await act(async () => field()[0].focus());
     await type(field()[0], "Main roads");
     await show(both(false));
-    expect(field().map((one) => (one as HTMLInputElement).value)).toEqual(["Main roads"]);
+    expect(field().map((one) => (one as unknown as HTMLInputElement).value)).toEqual(["Main roads"]);
     await halt();
     expect(legend.onLabelEdit).toHaveBeenCalledExactlyOnceWith("roads", 0, "Main roads");
   });
