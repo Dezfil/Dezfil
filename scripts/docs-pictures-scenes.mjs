@@ -291,7 +291,7 @@ export const SQL_PAGE_QUERY = [
 const SQL_PAGE_ROWS = 15;
 
 /** What the History scene runs after step 3's query, in order: the page's
- * API example, then a query that fails with sql_error. */
+ * API example, then a query that fails. */
 const SQL_PAGE_HISTORY = [
   "SELECT name, country FROM world_cities ORDER BY population DESC LIMIT 3",
   "SELECT nme FROM world_cities",
@@ -380,7 +380,7 @@ const SQL_PAGE_SCENES = [
     async open(page) {
       await openSqlResult(page);
       for (const sql of SQL_PAGE_HISTORY) await runSqlPageQuery(page, sql);
-      await page.locator(SQL_RESULTS).getByText("sql_error", { exact: true }).waitFor();
+      await page.locator(SQL_RESULTS).getByRole("alert").waitFor();
       await page.getByRole("tab", { name: /^History/ }).click();
       await page.locator("[data-history-card]").nth(SQL_PAGE_HISTORY.length).waitFor();
     },
