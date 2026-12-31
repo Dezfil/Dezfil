@@ -25,11 +25,28 @@ export class ShapeLayer extends GeoJsonLayer<unknown, ShapeProps> {
   static layerName = "ShapeLayer";
   static defaultProps = { onLines: false } as never;
 
-  /** The area of an outline is nothing one sees or points at, and still the
-   * place where a click chooses it. */
+  /** Each part of an outline is drawn only where it is of use, since the
+   * lines of many shapes are most of what a frame costs. The drawn lines are
+   * for the picture and the wide ones for the pointer, and in the picture
+   * while the wash is on one of them. The area is nothing one sees or points
+   * at, and still the place where a click chooses the shape. */
   filterSubLayer(context: FilterContext): boolean {
-    if (!this.props.onLines || context.layer.id !== `${this.id}-polygons-fill`) return super.filterSubLayer(context);
-    return context.isPicking && choosing;
+    const part = this.props.onLines ? context.layer.id.slice(`${this.id}-polygons-`.length) : null;
+    if (part === "fill") return context.isPicking && choosing;
+    if (part === "stroke") return !context.isPicking;
+    if (part === "reach") return context.isPicking || this.isLit();
+    return super.filterSubLayer(context);
+  }
+
+  /** Whether the pointer lights one of the shapes: a tile is told which, and
+   * otherwise the layer hears of it here. */
+  private isLit(): boolean {
+    return Number(this.props.highlightedObjectIndex ?? -1) >= 0 || (this.state as { lit?: boolean } | undefined)?.lit === true;
+  }
+
+  _updateAutoHighlight(info: PickingInfo): void {
+    Object.assign(this.state, { lit: info.picked });
+    super._updateAutoHighlight(info);
   }
 
   renderLayers(): ReturnType<GeoJsonLayer["renderLayers"]> {

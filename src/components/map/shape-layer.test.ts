@@ -39,11 +39,28 @@ describe("a layer drawn only as outlines", () => {
     const layer = shapeLayer({ id: "L", data: [], onLines: true });
     const found = { object: {} } as never;
     let within: boolean[] = [];
-    const overlay = { pickObject: () => { within = [asks(layer, "fill", true), asks(layer, "stroke", true)]; return found; } };
-    expect([asks(layer, "fill", true), asks(layer, "fill", false), asks(layer, "stroke", true)]).toEqual([false, false, true]);
+    const overlay = { pickObject: () => { within = [asks(layer, "fill", true), asks(layer, "reach", true)]; return found; } };
+    expect([asks(layer, "fill", true), asks(layer, "fill", false), asks(layer, "reach", true)]).toEqual([false, false, true]);
     expect(pickWholeShape(overlay as never, { x: 1, y: 2 })).toBe(found);
     expect(within).toEqual([true, true]);
     expect(asks(layer, "fill", true)).toBe(false);
+  });
+
+  it("draws its lines once in a picture, and once for the pointer", () => {
+    // The second, wide set of lines costs as much as the first: it is there
+    // for a pick, and in a picture only while a shape is lit by it.
+    const inPicture = (layer: ShapeLayer) => [asks(layer, "stroke", false), asks(layer, "reach", false)];
+    const layer = shapeLayer({ id: "L", data: [], onLines: true });
+    layer.state = {} as never;
+    expect([asks(layer, "stroke", true), asks(layer, "reach", true)]).toEqual([false, true]);
+    expect(inPicture(layer)).toEqual([true, false]);
+    layer._updateAutoHighlight({ picked: true } as never);
+    expect(inPicture(layer)).toEqual([true, true]);
+    layer._updateAutoHighlight({ picked: false } as never);
+    expect(inPicture(layer)).toEqual([true, false]);
+    // In a tile the shape that is lit is named.
+    expect(inPicture(shapeLayer({ id: "L", data: [], onLines: true, highlightedObjectIndex: 0 }))).toEqual([true, true]);
+    expect(inPicture(shapeLayer({ id: "L", data: [], onLines: true, highlightedObjectIndex: -1 }))).toEqual([true, false]);
   });
 
   it("is let go of again after a pick that fails", () => {
