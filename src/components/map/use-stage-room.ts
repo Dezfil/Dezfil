@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useLayoutEffect, type RefCallback } from "react";
 import type { Corner } from "@/lib/corners";
+import { letGo } from "./legend-fit";
 import { FULL_STRIP, HEADS, NOTES, placeParts, STRIP, type PartName, type Size, type StagePage, type StageParts, type StagePlaces, type Stretch } from "./stage-room";
 
 /**
@@ -39,6 +40,9 @@ const HEAD_TOP = { preview: 16, basemap: 12 } as const;
 const NOTE_FOOT = { shape: 52, hint: 56 } as const;
 const OVER_STRIP = 70;
 
+/** Between the coordinates and the credit behind them. */
+const CREDIT_GAP = 6;
+
 type Held = "stage" | PartName;
 type Styles = Partial<Record<"left" | "right" | "top" | "bottom" | "maxWidth" | "maxHeight" | "minWidth" | "marginInline", string>>;
 
@@ -64,6 +68,8 @@ export function createStageRoom(): StageRoom {
   const heard = new Set<() => void>();
   let given: StageGiven | null = null;
   let frame = 0;
+  /** The facts the parts were last placed by; empty once a part came or went. */
+  let placed = "";
 
   function queue() {
     if (!frame && given && parts.get("stage")?.offsetWidth) frame = requestAnimationFrame(() => { frame = 0; place(); });
@@ -106,20 +112,26 @@ export function createStageRoom(): StageRoom {
     return now.width < whole.width - 1 ? { width: whole.width, height: now.height } : whole;
   }
 
-  /** The legend as it would be with nothing holding it, and at the width of
-   * the widgets' column. Its place in what it scrolls stays. */
+  /** The legend with nothing holding it, and at the width of the widgets'
+   * column. */
   function legendSize(panel: HTMLElement, column: number | null): StageParts["legend"] {
-    const { minWidth, maxWidth, maxHeight } = panel.style;
-    const at = panel.scrollTop;
-    Object.assign(panel.style, { minWidth: "", maxWidth: "", maxHeight: "" });
-    const size = { width: panel.offsetWidth, height: panel.offsetHeight, inCards: panel.offsetHeight };
-    if (column !== null) {
-      panel.style.minWidth = px(column);
-      size.inCards = panel.offsetHeight;
-    }
-    Object.assign(panel.style, { minWidth, maxWidth, maxHeight });
-    if (at > 0) panel.scrollTop = at;
+    const size = letGo(panel, () => {
+      const own = { width: panel.offsetWidth, height: panel.offsetHeight };
+      if (column !== null) panel.style.minWidth = px(column);
+      return { ...own, inCards: panel.offsetHeight };
+    });
     return size.width > 0 ? size : null;
+  }
+
+  /** The credit with the room of the coordinates, which join it while the
+   * pointer is over a published map: it stands from the start where it has room
+   * for both, and does not leave its place under the reader's hand. */
+  function creditSize(): Size | null {
+    const now = sizeOf("credit"), el = parts.get("credit");
+    const most = el?.querySelector("[data-cursor-room]")?.getBoundingClientRect().width;
+    if (!now || !most) return now;
+    const shown = el?.querySelector("[data-cursor-readout]")?.getBoundingClientRect().width;
+    return { ...now, width: now.width + most - (shown ?? -CREDIT_GAP) };
   }
 
   function measure(facts: StageGiven, stage: HTMLElement): StageParts {
@@ -143,7 +155,7 @@ export function createStageRoom(): StageRoom {
       legend: panel && legendSize(panel, cards && cards.width),
       cards,
       strip,
-      credit: sizeOf("credit"),
+      credit: creditSize(),
       draw: wordsOf("draw"),
       states: facts.page === "builder" ? saidSize(parts.get("states")) : sizeOf("states"),
       heads: lines(HEADS, (name) => ({ top: HEAD_TOP[name] + edges.top - 16 })),
@@ -162,6 +174,7 @@ export function createStageRoom(): StageRoom {
   function place() {
     const stage = parts.get("stage");
     if (!given || !stage?.offsetWidth) return;
+    placed = factsOf(given);
     const measured = measure(given, stage);
     hand(placeParts(measured), measured, stage);
     for (const hear of heard) hear();
@@ -214,6 +227,7 @@ export function createStageRoom(): StageRoom {
   function rest() {
     for (const [el, styles] of written) for (const key of Object.keys(styles) as (keyof Styles)[]) el.style[key] = "";
     written.clear();
+    placed = "";
     mark(parts.get("buttons"), "data-button-rows", null);
     mark(panelIn(parts.get("legend")), "data-scrolls", null);
     for (const name of ["--pill-center", "--pill-width"]) parts.get("stage")?.style.removeProperty(name);
@@ -227,6 +241,7 @@ export function createStageRoom(): StageRoom {
         if (!el) return;
         const watched = [el, part === "cards" ? el.querySelector("[data-widget-stack]") : null].filter((one) => one !== null);
         parts.set(part, el);
+        placed = "";
         const sizes = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(queue);
         for (const one of watched) sizes?.observe(one);
         queue();
@@ -234,6 +249,7 @@ export function createStageRoom(): StageRoom {
           sizes?.disconnect();
           written.delete(el);
           if (parts.get(part) === el) parts.delete(part);
+          placed = "";
           queue();
         };
       };
@@ -243,7 +259,8 @@ export function createStageRoom(): StageRoom {
     give(next) {
       const before = given;
       given = next;
-      if (next) place();
+      // A map that is turned draws its page at every frame, with the same facts.
+      if (next) { if (factsOf(next) !== placed) place(); }
       else if (before) rest();
     },
     onPlaced(hear) {
@@ -253,15 +270,21 @@ export function createStageRoom(): StageRoom {
   };
 }
 
+/** All the page gives, as one line of text. */
+const factsOf = ({ fullScreen, ...facts }: StageGiven) => JSON.stringify({ ...facts, full: fullScreen?.() });
+
 const panelIn = (corner: HTMLElement | undefined) => corner?.querySelector<HTMLElement>("[data-map-legend]") ?? null;
 
+/** What was not saved, or needs an answer, stays until it has one. */
+const STAYS = "[data-state-card], [data-save-status][data-on][data-tone]";
+
 /** The builder's corner is as wide as its room: what it says is the size. */
-function saidSize(corner: HTMLElement | undefined): Size | null {
+function saidSize(corner: HTMLElement | undefined): StageParts["states"] {
   const said = [...(corner?.querySelectorAll("[data-save-status-chip][data-on], [data-state-card]") ?? [])];
   if (!corner || said.length === 0) return null;
   const from = corner.getBoundingClientRect();
   const boxes = said.map((one) => one.getBoundingClientRect());
-  return { width: Math.max(...boxes.map((box) => box.width)), height: Math.min(from.bottom, Math.max(...boxes.map((box) => box.bottom))) - from.top };
+  return { width: Math.max(...boxes.map((box) => box.width)), height: Math.min(from.bottom, Math.max(...boxes.map((box) => box.bottom))) - from.top, passing: corner.querySelector(STAYS) === null };
 }
 
 const noPlace = () => {};
@@ -271,8 +294,8 @@ const nobody: StageRoom = { hold: () => noPlace, give: () => {}, onPlaced: () =>
 export const StageRoomContext = createContext<StageRoom>(nobody);
 export const useStageRoom = (): StageRoom => useContext(StageRoomContext);
 
-/** The page's facts, given again whenever it was drawn: before that is seen,
- * the parts stand in their places. */
+/** The page's facts, given again whenever it was drawn: where one changed or a
+ * part came, the parts stand in their places before that is seen. */
 export function useStageGiven(room: StageRoom, given: StageGiven | null): void {
   useLayoutEffect(() => { room.give(given); });
   useLayoutEffect(() => () => room.give(null), [room]);

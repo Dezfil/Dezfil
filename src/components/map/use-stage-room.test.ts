@@ -1,21 +1,26 @@
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { HostElement, installDomHost } from "../testing/dom-host";
-import { createStageRoom, type StageGiven, type StageRoom } from "./use-stage-room";
+import { createStageRoom, useStageGiven, type StageGiven, type StageRoom } from "./use-stage-room";
 
 /** The parts of a builder's map in a window 1280 × 720, as elements of the
  * sizes a browser gives them. Where each belongs `stage-room.test.ts` holds;
  * here, that the places arrive on the elements and leave with the parts. */
 
-let host: ReturnType<typeof installDomHost>, frames: (() => void)[], room: StageRoom;
+let host: ReturnType<typeof installDomHost>, frames: (() => void)[], observers: (() => void)[], room: StageRoom;
 beforeEach(() => {
   host = installDomHost();
   frames = [];
+  observers = [];
   vi.stubGlobal("requestAnimationFrame", (fn: () => void) => frames.push(fn));
-  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.stubGlobal("ResizeObserver", class { constructor(heard: () => void) { observers.push(heard); } observe() {} disconnect() {} });
   room = createStageRoom();
 });
 afterEach(() => { host.uninstall(); vi.unstubAllGlobals(); });
 
+/** The browser says that a part has another size. */
+const resized = () => { observers.at(-1)!(); nextFrame(); };
 const nextFrame = () => { for (const fn of frames.splice(0)) fn(); };
 const part = (width: number, height: number, mark = "", inside: HostElement[] = []) => {
   const el = Object.assign(host.document.createElement("div"), { offsetWidth: width, offsetHeight: height, getBoundingClientRect: () => ({ left: 0, top: 0, right: width, bottom: height, width, height }) });
@@ -71,7 +76,7 @@ it("lets a legend higher than its room scroll, and measures it without what hold
   expect(parts.panel.style.maxHeight).toBe("446px");
   expect(parts.panel.hasAttribute("data-scrolls")).toBe(true);
   Object.assign(parts.panel, { offsetHeight: 100 });
-  room.give(builder);
+  resized();
   expect(parts.panel.style.maxHeight).toBe("");
   expect(parts.panel.hasAttribute("data-scrolls")).toBe(false);
 });
@@ -95,4 +100,75 @@ it("hands every part back to its stylesheet where the page places them itself", 
   // And nothing places them again.
   parts.letGo.strip();
   expect(frames).toEqual([]);
+});
+
+it("places nothing again while the map is turned, which draws the page at every frame", () => {
+  stand();
+  const placed = vi.fn(), root = createRoot(host.document.body as unknown as Element);
+  room.onPlaced(placed);
+  const Page = ({ bearing, corner = "bottom-left" }: { bearing: number; corner?: StageGiven["corner"] }) => {
+    useStageGiven(room, { page: "builder", corner, pill: true, panes: { left: false, right: false, over: false }, fullScreen: () => ({ left: 16, top: 90 }) });
+    return createElement("i", { "data-bearing": bearing });
+  };
+  for (let bearing = 0; bearing < 60; bearing += 1) act(() => root.render(createElement(Page, { bearing })));
+  expect(host.document.querySelector("[data-bearing]")!.getAttribute("data-bearing")).toBe("59");
+  nextFrame();
+  // Once for the page, and once because the parts had just come.
+  expect(placed.mock.calls.length).toBeLessThanOrEqual(2);
+  const before = placed.mock.calls.length;
+  act(() => root.render(createElement(Page, { bearing: 60, corner: "top-right" })));
+  expect(placed).toHaveBeenCalledTimes(before + 1);
+  act(() => root.unmount());
+});
+
+it("places them again for each fact that changed, and at once for a part that came with it", () => {
+  const parts = stand(), placed = vi.fn();
+  room.give(builder);
+  nextFrame();
+  room.onPlaced(placed);
+  const given: StageGiven[] = [
+    { ...builder, pill: false }, { ...builder, page: "reader" }, { ...builder, panes: { left: true, right: false, over: true } }, { ...builder, panes: { left: true, right: false, over: false } },
+    { ...builder, fullScreen: () => ({ left: 16, top: 90 }) }, { ...builder, fullScreen: () => ({ left: 380, top: 90 }) }, builder,
+  ];
+  for (const [i, facts] of given.entries()) { room.give(facts); room.give({ ...facts }); expect(placed, `fact ${i}`).toHaveBeenCalledTimes(i + 1); }
+  parts.letGo.legend();
+  hold("legend", part(214, 223, "", [part(214, 223, "data-map-legend")]));
+  room.give({ ...builder });
+  expect(placed).toHaveBeenCalledTimes(given.length + 1);
+});
+
+it("moves a legend for what the builder says only where that stays", () => {
+  const parts = stand();
+  Object.assign(parts.stage, { offsetWidth: 608, offsetHeight: 692 });
+  const line = part(90, 34, "data-save-status"), chip = part(90, 34, "data-save-status-chip", [line]);
+  chip.setAttribute("data-on", ""); line.setAttribute("data-on", "");
+  hold("states", part(600, 34, "", [chip]));
+  const top = () => { room.give(null); room.give({ ...builder, corner: "top-left" }); return parts.legend.style.top; };
+  expect(top()).toBe("16px");
+  // What was not saved says so until it is.
+  line.setAttribute("data-tone", "warn");
+  expect(top()).toBe("58px");
+  line.removeAttribute("data-tone"); chip.removeAttribute("data-on"); line.removeAttribute("data-on");
+  hold("states", part(600, 34, "", [part(300, 34, "data-state-card")]));
+  expect(top()).toBe("58px");
+});
+
+it("leaves the credit of a published page where it is when the pointer's place joins it", () => {
+  // The timeline of a window 1440 wide ends 55 px before the credit.
+  const stage = part(1440, 900), coordinates = part(124, 14, "data-cursor-room");
+  hold("stage", stage);
+  hold("strip", part(680, 112));
+  const credit = part(305, 22);
+  hold("credit", credit);
+  const page: StageGiven = { page: "published", corner: "bottom-left", pill: false };
+  room.give(page);
+  expect(credit.style.bottom).toBe("10px");
+  credit.appendChild(coordinates);
+  room.give(null);
+  room.give(page);
+  expect(credit.style.bottom).toBe("138px");
+  const pointed = part(305 + 96, 22, "", [part(90, 14, "data-cursor-readout"), part(124, 14, "data-cursor-room")]);
+  hold("credit", pointed);
+  room.give({ ...page });
+  expect(pointed.style.bottom).toBe("138px");
 });
