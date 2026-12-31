@@ -316,8 +316,8 @@ describe("who will see it, said before it is put in", () => {
       const [current, other] = all("label").filter((l) => l.textContent.includes("Berlin housing study"));
       expect(current.textContent).toContain("current project");
       await toggle(other.querySelector('input[type="radio"]')!);
-      expect(seen()).toBe("Everyone in Berlin housing study (2 of 2) will see the map and the data and workflows you tick. " +
-        "People who are only in Berlin housing study (1 of 2) will no longer see the map and the workflow that leaves it.");
+      expect(seen()).toBe("Everyone in Berlin housing study (No. 2) will see the map and the data and workflows you tick. " +
+        "People who are only in Berlin housing study (No. 1) will no longer see the map and the workflow that leaves it.");
     } finally { PROJECTS.pop(); }
   });
 

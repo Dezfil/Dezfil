@@ -150,6 +150,20 @@
 }
 
 /* The new-project tile's line, clear of the tile's dashed edge where it wraps. */
+.numbered {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.number {
+  flex: none;
+  color: var(--fg-muted);
+  font-size: var(--text-meta);
+  font-weight: 500;
+}
+
 .tileLine {
   padding: 0 16px;
   line-height: 1.5;

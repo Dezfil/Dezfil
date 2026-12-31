@@ -275,7 +275,7 @@ it("takes it out of the one project that is picked where there are several, also
   metadataDb().prepare("DELETE FROM project_people WHERE account_id = 'ada'").run();
   await ask("ada", "dataset", takeOutPlaces({ projectIds: ["Survey", "Elsewhere"] }, null, []));
   expect(question()![0]).toBe("Take roads out of a project?");
-  expect(all("option").map(text)).toEqual(["A project you’re not in (1 of 2)", "A project you’re not in (2 of 2)"]);
+  expect(all("option").map(text)).toEqual(["A project you’re not in (No. 1)", "A project you’re not in (No. 2)"]);
   await click("Take it out");
   expect([placed("dataset"), moved]).toEqual([["Elsewhere"], [[D, { left: "Survey" }]]]);
   expect(says()).toEqual(["roads taken out of a project you’re not in."]);

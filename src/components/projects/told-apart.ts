@@ -7,9 +7,9 @@ import { placeWords, type Place } from "./access-model";
 
 /**
  * What tells projects of one name apart: who is in each, as the pages say it
- * beside a project's name, or a number where that says the same of two. The
- * numbers go by the project and not by the place in a list, so one project has
- * one number everywhere.
+ * beside a project's name, or a number for those alone of whom that says the
+ * same. The numbers go by the project and not by the place in a list, so one
+ * project has one number everywhere.
  */
 
 /** A project the reader is in. */
@@ -34,9 +34,9 @@ export function namesakesOf<P extends Reached>(project: P, projects: readonly P[
   return same.length > 1 ? same.sort((a, b) => (a.id < b.id ? -1 : 1)) : [];
 }
 
-const numbered = (at: number, all: number) => `${at} of ${all}`;
-/** Whether a mark counts, where who is in the projects says the same of two. */
-export const isNumbered = (mark: string): boolean => /^\d+ of \d+$/.test(mark);
+/** The number at a place, counted from 0. "3 of 4" would read as an amount. */
+export const numbered = (at: number): string => `No. ${at + 1}`;
+export const isNumbered = (mark: string): boolean => /^No\. \d+$/.test(mark);
 
 /** The mark of each project whose name is not alone. None yet while the
  * people of one of them are being read. */
@@ -45,9 +45,10 @@ export function toldApart(projects: readonly Reached[], people: ReadonlyMap<stri
   for (const project of projects) {
     const same = namesakesOf(project, projects), places = same.map((one) => reachedPlace(one, people.get(one.id)));
     if (same.length === 0 || places.some((place) => place.kind === "own" && place.people.status === "loading")) continue;
-    const words = places.map(placeWords), at = same.indexOf(project);
-    const differ = words.every((one, i) => one !== "" && words.indexOf(one) === i);
-    marks.set(project.id, differ ? words[at] : numbered(at + 1, same.length));
+    const words = places.map(placeWords);
+    const alike = same.filter((_, i) => words[i] === "" || words.indexOf(words[i]) !== words.lastIndexOf(words[i]));
+    const mark = alike.length > 1 && alike.includes(project) ? numbered(alike.indexOf(project)) : words[same.indexOf(project)];
+    if (mark) marks.set(project.id, mark);
   }
   return marks;
 }

@@ -107,7 +107,7 @@ describe("projects of one name", () => {
   it("are told apart by who is in them, or by a number, and the rest is asked nothing", async () => {
     await draw({ kind: "all" });
     await page.press(page.one("button"));
-    expect(drawnAs("rowWords")).toEqual(["All projects", "Tram Only you", "Tram Shared with Mara", "Quay", "Tram by Ada", "Port by Cy · 1 of 2", "Port by Cy · 2 of 2", "Not in a project"]);
+    expect(drawnAs("rowWords")).toEqual(["All projects", "Tram Only you", "Tram Shared with Mara", "Quay", "Tram by Ada", "Port by Cy · No. 1", "Port by Cy · No. 2", "Not in a project"]);
     expect(asked.sort()).toEqual(["/api/projects/t1/people", "/api/projects/t2/people"]);
   });
 
