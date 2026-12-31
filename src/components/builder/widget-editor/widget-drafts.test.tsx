@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MapWithLayers } from "@/lib/metadata/maps";
-import type { MapWidget } from "@/lib/widgets";
+import { MAX_WIDGETS, type MapWidget } from "@/lib/widgets";
 import { aLayer, aMap } from "../../testing/a-map";
 import { HostElement, HostEvent } from "../../testing/dom-host";
 import { mountForm } from "../../testing/field-host";
@@ -206,5 +206,53 @@ describe("a widget that is not on the map", () => {
     await set({ widgets: [], layers: [aLayer({ id: "lines", name: "Lines" })] });
     expect(values()).toContain("Riders a day");
     expect(page.button("Add widget").disabled, "no column yet").toBe(true);
+  });
+});
+
+describe("a new widget, while the map has all it can have", () => {
+  const WHY = "This map has 12 widgets, and no more fit. Delete one to add this one.";
+  const full = Array.from({ length: MAX_WIDGETS }, (_, i) => note(`f${i}`, `Card ${i + 1}`, `Text ${i + 1}`));
+  const add = () => page.button("Add note") as unknown as { disabled: boolean };
+
+  /** Written while there was room; the last place goes to somebody else. */
+  async function written() {
+    await open(full.slice(1));
+    await page.press(page.one("[data-add-widget-row]"));
+    await page.press(page.button("Note"));
+    await page.type(page.one("textarea"), "Counted by hand");
+    await page.type(page.all("input")[0], "About");
+    expect([add().disabled, page.main.textContent.includes(WHY)]).toEqual([false, false]);
+    await set({ widgets: full });
+  }
+
+  it("is not added, says why, and keeps its text", async () => {
+    await written();
+    expect([add().disabled, page.main.textContent.includes(WHY)]).toEqual([true, true]);
+    await page.press(page.button("Add note"));
+    expect(widgets).toHaveLength(MAX_WIDGETS);
+    expect(values()).toEqual(expect.arrayContaining(["Counted by hand", "About"]));
+    expect(asks(), "the text is still nobody's but the page's").toBe(true);
+  });
+
+  it("says so in its row too, while its editor is closed, and can be added once there is room", async () => {
+    await written();
+    await page.press(head("f3"));
+    expect(waiting().map((row) => row.textContent)).toEqual([expect.stringMatching(/^About.*Note, no room: the map has 12 widgets$/)]);
+    await set({ widgets: full.slice(1) });
+    expect(waiting()[0].textContent).toMatch(/Note, not on the map yet$/);
+    await page.press(waiting()[0]);
+    expect([add().disabled, page.main.textContent.includes(WHY)]).toEqual([false, false]);
+    await page.press(page.button("Add note"));
+    expect(widgets.at(-1)).toMatchObject({ title: "About", note: "Counted by hand" });
+    expect(widgets).toHaveLength(MAX_WIDGETS);
+  });
+
+  it("leaves the twelve that are there to be changed", async () => {
+    await open(full);
+    await page.press(head("f3"));
+    await page.type(field("Text 4"), "Another text");
+    expect(page.main.textContent).not.toContain(WHY);
+    await page.press(page.button("Save"));
+    expect(widgets[3].note).toBe("Another text");
   });
 });

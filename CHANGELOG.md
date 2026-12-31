@@ -390,6 +390,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The rows of the layer list stay in their place while a layer loads, and the credit of the small
   map in **Add layer** stays open once you opened it.
 - A filter over whole numbers shows no decimals while its layer is being saved.
+- A new widget that is still being written when its map gets its twelfth is not added, says why
+  in its editor and in its row, and keeps its text until there is room. Adding it failed to
+  save.
 
 ## [0.13.1]
 

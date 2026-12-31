@@ -90,19 +90,21 @@ export function WidgetsTab({
   );
   const fieldsKnown = draftLayer !== null && fieldsByLayer[draftLayer] !== undefined;
 
+  const full = widgets.length >= MAX_WIDGETS;
   const valid = draft !== null && draftValid(draft);
   const save = useCallback(() => {
-    if (!open || !draftValid(open.draft)) return;
+    if (!open || !draftValid(open.draft) || (full && !open.on)) return;
     const { key, draft, on } = open;
     const widget = materialize(draft, on?.id ?? randomId(), on?.visible ?? true);
     onChange(on ? widgets.map((w) => (w.id === on.id ? widget : w)) : [...widgets, widget]);
     drafts.discard(key);
-  }, [open, widgets, onChange, drafts]);
+  }, [open, full, widgets, onChange, drafts]);
 
   const editor = useMemo(() => open && (
     <WidgetDraftEditor
       draft={open.draft}
       valid={valid}
+      full={full && !open.on}
       layers={map.layers}
       categoryFields={categoryFields}
       numericFields={numericFields}
@@ -111,7 +113,7 @@ export function WidgetsTab({
       onCancel={() => drafts.discard(open.key)}
       save={save}
     />
-  ), [open, valid, map.layers, categoryFields, numericFields, fieldsKnown, drafts, save]);
+  ), [open, valid, full, map.layers, categoryFields, numericFields, fieldsKnown, drafts, save]);
 
   const row = useCallback(
     (
@@ -222,13 +224,13 @@ export function WidgetsTab({
         keyboardNames={new Map(widgets.map((w) => [w.id, w.title]))}
       />
 
-      {drafts.waiting.map(({ key, draft }) => <WidgetWaiting key={key} draft={draft} onOpen={() => drafts.show(key)} />)}
+      {drafts.waiting.map(({ key, draft }) => <WidgetWaiting key={key} draft={draft} full={full} onOpen={() => drafts.show(key)} />)}
       {adding && <div className={styles.row}>{editor}</div>}
 
       {/* One click opens the editor untyped; the four type cards are the
           editor's own header, so the grid that used to unfold here and
           then disappear is gone. */}
-      {!adding && widgets.length < MAX_WIDGETS && (
+      {!adding && !full && (
         <button
           className={styles.add}
           onClick={drafts.add}
