@@ -310,6 +310,8 @@ describe("a text that waits for another kind, where the shown one is saved as it
     await typedForNote(false);
     await page.press(page.button("Save"));
     expect([net.pending("PATCH", AT).length, unsaved("w1"), asks()]).toEqual([0, false, false]);
+    await page.press(head("w1"));
+    expect(await noteIn(), "it is over, and not on its way for ever").toBe("");
   });
 
   it("goes with the save where a refused title is typed back", async () => {
@@ -321,6 +323,9 @@ describe("a text that waits for another kind, where the shown one is saved as it
     await page.type(field("All stops"), "Stops");
     await page.press(page.button("Save"));
     expect([unsaved("w1"), asks()]).toEqual([false, false]);
+    await page.press(head("w1"));
+    expect([values()[0], await noteIn()], "it is over, and not on its way for ever").toEqual(["Stops", ""]);
+    await page.press(page.button("Cancel"));
     await turn(() => void editor.patchMap({ name: "Lines" }));
     await tooLate();
     expect(offered).toEqual([["Map name", "Renamed to “Lines”.", "Lines"]]);
