@@ -374,3 +374,36 @@ const answersHigh = (link: Locator) => link.evaluate((el) => {
   const { left, top, width, height } = el.getBoundingClientRect(), x = left + width / 2, y = top + height / 2;
   return [-20, 0, 20].every((dy) => { const met = document.elementFromPoint(x, y + dy); return met !== null && el.contains(met); });
 });
+
+test("the buttons over an SQL result are whole beside the sources, and its map's credit leaves the count free", async ({ browser, baseURL }) => {
+  const page = await person(browser, baseURL!, { width: 768, height: 1024 }, DESK);
+  await page.goto("/sql");
+  await expect(page.locator(".cm-content")).toBeVisible({ timeout: 60_000 });
+  await page.locator(".cm-content").click();
+  await page.keyboard.insertText(`SELECT * FROM trees_${tag}`);
+  await page.getByRole("button", { name: "Run query" }).click();
+  const names = ["Add as map layer", "Download", "Save as table"];
+  for (const width of [760, 768, 800, 840, 1280]) {
+    await page.setViewportSize({ width, height: 1024 });
+    await page.waitForTimeout(300);
+    const card = (await page.getByRole("button", { name: names[2] }).evaluate((el) => { const { right } = el.closest("section, [data-results], div[class*=resultsCard]")!.getBoundingClientRect(); return right; }));
+    const boxes = [];
+    for (const name of names) boxes.push((await page.getByRole("button", { name }).boundingBox())!);
+    for (const [i, box] of boxes.entries()) expect.soft(box.x + box.width, `${names[i]} at ${width}`).toBeLessThanOrEqual(card - 8);
+    // One row wherever they fit in one.
+    if (width >= 840) expect.soft(new Set(boxes.map(({ y }) => y)).size, `${width}`).toBe(1);
+  }
+  await page.getByRole("tab", { name: "Map", exact: true }).click();
+  const count = page.getByText("5 features", { exact: true });
+  await expect(count).toBeVisible();
+  for (const width of [768, 1000, 1280]) {
+    await page.setViewportSize({ width, height: 1024 });
+    await page.waitForTimeout(500);
+    const credit = page.locator(".maplibregl-ctrl-attrib");
+    // Open, as it comes, and whatever the basemap's owner is called.
+    await credit.evaluate((el) => { el.classList.remove("maplibregl-attrib-empty"); el.classList.add("maplibregl-compact", "maplibregl-compact-show"); el.setAttribute("open", ""); el.querySelector(".maplibregl-ctrl-attrib-inner")!.textContent = "OpenFreeMap © OpenMapTiles Data from OpenStreetMap"; });
+    const a = (await credit.boundingBox())!, b = (await count.locator("..").boundingBox())!;
+    expect.soft(a.width, `${width}`).toBeGreaterThan(200);
+    expect.soft(a.x >= b.x + b.width || b.x >= a.x + a.width || a.y >= b.y + b.height || b.y >= a.y + a.height, `at ${width}: ${JSON.stringify([a, b])}`).toBe(true);
+  }
+});

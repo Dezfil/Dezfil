@@ -59,6 +59,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   rest. It was cut after one line, with no way to read on.
 - In the map builder on a phone, the links in the map's credit can be tapped. The card's handle
   took the tap.
+- **Save as table** on the **SQL** page is whole in a window 760 to 840 pixels wide, and the
+  credit of the result's map no longer lies on the number of features.
 
 ## [0.14.0]
 

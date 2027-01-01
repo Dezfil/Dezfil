@@ -509,6 +509,7 @@
    holds. No overflow clipping here: a clipped, focused panel once
    scrolled the bar's content out of view. */
 .resBar {
+  container-type: inline-size;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -639,9 +640,19 @@
 .resActs {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
-  flex: none;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
   margin-left: auto;
+}
+/* Beside the sources on a tablet the actions have the room of a phone: they
+   say what they are by their words alone, and take a second row before the
+   last one is cut. */
+@container (max-width: 380px) {
+  .resActs svg {
+    display: none;
+  }
 }
 
 .why {
@@ -825,6 +836,7 @@
 
 /* ---- the map ---------------------------------------------------- */
 .mapHost {
+  container-type: inline-size;
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -855,6 +867,13 @@
   color: var(--fg-muted);
   backdrop-filter: var(--surface-overlay-panel-blur);
   box-shadow: var(--surface-overlay-panel-shadow);
+}
+/* Where both do not fit side by side the credit has the foot to itself. */
+@container (max-width: 759px) {
+  .mapReadout {
+    bottom: auto;
+    top: 10px;
+  }
 }
 /* A column's name inside the readout stays mono, beside its counts. */
 .readoutColumn {
