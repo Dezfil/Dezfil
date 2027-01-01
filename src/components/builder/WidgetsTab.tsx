@@ -13,10 +13,9 @@ import { EyeIcon, EyeOffIcon, GripIcon, PlusIcon } from "../ui/icons";
 import { NotSavedMark } from "../ui/StateCard";
 import { SwitchRow } from "../ui/Switch";
 import { useOtherOwner } from "./map-owner";
-import type { MapSave } from "./use-mutation-lane";
 import { WidgetDraftEditor } from "./widget-editor/WidgetDraftEditor";
 import { draftValid, materialize } from "./widget-editor/draft";
-import type { WidgetDrafts } from "./widget-editor/use-widget-drafts";
+import type { WidgetDrafts, WidgetSave } from "./widget-editor/use-widget-drafts";
 import { WidgetWaiting } from "./widget-row/WidgetWaiting";
 import { UnsavedThing, useUnsavedMap, WithMark } from "./unsaved/marks";
 import { useFocusAfterDelete } from "./widget-row/after-delete";
@@ -41,8 +40,8 @@ export function WidgetsTab({
 }: {
   map: MapWithLayers;
   drafts: WidgetDrafts;
-  /** `answered` hears what becomes of the save. */
-  onChange: (widgets: MapWidget[], answered?: MapSave["answered"]) => void;
+  /** `save` is the editor's, where the change is one. */
+  onChange: (widgets: MapWidget[], save?: WidgetSave) => void;
   onPublishedToggle: (on: boolean) => void;
 }) {
   const widgets = map.widgets;

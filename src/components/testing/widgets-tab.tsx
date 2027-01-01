@@ -18,5 +18,5 @@ export function WidgetsTabHost({ shown = true, focus = null, onPreview, onTyped,
   useEffect(() => { if (focus) show(focus.id); }, [focus?.nonce]); // eslint-disable-line react-hooks/exhaustive-deps -- once for each request
   useEffect(() => onPreview?.(shown ? preview : null), [onPreview, shown, preview]);
   useEffect(() => onTyped?.(typed), [onTyped, typed]);
-  return shown ? <WidgetsTab {...tab} drafts={drafts} onChange={(widgets, answered) => { onChange(widgets); answered?.({ stored: { ...tab.map, widgets } }); }} /> : null;
+  return shown ? <WidgetsTab {...tab} drafts={drafts} onChange={(widgets, save) => { onChange(widgets); save?.answered({ stored: { ...tab.map, widgets } }); }} /> : null;
 }

@@ -56,6 +56,15 @@ export interface WidgetDraft {
   touched: boolean;
 }
 
+/** The save of an editor. */
+export interface WidgetSave {
+  widget: MapWidget;
+  /** The same as the server has it: null where it has none. */
+  had: MapWidget | null;
+  /** Hears what becomes of it. */
+  answered: (answer: SaveAnswer) => void;
+}
+
 export interface WidgetDrafts {
   open: WidgetDraft | null;
   /** Typed, not open, and not on the map. */
@@ -72,8 +81,8 @@ export interface WidgetDrafts {
   patch: (patch: Partial<Draft>) => void;
   /** Drops what is typed for a widget, which was given up. */
   discard: (key: string) => void;
-  /** The open one is sent, as this widget. Hears what becomes of that. */
-  saved: (widget: MapWidget) => (answer: SaveAnswer) => void;
+  /** The open one is sent, as this widget. */
+  saved: (widget: MapWidget) => WidgetSave;
   /** A widget goes from the map: what is typed for it goes along, and comes
    * back with it. */
   remove: (key: string) => void;
@@ -105,10 +114,10 @@ export function useWidgetDrafts(map: Pick<MapWithLayers, "widgets" | "layers"> |
   /** What is left to keep for a widget as the page stands: null for nothing. */
   const left = ({ key, draft, on, touched, kept }: (typeof every)[number]): Kept | null => {
     const shown = key === state.open, under = find(stored, key), is = kept.save?.is;
+    if (is === "dismissed" || (is === "stored" && under)) return shown && on ? { draft: draftOf(on), under } : null;
+    if (kept.deleted) return on ? { ...kept, deleted: false } : kept;
     const [had, held] = [refused?.saved, refused?.held].map((each) => find(each?.widgets, key));
     const stands = !same(had && { ...had, visible: true }, held && { ...held, visible: true });
-    if (is === "dismissed" || (is === "stored" && under && !stands)) return shown && on ? { draft: draftOf(on), under } : null;
-    if (kept.deleted) return on ? { ...kept, deleted: false } : kept;
     if (touched || is === "sent" || (on && stands)) return kept;
     // Nothing in it is its own: an open editor follows its widget, or goes
     // with that, and a closed one is over.
@@ -159,13 +168,13 @@ export function useWidgetDrafts(map: Pick<MapWithLayers, "widgets" | "layers"> |
         return { ...now, kept: new Map(now.kept).set(key, { draft, under: find(page.stored, key) ?? was.under }) };
       }),
       saved: (widget) => {
-        const key = widget.id, id = randomId();
+        const key = widget.id, had = find(page.stored, key), id = randomId();
         if (open) setState((now) => {
           const kept = new Map(now.kept);
           kept.delete(open.key);
-          return { kept: kept.set(key, { draft: open.draft, under: find(page.stored, key), save: { id, is: "sent" } }), open: now.open === open.key ? null : now.open };
+          return { kept: kept.set(key, { draft: open.draft, under: had, save: { id, is: "sent" } }), open: now.open === open.key ? null : now.open };
         });
-        return (answer) => setState((now) => {
+        return { widget, had, answered: (answer) => setState((now) => {
           const was = now.kept.get(key), has = typeof answer === "string" ? null : find(answer.stored.widgets, key);
           if (!was) return now;
           const put = (kept: Kept) => ({ ...now, kept: new Map(now.kept).set(key, kept) });
@@ -173,7 +182,7 @@ export function useWidgetDrafts(map: Pick<MapWithLayers, "widgets" | "layers"> |
           if (was.save?.id === id) return put({ ...was, save: { id, is: has ? "stored" : answer === "dismissed" ? answer : "refused" } });
           // More was typed since, or sent: that is over what is stored by now.
           return has ? put({ ...was, draft: was.under ? draftOn(was.draft, was.under, has) : was.draft, under: has }) : now;
-        });
+        }) };
       },
       discard: (key) => setState((now) => {
         // With its save on its way nothing was typed since: it only closes.
@@ -186,7 +195,7 @@ export function useWidgetDrafts(map: Pick<MapWithLayers, "widgets" | "layers"> |
         const was = kept.get(key) ?? (on && { draft: draftOf(on), under });
         kept.delete(key);
         const typed = was && { ...was, save: undefined };
-        if (typed && standing(key, typed, { ...page, widgets: NOTHING }).touched) kept.set(key, { ...typed, deleted: true, ...(was.save?.is !== "stored" && { save: was.save }) });
+        if (typed && standing(key, typed, { ...page, widgets: NOTHING }).touched) kept.set(key, { ...was, deleted: true });
         return { kept, open: now.open === key ? null : now.open };
       }),
     };

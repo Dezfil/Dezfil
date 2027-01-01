@@ -525,21 +525,63 @@ describe("a text that waits for another kind", () => {
     expect([shown.widgets[0].title, shown.widgets[0].format, unsaved("w1"), asks()]).toEqual(["All stops", "compact", false, false]);
   });
 
-  it("stays where a refused save is pressed again with nothing new in it", async () => {
-    await saved();
-    await refused();
-    await page.press(head("w1"));
+  describe("whose refused save is pressed again with nothing new in it", () => {
+    const pressedAgain = async () => {
+      await saved();
+      await refused();
+      await page.press(head("w1"));
+      await page.press(page.button("Save"));
+      expect((sent().body as { widgets: MapWidget[] }).widgets, "it is sent again").toEqual([{ ...COUNT, title: "All stops" }, NEWS]);
+    };
+
+    it("goes once that is stored", async () => {
+      await pressedAgain();
+      expect(asks(), "on its way").toBe(false);
+      await stored();
+      expect([shown.widgets[0].title, editor.kept, unsaved("w1"), asks()]).toEqual(["All stops", null, false, false]);
+      await page.press(head("w1"));
+      expect(await noteIn()).toBe("");
+    });
+
+    it("stays where it is refused again, also when the assistant then changes the widget", async () => {
+      await pressedAgain();
+      await refused();
+      expect([unsaved("w1"), editor.kept!.lanes[0].count]).toEqual([true, 1]);
+      await turn(() => void editor.turn(async () => {}));
+      await turn(() => net.pending("GET", AT)[0].ok(newest({ widgets: [{ ...COUNT, format: "compact" }, NEWS] })));
+      expect([shown.widgets[0].title, editor.stale, unsaved("w1"), asks()]).toEqual(["Stops", false, true, true]);
+      await page.press(head("w1"));
+      expect([values()[0], await noteIn()]).toEqual(["All stops", TEXT]);
+    });
+
+    it.each([["a later try is stored", async () => { await again(); await stored(); }, "All stops"], ["the change is taken back", () => turn(() => editor.dismissKept("map")), "Stops"]])("goes where it is refused again and %s", async (_, then, title) => {
+      await pressedAgain();
+      await refused();
+      await then();
+      expect([shown.widgets[0].title, unsaved("w1"), asks()]).toEqual([title, false, false]);
+      await page.press(head("w1"));
+      expect(await noteIn()).toBe("");
+    });
+
+    it("comes back with its widget, deleted after that and brought back by Undo", async () => {
+      await pressedAgain();
+      await refused();
+      await remove("All stops");
+      await stored();
+      await step("undo", { widgets: [COUNT, NEWS] });
+      await page.press(head("w1"));
+      expect([values()[0], await noteIn()]).toEqual(["All stops", TEXT]);
+    });
+  });
+
+  it("leaves what the assistant changes before the save goes out, where the shown kind is saved as it was", async () => {
+    await open([COUNT, NEWS]);
+    await typedForNote(false);
+    await turn(() => void editor.turn(async () => {}));
     await page.press(page.button("Save"));
-    expect([net.pending("PATCH", AT).length, unsaved("w1")]).toEqual([0, true]);
-    await page.press(head("w1"));
-    expect([values()[0], await noteIn()]).toEqual(["All stops", TEXT]);
-    await kind("formula");
-    await page.press(page.button("Save"));
-    await remove("All stops");
+    await turn(() => net.pending("GET", AT)[0].ok(newest({ widgets: [{ ...COUNT, format: "compact" }, NEWS] })));
     await stored();
-    await step("undo", { widgets: [COUNT, NEWS] });
-    await page.press(head("w1"));
-    expect([values()[0], await noteIn()], "and comes back with its widget").toEqual(["All stops", TEXT]);
+    expect([shown.widgets[0].format, unsaved("w1")]).toEqual(["compact", false]);
   });
 
   it("is given up with Cancel, which only closes an editor whose save is on its way", async () => {
