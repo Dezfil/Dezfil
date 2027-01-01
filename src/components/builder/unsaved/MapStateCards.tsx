@@ -13,6 +13,7 @@ import { refusedWords, stillHere } from "./map-changes";
 import { whyRefused } from "./refused-save";
 import { saysOverMap } from "./says-over-map";
 import type { MapStates } from "./use-map-states";
+import { giveUpWidgets } from "../widget-editor/typed-in-tab";
 
 /**
  * What the map says over itself while something on it is not saved: that
@@ -35,6 +36,8 @@ export function MapStateCards({ mapId, mutations, states, onRecovered }: {
     try {
       const seed = await readBuilderRecovery(mapId);
       sequence.dispose();
+      // Named as lost in the question before, and the next editor finds none.
+      giveUpWidgets(mapId);
       onRecovered?.(seed);
     } catch (cause) {
       // The map is out of reach by now: that is no matter of the connection,

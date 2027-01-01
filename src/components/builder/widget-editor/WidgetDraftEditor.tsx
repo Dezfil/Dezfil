@@ -90,6 +90,7 @@ export function WidgetDraftEditor({
   draft,
   valid,
   full = false,
+  outdated = false,
   layers,
   categoryFields,
   numericFields,
@@ -102,6 +103,8 @@ export function WidgetDraftEditor({
   valid: boolean;
   /** It is a new one, and the map has as many as it can have. */
   full?: boolean;
+  /** Its widget was changed since this was begun, and a save undoes that. */
+  outdated?: boolean;
   layers: Layer[];
   categoryFields: LayerField[];
   numericFields: LayerField[];
@@ -112,7 +115,7 @@ export function WidgetDraftEditor({
   save: () => void;
 }) {
   const long = tooLong(draft.title, WIDGET_TITLE_MAX);
-  const longId = useId(), fullId = useId();
+  const longId = useId(), fullId = useId(), sinceId = useId();
   return (
     <div className={styles.form} data-widget-form data-no-dnd>
       {/* The one type control, present in every draft state — new, and
@@ -311,9 +314,12 @@ export function WidgetDraftEditor({
       <FieldMessage id={fullId} polite>
         {full ? `This map has ${MAX_WIDGETS} widgets, and no more fit. Delete one to add this one.` : null}
       </FieldMessage>
+      {outdated && (
+        <p id={sinceId} className={styles.since} data-widget-outdated>This widget was changed since you began. Save writes over that, Cancel shows the new one.</p>
+      )}
       <div className={styles.formActions}>
         <button onClick={onCancel}>Cancel</button>
-        <button className={styles.save} disabled={!valid || full} aria-describedby={full ? fullId : undefined} onClick={save}>
+        <button className={styles.save} disabled={!valid || full} aria-describedby={full ? fullId : outdated ? sinceId : undefined} onClick={save}>
           {draft.id === null
             ? draft.type === "note"
               ? "Add note"

@@ -169,6 +169,15 @@ function takenOver(d: Draft, was: MapWidget, now: MapWidget): Draft {
   return next;
 }
 
+/** Whether a save of the draft would undo something that was changed in its
+ * widget since: a setting has another value there by now than it `was`, and
+ * the draft has neither that nor what was taken over from it. */
+export function writesOver(d: Draft, was: MapWidget, now: MapWidget): boolean {
+  const [before, there, here] = [draftOf(was), draftOf(now), d].map((each) => materialize(each, was.id, true));
+  const differ = (a: MapWidget, b: MapWidget) => (key: (typeof SOURCE)[number] | (typeof WORDS)[number]) => (a[key] ?? null) !== (b[key] ?? null);
+  return [...SOURCE, ...WORDS].filter(differ(before, there)).some(differ(there, here));
+}
+
 /** Whether anything was chosen or typed for a kind that is not the chosen one:
  * a look alone leaves it as it starts, on whichever layer. */
 function chosenIn(type: WidgetType, settings: KindSettings | undefined): boolean {
