@@ -246,16 +246,17 @@ live("overture live integration", () => {
     async () => {
       const { releases, source } = await readOvertureReleases({ refresh: true });
       expect(source).toBe("fresh");
-      // The middle of Frankfurt.
+      // The west of Berlin: small, and with a place of every category, its
+      // bus station and a shopping center among them.
       const places = {
         theme: "places" as const,
         release: releases[0],
-        scope: { type: "bbox" as const, bbox: [8.67, 50.1, 8.69, 50.12] as [number, number, number, number] },
+        scope: { type: "bbox" as const, bbox: [13.26, 52.49, 13.31, 52.52] as [number, number, number, number] },
         semantics: "within" as const,
       };
       const table = await importOverture(testAccountScope(), { ...places, name: "places" });
       // The category's own filter, over the places that came: each of the
-      // picker's words still finds some in the middle of a city.
+      // picker's words still finds some.
       const found = await withConnection(async (conn) => {
         const source = `read_parquet('${path.join(dir, "data", table.file)}')`;
         const missing: string[] = [];
