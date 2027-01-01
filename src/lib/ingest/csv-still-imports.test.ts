@@ -215,8 +215,9 @@ describe("a dataset whose file has changed is refreshed", () => {
   });
 
   it("with other names in its first line", async () => {
-    const table = await fromLink("a;b\n1,5;2,5\n3,5;4,5\n");
-    remote = "breite;laenge\n1,5;2,5\n3,5;4,5\n";
+    const rows = "1,5;2,5\n3,5;4,5\n".repeat(6);
+    const table = await fromLink(`a;b\n${rows}`);
+    remote = `breite;laenge\n${rows}`;
     expect((await stored(await refreshTable(testAccountScope(), table.name))).names).toEqual(["breite", "laenge"]);
   });
 });

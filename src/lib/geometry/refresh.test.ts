@@ -58,7 +58,7 @@ it("a consumed named-WKT correction replays its historical source name on fresh 
   expect(inspected.preview[0]).toMatchObject({ wkt: "POINT (1113194.9079327357 0)", [next.geometryColumn!]: "POINT (10 0)" });
 });
 it("clear removes the override; refresh records fresh automatic recognition and unmodified mode", async () => {
-  remote = 'payload,x,y\n"POINT (1 2)",10,20\n';
+  remote = 'payload,x,y,label\n"POINT (1 2)",10,20,old\n';
   const t = (await importFromUrl(testAccountScope(), "https://fixture.test/clear.csv")).tables[0];
   const set = await setGeometry(testAccountScope(), t.name, geometryRevision(t), { format: "pair", columns: ["y", "x"] });
   const clear = await clearGeometry(testAccountScope(), t.name, set.revision);

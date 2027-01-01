@@ -2,7 +2,7 @@ import type { DuckDBConnection } from "@duckdb/node-api";
 import type { DateReading } from "@/lib/csv-columns";
 import { filledSql, isText, type Column } from "./comma-numbers";
 import type { HeldColumns } from "./csv-record";
-import { allFit, ANY, dateSql, facts, FIRST_ROWS, matches, POINT, READINGS, saidBy, saysFirst, SHORT, shortBy, SHORT_YEAR, some, three, wholeBy, WRITTEN, type Kind } from "./short-dates";
+import { allFit, ANY, dateSql, facts, FIRST_ROWS, inItsCentury, matches, POINT, READINGS, saidBy, saysFirst, SHORT, shortBy, SHORT_YEAR, some, three, wholeBy, WRITTEN, type Kind } from "./short-dates";
 import { asTexts, ident, lit } from "./sql";
 
 /**
@@ -29,9 +29,9 @@ const ZONED = "TIMESTAMP WITH TIME ZONE";
 const YEAR = String.raw`(?:\d{4}|\d{2})`;
 /** With a year of four numbers or of two at one end: `1.2.3` is a version. */
 export const DATE = String.raw`(?:${YEAR}[./ -]\d{1,2}[./ -]\d{1,2}|\d{1,2}[./ -]\d{1,2}[./ -]${YEAR})`;
-/** The times that the engine reads after a date, none with a zone. */
+/** The times that can stand after a date, none with a zone. */
 export const TIME = String.raw`[ T]\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?: [AP]M)?`;
-const SECONDS = String.raw`.* \d{1,2}:\d{2}:\d{2}`, PARTS = String.raw`${SECONDS}\.\d+`, NOON = `${SECONDS} [AP]M`;
+const CLOCK = String.raw`.* \d{1,2}:\d{2}(?::\d{2})?`, PARTS = String.raw`.* \d{1,2}:\d{2}:\d{2}(?:\.\d+)?`, NOON = `${CLOCK} [AP]M`, NOON_SECONDS = String.raw`.* \d{1,2}:\d{2}:\d{2} [AP]M`;
 
 /** A column that can be dates by its first rows, and how they are written. */
 interface Candidate {
@@ -44,6 +44,10 @@ interface Candidate {
   plain: boolean;
   /** The number that can stand first with such times. */
   first: readonly DateReading[];
+  /** With a noon the month comes first, where no number is a day there: what
+   * the engine has for a time with seconds. Without them it knows none, and
+   * the numbers have to say it ("told"). */
+  noon?: "month" | "told";
   /** How many rows tell so. */
   rows: number;
 }
@@ -71,17 +75,17 @@ async function candidates(conn: DuckDBConnection, file: string, names: readonly 
   const each = found.map((name) => {
     const value = filledSql(name), between = `regexp_extract(${value}, '^[0-9]+(.)', 1)`;
     return [`min(${between})`, `max(${between})`, `bool_or(contains(${value}, ':'))`, every(`TRY_CAST(${value} AS TIMESTAMP) IS NOT NULL`),
-      every(matches(value, SECONDS)), every(matches(value, `(?:${SECONDS}|${PARTS})`)), every(matches(value, NOON))];
+      every(matches(value, CLOCK)), every(matches(value, PARTS)), every(matches(value, NOON)), every(matches(value, NOON_SECONDS))];
   });
   const row = await facts(conn, each.flat(), firstRows(found));
   return [...later, ...found.flatMap((name, i): Candidate[] => {
-    const [between, other, timed, plain, seconds, parts, noon] = row.slice(i * each[i].length, (i + 1) * each[i].length);
+    const [between, other, timed, plain, clock, parts, noon, noonSeconds] = row.slice(i * each[i].length, (i + 1) * each[i].length);
     if (between !== other) return [];
     const of = { name, between: String(between), plain: plain === true && between !== ".", rows };
     if (timed !== true) return [{ ...of, times: null, first: READINGS }];
     if (of.plain) return [{ ...of, times: [" %H:%M:%S", " %H:%M", "T%H:%M:%S", "T%H:%M", " %H:%M:%S.%f", "T%H:%M:%S.%f", ""], first: READINGS }];
-    if (noon === true) return [{ ...of, times: [" %I:%M:%S %p"], first: ["month"] }];
-    if (seconds === true) return [{ ...of, times: [" %H:%M:%S"], first: ["day", "year"] }];
+    if (noon === true) return [{ ...of, times: [" %I:%M:%S %p", " %I:%M %p"], first: ["month", "day"], noon: noonSeconds === true ? "month" : "told" }];
+    if (clock === true) return [{ ...of, times: [" %H:%M:%S", " %H:%M"], first: READINGS }];
     return parts === true && between === "." ? [{ ...of, times: [" %H:%M:%S", " %H:%M:%S.%f"], first: ["year"] }] : [];
   })];
 }
@@ -113,11 +117,12 @@ async function said(conn: DuckDBConnection, found: readonly Candidate[], from: s
 }
 
 /** How a column is read; null where its values say nothing or do not fit. */
-function readingOf({ between, first }: Candidate, { short, shortYearFirst, wholeYearFirst, says, monthFirst, dayFirst, fits }: Said, kept: DateReading | undefined): DateReading | null {
+function readingOf({ between, first, noon }: Candidate, { short, shortYearFirst, wholeYearFirst, says, monthFirst, dayFirst, fits }: Said, kept: DateReading | undefined): DateReading | null {
   const can = (reading: DateReading | null | undefined) => !!reading && first.includes(reading) && fits(reading);
   if (short && between !== ".") return can(kept) ? kept! : can(says) ? says : null;
   if (short ? shortYearFirst : wholeYearFirst) return can("year") ? "year" : null;
   if (!short && can(kept)) return kept!;
+  if (noon && !dayFirst) return (monthFirst || noon === "month") && can("month") ? "month" : null;
   // Between points the day comes first, and where every number can be a month
   // it does so for a whole year as well.
   const order: DateReading[] = !short && monthFirst && !dayFirst ? ["month"] : ["day", "month"];
@@ -139,7 +144,7 @@ async function likeTheirFirst(conn: DuckDBConnection, file: string, found: reado
       const value = filledSql(one.name), year = short ? "%y" : "%Y";
       const parsed = `try_strptime(${value}, [${(one.times ?? [""]).map((time) => lit(WRITTEN[reading](one.between, year) + time)).join(", ")}])`;
       const alike = (short ? shortBy : wholeBy)(reading, escaped(one.between));
-      looked.push({ name: one.name, read: { reading, sql: `CAST(${parsed} AS ${one.times ? "TIMESTAMP" : "DATE"})` }, fit: every(`${value} IS NULL OR (${matches(value, alike)} AND ${parsed} IS NOT NULL)`) });
+      looked.push({ name: one.name, read: { reading, sql: `CAST(${short ? inItsCentury(parsed) : parsed} AS ${one.times ? "TIMESTAMP" : "DATE"})` }, fit: every(`${value} IS NULL OR (${matches(value, alike)} AND ${parsed} IS NOT NULL)`) });
     });
   }
   if (!looked.length) return new Map();

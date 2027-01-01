@@ -17,7 +17,8 @@ import { publishedFieldsFor, type PublishedMapContext } from "./publish/publishe
 import { renderCapRefusal, templateRenderBytesRefusal, templateRenderCapRefusal } from "./layer-render-copy";
 import { lostGeometry } from "./lost-geometry";
 import { isTemplateDocumentId } from "./templates/ids";
-import { renderFilters } from "./layer-render-filters";
+import { liveRenderFilters, renderFilters } from "./layer-render-filters";
+import { unreadableFilter } from "./live-filter-columns";
 import { privateRenderFields } from "./layer-render-fields";
 import type { PrivateMapContext } from "./field-dependencies";
 import { layerEvaluation } from "./query/context";
@@ -228,6 +229,12 @@ export async function layerAnswer(
     // decision, generalized).
     let filters = renderFilters(layer, opts.context?.timeline);
     let liveFiltered = filters.length !== layer.filters.length;
+    // Asked only where the browser has the filters in the end: the engine
+    // reads some that it cannot, and says itself what it cannot read.
+    const unreadable = async () => {
+      const why = liveFiltered ? await unreadableFilter(conn, liveRenderFilters(layer, opts.context?.timeline), columns, rawSub) : null;
+      return why === null ? null : errored(layer.id, "invalid_request", why);
+    };
     const od = isOdViz(layer.viz);
     const geomName = aggregated
       ? "geometry"
@@ -407,7 +414,7 @@ export async function layerAnswer(
       ({ featureCount, geometryType, held } = await summarize(sub));
     };
     if (featureCount > caps.features) {
-      if (tileable) return tiles();
+      if (tileable) return await unreadable() ?? tiles();
       if (liveFiltered) await applyEveryFilter();
     }
     if (featureCount > caps.features) {
@@ -430,6 +437,8 @@ export async function layerAnswer(
       };
     }
 
+    const unread = await unreadable();
+    if (unread) return unread;
     tooLarge = await sized();
     const drawn = await inline();
     if (drawn) {

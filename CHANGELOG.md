@@ -7,6 +7,35 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- **A refresh no longer replaces a table with a web page.** A link that has expired or asks for
+  a sign-in often answers with a page and says that all went well. A table from a CSV link then
+  lost its rows at **Re-run the stored import** and held the text of the page. Now the table
+  stays as it is, and the page says that a web page is there and no file. An import from a link
+  and an uploaded CSV say so too.
+- A layer says so when its filter on dates or numbers reads a column that is gone or became text,
+  and names one of the values. The map was empty, for its readers too, and nothing said why.
+- Compatibility: **Filter rows** compares numbers as numbers in a column of texts too, and days as
+  days, for "is more than" and "is less than". A column of numbers becomes text when one value in
+  its file is a word, and then 99 was more than 150 and 1000 was not. Where a value in the column
+  is no number, the run fails and names it, and a value such as `1,000`, `01/02/2026` or `1.2.3`
+  is refused. To compare texts of that kind by their letters, use an **SQL step**.
+- More times in a CSV are read as times: without their seconds, as `31.12.2025 08:30`,
+  `12/31/2025 8:30` and `12/31/2025 8:30 AM`, and with the month first, as `12/31/2025 14:30:10`.
+  They were text. A time with AM or PM and no seconds stays text where no number in the column says
+  which one is the day. A column that is text in a table you have stays text at a refresh; import
+  the file again to change it.
+- Compatibility: A short year from 50 to 99 is 19xx, and from 00 to 49 it is 20xx, in a CSV and
+  in the boxes of a date filter: `31.12.68` is 31 December 1968. The years 50 to 68 were 2050 to
+  2068, so older birthdays lay in the future. A table you have keeps its dates until it is
+  refreshed or imported again.
+- Compatibility: In the API, `POST /api/tables/{name}/refresh` refuses a CSV, GeoJSON or Parquet
+  file that has none of the table's columns with 422 `malformed_file`, and the table stays as it
+  is. Before, such a file replaced it. Import it as a new table with `POST /api/imports/url`. A
+  file in which every column has a new name is still taken where it has at least ten rows,
+  at least half as many as the table, and as many columns of the same kinds in the same order.
+
 ## [0.14.0]
 
 ### Added

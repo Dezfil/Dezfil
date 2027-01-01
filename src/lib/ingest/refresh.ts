@@ -50,6 +50,7 @@ import { buildArtifact, type ArtifactMeta } from "./ingest";
 import { isGdalFormat } from "./gdal-formats";
 import { refreshUrlSpatial } from "./refresh-spatial";
 import { resolveRemoteSource } from "./remote";
+import { requireSameTable } from "./same-table";
 import { invalidateTileBuild } from "@/lib/tiles/build";
 import { beginRefresh, endRefresh, refreshUnit } from "./fence";
 import { retireArtifact } from "./retire";
@@ -296,6 +297,7 @@ async function performRefresh(
           return refreshUrlSpatial(scope, table, name);
         }
         meta = await rebuildFromUrl(scope.accountId, table, artifact);
+        await requireSameTable(table, artifact, meta);
         if (meta.csvColumns) newParams = { ...table.sourceParams, [CSV_RECORD]: meta.csvColumns };
         break;
       }

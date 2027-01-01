@@ -58,8 +58,10 @@ export function dayFromNumbers(text: string): string | null {
   return dayFirst ? existingDay(wholeYear(last), second, first) : null;
 }
 
-/** The century of a short year, as the engine has it. */
-const wholeYear = (year: string) => (year.length === 4 ? year : String(Number(year) + (Number(year) < 69 ? 2000 : 1900)));
+/** The first short year of the century before: 49 is 2049, and 50 is 1950. The
+ * engine has 2068 for 68, where a birthday or the year of a building stands. */
+export const FIRST_OF_LAST_CENTURY = 50;
+const wholeYear = (year: string) => (year.length === 4 ? year : String(Number(year) + (Number(year) < FIRST_OF_LAST_CENTURY ? 2000 : 1900)));
 
 /** A day in ISO form, or null where its month has none such. */
 function existingDay(year: string, month: string | number, date: string): string | null {

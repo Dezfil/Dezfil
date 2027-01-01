@@ -335,8 +335,9 @@ async function compileCatalogVerb(
       const named = oneColumn(operation, "field", params.field);
       const [field] = await fields(scope, table, named, "filter column", "field");
       const comparison = oneChoice(operation, "comparison", params.comparison) as Comparison;
+      const { type } = (await columnsOf(scope, table)).find((column) => column.name === field)!;
       return {
-        sql: filterRowsSql(table, field, comparison, comparedValue(operation, comparison, params.value)),
+        sql: filterRowsSql(table, field, comparison, comparedValue(operation, comparison, params.value), type),
         name,
         bindings: bindings(table),
       };

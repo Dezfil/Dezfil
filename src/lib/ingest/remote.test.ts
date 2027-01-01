@@ -62,6 +62,13 @@ beforeEach(async () => {
     } else if (req.url === "/bucket/huge.parquet") {
       res.writeHead(200, { "content-length": String(2 * 1024 * 1024) });
       res.end();
+    } else if (req.url?.startsWith("/sign-in")) {
+      // All went well, says the server, and the name is that of a file.
+      res.writeHead(200, { "content-type": "text/csv" });
+      res.end("<!doctype html><html><head><title>Sign in, please</title></head><body></body></html>");
+    } else if (req.url === "/table-as-page.csv") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.end(csv);
     } else if (req.url === "/hang.csv") {
       /* Accept and never respond */
     } else if (req.url === "/stall.csv") {
@@ -146,6 +153,18 @@ describe("importFromUrl over http", () => {
       () => [],
     );
     expect(entries).toEqual([]);
+  });
+
+  it.each(["csv", "geojson", "parquet", "zip"])("says that a web page is there and no file, whatever the name ends in: %s", async (ending) => {
+    await expect(importFromUrl(testAccountScope(), `${base}/sign-in.${ending}`)).rejects.toMatchObject({
+      code: "malformed_file", status: 422, message: `There is a web page at ${base}/sign-in.${ending}, not a file. Open the link in a browser: it may ask for a sign-in, or have expired.`,
+    });
+    expect(listTables()).toEqual([]);
+    expect(await readdir(path.join(dir, "data", "tmp")).catch(() => [])).toEqual([]);
+  });
+
+  it("takes a table that the server calls a web page", async () => {
+    expect((await importOne(`${base}/table-as-page.csv`)).rowCount).toBe(2);
   });
 
   it("fails specifically when the connection is refused", async () => {

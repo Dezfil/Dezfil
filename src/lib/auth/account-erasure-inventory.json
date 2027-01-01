@@ -8686,6 +8686,38 @@
       "roots": [
         "*"
       ]
+    },
+    "location:src/lib/ingest/same-table.ts#requireSameTable.same.held:dataDir": {
+      "stores": [
+        "file:tables"
+      ],
+      "roots": [
+        "."
+      ]
+    },
+    "location:src/lib/ingest/same-table.ts#requireSameTable.same.held:path.join": {
+      "stores": [
+        "file:tables"
+      ],
+      "roots": [
+        "*"
+      ]
+    },
+    "writer:src/lib/ingest/refresh.ts#performRefresh:requireSameTable": {
+      "stores": [
+        "file:tables"
+      ],
+      "roots": [
+        "tables/*.parquet"
+      ]
+    },
+    "writer:src/lib/ingest/remote.ts#downloadToScratch:isWebPage": {
+      "stores": [
+        "file:tmp"
+      ],
+      "roots": [
+        "tmp/**"
+      ]
     }
   },
   "files": {

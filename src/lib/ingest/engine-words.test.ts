@@ -86,6 +86,12 @@ describe("a file the engine cannot read is refused with what helps a person", ()
   });
 });
 
+it("a web page saved under the name of a CSV is refused as one", async () => {
+  const file = path.join(dir, "liste.csv");
+  await writeFile(file, '<html>\n<head><title>Liste, neu</title></head>\n<body></body>\n</html>');
+  await expect(ingestSource(testAccountScope(), file, "liste.csv")).rejects.toMatchObject(refused("csv", "it is a web page, with no rows and columns"));
+});
+
 it("a CSV that cannot be opened is refused in such words too", async () => {
   await expect(requireCsvContent(dir)).rejects.toMatchObject(refused("csv", "its rows and columns could not be made out: it is no CSV, or not in UTF-8"));
 });

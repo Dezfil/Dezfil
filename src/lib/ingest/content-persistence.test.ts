@@ -87,7 +87,7 @@ it("local and URL imports agree; a successful refresh replaces record and candid
   expect(refreshed.file).not.toBe(url.file);
   expect(refreshed.geometryRecord).toMatchObject({ columns: ["other"], unreadableCount: 0 });
   expect(getTableByName(url.name)).toMatchObject({ geometryRecord: refreshed.geometryRecord, geometryCandidates: refreshed.geometryCandidates });
-  remoteCsv = "name,value\na,1\n";
+  remoteCsv = "label,value\na,1\n";
   expect(await refreshTable(testAccountScope(), url.name)).toMatchObject({ geometryColumn: null, geometryRecord: null, geometryCandidates: [] });
 });
 
