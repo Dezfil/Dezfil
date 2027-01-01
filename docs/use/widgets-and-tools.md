@@ -142,7 +142,7 @@ Each input takes points, lines or polygons unless the table says otherwise. A di
 | Group | Tool | What it makes | Inputs |
 |---|---|---|---|
 | Data | **SQL step** | The result of a query, kept as a table, and a layer when it has geometry | None: the query names the tables it reads |
-| Data | **Filter rows** | The rows that pass one condition on one column | **Rows to filter**: any table |
+| Data | **Filter rows** | The rows that pass one condition on one column. Texts that are numbers or days are compared as such | **Rows to filter**: any table |
 | Data | **Join by key** | One row per row of the first input, with columns of the matching row of the second and a count of matches | **Rows to enrich** and **Rows to take values from**: any tables |
 | Data | **Geocode addresses** | Points from a column of addresses. Every row comes back, with a column saying which addresses did not resolve | **Table of addresses**: a table without geometry |
 | Data | **Isochrone / travel-time area** | The area reachable within each time band, as polygons, one row per origin per band | **Origins**: points |

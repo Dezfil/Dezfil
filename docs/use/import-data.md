@@ -80,7 +80,7 @@ The address starts with `https://`, `http://`, `s3://`, `gs://` or `az://` and e
 
 Private buckets and `az://` addresses need credentials on the server: see [Data and services](../self-host/configuration/services.md).
 
-Dezfil keeps a copy of the file: see [Refresh an import](#refresh-an-import).
+Dezfil keeps a copy: see [Refresh an import](#refresh-an-import).
 
 > [!NOTE]
 > If the fields are grayed out with "Only admins can import from links on this instance.", an admin can change **Who may import from links** in **Settings** › **Data & services**.
@@ -109,7 +109,7 @@ Under **Area rule**, **Entirely inside** leaves out features that cross the area
 
 **Table names start with** names them: `<name>_points`, `<name>_lines` and `<name>_polygons`. Empty ones are skipped. Each has the columns `name`, one per tag key you asked for, and `tags` with all tags.
 
-To write the request yourself, click **Edit query**, change the Overpass QL and click **Use query**. In it, `{{bbox}}` stands for your area.
+To write it yourself, click **Edit query**, change the Overpass QL and click **Use query**. In it, `{{bbox}}` stands for your area.
 
 ## Connect a PostGIS database
 
@@ -139,7 +139,7 @@ Tables imported from a link, Overture Maps, OpenStreetMap or PostGIS can be fetc
 1. Open the table from the **Data** page.
 2. Click **Re-run the stored import** at the top. You should see **updated just now** under its name. If it fails, the page says whether your data changed.
 
-The table stays as it is when its link leads to a web page, or to a CSV, GeoJSON or Parquet file with none of its columns.
+The table stays as it is when its link leads to a web page, or to a CSV, GeoJSON or Parquet file with none of its columns, unless only their names changed.
 
 A CSV's number column becomes text when a value in it is no number, and the page names it. Correct the file, then refresh again.
 

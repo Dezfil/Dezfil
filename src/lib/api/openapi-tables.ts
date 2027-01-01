@@ -82,7 +82,9 @@ export const TABLE_RESOURCE_PATHS = {
       description:
         "Re-runs the table's stored import (URL, Overture, and OSM " +
         "imports) and replaces its data atomically. A failed refresh " +
-        "leaves the previous data fully intact. Dependent layers pick " +
+        "leaves the previous data fully intact. A web page at the link, " +
+        "and a CSV, GeoJSON or Parquet file that has none of the table's " +
+        "columns, answer 422 malformed_file. Dependent layers pick " +
         "up the refreshed data on their next render. Overture tables " +
         'accept an optional release ("latest" or a specific one) to ' +
         "move the stored import parameters — an explicit choice, never " +
