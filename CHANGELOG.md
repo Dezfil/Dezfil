@@ -63,6 +63,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   took the tap.
 - **Save as table** on the **SQL** page is whole in a window 760 to 840 pixels wide, and the
   credit of the result's map no longer lies on the number of features.
+- A new map made with **Add to a map** keeps the view you set on it. At its first reload it showed
+  all the data again, and that view was saved in place of yours, for its readers too.
+- **Drop my changes and reload** gives up the query of a layer that it lists. The query was still
+  there afterwards, as not saved.
 
 ## [0.14.0]
 

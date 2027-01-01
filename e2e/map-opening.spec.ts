@@ -67,6 +67,30 @@ test("a map with a view of its own opens there, on every visit", async ({ page, 
   } finally { await readThenWriteRequestSetup(page.request, `/api/maps/${id}`, () => ({ method: "DELETE" })); }
 });
 
+test("a map that a layer landed on opens framed once, and then where it was left", async ({ page, context, baseURL }) => {
+  if (!baseURL || new URL(baseURL).port === "3000") throw new Error("Use an isolated instance on a separate port.");
+  await routeHouse(context);
+  await page.goto("/maps");
+  const id = await mapWithMarks(page, "Opening under a layer's address");
+  try {
+    await patchMap(page, id, { viewport: { lng: 2, lat: 4, zoom: 5, pitch: 0, bearing: 0 } });
+    const layers = (await (await page.request.get(`/api/maps/${id}`)).json()).layers as { id: string }[];
+    const host = page.locator("[data-map-camera]");
+    await page.goto(`/maps/${id}?layer=${layers[0].id}`);
+    await expect.poll(async () => (await savedView(page, id)).zoom, { message: "framed for the layer, and saved", timeout: 20_000 }).toBeGreaterThan(10);
+    await expect.poll(async () => Math.abs((await savedView(page, id)).zoom - (await paintedCamera(host)).zoom), { timeout: 20_000 }).toBeLessThan(1e-6);
+    const framed = await savedView(page, id);
+    await page.getByRole("button", { name: "Zoom out" }).click();
+    await expect.poll(async () => (await savedView(page, id)).zoom, { message: "the view that was set is saved", timeout: 20_000 }).toBeLessThan(framed.zoom - 0.9);
+    await expect.poll(async () => Math.abs((await savedView(page, id)).zoom - (await paintedCamera(host)).zoom), { timeout: 20_000 }).toBeLessThan(1e-6);
+    const left = await savedView(page, id);
+    await page.reload();
+    await expect(page.getByText("1 feature", { exact: true }).first()).toBeVisible();
+    await expectPaintedCamera(host, { pitch: 0, bearing: 0, ...left });
+    expect(await savedView(page, id)).toEqual(left);
+  } finally { await readThenWriteRequestSetup(page.request, `/api/maps/${id}`, () => ({ method: "DELETE" })); }
+});
+
 test("a reader's maps open framed to their data, one after another in one tab", async ({ browser, request, baseURL }) => {
   if (!baseURL || new URL(baseURL).port === "3000") throw new Error("Use an isolated instance on a separate port.");
   const people: Person[] = [];

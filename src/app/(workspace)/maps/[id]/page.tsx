@@ -69,7 +69,7 @@ export default async function MapBuilderPage({
     >
       <QueryLimitProvider ms={limits.queryTimeoutMs}>
         <ScreenDefaultsProvider defaults={instanceDefaults()}>
-          <MapOpeningProvider framed={framed || layer !== undefined}>
+          <MapOpeningProvider framed={framed} landed={layer ?? null}>
             <PreviewPageProvider start={startingView(instanceDefaults())} operatorPage={operatorPage()}>
               <MapBuilder
                 mapId={id}
