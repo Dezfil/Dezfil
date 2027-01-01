@@ -114,13 +114,13 @@ export const PLACE_CATEGORIES: { value: string; label: string }[] = [
 /** The four words this picker offered until Overture renamed them in
  * September 2026, each with the one that took its place in Overture's own
  * list. Tables imported before keep the old word and are refreshed by it. */
-const RENAMED_CATEGORIES: ReadonlyMap<string, string> = new Map([
-  ["supermarket", "grocery_store"],
-  ["doctor", "doctors_office"],
-  ["dentist", "dental_clinic"],
-  ["shopping_center", "shopping_mall"],
-]);
+const RENAMED_CATEGORIES: Readonly<Record<string, string>> = {
+  supermarket: "grocery_store",
+  doctor: "doctors_office",
+  dentist: "dental_clinic",
+  shopping_center: "shopping_mall",
+};
 
 export function currentCategory(category: string): string {
-  return RENAMED_CATEGORIES.get(category) ?? category;
+  return Object.hasOwn(RENAMED_CATEGORIES, category) ? RENAMED_CATEGORIES[category] : category;
 }
