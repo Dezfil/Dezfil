@@ -9,9 +9,10 @@ import {
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import type { MapWidget } from "@/lib/widgets";
 import type { RailTab } from "./builder-shell-state";
+import type { MapSave } from "./use-mutation-lane";
 import type { WidgetDrafts } from "./widget-editor/use-widget-drafts";
 
-type PatchMap = (request: Record<string, unknown>) => Promise<boolean>;
+type PatchMap = (request: Record<string, unknown>, opts?: Pick<MapSave, "answered">) => Promise<boolean>;
 
 /** Reorder only the visible rail cards while hidden widgets keep their slots. */
 export function reorderVisibleWidgets(
@@ -53,7 +54,7 @@ export function useWidgetListActions({
   drafts: Pick<WidgetDrafts, "show" | "remove">;
 }) {
   const apply = useCallback(
-    (widgets: MapWidget[]) => {
+    (widgets: MapWidget[], answered?: MapSave["answered"]) => {
       if (!map) return;
       // Never send a reference the map cannot resolve. A legacy orphan
       // converges to the swept state on the next edit.
@@ -69,7 +70,7 @@ export function useWidgetListActions({
       setMap((current) =>
         current ? { ...current, widgets: resolvable } : current,
       );
-      void patchMap({ widgets: resolvable });
+      void patchMap({ widgets: resolvable }, { answered });
     },
     [map, mapFieldEditedAtRef, patchMap, setMap, truthSeqRef],
   );

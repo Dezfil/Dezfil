@@ -13,6 +13,7 @@ import { EyeIcon, EyeOffIcon, GripIcon, PlusIcon } from "../ui/icons";
 import { NotSavedMark } from "../ui/StateCard";
 import { SwitchRow } from "../ui/Switch";
 import { useOtherOwner } from "./map-owner";
+import type { MapSave } from "./use-mutation-lane";
 import { WidgetDraftEditor } from "./widget-editor/WidgetDraftEditor";
 import { draftValid, materialize } from "./widget-editor/draft";
 import type { WidgetDrafts } from "./widget-editor/use-widget-drafts";
@@ -40,7 +41,8 @@ export function WidgetsTab({
 }: {
   map: MapWithLayers;
   drafts: WidgetDrafts;
-  onChange: (widgets: MapWidget[]) => void;
+  /** `answered` hears what becomes of the save. */
+  onChange: (widgets: MapWidget[], answered?: MapSave["answered"]) => void;
   onPublishedToggle: (on: boolean) => void;
 }) {
   const widgets = map.widgets;
@@ -99,8 +101,7 @@ export function WidgetsTab({
     if (!open || !draftValid(open.draft) || (full && !open.on)) return;
     const { draft, on } = open;
     const widget = materialize(draft, on?.id ?? randomId(), on?.visible ?? true);
-    onChange(on ? widgets.map((w) => (w.id === on.id ? widget : w)) : [...widgets, widget]);
-    drafts.saved(widget);
+    onChange(on ? widgets.map((w) => (w.id === on.id ? widget : w)) : [...widgets, widget], drafts.saved(widget));
   }, [open, full, widgets, onChange, drafts]);
 
   const editor = useMemo(() => open && (

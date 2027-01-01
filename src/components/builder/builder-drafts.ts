@@ -17,6 +17,8 @@ interface Kept {
   nth: number;
   /** Puts what is left of it back in the queue. */
   again: () => Promise<unknown>;
+  /** Hears that somebody took it back. */
+  dismissed?: () => void;
 }
 
 /** The changes of one lane that are not stored and stand on this page. */
@@ -142,7 +144,7 @@ export class BuilderDrafts {
 
   /** The server stored nothing of it. The gesture stays on the page, and takes
    * the place of what failed before it on the same fields. */
-  keep(ticket: number, map: MapWithLayers | null, how: Pick<Kept, "reason" | "again">) {
+  keep(ticket: number, map: MapWithLayers | null, how: Omit<Kept, "nth">) {
     const edit = this.edits.get(ticket);
     if (!edit) return;
     this.kept.set(ticket, { ...how, nth: ++this.failed });
@@ -171,9 +173,10 @@ export class BuilderDrafts {
    * Not while they are on their way: they may be stored by then. */
   dismiss(lane: DraftLane, map: MapWithLayers | null): string[] {
     if (this.trying.has(lane)) return [];
-    const taken = this.of(lane).map(([ticket]) => ticket);
+    const changes = this.of(lane), taken = changes.map(([ticket]) => ticket);
     const fields = new Set(taken.flatMap(ticket => map ? Object.keys(this.edits.get(ticket)!.patch(map)) : []));
     taken.forEach(ticket => this.drop(ticket));
+    changes.forEach(([, change]) => change.dismissed?.());
     this.tell();
     return [...fields];
   }

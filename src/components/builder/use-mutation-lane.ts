@@ -48,8 +48,12 @@ export type FailureLane = (typeof FAILURE_LANES)[number];
  * no id yet. */
 export type FailureKey = FailureLane | `layer:${string}`;
 
+/** What became of a write of the map: the map as the server has it with that,
+ * or that it is not stored, or that somebody took the refused change back. */
+export type SaveAnswer = { stored: MapWithLayers } | "refused" | "dismissed";
+
 /** How one write of the map goes out. */
-interface MapSave {
+export interface MapSave {
   /** A distinct history gesture: without a group, two
    * same-shape writes inside the server's coalescing window merge
    * into one step — a legend move followed quickly by its reset
@@ -66,6 +70,8 @@ interface MapSave {
    * map read back after a lost answer would hold it. The rest of the
    * read must still match the request exactly. */
   adopt?: (request: Record<string, unknown>, read: MapWithLayers) => Record<string, unknown>;
+  /** Hears what became of it, and after a refusal of each later try. */
+  answered?: (answer: SaveAnswer) => void;
 }
 /** How one write of a layer goes out. */
 interface LayerSave { skipRefresh?: boolean; separateHistoryStep?: boolean; skipUnchanged?: boolean }
@@ -275,15 +281,16 @@ export function useMutationLane({
   const sendMap = useCallback(
     (ticket: number, opts: MapSave): Promise<boolean> => {
       const made = Date.now();
+      const refused = () => { opts.answered?.("refused"); return false; };
       return sequence.enqueue(async () => {
-        if (sequence.stale) return false;
+        if (sequence.stale) return refused();
         // A queued whole-object body (basemap group toggles) built at call
         // time would be stale by its turn — the earlier queued edit already
         // landed. The body is built from server truth as the turn starts, so
         // queued edits compose instead of reverting each other.
         const body = drafts.body(ticket, serverMapRef.current);
         // Something newer took its place, or it was taken back, meanwhile.
-        if (!body) return true;
+        if (!body) { refused(); return true; }
         // Taken inside the lane, immediately before the request goes out:
         // any layer confirmed after this point outranks what comes back.
         const sentAt = truthSeqRef.current;
@@ -295,6 +302,7 @@ export function useMutationLane({
         if (drafts.keeps("map") && before && storedAlready(before, body)) {
           drafts.accepted(ticket, before);
           setMap(shown => shown ? withoutRefusedMapWrite(shown, drafts.apply(before), Object.keys(body)) : shown);
+          opts.answered?.({ stored: before });
           return true;
         }
         // A widget or timeline edit can make a layer read a field its render
@@ -323,15 +331,19 @@ export function useMutationLane({
             return read && confirmsMapPatch(before, opts.adopt ? opts.adopt(body, read) : body, read) ? read : null;
           },
         }));
-        if (sent.kind === "over") return false;
+        if (sent.kind === "over") return refused();
         if (sent.kind === "refused") {
           // A stale refusal halts the editor, which says so itself. Any
           // other stores nothing either: the change stays on the page, says
           // that it is not saved, and can be sent again.
-          if (sequence.stale) return false;
+          if (sequence.stale) return refused();
           const reason = await refusalReason(sent.response);
-          drafts.keep(ticket, serverMapRef.current, { reason, again: () => sendMapRef.current(ticket, { ...opts, changeGroup: randomId() }) });
-          return false;
+          drafts.keep(ticket, serverMapRef.current, {
+            reason,
+            again: () => sendMapRef.current(ticket, { ...opts, changeGroup: randomId() }),
+            dismissed: () => opts.answered?.("dismissed"),
+          });
+          return refused();
         }
         const updated = sent.body;
         if (reloadEpochRef.current !== epoch) {
@@ -339,10 +351,12 @@ export function useMutationLane({
           // landed while this request was in flight: the echo is older
           // than the resync's truth and would revert it. Re-read instead
           // of applying (two writers converge).
+          opts.answered?.({ stored: updated });
           return false;
         }
         drafts.accepted(ticket, serverMapRef.current);
         applyMapResponse(updated, true, sentAt);
+        opts.answered?.({ stored: updated });
         await refreshRenders(updated);
         return true;
       });

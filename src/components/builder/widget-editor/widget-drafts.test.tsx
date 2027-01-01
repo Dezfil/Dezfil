@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import { MAX_WIDGETS, type MapWidget } from "@/lib/widgets";
@@ -26,10 +26,8 @@ const proto = HostElement.prototype as unknown as Record<string, unknown>;
 
 let page: ReturnType<typeof mountForm>;
 /** What the page holds, and what a test changes of it. */
-let set: (change: { widgets?: MapWidget[]; layers?: MapWithLayers["layers"]; focus?: { id: string; nonce: number }; shown?: boolean; refused?: "newer" | "failed" | null; stored?: MapWidget[] }) => Promise<void>;
+let set: (change: { widgets?: MapWidget[]; layers?: MapWithLayers["layers"]; focus?: { id: string; nonce: number }; shown?: boolean; refused?: boolean }) => Promise<void>;
 let widgets: MapWidget[];
-/** What the card before a reload would list: each fact, and the text it offers. */
-let offered: () => (string | undefined)[][];
 /** Whether the publish panel and the preview say that something is not in the map. */
 let leftOut: () => boolean;
 let previewed: MapWidget | null;
@@ -45,18 +43,15 @@ afterEach(() => { page.unmount(); delete proto.getBoundingClientRect; vi.unstubA
 async function open(first: MapWidget[], layers: MapWithLayers["layers"] = []) {
   let change!: (next: object) => void;
   function Page() {
-    const [state, setState] = useState<{ widgets: MapWidget[]; layers: MapWithLayers["layers"]; focus: { id: string; nonce: number } | null; shown: boolean; refused: "newer" | "failed" | null; stored: MapWidget[] }>(
-      { widgets: first, layers, focus: null, shown: true, refused: null, stored: first });
+    const [state, setState] = useState<{ widgets: MapWidget[]; layers: MapWithLayers["layers"]; focus: { id: string; nonce: number } | null; shown: boolean; refused: boolean }>(
+      { widgets: first, layers, focus: null, shown: true, refused: false });
     const [typed, setTyped] = useState<readonly MapWidget[] | null>(null);
     change = (next) => setState((now) => ({ ...now, ...next }));
     widgets = state.widgets;
-    const held = aMap({ widgets: state.widgets, layers: state.layers }), saved = useMemo(() => aMap({ widgets: state.stored, layers: state.layers }), [state.stored, state.layers]);
-    const changes = mapChanges({ saved, held, typed: {}, open: typed });
-    offered = () => changes.map(({ name, facts, copy }) => [name, facts.join(" "), copy]);
+    const held = aMap({ widgets: state.widgets, layers: state.layers });
     leftOut = () => notStored({ listed: [], saved: null, held, typed: {}, open: typed, failures: {} });
-    return <UnsavedMapProvider value={state.refused ? { ...NOTHING_UNSAVED, changes } : NOTHING_UNSAVED}>
+    return <UnsavedMapProvider value={state.refused ? { ...NOTHING_UNSAVED, changes: mapChanges({ saved: aMap({ widgets: first, layers: state.layers }), held, typed: {}, open: typed }) } : NOTHING_UNSAVED}>
       <WidgetsTabHost map={held} focus={state.focus} shown={state.shown} onTyped={setTyped}
-        saves={{ acceptedMap: saved, stale: state.refused === "newer", kept: state.refused === "failed" ? { saved, held, lanes: [] } : null }}
         onChange={(next) => change({ widgets: next })} onPreview={(widget) => { previewed = widget; }} onPublishedToggle={() => {}} />
     </UnsavedMapProvider>;
   }
@@ -289,78 +284,8 @@ describe("the name of a widget's row", () => {
     await open([ABOUT, NEWS]);
     const names = () => ["w1", "w2"].map((id) => head(id).getAttribute("aria-label"));
     expect(names()).toEqual(["About widget", "News widget"]);
-    await set({ widgets: [{ ...ABOUT, visible: false }, NEWS], refused: "newer" });
+    await set({ widgets: [{ ...ABOUT, visible: false }, NEWS], refused: true });
     expect([unsaved("w1"), unsaved("w2"), ...names()]).toEqual([true, false, "About widget, unsaved", "News widget"]);
-  });
-});
-
-describe("a text that waits for a kind that is not shown, after a refused save", () => {
-  const kind = (name: string) => page.press(page.one(`[data-add-type="${name}"]`));
-  const stops = [aLayer({ id: "stops", name: "Stops" })];
-  /** The note's text is typed, and Number is what the editor shows. */
-  async function typedAndLookedOn() {
-    await open([ABOUT], stops);
-    await page.press(head("w1"));
-    await page.type(field("Counted by hand"), "Counted by the city");
-    await kind("formula");
-  }
-  const NOTE_WAITS = ["Widget About", "Typed for Note: “Counted by the city”.", "Counted by the city"];
-
-  it("is offered with its kind, and the shown one's own beside it", async () => {
-    await typedAndLookedOn();
-    await set({ refused: "newer" });
-    expect(offered()).toEqual([["Widget About", "Changed.", undefined], NOTE_WAITS]);
-    await kind("note");
-    expect(offered()).toEqual([["Note About", "Changed.", "Counted by the city"]]);
-  });
-
-  it("is offered too where the other kind was saved over it", async () => {
-    await typedAndLookedOn();
-    await page.press(page.button("Save"));
-    expect([forms(), unsaved("w1"), asks()], "on its way").toEqual([0, false, false]);
-    await set({ refused: "newer" });
-    expect(offered()).toEqual([["Widget About", "Changed.", undefined], NOTE_WAITS]);
-    expect([unsaved("w1"), asks()]).toEqual([true, true]);
-  });
-
-  it("is offered for a new widget as well", async () => {
-    await open([], stops);
-    await page.press(page.one("[data-add-widget-row]"));
-    await kind("note");
-    await page.type(page.all("textarea")[0], "Counted by the city");
-    await kind("formula");
-    await page.press(page.button("Add widget"));
-    await set({ refused: "newer" });
-    expect(offered()).toEqual([["Widget Row count", "Added.", undefined], ["Widget Row count", "Typed for Note: “Counted by the city”.", "Counted by the city"]]);
-  });
-
-  it("is in the editor again where the save failed and can be sent once more", async () => {
-    await typedAndLookedOn();
-    await page.press(page.button("Save"));
-    await set({ refused: "failed" });
-    await page.press(head("w1"));
-    await kind("note");
-    expect(values()).toContain("Counted by the city");
-  });
-
-  it("goes with the save once that is stored, whatever is refused later", async () => {
-    await typedAndLookedOn();
-    await page.press(page.button("Save"));
-    await set({ stored: widgets });
-    await set({ widgets: [{ ...widgets[0], visible: false }], refused: "newer" });
-    expect(offered()).toEqual([["Widget About", "Hidden.", undefined]]);
-  });
-
-  it("goes with the change where somebody takes that back", async () => {
-    await typedAndLookedOn();
-    await page.press(page.button("Save"));
-    await set({ refused: "failed" });
-    await set({ widgets: [ABOUT], refused: null });
-    expect([unsaved("w1"), asks()]).toEqual([false, false]);
-    await page.press(head("w1"));
-    expect(values()).toContain("Counted by hand");
-    await set({ refused: "newer" });
-    expect(offered()).toEqual([]);
   });
 });
 
