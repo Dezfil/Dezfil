@@ -327,6 +327,42 @@ describe("a text that waits for another kind, where the shown one is saved as it
   });
 });
 
+describe("a save that waits behind the assistant's turn, on a page that stops meanwhile", () => {
+  /** The turn goes on until this is called, also once the page has stopped. */
+  let ends: () => void;
+  const begins = () => turn(() => void editor.turn(() => new Promise<void>((resolve) => { ends = resolve; })));
+
+  it.each([["with its title", true, [["Widget All stops", "Changed.", undefined], WAITS("Widget All stops")]], ["as it was", false, [WAITS("Widget Stops")]]])("has its text in the list before a reload, the shown kind saved %s", async (_, rename, list) => {
+    await open([COUNT]);
+    await begins();
+    await typedForNote(rename);
+    await page.press(page.button("Save"));
+    expect([unsaved("w1"), asks()], "on its way").toEqual([false, false]);
+    await turn(() => editor.sequence.halt());
+    expect([offered, unsaved("w1"), asks()], "while the turn goes on").toEqual([list, true, true]);
+    await turn(() => ends());
+    expect([offered, unsaved("w1"), asks()], "and after it").toEqual([list, true, true]);
+    // Its save has heard so too, and is not on its way: Cancel gives it up.
+    await page.press(head("w1"));
+    await page.press(page.button("Cancel"));
+    expect([JSON.stringify(offered).includes(TEXT), asks()]).toEqual([false, false]);
+  });
+
+  it("has the text of a widget in it that was saved and then deleted", async () => {
+    await open([ABOUT, NEWS]);
+    await begins();
+    await page.press(head("w1"));
+    await page.type(field("Counted by hand"), TEXT);
+    await page.press(page.button("Save"));
+    await remove("About", "note");
+    await turn(() => editor.sequence.halt());
+    const list = [["Note About", "Removed.", undefined], WAITS("Note About")];
+    expect([offered, asks()], "while the turn goes on").toEqual([list, true]);
+    await turn(() => ends());
+    expect([offered, asks()], "and after it").toEqual([list, true]);
+  });
+});
+
 describe("an empty note that is looked at in a number's editor", () => {
   it("does not get the caption that the number has by now", async () => {
     await open([COUNT]);

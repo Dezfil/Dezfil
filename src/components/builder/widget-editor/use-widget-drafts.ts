@@ -40,8 +40,9 @@ interface Kept {
 }
 type Saves = Pick<ReturnType<typeof useBuilderMutations>, "acceptedMap" | "stale" | "kept">;
 interface State { kept: ReadonlyMap<string, Kept>; open: string | null }
-/** The map as the page shows it, and the widgets the server has. */
-interface Page { widgets: readonly MapWidget[]; layers: readonly Layer[]; stored: readonly MapWidget[] }
+/** The map as the page shows it, the widgets the server has, and whether the
+ * page has stopped. */
+interface Page { widgets: readonly MapWidget[]; layers: readonly Layer[]; stored: readonly MapWidget[]; stale: boolean }
 const NOTHING: readonly never[] = [];
 
 export interface WidgetDraft {
@@ -80,20 +81,22 @@ export interface WidgetDrafts {
 
 const find = (widgets: readonly MapWidget[] | undefined, key: string) => widgets?.find(({ id }) => id === key) ?? null;
 
-function standing(key: string, { draft, under, save }: Kept, { widgets, layers, stored }: Page): WidgetDraft {
+function standing(key: string, { draft, under, save }: Kept, { widgets, layers, stored, stale }: Page): WidgetDraft {
   const on = find(widgets, key), had = find(stored, key) ?? under;
   const now = under && had && had !== under ? draftOn(draft, under, had) : draft;
   // A layer that went takes its columns along; the words stay.
   const seated = now.layerId === null || now.layerId === on?.layerId || layers.some(({ id }) => id === now.layerId)
     ? now : nextDraft(now, { layerId: layers[0]?.id ?? null }, null);
-  const waits = save?.is !== "sent";
+  // A page that has stopped stores nothing more, whether or not the save that
+  // still waits for its turn has heard so.
+  const waits = stale || save?.is !== "sent";
   if (on) return { key, draft: { ...seated, id: key }, on, touched: waits && draftTouched({ ...seated, id: key }, [on]) };
   return { key, draft: { ...seated, id: null }, on, touched: waits && draftTouched({ ...now, id: had && key }, had ? [had] : []) };
 }
 
 export function useWidgetDrafts(map: Pick<MapWithLayers, "widgets" | "layers"> | null, { acceptedMap, stale, kept: refused }: Saves): WidgetDrafts {
   const widgets = map?.widgets ?? NOTHING, layers = map?.layers ?? NOTHING, stored = acceptedMap?.widgets ?? NOTHING;
-  const page = useMemo<Page>(() => ({ widgets, layers, stored }), [widgets, layers, stored]);
+  const page = useMemo<Page>(() => ({ widgets, layers, stored, stale }), [widgets, layers, stored, stale]);
   const [state, setState] = useState<State>({ kept: new Map(), open: null });
   const every = useMemo(() => [...state.kept].map(([key, kept]) => ({ ...standing(key, kept, page), kept })), [state.kept, page]);
   const all = useMemo(() => every.filter(({ kept }) => !kept.deleted), [every]);
