@@ -49,6 +49,8 @@ test.beforeAll(async ({ browser, baseURL }) => {
     const id = name === PROJECT ? project : name === LONG ? long : (await send<{ id: string }>(page, "POST", "/api/projects", { name })).id;
     await send(page, "PATCH", `/api/projects/${id}/members`, { addTables: [own.id] });
   }
+  // A second project of the same name: both show a number then.
+  await send(page, "POST", "/api/projects", { name: PROJECT });
   at = { project, long, full, workflow, loose, map };
   await context.close();
 });
@@ -237,6 +239,39 @@ for (const [width, menu] of [[1280, "icons"], [1366, "icons"], [1440, "icons"], 
       return row.closest("table")!.parentElement!.getBoundingClientRect().right - last.right;
     }));
     expect(Math.min(...ends)).toBeGreaterThanOrEqual(0);
+    await context.close();
+  });
+}
+
+for (const [width, menu, sorted] of [[1280, "icons", false], [1440, "open", false], [1600, "open", false], [1280, "open", true], [1366, "open", true], [1440, "open", true], [1024, "icons", true], [900, "icons", true], [768, "icons", true], [700, "icons", true], [390, "icons", true]] as const) {
+  test(`the list of the projects says how large each is at ${width}, the side menu ${menu === "open" ? "open" : "as icons"}${sorted ? ", the largest first" : ""}`, async ({ browser, baseURL }) => {
+    const { context, page } = await rowsOf(browser, baseURL!, "projects", width, menu, width < 480);
+    await expect(page.locator("[data-row-name]").filter({ hasText: SHORT }).first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator("[data-row-name]").filter({ hasText: /No\. \d/ }).first(), "the number of one of two").toBeVisible();
+    if (sorted) await page.getByLabel("Sort projects").selectOption("largest");
+    const sizes = await page.locator("[data-size-cell]").evaluateAll((all) => all.filter((cell) => cell.textContent).map((cell) => ({ text: cell.textContent, seen: cell.getClientRects().length > 0 })));
+    expect(sizes.length).toBeGreaterThan(2);
+    expect.soft(sizes.filter(({ seen }) => !seen)).toEqual([]);
+    // Beside names one can read whole.
+    for (const project of [SHORT, PROJECT]) {
+      const said = (await wordsIn(page, "[data-row-name]")).filter(({ text }) => text === project);
+      expect(said.length, project).toBeGreaterThan(0);
+      expect.soft(said.every(({ whole }) => whole), `${project} is whole`).toBe(true);
+    }
+    // And over nothing else of its row.
+    const over = await page.locator("[data-size-cell]").evaluateAll((all) => all.flatMap((cell) => {
+      const box = cell.getBoundingClientRect(), row = cell.closest("button")!.parentElement!;
+      return [...row.querySelectorAll("button svg, span")].filter((el) => !el.contains(cell) && !cell.contains(el) && el.getClientRects().length > 0 && (el.children.length === 0)).filter((el) => {
+        // Where its words are seen: its box may go on to the end of the line,
+        // and words past the second line are not drawn.
+        const words = document.createRange();
+        words.selectNodeContents(el);
+        const own = el.getBoundingClientRect(), said = el.textContent ? words.getBoundingClientRect() : own;
+        const other = { left: Math.max(own.left, said.left), right: Math.min(own.right, said.right), top: Math.max(own.top, said.top), bottom: Math.min(own.bottom, said.bottom) };
+        return Math.min(box.right, other.right) - Math.max(box.left, other.left) > 1 && Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top) > 1;
+      }).map((el) => el.textContent || el.tagName);
+    }));
+    expect(over).toEqual([]);
     await context.close();
   });
 }

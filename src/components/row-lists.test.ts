@@ -14,11 +14,12 @@ type Rule = { selectors: string[]; context: string; decls: { prop: string; value
 const sheet = (file: string): Rule[] => parseRules(readFileSync(`src/components/${file}.module.css`, "utf8"));
 const gallery = sheet("gallery"), projects = sheet("ProjectsScreen"), sections = sheet("projects/HomeSections"), maps = sheet("MapsScreen");
 
-/** The column's width in a card this wide; 0 once it has left. */
-function widthOf(rules: Rule[], column: string, list: string, card: number): number {
+/** The column's width in a card this wide; 0 once it has left. `where` is what
+ * the list says of itself. */
+function widthOf(rules: Rule[], column: string, list: string, card: number, where = ""): number {
   let width = 0, there = true;
   // A rule for the column in its list is stronger than the column's own.
-  for (const selector of [`.${column}`, `.rowList .${column}`, `.${list} .${column}`]) for (const rule of rules) {
+  for (const selector of [`.${column}`, `.rowList .${column}`, `.${list} .${column}`, `.list${where} .${column}`]) for (const rule of rules) {
     const most = /@container \(max-width: (\d+)px\)$/.exec(rule.context);
     if (!rule.selectors.includes(selector) || (rule.context && !(most && card <= Number(most[1])))) continue;
     for (const { prop, value } of rule.decls) {
@@ -49,6 +50,20 @@ describe.each(LISTS)("a row of %s", (_name, list, columns) => {
 
   it("leaves its name room to be read in, however narrow the card", () => {
     for (let card = 481; card <= 1400; card += 1) expect(nameIn(card), `a card ${card} wide`).toBeGreaterThanOrEqual(140);
+  });
+});
+
+describe.each([["by something else", ":not([data-by-size])"], ["by their size", "[data-by-size]"]])("the projects sorted %s", (sorted, where) => {
+  const columns = LISTS.find(([name]) => name === "Projects")![2];
+  const width = (name: string, card: number) => { const [column, rules] = columns.find(([column]) => column === name)!; return widthOf(rules, column, "rowList", card, where); };
+  const nameIn = (card: number) => columns.reduce((room, [column]) => room - (width(column, card) && width(column, card) + GAP), card - ENDS);
+
+  it("leave a name room to be read in", () => {
+    for (let card = 481; card <= 1400; card += 1) expect(nameIn(card), `a card ${card} wide`).toBeGreaterThanOrEqual(140);
+  });
+
+  it(`say how large each is ${sorted === "by their size" ? "in every card" : "in the card of a window 1440 wide beside an open side menu"}`, () => {
+    for (let card = sorted === "by their size" ? 481 : 1162; card <= 1400; card += 1) expect(width("colSize", card), `a card ${card} wide`).toBe(72);
   });
 });
 
