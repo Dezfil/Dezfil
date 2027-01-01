@@ -581,6 +581,6 @@ describe("a text typed for a widget that is deleted", () => {
     await page.press(head("w2"));
     await remove("News", "note");
     await tooLate();
-    expect(offered).toEqual([["Note News", "Removed.", undefined]]);
+    expect([offered, asks()]).toEqual([[["Note News", "Removed.", undefined]], false]);
   });
 });

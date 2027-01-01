@@ -122,10 +122,10 @@ export function useWidgetDrafts(map: Pick<MapWithLayers, "widgets" | "layers"> |
   }
 
   // What is typed for a widget that was deleted here is the page's to offer
-  // where the deletion itself can no longer be stored.
+  // where the server still has that, and the deletion can no longer be stored.
   const written = JSON.stringify([
     ...all.filter(({ touched }) => touched).map(({ key, draft, on }) => typedWidget(draft, on ? key : `${PREVIEW_ID} ${key}`, on?.visible ?? true)),
-    ...(stale ? every : []).filter(({ kept, touched }) => kept.deleted && kept.under && touched).map(({ key, draft }) => ({ ...typedWidget(draft, key, true), deleted: true })),
+    ...(stale ? every : []).filter(({ key, kept, touched }) => kept.deleted && touched && find(stored, key)).map(({ key, draft }) => ({ ...typedWidget(draft, key, true), deleted: true })),
   ]);
   const typed = useMemo(() => (written === "[]" ? null : (JSON.parse(written) as TypedWidget[])), [written]);
   useUnsavedNote(typed !== null);
