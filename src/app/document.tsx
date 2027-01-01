@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Archivo, DM_Mono, Gabarito, IBM_Plex_Mono, Inter } from "next/font/google";
+import { KeptTextWatch } from "@/components/auth/KeptTextWatch";
 import type { LookAttributes } from "@/lib/look";
 import "./globals.css";
 import "./look.css";
@@ -81,6 +82,7 @@ export function DezfilDocument({
     >
       <body>
         {themeBoot && <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />}
+        <KeptTextWatch />
         {children}
       </body>
     </html>

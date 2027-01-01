@@ -24,7 +24,7 @@ import { OutputName } from "./OutputName";
 import { ParameterRow } from "./parameter-controls";
 import { RunFoot } from "./RunFoot";
 import { TablePicker } from "./TablePicker";
-import type { ToolForm } from "./tool-drafts";
+import { ranBefore, type ToolForm } from "./tool-drafts";
 import type { RunFailure } from "./use-author-step";
 import { useOutputName } from "./use-output-name";
 import { useDryRun, useSteadyPreview, type DryRunGate } from "./use-dry-run";
@@ -341,7 +341,7 @@ export function ParameterForm({
         shown={shown}
         running={running}
         failure={failure}
-        form={form}
+        form={form} ranBefore={ranBefore(kept, asItStands)}
         onStartFresh={touched ? onStartFresh : undefined}
         onRun={(warnings) => {
           setTouched(true);

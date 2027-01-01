@@ -45,7 +45,7 @@ The title follows your choices until you type your own.
 | To | Do this |
 |---|---|
 | Change a widget | Click its row in the tab, change it and click **Save**. **Widget options** in the ⋮ menu of its row, or of its card on the map, opens the same editor (**Note options** on a note) |
-| Finish it later | Close the editor, or open another one. While the map is open, what you typed stays with its widget, whose row says **Unsaved**, and leaving the page asks first. If **Undo** takes the widget off the map, its text stays in the editor, to be added again |
+| Finish it later | Close the editor, or open another one. What you typed stays with its widget, whose row says **Unsaved**, and leaving the page asks first. It [outlasts a reload](shared-maps.md#text-you-did-not-save). If **Undo** takes the widget off the map, its text stays in the editor, to be added again |
 | Hide or show it | Click the eye on its row, **Hide widget** or **Show widget**. A hidden widget keeps its settings and leaves the map |
 | Reorder | Drag the row by its grip, or drag the card on the map |
 | Delete it | **Delete widget** in the ⋮ menu of its row or its card (**Delete note** on a note). **Undo** takes it back |
@@ -108,7 +108,7 @@ The new layer opens with its style panel, ready to style as [Build a map](build-
 
 The new table is listed under **Data**, and under **Tool outputs** in **Add layer** › **Tables**.
 
-Click **Done** to close the drawer, or **Run another tool** to pick from the list. Escape, or the × at the top right, closes the drawer without stopping a run: the new layer still arrives, without its style panel open. What you filled in waits there until the run succeeds or **Start fresh**.
+Click **Done** to close the drawer, or **Run another tool** to pick from the list. Closing the drawer with Escape or the × stops no run: the new layer still arrives, its style panel closed. What you filled in waits there until the run succeeds or **Start fresh**. A reload during the run [keeps it](shared-maps.md#text-you-did-not-save).
 
 Before **Run** turns on, Dezfil tries the tool on your data and shows the rows and geometry it would make.
 

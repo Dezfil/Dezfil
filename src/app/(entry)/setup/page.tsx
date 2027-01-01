@@ -1,2 +1,3 @@
 import { EntryScreen } from "@/components/auth/EntryScreen";
-export default function Page() { return <EntryScreen mode="setup" />; }
+import { NoTypedText } from "@/components/auth/no-typed-text";
+export default function Page() { return <><NoTypedText /><EntryScreen mode="setup" /></>; }

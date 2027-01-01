@@ -108,6 +108,7 @@ export function WidgetsTab({
       draft={open.draft}
       valid={valid}
       full={full && !open.on}
+      outdated={open.outdated}
       layers={map.layers}
       categoryFields={categoryFields}
       numericFields={numericFields}

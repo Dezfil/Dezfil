@@ -32,7 +32,9 @@ async function namedAccount(ask: () => Promise<Response>, asked: (ms: number) =>
  * another person's workspace. No private children mount before the handshake. */
 export function watchPrivateWorkspace(accountId: string, ready: (value: boolean) => void, waiting: (value: boolean) => void = () => {},
   /** What the page says about a Back or Forward that waits for a save. */
-  stepping: (words: StepWords) => void = () => {}): () => void {
+  stepping: (words: StepWords) => void = () => {},
+  /** The session the page was served to (lib/auth/page-session.ts). */
+  session: string | null = null): () => void {
   const transport = window.fetch.bind(window);
   const lifetime = new AbortController();
   let stopped = false, checking = 0, initialized = false;
@@ -85,10 +87,12 @@ export function watchPrivateWorkspace(accountId: string, ready: (value: boolean)
     held = []; goesOn = false;
     if (grace) { clearTimeout(grace); grace = null; }
   };
-  const reload = () => {
+  /** Ends the document: the account or its session is over, or, where `over`
+   * says no, the browser has shown a page again that it had put away. */
+  const reload = (over = true) => {
     if (stopped) return;
     stopped = true; checking++; release(); keepCount?.();
-    conceal(); document.title = "Dezfil"; lifetime.abort(); closePrivateState(); ready(false);
+    conceal(); document.title = "Dezfil"; lifetime.abort(); closePrivateState(over); ready(false);
     // A page holding unsaved work must not ask to stay: what it held is gone.
     window.dispatchEvent(new Event(ACCOUNT_CHANGED_EVENT));
     const wait = waitBeforeReload();
@@ -106,7 +110,7 @@ export function watchPrivateWorkspace(accountId: string, ready: (value: boolean)
     loadAnew();
   };
   const steps = watchStepsAway({ go: traverse, over: () => stopped, say: stepping });
-  const guarded = privateFetch(accountId, window.location.origin, transport, lifetime.signal, reload);
+  const guarded = privateFetch(accountId, window.location.origin, transport, lifetime.signal, () => reload());
   window.fetch = guarded;
   /** Read the session; a changed or ended account ends the document, a
    * matching one shows it and hands on the steps held for it. A server that
@@ -133,7 +137,7 @@ export function watchPrivateWorkspace(accountId: string, ready: (value: boolean)
       if (over()) return;
       if (named === undefined) { notBefore = Date.now() + waitAfter(++unanswered, asked); continue; }
       if (named !== accountId) { reload(); return; }
-      if (!initialized) { openPrivateState(accountId); initialized = true; ready(true); }
+      if (!initialized) { openPrivateState(accountId, session); initialized = true; ready(true); }
       const agreed = held;
       if (goesOn) place = null;
       release();
@@ -153,7 +157,7 @@ export function watchPrivateWorkspace(accountId: string, ready: (value: boolean)
   const visibility = () => { if (document.visibilityState === "hidden") { focused ??= document.activeElement; conceal(); } else void check(); };
   const storage = (event: StorageEvent) => { if (event.key === ACCOUNT_STORAGE_KEY || event.key === null) reload(); };
   const pagehide = () => { conceal(); document.title = "Dezfil"; lifetime.abort(); };
-  const pageshow = (event: PageTransitionEvent) => { if (event.persisted) reload(); };
+  const pageshow = (event: PageTransitionEvent) => { if (event.persisted) reload(false); };
   const focus = () => { void check(); };
   // A Back or Forward restores a cached route, unless the page on screen
   // keeps it on what it already shows, or takes it itself to ask first.
@@ -187,9 +191,10 @@ export function watchPrivateWorkspace(accountId: string, ready: (value: boolean)
   };
   const withdraw = endTraversalsWith(steps.end);
   const channel = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(ACCOUNT_CHANGED_EVENT);
-  channel?.addEventListener("message", reload);
+  const changed = () => reload();
+  channel?.addEventListener("message", changed);
   window.addEventListener("storage", storage);
-  window.addEventListener(ACCOUNT_CHANGED_EVENT, reload);
+  window.addEventListener(ACCOUNT_CHANGED_EVENT, changed);
   window.addEventListener("focus", focus);
   window.addEventListener("pagehide", pagehide);
   window.addEventListener("pageshow", pageshow);
@@ -204,7 +209,7 @@ export function watchPrivateWorkspace(accountId: string, ready: (value: boolean)
     steps.stop();
     if (window.fetch === guarded) window.fetch = transport;
     window.removeEventListener("storage", storage);
-    window.removeEventListener(ACCOUNT_CHANGED_EVENT, reload);
+    window.removeEventListener(ACCOUNT_CHANGED_EVENT, changed);
     window.removeEventListener("focus", focus);
     window.removeEventListener("pagehide", pagehide);
     window.removeEventListener("pageshow", pageshow);

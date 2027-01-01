@@ -6,11 +6,19 @@ import { STEP_SAYS, StepSaid } from "./step-line";
 import type { StepWords } from "./steps-away";
 import styles from "./PrivateWorkspace.module.css";
 
-export function PrivateWorkspace({ accountId, children }: { accountId: string; children: ReactNode }) {
+export function PrivateWorkspace({ accountId, session = null, children }: {
+  accountId: string;
+  /** The session the page was served to: what is typed and not saved stays in
+   * the tab for as long as that lasts. */
+  session?: string | null;
+  children: ReactNode;
+}) {
   const [ready, setReady] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [step, setStep] = useState<StepWords>(null);
-  useEffect(() => watchPrivateWorkspace(accountId, setReady, setWaiting, setStep), [accountId]);
+  // The document stays with the session it began in: another one loads it anew.
+  const [servedTo] = useState(session);
+  useEffect(() => watchPrivateWorkspace(accountId, setReady, setWaiting, setStep, servedTo), [accountId, servedTo]);
   return (
     <>
       {/* Drawn alone while the page under it is hidden (globals.css). Always

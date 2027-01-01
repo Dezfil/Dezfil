@@ -47,7 +47,7 @@ You should see a new card at the top of the layer list, with its style panel ope
 3. Click **Run preview**, or press ⌘Enter (Ctrl+Enter). You should see the result's rows beside the query.
 4. Type a **Layer name** and click **Add layer**. Without a name, the layer is called **Untitled layer**.
 
-You should see the new layer at the top of the list. See [Query with SQL](sql.md). The dialog keeps an unfinished query.
+You should see the new layer at the top of the list. See [Query with SQL](sql.md). The dialog [keeps an unfinished query](shared-maps.md#text-you-did-not-save).
 
 :::
 

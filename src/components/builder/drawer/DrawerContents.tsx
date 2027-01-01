@@ -75,14 +75,22 @@ export function DrawerContents({
 }) {
   const drafts = toolDrafts(mapId);
   const authoringFace = (operation: OperationDef, nth = 0): Face => {
-    const kept = drafts.of(operation.id);
+    const kept = drafts.for(operation);
     return { kind: "authoring", operation, nth, kept, from: kept ? kept.originLayerId : state.originLayerId };
   };
   const [was] = useState(() => drafts.resume());
   const finished = was && "finished" in was ? was.finished : null;
+  const left = was && "form" in was ? was.form : null;
   const [face, setFace] = useState<Face>(() =>
-    finished ? { kind: "success", ...finished } : was && "form" in was ? authoringFace(was.form.operation) : { kind: "picking" });
+    finished ? { kind: "success", ...finished } : left?.operation ? authoringFace(left.operation) : { kind: "picking" });
   const { operations, error: catalogError } = useOperations();
+  // A form from before this page opens once the catalog says what its tool takes.
+  const [awaited, setAwaited] = useState(left && !left.operation ? left.tool : null);
+  if (awaited !== null && operations) {
+    setAwaited(null);
+    const operation = operations.find(({ id, availability }) => id === awaited && availability?.available !== false);
+    if (operation) setFace(authoringFace(operation));
+  }
   // The end of a run belongs to the panel as it is now, whichever opening
   // the run was started in. A run that ends while it is closed waits.
   useEffect(() => drafts.opens((run) => setFace({ kind: "success", ...run }), finished), [drafts, finished]);
