@@ -3,11 +3,14 @@ import { ident, lit } from "@/lib/ingest/sql";
 import { fieldKind } from "@/lib/layer-fields";
 import type { LiveFilter } from "@/lib/live-filters";
 
-/** What each filter reads. */
+/** What each filter reads. Dates may be written in a way that the browser does
+ * not read, and one value among them may be none at all: that one is why the
+ * column became text, and is the one to name. */
 const READS = {
   // The browser reads a day with two numbers for its month, 2026-01-04.
-  timerange: { kind: "time", as: "TIMESTAMP", form: String.raw`^\d{4}[-/]\d{2}[-/]\d{2}`, what: "dates", cure: "Write them like 2026-12-31 in the data" },
-  range: { kind: "numeric", as: "DOUBLE", form: "", what: "numbers", cure: "Correct the data" },
+  timerange: { kind: "time", as: "TIMESTAMP", form: String.raw`^\d{4}[-/]\d{2}[-/]\d{2}`, what: "dates", cure: "Write them like 2026-12-31 in the data",
+    written: String.raw`^\d{1,4}[-/. ]\d{1,2}[-/. ]\d{1,4}` },
+  range: { kind: "numeric", as: "DOUBLE", form: "", what: "numbers", cure: "Correct the data", written: null },
 } as const;
 const short = (text: string) => (text.length > 40 ? `${text.slice(0, 40)}…` : text);
 
@@ -42,6 +45,8 @@ export async function unreadableFilter(
     }
     const value = `nullif(trim(${ident(field)}), '')`;
     if (await first(`SELECT 1 FROM ${from} WHERE TRY_CAST(${value} AS ${reads.as}) IS NOT NULL AND regexp_matches(${value}, ${lit(reads.form)})`) !== undefined) continue;
+    const none = reads.written && await first(`SELECT ${value} FROM ${from} WHERE NOT regexp_matches(${value}, ${lit(reads.written)})`);
+    if (typeof none === "string") return `A filter reads dates in “${field}”, and the column holds texts, such as “${short(none)}”, which is no date. Correct such values in the data, or remove the filter.`;
     const some = await first(`SELECT ${value} FROM ${from} WHERE ${value} IS NOT NULL`);
     if (some === undefined) continue;
     return `A filter reads ${reads.what} in “${field}”, and the column holds texts, such as “${short(String(some))}”. ${reads.cure}, or remove the filter.`;

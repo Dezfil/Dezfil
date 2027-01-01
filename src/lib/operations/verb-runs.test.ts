@@ -548,7 +548,7 @@ describe("a failure speaks the product's language", () => {
     value: "abc",
   };
 
-  const ABC = "Filter rows could not run on this data. “abc” cannot be read as a whole number. Write a value of the kind the column holds, or choose another column.";
+  const ABC = "Filter rows could not run on this data. “abc” cannot be read as a whole number. If you typed it, write a value of the kind the column holds. If it is in the data, leave its rows out in a step before this one, or choose another column.";
   /** The tool's own sentences, and the engine's words that follow them. */
   const parts = (message: string | null | undefined) => {
     const { lead, engine } = splitEngineWords(message ?? "");
@@ -560,7 +560,7 @@ describe("a failure speaks the product's language", () => {
     expect(job.state).toBe("failed");
     expect(job.errorCode).toBe("sql_error");
     const { lead, engine } = parts(job.errorMessage);
-    expect(lead).toMatch(/^Filter rows could not run on this data\. .*Write a value of the kind the column holds, or choose another column\.$/);
+    expect(lead).toMatch(/^Filter rows could not run on this data\. .*If you typed it, .*or choose another column\.$/);
     expect(engine).toMatch(/compare values|cast/i);
     // No statement text anywhere: nobody wrote one.
     expect(job.errorMessage).not.toMatch(/SELECT/);

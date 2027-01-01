@@ -24,8 +24,9 @@ beforeAll(async () => {
 });
 afterAll(async () => { closeMetadataDb(); resetQueryInstance(); process.env.DEZFIL_DATA_DIR = initialDir; await rm(directory, { recursive: true, force: true }); });
 
-const drawn = async (...filters: LayerFilter[]) => {
-  const layer = { id: "counts", mapId, name: "Counts", sql: "SELECT * FROM counts", filters, viz: { type: "points" }, style: {}, tooltip: [], popup: [] } as unknown as Layer;
+const drawn = (...filters: LayerFilter[]) => drawnFrom("SELECT * FROM counts", ...filters);
+const drawnFrom = async (sql: string, ...filters: LayerFilter[]) => {
+  const layer = { id: "counts", mapId, name: "Counts", sql, filters, viz: { type: "points" }, style: {}, tooltip: [], popup: [] } as unknown as Layer;
   const { ok, featureCount, error } = await renderLayer(testAccountScope(), layer);
   return ok ? featureCount : error;
 };
@@ -33,12 +34,16 @@ const since = (field: string): LayerFilter => ({ field, kind: "timerange", min: 
 const from = (field: string): LayerFilter => ({ field, kind: "range", min: 10, max: null });
 const refused = (message: string) => ({ code: "invalid_request", message });
 
-it("names a column of dates that became text, with one of its values", async () => {
-  expect(await drawn(since("written"))).toEqual(refused("A filter reads dates in “written”, and the column holds texts, such as “04.10.2025”. Write them like 2026-12-31 in the data, or remove the filter."));
+const KNOWN = "SELECT * FROM counts WHERE iso <> 'unbekannt'";
+it("names the value that is no date in a column of dates that became text, and none of the good ones", async () => {
+  const unknown = (field: string) => refused(`A filter reads dates in “${field}”, and the column holds texts, such as “unbekannt”, which is no date. Correct such values in the data, or remove the filter.`);
+  for (const field of ["written", "single"]) expect(await drawn(since(field))).toEqual(unknown(field));
 });
 
-it("names a column whose days the browser cannot read, though the engine can", async () => {
-  expect(await drawn(since("single"))).toMatchObject({ code: "invalid_request", message: expect.stringContaining("the column holds texts, such as “2025-1-4”") });
+it("names a column whose days the browser cannot read, though the engine or a person can", async () => {
+  const written = (field: string, value: string) => refused(`A filter reads dates in “${field}”, and the column holds texts, such as “${value}”. Write them like 2026-12-31 in the data, or remove the filter.`);
+  expect(await drawnFrom(KNOWN, since("written"))).toEqual(written("written", "04.10.2025"));
+  expect(await drawnFrom(KNOWN, since("single"))).toEqual(written("single", "2025-1-4"));
 });
 
 it("names a column that is gone, and one of another kind", async () => {

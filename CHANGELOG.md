@@ -13,7 +13,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   a sign-in often answers with a page and says that all went well. A table from a CSV link then
   lost its rows at **Re-run the stored import** and held the text of the page. Now the table
   stays as it is, and the page says that a web page is there and no file. An import from a link
-  and an uploaded CSV say so too.
+  and an uploaded CSV say so too. The reason for a refresh that did not go through stands in the
+  open now, and not under **Technical detail**, where it is about the file.
 - A layer says so when its filter on dates or numbers reads a column that is gone or became text,
   and names one of the values. The map was empty, for its readers too, and nothing said why.
 - Compatibility: **Filter rows** compares numbers as numbers in a column of texts too, and days as
