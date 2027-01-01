@@ -7,6 +7,36 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.14.2]
+
+### Fixed
+
+- Compatibility: **Places from Overture Maps can be imported by category again.** In September 2026
+  Overture gave its categories a new column and new names, and since then every category ended in
+  "An unexpected server error occurred". A category now brings every kind under it:
+  **Restaurants** brings Italian and Mexican ones too, where it brought only the places filed as a
+  restaurant and nothing closer. **Supermarkets** and **Grocery stores** are one category in
+  Overture now, and one in Dezfil, and **Banks** is **Banks and credit unions**. In the API,
+  `category` is a name of Overture's places taxonomy. Of the old names `supermarket`, `doctor`,
+  `dentist` and `shopping_center` still work.
+- Compatibility: A table of Overture places has its `category` column again, with Overture's names
+  of today. It was missing from imports of the releases since September 2026. When you update a
+  table to a newer release, the names in it can change, such as from `dentist` to `dental_clinic`:
+  correct the layers and queries that filter or color by them. When the release has no place of
+  the category the table was imported with, the refresh is refused with 409 `not_refreshable`, and
+  the table stays as it is.
+- **Hex bins** and **Grid** no longer draw bands around the whole world where the data lies on both
+  sides of the 180° meridian, in the Pacific. A cell there ends at the meridian. What a cell counts
+  is the same as before.
+- The plugin for Claude Code and Codex has a new version, 0.2.0. It still said 0.1.0 after its
+  guidance had changed in five releases, so a copy you installed may not have been offered the
+  newer one.
+
+### Security
+
+- Next.js 16.5.3 includes the security fixes of its 16.5.2 release, five of them rated high. By our
+  reading of the code, nobody without an account can use any of them against Dezfil.
+
 ## [0.14.1]
 
 ### Fixed
@@ -2522,7 +2552,8 @@ These notes are for an instance that ran a build from before this release.
   changes made before this version. Changes after it name the account that
   made them.
 
-[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.14.1...HEAD
+[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.14.2...HEAD
+[0.14.2]: https://github.com/Dezfil/Dezfil/compare/v0.14.1...v0.14.2
 [0.14.1]: https://github.com/Dezfil/Dezfil/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/Dezfil/Dezfil/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/Dezfil/Dezfil/compare/v0.13.0...v0.13.1
