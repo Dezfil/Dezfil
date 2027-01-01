@@ -36,6 +36,7 @@ export function renderExportLegendLayers(
       inLegend: layer.inLegend,
       viz: layer.viz,
       geometryType: render ? (render.geometryType ?? null) : null,
+      intervals: render?.intervalFields,
       legendTitle: layer.legendTitle,
       legendLabels: layer.legendLabels,
       legendLabelsByKey: layer.legendLabelsByKey,

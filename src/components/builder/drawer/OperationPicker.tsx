@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { OperationDef } from "@/lib/operations/catalog";
+import { asSearched } from "@/lib/kind-word";
 import { TextInput } from "../../ui/Field";
 import { ErrorNote } from "../../ui/ErrorNote";
 import { OperationGlyph } from "../../ui/operation-icons";
@@ -36,7 +37,7 @@ export function OperationPicker({
   onPick: (operation: OperationDef) => void;
 }) {
   const [query, setQuery] = useState("");
-  const needle = query.trim().toLowerCase();
+  const needle = asSearched(query);
   const matching = (operations ?? []).filter(
     (o) =>
       needle === "" ||

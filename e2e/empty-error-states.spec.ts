@@ -337,15 +337,14 @@ test("zero-row results and the deleted-table degradation are designed states", a
     await page.keyboard.press("Delete");
     await page.keyboard.type(`SELECT nope FROM ${tableName}`);
     await page.getByRole("button", { name: "Run query" }).click();
-    // The engine's readable diagnosis arrives with its code chip…
-    await expect(page.getByText("sql_error")).toBeVisible({
-      timeout: 30_000,
-    });
-    // In the results' error note; the assistant's context line repeats it.
-    await expect(
-      page.getByRole("region", { name: "Results" }).getByText(/Referenced column/),
-    ).toBeVisible();
-    // …but the internal probe rewrite stays out of the sentence.
+    // A sentence says what is wrong. The engine's own diagnosis, with its
+    // code, is one click deeper…
+    const note = page.getByRole("region", { name: "Results" }).getByRole("alert");
+    await expect(note).toContainText("There is no column called “nope” in what this query reads.", { timeout: 30_000 });
+    await expect(note.getByText(/Referenced column/)).toBeHidden();
+    await note.getByText("Technical detail").click();
+    await expect(note.getByText(/^sql_error: .*Referenced column/)).toBeVisible();
+    // …and the internal probe rewrite is in neither.
     await expect(page.getByText(/LINE \d+:/)).toHaveCount(0);
     await expect(page.getByText(/DESCRIBE/)).toHaveCount(0);
     // The 400 answer's console shadow is the fault's own.

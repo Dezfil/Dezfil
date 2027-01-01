@@ -93,6 +93,12 @@ it("does not call a lost answer a failure, and reads the list again on Reload", 
   expect(container.textContent).toContain("7 rows");
 });
 
+it("counts one row as one", async () => {
+  answers.parcels = () => { held.parcels = { ...held.parcels, file: "tables/new.parquet", rowCount: 1 }; return Response.json(held.parcels); };
+  await press("Refresh parcels");
+  expect(container.textContent).toContain("1 row · refreshed");
+});
+
 it("takes a table that is gone out of the list on Reload", async () => {
   answers.parcels = () => { delete held.parcels; return refusal(404, "not_found", "Deleted."); };
   await press("Refresh parcels");

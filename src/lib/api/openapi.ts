@@ -82,13 +82,13 @@ export function buildOpenApiDocument() {
         "publish read-only shareable views. Every capability the UI offers is " +
         "one of these documented calls; the whole journey can be driven headlessly. " +
         "Protected operations require a current cookie session or account bearer token. " +
-        "Every map, dataset, workflow, connection and project has one owner and is private to its owner unless a project shares it: " +
+        "Every map, table, workflow, connection and project has one owner and is private to its owner unless a project shares it: " +
         "a project's owner gives people the viewer or editor role, and they reach the project and everything filed in it, whoever owns it. " +
         "A viewer reads; an editor also changes the content of its maps and workflows and runs its workflows; deletion, publication, sharing and transfer stay the owner's, " +
-        "and datasets change only by their owner. Connections are never shared, and standalone jobs, renders and downloads stay with the account that started them. " +
-        "Administrators have no additional content access. Dataset and connection names are owner-local: in SQL another person's reachable dataset is <sql name>.<dataset>, " +
+        "and tables change only by their owner. Connections are never shared, and standalone jobs, renders and downloads stay with the account that started them. " +
+        "Administrators have no additional content access. Table and connection names are owner-local: in SQL another person's reachable table is <sql name>.<table>, " +
         "and a map's or workflow's SQL reads in its SQL home. Unreached and missing resources share the same refusal. Instance catalogues and saved palettes remain shared. " +
-        "User SQL reads named datasets only; direct or indirect file reads and path discovery are refused. " +
+        "User SQL reads named tables only; direct or indirect file reads and path discovery are refused. " +
         "Cookie mutations require the same trusted Origin. Identity-bearing responses, " +
         "including authentication refusals, are private, no-store. Only entry, readiness " +
         "and the token-scoped read-only published projection permit anonymous access. " +
@@ -117,14 +117,14 @@ export function buildOpenApiDocument() {
         name: "Sketches",
         description:
           "Drawing as data: a draw session becomes one ordinary " +
-          "GeoParquet dataset plus one layer on its map. Features carry a " +
+          "GeoParquet table plus one layer on its map. Features carry a " +
           "stable id and drawn kind; the owning-layer cascade deletes " +
-          "layer and dataset together and is deliberately not undoable.",
+          "layer and table together and is deliberately not undoable.",
       },
       {
         name: "Operations",
         description:
-          "Spatial and data operations. Each produces a durable dataset " +
+          "Spatial and data operations. Each produces a durable table " +
           "with recorded provenance; the catalog describes the verbs this " +
           "instance offers.",
       },
@@ -135,13 +135,13 @@ export function buildOpenApiDocument() {
           "point only backwards. It records what each step was made from, " +
           "so when the data underneath changes the answer to 'what is now " +
           "out of date' is a fact rather than a guess. Recipes are " +
-          "workspace objects like datasets — not owned by a map.",
+          "workspace objects like tables — not owned by a map.",
       },
       {
         name: "Projects",
         description:
-          "An optional named set over maps, workflows and datasets" +
-          ". A map or workflow is in at most one project; a dataset " +
+          "An optional named set over maps, workflows and tables" +
+          ". A map or workflow is in at most one project; a table " +
           "can be in several. Project workflows are workflow-origin " +
           "recipes; builder-origin recipes cannot be project members. " +
           "A project is also the one boundary of sharing: its owner " +
@@ -157,7 +157,7 @@ export function buildOpenApiDocument() {
           "Finished maps and workflow examples with their data, shipped " +
           "in the image or listed by the template catalogue, for every " +
           "signed-in account. A template belongs to no one and is listed " +
-          "among no one's maps, workflows or datasets.",
+          "among no one's maps, workflows or tables.",
       },
       {
         name: "Agents",
@@ -408,10 +408,10 @@ export function buildOpenApiDocument() {
           summary: "Run read-only SQL",
           description:
             SQL_POLICY + " " +
-            "Named datasets resolve only " +
+            "Named tables resolve only " +
             "within the caller's reach: a plain name, and its catalog-qualified " +
-            "forms, is the caller's own dataset; another person's dataset the " +
-            "caller reaches through a project is <sql name>.<dataset>, and the " +
+            "forms, is the caller's own table; another person's table the " +
+            "caller reaches through a project is <sql name>.<table>, and the " +
             "caller's own SQL name qualifies their own. Both hold in " +
             "query()/query_table() expressions and nested SQL. Each evaluation uses fresh " +
             "connection-local views on one shared hardened engine. Returns a capped " +
@@ -1007,6 +1007,22 @@ export function buildOpenApiDocument() {
                   },
                   required: ["line", "column"],
                 },
+                closestNames: {
+                  type: "array",
+                  items: { type: "string" },
+                  maxItems: 2,
+                  description:
+                    "With a sql_error for a column that is not there: the " +
+                    "columns of the tables the query reads whose names are " +
+                    "nearest to it. Absent where none is near.",
+                },
+                parameter: {
+                  type: "string",
+                  description:
+                    "The parameter of the operation that the refusal is " +
+                    "about, by its name in GET /api/operations. The message " +
+                    "speaks of it in words.",
+                },
                 queryAtFault: {
                   type: "boolean",
                   enum: [true],
@@ -1358,7 +1374,7 @@ export function buildOpenApiDocument() {
                   inputs: {
                     type: "array",
                     description:
-                      "The datasets this verb takes and what each is for. A " +
+                      "The tables this verb takes and what each is for. A " +
                       "verb with two inputs has two that are not " +
                       "interchangeable — a spatial join's left and right mean " +
                       "different things, and the output's geometry comes " +
@@ -1700,7 +1716,7 @@ export function buildOpenApiDocument() {
                 geometryType: {
                   type: ["string", "null"],
                   description:
-                    "The class the registered dataset would carry, in the " +
+                    "The class the registered table would carry, in the " +
                     "same words an imported table holding that geometry does.",
                 },
                 geometry: {
@@ -1786,7 +1802,7 @@ export function buildOpenApiDocument() {
             output: {
               type: "object",
               description:
-                "The dataset the run wrote, by id and by name. Present " +
+                "The table the run wrote, by id and by name. Present " +
                 "only on a succeeded run.",
               properties: {
                 id: { type: "string" },
@@ -2640,7 +2656,7 @@ export function buildOpenApiDocument() {
                     enum: ["hidden", "unavailable", "failed"],
                     description:
                       "Why readers will not see this layer: it is hidden, " +
-                      "its query reads a dataset that is not available to " +
+                      "its query reads a table that is not available to " +
                       "the caller, or its query does not run. Readers see " +
                       "what the map's owner can open, so for anybody else " +
                       "`unavailable` is about the caller alone. Absent " +

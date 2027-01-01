@@ -82,8 +82,8 @@ it("shares a project with a Viewer and an Editor through real route, MCP and ass
   expect(new Set(refused.map(error => error.code))).toEqual(new Set(["forbidden"]));
   expect([...new Set(refused.map(error => error.message))].sort()).toEqual([
     "Only ada can change how this map is published.",
-    "Only ada can delete this dataset.",
     "Only ada can delete this map.",
+    "Only ada can delete this table.",
     "Only ada can unpublish this map.",
     "You are a Viewer here, so you can look but not change.",
     "You are a Viewer here, so you can look but not run it.",

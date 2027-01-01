@@ -60,7 +60,7 @@ test("a map with a view of its own opens there, on every visit", async ({ page, 
     await patchMap(page, id, { viewport: camera });
     for (const visit of [1, 2]) {
       await page.goto(`/maps/${id}`);
-      await expect(page.getByText("1 features", { exact: true }).first(), `visit ${visit}`).toBeVisible();
+      await expect(page.getByText("1 feature", { exact: true }).first(), `visit ${visit}`).toBeVisible();
       await expectPaintedCamera(page.locator("[data-map-camera]"), camera);
     }
     expect(await savedView(page, id)).toEqual(camera);

@@ -1,4 +1,5 @@
 import { firstName } from "@/lib/first-name";
+import { kindWord } from "@/lib/kind-word";
 import type { RemovalPreview } from "@/lib/project-removal";
 import { noLongerAvailable } from "../document-states/no-longer-available";
 import { unreachedProjects, type ScopeProject } from "../scope/model";
@@ -78,11 +79,11 @@ export function takeOutLines(subject: TakeOutSubject, preview: RemovalPreview | 
   const whose = subject.owner ? `${firstName(subject.owner.name)}’s` : "yours";
   const rest = kind === "dataset" ? ", and stays in any other project it is in"
     : kind === "workflow" ? ", and its results stay where they are"
-      : published ? ", its datasets stay where they are, and its public link keeps working"
-        : ", and its datasets stay where they are";
+      : published ? ", its tables stay where they are, and its public link keeps working"
+        : ", and its tables stay where they are";
   return [
     "People who rely on this project may no longer be able to open it.",
-    `Nothing is deleted: the ${kind} stays ${whose}${rest}.`,
+    `Nothing is deleted: the ${kindWord(kind)} stays ${whose}${rest}.`,
     ...(preview && !preview.canPutBack ? ["You can’t put it back yourself."] : []),
   ];
 }
@@ -92,7 +93,7 @@ export function takeOutLines(subject: TakeOutSubject, preview: RemovalPreview | 
  * gone through without an answer, so neither where the thing is nor that
  * nothing changed is said. */
 export const goneWords = (kind: TakeOutSubject["kind"]): string => `${noLongerAvailable(kind)} here.`;
-export const changedWords = (kind: TakeOutSubject["kind"]): string => `The ${kind} was changed a moment ago. Try again.`;
+export const changedWords = (kind: TakeOutSubject["kind"]): string => `The ${kindWord(kind)} was changed a moment ago. Try again.`;
 export const TOO_LATE = "It can’t be put back any more. Nothing changed.";
 
 /** What is said of the list of what uses a dataset where it may lack some. */

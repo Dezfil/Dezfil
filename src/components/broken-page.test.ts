@@ -7,10 +7,10 @@ describe("what stopped, and the way back", () => {
   it.each([
     ["/maps/m1", "This map stopped working", "Go to Maps", "/maps"],
     ["/workflows/w1", "This workflow stopped working", "Go to Workflows", "/workflows"],
-    ["/tables/roads", "This dataset stopped working", "Go to Data", "/data"],
+    ["/tables/roads", "This table stopped working", "Go to Data", "/data"],
     ["/projects/p1", "This project stopped working", "Go to Projects", "/projects"],
     ["/maps", "The list of maps stopped working", "Go to Home", "/"],
-    ["/data", "The list of datasets stopped working", "Go to Home", "/"],
+    ["/data", "The list of tables stopped working", "Go to Home", "/"],
     ["/workflows", "The list of workflows stopped working", "Go to Home", "/"],
     ["/projects", "The list of projects stopped working", "Go to Home", "/"],
     ["/connections", "The list of connections stopped working", "Go to Home", "/"],

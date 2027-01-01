@@ -2,6 +2,7 @@ import { AUTH_SECURITY } from "./openapi-auth";
 import { ERROR_RESPONSE, jsonOk, op, pathParam } from "./openapi-helpers";
 import { LOCAL_DELETE, LOCAL_READ, LOCAL_REPLACE } from "./operation-mcp";
 import { READ_ONLY, resource, writes } from "./operation-metadata";
+import { listedSubject } from "./confirmation-subjects";
 import { PICTURE_VERSION_PROPERTY } from "./openapi-picture-version";
 
 const CACHED = "private, no-cache";
@@ -99,7 +100,7 @@ export const PROFILE_PICTURE_PATHS = {
           target: "Remove the picture of {target}?",
           button: "Remove picture",
           consequence: "Their initials show in its place. They can set a new picture themselves.",
-          subject: { path: "/api/users", argument: "id", name: "name", collection: "users", identity: "id" },
+          subject: listedSubject("/api/users", "users"),
         },
         effects: writes(resource("accounts", "id")),
         parameters: [pathParam("id", "The account's id.")],
@@ -165,7 +166,7 @@ export const PROFILE_PICTURE_SCHEMAS = {
       name: { type: "string" },
       sqlName: {
         type: "string",
-        description: "The person's SQL name, the qualifier other people's SQL uses for their datasets.",
+        description: "The person's SQL name, the qualifier other people's SQL uses for their tables.",
       },
       pictureVersion: PICTURE_VERSION_PROPERTY,
     },

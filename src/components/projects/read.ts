@@ -30,7 +30,7 @@ export async function loadProjectsWorld(): Promise<ProjectsWorld> {
     asRequest("projects", readList<ProjectOverview>("load the projects", "/api/projects", undefined, { cache: "no-store" })),
     asRequest("maps", readList<MapOverview>("load the maps", "/api/maps", undefined, { cache: "no-store" })),
     asRequest("workflows", readRecipes("workflow")),
-    asRequest("tables", readList<TableListing>("load the datasets", "/api/tables", undefined, { cache: "no-store" })),
+    asRequest("tables", readList<TableListing>("load the tables", "/api/tables", undefined, { cache: "no-store" })),
   ]);
   return { projects, maps, workflows, tables };
 }

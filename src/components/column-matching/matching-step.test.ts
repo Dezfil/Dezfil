@@ -207,9 +207,9 @@ describe("the column-matching step's state", () => {
     await flush();
     const confirming = step.confirm();
     expect(step.cancel()).toBe(false);
-    sets[0].d.reject(new GeometryApiError("geometry_in_flight", "A geometry edit or refresh is already running for this dataset or import group.", 409));
+    sets[0].d.reject(new GeometryApiError("geometry_in_flight", "A geometry edit or refresh is already running for this table or import group.", 409));
     await confirming;
-    expect(step.getState().panel.refusal).toBe("A geometry edit or refresh is already running for this dataset or import group.");
+    expect(step.getState().panel.refusal).toBe("A geometry edit or refresh is already running for this table or import group.");
     expect(step.cancel()).toBe(true);
     expect(resolved).toEqual([{ outcome: "closed", table: landed }]);
   });

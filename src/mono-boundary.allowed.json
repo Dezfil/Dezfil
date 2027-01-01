@@ -641,14 +641,6 @@
   },
   {
     "layer": "mono",
-    "id": "src/components/sql/SqlConsole.module.css :: .errorCode",
-    "kind": "identifier",
-    "elements": [
-      "src/components/sql/FailureNote.tsx :: FailureNote <span.errorCode> {failure.code}"
-    ]
-  },
-  {
-    "layer": "mono",
     "id": "src/components/sql/SqlConsole.module.css :: .eyebrowSql",
     "kind": "identifier",
     "elements": [
@@ -774,14 +766,6 @@
   },
   {
     "layer": "mono",
-    "id": "src/components/ui/EngineWords.module.css :: .engine",
-    "kind": "engine-error",
-    "elements": [
-      "src/components/ui/EngineWords.tsx :: EngineWords <span.engine> {engine}"
-    ]
-  },
-  {
-    "layer": "mono",
     "id": "src/components/ui/ErrorNote.module.css :: @layer kit { .detailText }",
     "kind": "engine-error",
     "elements": [
@@ -892,14 +876,6 @@
   },
   {
     "layer": "mono",
-    "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .callout .mono",
-    "kind": "engine-error",
-    "elements": [
-      "src/components/workflow-canvas/NodeCallouts.tsx :: NodeCallouts <span.mono> {c.mono}"
-    ]
-  },
-  {
-    "layer": "mono",
     "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .changeRow .now",
     "kind": "keeps",
     "note": "A workflow step's parameter value after an edit, as written.",
@@ -956,7 +932,7 @@
     "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .planList code",
     "kind": "sql-name",
     "elements": [
-      "src/components/workflow-canvas/RunConfirmDialog.tsx :: RunConfirmDialog <code> {r.dataset || \"unnamed\"}"
+      "src/components/workflow-canvas/RunConfirmDialog.tsx :: RunConfirmDialog <code> {r.dataset || \"no name yet\"}"
     ]
   },
   {
@@ -975,7 +951,7 @@
     "layer": "mono",
     "id": "src/components/workflow-canvas/WorkflowCanvas.module.css :: .registered",
     "kind": "sql-name",
-    "note": "The name a typed dataset name is registered as, under the node panel's Dataset name field, when the two differ.",
+    "note": "The name a typed dataset name is registered as, under the node panel's Table name field, when the two differ.",
     "elements": [
       "src/components/workflow-canvas/NodeForm.tsx :: NodeForm <span.registered> {registeredName(typedName)}"
     ]
@@ -1181,6 +1157,16 @@
   },
   {
     "layer": "digits",
+    "id": "src/components/builder/AssistantPanel.module.css :: .table table",
+    "elements": [
+      "src/components/builder/assistant/reply-markdown.tsx :: ReplyProse <table>"
+    ],
+    "inherits": [
+      "src/components/builder/assistant/reply-markdown.tsx :: renderInline <code> {node.text}"
+    ]
+  },
+  {
+    "layer": "digits",
     "id": "src/components/builder/draw/draw.module.css :: .draftLabel",
     "elements": [
       "src/components/builder/draw/DrawOverlay.tsx :: DrawOverlay <text.draftLabel> \"r ≈\" {formatDistanceKm(radiusKm)}"
@@ -1249,7 +1235,7 @@
     "inherits": [
       "src/components/builder/LayerList.tsx :: LayerMeta <span.loading> \"Loading…\"",
       "src/components/builder/LayerList.tsx :: LayerMeta <span.locked> \"Not available to you\"",
-      "src/components/builder/LayerList.tsx :: LayerMeta <span.tileBadge> \"preparing tiles…\"",
+      "src/components/builder/LayerList.tsx :: LayerMeta <span.tileBadge> {LAYER_PREPARING}",
       "src/components/builder/LayerList.tsx :: LayerTrouble <span.errBadge> \"error\"",
       "src/components/builder/LayerList.tsx :: LayerTrouble <span.gone> \"Table\" \"is gone\" {gone}"
     ]
@@ -1312,7 +1298,7 @@
     "layer": "digits",
     "id": "src/components/connections/ConnectionDetail.module.css :: .snapshotMeta",
     "elements": [
-      "src/components/connections/ConnectionDetail.tsx :: ConnectionDetail <span.snapshotMeta> \"rows · refreshed\" {formatCount(snapshot"
+      "src/components/connections/ConnectionDetail.tsx :: ConnectionDetail <span.snapshotMeta> \"· refreshed\" {counted(snapshot.rowCount"
     ],
     "inherits": [
       "src/components/connections/ConnectionDetail.tsx :: ConnectionDetail <span.rowBusy> \"refreshing…\"",
@@ -1330,7 +1316,7 @@
     "layer": "digits",
     "id": "src/components/connections/PostgisPane.module.css :: .doneCard p",
     "elements": [
-      "src/components/connections/PostgisDataDone.tsx :: PostgisCompletionFacts <p> \"rows ·\" {formatCount(table.rowCount)} {",
+      "src/components/connections/PostgisDataDone.tsx :: PostgisCompletionFacts <p> \"·\" {counted(table.rowCount, \"row\")} {ge",
       "src/components/connections/PostgisLayerDone.tsx :: PostgisLayerDone <p.layerOutcome> \"Adding to the map…\"",
       "src/components/connections/PostgisLayerDone.tsx :: PostgisLayerDone <p.layerOutcome> {completion.outcome.message}"
     ],
@@ -1406,7 +1392,7 @@
     "layer": "digits",
     "id": "src/components/gallery.module.css :: .cardCount",
     "elements": [
-      "src/components/data-cards.tsx :: TableCard <p.cardCount.cardInfo> {`${formatCount(t.rowCount)} ${t.rowCoun"
+      "src/components/data-cards.tsx :: TableCard <p.cardCount.cardInfo> {`${formatCount(t.rowCount)} ${noun(t.ro"
     ]
   },
   {
@@ -1588,7 +1574,7 @@
     "layer": "digits",
     "id": "src/components/OsmPane.module.css :: .runStats",
     "elements": [
-      "src/components/OsmPane.tsx :: OsmPane <div.runStats> \"Showing\" \"features on the map\" {runResu"
+      "src/components/OsmPane.tsx :: OsmPane <div.runStats> {importPreviewReadout(runResult)}"
     ]
   },
   {
@@ -1602,7 +1588,7 @@
     "layer": "digits",
     "id": "src/components/OverturePane.module.css :: .runStats",
     "elements": [
-      "src/components/OverturePane.tsx :: OverturePane <div.runStats> \"Showing\" \"features on the map\" {runResu"
+      "src/components/OverturePane.tsx :: OverturePane <div.runStats> {importPreviewReadout(runResult)}"
     ]
   },
   {
@@ -1731,9 +1717,9 @@
     ],
     "inherits": [
       "src/components/ResultGrid.tsx :: ResultGrid <span.truncated> \"showing first\" {formatCount(rows.length",
-      "src/components/ResultGrid.tsx :: ResultGrid <span> \"columns\" {result.columns.length}",
       "src/components/ResultGrid.tsx :: ResultGrid <span> \"ms\" {result.runtimeMs}",
-      "src/components/ResultGrid.tsx :: ResultGrid <span> \"rows\"",
+      "src/components/ResultGrid.tsx :: ResultGrid <span> {counted(result.columns.length, \"column\"",
+      "src/components/ResultGrid.tsx :: ResultGrid <span> {result.rowCount === 1 ? \"row\" : \"rows\"}",
       "src/components/ResultGrid.tsx :: ResultGrid <strong> {formatCount(result.rowCount)}"
     ]
   },
@@ -1843,7 +1829,7 @@
     ],
     "inherits": [
       "src/components/sql/ResultMap.tsx :: ResultMap <span.readoutColumn> {geometryColumn}",
-      "src/components/sql/ResultMap.tsx :: ResultMap <span> \"features\" {formatCount(drawn)} {rowCoun",
+      "src/components/sql/ResultMap.tsx :: ResultMap <span> {rowCount > rows.length ? `${formatCount",
       "src/components/sql/ResultsPane.tsx :: ResultsPane <span> {featureCountReadout(features.state.valu",
       "src/components/sql/ResultsPane.tsx :: ResultsPane <span> {geometryKindWord(features.state.value.g"
     ]
@@ -1877,7 +1863,7 @@
     "layer": "digits",
     "id": "src/components/TableDetailScreen.module.css :: .previewNote",
     "elements": [
-      "src/components/TableDetailScreen.tsx :: TableDetail <p.previewNote> \"Showing the first\" \"of\" \"rows ·\" \"colum"
+      "src/components/TableDetailScreen.tsx :: TableDetail <p.previewNote> \"Showing the first\" \"of\" \"·\" \"·\" \"on dis"
     ],
     "inherits": [
       "src/components/TableDetailScreen.tsx :: TableDetail <Link.sqlLink> \"Open in SQL workspace\""
@@ -1977,13 +1963,13 @@
     "layer": "digits",
     "id": "src/components/workflow-canvas/ResultsBand.module.css :: .facts",
     "elements": [
-      "src/components/workflow-canvas/ResultsBand.tsx :: ResultsBand <span.facts>"
+      "src/components/workflow-canvas/BandFacts.tsx :: BandFacts <span.facts>"
     ],
     "inherits": [
-      "src/components/workflow-canvas/ResultsBand.tsx :: ResultsBand <b> {facts.columns.length}",
-      "src/components/workflow-canvas/ResultsBand.tsx :: ResultsBand <b> {formatCount(facts.rowCount)}",
-      "src/components/workflow-canvas/ResultsBand.tsx :: ResultsBand <span> \"columns\"",
-      "src/components/workflow-canvas/ResultsBand.tsx :: ResultsBand <span> \"rows\""
+      "src/components/workflow-canvas/BandFacts.tsx :: BandFacts <b> {columns}",
+      "src/components/workflow-canvas/BandFacts.tsx :: BandFacts <b> {formatCount(rowCount)}",
+      "src/components/workflow-canvas/BandFacts.tsx :: BandFacts <span> {noun(columns, \"column\")}",
+      "src/components/workflow-canvas/BandFacts.tsx :: BandFacts <span> {noun(rowCount, \"row\")}"
     ]
   },
   {
@@ -2000,7 +1986,7 @@
     "layer": "digits",
     "id": "src/components/workflow-canvas/ResultsBand.module.css :: .ts",
     "elements": [
-      "src/components/workflow-canvas/ResultsBand.tsx :: ResultsBand <span.ts> \"·\" {formatClockSeconds(e.time)}"
+      "src/components/workflow-canvas/ResultsBand.tsx :: ResultsBand <span.ts> \"·\" {formatLogTime(e.time)}"
     ],
     "inherits": [
       "src/components/sharing/RunInitiator.tsx :: RunInitiator <span> {deleted ? \"Deleted account\" : actor ? f"

@@ -2,11 +2,12 @@ import type { AccountScope } from "@/lib/auth/scope";
 import type { Database } from "better-sqlite3";
 import { ApiError } from "@/lib/api/errors";
 import { deriveTableName, earlierTableName } from "@/lib/ingest/naming";
-import { plainName } from "@/lib/plain-name";
+import { NO_PLAIN_NAME, plainName } from "@/lib/plain-name";
 import { requireAccountScope } from "@/lib/auth/scope";
 import { requireRecipe, listSteps, recipeStanding, type RecipeStep } from "@/lib/metadata/owned-recipes";
 import { tableNameHeld } from "@/lib/metadata/owned-tables";
 import { findOperation } from "./catalog";
+import { takenName } from "./setting-refusal";
 
 /**
  * A declared output's name, at add and at edit.
@@ -81,7 +82,7 @@ export function typedOutputNameProblem(typed: unknown): ApiError | null {
     return new ApiError("invalid_request", "The result needs a name.", 400);
   }
   if (plainName(trimmed) === "") {
-    return new ApiError("invalid_request", "That name has no letters or digits in it.", 400);
+    return new ApiError("invalid_request", NO_PLAIN_NAME, 400);
   }
   return null;
 }
@@ -110,7 +111,7 @@ export function outputNameRefusal(args: {
       ? null
       : new ApiError(
           "invalid_request",
-          `The dataset "${produced}" keeps its name after its first run.`,
+          `The table "${produced}" keeps its name after its first run.`,
           400,
         );
   }
@@ -122,7 +123,7 @@ export function outputNameRefusal(args: {
     if (registered !== produced.toLowerCase()) {
       return new ApiError(
         "invalid_request",
-        `The dataset "${produced}" keeps its name after its first run.`,
+        `The table "${produced}" keeps its name after its first run.`,
         400,
       );
     }
@@ -134,8 +135,7 @@ export function outputNameRefusal(args: {
   if (tableNameHeld([me], registered, db)) {
     return new ApiError(
       "name_taken",
-      `A table named "${registered}" already exists. An operation never replaces or ` +
-        `renames around an existing table. Choose another name.`,
+      takenName(registered),
       400,
     );
   }

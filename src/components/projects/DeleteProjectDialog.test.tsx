@@ -41,7 +41,7 @@ const button = (words: string) => host.document.querySelectorAll("button").find(
 const press = (words: string) => act(async () => { button(words).click(); });
 const answer = (response: Response) => act(async () => { reply(response); await new Promise((r) => setTimeout(r, 0)); });
 
-const STAYS = "Only the project goes. Every map, workflow and dataset in it stays with its owner. Datasets that are also in another project stay there.";
+const STAYS = "Only the project goes. Every map, workflow and table in it stays with its owner. Tables that are also in another project stay there.";
 
 it("begins with who loses access, and with nothing of the kind on a project nobody shares", async () => {
   await show(undefined);

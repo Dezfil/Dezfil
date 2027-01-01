@@ -67,8 +67,8 @@ describe("the set-geometry panel's controls (03 P and C)", () => {
     expect(berlin).not.toContain("EPSG code, for example 31467");
     const other = html(state({ choice: { ...pair, projection: { kind: "other", code: null, text: "" } } }));
     expect(other).toContain("EPSG code, for example 31467");
-    const unsupported = html(state({ choice: pair, preview: { status: "ready", key: "k", answerKey: "k", message: null, answerRecord: null, answer: answer(["unreadable"], { canApply: false, issues: [{ code: "unsupported_projection", message: "EPSG:999999 cannot be transformed to WGS 84." }] }) } }));
-    expect(text(unsupported)).toContain("EPSG:999999 cannot be transformed to WGS 84.");
+    const unsupported = html(state({ choice: pair, preview: { status: "ready", key: "k", answerKey: "k", message: null, answerRecord: null, answer: answer(["unreadable"], { canApply: false, issues: [{ code: "unsupported_projection", message: "The projection EPSG:999999 cannot be used here. Check the code, or choose another projection." }] }) } }));
+    expect(text(unsupported)).toContain("The projection EPSG:999999 cannot be used here. Check the code, or choose another projection.");
     expect(text(unsupported)).not.toContain(NOT_DEGREES);
   });
   it("the native path's field is marked and holds no code", () => {
@@ -88,9 +88,9 @@ describe("the set-geometry panel's controls (03 P and C)", () => {
     expect(pending).toMatch(/<button[^>]*disabled[^>]*>[\s\S]*?Apply: checking…<\/button>/);
   });
   it("a refusal renders in the kit's error note, as worded, with the panel still open", () => {
-    const h = html(state({ refusal: "A geometry edit or refresh is already running for this dataset or import group." }));
+    const h = html(state({ refusal: "A geometry edit or refresh is already running for this table or import group." }));
     expect(h).toContain('role="alert"');
-    expect(text(h)).toContain("A geometry edit or refresh is already running for this dataset or import group.");
+    expect(text(h)).toContain("A geometry edit or refresh is already running for this table or import group.");
     expect(text(h)).toContain("Apply");
   });
   it("closed, it renders nothing", () => {

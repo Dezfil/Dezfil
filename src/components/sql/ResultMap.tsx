@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { counted } from "@/lib/counted";
 import { formatCount } from "../api";
 import { FeaturePreviewMap, type FeatureHover } from "../map/FeaturePreviewMap";
 import { formatCell, isGeometryObject } from "./result-format";
@@ -68,8 +69,7 @@ export function ResultMap({
         {drawn > 0 && (
           <div className={styles.mapReadout}>
             <span>
-              {formatCount(drawn)}
-              {rowCount > rows.length ? ` of ${formatCount(rowCount)}` : ""} features
+              {rowCount > rows.length ? `${formatCount(drawn)} of ${counted(rowCount, "feature")}` : counted(drawn, "feature")}
             </span>
             <span className={styles.readoutColumn}>{geometryColumn}</span>
           </div>

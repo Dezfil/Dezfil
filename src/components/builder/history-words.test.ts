@@ -89,10 +89,10 @@ describe("the hint while Undo is off", () => {
   });
 
   it("says that a step cannot be taken, and the server's reason after it", () => {
-    const blocked = target(LENA, [layer("Neighbourhoods", "delete")], 'The dataset "berlin_localities" is not available to you.');
+    const blocked = target(LENA, [layer("Neighbourhoods", "delete")], 'The table "berlin_localities" is not available to you.');
     expect(says(blocked, { me: "jonas_weber" })).toEqual([
-      "Can’t undo Lena removing Neighbourhoods: the dataset “berlin_localities” is not available to you.",
-      "Can’t redo Lena removing Neighbourhoods: the dataset “berlin_localities” is not available to you.",
+      "Can’t undo Lena removing Neighbourhoods: the table “berlin_localities” is not available to you.",
+      "Can’t redo Lena removing Neighbourhoods: the table “berlin_localities” is not available to you.",
     ]);
     expect(historyControl(history(blocked), "undo")).toMatchObject({ disabled: true, offered: false });
     // A reason that begins with a name keeps it.

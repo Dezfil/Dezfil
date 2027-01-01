@@ -1,3 +1,4 @@
+import { counted } from "@/lib/counted";
 import type { Layer } from "@/lib/metadata/maps";
 import { cellCounts, wordsTogether } from "@/lib/style/field-name";
 import type { FillPaint } from "@/lib/style/style";
@@ -167,12 +168,10 @@ export function templatePage(template: Pick<TemplateDetail, "id" | "version">, o
   };
 }
 
-const counted = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
 /** What a copy brings, as the copy dialog says it: the map, a workflow
  * example's workflow, and every dataset (the template's own and, for a
  * workflow example, each step's bundled result). */
 export function comesWith(template: Pick<TemplateDetail, "kind" | "howMade" | "steps">): string {
-  const datasets = counted(template.howMade.datasets.length + (template.steps?.length ?? 0), "dataset", "datasets");
+  const datasets = counted(template.howMade.datasets.length + (template.steps?.length ?? 0), "table");
   return template.kind === "workflow" ? `1 map, 1 workflow and ${datasets}` : `1 map and ${datasets}`;
 }

@@ -195,7 +195,7 @@ export const MAP_RESOURCE_PATHS = {
         "the named theme's image, then the map's single image, then " +
         "the other theme's; a request naming no theme answers the " +
         "light image, then dark, then the single image. An image the " +
-        "reader may not be served (one that drew a dataset beyond their " +
+        "reader may not be served (one that drew a table beyond their " +
         "reach, or an unattributed one read by anyone but the owner) is " +
         "passed over like a missing one; when none is left the answer is " +
         "the same 404 as for a map with no image at all. The maps " +
@@ -345,22 +345,22 @@ export const MAP_RESOURCE_PATHS = {
   },
   "/api/maps/{id}/dependencies": {
     get: op(mapAccess({
-      summary: "The datasets a map draws from",
+      summary: "The tables a map draws from",
       description:
-        "Each layer's references resolve to dataset identities in the map's SQL home within the caller's reach, and each one is listed with its owner and the name the caller would type: a dataset the caller cannot reach is left out rather than named, `unavailable` counting such references, and a same-named dataset of the caller's own never stands in for the map's. Memberships name the projects the caller reaches, and on the caller's own datasets every project they are in, one the caller no longer reaches included; producers only workflows the caller reaches, each marked with whether the caller owns it. " +
+        "Each layer's references resolve to table identities in the map's SQL home within the caller's reach, and each one is listed with its owner and the name the caller would type: a table the caller cannot reach is left out rather than named, `unavailable` counting such references, and a same-named table of the caller's own never stands in for the map's. Memberships name the projects the caller reaches, and on the caller's own tables every project they are in, one the caller no longer reaches included; producers only workflows the caller reaches, each marked with whether the caller owns it. " +
         "The 14-A filing checklist's subject: every " +
-        "registered dataset used by at least one of the map's saved " +
+        "registered table used by at least one of the map's saved " +
         "layers, exactly once, with its source, row count, project " +
         "memberships, and the workflow-origin recipe that currently " +
         "produces it (null otherwise), and its geometry column and " +
-        "sampled geometry type (both null for a non-spatial dataset; " +
+        "sampled geometry type (both null for a non-spatial table; " +
         "a column with no sampled type is still spatial). A layer whose " +
         "statement cannot be analyzed fails the whole read with " +
         "`dependencies_unresolved` — a partial answer never presents " +
         "as a complete checklist.",
       tag: "Maps",
       tool: "get_map_dependencies", mcp: LOCAL_READ,
-      display: {"verb": "Read the datasets of the map {subject}", "subject": {"resource": "maps", "argument": "id"}},
+      display: {"verb": "Read the tables of the map {subject}", "subject": {"resource": "maps", "argument": "id"}},
       effects: READ_ONLY,
       parameters: [pathParam("id", "Map id.")],
       responses: {
@@ -719,14 +719,14 @@ export const MAP_DEPENDENCY_SCHEMAS = {
       datasets: {
         type: "array",
         description:
-          "The distinct registered datasets the map's layers read, " +
+          "The distinct registered tables the map's layers read, " +
           "alphabetical by the name the caller would type.",
         items: { $ref: "#/components/schemas/DependencyDataset" },
       },
       unavailable: {
         type: "integer",
         description:
-          "How many names in the map's queries stand for no dataset the " +
+          "How many names in the map's queries stand for no table the " +
           "caller reaches: one that is not shared with them, or was deleted.",
       },
     },
@@ -744,7 +744,7 @@ export const MAP_SCHEMAS = {
       name: { type: "string" },
       sqlName: {
         type: "string",
-        description: "The person's SQL name, the qualifier other people's SQL uses for their datasets.",
+        description: "The person's SQL name, the qualifier other people's SQL uses for their tables.",
       },
     },
     required: ["name", "sqlName"],
@@ -780,7 +780,7 @@ export const MAP_SCHEMAS = {
         type: "string",
         description:
           "The SQL name of the map's SQL home: the account whose " +
-          "datasets its plain table names mean, whoever reads it. Fixed " +
+          "tables its plain names mean, whoever reads it. Fixed " +
           "at creation; duplication and transfer keep it.",
       },
     },
@@ -873,7 +873,7 @@ export const MAP_SCHEMAS = {
               "One representative CSS color per layer, in draw " +
               "order — what the maps screen renders as layer dots.",
           },
-          pictureState: { type: "string", enum: ["current", "waiting", "failed", "unsupported", "unavailable"], description: "The server picture work state. It names no dataset or private reason, even when this reader cannot be served the picture." },
+          pictureState: { type: "string", enum: ["current", "waiting", "failed", "unsupported", "unavailable"], description: "The server picture work state. It names no table or private reason, even when this reader cannot be served the picture." },
           pictureVersion: { type: ["string", "null"], description: "An opaque version of the served picture for the image URL v parameter. Changes when a new complete picture lands, including data-only and requested refreshes. Null when no picture is served." },
           hasThumbnail: {
             type: "boolean",
@@ -881,7 +881,7 @@ export const MAP_SCHEMAS = {
               "Whether the map has a card image the caller is served: " +
               "GET /api/maps/{id}/thumbnail answers one. False until the " +
               "server first pictures the map, and while every image it " +
-              "has drew a dataset beyond the caller's reach. A card asks " +
+              "has drew a table beyond the caller's reach. A card asks " +
               "for the image only when this is true.",
           },
           thumbnailBasemap: {

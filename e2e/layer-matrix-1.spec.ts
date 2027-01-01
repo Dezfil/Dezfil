@@ -349,7 +349,7 @@ test("geometry families and O→D visualizations: create → style → publish �
   await test.step("the published viewer paints all four, console clean", async () => {
     await page.goto(`/v/${token}`);
     await expect(page.locator(".maplibregl-canvas")).toBeVisible();
-    await expect(page.getByText("basemap offline · data only")).toBeVisible();
+    await expect(page.getByText("The basemap did not load · showing the data only")).toBeVisible();
     // The styled channels reached the viewer's legend.
     await expect(page.getByText(pathsTable)).toBeVisible();
     await expect

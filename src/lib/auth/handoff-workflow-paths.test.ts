@@ -128,7 +128,7 @@ describe("a node moved between workflows", () => {
     const values = { sql: "SELECT * FROM staged", name: "pasted" };
     const refused = await addTo("ada", ids.W3, { operation: "sql_step", parameters: values, writtenIn: { kind: "workflow", id: ids.W1 } });
     expect(refused).toEqual({ status: 400, body: { error: { code: "sql_error",
-      message: 'The dataset "staged" is a workflow output you have not produced yet, so it cannot be carried over.' } } });
+      message: 'The table "staged" is a workflow output you have not produced yet, so it cannot be carried over.' } } });
     expect(stepCount(ids.W3)).toBe(0);
   });
 

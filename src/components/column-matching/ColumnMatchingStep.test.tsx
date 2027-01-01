@@ -99,9 +99,9 @@ describe("the column-matching step's frame", () => {
     expect(busy).toMatch(/<button[^>]*aria-busy="true"[^>]*>/);
   });
   it("a refusal renders in the kit's error note, as the API worded it, with the controls still there", () => {
-    const h = html(state({ ...open, refusal: "A geometry edit or refresh is already running for this dataset or import group." }));
+    const h = html(state({ ...open, refusal: "A geometry edit or refresh is already running for this table or import group." }));
     expect(h).toContain('role="alert"');
-    expect(text(h)).toContain("A geometry edit or refresh is already running for this dataset or import group.");
+    expect(text(h)).toContain("A geometry edit or refresh is already running for this table or import group.");
     expect(h).toContain('aria-label="Swap the two columns"');
     const unopened = html(state({ ...CLOSED_STATE, openError: "The source of this dataset cannot carry a geometry choice." }));
     expect(text(unopened)).toContain("The source of this dataset cannot carry a geometry choice.");

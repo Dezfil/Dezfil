@@ -46,5 +46,5 @@ export function roundedStorageState(state = readStorageState()): StorageState {
 }
 
 export function storageMessage(state = readStorageState()): string {
-  return `This instance's storage is full: ${Math.round(state.free / STORAGE_MB)} MB free of ${Math.round(state.total / STORAGE_MB)} MB. Delete datasets or maps you no longer need, or ask an admin to free space.`;
+  return `This instance's storage is full: ${Math.round(state.free / STORAGE_MB)} MB free of ${Math.round(state.total / STORAGE_MB)} MB. Delete tables or maps you no longer need, or ask an admin to free space.`;
 }

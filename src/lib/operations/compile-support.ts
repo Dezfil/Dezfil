@@ -7,9 +7,16 @@ import { namespaceFor } from "@/lib/query/namespace";
 import { namedSql } from "@/lib/query/named-sql";
 import { qualifiedNameParts } from "@/lib/query/qualified-name";
 import { ApiError } from "@/lib/api/errors";
+import { counted } from "@/lib/counted";
+import { mayChooseGeometry } from "@/lib/geometry/eligibility";
 import { boundedEvaluation } from "@/lib/query/bounded";
-import { GROUND_METRES_MAX } from "./catalog";
+import { GROUND_METRES_MAX, type OperationDef } from "./catalog";
+import { headed, spokenOf } from "./parameter-words";
+import { noList, refuseSetting, required } from "./setting-refusal";
 import { ident } from "@/lib/ingest/ingest";
+import { settingDefinition } from "@/lib/settings/catalogue";
+import type { NumericSettingKey } from "@/lib/settings/numeric";
+import { serverAdvice, settingRemedy } from "@/lib/settings/remedy";
 import type { DataTable } from "@/lib/metadata/tables";
 import { resolveMeasurementCrs, type Extent, type MeasurementCrs } from "./measurement";
 import { requireColumn } from "./table-verbs";
@@ -32,45 +39,30 @@ import type { CarriedField, ColumnType } from "./spatial-join";
  * meaning.
  */
 
-export function required_(operationLabel: string, parameter: string): never {
-  return required(operationLabel, parameter);
-}
-
-/** `words` say what is missing for a person, where the parameter's own name
- * says little to one; the name stays beside them for a program. */
-export function required(operationLabel: string, parameter: string, words?: string): never {
-  throw new ApiError(
-    "invalid_request",
-    words
-      ? `The ${operationLabel} needs ${words} ("${parameter}").`
-      : `The ${operationLabel} needs a "${parameter}" parameter.`,
-    400,
-  );
-}
+export { listOf, noList, oneChoice, oneColumn, oneTable, refuseSetting, required } from "./setting-refusal";
 
 export function str(params: Record<string, unknown>, key: string): string {
   return typeof params[key] === "string" ? (params[key] as string) : "";
 }
 
-/** Read a table the caller named, or say which one it could not find. */
-export function inputTable(scope: DatasetScope, name: string, role: string): InputTable {
+/** Read a table the caller named, or say which one it could not find. Whether
+ * it is hidden from the caller or not there at all is not said: both are the
+ * same to them. */
+export function inputTable(scope: DatasetScope, name: string, parameter: string): InputTable {
   const { resolution } = resolveParameter(namespaceFor(scope), name);
   if (resolution.status !== "bound") {
-    // Most roles read as adjectives ("left", "clip", "buffer's") — but the
-    // generic single-input key is literally "input", and doubling it shipped
-    // "The input input" (fixed at the 2026-08-17 sitting).
-    const said = role === "input" ? "input" : `${role} input`;
     throw new ApiError(
       "not_found",
-      `The ${said} "${name}" is not a table in this workspace.`,
+      `The table "${name}" is not available. It may have been deleted or renamed, or it is not shared with you. Choose another one.`,
       404,
+      { parameter },
     );
   }
   const { dataset } = resolution;
   const qualified = classifyReference(qualifiedNameParts(name) ?? [name]).form === "qualified";
   const ref = qualified ? `${ident(dataset.ownerSqlName!)}.${ident(dataset.name)}` : ident(dataset.name);
   const key = qualified ? `${dataset.ownerSqlName}.${dataset.name}`.toLowerCase() : dataset.name.toLowerCase();
-  return { ...registryTable(dataset), ref, key };
+  return { ...registryTable(dataset), ref, key, mayChooseGeometry: mayChooseGeometry(scope, dataset) };
 }
 
 /** A probe of one input, compiled in the evaluation's namespace. */
@@ -101,13 +93,9 @@ export async function columnsOf(scope: DatasetScope, table: DataTable): Promise<
  * made* and would misdescribe a structurally wrong request.
  */
 export function carriedFields(value: unknown): CarriedField[] {
-  if (!Array.isArray(value)) {
-    throw new ApiError(
-      "invalid_request",
-      `What to bring over ("carry") must be a list of values from the right input.`,
-      400,
-    );
-  }
+  // Whether something has to be there is said by the join, which knows why.
+  if (noList(value)) return [];
+  if (!Array.isArray(value)) refuseSetting("carry", "What to bring over must be a list.");
   return value.map((entry, i) => {
     if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
       throw new ApiError(
@@ -115,6 +103,7 @@ export function carriedFields(value: unknown): CarriedField[] {
         `Value ${i + 1} to bring over must be an object with an "aggregate", and a ` +
           `"field" for every aggregate except count.`,
         400,
+        { parameter: "carry" },
       );
     }
     const e = entry as Record<string, unknown>;
@@ -129,12 +118,8 @@ export function carriedFields(value: unknown): CarriedField[] {
 /** The column a measured verb works on, or the refusal of a table without one. */
 export function geometryToMeasure(table: DataTable, verb: string): string {
   if (table.geometryColumn) return table.geometryColumn;
-  throw new ApiError(
-    "invalid_request",
-    `"${table.name}" has no geometry column, so ${verb} has nothing to ` +
-      `measure.`,
-    400,
-  );
+  // Of the tools with two tables, each has been held to its shapes by now.
+  refuseSetting("input", `"${table.name}" has no geometry column, so ${verb} has nothing to measure.`);
 }
 
 export async function extentOf(scope: DatasetScope, table: DataTable, verb: string): Promise<Extent> {
@@ -184,44 +169,41 @@ export const assumedCrsOf = (tables: DataTable[]): string[] =>
 
 /** The ceiling's refusal, shared so the buffer's own check says the same
  * sentence. */
-export function refusePastCeiling(key: string, value: number): void {
+export function refusePastCeiling(operation: OperationDef, key: string, value: number): void {
   if (value <= GROUND_METRES_MAX) return;
-  throw new ApiError(
-    "invalid_request",
-    `"${key}" must be at most ${GROUND_METRES_MAX.toLocaleString("en-US")} ` +
-      `metres; no two points on the ground are farther apart.`,
-    400,
-  );
+  refuseSetting(key, `${headed(spokenOf(operation, key))} must be at most ${GROUND_METRES_MAX.toLocaleString("en-US")} metres. No two points on the ground are farther apart.`);
 }
 
 export function metres(
   params: Record<string, unknown>,
   key: string,
-  label: string,
-  required: boolean,
+  operation: OperationDef,
+  needed: boolean,
 ): number | null {
   const value = params[key];
   if (value === undefined || value === null || value === "") {
-    if (required) required_(label, key);
+    if (needed) required(operation, key);
     return null;
   }
   if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
-    throw new ApiError(
-      "invalid_request",
-      `"${key}" must be a positive number of metres on the ground.`,
-      400,
-    );
+    refuseSetting(key, `${headed(spokenOf(operation, key))} must be a number of metres, more than 0.`);
   }
-  refusePastCeiling(key, value);
+  refusePastCeiling(operation, key, value);
   return value;
 }
 
-/** The one column a setting names, by itself or as a list of one; empty when
- * it names none, or several. Every tool reads its single column here, and so
- * does the check of a step whose input is still to be made. */
-export function columnNamed(value: unknown): string {
-  const named = Array.isArray(value) && value.length === 1 ? value[0] : value;
-  return typeof named === "string" ? named : "";
+/** A tool that asks a provider may spend a request on every row, and its run
+ * has to end in time. `lower` are the settings that let a run take more: they
+ * are for whoever has a provider of their own. */
+export function refusePastBudget(table: DataTable, most: number, lower: [NumericSettingKey, NumericSettingKey]): void {
+  const rows = table.rowCount ?? 0;
+  if (rows <= most) return;
+  const [pace, answer] = lower.map((key) => `"${settingDefinition(key).label}"`);
+  refuseSetting("input",
+    `"${table.name}" has ${counted(rows, "row")}, and ${most > 0 ? `one run takes at most ${most.toLocaleString("en-US")}` : "a run has no time for a single one"}: each row can need a request, and the run has to end in time. ` +
+      (most > 0 ? `Filter the table first. ` : "") + serverAdvice(`With a provider of your own, it takes more once ${pace} and ${answer} are lower. `, "") +
+      settingRemedy("operationTimeoutS"),
+  );
 }
 
 /** The columns a caller named, checked against the table's own. */
@@ -230,6 +212,8 @@ export async function fields(
   table: DataTable,
   value: unknown,
   role: string,
+  /** The setting that names them. */
+  parameter: string,
   { allowGeometry = true }: { allowGeometry?: boolean } = {},
 ): Promise<string[]> {
   if (value === undefined || value === null) return [];
@@ -237,13 +221,9 @@ export async function fields(
   const columns = (await columnsOf(scope, table)).map((c) => c.name);
   return list.map((entry) => {
     if (typeof entry !== "string") {
-      throw new ApiError(
-        "invalid_request",
-        `Each ${role} must be the name of a column.`,
-        400,
-      );
+      refuseSetting(parameter, `Each ${role} must be the name of a column.`);
     }
-    const column = requireColumn(table, columns, entry, role);
+    const column = requireColumn(table, columns, entry, role, parameter);
     if (
       !allowGeometry &&
       table.geometryColumn &&
@@ -253,12 +233,7 @@ export async function fields(
       // verb whose catalog entry declares it has none — and the drawer, which
       // reads that declaration, would have disabled *On the map* for a result
       // that then has a shape.
-      throw new ApiError(
-        "invalid_request",
-        `Grouping by "${column}" would group by geometry, and this operation ` +
-          `answers a table without any. Group by an attribute instead.`,
-        400,
-      );
+      refuseSetting(parameter, `Grouping by "${column}" would group by geometry, and this operation answers a table without any. Group by an attribute instead.`);
     }
     return column;
   });

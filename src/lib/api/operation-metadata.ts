@@ -63,6 +63,8 @@ export interface SubjectPeers {
   /** Where the list is in it; empty when the response itself is the list.
    * Its entries carry `id` and `name`. */
   collection: string;
+  /** Where an entry has its name, when that is not `name`. */
+  entry?: string;
   /** The thing that holds the subject and its others: its id in the subject,
    * its name in the read above, and the list of its own others. */
   of?: { id: string; name: string; peers: Omit<SubjectPeers, "of"> };
@@ -85,6 +87,10 @@ export interface ConfirmationWords {
      * Empty collection path means the response itself is an array. */
     collection?: string;
     identity?: string;
+    /** The documented read that takes every address the action itself takes,
+     * where the list knows one alone: asked when the list has no such entry.
+     * Its answer is the subject, and the name in it is no other one's. */
+    otherwise?: string;
     /** Where the others of its kind are listed. With it, `{target}` is the
      * name alone while no other one the person can open reads the same, and a
      * thing inside another one names that one too when it was asked about from

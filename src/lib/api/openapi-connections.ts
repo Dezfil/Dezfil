@@ -4,6 +4,7 @@ import { datasetAccess } from "./openapi-dataset-access";
 import { ownedCreationOp } from "./openapi-owned-creation";
 import { LOCAL_DELETE, LOCAL_READ, REMOTE_ADD, REMOTE_READ, REMOTE_REPLACE } from "./operation-mcp";
 import { READ_ONLY, toGivenAddress, writes, resource } from "./operation-metadata";
+import { listedSubject } from "./confirmation-subjects";
 import { ERROR_RESPONSE, op, jsonOk, pathParam } from "./openapi-helpers";
 import { HTTP_API_GUIDE_URL } from "@/lib/docs-site";
 
@@ -136,7 +137,7 @@ export const CONNECTION_PATHS = {
         target: "Point the connection {target} at {address} from now on?",
         button: "Change connection",
         consequence: "This server signs in to the database at {host}, and later refreshes read from it.",
-        subject: { path: "/api/connections/postgis", argument: "id", name: "name", collection: "", identity: "id" },
+        subject: listedSubject("/api/connections/postgis", ""),
       },
       parameters: [pathParam("id", "Connection id.")],
       requestBody: {
@@ -208,7 +209,7 @@ export const CONNECTION_PATHS = {
       tool: "delete_postgis_connection", mcp: LOCAL_DELETE,
       display: {"verb": "Deleted the connection {subject}", "subject": {"resource": "connections", "argument": "id"}},
       effects: writes(resource("connections", "id")),
-      confirmation: {"target": "Delete {target}?", "button": "Delete connection", "consequence": "Imported snapshots remain. Their refresh will require a connection.", "subject": {"path": "/api/connections/postgis", "argument": "id", "name": "name", "collection": "", "identity": "id"}},
+      confirmation: {"target": "Delete {target}?", "button": "Delete connection", "consequence": "Imported snapshots remain. Their refresh will require a connection.", "subject": listedSubject("/api/connections/postgis", "")},
       confirm: true,
       parameters: [pathParam("id", "Connection id.")],
       responses: { "204": { description: "Deleted." } },

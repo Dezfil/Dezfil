@@ -16,6 +16,7 @@ import { listReachableTables } from "@/lib/metadata/owned-tables";
 import { projectMemberIds, requireProject } from "@/lib/metadata/owned-projects";
 import { readMap } from "@/lib/map-service";
 import { datasetPresence } from "@/lib/dataset-presence";
+import { kindWord } from "@/lib/kind-word";
 import { readerSqlName } from "@/lib/map-dependencies";
 import { recipePayload } from "@/lib/operations/recipe-api";
 import { readRecipe } from "@/lib/operations/recipe-view";
@@ -94,7 +95,7 @@ function requireSelectionInReach(
     if (canReach(scope, member.kind, member.id) && filed[member.kind].includes(member.id)) continue;
     throw new ApiError(
       "export_failed",
-      `The ${member.kind} "${member.name}" is not available to you, so the archive was not delivered.`,
+      `The ${kindWord(member.kind)} "${member.name}" is not available to you, so the archive was not delivered.`,
       409,
     );
   }
@@ -124,7 +125,7 @@ async function assembleProjectExportWork(
   for (const id of selection.tables) bindDeletionInputs([requireReachable(scope, "dataset", id).ownerId]);
   const maps = canonical("maps", selection.maps, members.maps);
   const recipes = canonical("workflows", selection.recipes, members.recipes);
-  const tables = canonical("datasets", selection.tables, members.tables);
+  const tables = canonical("tables", selection.tables, members.tables);
   if (maps.length + recipes.length + tables.length === 0) {
     throw new ApiError(
       "invalid_request",
@@ -206,7 +207,7 @@ async function assembleProjectExportWork(
     } catch {
       throw new ApiError(
         "export_failed",
-        `The dataset "${t.qualifiedName}" has no stored artifact to export.`,
+        `The table "${t.qualifiedName}" has no stored artifact to export.`,
         500,
       );
     }
@@ -274,7 +275,7 @@ async function assembleProjectExportWork(
         if (e instanceof AuthError || isTrustedOperationRefusal(e)) throw e;
         throw new ApiError(
           "export_failed",
-          `The dataset "${t.qualifiedName}" could not be written as ` +
+          `The table "${t.qualifiedName}" could not be written as ` +
             `${effective === "csv" ? "CSV" : "GeoJSON"}: ${
               e instanceof Error ? e.message : "unknown failure"
             }`,

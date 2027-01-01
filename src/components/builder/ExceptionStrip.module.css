@@ -5,6 +5,7 @@
 .strip {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
   padding: 4px 6px 4px 10px;
   border-top: 1px solid var(--warn-dim);
@@ -26,6 +27,17 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Why it did not run again: a sentence that is cut off helps nobody. */
+.copy[data-whole] {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.detail {
+  flex: 1 0 100%;
+  min-width: 0;
 }
 
 .rerun {

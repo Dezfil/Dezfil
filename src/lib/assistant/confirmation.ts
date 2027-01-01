@@ -12,6 +12,7 @@ import type { AssistantContext } from "./context";
 import { runQuestion, type PlannedStep } from "./run-question";
 import { subjectName, type BareName } from "./subject-name";
 import { endingsOf, removalQuestion, type Ending } from "./removal-question";
+import { SubjectNotThere } from "./subject-not-there";
 
 interface ConfirmationDeps { context?: AssistantContext; revisions?: AssistantRevisions; baseUrl: string; fetchImpl?: typeof fetch; signal?: AbortSignal }
 /** The recipe API owns membership. Bind its current ordered plan, never model-supplied membership. */
@@ -26,10 +27,11 @@ export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: C
   let planned: PlannedStep[] | undefined;
   if (tool.confirmWhen === "when_wide" && call.args.plan !== true) {
     const probe = await executeTool(tool, { ...call.args, plan: true }, deps.baseUrl, deps.fetchImpl, undefined, deps.signal);
+    if (probe.status === 404) throw new SubjectNotThere(tool, call.args.fromStepId !== undefined);
     const body = probe.body as { editRevision?: string; plan?: { wide?: unknown; members?: unknown; steps?: unknown; refusal?: { message?: unknown } | null } } | null;
     const plan = body?.plan;
     if (!probe.ok || typeof body?.editRevision !== "string" || typeof plan?.wide !== "boolean" || !Array.isArray(plan.members) || !plan.members.every((id) => typeof id === "string" && id.length > 0)) {
-      throw new ApiError("assistant_plan_unavailable", "The current workflow membership could not be established. No run was approved or started.", 409);
+      throw new ApiError("assistant_plan_unavailable", ERROR_CATALOGUE.assistant_plan_unavailable, 409);
     }
     // Nobody is asked to approve a run that cannot start: the reason is the answer.
     if (typeof plan.refusal?.message === "string") throw new ApiError("no_step_can_run", plan.refusal.message, 409);
@@ -50,6 +52,9 @@ export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: C
   let name: string | undefined;
   let read: unknown;
   let refused: ApiError | undefined;
+  let gone = false;
+  /** Its name, where no other thing can have the same. */
+  let only: string | undefined;
   // One pass over the declared words: what a call gives is never read as a
   // placeholder of its own. An address that cannot be shown refuses here.
   const wordsWith = (filled: Record<string, string>, saved?: unknown): ResolvedConfirmation => {
@@ -63,23 +68,40 @@ export async function prepareConfirmation(tool: ToolDef, call: ToolCall, deps: C
     return { target: render(words.target), button: words.button, consequence: planned ? runQuestion(planned, saved) : render(words.consequence) };
   };
   if (words.subject.path === null) return { runPlanRevision, words: wordsWith({ target: shown }) };
-  const pathname = words.subject.path.replace(/\{([^}]+)\}/g, (_, key: string) => encodeURIComponent(String(call.args[key] ?? "")));
+  const pathOf = (path: string) => path.replace(/\{([^}]+)\}/g, (_, key: string) => encodeURIComponent(String(call.args[key] ?? "")));
+  const pathname = pathOf(words.subject.path);
   try {
     const response = await get(pathname);
     if (response.ok) {
       let subject: unknown = await response.json();
       if (words.subject.collection !== undefined) {
-        const collection = valuesAt(subject, words.subject.collection)[0];
-        subject = Array.isArray(collection) ? collection.find((item) => valuesAt(item, words.subject.identity ?? "id")[0] === identity) : undefined;
+        const collection = valuesAt(subject, words.subject.collection)[0], key = words.subject.identity ?? "id";
+        subject = Array.isArray(collection) ? collection.find((item) => valuesAt(item, key)[0] === identity) : undefined;
+        gone = subject === undefined && Array.isArray(collection);
       }
       const resolved = valuesAt(subject, words.subject.name)[0];
       if (typeof resolved === "string" && resolved) name = resolved;
       read = subject;
     } else {
       refused = await readRefusal(response);
+      gone = response.status === 404;
+    }
+    // The list may know the thing by one of its addresses alone. It is gone
+    // only when it has none of those the action takes.
+    if (gone && words.subject.otherwise !== undefined) {
+      gone = false;
+      const other = await get(pathOf(words.subject.otherwise));
+      refused = other.ok ? undefined : await readRefusal(other);
+      gone = other.status === 404;
+      if (other.ok) read = await other.json();
+      const called = valuesAt(read, words.subject.name)[0];
+      if (typeof called === "string" && called) only = called;
     }
   } catch { /* Identity remains exact if the optional display name cannot be read. */ }
-  const { text: target, bare } = name && name !== identity
+  // Nobody is asked about a thing that is not there. A read that says more
+  // than that ends the turn in its own words.
+  if (gone) throw refused && refused.code !== "not_found" ? refused : new SubjectNotThere(tool);
+  const { text: target, bare } = only !== undefined ? { text: only, bare: [] } : name && name !== identity
     ? await subjectName(words.subject, { id: shown, name, path: pathname, read }, deps.context?.page === "builder" ? deps.context.mapId : null, async (path) => {
       try { const response = await get(path); return response.ok ? await response.json() : undefined; }
       catch { return undefined; }

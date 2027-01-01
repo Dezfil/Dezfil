@@ -115,7 +115,7 @@ describe("a GeoJSON file", () => {
     }
     await refused("places.geojson", JSON.stringify(collection).slice(0, 60), /^The file could not be read as geojson: what begins in line 1 has no end: /);
     for (const content of [JSON.stringify({ type: "FeatureCollection", featureType: "road", features: [1, null] }), kml, bare, gpx, "name,lon,lat\na,13.4,52.5\n", await harbours(), jsonFg([{ ...feature, geometry: null, time: null, place: point }]), '{"featureType":"road"}', JSON.stringify({ type: "Roads", featureType: "road", features: [feature] })]) {
-      await refused("places.geojson", content, /^The file could not be read as geojson: the file is not readable as a spatial dataset$/);
+      await refused("places.geojson", content, /^The file could not be read as geojson: no map data could be read from it$/);
     }
   });
 });
@@ -141,8 +141,8 @@ describe("a KML file", () => {
 
   it("is refused where the content is of another kind, also after a KML's end", async () => {
     for (const content of [gpx, `${DECLARED}${kml}${gpx}`, `${gpx}${kml}`, JSON.stringify(collection), "name,lon,lat\na,13.4,52.5\n", await harbours(), ""]) {
-      await refused("places.kml", content, /not readable as a spatial dataset$/);
-      await refused("places.kmz", buildZip([{ name: "doc.kml", data: Buffer.from(content) }]), /not readable as a spatial dataset$/);
+      await refused("places.kml", content, /no map data could be read from it$/);
+      await refused("places.kmz", buildZip([{ name: "doc.kml", data: Buffer.from(content) }]), /no map data could be read from it$/);
     }
   });
 
@@ -154,8 +154,8 @@ describe("a KML file", () => {
 describe("a GeoPackage and a Shapefile", () => {
   it("are refused where the content is of another kind", async () => {
     for (const content of [`${DECLARED}${kml}`, gpx, JSON.stringify(collection), ""]) {
-      await refused("places.gpkg", content, /not readable as a spatial dataset$/);
-      await refused("places.zip", buildZip([{ name: "places.shp", data: Buffer.from(content) }]), /not readable as a spatial dataset$/);
+      await refused("places.gpkg", content, /no map data could be read from it$/);
+      await refused("places.zip", buildZip([{ name: "places.shp", data: Buffer.from(content) }]), /no map data could be read from it$/);
     }
   });
 
@@ -163,11 +163,11 @@ describe("a GeoPackage and a Shapefile", () => {
     const file = path.join(dir, "plain.sqlite"), db = new Database(file);
     db.exec("CREATE TABLE places (id INTEGER PRIMARY KEY, name TEXT); INSERT INTO places VALUES (1, 'a')");
     db.close();
-    await refused("places.gpkg", await readFile(file), /not readable as a spatial dataset$/);
+    await refused("places.gpkg", await readFile(file), /no map data could be read from it$/);
   });
 
   it("are refused before they are read where they hold no layer", async () => {
-    await refused("places.gpkg", await gpkg([]), /not readable as a spatial dataset$/);
+    await refused("places.gpkg", await gpkg([]), /no map data could be read from it$/);
     await refused("places.gpkg", await gpkg([{ name: "codes", kind: "attributes", rows: [["a", "b"]] }]), /contains no spatial layers/);
   });
 

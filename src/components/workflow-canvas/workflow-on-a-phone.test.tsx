@@ -151,6 +151,16 @@ describe("a workflow on a phone", () => {
     expect(form.one("[data-run-action]").textContent).toContain("Cancel");
   });
 
+  it("says why a step failed in a sentence, with the database's own words behind Technical detail", async () => {
+    const words = "Conversion Error: Could not convert string 'alex' to INT32";
+    const attempt = { state: "failed", error: { code: "sql_error", message: words }, acceptedAt: "2026-01-01T10:00:00.000Z", startedAt: "2026-01-01T10:00:00.000Z", finishedAt: "2026-01-01T10:00:04.000Z", output: null } as const;
+    await open({}, { runs: [run({ outcome: "failed", members: [{ ...member("near", "failed"), attempt }] })] });
+    // The newest line is how the run ended, the next the step's.
+    const line = page().querySelectorAll('li[data-level="error"]')[1];
+    expect(line.textContent).toMatch(/ failed\. “alex” cannot be read as a whole number\./);
+    expect(line.querySelector("details")!.textContent).toBe(`Technical detail${words}`);
+  });
+
   it("lets a Viewer read and not run, and tells them so", async () => {
     await open({ viewOnly: true }, { owner: LENA });
     expect(form.all("[data-run-action]")).toHaveLength(0);

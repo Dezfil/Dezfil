@@ -27,7 +27,7 @@ beforeEach(() => {
 afterEach(() => { closeMetadataDb(); vi.unstubAllEnvs(); rmSync(dir, { recursive: true, force: true }); });
 
 const [EAST, NORTH, LON, LAT] = GRIDS[25832][0], METRES = `ST_Point(${EAST}, ${NORTH})`;
-const UNNAMED = "its coordinates are not longitude and latitude, and it names no coordinate system: click WGS 84 assumed on the dataset's page and choose its projection";
+const UNNAMED = "its coordinates are not longitude and latitude, and it names no coordinate system: click WGS 84 assumed on the table's page and choose its projection";
 
 /** A Parquet file of one row, as the engine writes it. */
 async function parquet(columns: string, options = "GEOPARQUET_VERSION 'NONE'"): Promise<Buffer> {

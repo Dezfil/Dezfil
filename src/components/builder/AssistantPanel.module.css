@@ -829,6 +829,11 @@
   margin: 2px 0;
 }
 
+.reply li > ul,
+.reply li > ol {
+  margin: 2px 0 0;
+}
+
 .reply li::marker {
   color: var(--fg-muted);
 }
@@ -870,6 +875,53 @@
 
 .literal {
   white-space: pre-wrap;
+}
+
+/* A table is as wide as its words need, and moves inside the pane where that
+   is wider. */
+.table {
+  margin: 0 0 7px;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.table:last-child {
+  margin-bottom: 0;
+}
+
+.table table {
+  min-width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: 5px 9px;
+  text-align: left;
+  vertical-align: top;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+.table th {
+  font-weight: 600;
+  background: var(--bg-raised);
+}
+
+.table tr + tr > td,
+.table tbody > tr:first-child > td {
+  border-top: 1px solid var(--border);
+}
+
+.table [data-align="center"] {
+  text-align: center;
+}
+
+.table [data-align="right"] {
+  text-align: right;
 }
 
 /* The streaming caret (page 03): a 2 px accent bar at the end of the

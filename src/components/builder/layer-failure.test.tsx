@@ -14,8 +14,8 @@ import { PanelFailureNotes } from "./style-panel/PanelFailureNotes";
  * workflow step already wears the API's words.
  */
 
-const unavailable = { code: "sql_error", message: 'The dataset "ada.roads" is not available to you.' };
-const engine = { code: "sql_error", message: "Binder Error: Referenced column \"x\" not found" };
+const unavailable = { code: "sql_error", message: 'The table "ada.roads" is not available to you.' };
+const engine = { code: "sql_error", message: "Binder Error: Referenced column \"x\" not found in FROM clause!" };
 const html = (error: { code: string; message: string }) =>
   renderToStaticMarkup(<PanelFailureNotes renderError={error} channelError={null} onDismissChannelError={() => {}} />);
 
@@ -68,15 +68,20 @@ describe("the missing-dataset failure note", () => {
     expect(layerFailureCopy(small, "reader")).toEqual({ message: ERROR_CATALOGUE.tile_build_too_large, detail: null });
   });
 
-  it("keeps any other failure in the catalogue's words with the detail behind the disclosure", () => {
-    const note = html(engine);
-    expect(note).toContain(ERROR_CATALOGUE.sql_error);
-    expect(note).toContain("Technical detail");
+  it("says what is wrong with the query, and keeps the engine's words behind the disclosure", () => {
+    const [sight, behind] = html(engine).split("<details");
+    expect(sight).toContain("There is no column called “x” in what this query reads.");
+    expect(sight).not.toContain("Binder Error");
+    expect(behind).toContain("Technical detail");
+    expect(behind).toContain("Binder Error");
+    // A reader of the published map can do nothing about the query.
+    expect(layerFailureCopy(engine, "reader")).toEqual({ message: "This layer cannot be drawn as it is set up.", detail: null });
   });
 
   it("does not take a look-alike for the diagnostic", () => {
-    const note = html({ code: "sql_error", message: 'The dataset "roads" is not available to you. Also: Binder Error' });
-    expect(note).toContain(ERROR_CATALOGUE.sql_error);
+    const note = html({ code: "sql_error", message: 'The table "roads" is not available to you. Also: Binder Error' });
+    expect(note).not.toContain("You don’t see this layer");
+    expect(note).toContain("data-render-error");
   });
 
   it("gives a failed workflow step the same sentence, in the API's words", () => {

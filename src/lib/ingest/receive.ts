@@ -42,9 +42,9 @@ function ingestBounds(budget: IngestBudget): ReceptionBounds {
   return {
     fileBytes: budget.uploadMaxBytes - 1,
     receiveMs: budget.dataProcessingTimeoutMs,
-    tooLarge: () => `Upload exceeds the size cap of ${Math.round(
+    tooLarge: () => `The file is larger than the ${Math.round(
       budget.uploadMaxBytes / (1024 * 1024),
-    )} MB. ${settingRemedy("uploadMaxMb")}`,
+    ).toLocaleString("en-US")} MB an upload takes. ${settingRemedy("uploadMaxMb")}`,
     timeoutRemedy: settingRemedy("dataProcessingTimeoutS"),
   };
 }

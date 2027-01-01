@@ -5,7 +5,7 @@ import { CHANGE_GROUP_HEADER } from "@/lib/api/change-group";
 import { executeTool, elideAttachment } from "@/lib/tools/execute";
 import type { ToolDef } from "@/lib/tools/tools";
 import { actionEffects, actionOutcome, historyAssociation, type ResolvedConfirmation } from "./action-metadata";
-import { composeLabel, recordedSubject, type RecordedSubject } from "./record-label";
+import { composeLabel, recordedSubject, toDo, type RecordedSubject } from "./record-label";
 import type { AssistantContext } from "./context";
 import type { AssistantEvent } from "./loop";
 import type { PendingActionStore } from "./pending";
@@ -77,7 +77,10 @@ export async function* execAndRecord(
   settled: SettledGate = {},
 ): AsyncGenerator<AssistantEvent> {
   requireAccountScope(ctx.scope);
-  const line = (body?: unknown) => ({ ...words(tool, call.args, body), ...answeredLine(settled.question) });
+  const line = (body?: unknown, done = true) => {
+    const said = words(tool, call.args, body, (id) => ctx.revisions.nameOf(id));
+    return { ...said, ...(done ? {} : { label: toDo(said.label) }), ...answeredLine(settled.question) };
+  };
   yield { type: "tool_call", id: call.id, tool: call.name, args: recordedArguments(call.args, tool), effects: actionEffects(tool, call.args), ...line() };
   let result;
   let dispatched = false;
@@ -93,7 +96,7 @@ export async function* execAndRecord(
     const uncertain = dispatched && !actionEffects(tool, call.args).readOnly;
     void error;
     const body = { error: { code: uncertain ? "assistant_action_uncertain" : "assistant_action_interrupted", message: uncertain ? "The action outcome could not be established. Its declared resources may have changed." : "The read was interrupted before completion." } };
-    yield { type: "tool_result", id: call.id, tool: call.name, ok: false, body, effects: actionEffects(tool, call.args), outcome: uncertain ? "uncertain" : "refused", elapsedMs: Math.round(performance.now() - started), ...line(), ...settledFacts(settled) };
+    yield { type: "tool_result", id: call.id, tool: call.name, ok: false, body, effects: actionEffects(tool, call.args), outcome: uncertain ? "uncertain" : "refused", elapsedMs: Math.round(performance.now() - started), ...line(undefined, false), ...settledFacts(settled) };
     batch.outcomes.push({ toolCallId: call.id, body: JSON.stringify(body), isError: true });
     // Unknown outcomes are terminal, never a prompt for automatic re-execution.
     throw new ApiError(uncertain ? "assistant_action_uncertain" : "assistant_action_interrupted", body.error.message, 500);
@@ -109,7 +112,7 @@ export async function* execAndRecord(
   const look = shapeLookOutcome(call.name, result.ok, result.body);
   const modelBody = elideAttachment(look.modelBody);
   const effects = actionEffects(tool, call.args, result.body);
-  const outcome = actionOutcome(result, effects);
+  const outcome = { ...actionOutcome(result, effects), ...(look.outcome ? { outcome: look.outcome } : {}) };
   const history = result.ok ? historyAssociation(tool, call.args, result.body, ctx.headers[CHANGE_GROUP_HEADER], settled.historyMapId) : undefined;
   yield {
     type: "tool_result",
@@ -119,8 +122,7 @@ export async function* execAndRecord(
     body: look.render ? look.eventBody : modelBody,
     effects,
     ...outcome,
-    ...(look.outcome ? { outcome: look.outcome } : {}),
-    ...line(result.ok ? result.body : undefined),
+    ...line(result.ok ? result.body : undefined, outcome.outcome === "succeeded" || outcome.outcome === "accepted"),
     elapsedMs,
     ...(history ? { history } : {}),
     ...settledFacts(settled),
@@ -147,11 +149,14 @@ export async function* execAndRecord(
 
 /** The record's line and subject for a call, from the operation's
  * declaration; the response refines the subject's name once the action
- * happened. The arguments are read as recorded: an address as scheme and
- * host. */
-export function words(tool: ToolDef, given: Record<string, unknown>, body?: unknown): { label: string; subject?: RecordedSubject } {
+ * happened, and what the turn has read before names one that neither the
+ * call nor the response does. The arguments are read as recorded: an address
+ * as scheme and host. */
+export function words(tool: ToolDef, given: Record<string, unknown>, body?: unknown, known?: (id: string) => string | undefined): { label: string; subject?: RecordedSubject } {
   const args = recordedArguments(given, tool);
-  const subject = recordedSubject(tool.display, args, body);
+  const said = recordedSubject(tool.display, args, body);
+  const name = said?.name ?? (said?.id === undefined ? undefined : known?.(said.id));
+  const subject = said && name !== undefined ? { ...said, name } : said;
   // A planning call starts nothing and says so.
   const planned = tool.effects.planningArgument !== undefined && args[tool.effects.planningArgument] === true;
   const verb = planned ? tool.display.planningVerb ?? tool.display.verb : tool.display.verb;

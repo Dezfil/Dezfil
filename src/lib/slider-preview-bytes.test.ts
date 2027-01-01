@@ -68,7 +68,7 @@ async function sliderLayer(min = 500, fields: Partial<Pick<Layer, "viz">> = {}):
 
 const preview = (layer: Layer) => sliderPreviewData(testAccountScope(), layer);
 const bytesOf = (answer: SliderPreviewData) => Buffer.byteLength(JSON.stringify(answer), "utf8");
-const SENTENCE = /^This layer's preview is larger than [\d,]+ bytes, the limit for one layer drawn in the map, so the map shows the change when you let go\.$/;
+const SENTENCE = /^This layer is too large to follow the slider: it has more data than the [\d.,]+ (?:bytes|KB) that can be drawn at once\. The map shows the change when you let go\.$/;
 
 /** The features as previews were built before the byte limit: the engine's
  * GeoJSON and to_json texts, parsed whole. */

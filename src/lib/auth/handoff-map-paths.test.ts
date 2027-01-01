@@ -89,7 +89,7 @@ describe("console SQL added to a map", () => {
   it("refuses, naming the reference and writing nothing, what cannot be carried", async () => {
     const before = layerCount();
     const refused = await addLayer("bob", { name: "Gone", sql: "SELECT * FROM roads, missing_table", writtenIn: { kind: "console" } }, map.id, readEditRevision({ kind: "map", id: map.id })!.editRevision!);
-    expect(refused).toEqual({ status: 400, body: { error: { code: "sql_error", message: 'The dataset "missing_table" is not available to you.' } } });
+    expect(refused).toEqual({ status: 400, body: { error: { code: "sql_error", message: 'The table "missing_table" is not available to you.' } } });
     expect(layerCount()).toBe(before);
   });
 
@@ -142,7 +142,7 @@ describe("the add-layer workbench", () => {
 
   it("names, in the map's home, a reference that binds nothing for the caller", async () => {
     const refused = await call("bob", query, "/api/query", {}, { sql: "SELECT * FROM stations_x", writtenIn: { kind: "map", id: map.id } });
-    expect(refused).toEqual({ status: 400, body: { error: { code: "sql_error", message: 'The dataset "stations_x" is not available to you.', queryAtFault: true } } });
+    expect(refused).toEqual({ status: 400, body: { error: { code: "sql_error", message: 'The table "stations_x" is not available to you.', queryAtFault: true } } });
     const outsider = await call("cyd", query, "/api/query", {}, { sql: "SELECT 1", writtenIn: { kind: "map", id: map.id } });
     const never = await call("cyd", query, "/api/query", {}, { sql: "SELECT 1", writtenIn: { kind: "map", id: "never-existed" } });
     expect(outsider.status).toBe(404);

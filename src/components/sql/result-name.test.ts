@@ -8,7 +8,7 @@ describe("the name proposed for a saved result", () => {
   it.each<[string, string, string[], string]>([
     ["the first table that is read, without its owner", "SELECT * FROM jonas.gaps JOIN roads ON true", ["roads", "jonas.gaps"], "gaps_result"],
     ["the next free one", "SELECT * FROM jonas.gaps", ["jonas.gaps", "gaps_result", "gaps_result_2"], "gaps_result_3"],
-    ["somebody else’s dataset takes no name of one’s own", "SELECT * FROM jonas.gaps", ["jonas.gaps", "jonas.gaps_result"], "gaps_result"],
+    ["somebody else’s table takes no name of one’s own", "SELECT * FROM jonas.gaps", ["jonas.gaps", "jonas.gaps_result"], "gaps_result"],
     ["a saved result that is read again", "SELECT * FROM gaps_result_2", ["gaps_result", "gaps_result_2"], "gaps_result_3"],
     ["one’s own dataset, with one’s own name in front", "SELECT * FROM lena.roads", ["roads"], "roads_result"],
     ["a table inside WITH, not the name that WITH makes", "WITH roads AS (SELECT * FROM parks) SELECT * FROM roads", ["roads", "parks"], "parks_result"],

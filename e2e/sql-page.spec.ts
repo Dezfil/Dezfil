@@ -48,8 +48,8 @@ test("a table that is not there: its name, the likely one, and one button that w
   await expect(note).toContainText(`There is no table called harbor_trips_${runId} in your Sources. Did you mean ${table}?`);
   await expect(page.locator(".cm-sqlError")).toHaveText(`harbor_trips_${runId}`);
   await consumeExpected(errors, /\/api\/query/);
-  await note.getByText("Technical detail").click();
-  await expect(note).toContainText("sql_error: The query refers to an unknown table.");
+  // The note says all there is to say.
+  await expect(note.getByText("Technical detail")).toHaveCount(0);
 
   await button(page, "Use that name").click();
   await expect(editor(page)).toHaveText(`SELECT ${table}.dayFROM ${table}`);
@@ -91,9 +91,9 @@ for (const [what, sql, count] of [
     await consumeExpected(errors, /\/api\/query/);
     // What is in the editor by now has nothing to do with it.
     await typeSql(page, "SELECT 1");
-    await button(page, "Save as dataset").click();
+    await button(page, "Save as table").click();
     const name = `big_${count}_${runId}`;
-    await page.getByLabel("Name for the new dataset").fill(name);
+    await page.getByLabel("Name for the new table").fill(name);
     await button(page, "Save").click();
     await expect(results(page).getByText(`Saved as ${name}.`)).toBeVisible({ timeout: 60_000 });
     await button(page, "Back to result").click();
@@ -155,6 +155,8 @@ test("a table's name is whole at every width of the list, and pointing at a row 
     expect(text.top).toBeGreaterThanOrEqual(frame.top);
     expect(text.bottom).toBeLessThanOrEqual(frame.bottom);
   }
+  // In a long list the row is far down, and pointing at it would bring it up.
+  await row(page, long).scrollIntoViewIfNeeded();
   const before = await row(page, long).boundingBox();
   await row(page, long).hover();
   await expect(row(page, long).getByRole("button", { name: "Open as SQL" })).toBeVisible();

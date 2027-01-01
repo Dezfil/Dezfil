@@ -3,6 +3,7 @@
 import { LastChanged } from "../sharing/LastChanged";
 import { useCallback, type ReactNode } from "react";
 import { useOpenPage } from "../auth/open-page";
+import { noun } from "@/lib/counted";
 import type { MapOverview, TableListing } from "../api";
 import { formatBytes, formatCompactCount } from "../api";
 import { DataMotif, geometryFamilies } from "../gallery-icons";
@@ -105,7 +106,7 @@ function DatasetCard({
           <span className={gallery.overlayData}>
             <b>{formatCompactCount(t.rowCount)}</b>{" "}
             <span className={gallery.cap}>
-              rows ·{" "}
+              {noun(t.rowCount, "row")} ·{" "}
               <span className={gallery.num}>{formatBytes(t.sizeBytes)}</span>
             </span>
           </span>

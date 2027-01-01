@@ -321,9 +321,10 @@ export async function extractArchive(
   if (declared > cap) {
     throw new ApiError(
       "archive_too_large",
-      `The archive "${displayName}" unpacks to ${Math.round(
+      // Rounded up: an archive just over the limit would read as large as it.
+      `The archive "${displayName}" unpacks to ${Math.ceil(
         declared / (1024 * 1024),
-      )} MB; the cap is ${Math.round(cap / (1024 * 1024))} MB. ${settingRemedy("uploadMaxMb")}`,
+      ).toLocaleString("en-US")} MB, more than the ${Math.round(cap / (1024 * 1024)).toLocaleString("en-US")} MB an upload takes. ${settingRemedy("uploadMaxMb")}`,
       413,
     );
   }

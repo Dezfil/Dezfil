@@ -77,6 +77,11 @@ const ruleIn = (file: string, selector: string) => cssBlocks(readFileSync(file, 
 const press = (el: HostElement, key: string) =>
   act(async () => { el.dispatchEvent(Object.assign(new HostEvent("keydown", { bubbles: true, cancelable: true }), { key })); });
 
+it("counts one row as one on a table's card", async () => {
+  await mount("cards", undefined, [{ ...roads, rowCount: 1 }]);
+  expect(card("roads").textContent.replace(/\s+/g, " ")).toMatch(/^1 row · 2 KB/);
+});
+
 describe("a project's map and workflow cards", () => {
   it("are links named for their item that open its page on a click or on Enter", async () => {
     await mount("cards");

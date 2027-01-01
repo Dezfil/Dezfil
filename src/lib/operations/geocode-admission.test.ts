@@ -8,6 +8,7 @@ import { ingestFile } from "@/lib/ingest/ingest";
 import { updateTableData, getTableByName } from "@/lib/metadata/tables";
 import { compileOperation } from "./compile";
 import { maxBatchRows } from "./compile-geocode";
+import { forgetSignInMode, outsideSignIn } from "../../../test-support/outside-sign-in";
 
 /**
  * What geocoding refuses before a job exists.
@@ -88,7 +89,7 @@ describe("admission refuses what it can know", () => {
     );
     expect(error).toMatchObject({ code: "invalid_request" });
     // The message says what is wrong and what to do, not just "no".
-    expect(String((error as Error).message)).toMatch(/text/i);
+    expect((error as Error).message).toBe('"count" does not hold text, and an address is text. Choose another column, or turn this one into text with a SQL step first.');
   });
 
   it("refuses an input that already carries geometry", async () => {
@@ -99,7 +100,7 @@ describe("admission refuses what it can know", () => {
     }).catch((e: unknown) => e);
     expect(error).toMatchObject({ code: "invalid_request" });
     // Naming the column in the way is what makes the refusal actionable.
-    expect(String((error as Error).message)).toContain("geometry");
+    expect((error as Error).message).toMatch(/^"points" already has a geometry, in the column "geom[a-z]*", and the points that are found would take its place\. Choose a table without a geometry, or leave that column out with a SQL step first\.$/);
   });
 
   it("refuses each generated column that would collide, case-insensitively", async () => {
@@ -180,8 +181,13 @@ describe("the derived bound", () => {
     const error = await compile(good).catch((e: unknown) => e);
     expect(error).toMatchObject({ code: "invalid_request" });
     // Both numbers, so the refusal can be acted on rather than guessed at.
-    expect(String((error as Error).message)).toContain(String(bound + 1));
-    expect(String((error as Error).message)).toContain(String(bound));
+    expect((error as Error).message).toBe(
+      `"addresses" has ${bound + 1} rows, and one run takes at most ${bound}: each row can need a request, and the run has to end in time. Filter the table first. ` +
+      'With a provider of your own, it takes more once "Address finder pace" and "Address request limit" are lower. An admin can change "Time limit per run".',
+    );
+    // Whoever signs in through an outside service has no provider to change.
+    outsideSignIn();
+    try { expect((await compile(good).catch((e: Error) => e) as Error).message).not.toContain("your own"); } finally { forgetSignInMode(); }
   });
 
   it("moves with the request deadline, and not with the pace alone", async () => {

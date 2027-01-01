@@ -2,7 +2,7 @@
 title: "Build a map"
 summary: "Add layers to a map, style them, pick a basemap, edit the legend and draw your own points, lines and areas."
 read_when:
-  - "you want to add a dataset or a SQL query to a map as a layer, or hide, reorder, rename, copy or delete one"
+  - "you want to add a table or a SQL query to a map as a layer, or hide, reorder, rename, copy or delete one"
   - "you want to change how a layer looks: its colors, size, labels, or a type such as a heatmap or hex bins"
   - "you want another basemap, or a map style of your own"
   - "you want to move the legend or change its text"
@@ -15,21 +15,21 @@ order: 2
 
 ![The map builder on World cities: the Layers tab with the layers Megacities and world_cities, the style panel of world_cities open at its Visualization section, and the map with the megacities drawn larger over the cities and the legend in the bottom left corner](../images/use/build-a-map-builder.webp)
 
-- **You need:** a map you can edit and at least one dataset. The steps use the World cities map from [Your first map](../start/first-map.md), which makes both.
+- **You need:** a map you can edit and at least one table. The steps use the World cities map from [Your first map](../start/first-map.md), which makes both.
 
 Every change in the builder saves as you make it. While it says **Not saved yet**, keep the page open. **Undo** at the top of the page takes the last one back.
 
 ## 1. Add a layer
 
-A layer draws one dataset, or the result of one SQL query, on the map. In the **Layers** tab, click **Add layer**, then choose where its data comes from.
+A layer draws one table, or the result of one SQL query, on the map. In the **Layers** tab, click **Add layer**, then choose where its data comes from.
 
 ::::tabs
 
-:::tab[A dataset]
+:::tab[A table]
 
 1. Under **Sources**, click **Tables**.
-2. Click a dataset in the list. Type in the search box above it to narrow the list. On a map in a project, the list starts on that project: pick **All projects** for the rest.
-3. Click **Add layer**. **Layer name** is filled in from the dataset's: `world_cities` gives **World cities**, and **World cities 2** the second time.
+2. Click a table in the list. Type in the search box above it to narrow the list. On a map in a project, the list starts on that project: pick **All projects** for the rest.
+3. Click **Add layer**. **Layer name** is filled in from the table's: `world_cities` gives **World cities**, and **World cities 2** the second time.
 
 You should see a new card at the top of the layer list, with its style panel open.
 
@@ -75,7 +75,7 @@ The list shows the layers in drawing order: the top card draws over the ones bel
 | Change its query | **More actions** › **Edit source** shows the query and its rows. Edit the SQL and click **Update layer**. |
 | Copy a layer | **More actions** › **Duplicate** › **Create a copy**. |
 | Download its data | **More actions** › **Export data** › **GeoParquet**, **GeoJSON** or **CSV**. |
-| Delete a layer | **More actions** › **Delete layer** › **Confirm delete**. The menu names the widgets that go with it. Its dataset stays under **Data**. |
+| Delete a layer | **More actions** › **Delete layer** › **Confirm delete**. The menu names the widgets that go with it. Its table stays under **Data**. |
 
 ## 3. Style a layer
 
@@ -194,7 +194,7 @@ Drag the rows to reorder the legend. **Reset order** returns to the layer list's
 
 **Done** also finishes a line or polygon you are drawing; Escape drops it.
 
-Each drawing session makes its own layer: **Sketch**, then **Sketch 2**, and so on. Its shapes are kept in a dataset named after the map, such as `world_cities_sketch`.
+Each drawing session makes its own layer: **Sketch**, then **Sketch 2**, and so on. Its shapes are kept in a table named after the map, such as `world_cities_sketch`.
 
 To change a shape, click it on the map with **Select a drawn shape**, or while no tool is picked. You should see its kind, such as **Polygon**, with **Delete**. **Done** lets go of the shape and closes the tools.
 
@@ -208,13 +208,13 @@ To change a shape, click it on the map with **Select a drawn shape**, or while n
 
 Only the person who drew a shape can change it or take it back. On a shared map, **Undo** stops at somebody else's shape, and its hint says whose it is.
 
-**More actions** › **Delete layer + dataset…** on a sketch layer deletes its shapes too, and takes them out of the map's history.
+**More actions** › **Delete layer + table…** on a sketch layer deletes its shapes too, and takes them out of the map's history.
 
 ## Troubleshooting
 
 **A visualization type is grayed out.** The layer cannot use it. Point at it to read why, or see [Visualization types](#visualization-types).
 
-**Arc, Line, Icon, Cluster and Heatmap are grayed out on a big layer.** Its card reads **tiled**. Filter it or bin it first.
+**Arc, Line, Icon, Cluster and Heatmap are grayed out on a big layer.** It has too many features. Filter it or bin it first.
 
 **Bands of color cross the whole map with Hex bins or Grid.** A cell on the 180° meridian, in the Pacific, is drawn the long way round the world. Leave the points next to that meridian out of the layer's query with **More actions** › **Edit source**. A margin of 2° holds for cells up to 100 km, as here on `earthquakes`:
 
@@ -222,9 +222,9 @@ Only the person who drew a shape can change it or take it back. On a shared map,
 SELECT * FROM earthquakes WHERE ST_X(geometry) BETWEEN -178 AND 178
 ```
 
-**Add layer or Update layer is grayed out.** The dialog says why: there is no geometry column, or the query has a mistake. If it offers **Set geometry**, click it, then add the dataset again.
+**Add layer or Update layer is grayed out.** The dialog says why: there is no geometry column, or the query has a mistake. If it offers **Set geometry**, click it, then add the table again.
 
-**A layer's card says error, or that a table is gone.** Click the card to read why. Import the dataset again, or fix the query with **More actions** › **Edit source**.
+**A layer's card says error, or that a table is gone.** Click the card to read why. Import the table again, or fix the query with **More actions** › **Edit source**.
 
 **Custom… is grayed out.** Your instance takes only the styles its library offers, and the panel says so. An admin can add a style, or allow others, in **Settings** › **Libraries** › **Basemaps**. See [Basemaps and imagery](../self-host/configuration/libraries.md).
 

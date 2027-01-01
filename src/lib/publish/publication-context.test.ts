@@ -160,7 +160,7 @@ describe("a publication on a shared store", () => {
     const layer = metadataDb().prepare("SELECT * FROM layers WHERE map_id = ? AND name = 'Stations'").get(mapId) as { id: string };
     const { getLayer } = await import("@/lib/metadata/maps");
     expect(await renderLayer(publication, getLayer(layer.id)!)).toMatchObject({ ok: false,
-      error: { code: "sql_error", message: 'The dataset "bob.stations" is not available to you.' } });
+      error: { code: "sql_error", message: 'The table "bob.stations" is not available to you.' } });
     // The link carries the documented sentence for the code, as every
     // published failure does.
     expect(layerOf(await getPublishedView(token, Date.now()), "Stations")).toMatchObject({ ok: false,

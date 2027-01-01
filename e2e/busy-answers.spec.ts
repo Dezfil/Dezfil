@@ -275,7 +275,7 @@ test("tiles the server had no time for come by themselves, in the builder and on
       }
     }, map);
     await page.goto(`${front.url}/maps/${map}`);
-    await expect(page.getByRole("button", { name: /^Berths/ }).first()).toContainText("features · tiled", { timeout: 120_000 });
+    await expect(page.getByRole("button", { name: /^Berths/ }).first().locator('[data-drawn="tiled"]')).toContainText("features", { timeout: 120_000 });
     const token = await publishMap(page, map);
 
     // Both open at the stored view, whose imagery goes no deeper than zoom 6.
@@ -357,7 +357,8 @@ test("shapes drawn while the server is busy stay on the map and are stored in th
 });
 
 test("a form, a query and an upload say in the app's own words that the server is busy, and are not sent twice", async ({ page }) => {
-  const busy = page.getByText("The server is busy. Try again in a moment.");
+  // The assistant, where it stands open, names the last run beside its box.
+  const busy = page.getByRole("alert").filter({ hasText: "The server is busy. Try again in a moment." });
   let from = 0;
   const posts = (path: string) => front.seen.slice(from).filter((asked) => asked.method === "POST" && asked.path.startsWith(path)).length;
   const goTo = async (path: string) => { front.answer(null); await page.goto(`${front.url}${path}`); from = front.seen.length; };
@@ -381,8 +382,9 @@ test("a form, a query and an upload say in the app's own words that the server i
     await page.keyboard.type("SELECT 1 AS one");
     refuse("/api/query");
     await page.keyboard.press("ControlOrMeta+Enter");
-    // The foot of the results says it too.
-    await expect(busy.last()).toBeVisible();
+    // Said once, with no detail under it that says it again.
+    await expect(busy).toBeVisible();
+    await expect(page.getByText("Technical detail")).toHaveCount(0);
     await page.waitForTimeout(3_000);
     expect(posts("/api/query")).toBe(1);
   });

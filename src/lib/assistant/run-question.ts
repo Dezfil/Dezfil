@@ -43,8 +43,8 @@ export function runQuestion(plan: readonly PlannedStep[], recipe: unknown): stri
     ? `${nameOf(stepId)} does not run: ${shortWords(stoppedReason)}`
     : `${nameOf(stepId)} does not run, because it needs ${stoppedBy === null ? "another node" : nameOf(stoppedBy)}.`;
   return [
-    running.length === 1 ? `1 node runs: ${named(running)}. It creates or replaces its output dataset.`
-      : `${running.length} nodes run in this order: ${named(running)}. They create or replace their output datasets.`,
+    running.length === 1 ? `1 node runs: ${named(running)}. It creates or replaces its output table.`
+      : `${running.length} nodes run in this order: ${named(running)}. They create or replace their output tables.`,
     ...(changed.length ? [`${named(changed)} ${changed.length === 1 ? "was changed and runs" : "were changed and run"} with the change.`] : []),
     ...stopped.slice(0, NAMED).map(why),
     ...(stopped.length > NAMED ? [`${stopped.length - NAMED} more nodes do not run.`] : []),

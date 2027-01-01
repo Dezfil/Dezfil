@@ -26,7 +26,7 @@ export const DATASET_FORMAT_LABEL: Record<DatasetFormat, string> = {
 /** The one-line help under the choice: what the pick costs or keeps. */
 export const DATASET_FORMAT_HELP: Record<DatasetFormat, string> = {
   geoparquet: "Lossless. Reimports exactly.",
-  geojson: "Opens in most tools. A dataset without geometry goes as CSV.",
+  geojson: "Opens in most tools. A table without geometry goes as CSV.",
   csv: "Tables; geometry as WKT text.",
 };
 

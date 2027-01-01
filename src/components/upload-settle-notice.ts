@@ -27,6 +27,14 @@ export function failedFilesClause(report: SettleReport): string | null {
   return `${failed.map((e) => e.name).join(", ")} could not be imported${reason ? `: ${reason}` : ""}`;
 }
 
+/** The files whose answer was lost, in one clause, or null when there are none:
+ * they may be there, and the list of tables says so. */
+export function unconfirmedFilesClause(report: SettleReport): string | null {
+  const lost = report.entries.filter((e) => e.state === "unconfirmed");
+  if (report.unconfirmed === 0) return null;
+  return `${lost.map((e) => e.name).join(", ")} could not be confirmed, look for ${lost.length === 1 ? "it" : "them"} in Data`;
+}
+
 /** One settled file batch, told as one notice:
  * outcomes named by file, because outside a closed host this text is the
  * only account. Extracted unchanged from the Data Explorer host so the
@@ -48,16 +56,10 @@ export function uploadSettleNotice(report: SettleReport): {
         : `${report.tables.length} tables ready.`,
     );
   }
-  const named = (state: string) =>
-    report.entries
-      .filter((e) => e.state === state)
-      .map((e) => e.name)
-      .join(", ");
   const failed = failedFilesClause(report);
   if (failed !== null) bits.push(failed);
-  if (report.unconfirmed > 0) {
-    bits.push(`${named("unconfirmed")} unconfirmed, check the listing`);
-  }
+  const lost = unconfirmedFilesClause(report);
+  if (lost !== null) bits.push(lost);
   if (report.notStarted > 0) {
     bits.push(`${report.notStarted} not started`);
   }

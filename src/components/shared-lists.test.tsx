@@ -184,7 +184,7 @@ describe("the Data list's card and row", () => {
     const row = (ids: string[]) => renderToStaticMarkup(
       <table><tbody><TableRow table={t} actions={actions(t)} projectFact={datasetProjectFact(ids, { kind: "all" }, new Map([["berlin", "Berlin housing study"]]))} /></tbody></table>,
     ).split("<td").find((cell) => cell.includes("projCell"))!;
-    const hint = "Its people still see this dataset. You can take it out.";
+    const hint = "Its people still see this table. You can take it out.";
     expect(row(["gone"])).toContain(`data-hint="${hint}" data-hint-always=""`);
     expect(row(["gone"])).toContain(`<span role="img" aria-label="in a project you’re not in. ${hint}">in a project you’re not in</span>`);
     expect(row(["berlin"])).toMatch(/^ class="[^"]*">Berlin housing study<\/td>$/);

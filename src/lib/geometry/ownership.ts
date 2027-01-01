@@ -16,7 +16,7 @@ export function nativeGeometryChoice(table: DataTable, state: GeometryState | nu
   const { managed } = geometryOwnership(table, state, columns);
   const selectsOutput = choice.columns.includes(table.geometryColumn ?? "");
   if (table.geometryColumn && !managed) {
-    if (!table.crsAssumed && state?.mode !== "set") sourceUnavailable("This dataset's geometry has a declared CRS. It cannot be replaced here.");
+    if (!table.crsAssumed && state?.mode !== "set") sourceUnavailable("This table's geometry has a declared CRS. It cannot be replaced here.");
     if (!table.crsAssumed || state?.mode === "set" || !selectsOutput || choice.columns.length !== 1 ||
         choice.format !== (table.geometryRecord?.format ?? "wkb") || choice.epsg === undefined) sourceUnavailable();
     return true;

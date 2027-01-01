@@ -3,6 +3,10 @@ import type { Corner } from "@/lib/corners";
 import type { NamedStyle } from "../map/LegendPanel";
 import type { WidgetRail } from "../widgets/WidgetRail";
 
+/** What a reader is told while a layer is made ready on the server. How that
+ * is done is nothing to them: the map is not all there yet. */
+export const PREPARING = "Loading the map…";
+
 /**
  * What a published page is made of besides its map, handed to whichever
  * layout places it. The page keeps the data and the reader's state (the
@@ -14,7 +18,7 @@ export interface ViewerParts {
   /** What a preview of the page says beside the name. A published page has
    * nothing there. */
   card?: ReactNode;
-  /** Tiles are still being made: the page says so beside the name. */
+  /** A layer is still being made ready: the page says so beside the name. */
   preparing: boolean;
   /** What went wrong: a fit that could not be worked out, and the layers
    * that cannot be drawn. */

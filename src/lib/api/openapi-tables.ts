@@ -15,7 +15,7 @@ export const TABLE_COLLECTION_PATHS = {
       summary: "List tables",
       tag: "Tables",
       tool: "list_tables", mcp: LOCAL_READ,
-      display: {"verb": "Listed the datasets"},
+      display: {"verb": "Listed the tables"},
       relevance: ["builder", "sql", "workflow"],
       effects: READ_ONLY,
       parameters: [PROJECT_SCOPE_PARAM],
@@ -98,7 +98,7 @@ export const TABLE_RESOURCE_PATHS = {
         "replaced. " + GEOMETRY_REFRESH_DESCRIPTION,
       tag: "Tables",
       storage: "write", tool: "refresh_table", mcp: REMOTE_REPLACE,
-      display: {"verb": "Refreshed the dataset {subject}", "subject": {"resource": "tables", "argument": "name"}},
+      display: {"verb": "Refreshed the table {subject}", "subject": {"resource": "tables", "argument": "name"}},
       effects: writes(resource("tables", "name"), resource("connections")),
       parameters: [pathParam("name", "Table name.")],
       requestBody: {
@@ -140,7 +140,7 @@ export const TABLE_RESOURCE_PATHS = {
         "sampled, unless that sample is itself over the byte limit.",
       tag: "Tables",
       tool: "get_table_features", mcp: LOCAL_READ,
-      display: {"verb": "Read the features of the dataset {subject}", "subject": {"resource": "tables", "argument": "name"}},
+      display: {"verb": "Read the features of the table {subject}", "subject": {"resource": "tables", "argument": "name"}},
       relevance: ["builder", "sql", "workflow"],
       effects: READ_ONLY,
       parameters: [
@@ -293,10 +293,10 @@ export const TABLE_RESOURCE_PATHS = {
   "/api/tables/{name}": {
     get: op(datasetAccess({
       summary: "Inspect a table",
-      description: "Schema, row count, and a fifty-row preview. Preview text values, and the registered geometry column's WKT, longer than 512 characters show their first 512 characters followed by an ellipsis (…); other values, nested values, additional geometry columns, the schema, the row count and the stored data are never excerpted. The complete uncompressed UTF-8 JSON answer, including metadata, schema and envelope, is limited to 33,554,432 bytes (32 MiB); a non-geometry column value after excerpts, including nested values and escaping, to 2,097,152 bytes (2 MiB). Equality is admitted. Only the registered native geometry column, emitted as WKT, is exempt from the cell ceiling. Exceeding either bound refuses the whole inspection with HTTP 422 query_result_too_large, without partial data. The limits have no setting and do not apply to layer reads, dataset map features, file exports or owner deletion. A refused inspection leaves the dataset detail and its set-geometry panel unavailable.",
+      description: "Schema, row count, and a fifty-row preview. Preview text values, and the registered geometry column's WKT, longer than 512 characters show their first 512 characters followed by an ellipsis (…); other values, nested values, additional geometry columns, the schema, the row count and the stored data are never excerpted. The complete uncompressed UTF-8 JSON answer, including metadata, schema and envelope, is limited to 33,554,432 bytes (32 MiB); a non-geometry column value after excerpts, including nested values and escaping, to 2,097,152 bytes (2 MiB). Equality is admitted. Only the registered native geometry column, emitted as WKT, is exempt from the cell ceiling. Exceeding either bound refuses the whole inspection with HTTP 422 query_result_too_large, without partial data. The limits have no setting and do not apply to layer reads, table map features, file exports or owner deletion. A refused inspection leaves the table detail and its set-geometry panel unavailable.",
       tag: "Tables",
       tool: "inspect_table", mcp: LOCAL_READ,
-      display: {"verb": "Inspected the dataset {subject}", "subject": {"resource": "tables", "argument": "name"}},
+      display: {"verb": "Inspected the table {subject}", "subject": {"resource": "tables", "argument": "name"}},
       relevance: ["builder", "sql", "workflow"],
       effects: writes(resource("tables", "name")),
       parameters: [pathParam("name", "Table name.")],
@@ -309,9 +309,9 @@ export const TABLE_RESOURCE_PATHS = {
       summary: "Delete a table",
       tag: "Tables",
       storage: "recovery", tool: "delete_table", mcp: LOCAL_DELETE,
-      display: {"verb": "Deleted the dataset {subject}", "subject": {"resource": "tables", "argument": "name"}},
+      display: {"verb": "Deleted the table {subject}", "subject": {"resource": "tables", "argument": "name"}},
       effects: writes(resource("tables", "name"), resource("projects")),
-      confirmation: {"target": "Delete {target}?", "button": "Delete table", "consequence": "This deletes the dataset and its data. Layers that read it will lose their source.", "subject": {"path": "/api/catalogue/tables?names={name}", "argument": "name", "name": "name", "collection": "tables", "identity": "name"}},
+      confirmation: {"target": "Delete {target}?", "button": "Delete table", "consequence": "This deletes the table and its data. Layers that read it will lose their source.", "subject": {"path": "/api/catalogue/tables?names={name}", "argument": "name", "name": "qualifiedName", "collection": "tables", "identity": "qualifiedName", "otherwise": "/api/tables/{name}"}},
       confirm: true,
       parameters: [pathParam("name", "Table name.")],
       responses: { "204": { description: "Deleted." } },
@@ -323,7 +323,7 @@ export const TABLE_RESOURCE_PATHS = {
       description:
         "Ask before deleting one of your own tables: every saved map layer " +
         "and workflow step whose current definition reads it. A layer's " +
-        "query, a SQL step's query and a verb's dataset parameters are " +
+        "query, a SQL step's query and a verb's table parameters are " +
         "analyzed with the product's own binding rules: a plain name is the " +
         "table of the map's or workflow's SQL home, a qualified name is that " +
         "owner's table, a workflow's declared output is never a same-named " +
@@ -347,7 +347,7 @@ export const TABLE_RESOURCE_PATHS = {
         "either way.",
       tag: "Tables",
       tool: "list_table_readers", mcp: LOCAL_READ,
-      display: {"verb": "Read what reads the dataset {subject}", "subject": {"resource": "tables", "argument": "name"}},
+      display: {"verb": "Read what reads the table {subject}", "subject": {"resource": "tables", "argument": "name"}},
       effects: READ_ONLY,
       parameters: [
         pathParam("name", "Table name, or its identifier."),
@@ -465,14 +465,14 @@ export const TABLE_SCHEMAS = {
       qualifiedName: {
         type: "string",
         description:
-          "The name the caller would type for this dataset: its plain " +
+          "The name the caller would type for this table: its plain " +
           "name when it is the caller's own, <sql name>.<name> when it " +
-          "is another owner's, which tells two same-named datasets " +
+          "is another owner's, which tells two same-named tables " +
           "apart. Present on every listing and read.",
       },
       owner: {
         $ref: "#/components/schemas/Person",
-        description: "The dataset's owner. Present on every listing and read.",
+        description: "The table's owner. Present on every listing and read.",
       },
       sourceFilename: {
         type: ["string", "null"],
@@ -535,19 +535,19 @@ export const TABLE_SCHEMAS = {
           '"operation" for a table an operation produced; ' +
           '"sketch" for a table drawn on a map — its ' +
           "sourceParams carry mapId, mapName and layerId; " +
-          '"template" for a dataset a copy of a template made — its ' +
+          '"template" for a table a copy of a template made — its ' +
           "sourceParams carry the template's id (`template`) and the " +
-          "`version` it was copied from. A template's dataset is never " +
+          "`version` it was copied from. A template's table is never " +
           "refreshed: the copy is the caller's to change.",
       },
       sourceParams: {
         type: ["object", "null"],
         description:
-          "As stored for the caller's own dataset. For another owner's, " +
+          "As stored for the caller's own table. For another owner's, " +
           "null when it would name a connection (a PostGIS snapshot shows " +
           "its source kind and nothing more) or a map the caller does not " +
           "reach. " +
-          "For another owner's derived dataset, `inputs` lists only the " +
+          "For another owner's derived table, `inputs` lists only the " +
           "inputs the caller reaches; its `sql` and `parameters` are as stored. " +
           "Parameters that re-run the import (e.g. { url }); null " +
           "for single-file uploads. A CSV from a link also records how " +
@@ -591,7 +591,7 @@ export const TABLE_SCHEMAS = {
           "redaction that must never miss. The disclosure's endpoint " +
           "is host and path only; the query string, where a key " +
           "travels, is never recorded anywhere. A reader may rely on " +
-          "these fields as the durable provenance of the dataset: the " +
+          "these fields as the durable provenance of the table: the " +
           "workflow canvas's Provenance tab shows them and " +
           "recomputes nothing.",
       },
@@ -609,7 +609,7 @@ export const TABLE_SCHEMAS = {
           "resolved by the id each was recorded under. An input whose " +
           "id no longer exists reads as missing — never as whatever " +
           "now carries its name. Resolved within the caller's reach: " +
-          "the dataset's owner reads an input they no longer reach as " +
+          "the table's owner reads an input they no longer reach as " +
           "missing, exactly as a deleted one; anyone else reads only " +
           "the inputs they reach.",
         items: {
@@ -644,10 +644,10 @@ export const TABLE_SCHEMAS = {
         type: "array",
         items: { type: "string" },
         description:
-          "The projects this dataset is in that the caller reaches, and " +
-          "for the caller's own dataset every project it is in, one they " +
+          "The projects this table is in that the caller reaches, and " +
+          "for the caller's own table every project it is in, one they " +
           "no longer reach included (they withdraw it with PATCH " +
-          "/api/projects/{id}/members); empty = in no project. A dataset " +
+          "/api/projects/{id}/members); empty = in no project. A table " +
           "can be in several; the order carries no meaning.",
       },
     },

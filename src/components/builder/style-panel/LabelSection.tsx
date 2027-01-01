@@ -270,7 +270,7 @@ export function LabelSection({
                 aria-expanded={advanced}
                 onClick={() => setAdvanced((a) => !a)}
               >
-                {advanced ? "Fewer thinning options" : "Thinning options"}
+                {advanced ? "Fewer label options" : "More label options"}
               </button>
               {advanced && (
                 <>
@@ -308,7 +308,7 @@ export function LabelSection({
                       granularity the smoke flagged); the off-notch sits
                       one step past the valid maximum. */}
                   <SliderRow
-                    label="Cap"
+                    label="Most labels"
                     field="style.label.cap"
                     value={label.cap ?? LABEL_CAP.max + 50}
                     min={50}

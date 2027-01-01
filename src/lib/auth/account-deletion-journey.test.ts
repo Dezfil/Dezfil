@@ -46,7 +46,7 @@ it("populates the outside journey's real stores and detects erased bytes and for
   expect(metadataDb().prepare("SELECT * FROM maps WHERE id=?").get(fixture.controlMap.id)).toEqual(fixture.controlRow);
   const keep = journeyApi(base, fixture.control);
   const rendered = await keep("GET", `/api/layers/${fixture.layers.foreign}/render`);
-  expect(rendered.json).toMatchObject({ ok: false, error: { message: `The dataset "${fixture.target.sqlName}.same" is not available to you.` } });
+  expect(rendered.json).toMatchObject({ ok: false, error: { message: `The table "${fixture.target.sqlName}.same" is not available to you.` } });
   const workflow = await keep("GET", `/api/recipes/${fixture.survivorWorkflow.id}`);
   expect(workflow.json.recipe.steps[0].missingInputs).toEqual(expect.arrayContaining([expect.objectContaining({ tableId: `missing:${fixture.target.sqlName}.same`, tableName: `${fixture.target.sqlName}.same` })]));
 }, 60000);

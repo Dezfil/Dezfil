@@ -78,7 +78,7 @@ export function attentionRows(
           break;
         }
         if (step.conditions.includes("output_missing")) {
-          cause = "an output dataset was deleted";
+          cause = "an output table was deleted";
           break;
         }
         if (step.proposedParameters) {
@@ -133,7 +133,7 @@ export function factsLine(
     out.push({ key: "workflows", kind: "workflow", value: String(stats.workflows), label: stats.workflows === 1 ? "workflow" : "workflows" });
   }
   if (stats.datasets > 0) {
-    out.push({ key: "datasets", kind: "dataset", value: String(stats.datasets), label: stats.datasets === 1 ? "dataset" : "datasets" });
+    out.push({ key: "datasets", kind: "dataset", value: String(stats.datasets), label: stats.datasets === 1 ? "table" : "tables" });
   }
   if (stats.published > 0) {
     out.push({ key: "published", value: String(stats.published), label: "published" });

@@ -28,7 +28,7 @@ export const RECENT_LIMIT = 6;
 export const KIND_WORD: Record<RecentItem["kind"], string> = {
   map: "Map",
   workflow: "Workflow",
-  dataset: "Dataset",
+  dataset: "Table",
 };
 
 /** The project names an object lives in, alphabetical; a project the

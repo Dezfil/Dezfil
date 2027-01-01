@@ -128,7 +128,7 @@ function previous(response: unknown, within: WithinShape | null, cap: number): O
 const answer = (response: unknown, within: WithinShape | null, cap: number, limit: number) =>
   osmPreviewAnswer(structuredClone(response), PROMOTED, within, cap, limit, () => {});
 const bytesOf = (preview: OsmFeaturePreview) => Buffer.byteLength(JSON.stringify(preview), "utf8");
-const SENTENCE = /^This query's features are larger than [\d,]+ bytes, the limit for one layer drawn in the map, too large to preview here\. Importing them is not affected\.$/;
+const SENTENCE = /^This query has more data than the [\d.,]+ (?:bytes|KB) that can be shown before an import\. You can still import it\.$/;
 
 const classes = (response: unknown) => {
   const split = assembleAndSplit(structuredClone(response), PROMOTED);

@@ -291,7 +291,7 @@ test("the add-to-project dialog end to end", async ({
 
   await test.step("the checklist speaks the dependencies read's truth", async () => {
     const dialog = page.getByRole("dialog");
-    await expect(dialog).toContainText("Datasets it uses");
+    await expect(dialog).toContainText("Tables it uses");
     await expect(dialog).toContainText(T_SHARED);
     await expect(dialog).toContainText(OUT1);
     await expect(dialog).toContainText(T_PLAIN);
@@ -307,7 +307,7 @@ test("the add-to-project dialog end to end", async ({
     await expect(dialog).toContainText(`also in ${PC}, stays shared`);
     // All selected on open: the footer counts the map, 3 datasets, 1
     // workflow.
-    await expect(dialog).toContainText("Map · 3 datasets · 1 workflow");
+    await expect(dialog).toContainText("Map · 3 tables · 1 workflow");
   });
 
   await test.step("search keeps the picked row; unchecking updates the counts; the move applies as one change", async () => {
@@ -332,7 +332,7 @@ test("the add-to-project dialog end to end", async ({
       .first()
       .getByRole("checkbox")
       .uncheck();
-    await expect(dialog).toContainText("Map · 2 datasets · 1 workflow");
+    await expect(dialog).toContainText("Map · 2 tables · 1 workflow");
     const go = dialog.getByRole("button", { name: `Move to ${PB}`, exact: true });
     await expect(go).toBeEnabled();
     await go.click();
@@ -509,7 +509,7 @@ test("the add-to-project dialog end to end", async ({
       .getByRole("button", { name: `Add to a project: ${map3}` })
       .click();
     const dialog = page.getByRole("dialog");
-    await expect(dialog).toContainText("Datasets it uses");
+    await expect(dialog).toContainText("Tables it uses");
     for (const [name, kind] of await expectedTiles(page, names)) {
       const row = dialog.locator("label").filter({ hasText: name }).first();
       await expect(
@@ -534,7 +534,7 @@ test("the add-to-project dialog end to end", async ({
     await expect(dialog).toContainText(`Move ${WF} to another project`);
     await expectHead(page, WF, `Move ${WF} to another project`);
     await expect(dialog).not.toContainText("move together");
-    await expect(dialog).toContainText("Datasets it reads and writes");
+    await expect(dialog).toContainText("Tables it reads and writes");
     for (const name of [T_SHARED, T_PLAIN, OUT1, OUT2]) {
       await expect(
         dialog.locator("label").filter({ hasText: name }),
@@ -551,7 +551,7 @@ test("the add-to-project dialog end to end", async ({
     // producers section, and the count names no workflow beside the
     // datasets.
     await expect(dialog.locator("[data-producers]")).toHaveCount(0);
-    await expect(dialog.getByText("Workflow · 4 datasets", { exact: true })).toBeVisible();
+    await expect(dialog.getByText("Workflow · 4 tables", { exact: true })).toBeVisible();
     const currentRow = dialog.locator("label").filter({ hasText: PB }).first();
     await expect(currentRow.getByRole("radio")).toBeDisabled();
   });
@@ -565,7 +565,7 @@ test("the add-to-project dialog end to end", async ({
       .first()
       .getByRole("checkbox")
       .uncheck();
-    await expect(dialog).toContainText("Workflow · 3 datasets");
+    await expect(dialog).toContainText("Workflow · 3 tables");
     const go = dialog.getByRole("button", { name: `Move to ${PC}`, exact: true });
     await expect(go).toBeEnabled();
     await go.click();
@@ -661,9 +661,9 @@ test("the add-to-project dialog end to end", async ({
     // The dataset keeps its line: always true, and it names the
     // add-never-move surprise.
     await expect(dialog).toContainText(
-      "A dataset can be in several projects. It stays in the ones it is in.",
+      "A table can be in several projects. It stays in the ones it is in.",
     );
-    await expect(dialog).not.toContainText("Datasets it");
+    await expect(dialog).not.toContainText("Tables it");
     await expect(dialog.getByRole("checkbox")).toHaveCount(0);
     // The project it is already in is not offered as a destination.
     await expect(
@@ -674,7 +674,7 @@ test("the add-to-project dialog end to end", async ({
         .getByRole("radio"),
     ).toBeDisabled();
     await dialog.locator("label").filter({ hasText: PA }).first().click();
-    await expect(dialog).toContainText("Dataset");
+    await expect(dialog).toContainText("Table");
     const go = dialog.getByRole("button", { name: `Add to ${PA}` });
     await expect(go).toBeEnabled();
     await go.click();

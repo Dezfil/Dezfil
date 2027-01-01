@@ -53,7 +53,7 @@ const read = (table: DataTable) => listFeatures(testAccountScope(), table.name);
 /** The bytes of the complete answer the features read sends. */
 const bytesOf = (features: StoredSketchFeature[]) => Buffer.byteLength(JSON.stringify({ features }), "utf8");
 const artifact = (table: DataTable) => path.join(process.env.DEZFIL_DATA_DIR!, table.file);
-const SENTENCE = /^This sketch's features are larger than [\d,]+ bytes, the limit for one layer drawn in the map\. Raise DEZFIL_RENDER_CAP_BYTES and restart to edit it\.$/;
+const SENTENCE = /^This sketch has more data than the [\d.,]+ (?:bytes|KB) that can be edited at once\. Raise DEZFIL_RENDER_CAP_BYTES and restart to edit it\.$/;
 
 describe("a sketch's features under the byte limit", () => {
   it("answers what it answered before exactly at the limit, and refuses one byte under", async () => {
@@ -74,7 +74,7 @@ describe("a sketch's features under the byte limit", () => {
     process.env.DEZFIL_RENDER_CAP_BYTES = "10";
     outsideSignIn();
     await expect(read(table)).rejects.toMatchObject({ code: "render_bytes_exceeded",
-      message: "This sketch's features are larger than 10 bytes, the limit for one layer drawn in the map. Draw in a new layer, or ask whoever runs this server." });
+      message: "This sketch has more data than the 10 bytes that can be edited at once. Draw in a new layer, or ask whoever runs this server." });
   });
 
   it("counts a feature without a kind as the text it is answered with", async () => {

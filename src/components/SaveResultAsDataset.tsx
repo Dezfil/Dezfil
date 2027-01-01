@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { deriveTableName } from "@/lib/ingest/naming";
 import styles from "./SaveResultAsDataset.module.css";
@@ -106,12 +106,20 @@ export function SaveResultAsDataset({
   // ahead of the save when it differs from what was typed.
   const stored = deriveTableName(name, new Set());
 
+  // One line under the field: what is wrong with the name, else what it is
+  // stored as. A name that is none is said as it is typed, before anything is
+  // sent: what comes back after that is about the name only where it says so.
+  const unusable = nameProblem(name, () => false);
+  const shapeless = useMemo(() => (unusable ? badName(unusable) : null), [unusable]);
+  const problem = error ?? shapeless;
+
   function toggle() {
     // Except while a save is in flight, when the panel stays, like Escape and
     // an outside click.
     if (busy) return;
     if (!open) {
       setProposed(propose());
+      setError(null);
       if (!typed?.trim()) setTyped(null);
     }
     setOpen(!open);
@@ -119,13 +127,7 @@ export function SaveResultAsDataset({
 
   async function save() {
     if (inFlight.current) return; // a second press while one is in flight is inert
-    // A name that is none is said before anything is sent: what comes back
-    // after that is about the name only where it says so.
-    const unusable = nameProblem(name, () => false);
-    if (unusable) {
-      setError(badName(unusable));
-      return;
-    }
+    if (problem?.name) return; // it stands under the field
     inFlight.current = true;
     // Busy from the press, not from the acceptance: no dead interval.
     setBusy(true);
@@ -144,7 +146,7 @@ export function SaveResultAsDataset({
         setTyped(null);
         onSaved?.(outcome.name);
       } else if (outcome.code === "name_taken") {
-        setError({ words: `You already have a dataset called “${stored}”. Choose another name.`, name: true });
+        setError({ words: `You already have a table called “${stored}”. Choose another name.`, name: true });
       } else {
         setError({ words: outcome.message, name: false });
       }
@@ -163,7 +165,7 @@ export function SaveResultAsDataset({
         onClick={toggle}
         {...popoverTriggerProps(panelId, open)}
       >
-        Save as dataset
+        Save as table
       </Button>
       {open && createPortal(
         <div
@@ -171,17 +173,17 @@ export function SaveResultAsDataset({
           id={panelId}
           className={styles.panel}
           role="group"
-          aria-label="Save as dataset"
+          aria-label="Save as table"
           style={pos ? { top: pos.top, left: pos.left } : { top: 0, left: 0, visibility: "hidden" }}
         >
           <NameField
-            label="Name for the new dataset"
+            label="Name for the new table"
             className={styles.field}
             autoFocus
             selects
             spellCheck={false}
             value={name}
-            problem={error}
+            problem={problem}
             disabled={busy}
             onChange={(value) => {
               setTyped(value);
@@ -191,7 +193,7 @@ export function SaveResultAsDataset({
               if (!busy) void save();
             }}
           />
-          {stored !== name.trim() && (
+          {!problem?.name && stored !== name.trim() && (
             <span className={styles.storedAs} role="status">
               stored as <code>{stored}</code>
             </span>
@@ -201,7 +203,7 @@ export function SaveResultAsDataset({
             <Button variant="quiet" disabled={busy} onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button variant="primary" busy={busy} onClick={() => void save()}>
+            <Button variant="primary" busy={busy} disabled={problem?.name} onClick={() => void save()}>
               {busy ? (phase === "queued" ? "Waiting…" : "Saving…") : "Save"}
             </Button>
           </div>

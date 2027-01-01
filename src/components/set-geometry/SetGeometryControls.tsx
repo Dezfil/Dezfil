@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { columnTypeWords } from "@/lib/column-type-words";
 import type { GeometryFormat } from "@/lib/geometry-evidence";
-import { FieldLabel, Select, TextInput } from "../ui/Field";
+import { fieldError, FieldLabel, FieldMessage, Select, TextInput } from "../ui/Field";
 import { IconButton } from "../ui/IconButton";
 import { FormatH3Icon, FormatJsonIcon, FormatPairIcon, FormatWkbIcon, FormatWktIcon, InfoIcon, SwapIcon } from "../ui/icons";
 import { acceptedColumns } from "./columns";
@@ -53,7 +53,7 @@ function ColumnSelect({ value, options, onChange, label }: {
 
 /** The Other EPSG code field (03 C): committed as it settles, and on Enter
  * or blur, so a typed code asks for one preview rather than one a digit. */
-function OtherCodeField({ text, onCommit }: { text: string; onCommit: (text: string) => void }) {
+function OtherCodeField({ text, onCommit, ...wrong }: { text: string; onCommit: (text: string) => void } & ReturnType<typeof fieldError>) {
   const [local, setLocal] = useState(text);
   const timer = useRef<number | null>(null);
   const latest = useRef(onCommit);
@@ -68,6 +68,7 @@ function OtherCodeField({ text, onCommit }: { text: string; onCommit: (text: str
   };
   return (
     <TextInput
+      {...wrong}
       className={styles.mono}
       value={local}
       placeholder="EPSG code, for example 31467"
@@ -95,6 +96,7 @@ function OtherCodeField({ text, onCommit }: { text: string; onCommit: (text: str
  */
 export function SetGeometryControls({ state, controller, hasMap = true }: { state: PanelState; controller: PanelController; hasMap?: boolean }) {
   const lineId = useId();
+  const codeId = useId();
   const { inspection, choice, marked, preview } = state;
   if (inspection === null) return null;
   const native = inspection.geometryColumn !== null && choice.columns.includes(inspection.geometryColumn);
@@ -104,6 +106,7 @@ export function SetGeometryControls({ state, controller, hasMap = true }: { stat
   const awaited = awaitsProjection(preview.answer) && choice.projection.kind === "implicit";
   const fieldMarked = marked || line?.kind === "not-degrees";
   const field = projectionFieldValue(choice, inspection.geometryRecord, marked || awaited);
+  const wrongCode = notice?.kind === "projection" ? notice.text : null;
   const count = awaited && preview.answer?.canApply ? null : countSentence(preview.answer);
   return (
     <div className={styles.body}>
@@ -161,7 +164,8 @@ export function SetGeometryControls({ state, controller, hasMap = true }: { stat
               <option value="other">Other EPSG code…</option>
             </Select>
           </label>
-          {field.value === "other" && <OtherCodeField text={field.text} onCommit={(text) => controller.typeOtherCode(text)} />}
+          {field.value === "other" && <OtherCodeField text={field.text} onCommit={(text) => controller.typeOtherCode(text)} {...fieldError(wrongCode, codeId)} />}
+          <FieldMessage id={codeId} polite data-notice="projection">{wrongCode}</FieldMessage>
           {/* It comes by itself, once the rows were read: the place for it
               stands before, so that it is read out. */}
           <div role="status" className={styles.line}>

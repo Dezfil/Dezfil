@@ -446,7 +446,7 @@ describe("tile builds", () => {
       const settled = await Promise.race([tileBuildsSettled().then(() => "settled" as const),
         new Promise(resolve => setTimeout(resolve, 8_000)).then(() => "still building" as const)]);
       expect(settled, "the build waited on the helper past its timeout").toBe("settled");
-      expect(ensureTiles(privateTileAccess(testAccountScope(), layerId), input())).toMatchObject({ state: "failed", error: expect.stringMatching(/tile-build timeout/) });
+      expect(ensureTiles(privateTileAccess(testAccountScope(), layerId), input())).toMatchObject({ state: "failed", error: expect.stringMatching(/^Preparing this layer for the map took longer than \d+ seconds?\./) });
       expect(existsSync(tileArchivePath(layerId))).toBe(false);
     } finally {
       const pid = existsSync(helperPid) ? Number(await readFile(helperPid, "utf8")) : 0;

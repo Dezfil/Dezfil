@@ -22,7 +22,7 @@ const FILING = permission('You can view this but cannot make this change.');
 const LOOKS = permission('You are a Viewer here, so you can look but not change.');
 const LOOKS_NOT_RUNS = permission('You are a Viewer here, so you can look but not run it.');
 const only = (owner, act) => permission(`Only ${owner} can ${act}.`);
-const unavailable = name => ({ error: { code: 'sql_error', message: `The dataset "${name}" is not available to you.` } });
+const unavailable = name => ({ error: { code: 'sql_error', message: `The table "${name}" is not available to you.` } });
 const missing = 'never-created-resource';
 const POINT = 'ST_Point(0, 0) AS geom';
 const CATALOGUE_PROBE = `SELECT view_name, ${POINT} FROM duckdb_views() WHERE NOT internal`;
@@ -271,7 +271,7 @@ export async function seedSharing(base) {
     ['run the workflow', 'POST', `/api/recipes/${recipe.id}/runs`, LOOKS_NOT_RUNS, {}],
     ['add a workflow step', 'POST', `/api/recipes/${recipe.id}/steps`, LOOKS, { operation: 'sql_step', parameters: { name: 'viewer_out', sql: 'SELECT 1 AS one' } }],
     ['rename the workflow', 'PATCH', `/api/recipes/${recipe.id}`, LOOKS, { name: 'Viewer workflow' }],
-    ['delete the owner\'s dataset', 'DELETE', `/api/tables/${tables['ada.roads'].id}`, only('ada', 'delete this dataset')],
+    ['delete the owner\'s dataset', 'DELETE', `/api/tables/${tables['ada.roads'].id}`, only('ada', 'delete this table')],
     ['file own dataset into the project', 'PATCH', `/api/projects/${project.id}/members`, FILING, { addTables: [tables['vic.roads'].id] }],
   ];
   for (const credential of [{ token: people.vic.token }, { cookie: people.vic.cookie }]) {

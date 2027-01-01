@@ -8,8 +8,9 @@ import { formatCount, type TableListing } from "../api";
 import { geometryGlyphType } from "../geometry-class";
 import { RunInitiator } from "../sharing/RunInitiator";
 import { ResultTable } from "../sql/ResultTable";
-import { counted } from "../sql/counted";
+import { counted } from "@/lib/counted";
 import { Button } from "../ui/Button";
+import { EngineWords } from "../ui/EngineWords";
 import { ErrorNote } from "../ui/ErrorNote";
 import { CheckIcon, PencilIcon, RerunIcon, WarnIcon } from "../ui/icons";
 import { GeometryGlyph, OperationGlyph } from "../ui/operation-icons";
@@ -301,7 +302,7 @@ function Messages({ runner, graph }: { runner: WorkflowRunner; graph: CanvasGrap
       <ul className={styles.rows}>
         {(all ? lines : lines.slice(0, FIRST)).map((line) => (
           <li key={line.id} className={styles.message} data-level={line.level}>
-            <span>{line.lead && <b>{line.lead} </b>}{line.text}</span>
+            <span>{line.lead && <b>{line.lead} </b>}<EngineWords text={line.text} /></span>
             <time dateTime={line.time}>{formatRelativeTime(line.time)}</time>
           </li>
         ))}

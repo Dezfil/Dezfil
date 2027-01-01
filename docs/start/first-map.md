@@ -97,7 +97,7 @@ You should see the map builder with an empty map named **Untitled map**. To rena
 
 Dezfil uploads the file and stores it as a table. It reads the `latitude` and `longitude` columns as each row's position, so every city becomes a point. Then it adds the table to your map as a layer, closes the dialog and zooms to the cities.
 
-You should see 48 points on the map, a layer card named **World cities** with **48 features**, and for a few seconds the notice **Added World cities to this map**. The dataset itself is named `world_cities`.
+You should see 48 points on the map, a layer card named **World cities** with **48 features**, and for a few seconds the notice **Added World cities to this map**. The table itself is named `world_cities`.
 
 > [!NOTE]
 > The column names Dezfil reads as coordinates are listed under [CSV columns](../use/import-data.md#csv-columns). If your own file's columns are not read, see [Troubleshooting](#troubleshooting).
@@ -138,16 +138,16 @@ Click **Open** to see the map as its readers do. To stop sharing it, click **Pub
 
 **The dialog stays open and says "imported as a table: no geometry for a layer".** Dezfil found no coordinate columns it recognizes, or their numbers are not longitude and latitude in degrees. Fix it one of two ways:
 
-- Rename the columns to `latitude` and `longitude`, then upload the file again. It becomes a new dataset, so its name ends in `_2`. This does not help numbers in another coordinate system.
-- Open **Data** in the side menu and open the dataset. Click **Set geometry** and pick **Coordinate pair**. Choose your columns under **Longitude · x** and **Latitude · y**. If the numbers are not in degrees, pick their system under **Projection**. Then click **Apply**. Open your map again and add the dataset from **Add layer** › **Tables**.
+- Rename the columns to `latitude` and `longitude`, then upload the file again. It becomes a new table, so its name ends in `_2`. This does not help numbers in another coordinate system.
+- Open **Data** in the side menu and open the table. Click **Set geometry** and pick **Coordinate pair**. Choose your columns under **Longitude · x** and **Latitude · y**. If the numbers are not in degrees, pick their system under **Projection**. Then click **Apply**. Open your map again and add the table from **Add layer** › **Tables**.
 
 **Publish map is grayed out.** Your instance limits who may publish: see [Share and publish](../use/share-and-publish.md#troubleshooting).
 
 ## What you learned
 
 - **Uploading data:** a CSV with latitude and longitude columns becomes points as it uploads.
-- **Datasets:** every file you upload is also a dataset, listed under **Data**, that you can query with SQL.
-- **Layers and styling:** a layer is a dataset drawn on a map. **Color by** turns one of its columns into colors, and the legend shows what each color means.
+- **Tables:** every file you upload is also a table, listed under **Data**, that you can query with SQL.
+- **Layers and styling:** a layer is a table drawn on a map. **Color by** turns one of its columns into colors, and the legend shows what each color means.
 - **Publishing:** a published map has a link that anyone can open.
 
 ## Next steps

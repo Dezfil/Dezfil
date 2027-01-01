@@ -38,6 +38,15 @@ type Opener = (
   options: Parameters<typeof openRemote>[1],
 ) => Promise<RemoteResponse>;
 
+/** What a refusing answer means. The number stays for whoever runs the server
+ * at that address. */
+const answered = (status: number): string =>
+  status === 404 || status === 410
+    ? `There is nothing at this address (HTTP ${status}).`
+    : status === 401 || status === 403
+      ? `The server at this address does not let this one in (HTTP ${status}).`
+      : `The server at this address answered with an error (HTTP ${status}).`;
+
 /** Collect a live stream up to the byte cap; destroy and fail past it. */
 function readCapped(response: RemoteResponse): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -127,10 +136,10 @@ export async function inspectStyle(
   try {
     parsedUrl = new URL(url);
   } catch {
-    return { verdict: "not_style", detail: "Not a valid URL." };
+    return { verdict: "not_style", detail: "This is not a complete web address. Enter it whole, such as https://example.com/style.json." };
   }
   if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") {
-    return { verdict: "not_style", detail: "Only http(s) URLs can be a style." };
+    return { verdict: "not_style", detail: "The address of a style begins with https:// or http://." };
   }
 
   let bytes: Buffer;
@@ -139,27 +148,22 @@ export async function inspectStyle(
       timeoutMs: STYLE_TIMEOUT_MS,
       signal,
       timeoutError: () =>
-        new ApiError("remote_timeout", "The style fetch timed out.", 504),
+        new ApiError("remote_timeout", "The address took too long to answer.", 504),
     });
     if (response.statusCode >= 400) {
       response.body.destroy();
-      return { verdict: "unreachable", detail: `HTTP ${response.statusCode}.` };
+      return { verdict: "unreachable", detail: answered(response.statusCode) };
     }
     bytes = await readCapped(response);
   } catch (error) {
     if (error instanceof ApiError && error.code === "egress_blocked") {
-      return {
-        verdict: "blocked",
-        detail:
-          "The egress policy blocks this host. Private and internal " +
-          "addresses are denied unless DEZFIL_EGRESS_ALLOWLIST names them.",
-      };
+      return { verdict: "blocked", detail: error.message };
     }
     if (error instanceof ApiError && error.code === "remote_too_large") {
       return { verdict: "not_style", detail: error.message };
     }
     const detail =
-      error instanceof ApiError ? error.message : "The fetch failed.";
+      error instanceof ApiError ? error.message : "The address could not be reached.";
     return { verdict: "unreachable", detail };
   }
 

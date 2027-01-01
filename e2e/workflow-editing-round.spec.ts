@@ -420,7 +420,7 @@ test("copy and paste: the item against the recipe, the diagonal, a second workfl
     // here; the Buffer has never run, so there is nothing to carry and the
     // paste is refused, saying so, with nothing added.
     await page.keyboard.press("ControlOrMeta+v");
-    await expect(notice(page)).toContainText(`The dataset "${w.bufName}" is a workflow output you have not produced yet`);
+    await expect(notice(page)).toContainText(`The table "${w.bufName}" is a workflow output you have not produced yet`);
     expect((await readRecipe(page, w2)).steps.length).toBe(1);
     // A workspace table: the first Buffer pasted here reads the points table as a source tile.
     await page.goto(`/workflows/${w.id}`);

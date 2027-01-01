@@ -27,7 +27,7 @@ it("publishes project reach, owner and role, atomic member checks and delete-unf
 it("documents the archive's per-owner dataset entries and the homes its documents carry", () => {
   const document = buildOpenApiDocument() as unknown as { paths: Record<string, Record<string, { description: string }>> };
   const exporting = document.paths["/api/projects/{id}/export"].post.description;
-  expect(exporting).toContain("<sql name>.<name> for another owner's, so two people's same-named datasets never collide");
+  expect(exporting).toContain("<sql name>.<name> for another owner's, so two people's same-named tables never collide");
   expect(exporting).toContain("Map and workflow documents carry their SQL home");
   expect(exporting).toContain("No connection facts travel");
 });
@@ -54,7 +54,7 @@ it("states the filing rules on the project operations and wherever a project is 
   const document = buildOpenApiDocument() as unknown as { paths: Record<string, Record<string, Operation>> };
   for (const name of ["list_projects", "get_project", "update_project_members", "delete_project"]) {
     const tool = buildTools().find(entry => entry.name === name)!;
-    expect(tool.description, name).toContain("adding a map, workflow or dataset needs the destination's permission (the project's owner, or an editor filing their own resource)");
+    expect(tool.description, name).toContain("adding a map, workflow or table needs the destination's permission (the project's owner, or an editor filing their own resource)");
     expect(tool.description, name).toContain("the owner of a resource may always withdraw it from any project, member or not");
     expect(tool.description, name).not.toContain("Filing or unfiling requires ownership of the project");
   }

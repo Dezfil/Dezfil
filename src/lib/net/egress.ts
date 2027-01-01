@@ -5,6 +5,7 @@ import type {
 } from "node:dns";
 import { isIP } from "node:net";
 import { ApiError } from "@/lib/api/errors";
+import { serverAdvice } from "@/lib/settings/remedy";
 
 /**
  * Egress policy: the server does not contact loopback, private, link-local,
@@ -19,15 +20,13 @@ import { ApiError } from "@/lib/api/errors";
  * the policy must never become a scanner oracle.
  */
 
-/** One message for every blocked destination — never varied, never detailed. */
-const BLOCKED_MESSAGE =
-  "The requested address is not reachable from this server: loopback, " +
-  "private-network, link-local, and metadata addresses are blocked by " +
-  "default. Specific hosts can be allowed with " +
-  "DEZFIL_EGRESS_ALLOWLIST.";
-
+/** One message for every blocked destination: never varied by the address,
+ * never detailed. Only who can allow one depends on how the server is run. */
 export function egressBlockedError(): ApiError {
-  return new ApiError("egress_blocked", BLOCKED_MESSAGE, 403);
+  return new ApiError("egress_blocked",
+    "This server does not open private or internal addresses, and this is one or leads to one." +
+      serverAdvice(" To allow it, name it in DEZFIL_EGRESS_ALLOWLIST and restart.", ""),
+    403);
 }
 
 /** Parse an IP into bytes (4 or 16). Returns null when not an IP. */

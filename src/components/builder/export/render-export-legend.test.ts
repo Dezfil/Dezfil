@@ -58,8 +58,8 @@ describe("server export legend composition", () => {
 
 /** The class texts the exported image draws: the legend panel the export
  * composition mounts, over the rows this module hands it. */
-function drawnClassTexts(layers: Layer[]): string[] {
-  const rendered = { state: "ok" as const, value: { ok: true, geometryType: "POLYGON" } as LayerRenderData };
+function drawnClassTexts(layers: Layer[], known: Partial<LayerRenderData> = {}): string[] {
+  const rendered = { state: "ok" as const, value: { ok: true, geometryType: "POLYGON", ...known } as LayerRenderData };
   const rows = renderExportLegendLayers(layers, null, Object.fromEntries(layers.map((l) => [l.id, rendered])));
   const html = renderToStaticMarkup(createElement(LegendPanel, { layers: rows }));
   // Each class row is a list item: a swatch, then its text.
@@ -98,6 +98,14 @@ describe("the exported image's class texts", () => {
     expect(drawn(null)).toContain(">Sum of people hurt<");
     expect(drawn({ fill: "Injured people" })).toContain(">Injured people<");
     expect(drawn({ fill: "Injured people" })).not.toContain("Sum of");
+  });
+
+  it("draws a time difference in words", () => {
+    const ink = { r: 1, g: 2, b: 3, a: 1 };
+    const base = classed([4]);
+    const late: Layer = { ...base, style: { ...base.style,
+      fill: { type: "categorical", attribute: "delay", palette: "p", map: [{ value: "01:30:00", color: ink }], other: ink } } };
+    expect(drawnClassTexts([late], { intervalFields: ["delay"] })).toEqual(["1 hour 30 minutes", "other"]);
   });
 
   it("draws a typed label in its slot, the rest automatic", () => {

@@ -6,8 +6,8 @@ import styles from "./ParameterForm.module.css";
 
 const ID = "recipe-output-name";
 
-/** The Result's Table name: typed as SQL will read it, with what is wrong
- * with it right under it, and the name it is registered as where that
+/** The Result's Table name: typed as SQL will read it, and one line under it:
+ * what is wrong with it, else the name it is registered as where that
  * differs. The check follows the typing, so it is said politely. */
 export function OutputName({ value, problem, onChange, onTakeBack }: {
   value: string;
@@ -36,7 +36,7 @@ export function OutputName({ value, problem, onChange, onTakeBack }: {
             {problem}
           </FieldMessage>
         </div>
-        {registered !== value.trim() && registered !== "" && (
+        {!problem && registered !== value.trim() && (
           <p className={styles.help}>
             Registered as <strong className={styles.registered}>{registered}</strong>.
           </p>

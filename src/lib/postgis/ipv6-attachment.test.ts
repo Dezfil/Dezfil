@@ -25,7 +25,7 @@ import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
 import { connectionPassword, getConnection, insertConnection } from "@/lib/metadata/connections";
 import { resetSecretKeyCache } from "@/lib/secrets";
 
-const blocked = "The requested address is not reachable from this server: loopback, private-network, link-local, and metadata addresses are blocked by default. Specific hosts can be allowed with DEZFIL_EGRESS_ALLOWLIST.";
+const blocked = "This server does not open private or internal addresses, and this is one or leads to one. To allow it, name it in DEZFIL_EGRESS_ALLOWLIST and restart.";
 const target = { host: "", port: 5432, database: "gis", username: "reader", password: "fixture-secret", ssl: true, sslVerify: false };
 const attachments = () => io.run.mock.calls.filter(([sql]) => String(sql).startsWith("ATTACH "));
 let dir: string;

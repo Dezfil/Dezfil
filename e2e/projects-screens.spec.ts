@@ -467,7 +467,7 @@ test("the Projects list and the project home", async ({
     await expect(page.getByText("Not in a project:")).toBeVisible();
     await expect(
       page.getByText(
-        `${word(m, "map")} · ${word(w, "workflow")} · ${word(d, "dataset")}`,
+        `${word(m, "map")} · ${word(w, "workflow")} · ${word(d, "table")}`,
       ),
     ).toBeVisible();
   });
@@ -495,7 +495,7 @@ test("the Projects list and the project home", async ({
     // The stats line counts what the sections list.
     await expect(page.getByText("1 map", { exact: false }).first()).toBeVisible();
     await expect(page.getByText("1 workflow", { exact: false }).first()).toBeVisible();
-    await expect(page.getByText("2 datasets", { exact: false }).first()).toBeVisible();
+    await expect(page.getByText("2 tables", { exact: false }).first()).toBeVisible();
     await expect(page.getByText("1 published", { exact: false }).first()).toBeVisible();
     // The note: add, persist, clear.
     await page.getByRole("button", { name: "Add a note" }).click();
@@ -668,7 +668,7 @@ test("the Projects list and the project home", async ({
     await page.getByRole("menuitem", { name: "Delete project" }).click();
     await expect(
       page.getByRole("dialog", { name: `Delete ${P1}`, exact: true }).getByText(
-        "Only the project goes. Every map, workflow and dataset in it stays with its owner. Datasets that are also in another project stay there.",
+        "Only the project goes. Every map, workflow and table in it stays with its owner. Tables that are also in another project stay there.",
         { exact: true },
       ),
     ).toBeVisible();
@@ -986,7 +986,7 @@ test("the Projects page: the picture by count and the counts that drop zeros", a
       const rowTwo = page.getByRole("button", { name: `Open ${names.two}` });
       await expect(rowTwo).toContainText("1 map");
       await expect(rowTwo).toContainText("1 workflow");
-      await expect(rowTwo).toContainText("1 dataset");
+      await expect(rowTwo).toContainText("1 table");
       await expect(rowTwo.locator("[data-mark]")).toHaveCount(0);
       // The swatch follows the picture rule: map and workflow, no
       // dataset tile.
@@ -1060,7 +1060,7 @@ test("the project home: facts that drop zeros, only the sections with something,
       const keys = await facts.evaluateAll((els) => els.map((e) => e.getAttribute("data-fact")));
       expect(keys).toEqual(["maps", "datasets", "size", "updated"]);
       await expect(facts.nth(0)).toHaveText("2 maps");
-      await expect(facts.nth(1)).toHaveText("3 datasets");
+      await expect(facts.nth(1)).toHaveText("3 tables");
       await expect(page.locator("[data-picture]")).toHaveCount(0);
       // Publish a map: the published fact appears, after datasets.
       const maps = (await api(page, "GET", `/api/maps?project=${two}`)) as { id: string }[];
@@ -1313,7 +1313,7 @@ test("the empty project: the plate, the recent card, and one Add that ends it", 
       await expect(mapRow.locator("[data-recent-where]")).toHaveText(`in ${P("Other shelf")}`);
       await expect(mapRow).toContainText("0 layers");
       const dataRow = rows.filter({ hasText: `em_pts_${run}` });
-      await expect(dataRow.locator("[data-recent-kind]")).toHaveText("Dataset");
+      await expect(dataRow.locator("[data-recent-kind]")).toHaveText("Table");
       await expect(dataRow.locator("[data-recent-where]")).toHaveText("not in a project");
       await expect(dataRow).toContainText("2 rows · Points");
       const wfRow = rows.filter({ hasText: P("Loose flow") });

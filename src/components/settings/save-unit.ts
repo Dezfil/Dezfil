@@ -83,7 +83,13 @@ export class WriteRefusal extends Error {
   }
 }
 
-export interface UnitNote { readonly message: string; readonly retry: boolean }
+export interface UnitNote {
+  readonly message: string;
+  readonly retry: boolean;
+  /** The one control the refused write was about, where it was kept as it
+   * changed: whoever pressed it looks there. */
+  readonly key?: string;
+}
 export interface UnitFocus { readonly to: "field" | "undo" | "reset" | "heading"; readonly key?: string; readonly seq: number }
 
 export interface UnitSnapshot {
@@ -652,7 +658,7 @@ export class SaveUnit {
     }
     const message = failure instanceof Error && failure.message ? failure.message : "This could not be saved.";
     const retry = !(failure instanceof WriteRefusal) || failure.status >= 500;
-    this.note = { message, retry };
+    this.note = { message, retry, ...(operation.how === "keep" && keys.length === 1 && { key: keys[0] }) };
     this.failed = operation;
     if (operation.how === "keep") {
       // Nothing was kept: a choice or a number shows what the server holds.

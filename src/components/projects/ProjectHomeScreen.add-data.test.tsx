@@ -212,7 +212,7 @@ describe("an empty project's Add data", () => {
       }));
     });
     await settle();
-    expect(shown()).toEqual([["warn", "1 table ready. · roads.csv could not be imported · rivers.zip unconfirmed, check the listing"]]);
+    expect(shown()).toEqual([["warn", "1 table ready. · roads.csv could not be imported · rivers.zip could not be confirmed, look for it in Data"]]);
     expect(hosted.resets).toBe(1);
     // A clean batch settling after the close is said too.
     await act(async () => {

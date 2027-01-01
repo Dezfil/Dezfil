@@ -83,7 +83,7 @@ export async function writeInstalledRecord(
   const expected = measuredMembers(admitted);
   const given = Object.keys(install.measured);
   if (expected.length !== given.length || expected.some((m) => !given.includes(m))) {
-    throw new Error("A record measures every dataset and bundled result of the version, and nothing else.");
+    throw new Error("A record measures every table and bundled result of the version, and nothing else.");
   }
   const record: InstalledRecord = {
     formatVersion: RECORD_FORMAT_VERSION,
@@ -143,7 +143,7 @@ export async function readInstalledVersion(folder: string): Promise<InstalledVer
   const expected = measuredMembers(admitted);
   const measured = Object.keys(record.measured);
   if (expected.length !== measured.length || expected.some((m) => !measured.includes(m))) {
-    mismatch("The record must measure every dataset and bundled result, and nothing else.");
+    mismatch("The record must measure every table and bundled result, and nothing else.");
   }
   return { folder, record, admitted };
 }

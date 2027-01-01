@@ -63,7 +63,7 @@ const reads = async (who: string, sql: string) => (await executeQuery(scopes[who
 describe("a run of someone else's workflow", () => {
   it("reads what its runner and the workflow's owner both reach", async () => {
     const step = sqlStep("SELECT * FROM bob.sites", "weekly");
-    expect(await run("bob", step)).toEqual({ state: "failed", message: 'The dataset "bob.sites" is not available to you.' });
+    expect(await run("bob", step)).toEqual({ state: "failed", message: 'The table "bob.sites" is not available to you.' });
     expect(output("bob", "weekly")).toBeUndefined();
 
     fileDataset("P", tables.sites.id);
@@ -112,7 +112,7 @@ describe("a listing of datasets in a workflow's step", () => {
     for (const who of ["ada", "bob"]) {
       const answer = await run(who, step);
       expect(answer.state).toBe("failed");
-      expect(answer.message).toContain("cannot list datasets or their columns");
+      expect(answer.message).toContain("cannot list tables or their columns");
       expect(output(who, "listing")).toBeUndefined();
     }
   }, 60_000);
@@ -141,7 +141,7 @@ describe("a workflow that changes hands", () => {
     db().prepare("UPDATE recipe_steps SET proposed_parameters = ? WHERE id = ?").run(JSON.stringify({ sql: "SELECT * FROM bob.sites", name: "weekly" }), step);
     const refused = await post("ada", "transfer", { to: "bob" });
     expect(refused).toEqual({ status: 400, body: { error: { code: "sql_error",
-      message: 'Step 1 keeps this workflow from changing hands. The dataset "bob.sites" is not available to you. Change or remove the step first.' } } });
+      message: 'Step 1 keeps this workflow from changing hands. The table "bob.sites" is not available to you. Change or remove the step first.' } } });
     expect(ownerOf(W)).toBe("ada");
     db().prepare("UPDATE recipe_steps SET proposed_parameters = NULL WHERE id = ?").run(step);
     expect((await post("ada", "transfer", { to: "bob" })).status).toBe(200);
@@ -150,7 +150,7 @@ describe("a workflow that changes hands", () => {
 
   it("holds a named input to the same", async () => {
     addStep(W, { operation: "buffer", parameters: { input: "bob.sites", distance: 10, unit: "m", name: "ring" } });
-    expect((await post("ada", "transfer", { to: "bob" })).body.error?.message).toContain('The dataset "bob.sites" is not available to you.');
+    expect((await post("ada", "transfer", { to: "bob" })).body.error?.message).toContain('The table "bob.sites" is not available to you.');
     fileDataset("P", tables.sites.id);
     expect((await post("ada", "transfer", { to: "bob" })).status).toBe(200);
   });
@@ -167,8 +167,8 @@ describe("a copy of someone else's workflow", () => {
   });
 
   it.each([
-    ["the copier's own dataset, which its owner cannot read", "SELECT * FROM bob.sites", /^The workflow's owner cannot read the dataset "bob\.sites"\. Add it to the workflow's project first\.$/],
-    ["a computed name that may change", "SELECT * FROM query_table(CASE WHEN now() < TIMESTAMP '2100-01-01' THEN 'roads' ELSE 'roads' END)", /computes a dataset's name from something that changes/],
+    ["the copier's own dataset, which its owner cannot read", "SELECT * FROM bob.sites", /^The workflow's owner cannot read the table "bob\.sites"\. Add it to the workflow's project first\.$/],
+    ["a computed name that may change", "SELECT * FROM query_table(CASE WHEN now() < TIMESTAMP '2100-01-01' THEN 'roads' ELSE 'roads' END)", /computes a table's name from something that changes/],
   ])("is not made over %s", async (_what, sql, message) => {
     sqlStep(sql, "weekly");
     const before = db().prepare("SELECT count(*) AS n FROM recipes").get();

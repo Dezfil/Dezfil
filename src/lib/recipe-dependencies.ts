@@ -86,7 +86,7 @@ export async function readWorkflowDependencies(
       throw new ApiError(
         "dependencies_unresolved",
         `The node at position ${step.ordinal + 1} (${step.operation}) ` +
-          `could not be analyzed, so the workflow's datasets cannot be ` +
+          `could not be analyzed, so the workflow's tables cannot be ` +
           `listed completely. ` +
           `${cause instanceof Error ? cause.message : String(cause)}`,
         422,

@@ -125,7 +125,7 @@ export async function refreshUrlSpatial(
           db,
         );
         if (!swapped) {
-          if (getOwnedTableByName(scope, c.member.name, db)?.id === c.member.id) throw new ApiError("input_changed", "A dataset changed while the group refresh ran; the group was left as it was.", 409);
+          if (getOwnedTableByName(scope, c.member.name, db)?.id === c.member.id) throw new ApiError("input_changed", "A table changed while the group refresh ran; the group was left as it was.", 409);
           throw new ApiError(
             "not_found",
             `Table "${c.member.name}" was deleted while the refresh ran; ${

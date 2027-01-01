@@ -320,7 +320,7 @@ describe("the map's reader roads", () => {
         ok: false,
         error: {
           code: "render_bytes_exceeded",
-          message: "This layer's answer is larger than 256 bytes, the limit for one layer drawn in the map. A template draws within the limit; make a copy to draw all of it.",
+          message: "This layer has more data than the 256 bytes that a template can draw for one layer. Make a copy to draw all of it.",
         },
       });
     } finally {
@@ -402,8 +402,7 @@ describe("the map's reader roads", () => {
     const render = await call("GET", `/api/layers/${layer}/render`, byCookie());
     expect(render.body).toMatchObject({ layerId: layer, ok: false, error: { code: "render_cap_exceeded" } });
     expect((render.body!.error as { message: string }).message).toBe(
-      `This layer has ${(300_000).toLocaleString()} features, over the render cap of ${(250_000).toLocaleString()}. ` +
-        "A template draws within the cap; make a copy to draw all of it.");
+      "This layer has 300,000 features, more than the 250,000 that a template can draw. Make a copy to draw all of them.");
     expect(f.db.prepare("SELECT count(*) AS n FROM layer_tiles").get()).toEqual({ n: 0 });
     // Its other layer draws.
     expect((await call("GET", "/api/layers/template.crowded-stations.1.layer.layer-districts/render", byCookie())).body).toMatchObject({ ok: true });
@@ -415,7 +414,7 @@ describe("the map's reader roads", () => {
     expect(render.status).toBe(200);
     expect(render.body).toMatchObject({ layerId: STATIONS, ok: false, error: { code: "render_cap_exceeded" } });
     expect((render.body!.error as { message: string }).message).toBe(
-      "This layer has 6 features, over the render cap of 3. A template draws within the cap; make a copy to draw all of it.");
+      "This layer has 6 features, more than the 3 that a template can draw. Make a copy to draw all of them.");
     expect(f.db.prepare("SELECT count(*) AS n FROM layer_tiles").get()).toEqual({ n: 0 });
     expect(await readdir(path.join(dataDir(), "tiles"), { recursive: true, withFileTypes: true })
       .then((entries) => entries.filter((entry) => entry.isFile()).map((entry) => entry.name)).catch(() => [])).toEqual([]);
@@ -536,7 +535,7 @@ describe("a template's datasets", () => {
   it("answer a person's layer naming one with that layer's refusal: the resource refusal naming it, or the home's own", async () => {
     // Read by a viewer of the map's project: the resource refusal names the reference.
     const viewer = await call("GET", `/api/layers/${ownLayer}/render`, byAdminCookie());
-    expect(viewer.body).toMatchObject({ ok: false, error: { code: "sql_error", message: 'The dataset "stations" is not available to you.' } });
+    expect(viewer.body).toMatchObject({ ok: false, error: { code: "sql_error", message: 'The table "stations" is not available to you.' } });
     // Read by its owner, whose home it binds in: there is no such table there, as for any name it lacks.
     const owner = await call("GET", `/api/layers/${ownLayer}/render`, byCookie());
     expect(owner.body).toMatchObject({ ok: false, error: { code: "table_missing", message: 'The table "stations" does not exist.' } });
@@ -545,7 +544,7 @@ describe("a template's datasets", () => {
   it("are the only ones a template's layer binds: one naming the caller's own dataset is refused naming it", async () => {
     for (const headers of [byCookie(), byToken()]) {
       const render = await call("GET", `/api/layers/${STRAY_STATIONS}/render`, headers);
-      expect(render.body).toMatchObject({ layerId: STRAY_STATIONS, ok: false, error: { code: "sql_error", message: 'The dataset "roads" is not available to you.' } });
+      expect(render.body).toMatchObject({ layerId: STRAY_STATIONS, ok: false, error: { code: "sql_error", message: 'The table "roads" is not available to you.' } });
     }
     const widgets = await call("POST", `/api/maps/${STRAY_MAP}/widget-values`, byCookie(), {});
     expect(widgets.body).toMatchObject({ widgets: [{ id: "widget-riders", errorCode: "sql_error" }] });

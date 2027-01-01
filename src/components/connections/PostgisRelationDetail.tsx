@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { counted } from "@/lib/counted";
 import type { PgConnection } from "@/lib/metadata/connections";
 import type { DataTable } from "@/components/api";
 import { readApiError } from "@/components/api";
@@ -121,7 +122,7 @@ export function PostgisRelationDetail({
           onClick={() => setColumnsOpen((open) => !open)}
         >
           <span className={styles.caret} aria-hidden><CaretIcon /></span>
-          {preview.data ? `${preview.data.columns.length} columns` : "Columns"}
+          {preview.data ? counted(preview.data.columns.length, "column") : "Columns"}
         </button>
       </div>
 

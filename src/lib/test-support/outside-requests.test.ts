@@ -109,8 +109,12 @@ describe("a request off this machine", () => {
     // through, the connection would land on this machine's own fixture.
     dns.lookup.mockResolvedValue([{ address: "0.0.0.0", family: 4 }]);
     vi.stubEnv("DEZFIL_EGRESS_ALLOWLIST", "fixture.test");
-    await expect(openRemote(`http://fixture.test:${new URL(base).port}/data?key=${SEED}`)).rejects
-      .toThrow("Refused by the test guard: http://fixture.test is not on this machine.");
+    // The engine says it in its own words; the guard's are the cause.
+    const { port } = new URL(base);
+    await expect(openRemote(`http://fixture.test:${port}/data?key=${SEED}`)).rejects.toMatchObject({
+      message: `fixture.test:${port} could not be reached (ETESTOUTSIDE).`,
+      cause: { message: "Refused by the test guard: http://fixture.test is not on this machine." },
+    });
     expect(reached).toEqual([]);
     expect(guard.attempts).toEqual(["http://fixture.test"]);
   });

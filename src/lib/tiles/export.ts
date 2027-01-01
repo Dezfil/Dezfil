@@ -7,7 +7,7 @@ import { boundedEvaluation, isOutOfMemory } from "@/lib/query/bounded";
 import { filteredSql } from "@/lib/query/compile";
 import { geojsonColumns } from "@/lib/export/geojson-columns";
 import type { LayerFilter } from "@/lib/viz";
-import { serverAdvice } from "@/lib/settings/remedy";
+import { TileBuildTooSlow } from "./size-watch";
 
 /**
  * Stage one of a tile build: stream the layer's effective simple-features
@@ -95,14 +95,7 @@ function writeRows(scope: DatasetScope, input: ExportInput, outFile: string, sig
     {
       scope, signal, stopEnds: true,
       budgetMs: limits.tileBuildTimeoutMs,
-      timeoutError: () =>
-        new ApiError(
-          "tile_build_timeout",
-          `Exporting the layer's result exceeded the ${Math.round(
-            limits.tileBuildTimeoutMs / 1000,
-          )}s tile-build timeout. Narrow the layer, or ${serverAdvice("raise DEZFIL_TILE_BUILD_TIMEOUT_S")}.`,
-          422,
-        ),
+      timeoutError: () => new TileBuildTooSlow(limits.tileBuildTimeoutMs),
     },
   );
 }

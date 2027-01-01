@@ -44,7 +44,7 @@ const spoken = () => form.all('[aria-live="polite"]').map((element) => element.t
 describe("a workflow step's fields", () => {
   it("are named in sentence case, one label each", async () => {
     await open({ input: "stops", distance: 500, name: "ring" });
-    expect(form.all("label").map((label) => label.textContent)).toEqual(["Features to buffer", "Distance (m)", "Dataset name"]);
+    expect(form.all("label").map((label) => label.textContent)).toEqual(["Features to buffer", "Distance (m)", "Table name"]);
   });
 
   it("say a taken name under the name, politely", async () => {

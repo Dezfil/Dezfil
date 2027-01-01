@@ -60,7 +60,7 @@ test("an Editor's own same-named dataset lands on the owner's workflow as theirs
       // Two tiles on the canvas, each drawing its own dataset's rows.
       const canvas = page.getByRole("application", { name: "Workflow canvas" });
       await expect(canvas.getByRole("group", { name: `bo_${tag}.${roads}, source table`, exact: true })).toContainText("2 rows");
-      await expect(canvas.getByRole("group", { name: `${roads}, source table`, exact: true })).toContainText("1 rows");
+      await expect(canvas.getByRole("group", { name: `${roads}, source table`, exact: true })).toContainText("1 row");
       await expect(pane.getByRole("button", { name: `${roads}, on canvas: centre the view on it`, exact: true })).toBeVisible();
       await expect(pane.getByRole("button", { name: `bo_${tag}.${roads}, on canvas: centre the view on it`, exact: true })).toBeVisible();
     });

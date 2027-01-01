@@ -99,7 +99,7 @@ for (const [who, me] of OTHERS) {
       expect(word).toBe("Draft");
       expect(trigger.getAttribute("data-draft")).toBe("true");
       expect(text()).toContain("Only Lena can publish this mapAsk Lena when it is ready.");
-      expect(text()).toContain("This map reads the dataset lena_vogel.districts.");
+      expect(text()).toContain("This map reads the table lena_vogel.districts.");
       expect(buttons()).not.toContain("Publish map");
       // The instance's rule on who may publish is about one's own maps.
       expect(text()).not.toContain("on this instance");

@@ -582,7 +582,7 @@ describe("what a copy refuses", () => {
     expect(second.status, second.text).toBe(422);
     expect(second.body).toEqual({ error: {
       code: "template_reference_unbound",
-      message: 'The map\'s layer 1 ("Stations") could not be bound to the datasets the copy makes, so nothing was created.',
+      message: 'The map\'s layer 1 ("Stations") could not be bound to the tables the copy makes, so nothing was created.',
     } });
     expect(holdings(f.db, "member")).toEqual(before);
     expect(await tableFiles()).toEqual(files);
@@ -604,7 +604,7 @@ describe("what a copy refuses", () => {
       expect(second.status, second.text).toBe(422);
       expect(second.body).toEqual({ error: {
         code: "template_reference_unbound",
-        message: 'The map\'s layer 1 ("Stations") could not be bound to the datasets the copy makes, so nothing was created.',
+        message: 'The map\'s layer 1 ("Stations") could not be bound to the tables the copy makes, so nothing was created.',
       } });
       expect(holdings(f.db, "member")).toEqual(before);
       expect(await tableFiles()).toEqual(files);

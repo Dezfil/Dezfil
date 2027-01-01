@@ -1,8 +1,8 @@
 import { deriveTableName } from "@/lib/ingest/naming";
-import { plainName } from "@/lib/plain-name";
+import { NO_PLAIN_NAME, plainName } from "@/lib/plain-name";
 import type { OperationDef, OperationParameter } from "@/lib/operations/catalog";
 import { suitsFieldType } from "@/lib/operations/column-types";
-import { COLUMN_FOR_EACH, formsOf, headed } from "@/lib/operations/parameter-words";
+import { askedFor, COLUMN_FOR_EACH, headed } from "@/lib/operations/parameter-words";
 import type { TableListing } from "../../api";
 
 /**
@@ -66,12 +66,11 @@ export function nameProblem(
   // `table`, so a user who typed punctuation would be promised their name and
   // handed a stranger's. Refusing here is what keeps the promise honest.
   if (plainName(trimmed) === "") {
-    return "That name has no letters or digits in it.";
+    return NO_PLAIN_NAME;
   }
   const registered = registeredName(trimmed);
   if (taken(registered)) {
-    return `A table named “${registered}” already exists. An operation never ` +
-      `replaces or renames around an existing table. Choose another name.`;
+    return `A table named “${registered}” already exists. Choose another name.`;
   }
   return null;
 }
@@ -147,9 +146,7 @@ export function whatIsMissing(
   const missing: string[] = [];
   for (const input of operation.inputs) {
     if (input.required && !filled(params[input.name])) {
-      // An input's label is already a phrase — "Features to buffer", "Points
-      // to cluster" — and takes no article in front of it.
-      missing.push(input.label.toLowerCase());
+      missing.push(askedFor(operation, input.name));
     }
   }
   for (const parameter of operation.parameters) {
@@ -164,13 +161,7 @@ export function whatIsMissing(
       String(params[parameter.requiredWhen.parameter] ?? "") ===
         parameter.requiredWhen.equals;
     if ((parameter.required || conditional) && !filled(params[parameter.name])) {
-      // A list's label is already plural — "Choose bands", never "a bands".
-      missing.push(
-        formsOf(operation.id, parameter.name)?.choose ??
-          (parameter.type === "number_list"
-            ? parameterLabel(parameter.name)
-            : `a ${parameterLabel(parameter.name)}`),
-      );
+      missing.push(askedFor(operation, parameter.name));
       continue;
     }
     // **A list of calculations is not complete because it is non-empty.** An
@@ -302,14 +293,14 @@ export function numberListProblem(
   // The served cardinality: the control offers maxItems slots,
   // but the form is not the only caller of this logic.
   if (parameter.maxItems !== undefined && value.length > parameter.maxItems) {
-    return `At most ${parameter.maxItems} ${parameterLabel(parameter.name)} values.`;
+    return `At most ${parameter.maxItems} values.`;
   }
   if (
     parameter.minItems !== undefined &&
     parameter.minItems > 1 &&
     value.length < parameter.minItems
   ) {
-    return `At least ${parameter.minItems} ${parameterLabel(parameter.name)} values.`;
+    return `At least ${parameter.minItems} values.`;
   }
   const floor = parameter.itemMin ?? 1;
   const broken = value.find(
@@ -320,10 +311,7 @@ export function numberListProblem(
       item < floor,
   );
   if (broken !== undefined) {
-    return (
-      `Each ${parameterLabel(parameter.name)} value is a whole number of ` +
-      `at least ${floor}.`
-    );
+    return `Each value is a whole number of at least ${floor}.`;
   }
   if (parameter.itemsUnique === true && new Set(value).size !== value.length) {
     const seen = new Set<number>();

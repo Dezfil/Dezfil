@@ -5,6 +5,7 @@ import { readOperations, type TableInspection } from "../api";
 import { PostgisProvenance } from "../connections/PostgisProvenance";
 import type { RecipeSummary } from "../builder/drawer/recipe-model";
 import { GeometryProvenance } from "../GeometryProvenance";
+import { TechnicalDetail } from "../ui/ErrorNote";
 import { InfoIcon } from "../ui/icons";
 import { focusForNow } from "../ui/focus-for-now";
 import { releaseLine } from "./overture-release";
@@ -97,6 +98,7 @@ export function TableOrigin({ table, own, recipes, onSettled, onUpdate, onChange
           )}
         </p>
       )}
+      {state?.detail && <TechnicalDetail detail={state.detail} />}
     </div>
   );
 }

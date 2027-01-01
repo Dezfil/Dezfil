@@ -61,7 +61,7 @@ it("erases populated parked native conversations, confirmations, traces and term
 it("waits for held provider promises and drops unread stream buffers, revisions and abort listeners before completion", async () => {
   const scopes = [testAccountScope(undefined, "target"), testAccountScope(undefined, "control")];
   const holds = scopes.map(() => Promise.withResolvers<ProviderReply>()), entered = scopes.map(() => Promise.withResolvers<void>());
-  const revisions = scopes.map(() => { const r = new AssistantRevisions(); r.observe("/api/maps/private-map", { editRevision: "private-revision", layers: [{ id: "private-layer" }] }); return r; });
+  const revisions = scopes.map(() => { const r = new AssistantRevisions(); r.observe("/api/maps/private-map", { editRevision: "private-revision", layers: [{ id: "private-layer", name: "Private name" }] }); return r; });
   const requests = scopes.map(() => new Request("http://instance.test/api/assistant/messages"));
   const responses = scopes.map((scope, i) => {
     const run = assistantRuns.reserve(scope); assistantRuns.bind(scope, run.id, {});
@@ -70,11 +70,12 @@ it("waits for held provider promises and drops unread stream buffers, revisions 
     return runStream(scope, runAssistant(provider, { message: "private input", history: [] }, { scope, revisions: revisions[i], baseUrl: "http://unused.invalid", runId: run.id, signal: control.signal }), run.id, control);
   });
   await Promise.all(entered.map(e => e.promise)); await new Promise(r => setImmediate(r));
-  const ids = ["memory:src/lib/assistant/edit-revisions.ts#AssistantRevisions.parents", "memory:src/lib/assistant/edit-revisions.ts#AssistantRevisions.revisions", "memory:src/lib/assistant/execution-control.ts#executionControl.signal", "memory:assistant-work", "memory:assistant-cleanups"];
+  const ids = ["memory:src/lib/assistant/edit-revisions.ts#AssistantRevisions.parents", "memory:src/lib/assistant/edit-revisions.ts#AssistantRevisions.revisions", "memory:src/lib/assistant/edit-revisions.ts#AssistantRevisions.names", "memory:src/lib/assistant/execution-control.ts#executionControl.signal", "memory:assistant-work", "memory:assistant-cleanups"];
   const probes = Object.fromEntries(ids.map(id => [id, { populate() {}, dispose() {}, observe() {
     const read = (i: number): string[] => {
       if (id.endsWith(".parents")) return revisions[i].entriesForTests().parents.map(value => JSON.stringify(value));
       if (id.endsWith(".revisions")) return revisions[i].entriesForTests().revisions.map(value => JSON.stringify(value));
+      if (id.endsWith(".names")) return revisions[i].entriesForTests().names.map(value => JSON.stringify(value));
       if (id.endsWith(".signal")) return getEventListeners(requests[i].signal, "abort").map((_, index) => String(index));
       const state = assistantWorkForTests(scopes[i].accountId); return Array.from({ length: id === "memory:assistant-work" ? state.work : state.cleanups }, (_, index) => String(index));
     }; return { target: read(0), control: read(1) };

@@ -68,7 +68,7 @@ it("has settings for every tool of the catalog", () => {
 });
 
 const refusal = async (operation: string, params: Record<string, unknown>) => {
-  try { await compileOperation(testAccountScope(), operation, params, { rows: false }); return null; } catch (error) { return error as { code: string; message: string }; }
+  try { await compileOperation(testAccountScope(), operation, params, { rows: false }); return null; } catch (error) { return error as { code: string; message: string; extra: Record<string, unknown> }; }
 };
 
 it.each(TOOLS)("accepts what %s runs with, and misses what it cannot run without", async (operation) => {
@@ -80,29 +80,74 @@ it.each(TOOLS)("accepts what %s runs with, and misses what it cannot run without
     const problem = settingsProblem(operation, without);
     // Never stricter than the run itself.
     if (problem) expect(await refusal(operation, without)).toMatchObject({ code: "invalid_request" });
-    // What is missing is named, by its word where the comparison says it.
-    expect(problem?.message, key).toMatch(key === "value" ? /needs a value to compare against/ : `"${key}"`);
+    // What is missing is asked for in words, and named for a program beside them.
+    expect(problem?.message, key).toMatch(key === "name" ? "The result needs a name." : /^Choose [a-z].+\.$/);
+    expect(problem?.extra, key).toEqual({ parameter: key });
   }
 }, 60_000);
 
 it.each([
-  ["buffer", { distance: -5 }, `"distance" must be a positive number of metres on the ground.`],
-  ["buffer", { distance: "12" }, `"distance" must be a positive number of metres on the ground.`],
-  ["buffer", { distance: 1e9 }, /^"distance" must be at most /],
-  ["h3_cell", { resolution: 99 }, /^"resolution" must be between 0 and 15\./],
-  ["hotspot", { value: "sum" }, /^The Hotspot .* needs a "field" parameter\.$/],
-  ["isochrone", { bands: [5, 5] }, "Each band is asked once. 5 appears twice."],
-  ["isochrone", { travel_mode: "rowing" }, /^"rowing" is not a way of travelling /],
-  ["filter_by_location", { relation: "within_distance" }, `The Filter by location needs a "distance" parameter.`],
-  ["filter_by_location", { relation: "intersects", distance: -4 }, `"distance" must be a positive number of metres on the ground.`],
-  ["filter_rows", { value: undefined }, `The "equals" comparison needs a value to compare against.`],
-  ["filter_rows", { comparison: "less_than", value: null }, `The "less than" comparison needs a value to compare against.`],
-  ["join_by_key", { left_key: "" }, `The Join by key needs a column of the first dataset ("left_key").`],
+  ["buffer", { distance: -5 }, "The distance must be a number of metres, more than 0."],
+  ["buffer", { distance: "12" }, "The distance must be a number of metres, more than 0."],
+  ["buffer", { distance: 1e9 }, /^The distance must be at most /],
+  ["h3_cell", { resolution: 99 }, /^The resolution must be between 0 and 15\./],
+  ["hotspot", { value: "sum" }, "Choose the column to add up."],
+  ["isochrone", { bands: [5, 5] }, "Each travel time is asked once. 5 appears twice."],
+  ["filter_by_location", { relation: "within_distance" }, "Choose a distance."],
+  ["filter_by_location", { relation: "intersects", distance: -4 }, "The distance must be a number of metres, more than 0."],
+  ["filter_rows", { value: undefined }, "Choose a value."],
+  ["filter_rows", { comparison: "less_than", value: null }, "Choose a value."],
+  ["join_by_key", { left_key: "" }, "Choose a column of the first table."],
 ] as const)("%s with %j is refused as its run refuses it", async (operation, change, message) => {
   const params = { ...ACCEPTED[operation], name: "out", ...change };
   const problem = settingsProblem(operation, params);
   expect(problem?.message).toEqual(typeof message === "string" ? message : expect.stringMatching(message));
   expect(await refusal(operation, params)).toMatchObject({ code: problem!.code, message: problem!.message });
+}, 60_000);
+
+/** Every setting that is one of a few choices, and how it is spoken of. */
+const CHOICES = OPERATIONS.flatMap(({ id, parameters }) => parameters.filter(({ type }) => type === "enum").map(({ name, options }) => [id, name, options!.join(", ")] as const));
+const SPOKEN: Record<string, string> = {
+  spatial_join: "How they match", filter_by_location: "How they match", filter_rows: "How to compare", hotspot: "What a cell counts", isochrone: "The way to travel",
+};
+it.each(CHOICES)("%s says which choices there are where its %s is none of them: %s", async (operation, setting, choices) => {
+  for (const value of ["rowing", 5, 0, false, ["driving"], { [setting]: 1 }]) {
+    const params = { ...ACCEPTED[operation], name: "out", [setting]: value };
+    const said = [settingsProblem(operation, params), await refusal(operation, params)].map((one) => [one?.message, one?.extra]);
+    const wrong = [`${SPOKEN[operation]} must be one of these: ${choices}.`, { parameter: setting }];
+    expect(said, JSON.stringify(value)).toEqual([wrong, wrong]);
+  }
+  // Left out, it is the usual one.
+  for (const none of [undefined, null, ""]) expect(settingsProblem(operation, { ...ACCEPTED[operation], name: "out", [setting]: none })?.extra?.parameter).not.toBe(setting);
+}, 60_000);
+
+it.each([
+  ["measure_columns", "measures", "area", "Choose what to measure.", "What to measure must be a list of these: area, length, x, y."],
+  ["group_summarize", "aggregates", "count", "Choose what to calculate.", "What to calculate must be a list."],
+  ["spatial_join", "carry", "count", /^Choose what to bring over/, "What to bring over must be a list."],
+  ["isochrone", "bands", 5, "Choose the travel times.", "The travel times must be a list of up to 4 whole numbers of minutes."],
+] as const)("%s asks for its %s only where there are none, and says that a list is needed for %j", async (operation, setting, single, asks, needsList) => {
+  const said = async (value: unknown) => {
+    const params = { ...ACCEPTED[operation], name: "out", [setting]: value };
+    return [settingsProblem(operation, params)?.message, (await refusal(operation, params))?.message];
+  };
+  for (const none of [undefined, null, []]) for (const message of await said(none)) expect(message, JSON.stringify(none)).toEqual(typeof asks === "string" ? asks : expect.stringMatching(asks));
+  for (const wrong of [single, 7, { area: true }, false]) expect(await said(wrong), JSON.stringify(wrong)).toEqual([needsList, needsList]);
+}, 60_000);
+
+/** Every setting that names one table or one column, with what it needs to be asked. */
+const SINGLE = OPERATIONS.flatMap(({ id, inputs, parameters }) => [
+  ...inputs.filter(({ required }) => required).map(({ name }): [string, string, string, object] => [id, name, "Choose one table, by its name.", {}]),
+  ...parameters.filter(({ type }) => type === "field").map(({ name }): [string, string, string, object] => [id, name, "Choose one column, by its name.", id === "hotspot" ? { value: "sum" } : {}]),
+]);
+it.each(SINGLE)("%s asks for its %s only where there is none, and says what a value of the wrong kind should be: %s", async (operation, setting, wrongKind, asked) => {
+  const said = async (value: unknown) => {
+    const params = { ...ACCEPTED[operation], ...asked, name: "out", [setting]: value };
+    return [settingsProblem(operation, params), await refusal(operation, params)].map((one) => [one?.message, one?.extra]);
+  };
+  const missing = [expect.stringMatching(/^Choose (?!one )/), { parameter: setting }], wrong = [wrongKind, { parameter: setting }];
+  for (const none of [undefined, null, "", []]) expect(await said(none), JSON.stringify(none)).toEqual([missing, missing]);
+  for (const value of [7, 0, false, { name: "pts" }, ["pts", "areas"], [7]]) expect(await said(value), JSON.stringify(value)).toEqual([wrong, wrong]);
 }, 60_000);
 
 /** Choices that bring in parameters of their own. */
@@ -130,6 +175,28 @@ it.each([...TOOLS.map((operation): [string, Record<string, unknown>] => [operati
       if (run && !alone && !NEEDS_THE_TABLE.test(run.message)) missed.push([name, value, run.message]);
     }
     expect({ stricter, missed }).toEqual({ stricter: [], missed: [] });
+  }, 60_000);
+
+/** Values that no setting takes, and tables that some inputs do not: one that
+ * is not there, one without shapes, and one whose shapes are areas. */
+const WRONG = [...EMPTY, "nowhere", -1, 1.5, 1e12, {}, ["nowhere"], [-1], [1, 2, 3, 4, 5], [{ aggregate: "nowhere" }], [{ aggregate: "sum" }], [{ aggregate: "sum", field: "nowhere" }], [{ aggregate: "sum", field: "town" }], ADDRESSES, AREAS];
+
+it.each([...TOOLS.map((operation): [string, Record<string, unknown>] => [operation, {}]), ...CHOSEN])(
+  "names the setting for a program wherever %s %j is refused for one", async (operation, choice) => {
+    const accepted: Record<string, unknown> = { ...ACCEPTED[operation], ...choice, name: "out" };
+    const { inputs, parameters } = findOperation(operation), others: unknown[] = [];
+    let refused = 0;
+    for (const { name } of [...inputs, ...parameters]) for (const value of [...WRONG, ...reshaped(accepted[name])]) {
+      const run = await refusal(operation, { ...accepted, [name]: value });
+      if (run === null) continue;
+      refused += 1;
+      // The text of a query is refused by what is wrong with it, not as a
+      // setting, and another table by the column that it does not have.
+      const said = String(run.extra.parameter), itsColumn = inputs.some((input) => input.name === name) && parameters.some((parameter) => parameter.name === said && parameter.ofInput === name);
+      if (said !== name && !itsColumn && name !== "sql") others.push([name, value, said, run.message]);
+    }
+    expect(refused).toBeGreaterThan(0);
+    expect(others).toEqual([]);
   }, 60_000);
 
 it("leaves a setting alone that is no part of the question", () => {

@@ -64,7 +64,7 @@ export function legendItems(layers: NamedStyle[], drawn?: ReadonlyMap<string, Cl
       const heatmap = !unavailable && l.viz?.type === "heatmap";
       const legend = heatmap || unavailable
         ? null
-        : legendFor(l.style, l.viz, { geometryType: l.geometryType, ends: (l.id && drawn?.get(l.id)) || null });
+        : legendFor(l.style, l.viz, { geometryType: l.geometryType, intervals: l.intervals, ends: (l.id && drawn?.get(l.id)) || null });
       return {
         unavailable,
         id: l.id,
@@ -103,6 +103,8 @@ export interface NamedStyle {
   /** The rendered geometry, when known: the constant-row
    * swatch shows the stroke for stroked geometries, the fill elsewhere. */
   geometryType?: LayerRenderGeometryType;
+  /** The columns that hold time differences, whose classes read as words. */
+  intervals?: readonly string[];
   /** Legend text overrides; absent/null = automatic. */
   legendTitle?: string | null;
   legendLabels?: (string | null)[] | null;

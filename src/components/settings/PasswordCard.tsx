@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { ErrorNote } from "@/components/ui/ErrorNote";
 import { useRefusalFocus } from "@/components/ui/use-refusal-focus";
 import { PasswordField } from "./PasswordField";
-import { accountRequest, failureMessage, settingsWrite } from "./api";
+import { accountRequest, currentPasswordRefusal, failureMessage, settingsWrite } from "./api";
 import { WriteRefusal } from "./save-unit";
 import { useGuardEntry } from "./settings-guard";
 import { cardFormClass, CardActions, Note, SavedMark } from "./SettingsCard";
@@ -38,7 +38,8 @@ export function PasswordCard() {
     try {
       await settingsWrite("/api/account/password", "POST", { currentPassword: current, password });
       setCurrent(""); setPassword(""); setSaved(true);
-    } catch (error) {
+    } catch (failure) {
+      const error = currentPasswordRefusal(failure, current);
       const about = (error instanceof WriteRefusal && ABOUT[error.code]) || null;
       setError({ about, message: failureMessage(error) });
       if (about) refused();

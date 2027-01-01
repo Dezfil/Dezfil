@@ -1,3 +1,4 @@
+import { kindWord } from "@/lib/kind-word";
 import { unreachedProjects } from "../scope/model";
 import type { PersonLabel } from "../sharing/people";
 import { activeMembers, listNames, membersLine, namesWithMore } from "../sharing/share-model";
@@ -77,7 +78,7 @@ function gain(
 ): Phrase[] {
   if (to.kind === "new" || to.kind === "not-in") return [];
   const along = tickedWords(ticked.data.length, ticked.workflows.length);
-  const everything = along ? `the ${noun} and ${along}` : `the ${noun}`;
+  const everything = along ? `the ${kindWord(noun)} and ${along}` : `the ${kindWord(noun)}`;
   const people = known(to);
   if (people === null) return [strong(`Everyone in ${to.name}`), { text: ` will see ${everything}.` }];
   // Somebody may see the map already and be new to the data that comes along.
@@ -123,7 +124,7 @@ function losses(noun: SubjectKind, from: readonly Place[], workflows: readonly P
     const isHere = ({ id }: Filed) => group.some((one) => one.id === id);
     const flows = along.filter(isHere).length, named = losing ? name : group.length === 1 ? "it" : "them";
     const what = [
-      ofSubject.some(isHere) ? `the ${noun}` : null,
+      ofSubject.some(isHere) ? `the ${kindWord(noun)}` : null,
       flows ? (flows === 1 ? `the workflow that leaves ${named}` : `the workflows that leave ${named}`) : null,
     ].filter((part) => part !== null).join(" and ");
     const who = losing ? [strong(namesWithMore(losing.map((p) => p.name)))] : [{ text: "People who are only in " }, strong(name)];
@@ -172,7 +173,7 @@ export function accessLine(input: {
  * that project. */
 export function missingLayerLine(to: Place | null, dataset: { goesAlong: boolean; isThere: boolean }): string | null {
   if (!to || to.kind === "new" || to.kind === "not-in" || dataset.goesAlong || dataset.isThere) return null;
-  return othersMayBeIn(to) ? `In ${to.name}, only people who can already open this dataset will see its layer.` : null;
+  return othersMayBeIn(to) ? `In ${to.name}, only people who can already open this table will see its layer.` : null;
 }
 
 /** On a ticked workflow that is in another project than the picked one. */

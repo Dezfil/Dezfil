@@ -47,6 +47,23 @@ describe("the shared controls on a surface with and without a map", () => {
   });
 });
 
+describe("a projection code that cannot be used", () => {
+  const WORDS = "The projection EPSG:99999999 cannot be used here. Check the code, or choose another projection.";
+  it("is said under the code field, which names the message, and nowhere above the projection", () => {
+    const h = renderToStaticMarkup(<SetGeometryControls controller={controller} hasMap={false} state={{
+      ...state, choice: { format: "pair", columns: ["a", "b"], projection: { kind: "other", code: 99999999, text: "99999999" } },
+      preview: preview({ choice: { format: "pair", columns: ["a", "b"], epsg: 99999999 }, issues: [{ code: "unsupported_projection", message: WORDS }] }),
+    }} />);
+    expect(h.split(">Projection")[0]).not.toContain(WORDS);
+    const code = /<input[^>]*aria-label="EPSG code"[^>]*>/.exec(h)![0];
+    expect(code).toContain('aria-invalid="true"');
+    const id = /aria-describedby="([^"]+)"/.exec(code)![1];
+    const message = h.indexOf(`<p data-notice="projection" id="${id}"`);
+    expect(message).toBeGreaterThan(h.indexOf(code));
+    expect(text(h.slice(message))).toMatch(new RegExp(`^${WORDS.replaceAll(".", "\\.")}`));
+  });
+});
+
 const NOT = "These numbers are not degrees.";
 const preview = (answer: Partial<GeometryPreview>): PanelState["preview"] => ({
   status: "ready", key: "k", answerKey: "k", answerRecord: null, message: null,

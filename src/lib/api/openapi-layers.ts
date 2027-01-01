@@ -121,13 +121,13 @@ export const LAYER_RESOURCE_PATHS = {
       description:
         "Recorded on the undo timeline — an undo restores the layer " +
         "whole. Removing one's own sketch layer also deletes its sketch " +
-        "dataset, wherever the map is; removing a layer that draws " +
-        "someone else's sketch leaves their dataset.",
+        "table, wherever the map is; removing a layer that draws " +
+        "someone else's sketch leaves their table.",
       tag: "Layers",
       tool: "delete_layer", mcp: LOCAL_DELETE,
       display: {"verb": "Deleted the layer {subject}", "subject": {"resource": "layers", "argument": "id"}},
       effects: recorded(writes(resource("layers", "id"), resource("maps"), resource("tables"))),
-      confirmation: {"target": "Delete {target}?", "button": "Delete layer", "consequence": "This removes the layer and its bound widgets. Your own sketch layer also deletes its sketch dataset.", "subject": layerSubject},
+      confirmation: {"target": "Delete {target}?", "button": "Delete layer", "consequence": "This removes the layer and its bound widgets. Your own sketch layer also deletes its sketch table.", "subject": layerSubject},
       confirm: true,
       parameters: [pathParam("id", "Layer id."), changeGroupParam, editRevisionParam],
       responses: { ...editRevisionResponses, "200": jsonOk("#/components/schemas/EditRevisionResult", "Deleted. The surviving map revision.") },
@@ -735,7 +735,7 @@ export const LAYER_SCHEMAS = {
         ...WRITTEN_IN_REF,
         description:
           "Where sql was written, when not in this map: the caller's " +
-          "console (a dataset's \"Add to a map\" too), another map or a " +
+          "console (a table's \"Add to a map\" too), another map or a " +
           "workflow. The SQL is carried into this map's SQL home and the " +
           "layer stores the carried text. " + CARRY_RULE + " Omitted, the " +
           "SQL is this map's own, read in its home as every saved layer is.",

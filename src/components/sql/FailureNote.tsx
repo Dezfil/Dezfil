@@ -1,8 +1,8 @@
 "use client";
 
 import { Fragment } from "react";
+import { saidOf } from "@/lib/query/plain-engine";
 import { Button } from "../ui/Button";
-import { EngineWords } from "../ui/EngineWords";
 import { ErrorNote } from "../ui/ErrorNote";
 import { nameToUse, type MissingTable, type Ran } from "./missing-table";
 import { tableReference } from "./sql-draft";
@@ -22,9 +22,6 @@ export interface RunFailure {
   /** Names a snippet left open that nobody wrote yet: it was not sent. */
   open?: string[];
 }
-
-/** What the server said, for who opens it. */
-export const technicalDetail = ({ code, message }: Pick<RunFailure, "code" | "message">) => `${code}: ${message}`;
 
 /** The missing table, in the words of the list on the left. */
 function MissingWords({ missing }: { missing: MissingTable }) {
@@ -65,26 +62,19 @@ function OpenWords({ names }: { names: string[] }) {
 }
 
 /** Why there is no result. A missing table is named, with the name that was
- * likely meant and a button that writes it; everything else has its code and
- * its words. `onUseName` is absent once the query was changed. */
+ * likely meant and a button that writes it; everything else has its sentence.
+ * The database's own words stand behind it with the code. A sentence of the
+ * app's own has nothing behind it: it would only stand there again.
+ * `onUseName` is absent once the query was changed. */
 export function FailureNote({ failure, onUseName, onDismiss }: { failure: RunFailure; onUseName?: () => void; onDismiss: () => void }) {
   const { missing, open } = failure;
   if (open) return <ErrorNote message={<OpenWords names={open} />} onDismiss={onDismiss} />;
   if (missing)
     return (
-      <ErrorNote message={<MissingWords missing={missing} />} detail={technicalDetail(failure)} onDismiss={onDismiss}>
+      <ErrorNote message={<MissingWords missing={missing} />} onDismiss={onDismiss}>
         {onUseName && nameToUse(missing) !== null && <Button onClick={onUseName}>Use that name</Button>}
       </ErrorNote>
     );
-  return (
-    <ErrorNote
-      message={
-        <>
-          <span className={styles.errorCode}>{failure.code}</span>
-          <EngineWords text={failure.message} />
-        </>
-      }
-      onDismiss={onDismiss}
-    />
-  );
+  const said = saidOf(failure.message);
+  return <ErrorNote message={said.message} detail={said.detail && `${failure.code}: ${said.detail}`} onDismiss={onDismiss} />;
 }

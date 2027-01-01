@@ -1,7 +1,7 @@
 "use client";
 
 import { resultKindWord } from "../../geometry-class";
-import { counted } from "../../sql/counted";
+import { counted } from "@/lib/counted";
 import type { RunEnd } from "./run-end";
 import { RunEndNote } from "./RunEndNote";
 import styles from "./SuccessFace.module.css";

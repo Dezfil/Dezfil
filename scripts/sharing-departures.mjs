@@ -184,7 +184,7 @@ async function heldDeparture(base, { owner, member, P, grant }, directory) {
         } else {
           assert.equal(table.status, 404, 'lost input produces no output');
           assert.equal(final.members[0].attempt.error.code, 'sql_error');
-          assert.equal(final.members[0].attempt.error.message, `The dataset "${owner.sqlName}.exclusive" is not available to you.`);
+          assert.equal(final.members[0].attempt.error.message, `The table "${owner.sqlName}.exclusive" is not available to you.`);
         }
       });
       result[`${road}${keepsInput ? 'Private' : 'Refused'}Output`] = 'confirmed';

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { OperationDef } from "@/lib/operations/catalog";
 import type { TableListing } from "../api";
-import { formatCount } from "../api";
 import { IconTable } from "../gallery-icons";
 import { RunInitiator } from "../sharing/RunInitiator";
 import { useOpeningDefaults } from "../screen-defaults";
@@ -17,10 +16,11 @@ import { composeLog, forNode } from "./messages";
 import type { CanvasMember } from "./graph";
 import type { WorkflowRun } from "./run-overlay";
 import { useDatasetReads } from "./use-dataset-reads";
+import { BandFacts } from "./BandFacts";
 import { DataTab } from "./DataTab";
 import { MapTab } from "./MapTab";
 import { ProvenanceTab } from "./ProvenanceTab";
-import { formatClockSeconds } from "../when";
+import { formatLogTime } from "../when";
 import styles from "./ResultsBand.module.css";
 
 /** A listed dataset by the name its reader types: one's own plain, someone
@@ -31,7 +31,7 @@ const TABS: { id: BandTab; label: string }[] = [
   { id: "messages", label: "Messages" },
   { id: "data", label: "Data" },
   { id: "map", label: "Map" },
-  { id: "provenance", label: "Provenance" },
+  { id: "provenance", label: "Origin" },
 ];
 
 /**
@@ -281,14 +281,7 @@ export function ResultsBand({
           )}
         </span>
         {facts ? (
-          <span className={styles.facts} data-band-facts data-rows={facts.rowCount} data-columns={facts.columns.length}>
-            <span>
-              <b>{formatCount(facts.rowCount)}</b> rows
-            </span>
-            <span>
-              <b>{facts.columns.length}</b> columns
-            </span>
-          </span>
+          <BandFacts rowCount={facts.rowCount} columns={facts.columns.length} />
         ) : null}
         {tab === "messages" ? (
           <div className={styles.scope} role="group" aria-label="Which nodes">
@@ -345,7 +338,7 @@ export function ResultsBand({
               <ol className={styles.list} data-band-entries>
                 {entries.map((e) => (
                   <li key={e.id} className={styles.entry} data-lv={e.level} data-run-id={e.runId} data-step-id={e.stepId ?? undefined}>
-                    <span className={styles.ts}>{formatClockSeconds(e.time)}{e.id.endsWith(":start") && <> · <RunInitiator actor={e.runner} /></>}</span>
+                    <span className={styles.ts}>{formatLogTime(e.time)}{e.id.endsWith(":start") && <> · <RunInitiator actor={e.runner} /></>}</span>
                     <span className={styles.lv}>{e.level}</span>
                     <span className={styles.tx}>
                       {e.stepId && e.node && nodeExists(e.stepId) ? (
@@ -353,8 +346,8 @@ export function ResultsBand({
                           {e.node}
                         </button>
                       ) : null}
-                      {/* The words after the node's name; an engine's error
-                          among them is shown as the engine wrote it. */}
+                      {/* The words after the node's name; the engine's own
+                          among them are for whoever opens them. */}
                       <EngineWords text={e.stepId && e.node && nodeExists(e.stepId) ? e.text.slice(e.node.length) : e.text} />
                     </span>
                   </li>

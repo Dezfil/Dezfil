@@ -291,7 +291,7 @@ export const SQL_PAGE_QUERY = [
 const SQL_PAGE_ROWS = 15;
 
 /** What the History scene runs after step 3's query, in order: the page's
- * API example, then a query that fails with sql_error. */
+ * API example, then a query that fails. */
 const SQL_PAGE_HISTORY = [
   "SELECT name, country FROM world_cities ORDER BY population DESC LIMIT 3",
   "SELECT nme FROM world_cities",
@@ -353,18 +353,18 @@ const SQL_PAGE_SCENES = [
     open: openSqlResult,
   },
   {
-    // Step 5's first tab: the Save as dataset panel under the result's
+    // Step 5's first tab: the Save as table panel under the result's
     // bar, the new name typed and not yet saved.
     id: "sql-save-as-dataset",
     file: "use/sql-save-as-dataset.webp",
     pages: ["docs/use/sql.md"],
     kind: "still",
     state: "sql",
-    crop: { selector: [`${SQL_RESULTS} > div:first-child`, '[role=group][aria-label="Save as dataset"]'], margin: 16 },
+    crop: { selector: [`${SQL_RESULTS} > div:first-child`, '[role=group][aria-label="Save as table"]'], margin: 16 },
     async open(page) {
       await openSqlResult(page);
-      await page.getByRole("button", { name: "Save as dataset", exact: true }).click();
-      await page.getByLabel("Name for the new dataset").fill("megacities");
+      await page.getByRole("button", { name: "Save as table", exact: true }).click();
+      await page.getByLabel("Name for the new table").fill("megacities");
     },
   },
   {
@@ -380,7 +380,7 @@ const SQL_PAGE_SCENES = [
     async open(page) {
       await openSqlResult(page);
       for (const sql of SQL_PAGE_HISTORY) await runSqlPageQuery(page, sql);
-      await page.locator(SQL_RESULTS).getByText("sql_error", { exact: true }).waitFor();
+      await page.locator(SQL_RESULTS).getByRole("alert").waitFor();
       await page.getByRole("tab", { name: /^History/ }).click();
       await page.locator("[data-history-card]").nth(SQL_PAGE_HISTORY.length).waitFor();
     },

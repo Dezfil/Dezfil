@@ -16,7 +16,7 @@ export function serverAdvice(own: string, outside = "ask whoever runs this serve
 const FIRST: Partial<Record<NumericSettingKey | ServiceAddressKey, string>> = {
   mapsLimit: "Delete one you no longer need. ",
   projectsLimit: "Delete one you no longer need. ",
-  peopleLimit: "Delete an account that is no longer needed. ",
+  peopleLimit: "Deactivate an account that is no longer needed and delete it. ",
   uploadMaxMb: "Use a smaller file. ",
   remoteMaxMb: "Use a smaller file. ",
   remoteTimeoutS: "Try again later, or use a smaller file. ",

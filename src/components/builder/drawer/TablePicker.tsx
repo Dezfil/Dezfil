@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { TableListing } from "../../api";
 import { geometryGlyphType } from "../../geometry-class";
 import { geometryChipLabel } from "../../table-chips";
-import { counted } from "../../sql/counted";
+import { counted } from "@/lib/counted";
 import {
   acceptsTable,
   geometryClass,

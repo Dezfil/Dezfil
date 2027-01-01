@@ -195,22 +195,22 @@ export const WORKED_EXAMPLES: WorkedExamples = {
       summary: "Upload world-cities.csv",
       description:
         "Needs a token and the file world-cities.csv: 48 cities with latitude and longitude columns. " +
-        "The form's one field, file, carries the file's bytes; the dataset takes its name from the file.",
+        "The form's one field, file, carries the file's bytes; the table takes its name from the file.",
       request: { mediaType: "multipart/form-data", value: { file: WORLD_CITIES_CSV }, files: { file: "world-cities.csv" } },
       response: answer("201", UPLOADED),
     },
   },
   "GET /api/tables": {
     afterUpload: {
-      summary: "List your datasets",
-      description: "Needs a token. Lists world_cities, the dataset the upload made.",
+      summary: "List your tables",
+      description: "Needs a token. Lists world_cities, the table the upload made.",
       response: answer("200", TABLES),
     },
   },
   "POST /api/query": {
     quickstart: {
       summary: "Query the three largest cities",
-      description: "Needs a token and the dataset world_cities, which the upload makes.",
+      description: "Needs a token and the table world_cities, which the upload makes.",
       request: json({ sql: LARGEST_SQL }),
       response: answer("200", {
         columns: [{ name: "name", type: "VARCHAR" }, { name: "country", type: "VARCHAR" }, { name: "population", type: "BIGINT" }],
@@ -225,14 +225,14 @@ export const WORKED_EXAMPLES: WorkedExamples = {
       }),
     },
     unknownTable: {
-      summary: "Query a dataset that does not exist",
-      description: "Needs a token. No dataset need exist: the answer is the error.",
-      request: json({ sql: "SELECT * FROM no_such_dataset" }),
+      summary: "Query a table that does not exist",
+      description: "Needs a token. No table need exist: the answer is the error.",
+      request: json({ sql: "SELECT * FROM no_such_table" }),
       response: answer("400", { error: { code: "sql_error", message: "The query refers to an unknown table.", position: { line: 1, column: 15 }, queryAtFault: true } }),
     },
     valueTooLarge: {
       summary: "Query one value over 2 MiB",
-      description: "Needs a token. No dataset need exist: the one value is over the size a value may have in an answer, so no row is returned.",
+      description: "Needs a token. No table need exist: the one value is over the size a value may have in an answer, so no row is returned.",
       request: json({ sql: "SELECT repeat('x', 3000000) AS value" }),
       response: answer("422", {
         error: {
@@ -245,7 +245,7 @@ export const WORKED_EXAMPLES: WorkedExamples = {
   "POST /api/query/export": {
     csv: {
       summary: "Download a query's result as CSV",
-      description: "Needs a token and the dataset world_cities. The answer is the file largest_cities.csv, every row of the result.",
+      description: "Needs a token and the table world_cities. The answer is the file largest_cities.csv, every row of the result.",
       request: json({ sql: LARGEST_SQL, format: "csv", name: "largest_cities" }),
       response: {
         status: "200",
@@ -256,9 +256,9 @@ export const WORKED_EXAMPLES: WorkedExamples = {
   },
   "POST /api/operations/run": {
     saveAsDataset: {
-      summary: "Save a query's result as the dataset big_cities",
+      summary: "Save a query's result as the table big_cities",
       description:
-        "Needs a token and the dataset world_cities. The run is accepted at once and writes big_cities when it finishes; " +
+        "Needs a token and the table world_cities. The run is accepted at once and writes big_cities when it finishes; " +
         "read its outcome from the run.",
       request: json({ operation: "sql_step", parameters: { sql: SAVE_RUN.run.parameters.sql, name: "big_cities" } }),
       response: answer("202", SAVE_RUN),
@@ -269,16 +269,16 @@ export const WORKED_EXAMPLES: WorkedExamples = {
       summary: "Read the run that saved big_cities, once it finished",
       description:
         "Needs a token and the run saving big_cities started. Until it finishes, its state is queued, then running: " +
-        "read it again until it is succeeded, failed or cancelled. A succeeded run names its dataset under output.",
+        "read it again until it is succeeded, failed or cancelled. A succeeded run names its table under output.",
       parameters: { id: SAVE_RUN.run.id },
       response: answer("200", SAVE_RUN_FINISHED),
     },
   },
   "GET /api/catalogue/tables": {
     firstPage: {
-      summary: "Read a page of one dataset with its columns",
+      summary: "Read a page of one table with its columns",
       description:
-        "Needs a token, and the datasets world_cities and big_cities. nextAfter is the cursor for the next page: send it as after.",
+        "Needs a token, and the tables world_cities and big_cities. nextAfter is the cursor for the next page: send it as after.",
       parameters: { limit: 1 },
       response: answer("200", CATALOGUE_PAGE),
     },
@@ -295,7 +295,7 @@ export const WORKED_EXAMPLES: WorkedExamples = {
     quickstart: {
       summary: "Add the layer Big cities",
       description:
-        "Needs the map World cities with the editRevision creating it answered, and the dataset world_cities. " +
+        "Needs the map World cities with the editRevision creating it answered, and the table world_cities. " +
         "The layer draws the 15 cities of more than 10 million people.",
       parameters: { id: MAP_CREATED.id, "X-Edit-Revision": MAP_CREATED.editRevision },
       request: json({ name: "Big cities", sql: BIG_CITIES_SQL }),

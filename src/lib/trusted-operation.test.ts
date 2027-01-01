@@ -12,7 +12,7 @@ import { withTrustedMutation } from "./trusted-mutation";
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllEnvs(); });
 const held = <T = void>() => Promise.withResolvers<T>();
-const read = (signal?: AbortSignal, budgetMs = 1000) => admitTrustedOperation({ kind: "interactive-read", name: "Dataset inspection", signal, budgetMs });
+const read = (signal?: AbortSignal, budgetMs = 1000) => admitTrustedOperation({ kind: "interactive-read", name: "Table inspection", signal, budgetMs });
 const observed = <T>(promise: Promise<T>): Promise<{ value?: T; error?: unknown }> => promise.then(value => ({ value }), error => ({ error }));
 
 it("admits before queue wait and never starts work whose place arrives expired", async () => {
@@ -170,7 +170,7 @@ it.each(["interactive-read", "import"] as const)("handles an already departed %s
 it("rejects accepted work expiring immediately before commit even without a timer turn", async () => {
   const now = vi.spyOn(performance, "now").mockReturnValue(0);
   const caller = new AbortController();
-  const op = admitTrustedOperation({ kind: "refresh", name: "Dataset refresh", budgetMs: 1000, signal: caller.signal });
+  const op = admitTrustedOperation({ kind: "refresh", name: "Table refresh", budgetMs: 1000, signal: caller.signal });
   let artifact = "previous";
   const result = op.run(async () => {
     caller.abort();
@@ -320,7 +320,7 @@ it("control: a committed success whose cleanup does not fail resolves and settle
 
 it("keeps a committed success through later work, the deadline and departure", async () => {
   const caller = new AbortController();
-  const op = admitTrustedOperation({ kind: "export", name: "Dataset export", signal: caller.signal, budgetMs: 1000 });
+  const op = admitTrustedOperation({ kind: "export", name: "Table export", signal: caller.signal, budgetMs: 1000 });
   const result = observed(op.run(async () => {
     op.assertCanCommit(); op.markCommitted();
     await vi.advanceTimersByTimeAsync(2000); caller.abort();
@@ -463,7 +463,7 @@ it("preserves a nested typed refusal even if a wrapper catches it and attempts a
 
 it("leaves an ordinary nested error to the wrapper that translates it", async () => {
   const translated = new ApiError("not_refreshable", "The stored recipe no longer resolves.", 409);
-  const op = admitTrustedOperation({ kind: "refresh", name: "Dataset refresh", budgetMs: 1000 });
+  const op = admitTrustedOperation({ kind: "refresh", name: "Table refresh", budgetMs: 1000 });
   const result = op.run(async () => {
     try {
       await withTrustedOperation({ kind: "interactive-read", name: "Source read" }, async () => {
@@ -479,7 +479,7 @@ it("decides at once in a helper's catch only for a lifetime outcome", async () =
   const op = read(); const source = held(); const result = observed(op.run(() => source.promise));
   op.refuseIfFinal(new ApiError("malformed_file", "Unreadable.", 422));
   expect(op.decidedAt).toBeNull(); expect(op.signal.aborted).toBe(false);
-  const memory = trustedMemoryRefusal("Dataset inspection", "memory", 3072);
+  const memory = trustedMemoryRefusal("Table inspection", "memory", 3072);
   op.refuseIfFinal(memory);
   expect((await result).error).toBe(memory);
   source.resolve(); await op.settled;

@@ -1,8 +1,8 @@
 ---
 title: "Take something out of a project"
-summary: "Who can take a map, workflow or dataset out of a project, what ends and what stays, and how to put it back."
+summary: "Who can take a map, workflow or table out of a project, what ends and what stays, and how to put it back."
 read_when:
-  - "you want people to stop seeing one of your maps, workflows or datasets without deleting it"
+  - "you want people to stop seeing one of your maps, workflows or tables without deleting it"
   - "you left a project and want your own work out of it"
   - "a removal cannot be undone, or a call answers undo_unavailable"
 audience:
@@ -18,7 +18,7 @@ Taking something out of a project deletes nothing. It ends what people can open 
 
 | You are | You can take out |
 |---|---|
-| The owner of the map, workflow or dataset | It, from any project it is in, also from one you left |
+| The owner of the map, workflow or table | It, from any project it is in, also from one you left |
 | The owner of the project | Anything in it, whoever owns it |
 
 Nobody else sees the button, an admin included.
@@ -26,8 +26,8 @@ Nobody else sees the button, an admin included.
 ## Take something out
 
 1. Point at the card on the project's page, or in **Maps**, **Workflows** or **Data**. On a touch screen its buttons are there already.
-2. Click **Take out of the project**, the folder with a minus sign. If a dataset of yours is in several projects, choose which one. It leaves that one alone. Projects with the same name are told apart by who is in them, or by a number such as **No. 2**, which the **Projects** page shows too.
-3. Read the question. For a dataset, it lists the maps and workflows you can open that use it.
+2. Click **Take out of the project**, the folder with a minus sign. If a table of yours is in several projects, choose which one. It leaves that one alone. Projects with the same name are told apart by who is in them, or by a number such as **No. 2**, which the **Projects** page shows too.
+3. Read the question. For a table, it lists the maps and workflows you can open that use it.
 4. Click **Take it out**. You should see a note that says it is out.
 
 **Add to a project** has the same way out beside the names of the projects the thing is in.
@@ -39,9 +39,9 @@ The question always says that people may lose access, and never who. It cannot n
 | | After it |
 |---|---|
 | The map or workflow | Is in no project. Its owner keeps it, private to them |
-| The dataset | Is out of this project and stays in its others. Its owner and its SQL name stay the same |
+| The table | Is out of this project and stays in its others. Its owner and its SQL name stay the same |
 | People of the project | Can't open it any more, unless they own it or reach it through another project |
-| Maps and workflows that use the dataset | Stay. Whoever lost the dataset sees its layers and steps as not available |
+| Maps and workflows that use the table | Stay. Whoever lost the table sees its layers and steps as not available |
 | Copies, downloads and finished results | Stay with whoever has them |
 | A published map | Stays published, at the same link |
 
@@ -63,7 +63,7 @@ Click **Undo** in the note. The thing is in the project again, as before.
 
 ## With the API
 
-`GET /api/projects/{id}/members/removal` with `kind` and `item` answers what a removal would do, before you do it. For a dataset it lists the maps and workflows that use it and that you can open. Nothing tells of others, so say to people that somebody who relies on the project may lose access.
+`GET /api/projects/{id}/members/removal` with `kind` and `item` answers what a removal would do, before you do it. For a table it lists the maps and workflows that use it and that you can open. Nothing tells of others, so say to people that somebody who relies on the project may lose access.
 
 `PATCH /api/projects/{id}/members` takes the ids to take out in `removeMaps`, `removeRecipes` and `removeTables`. Maps and workflows need their revisions in `expectedRevisions`.
 

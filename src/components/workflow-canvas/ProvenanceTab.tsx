@@ -20,7 +20,7 @@ export function ProvenanceTab({ inspection, labelOf, retry }: { inspection: Read
   if (inspection.status === "reading") {
     return (
       <div className={styles.empty} data-band-reading>
-        <div>Reading the dataset…</div>
+        <div>Reading the table…</div>
       </div>
     );
   }

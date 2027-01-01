@@ -36,7 +36,7 @@ export function assistantEnvironment(url) {
 export const ASSISTANT_MESSAGES = {
   color: "Color the cities by population in five classes",
   count: "Count the cities in each country, largest first",
-  remove: "Delete the world_cities dataset",
+  remove: "Delete the world_cities table",
 };
 
 /** The query the scripted model proposes on the SQL page. No two countries

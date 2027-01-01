@@ -52,21 +52,21 @@ export const INSTANCE_SYSTEM_SCHEMAS = {
     ...object({
       state: STORAGE_STATE_SCHEMA,
       kinds: object({
-        tables: storageUse("Dataset files the metadata registers."),
+        tables: storageUse("Table files the metadata registers."),
         tile_archives: storageUse("Tile archives with a tile record, and what they were built from."),
         service_caches: storageUse("The three service caches' answers."),
         thumbnails: storageUse("Map card images and their evidence, and the small pictures of tables."),
         profile_pictures: storageUse("Each person's current picture."),
         templates: storageUse("Downloaded templates, and the copies of an installed template's data the query engine reads, a file with two names counted once."),
         metadata_database: storageUse("The metadata database and its journal files."),
-        leftover_files: storageUse("What the next restart's sweeps would remove: upload, download and tile scratch, staged project exports with their ownership records, table files no dataset or installed template uses, archives no layer uses and their evidence, unfinished thumbnail writes, small pictures of table files no dataset uses, pictures that are no one's current picture with their ownership records. It includes work in progress."),
+        leftover_files: storageUse("What the next restart's sweeps would remove: upload, download and tile scratch, staged project exports with their ownership records, data files no table or installed template uses, archives no layer uses and their evidence, unfinished thumbnail writes, small pictures of data files no table uses, pictures that are no one's current picture with their ownership records. It includes work in progress."),
         other: storageUse("Everything else in the data folder, including the recovery reserve, key file and server records."),
       }),
       total: storageUse("What the data folder holds: every kind together."),
       disk: { description: "Free and total bytes on the data folder's volume, or null when the system would not say within the read's 10 seconds.",
         oneOf: [object({ free: { type: "integer", minimum: 0 }, total: { type: "integer", minimum: 0 } }), { type: "null" }] },
     }),
-    description: `What the data folder holds, by kind (${STORAGE_KINDS.join(", ")}). Never a name, an owner, an account, a map, a dataset, a path or a file name.`,
+    description: `What the data folder holds, by kind (${STORAGE_KINDS.join(", ")}). Never a name, an owner, an account, a map, a table, a path or a file name.`,
   },
   PartTestAnswer: {
     description: "A part's Test: passed, with the milliseconds the check took, or failed with one reason: not_found (a program, or the spatial " +
@@ -87,17 +87,17 @@ export const INSTANCE_SYSTEM_PATHS = {
       "A cookie request must show it comes from this instance's own page, by an Origin that is this instance's, Sec-Fetch-Site same-origin or the " +
       "X-Dezfil-Account header its pages send; one with none of them, or with another origin's Origin or a cross-site or same-site Sec-Fetch-Site, " +
       "is refused. An admin bearer token calls directly. Responses, including refusals, are private, no-store. " +
-      "Walks the data folder and answers, for each kind of file, the bytes its files take and how many there are: tables (dataset files the metadata " +
+      "Walks the data folder and answers, for each kind of file, the bytes its files take and how many there are: tables (the data files the metadata " +
       "registers), tile_archives (archives with a tile record and what they were built from), service_caches (the three caches' answers), thumbnails " +
       "(map card images and the small pictures of tables), profile_pictures (each person's current picture), templates (downloaded templates, and the copies of an installed " +
       "template's data the query engine reads), metadata_database " +
       "(the database and its journal files), leftover_files (what the next restart's sweeps would remove: upload, " +
-      "download and tile scratch, staged project exports with their ownership records, table files no dataset or installed template uses, archives " +
-      "no layer uses, unfinished thumbnail writes, small pictures of table files no dataset uses, pictures that are no one's current picture; it includes work in progress) and other (the rest, " +
+      "download and tile scratch, staged project exports with their ownership records, data files no table or installed template uses, archives " +
+      "no layer uses, unfinished thumbnail writes, small pictures of data files no table uses, pictures that are no one's current picture; it includes work in progress) and other (the rest, " +
       "such as the key file and the server's " +
       "records); with every kind together and the free and total space on the folder's volume. Each file counts once, however many names it has. " +
       "It takes names and sizes, which files the metadata references and which the installed templates' records name, opening no other file and " +
-      "following no link, and answers no name, owner, account, map, dataset, path or file name. One walk runs at a time: a read during a walk gets that walk's " +
+      "following no link, and answers no name, owner, account, map, table, path or file name. One walk runs at a time: a read during a walk gets that walk's " +
       "answer, and a read within 30 seconds of it gets the same answer, unless a service cache was cleared since the walk began: a Clear ends a " +
       "walk under way at once, the reads already joined to it getting what it had counted, and a read after the Clear never gets a walk begun " +
       "before it but joins one fresh walk. Every read's deadline is 10 seconds from its asking: the walk that answers it cuts every filesystem " +

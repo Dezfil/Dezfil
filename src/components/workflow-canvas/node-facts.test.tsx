@@ -72,18 +72,18 @@ describe("a step's facts", () => {
   it("name the inputs and the settings as the form does, with a distance in its unit and a switch as Yes or No", () => {
     const { inputs, settings, query } = factsOf(step("filter_by_location", NEARBY));
     expect(lines(inputs)).toEqual(["Features to filter: schools", "Features to test against: crossings"]);
-    expect(lines(settings)).toEqual(["Relation: They are within a distance", "Negate: No", "Distance: 150 m"]);
+    expect(lines(settings)).toEqual(["Relation: They are within a distance", "Keep those that do not match: No", "Distance: 150 m"]);
     expect(query).toBeNull();
-    expect(lines(factsOf(step("filter_by_location", { ...NEARBY, negate: true })).settings)).toContain("Negate: Yes");
+    expect(lines(factsOf(step("filter_by_location", { ...NEARBY, negate: true })).settings)).toContain("Keep those that do not match: Yes");
     expect(lines(factsOf(step("isochrone", { input: "schools", mode: "walking", bands: [5, 10], name: "reach" })).settings))
       .toContain("Bands: 5, 10 min");
   });
 
   it("leave out what is not set and what the other settings make no question of", () => {
-    expect(lines(factsOf(step("filter_by_location", { ...NEARBY, relation: "within" })).settings)).toEqual(["Relation: It is inside the other", "Negate: No"]);
+    expect(lines(factsOf(step("filter_by_location", { ...NEARBY, relation: "within" })).settings)).toEqual(["Relation: It is inside the other", "Keep those that do not match: No"]);
     const bare = factsOf(step("filter_by_location", { input: "schools", mask: null, relation: "intersects", negate: undefined, name: "x" }));
     expect(lines(bare.inputs)).toEqual(["Features to filter: schools"]);
-    expect(lines(bare.settings)).toEqual(["Relation: They touch or overlap", "Negate: No"]);
+    expect(lines(bare.settings)).toEqual(["Relation: They touch or overlap", "Keep those that do not match: No"]);
     expect(factsOf(step("group_summarize", { input: "crashes", group_by: [], aggregates: [], name: "x" })).settings).toEqual([]);
   });
 
@@ -92,10 +92,10 @@ describe("a step's facts", () => {
     expect(lines(factsOf(edited).settings)).toContain("Distance: 300 m");
     // Written through the API without its comparison, and run as "equals".
     const open = { input: "tickets", field: "status", value: "open", name: "open_tickets" };
-    const filled = ["Field: status", "Comparison: equals", "Value: open"];
+    const filled = ["Field: status", "Comparison: is", "Value: open"];
     expect(lines(factsOf(step("filter_rows", open)).settings)).toEqual(filled);
     expect(lines(factsOf(step("filter_rows", { ...open, comparison: "" })).settings)).toEqual(filled);
-    expect(lines(factsOf(step("filter_rows", { ...open, comparison: "is_null" })).settings)).toEqual(["Field: status", "Comparison: is_null"]);
+    expect(lines(factsOf(step("filter_rows", { ...open, comparison: "is_null" })).settings)).toEqual(["Field: status", "Comparison: is empty"]);
   });
 
   it("set the names SQL uses apart from words, and keep a query for itself", () => {

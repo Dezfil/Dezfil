@@ -43,7 +43,7 @@ interface Bound { id: string; written: string }
 /** What an admission bound, rechecked when the save commits. */
 export interface SavedAdmission { readonly bound: readonly Bound[] }
 
-const MOVING_NAME = "This SQL computes a dataset's name from something that changes, such as the time. " +
+const MOVING_NAME = "This SQL computes a table's name from something that changes, such as the time. " +
   "In someone else's map or workflow, write the name out.";
 
 const NOTHING: SavedAdmission = Object.freeze({ bound: [] });

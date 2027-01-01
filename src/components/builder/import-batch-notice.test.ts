@@ -52,7 +52,7 @@ describe("importBatchNotice", () => {
         unconfirmed: ["flaky_net"],
       }),
     ).toBe(
-      "bad_geo landed in datasets: adding the layer failed · Adding flaky_net could not be confirmed, reloading",
+      "bad_geo was imported, but its layer could not be added · Adding flaky_net could not be confirmed, so the map is loaded again",
     );
   });
 });
@@ -75,7 +75,7 @@ describe("unlayeredFiles and fileSoftOutcomes", () => {
         // deliberately NOT held (spec out-of-scope carve-out).
         filename: "mixed.gpkg",
         confirmed: 1,
-        outcomes: ["mixed_lookup — adding the layer failed"],
+        outcomes: ["mixed_lookup: its layer could not be added"],
       },
     ];
     expect(unlayeredFiles(files).map((f) => f.filename)).toEqual([
@@ -101,8 +101,8 @@ describe("unlayeredFiles and fileSoftOutcomes", () => {
       }),
     ).toEqual([
       "broken imported as a table: no geometry for a layer",
-      "pts: adding the layer failed",
-      "zones: the layer could not be confirmed; the map reloaded, nothing was retried",
+      "pts: its layer could not be added",
+      "zones: adding its layer could not be confirmed. If it is not on the map, add it again",
     ]);
   });
 });
@@ -128,6 +128,12 @@ describe("uploadBatchNotice", () => {
     expect(uploadBatchNotice(report([entry("a.csv", "failed", "x"), entry("b.csv", "failed", "y")]), "")).toEqual({
       text: "2 files could not be imported (a.csv, b.csv)", tone: "danger",
     });
+  });
+
+  it("says of files whose answer was lost where to look for them, as every other page does", () => {
+    const lost = [entry("rivers.zip", "unconfirmed", "The answer was lost.")];
+    expect(uploadBatchNotice(report(lost), "").text).toBe("rivers.zip could not be confirmed, look for it in Data");
+    expect(uploadBatchNotice(report([...lost, entry("lakes.zip", "unconfirmed")]), "").text).toBe("rivers.zip, lakes.zip could not be confirmed, look for them in Data");
   });
 
   it("says a batch with some files added and some failed as a warning, and a whole one as a success", () => {

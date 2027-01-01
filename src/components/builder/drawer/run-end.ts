@@ -1,3 +1,5 @@
+import { saidOf } from "@/lib/query/plain-engine";
+
 /**
  * What is said of a run that did not end as it should.
  *
@@ -75,8 +77,10 @@ export function runEndWords(end: RunEnd, tool: string, kept: boolean): RunEndWor
   const say = (text: string, detail: string | null = null): RunEndWords => ({ text, table: null, after: "", detail });
   const look = `${tool} may still finish. Look in Data before you run it again.`;
   switch (end.kind) {
-    case "refused":
-      return say(end.words);
+    case "refused": {
+      const said = saidOf(end.words);
+      return say(said.message, said.detail);
+    }
     case "failed":
       return say(`${tool} didn’t finish.${kept ? " Your settings are kept, so you can run it again." : ""}`, end.detail);
     case "lost":
@@ -84,8 +88,8 @@ export function runEndWords(end: RunEnd, tool: string, kept: boolean): RunEndWor
     case "open":
       return say(look, end.detail);
     case "not_added":
-      return { text: `${tool} made the dataset `, table: end.table, after: ", but it could not be added to this map. You find it in Data.", detail: end.detail };
+      return { text: `${tool} made the table `, table: end.table, after: ", but it could not be added to this map. You find it in Data.", detail: end.detail };
     case "unknown":
-      return { text: `${tool} made the dataset `, table: end.table, after: ". It is not known whether it is on this map. Reload the page to see.", detail: null };
+      return { text: `${tool} made the table `, table: end.table, after: ". It is not known whether it is on this map. Reload the page to see.", detail: null };
   }
 }

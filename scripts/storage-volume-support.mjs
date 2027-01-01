@@ -37,7 +37,7 @@ export function lines(file) { try { return fs.readFileSync(file, 'utf8').trim().
 export function noSpace(answer) {
   assert.equal(answer.status, 507, JSON.stringify(answer));
   assert.equal(answer.json?.error?.code, 'storage_exhausted', JSON.stringify(answer));
-  assert.match(answer.json.error.message, /^This instance's storage is full: .+ free of .+\. Delete datasets or maps you no longer need, or ask an admin to free space\.$/);
+  assert.match(answer.json.error.message, /^This instance's storage is full: .+ free of .+\. Delete tables or maps you no longer need, or ask an admin to free space\.$/);
 }
 /** A declared upload held after its first MB, before its declared end. */
 export function heldUpload(base, cookie, fileBytes = 128 * MB) {

@@ -105,12 +105,12 @@ describe("PostGIS Add layer completion headings", () => {
     });
   });
 
-  it("names uncertainty separately from definite table-only outcomes", () => {
+  it("claims no more than the table where no layer is certain: the line under it says what became of one", () => {
     expect(
       postgisLayerHeading(
         completion({ kind: "unconfirmed", message: "Unconfirmed." }),
       ),
-    ).toEqual({ label: "Layer creation unconfirmed for", name: "places" });
+    ).toEqual({ label: "Imported as", name: "places" });
     expect(
       postgisLayerHeading(
         completion({ kind: "rejected", message: "Rejected." }),

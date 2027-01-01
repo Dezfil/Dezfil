@@ -141,7 +141,7 @@ describe("one composed change", () => {
 
   it("words the footer", () => {
     expect(pickerStatus({ maps: 0, workflows: 0, datasets: 0, brought: 0 })).toBe("Nothing picked");
-    expect(pickerStatus({ maps: 1, workflows: 0, datasets: 2, brought: 3 })).toBe("1 map · 2 datasets · 3 they bring");
+    expect(pickerStatus({ maps: 1, workflows: 0, datasets: 2, brought: 3 })).toBe("1 map · 2 tables · 3 they bring");
     expect(pickerLabel({ maps: 1, workflows: 0, datasets: 2, brought: 3 })).toBe("Add 6 items");
     expect(pickerLabel({ maps: 0, workflows: 0, datasets: 1, brought: 0 })).toBe("Add 1 item");
     expect(pickerLabel({ maps: 0, workflows: 0, datasets: 0, brought: 0 })).toBe("Add");
@@ -154,7 +154,7 @@ describe("one composed change", () => {
     );
     expect(pickerEmptyLine("maps", true)).toBe("You have no maps outside this project. Other people add their own.");
     expect(pickerEmptyLine("workflows", true)).toBe("You have no workflows outside this project. Other people add their own.");
-    expect(pickerEmptyLine("datasets", false)).toBe("You have no datasets outside this project.");
+    expect(pickerEmptyLine("datasets", false)).toBe("You have no tables outside this project.");
   });
 });
 

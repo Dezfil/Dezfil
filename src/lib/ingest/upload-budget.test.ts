@@ -57,7 +57,7 @@ it.each([[2, 1, 201], [1, 2, 413]] as const)("carries the upload's %s MB admissi
   const result = await response.json();
   expect(response.status, JSON.stringify(result)).toBe(status);
   if (status === 201) expect(result.rowCount).toBe(1);
-  else expect(result.error).toMatchObject({ code: "archive_too_large", message: expect.stringContaining("cap is 1 MB") });
+  else expect(result.error).toMatchObject({ code: "archive_too_large", message: expect.stringMatching(/ unpacks to \d+ MB, more than the 1 MB an upload takes\. /) });
 });
 
 it("carries a link import and its spatial refresh budget from download through GDAL", async () => {

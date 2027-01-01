@@ -124,7 +124,7 @@ export function ExportProjectDialog({
           readRecipes(),
           readJson<TableListing[]>(
             `/api/tables?project=${encodeURIComponent(projectId)}`,
-            "load the datasets",
+            "load the tables",
           ),
           readJson<{ id: string; name: string }[]>(
             "/api/projects",
@@ -379,7 +379,7 @@ export function ExportProjectDialog({
       )}
       {group(
         "datasets",
-        "Datasets",
+        "Tables",
         ready.datasets.map((d) => ({
           id: d.id,
           name: d.name,
@@ -455,7 +455,7 @@ export function ExportProjectDialog({
           </span>
         </label>
         <label className={styles.field}>
-          <FieldLabel>Dataset format</FieldLabel>
+          <FieldLabel>Table format</FieldLabel>
           <Select
             tier="place"
             className={styles.formatSelect}

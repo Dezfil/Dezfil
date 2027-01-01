@@ -22,7 +22,7 @@ describe("what a wide run says before it starts", () => {
 
   it("names the order for several, and which of them are up to date", () => {
     expect(said([row("Buffer"), row("Clip")]).head).toBe("2 nodes run in this order.");
-    expect(said([row("Buffer", true), row("Clip", true), row("Join")]).head).toBe("3 nodes run in this order. Buffer, Clip are up to date and run again.");
+    expect(said([row("Buffer", true), row("Clip", true), row("Join")]).head).toBe("3 nodes run in this order. Buffer and Clip are up to date and run again.");
   });
 
   it("draws the way to each dataset as an icon that a screen reader passes over", () => {
@@ -34,13 +34,13 @@ describe("what a wide run says before it starts", () => {
   it("says which nodes were changed and run with the change", () => {
     expect(said([row("Buffer"), row("Filter rows", false, { changed: true })]).head).toBe("2 nodes run in this order. Filter rows was changed and runs with the change.");
     expect(said([row("Buffer", true), row("Clip", false, { changed: true }), row("Join", false, { changed: true })]).head)
-      .toBe("3 nodes run in this order. Clip, Join were changed and run with the change. Buffer is up to date and runs again.");
+      .toBe("3 nodes run in this order. Clip and Join were changed and run with the change. Buffer is up to date and runs again.");
   });
 
   it("says which nodes cannot run and why, and counts only the others", () => {
     const rows = [row("Buffer", false, { stopped: "The Buffer needs a &quot;distance&quot; parameter." }), row("Clip", false, { stopped: "It needs buffer, which does not run." }), row("Join")];
     const { html, head } = said(rows);
-    expect(head).toBe("1 node runs. Buffer, Clip cannot run.");
+    expect(head).toBe("1 node runs. Buffer and Clip cannot run.");
     expect(html).toContain("Run 1 node</button>");
     expect(html.match(/data-plan-stopped/g)).toHaveLength(2);
     expect(html).toContain("It needs buffer, which does not run.");

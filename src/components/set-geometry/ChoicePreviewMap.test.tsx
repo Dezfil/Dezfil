@@ -49,7 +49,7 @@ describe("the page's Map preview while the panel is open", () => {
   it("the readout names the projection the answer was read under; the map takes no draft choice", () => {
     const utm33 = answer([[13.405, 52.52]], { choice: { format: "pair", columns: ["a", "b"], epsg: 25833 } });
     const html = render(utm33);
-    expect(html.replace(/<[^>]+>/g, " ")).toMatch(/1 of 1 sampled rows\s+Points\s+ETRS89 \/ UTM 33N/);
+    expect(html.replace(/<[^>]+>/g, " ")).toMatch(/1 of 1 sampled row\s+Points\s+ETRS89 \/ UTM 33N/);
     expect(html).not.toContain("UTM 32N");
   });
   it("the readout stands above the map's credit, which is 24 high and 10 from the foot", () => {
@@ -65,7 +65,7 @@ describe("the page's Map preview while the panel is open", () => {
     expect(none).not.toContain("data-choice-readout");
     const berlin = render(answer([null], { canApply: false, geometryType: null, issues: [{ code: "projection_required", message: "api" }] }));
     expect(berlin).toContain(NOTHING_UNTIL_PROJECTION);
-    const unsupported = render(answer([null], { canApply: false, issues: [{ code: "unsupported_projection", message: "EPSG:999999 cannot be transformed to WGS 84." }] }));
-    expect(unsupported).toContain("EPSG:999999 cannot be transformed to WGS 84.");
+    const unsupported = render(answer([null], { canApply: false, issues: [{ code: "unsupported_projection", message: "The projection EPSG:999999 cannot be used here. Check the code, or choose another projection." }] }));
+    expect(unsupported).toContain("The projection EPSG:999999 cannot be used here. Check the code, or choose another projection.");
   });
 });

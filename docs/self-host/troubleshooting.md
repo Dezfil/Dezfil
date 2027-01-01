@@ -166,19 +166,19 @@ The [door guide](sign-in-service.md) lists the ticket claims and browser exchang
 
 ## Uploads and imports
 
-### An upload says "Upload exceeds the size cap of … MB."
+### An upload says "The file is larger than the … MB an upload takes."
 
-The file is larger than **Largest upload**. Raise it in **Settings** > **Limits**, on the **Imports** card. If the row is locked, change `DEZFIL_UPLOAD_MAX_MB` instead and replace the container.
+The limit is **Largest upload**. Raise it in **Settings** > **Limits**, on the **Imports** card. If the row is locked, change `DEZFIL_UPLOAD_MAX_MB` instead and replace the container.
 
-A link import names its cap instead, as in "The remote file is … MB; the cap is … MB.": raise **Largest link import** the same way. [Limits](../api/limits.md) gives both ranges.
+A link import names its own limit, as in "The file has … MB, more than the … MB a link import takes.": raise **Largest link import** the same way. [Limits](../api/limits.md) gives both ranges.
 
-### An upload ends with "The connection dropped. The file may still have imported."
+### An upload says "The connection dropped. The file may still have imported."
 
 Something between the browser and Dezfil cut the upload, most often the proxy. nginx refuses any request over 1 MB unless its `client_max_body_size` allows more.
 
 Look on the **Data** page first: the file may have arrived. Then raise the proxy's limit as [Reverse proxy and HTTPS](reverse-proxy.md#uploads-over-1-mb-fail-behind-nginx) shows. Imports and queries that fail after a minute behind nginx need its [read timeout](reverse-proxy.md#long-imports-or-queries-fail-after-a-minute-behind-nginx) raised.
 
-### "The requested address is not reachable from this server"
+### "This server does not open private or internal addresses"
 
 A PostGIS connection, a link import or a service address points at a private network, which Dezfil refuses by default. Inside the container, `localhost` is the container itself, not your machine.
 
@@ -198,12 +198,12 @@ Both memory budgets come out of the machine's memory, so leave the container roo
 ## Storage is full
 
 ```text title="Output"
-This instance's storage is full: <free> free of <total>. Delete datasets or maps you no longer need, or ask an admin to free space.
+This instance's storage is full: <free> free of <total>. Delete tables or maps you no longer need, or ask an admin to free space.
 ```
 
 | Symptom | Action |
 |---|---|
-| New file work is refused | Sign in and delete unwanted datasets or maps. Admins can clear **Service caches** in **Settings** > **System**. |
+| New file work is refused | Sign in and delete unwanted tables or maps. Admins can clear **Service caches** in **Settings** > **System**. |
 | Cleanup also answers `storage_exhausted` | The recovery reserve is finite. Free space elsewhere on the volume or enlarge it, keeping Dezfil's remaining files together. |
 | The **Data** page or **Add data** shows "Storage is full: <free> free.", or the **Storage** card names the threshold | It goes once free space is above the threshold. |
 | The log reports full or available storage | Each transition names the data folder and free bytes once. Repeated requests in the same state add no transition line. |

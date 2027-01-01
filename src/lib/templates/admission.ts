@@ -205,10 +205,10 @@ function manifestOf(value: unknown): TemplateManifest {
         const at = `The manifest's datasets[${i}]`;
         const name = e.name as string;
         if (registeredOutputName(name) !== name) {
-          invalid(`${at} is named "${name}", which is not a dataset name as one is stored.`);
+          invalid(`${at} is named "${name}", which is not a table name as one is stored.`);
         }
         if (e.qualifiedName !== undefined && e.qualifiedName !== name) {
-          invalid(`${at} is qualified by another account's name; a template's datasets are its own.`);
+          invalid(`${at} is qualified by another account's name; a template's tables are its own.`);
         }
         if (e.format !== "geoparquet") invalid(`${at} must be GeoParquet.`);
         if (e.file !== `datasets/${name}.parquet`) invalid(`${at} must be the file datasets/${name}.parquet.`);
@@ -247,8 +247,8 @@ function workflowOf(value: unknown, file: string, datasetNames: ReadonlySet<stri
     const shape = typedOutputNameProblem(parameters.name);
     if (shape) invalid(`${stepAt}: ${shape.message}`);
     const output = registeredOutputName(parameters.name as string);
-    if (output !== parameters.name) invalid(`${stepAt} names its result "${parameters.name as string}", which is not a dataset name as one is stored ("${output}").`);
-    if (datasetNames.has(output)) invalid(`${stepAt} names its result "${output}", which a dataset of the template carries.`);
+    if (output !== parameters.name) invalid(`${stepAt} names its result "${parameters.name as string}", which is not a table name as one is stored ("${output}").`);
+    if (datasetNames.has(output)) invalid(`${stepAt} names its result "${output}", which a table of the template carries.`);
     if (outputs.has(output)) invalid(`${stepAt} names its result "${output}", which another step declares.`);
     outputs.add(output);
     return {
@@ -331,10 +331,10 @@ export async function admitTemplateFolder(
         : "A workflow example holds exactly one workflow and its result map.",
     );
   }
-  if (datasets.length === 0) invalid("A template holds at least one dataset.");
+  if (datasets.length === 0) invalid("A template holds at least one table.");
   const datasetNames = new Set<string>();
   for (const d of datasets) {
-    if (datasetNames.has(d.name)) invalid(`The manifest names the dataset "${d.name}" twice.`);
+    if (datasetNames.has(d.name)) invalid(`The manifest names the table "${d.name}" twice.`);
     datasetNames.add(d.name);
   }
   for (const entry of maps) if (!MAP_FILE.test(entry.file)) invalid(`The manifest names the map file "${entry.file}" outside maps/.`);
@@ -355,10 +355,10 @@ export async function admitTemplateFolder(
   // A line per dataset, each dataset once.
   const lines = facts.howMade.datasets.map((l) => l.dataset);
   for (const name of lines) {
-    if (!datasetNames.has(name)) invalid(`howMade names the dataset "${name}", which the template does not hold.`);
+    if (!datasetNames.has(name)) invalid(`howMade names the table "${name}", which the template does not hold.`);
   }
   for (const name of datasetNames) {
-    if (lines.filter((l) => l === name).length !== 1) invalid(`howMade must give the dataset "${name}" exactly one line.`);
+    if (lines.filter((l) => l === name).length !== 1) invalid(`howMade must give the table "${name}" exactly one line.`);
   }
 
   // Every member named, and nothing else.

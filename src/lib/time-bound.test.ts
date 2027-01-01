@@ -25,6 +25,10 @@ describe("a time bound in words", () => {
       ["2025-12-31", "2025-12-31", "2025-02-01", "2025-12-31T08:30", "2025-12-31T08:30:15"]);
     expect(endFromWords("31.12.25", "TIMESTAMP")).toBe("2025-12-31T23:59:59.999999");
     expect(["25-12-31", "31-12-25", "1/2/25", "1/2/2025", "31.2.25", "31.12", "31.12-25", "31.12.225"].map(boundFromWords)).toEqual(Array(8).fill(null));
+    // Spaces are read like dashes: a year in full says which number is which.
+    expect(["31 12 2025", "2025 12 31", "31 12 2025 08:30", "31 12 2025, 08:30"].map(boundFromWords)).toEqual(
+      ["2025-12-31", "2025-12-31", "2025-12-31T08:30", "2025-12-31T08:30"]);
+    expect(["31 12 25", "3 4 2025", "31 12-2025", "31 2 2025"].map(boundFromWords)).toEqual(Array(4).fill(null));
   });
 
   it("names the end of a day by its hour 24, as the engine reads it", () => {

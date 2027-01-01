@@ -56,7 +56,7 @@ const run = async (extra: object = {}) => {
 const member = (r: CascadeRun, stepId: string) => r.members.find((m) => m.stepId === stepId)!;
 const post = (body: unknown) => runsRoute(testAccountRequest(new Request(`http://instance.test/api/recipes/${id}/runs`, {
   method: "POST", headers: { "content-type": "application/json", "X-Edit-Revision": basis().expectedRevision! }, body: JSON.stringify(body) })), { params: Promise.resolve({ id }) });
-const NOT_A_DISTANCE = `"distance" must be a positive number of metres on the ground.`;
+const NOT_A_DISTANCE = "The distance must be a number of metres, more than 0.";
 
 describe("a step that cannot run", () => {
   it("stops itself and what needs its result, and the rest runs", async () => {
@@ -92,7 +92,7 @@ describe("a step that cannot run", () => {
     const first = buffer("stations", "first"), last = add("simplify", { input: "first", name: "last" }), late = sql("SELECT * FROM first", "late");
     const { steps } = await plan();
     expect(steps.map((s) => [s.stepId, s.runs, s.stoppedReason])).toEqual([
-      [first, true, null], [last, false, `The Simplify needs a "tolerance" parameter.`], [late, true, null]]);
+      [first, true, null], [last, false, "Choose a tolerance."], [late, true, null]]);
     expect((await run()).members.map((m) => m.state)).toEqual(["succeeded", "not_run", "succeeded"]);
   }, 120_000);
 
@@ -142,7 +142,7 @@ describe("a step that reads what the run makes and something else", () => {
     const tool = add("clip", { input: "made", clip: "gone", name: "by_tool" }), after = add("centroid", { input: "by_tool", name: "after" });
     const query = sql("WITH near AS (SELECT * FROM made) SELECT near.* FROM near, gone", "by_query"), alone = sql("SELECT * FROM gone", "alone");
     const [, clipped, , joined, said] = await words();
-    expect(clipped).toEqual([tool, false, `The clip input "gone" is not a table in this workspace.`]);
+    expect(clipped).toEqual([tool, false, `The table "gone" is not available. It may have been deleted or renamed, or it is not shared with you. Choose another one.`]);
     expect(said[2]).toContain(`"gone"`);
     // The query says it in the words of one that reads nothing else.
     expect(joined).toEqual([query, false, said[2]]);
@@ -189,7 +189,7 @@ describe("a step that reads what the run makes and something else", () => {
     const query = sql("SELECT made.* FROM made, stations", "by_query"), alone = sql("SELECT * FROM stations", "alone");
     const [, joined, said] = await words({}, "ben");
     expect(joined).toEqual([query, false, said[2]]);
-    expect(said).toEqual([alone, false, `The dataset "stations" is not available to you.`]);
+    expect(said).toEqual([alone, false, `The table "stations" is not available to you.`]);
     expect((await words()).map(([, runs]) => runs)).toEqual([true, true, true]);
   }, 120_000);
 

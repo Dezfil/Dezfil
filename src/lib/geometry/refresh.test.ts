@@ -78,7 +78,7 @@ it("a GeoJSON that is no longer one is refused in the same words before and afte
   const good = JSON.stringify({ fields: [field("x"), field("y")], features: [{ attributes: { x: 1, y: 2 } }] });
   remote = good;
   const t = (await importFromUrl(testAccountScope(), "https://fixture.test/data.geojson")).tables[0];
-  const refused = { code: "malformed_file", status: 422, message: "The file could not be read as geojson: the file is not readable as a spatial dataset" };
+  const refused = { code: "malformed_file", status: 422, message: "The file could not be read as geojson: no map data could be read from it" };
   for (const choose of [false, true]) {
     if (choose) await setGeometry(testAccountScope(), t.name, geometryRevision(t), { format: "pair", columns: ["x", "y"], epsg: 4326 });
     remote = "x,y\n1,2\n";

@@ -87,7 +87,7 @@ describe("the project home's rows to run again, as it draws them", () => {
   it("say the workflow, its count and its cause, and offer Run named for it", async () => {
     await render(ROWS);
     expect(callout("w-bo").querySelector("span")!.textContent).toBe("Flow has 2 nodes to run again: roads changed.");
-    expect(callout("w-ada").querySelector("span")!.textContent).toBe("Survey has 1 node to run again: an output dataset was deleted.");
+    expect(callout("w-ada").querySelector("span")!.textContent).toBe("Survey has 1 node to run again: an output table was deleted.");
     expect(runOf("w-bo")!.textContent).toBe(" Run");
     expect(runOf("w-ada")!.getAttribute("aria-label")).toBe("Run Survey");
     expect(container.querySelectorAll("[data-owner-pill]")).toHaveLength(0);

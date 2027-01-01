@@ -3,6 +3,7 @@ import { AUTH_SECURITY } from "./openapi-auth";
 import { ERROR_RESPONSE, jsonOk, op, pathParam } from "./openapi-helpers";
 import { LOCAL_DELETE, LOCAL_REPLACE, REMOTE_ADD } from "./operation-mcp";
 import { resource, toGivenAddress, writes } from "./operation-metadata";
+import { listedSubject } from "./confirmation-subjects";
 
 /**
  * The instance's basemap library: styles an admin adds by their address,
@@ -36,7 +37,7 @@ const ADMIN = "Requires a current admin through cookie or bearer authentication,
   "Cookie requests require the same trusted Origin; an admin bearer token calls directly. Responses, including refusals, are private, no-store. ";
 const POLICY = "The embedded assistant asks for confirmation before calling on pages admitting writes; SQL and workflow assistants refuse this operation. " +
   "MCP advertises that policy and adds no confirmation step.";
-const SUBJECT = { path: "/api/instance/settings", argument: "id", name: "name", collection: "basemapStyles", identity: "id" };
+const SUBJECT = listedSubject("/api/instance/settings", "basemapStyles");
 
 export const INSTANCE_BASEMAPS_SCHEMAS = {
   LibraryStyle: {

@@ -1,6 +1,8 @@
 import { rethrowStorageFailure } from "@/lib/system/storage-errors";
 import { ApiError, QUERY_AT_FAULT } from "@/lib/api/errors";
+import { closestNames } from "@/lib/closest-name";
 import { UNKNOWN_TABLE_MESSAGE } from "./engine-words";
+import { missingColumn } from "./plain-engine";
 import { projectionRejection } from "./projection-policy";
 
 /**
@@ -81,7 +83,7 @@ export class DatasetUnavailable extends ApiError {
   /** The reference as it was written. */
   readonly written: string;
   constructor(written: string, extra: Record<string, unknown> = {}) {
-    super("sql_error", `The dataset "${written}" is not available to you.`, 400, extra);
+    super("sql_error", `The table "${written}" is not available to you.`, 400, extra);
     this.written = written;
   }
 }
@@ -95,7 +97,7 @@ export class TableMissing extends ApiError {
 /** Whether the message is ours, with a name as it was written. */
 export const namesReference = (error: unknown): error is DatasetUnavailable | TableMissing =>
   error instanceof DatasetUnavailable || error instanceof TableMissing;
-export const DATASET_READ_MESSAGE = "The query's dataset could not be read.";
+export const DATASET_READ_MESSAGE = "The query's table could not be read.";
 const FAILED_QUERY_MESSAGE = "The query could not be completed.";
 /** The engine's word for it, and that of the readers here. */
 const TOO_DEEP = /Max expression depth limit of \d+ exceeded|Maximum call stack size exceeded/;
@@ -153,9 +155,26 @@ export function safeEngineMessage(message: string): string {
   if (ABSENT_TABLE.test(quoted)) return UNKNOWN_TABLE_MESSAGE;
   const diagnosis = ambiguousTable(quoted) ?? quoted;
   if (fileDiagnostic(diagnosis)) return DATASET_READ_MESSAGE;
-  const withoutSuggestions = diagnosis.split(/\n\s*(?:Did you mean\b|Candidate (?:bindings|functions)\s*:|Candidates\s*:)/i, 1)[0].trimEnd();
+  const withoutSuggestions = diagnosis.split(/\n\s*(?:Did you mean\b|Candidate (?:bindings|functions|tables)\s*:|Candidates\s*:)/i, 1)[0].trimEnd();
   if (PRIVATE_PATH.test(withoutSuggestions) || /\bInternal Error:|__dezfil_|Stack Trace:/i.test(withoutSuggestions)) return FAILED_QUERY_MESSAGE;
   return withoutSuggestions;
+}
+
+const CANDIDATES = /\n\s*Candidate bindings\s*:([^\n]*)/i;
+/** What the engine offers may hold names this app adds to a dataset. */
+const OWN_NAME = /__dezfil_/i;
+
+/** The columns whose names are nearest to the one a query misspelled, out of
+ * those the engine found in the tables that the query reads. The engine binds
+ * only what the caller may read, so there is no other name among them; all
+ * the same they are for whoever wrote the query, and go to nobody else. */
+export function closestColumns(error: unknown): string[] {
+  if (!(error instanceof Error)) return [];
+  const diagnosis = stripStatementQuote(error.message);
+  const typed = missingColumn(diagnosis), offered = CANDIDATES.exec(diagnosis)?.[1];
+  if (typed === null || !offered) return [];
+  const names = [...offered.matchAll(/"((?:[^"]|"")+)"/g)].map((name) => name[1].replace(/""/g, '"'));
+  return closestNames(typed, names.filter((name) => !OWN_NAME.test(name)));
 }
 
 /** Refusals that must survive per-consumer fallbacks such as numeric-column
@@ -169,6 +188,10 @@ export function engineRefusal(error: unknown): ApiError | null {
   return ABSENT_TABLE.test(message) || fileDiagnostic(message)
     ? new ApiError("sql_error", safeEngineMessage(message), 400) : null;
 }
+
+/** The names a refusal offers, where it has some. */
+const named = (names: unknown): { closestNames?: string[] } =>
+  Array.isArray(names) && names.length > 0 && names.every((name) => typeof name === "string") ? { closestNames: names } : {};
 
 /** One coded failure at the evaluation boundary, including consumers that do
  * not have their own catch. Existing input positions survive only as numbers,
@@ -184,7 +207,8 @@ export function normalizeEngineError(error: unknown): unknown {
   const extra = position && Number.isInteger(position.line) && Number.isInteger(position.column) && position.line! > 0 && position.column! > 0
     ? { position: { line: position.line, column: position.column } } : {};
   const fault = error instanceof ApiError && error.extra.queryAtFault === true ? QUERY_AT_FAULT : {};
-  return new ApiError("sql_error", safeEngineMessage(error.message), error instanceof ApiError ? error.status : 400, { ...extra, ...fault });
+  const closest = error instanceof ApiError ? named(error.extra.closestNames) : {};
+  return new ApiError("sql_error", safeEngineMessage(error.message), error instanceof ApiError ? error.status : 400, { ...extra, ...fault, ...closest });
 }
 
 /** Convert a native failure without discarding its policy classification

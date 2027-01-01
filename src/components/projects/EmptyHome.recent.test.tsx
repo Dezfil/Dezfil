@@ -90,7 +90,7 @@ describe("the empty project's recent rows", () => {
   it("say the kind, the name, where it lives, one fact and who changed it when", async () => {
     await mount(WORLD);
     expect(rows().map((r) => r.getAttribute("data-recent-row"))).toEqual(["workflow", "dataset", "map"]);
-    expect(rows().map((r) => text(r.querySelector("[data-recent-kind]")))).toEqual(["Workflow", "Dataset", "Map"]);
+    expect(rows().map((r) => text(r.querySelector("[data-recent-kind]")))).toEqual(["Workflow", "Table", "Map"]);
     expect(rows().map((r) => text(r.querySelector("[data-recent-name]")))).toEqual(["Flow", "roads", "Depot"]);
     expect(rows().map((r) => text(r.querySelector("[data-recent-where]")))).toEqual([
       "not in a project", "in Atlas, a project you’re not in", "in Atlas",

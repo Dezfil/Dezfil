@@ -24,9 +24,6 @@ export function postgisLayerHeading(completion: PostgisLayerCompletion): {
   if (outcome.kind === "created") {
     return { label: "Added to the map as", name: outcome.layer.name };
   }
-  if (outcome.kind === "unconfirmed") {
-    return { label: "Layer creation unconfirmed for", name: table.name };
-  }
   return { label: "Imported as", name: table.name };
 }
 

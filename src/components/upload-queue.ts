@@ -207,7 +207,7 @@ interface EngineEntry extends UploadEntry {
 }
 
 const UNCONFIRMED_NOTE =
-  "The connection dropped. The file may still have imported.";
+  "The connection dropped. The file may still have imported. Look for it in Data.";
 
 export function createUploadQueue(
   transport: UploadTransport,

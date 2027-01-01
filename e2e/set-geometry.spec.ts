@@ -498,8 +498,8 @@ test.describe("set geometry", () => {
     await expect(page.locator("[data-choice-readout]")).toContainText("EPSG:31467");
     await code.fill("999999");
     await code.press("Enter");
-    await expect(dock(page).locator('[data-notice="issue"]')).toContainText("EPSG:999999 cannot be transformed to WGS 84.");
-    await expect(page.locator("[data-preview-refusal]")).toContainText("EPSG:999999 cannot be transformed to WGS 84.");
+    await expect(dock(page).locator('[data-notice="projection"]')).toContainText("The projection EPSG:999999 cannot be used here. Check the code, or choose another projection.");
+    await expect(page.locator("[data-preview-refusal]")).toContainText("The projection EPSG:999999 cannot be used here. Check the code, or choose another projection.");
     await expect(applyButton(page)).toBeDisabled();
     // apply under 25833 and reopen: the code is kept and sent.
     await projectionField(page).selectOption("25833");
@@ -768,7 +768,7 @@ test.describe("set geometry", () => {
     const before = await inspect(page, name);
     await api(page, "PUT", `/api/tables/${encodeURIComponent(name)}/geometry`, { expectedRevision: (before as unknown as { revision: string }).revision, choice: { format: "wkt", columns: ["geom_wkt"], epsg: 4326 } });
     await applyButton(page).click();
-    await expect(dock(page).getByRole("alert")).toContainText("The dataset changed. Inspect its geometry again before continuing.");
+    await expect(dock(page).getByRole("alert")).toContainText("The table changed. Inspect its geometry again before continuing.");
     await expect(dock(page)).toBeVisible();
     await expect(applyButton(page)).toBeEnabled({ timeout: 20_000 });
     await applyButton(page).click();
@@ -783,7 +783,7 @@ test.describe("set geometry", () => {
     await page.goto(`/tables/${derived}?geometry=set`);
     await expect(page.getByRole("heading", { level: 1, name: derived! })).toBeVisible();
     // The page's own refusal note, not Next's empty route announcer, which also carries role="alert".
-    await expect(page.locator('[role="alert"][data-tone="danger"]')).toContainText("Set geometry is available for file uploads and URL imports. SQL and workflow datasets take geometry from their SQL; PostGIS tables bring their own.");
+    await expect(page.locator('[role="alert"][data-tone="danger"]')).toContainText("Set geometry is available for file uploads and URL imports. A table that SQL or a workflow made takes geometry from its SQL; a table from PostGIS brings its own.");
     await expect(dock(page)).toHaveCount(0);
     await expect(page.locator("[data-set-geometry-door]")).toHaveCount(0);
     // The two 409s this case provokes on purpose, both on the geometry resource: Apply against the

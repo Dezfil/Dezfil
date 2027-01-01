@@ -55,15 +55,15 @@ Click a card, such as **Forty years of big earthquakes**.
 
 You should see the template's map with its legend, and beside it a panel headed **Template · read only** and **How it's made**. You can pan, zoom and play its timeline. Nothing you do here changes the template.
 
-![The How it's made panel of Forty years of big earthquakes: Template · read only, The question open with its answer, and Data open on the first of its two datasets, earthquakes, with how it was made, its rows, Source, Licence, Credit and Data of](../images/use/templates-how-its-made.webp)
+![The How it's made panel of Forty years of big earthquakes: Template · read only, The question open with its answer, and Data open on the first of its two tables, earthquakes, with how it was made, its rows, Source, Licence, Credit and Data of](../images/use/templates-how-its-made.webp)
 
 **How it's made** tells the template's story in sections. Click a section's title to open or close it. The first two start open.
 
 | Section | What it holds |
 |---|---|
 | **The question** | What the template asks, and how its data answers it |
-| **Data** | Each dataset: how it was made, its rows, its **Source**, **Licence** and **Credit**, and the date of its data (**Data of**) |
-| **Workflow** | A workflow example's steps in order, each with the dataset it makes |
+| **Data** | Each table: how it was made, its rows, its **Source**, **Licence** and **Credit**, and the date of its data (**Data of**) |
+| **Workflow** | A workflow example's steps in order, each with the table it makes |
 | **Layers and their SQL** | Each layer's SQL, and its style in words |
 | **Styling choices** | The choices behind the map's look, one line each |
 
@@ -82,17 +82,17 @@ Start on the template's page. On the Templates page, pointing at a card also sho
 2. Check **Project name**: it starts as the template's title and holds up to 120 characters. If you have a project of that name, the copy gets a number, such as **Forty years of big earthquakes 2**. You should see under it what comes with the copy, and its size.
 3. Click **Make a copy**. You should see your copy's map in the builder, ready to change. A workflow example's copy opens on its workflow canvas instead.
 
-![The Make a copy dialog for Forty years of big earthquakes: version 3, the Project name field holding the title, the line Comes with 1 map and 2 datasets, 3.8 MB, and the Cancel and Make a copy buttons](../images/use/templates-copy.webp)
+![The Make a copy dialog for Forty years of big earthquakes: version 3, the Project name field holding the title, the line Comes with 1 map and 2 tables, 3.8 MB, and the Cancel and Make a copy buttons](../images/use/templates-copy.webp)
 
-Your copy is a new project of your own, private to you until you share it. It holds the map, every dataset the template uses and, for a workflow example, the workflow. The template stays as it is.
+Your copy is a new project of your own, private to you until you share it. It holds the map, every table the template uses and, for a workflow example, the workflow. The template stays as it is.
 
 The project's note, under its name on the project page, says which template and version the copy came from, and on which day.
 
-The copied datasets appear under **Data** as **Template**. They are yours to query and to put on other maps. Dezfil never refreshes them from the template's sources.
+The copied tables appear under **Data** as **Template**. They are yours to query and to put on other maps. Dezfil never refreshes them from the template's sources.
 
-You can copy a template as often as you like. Each copy makes a new project. A dataset whose name you already have takes the next free name, such as `earthquakes_2`.
+You can copy a template as often as you like. Each copy makes a new project. A table whose name you already have takes the next free name, such as `earthquakes_2`.
 
-A workflow example's copy comes with the results the template made. Click a node: its **Last run** reads **copied from the template** until you run it. To make the results again from your copied datasets, click **Run all** and confirm.
+A workflow example's copy comes with the results the template made. Click a node: its **Last run** reads **copied from the template** until you run it. To make the results again from your copied tables, click **Run all** and confirm.
 
 ## Troubleshooting
 
@@ -110,6 +110,6 @@ If it keeps happening, ask your admin to check the catalogue's address and what 
 
 - Change your copy's map: [Build a map](build-a-map.md).
 - Run and change a workflow example's copy: [Workflows](workflows.md).
-- Query the copied datasets: [Query with SQL](sql.md).
+- Query the copied tables: [Query with SQL](sql.md).
 - Share your copy or publish its map: [Share and publish](share-and-publish.md).
 - Start from your own file instead: [Your first map](../start/first-map.md).

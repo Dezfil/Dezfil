@@ -175,7 +175,7 @@ describe("the confirmation property", () => {
     expect(confirmOf("/api/recipes/{id}", "delete")).toBe(true);
     // The disclosure is the point of the confirmation, not decoration on it.
     expect(doc().paths["/api/recipes/{id}"].delete.description).toMatch(
-      /datasets its steps produced remain/i,
+      /tables its steps produced remain/i,
     );
   });
 
@@ -198,7 +198,7 @@ describe("the confirmation property", () => {
   it("declares nothing for a duplicate, which touches neither the original nor its datasets", () => {
     expect(confirmOf("/api/recipes/{id}/duplicate", "post")).toBeUndefined();
     expect(doc().paths["/api/recipes/{id}/duplicate"].post.description).toMatch(
-      /original and its datasets are unchanged/i,
+      /original and its tables are unchanged/i,
     );
   });
 });

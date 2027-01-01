@@ -89,7 +89,8 @@ describe("a table that is not there", () => {
     await type("SELECT trps.day\nFROM trps");
     await run();
     expect(alert()).toBe("There is no table called trps in your Sources. Did you mean trips?");
-    expect(results().querySelector("details")!.textContent).toContain("sql_error: The query refers to an unknown table.");
+    // The server's own sentence says less than the note, so it is not shown.
+    expect(results().querySelector("details")).toBeNull();
     expect(page.editor.errorAt).toEqual({ line: 2, column: 6 });
     await press("Use that name");
     expect(page.editor.value).toBe("SELECT trips.day\nFROM trips");
@@ -158,6 +159,30 @@ describe("a table that is not there", () => {
   });
 });
 
+describe("Technical detail", () => {
+  const BUSY = "The server is busy. Try again in a moment.";
+  it.each<[string, () => Response, string]>([
+    ["a refusal in the app's own words", () => Response.json({ error: { code: "sql_rejected", message: "Only one SELECT can run here." } }, { status: 400 }), "Only one SELECT can run here."],
+    ["an answer from in front of the app", () => new Response("<html>Come back later</html>", { status: 503 }), BUSY],
+  ])("does not say the sentence again: %s", async (_, given, sentence) => {
+    answer = given;
+    await type("SELECT * FROM trips");
+    await run();
+    expect(alert()).toBe(sentence);
+    expect(results().querySelector("details")).toBeNull();
+    expect(host.document.body.textContent.split(sentence)).toHaveLength(2);
+  });
+
+  it("has the code and the database's own words where there are any", async () => {
+    const words = 'Binder Error: Referenced column "severty" not found in FROM clause!';
+    refuse({ code: "sql_error", message: words });
+    await type("SELECT severty FROM trips");
+    await run();
+    expect(alert()).toContain("There is no column called “severty”");
+    expect(results().querySelector("details")!.textContent).toContain(`sql_error: ${words}`);
+  });
+});
+
 describe("the reason in History", () => {
   it.each<[object, string | undefined]>([
     [UNKNOWN, "table"],
@@ -182,17 +207,18 @@ describe("a result that is too big", () => {
     await type("SELECT * FROM trips");
     await run();
     expect(results().querySelector("h2")!.textContent).toBe("Too big to show here");
-    expect(results().querySelector("details")!.textContent).toContain("query_result_too_large: The result is larger than 32 MB.");
+    // The block says it all: what the server said would only say it again.
+    expect(results().querySelector("details")).toBeNull();
     expect(button("Back to result")).toBeUndefined();
     await type("SELECT 2");
     answer = () => Response.json({ run: { id: "r", state: "succeeded", output: { id: "d", name: "trips_result" } } });
-    await press("Save as dataset");
+    await press("Save as table");
     await act(async () => { find("button").find((b) => b.textContent.trim() === "Save")!.click(); });
     const [path, init] = vi.mocked(fetch).mock.calls.at(-1)!;
     expect([path, JSON.parse(init!.body as string).parameters]).toEqual(["/api/operations/run", { sql: "SELECT * FROM trips", name: "trips_result" }]);
     expect(results().textContent).toContain("Saved as trips_result. open it");
     // The next proposal knows the name before the list does.
-    await press("Save as dataset");
+    await press("Save as table");
     expect(find("input").at(-1)!.value).toBe("trips_result_2");
   });
 

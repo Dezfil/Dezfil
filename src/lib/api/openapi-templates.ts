@@ -41,9 +41,9 @@ const CARD = {
     items: object({
       id: text("The step's id in the template's workflow."),
       operation: text("The operation it runs, by its id in the operation catalogue."),
-      output: text("The name of the dataset it makes."),
+      output: text("The name of the table it makes."),
       reads: { type: "array", items: { type: "string" },
-        description: "The names it reads: datasets of the template and earlier steps' outputs, never anything outside the template." },
+        description: "The names it reads: tables of the template and earlier steps' outputs, never anything outside the template." },
     }),
     description: "A workflow example's steps in their order, as its workflow holds them, so its graph can be drawn before it is downloaded; null for a map template.",
   },
@@ -69,7 +69,7 @@ export const TEMPLATES_SCHEMAS = {
       ...CARD,
       howMade: object({
         question: text("The question in full."),
-        datasets: { type: "array", items: object({ dataset: text("A dataset of the template."), source: text("The source it came from."), made: text("How it was made, in a line.") }) },
+        datasets: { type: "array", items: object({ dataset: text("A table of the template."), source: text("The source it came from."), made: text("How it was made, in a line.") }) },
         styling: { type: "array", items: { type: "string" }, description: "The styling choices, a line each." },
       }),
       contents: { anyOf: [{ $ref: "#/components/schemas/TemplateContents" }, { type: "null" }],
@@ -80,13 +80,13 @@ export const TEMPLATES_SCHEMAS = {
   },
   TemplateDataset: {
     ...object({
-      id: text("Its id as a template's dataset or bundled result, never a stored dataset's: no dataset operation answers it."),
+      id: text("Its id as a template's table or bundled result, never a stored table's: no table operation answers it."),
       name: text("The name the template's SQL and steps read it by."),
       rowCount: { type: "integer", minimum: 0, description: "Its rows, as measured when the version was installed." },
       geometryColumn: { type: ["string", "null"], description: "Its geometry column, or null for a table without geometry." },
       geometryType: { type: ["string", "null"], description: "Its geometry type as measured, or null." },
     }),
-    description: "A dataset of an installed template version, or a step's bundled result.",
+    description: "A table of an installed template version, or a step's bundled result.",
   },
   TemplateContents: {
     ...object({
@@ -95,7 +95,7 @@ export const TEMPLATES_SCHEMAS = {
       revision: text("The version's revision, from its archive's checksum; the same for as long as the version is installed."),
       createdAt: { type: "string", format: "date-time", description: "When the template's map was made, as it was published." },
       updatedAt: { type: "string", format: "date-time", description: "When the template's map last changed before it was published." },
-      datasets: { type: "array", items: { $ref: "#/components/schemas/TemplateDataset" }, description: "The template's own datasets." },
+      datasets: { type: "array", items: { $ref: "#/components/schemas/TemplateDataset" }, description: "The template's own tables." },
       workflow: {
         anyOf: [object({
           name: text("The workflow's name."),
@@ -104,11 +104,11 @@ export const TEMPLATES_SCHEMAS = {
             operation: text("The operation it runs, by its id in the operation catalogue."),
             parameters: { type: "object", description: "Its parameters as the workflow holds them, its output's name among them, as a workflow's step is defined." },
             output: { $ref: "#/components/schemas/TemplateDataset" },
-            reads: { type: "array", items: { type: "string" }, description: "The names it reads: the template's datasets and earlier steps' outputs." },
+            reads: { type: "array", items: { type: "string" }, description: "The names it reads: the template's tables and earlier steps' outputs." },
           }), description: "The steps in their order, each with the bundled result it came with as its output; a template's workflow never runs." },
           layout: object({
             steps: { type: "object", additionalProperties: { $ref: "#/components/schemas/LayoutPosition" }, description: "A position per step, keyed by step id." },
-            sources: { type: "object", additionalProperties: { $ref: "#/components/schemas/LayoutPosition" }, description: "A position per dataset read, keyed by its name." },
+            sources: { type: "object", additionalProperties: { $ref: "#/components/schemas/LayoutPosition" }, description: "A position per table read, keyed by its name." },
             notes: { type: "array", items: { $ref: "#/components/schemas/LayoutNote" }, description: "The canvas's notes, in their order." },
             updatedAt: { type: ["string", "null"], format: "date-time",
               description: "When the arrangement was last written before the version was published; null for one with nothing placed, which the canvas arranges itself." },
@@ -117,7 +117,7 @@ export const TEMPLATES_SCHEMAS = {
         description: "A workflow example's workflow: its steps with their parameters and its saved canvas arrangement; null for a map template.",
       },
     }),
-    description: "What an installed template version holds, read from this server: its map's id, its datasets and a workflow example's workflow.",
+    description: "What an installed template version holds, read from this server: its map's id, its tables and a workflow example's workflow.",
   },
   TemplateCatalogueState: {
     ...object({
@@ -154,7 +154,7 @@ export const TEMPLATES_SCHEMAS = {
       project: { $ref: "#/components/schemas/Project" },
       members: { $ref: "#/components/schemas/ProjectMembers" },
     }),
-    description: "The project a copy made, with its members: the copied map, the copied workflow of a workflow example, and the copied datasets.",
+    description: "The project a copy made, with its members: the copied map, the copied workflow of a workflow example, and the copied tables.",
   },
   TemplateDownloads: {
     ...object({
@@ -208,7 +208,7 @@ export const TEMPLATES_PATHS = {
     description: "Requires a current admin through cookie or bearer authentication, rechecked on every call. " +
       "Cookie requests require the same trusted Origin; an admin bearer token calls directly. Responses, including refusals, are private, no-store. " +
       "Removes every template version downloaded to this server when the call began, with the engine's copies of its data that no installed " +
-      "version needs any more; shipped templates, and every copy anyone made, are untouched. Each version is retired as a dataset's file is: no " +
+      "version needs any more; shipped templates, and every copy anyone made, are untouched. Each version is retired as a table's file is: no " +
       "open, copy or render begun after the call finds it, readers already under way finish first, and only then are its files removed; a " +
       "download that lands meanwhile stays. A removed template downloads again at its next open or copy while the catalogue lists it. Sends " +
       "nothing outside this server. Removing when nothing is downloaded answers the same, with nothing removed. Answers how many versions went " +
@@ -234,7 +234,7 @@ export const TEMPLATES_PATHS = {
   "/api/templates/{id}": { get: { ...op({
     summary: "Read a template",
     description: SIGNED_IN + "Answers one template's card, as the list draws it, how it is made and, once its version is installed on this server, " +
-      "what that version holds: its map's id (read through GET /api/maps/{id}), its datasets as measured and a workflow example's steps with their " +
+      "what that version holds: its map's id (read through GET /api/maps/{id}), its tables as measured and a workflow example's steps with their " +
       "parameters and its saved canvas arrangement. Sends nothing. Reads the version the query names, else the one its card takes now. " +
       "An id no shipped, downloaded or listed template has, or a version that is neither installed nor the one the catalogue's last list names, " +
       "answers 404 template_not_listed; a version that is not a whole number from 1, 400 invalid_request.",
@@ -255,14 +255,14 @@ export const TEMPLATES_PATHS = {
       "Otherwise the version must be the one the catalogue list this process last read names (POST /api/templates/refresh reads it again). Its " +
       "archive is read from its address through the egress check, redirects included, within the link import's time bound (DEZFIL_REMOTE_TIMEOUT_S), " +
       "with no credential on any request, or from the catalogue's folder; its size and SHA-256 are checked against the index; then it is unpacked " +
-      "and admitted as a client's documents are, every dataset read through the upload's reader, every layer and step bound to the template's own " +
+      "and admitted as a client's documents are, every table read through the upload's reader, every layer and step bound to the template's own " +
       "data and nothing else, each layer drawing within the defaults of the render cap and of Bytes drawn per layer as its view renders it, " +
       "whatever this instance sets (template_invalid names the limit); and only then is it installed. Two calls for one version download it once, and downloads run one at a time on this " +
       "instance. A version installed before stays as it is. Refused, coded, leaving nothing installed: 404 template_not_listed for a version neither " +
       "installed nor listed; 409 templates_catalogue_off while an admin has turned the catalogue off; 400 service_address_unreadable for a saved " +
       "address the instance's key no longer opens; 413 template_archive_too_large (over the declared size or 150 MB), template_unpacked_too_large or " +
       "template_picture_too_large; 422 template_checksum_mismatch and the template reader's other codes, template_reference_outside among them for a " +
-      "layer or step naming a dataset that is not the template's; 403 egress_blocked; 502 remote_fetch_failed; 504 remote_timeout. " +
+      "layer or step naming a table that is not the template's; 403 egress_blocked; 502 remote_fetch_failed; 504 remote_timeout. " +
       "Answers the version installed.",
     tag: "Templates", storage: "write", tool: "fetch_template", toolInput: { closed: true },
     confirm: true,
@@ -304,19 +304,19 @@ export const TEMPLATES_PATHS = {
       "so fetch it first (POST /api/templates/{id}/fetch). The project is named as the body says (trimmed, 1 to 120 characters), else after the " +
       "template's title, numbered where the caller has a project of that name, and its note carries a line naming the template, its version and the day. Filed in it, under fresh identities: the " +
       "template's map with every layer, widget, the legend order, camera, basemap and timeline, each widget, the legend order and the timeline bound " +
-      "to the copied layers, its SQL home the caller's; a workflow example's workflow, each step the caller's own, reading the datasets and the " +
+      "to the copied layers, its SQL home the caller's; a workflow example's workflow, each step the caller's own, reading the tables and the " +
       "earlier outputs as landed and declaring its output as landed, each bundled result recorded as the caller's output of its step by no job and " +
       "no run (the workflow read gives such a step no lastSuccessAt and its templateResult until the step's first run replaces it), its canvas " +
-      "layout with every position under the copy's step or the dataset as landed and every note; and every dataset and bundled result of the " +
+      "layout with every position under the copy's step or the table as landed and every note; and every table and bundled result of the " +
       "template, the caller's, under its name in the template or the next free name by the suffix rule (`_2`, `_3`), reserved against the " +
-      "caller's datasets and every output name their workflows declare, each layer's SQL naming the dataset as landed. A copied dataset's source " +
+      "caller's tables and every output name their workflows declare, each layer's SQL naming the table as landed. A copied table's source " +
       "reads `template`, with the template's id and version in its sourceParams, and it is never refreshed. The map's card images are the template's pictures, saved after the copy with evidence naming the " +
-      "copied datasets; when they cannot be saved the copy stands and its card shows the placeholder until the map's first capture. A second copy " +
-      "makes a second project, the title numbered (`Trams 2`) and its datasets suffixed, the first unchanged; copies made at once each land whole under distinct " +
+      "copied tables; when they cannot be saved the copy stands and its card shows the placeholder until the map's first capture. A second copy " +
+      "makes a second project, the title numbered (`Trams 2`) and its tables suffixed, the first unchanged; copies made at once each land whole under distinct " +
       "names. Refused, coded, with nothing created: 404 template_not_listed for a version neither installed nor listed; 409 " +
       "template_not_installed; 409 templates_catalogue_off for a version not installed while an admin has turned the catalogue off; 400 " +
       "service_address_unreadable for a saved address the instance's key no longer opens; 422 template_reference_unbound for a layer naming a " +
-      "dataset the copy does not make, or a step reading one; 422 template_record_mismatch and the template reader's other codes for an installed version that changed on " +
+      "table the copy does not make, or a step reading one; 422 template_record_mismatch and the template reader's other codes for an installed version that changed on " +
       "disk; 400 invalid_request for a body that is not an optional name, distinctName and version; 413 request_body_too_large. Answers the project with its " +
       "members.",
     tag: "Templates", storage: "write", tool: "copy_template", toolInput: { closed: true },
@@ -324,7 +324,7 @@ export const TEMPLATES_PATHS = {
     confirmation: {
       target: "Copy version {version} of {target} into a new project?",
       button: "Make a copy",
-      consequence: "Its map, its workflow if it has one, and its datasets (an archive of {size}) become yours in a new project; " +
+      consequence: "Its map, its workflow if it has one, and its tables (an archive of {size}) become yours in a new project; " +
         "the template stays as it is.",
       subject: {
         path: "/api/templates/{id}", argument: "id", name: "title",

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildOpenApiDocument } from "@/lib/api/openapi";
 import type { AssistantPage } from "@/lib/api/operation-metadata";
+import { canBeToDo } from "@/lib/assistant/record-label";
 import { buildTools, deriveTools, type ToolDef } from "./tools";
 
 /**
@@ -57,6 +58,12 @@ function relevanceMismatches(set: ToolDef[]): string[] {
 }
 
 describe("display declarations", () => {
+  it("begins with a word that can also say what was not done", () => {
+    const lines = tools.flatMap((tool) => [tool.display.verb, ...(tool.display.planningVerb ? [tool.display.planningVerb] : [])]);
+    expect(lines.length).toBeGreaterThan(150);
+    expect(lines.filter((line) => !canBeToDo(line))).toEqual([]);
+  });
+
   it("every generated tool declares a verb, and names its subject exactly when it declares one", () => {
     const problems: string[] = [];
     for (const tool of tools) {
@@ -80,7 +87,7 @@ describe("display declarations", () => {
     expect(byName.get("run_recipe")!.display).toEqual({ verb: "Ran the workflow {subject}", planningVerb: "Planned the workflow {subject}", subject: { resource: "recipes", argument: "id", name: ["recipe.name", "name"] } });
     // A collection subject: the table named by its identity, read through the catalogue at the
     // gate.
-    expect(byName.get("delete_table")!.display).toEqual({ verb: "Deleted the dataset {subject}", subject: { resource: "tables", argument: "name" } });
+    expect(byName.get("delete_table")!.display).toEqual({ verb: "Deleted the table {subject}", subject: { resource: "tables", argument: "name" } });
     // A created subject: identity from the response, name from the response or the arguments.
     expect(byName.get("create_map")!.display).toEqual({ verb: "Created the map {subject}", subject: { resource: "maps", result: "id", name: ["name"] } });
   });

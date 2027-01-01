@@ -49,7 +49,7 @@ const map: MapWithLayers = {
 };
 const renders: Record<string, LayerRenderData> = {
   "l-stations": { layerId: "l-stations", ok: true, geojson: { type: "FeatureCollection", features: [] } } as unknown as LayerRenderData,
-  "l-roads": { layerId: "l-roads", ok: false, error: { code: "sql_error", message: 'The dataset "roads" is not available to you.' } },
+  "l-roads": { layerId: "l-roads", ok: false, error: { code: "sql_error", message: 'The table "roads" is not available to you.' } },
 };
 
 describe("the Viewer's reader", () => {

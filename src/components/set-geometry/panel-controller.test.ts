@@ -221,11 +221,11 @@ describe("the set-geometry panel controller", () => {
     expect(onApplied).toHaveBeenCalledWith(result);
   });
   it.each([
-    [409, "geometry_in_flight", "A geometry edit or refresh is already running for this dataset or import group."],
+    [409, "geometry_in_flight", "A geometry edit or refresh is already running for this table or import group."],
     [422, "geometry_choice_invalid", "The original geometry source is no longer stored. A further change is unavailable."],
     [422, "geometry_choice_invalid", "The declared CRS EPSG:25833 conflicts with the chosen EPSG:25832."],
-    [409, "geometry_not_supported", "Set geometry is available for file uploads and URL imports. SQL and workflow datasets take geometry from their SQL; PostGIS tables bring their own."],
-    [404, "not_found", "That dataset was deleted. Its name now belongs to another dataset."],
+    [409, "geometry_not_supported", "Set geometry is available for file uploads and URL imports. A table that SQL or a workflow made takes geometry from its SQL; a table from PostGIS brings its own."],
+    [404, "not_found", "That table was deleted. Its name now belongs to another table."],
   ])("a %s %s refusal is shown as the API words it, the panel open and the choice intact", async (status, code, message) => {
     const { c, previews, sets, client } = await opened();
     previews[0].d.resolve(answer(wkt));
@@ -245,9 +245,9 @@ describe("the set-geometry panel controller", () => {
     await flush();
     const applying = c.apply();
     await flush();
-    sets[0].d.reject(new GeometryApiError("input_changed", "The dataset changed. Inspect its geometry again before continuing.", 409));
+    sets[0].d.reject(new GeometryApiError("input_changed", "The table changed. Inspect its geometry again before continuing.", 409));
     await flush();
-    expect(c.getState().refusal).toBe("The dataset changed. Inspect its geometry again before continuing.");
+    expect(c.getState().refusal).toBe("The table changed. Inspect its geometry again before continuing.");
     expect(client.inspect).toHaveBeenCalledTimes(2);
     expect(applyEnabled(c.getState())).toBe(false);
     inspects[1].resolve(inspection({ revision: "r2" }));
@@ -293,10 +293,10 @@ describe("the set-geometry panel controller", () => {
     const c: PanelController = createPanelController({ client: fake.client, name: "sketch" });
     const opening = c.open({ geometryColumn: null, crsAssumed: false });
     await flush();
-    fake.inspects[0].reject(new GeometryApiError("geometry_not_supported", "Set geometry is available for file uploads and URL imports. SQL and workflow datasets take geometry from their SQL; PostGIS tables bring their own.", 409));
+    fake.inspects[0].reject(new GeometryApiError("geometry_not_supported", "Set geometry is available for file uploads and URL imports. A table that SQL or a workflow made takes geometry from its SQL; a table from PostGIS brings its own.", 409));
     await opening;
     expect(c.getState().phase).toBe("closed");
-    expect(c.getState().openError).toBe("Set geometry is available for file uploads and URL imports. SQL and workflow datasets take geometry from their SQL; PostGIS tables bring their own.");
+    expect(c.getState().openError).toBe("Set geometry is available for file uploads and URL imports. A table that SQL or a workflow made takes geometry from its SQL; a table from PostGIS brings its own.");
   });
   it("dismissing clears the shown refusal, and the inspection's, leaving the choice intact", async () => {
     const fake = fakeClient();
@@ -371,7 +371,7 @@ describe("the set-geometry panel controller", () => {
     await flush();
     const applying = c.apply();
     await flush();
-    sets[0].d.reject(new GeometryApiError("input_changed", "The dataset changed. Inspect its geometry again before continuing.", 409));
+    sets[0].d.reject(new GeometryApiError("input_changed", "The table changed. Inspect its geometry again before continuing.", 409));
     await flush();
     expect(inspects).toHaveLength(2);
     c.cancel();
@@ -423,7 +423,7 @@ describe("the set-geometry panel controller", () => {
     expect(label()).toBe("WGS 84");
     const applying = c.apply();
     await flush();
-    sets[0].d.reject(new GeometryApiError("input_changed", "The dataset changed. Inspect its geometry again before continuing.", 409));
+    sets[0].d.reject(new GeometryApiError("input_changed", "The table changed. Inspect its geometry again before continuing.", 409));
     await flush();
     inspects[1].resolve(inspection({ revision: "r2", geometryColumn: "payload", geometryRecord: declared, currentChoice: wkt }));
     await applying;

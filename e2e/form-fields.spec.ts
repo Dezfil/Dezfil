@@ -35,7 +35,7 @@ const FORMS: Record<string, Record<string, number>> = {
   "new workflow": { Name: 35.5 },
   "template copy": { "Project name": 35.5 },
   "add to a map": { "Layer name": 35.5 },
-  "save as dataset": { "Name for the new dataset": 30 },
+  "save as dataset": { "Name for the new table": 30 },
   "new connection": { "Paste a connection URL": 34, "Connection name": 34, Host: 34, Password: 34 },
   "PostGIS import": { "Table name": 30, Filter: 30, "Row limit": 30 },
   "OpenStreetMap import": { "Table names start with": 36 },
@@ -43,11 +43,11 @@ const FORMS: Record<string, Record<string, number>> = {
   "link import": { "File URL": 38, "Table name": 38 },
   "settings general": { "Instance name": 30, "Landing page": 30 },
   "settings maps": { Latitude: 30, Longitude: 30, Zoom: 30 },
-  "export a project": { "File name": 32, "Dataset format": 34 },
+  "export a project": { "File name": 32, "Table format": 34 },
   "widget editor": { "Group by": 32, "Rank by": 32, Title: 32 },
   "custom basemap": { "Style URL": 30, Name: 30 },
   "tool settings": { "Distance (m)": 32, "Table name": 32 },
-  "workflow step": { "Distance (m)": 32, "Dataset name": 32 },
+  "workflow step": { "Distance (m)": 32, "Table name": 32 },
   "set geometry": { Projection: 30 },
 };
 
@@ -128,7 +128,7 @@ const DROPDOWNS: Record<string, Record<string, number>> = {
   "settings maps": { "Color cycle": 160 }, "settings security": { "Stay signed in for": 160, "New tokens expire after": 160 }, "settings limits": { "Longest token lifetime": 160 },
   "settings tokens": { "MCP client": 340 }, "settings general": { "Landing page": 340 },
   palette: { Steps: 49, "Fill color attribute": 208, "Fill classification method": 208 }, "label section": { "Label text": 208 }, "Overture import": { Country: 273 },
-  "widget editor": { "Group by": 288 }, "export a project": { "Dataset format": 200 }, "set geometry": { "Longitude column": 132, Projection: 306 },
+  "widget editor": { "Group by": 288 }, "export a project": { "Table format": 200 }, "set geometry": { "Longitude column": 132, Projection: 306 },
   "tool calculation": { "Match when": 318 }, "step calculation": { "Match when": 290 },
 };
 
@@ -247,7 +247,7 @@ test("a number in Settings left out of range says so and lets the person go on",
 
 test("a workflow step says a taken name under it while it is typed, and never takes the focus", async ({ page }) => {
   await open(page, "workflow step");
-  const name = fieldNamed(page, "Dataset name");
+  const name = fieldNamed(page, "Table name");
   await name.fill(world.table);
   await expect(name).toHaveAttribute("aria-invalid", "true");
   await expect.poll(() => problemOf(name)).toEqual({ text: expect.stringContaining("already exists"), size: "11px", gap: 6, role: null, sign: true, red: true, focused: true });

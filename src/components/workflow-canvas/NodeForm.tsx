@@ -9,6 +9,7 @@ import { IconButton } from "../ui/IconButton";
 import { XIcon } from "../ui/icons";
 import { ParameterRow } from "../builder/drawer/parameter-controls";
 import {
+  helpLine,
   nameProblem,
   outOfBounds,
   parameterLabel,
@@ -231,7 +232,7 @@ export function NodeForm({
                   <FieldMessage id={`input-${input.name}-problem`} polite className={styles.atField} data-refusal={input.name}>
                     {inputWrong}
                   </FieldMessage>
-                  {input.description ? <p className={styles.help}>{input.description}</p> : null}
+                  {input.description ? <p className={styles.help}>{helpLine(input.description)}</p> : null}
                 </div>
               );
             })}
@@ -280,7 +281,7 @@ export function NodeForm({
         <Held inert={inert} locked={locked}>
           <div className={styles.sec}>
             <FieldLabel htmlFor="output-name">
-              Dataset name{unsaved("name")}
+              Table name{unsaved("name")}
             </FieldLabel>
             <TextInput
               {...fieldError(nameWrong, "output-name-problem")}
@@ -303,7 +304,7 @@ export function NodeForm({
             <FieldMessage id="output-name-problem" polite className={styles.atField} data-name-problem>
               {nameWrong}
             </FieldMessage>
-            {produced ? <p className={styles.help}>The dataset keeps its name after the first run.</p> : null}
+            {produced ? <p className={styles.help}>The table keeps its name after the first run.</p> : null}
             {!produced && !nameIssue && typedName && registeredName(typedName) !== typedName.trim() ? (
               <p className={styles.help}>Registered as <span className={styles.registered}>{registeredName(typedName)}</span>.</p>
             ) : null}

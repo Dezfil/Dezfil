@@ -42,7 +42,7 @@ describe("a result and the layer made of it", () => {
     const scope = testAccountScope();
     expect(resultIsMappable(await executeQuery(scope, sql))).toBe(column !== null);
     const inspected = await inspectLayerGeometry(scope, sql).then((found) => found.geometryColumn, (error: Error) => error.message);
-    if (column === null) expect(inspected).toContain("A layer needs a geometry column.");
+    if (column === null) expect(inspected).toBe("To become a layer, a result needs a geometry column with points, lines or polygons. This one has none. A function such as ST_Point makes one.");
     else expect(inspected).toBe(column);
   });
 

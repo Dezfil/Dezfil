@@ -2,8 +2,9 @@ import { testAccountScope } from "@/lib/test-support/accounts";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { resetQueryInstance } from "@/lib/duckdb";
+import { resetQueryInstance, withConnection } from "@/lib/duckdb";
 import { ingestFile } from "@/lib/ingest/ingest";
+import { lit } from "@/lib/ingest/sql";
 import { closeMetadataDb } from "@/lib/metadata/db";
 import { getTableByName } from "@/lib/metadata/tables";
 import { limits } from "@/lib/limits";
@@ -100,18 +101,38 @@ describe("admission refuses what it can know", () => {
     }));
 
   it("an input with no geometry", () =>
-    refused({ ...good, input: "plain" }, /has no geometry/));
+    refused({ ...good, input: "plain" }, /^"plain" has no geometry, so there are no points to start from\. Choose a table of points, or turn addresses into points with Geocode addresses first\.$/));
 
-  it("no bands, too many bands, a fractional band, and a duplicate", async () => {
-    await refused({ ...good, bands: [] }, /bands/i);
-    await refused({ ...good, bands: [1, 2, 3, 4, 5] }, /at most 4/);
-    await refused({ ...good, bands: [7.5] }, /whole number/);
-    await refused({ ...good, bands: [-3] }, /whole number/);
-    await refused({ ...good, bands: [10, 10] }, /asked once/);
+  /** A table of one row, as the engine writes it. */
+  const made = async (name: string, columns: string) => {
+    const file = path.join(dir, `${name}.parquet`);
+    await withConnection((conn) => conn.run(`COPY (SELECT 1 AS a, ${columns}) TO ${lit(file)} (FORMAT PARQUET)`));
+    await ingestFile(testAccountScope(), file, `${name}.parquet`);
+  };
+
+  it.each([
+    ["areas", "ST_Buffer(ST_Point(13.4, 52.5), 0.01) AS geom"],
+    ["several points in one row", "ST_GeomFromText('MULTIPOINT (13.4 52.5, 13.5 52.5)') AS geom"],
+  ])("an input of %s", async (_what, columns) => {
+    await made("shapes", columns);
+    await refused({ ...good, input: "shapes" }, /^The way starts at a single point, and "shapes" holds other shapes\. Make a point of each with Centroid first\.$/);
+  });
+
+  it("an input with a second geometry column", async () => {
+    await made("pairs", "ST_Point(13.4, 52.5) AS geom, ST_Point(13.5, 52.5) AS entrance");
+    await refused({ ...good, input: "pairs" }, /^"pairs" has 2 geometry columns, and the areas take the place of one\. Leave the others out with a SQL step first\.$/);
+  });
+
+  it("no travel times, too many, one that is no whole number, and one twice, in the words of the form", async () => {
+    await refused({ ...good, bands: [] }, /^Choose the travel times\.$/);
+    await refused({ ...good, bands: [1, 2, 3, 4, 5] }, /^Choose at most 4 travel times\.$/);
+    await refused({ ...good, bands: [7.5] }, /^Each travel time is a whole number of minutes, 1 or more\. "7\.5" is not one\.$/);
+    await refused({ ...good, bands: [-3] }, /^Each travel time is a whole number of minutes, 1 or more\. "-3" is not one\.$/);
+    await refused({ ...good, bands: [10, 10] }, /^Each travel time is asked once\. 10 appears twice\.$/);
   });
 
   it("an unknown travel mode", () =>
-    refused({ ...good, travel_mode: "teleport" }, /not a way of travelling/));
+    refused({ ...good, travel_mode: "teleport" }, /^The way to travel must be one of these: driving, walking, cycling\.$/));
 
   it("a generated column colliding case-insensitively", () =>
     refused({ ...good, input: "colliding" }, /band_minutes/));
@@ -147,13 +168,27 @@ describe("the bound is derived and counts origins (K9)", () => {
     expect(maxIsochroneOrigins()).toBe(2);
     await expect(compile(good)).rejects.toMatchObject({
       code: "invalid_request",
-      message: expect.stringMatching(/2 origins in one run/),
+      message: '"points" has 3 rows, and one run takes at most 2: each row can need a request, and the run has to end in time. Filter the table first. ' +
+        'With a provider of your own, it takes more once "Travel-time pace" and "Travel-time request limit" are lower. ' +
+        `Change DEZFIL_OPERATION_TIMEOUT_S and restart to change "Time limit per run".`,
     });
+    // Where a run has no time for a single request, fewer rows are no help.
+    process.env.DEZFIL_OPERATION_TIMEOUT_S = "90";
+    expect(maxIsochroneOrigins()).toBe(0);
+    await writeFile(path.join(dir, "one.csv"), "name,lon,lat\na,13.4,52.5\n");
+    await ingestFile(testAccountScope(), path.join(dir, "one.csv"), "one.csv");
+    await expect(compile({ ...good, input: "one" })).rejects.toMatchObject({
+      code: "invalid_request",
+      message: '"one" has 1 row, and a run has no time for a single one: each row can need a request, and the run has to end in time. ' +
+        'With a provider of your own, it takes more once "Travel-time pace" and "Travel-time request limit" are lower. ' +
+        `Change DEZFIL_OPERATION_TIMEOUT_S and restart to change "Time limit per run".`,
+    });
+    process.env.DEZFIL_OPERATION_TIMEOUT_S = String(Math.ceil((2 * 40_000 + limits.queryTimeoutMs) / 1000));
     // Doubling the bands changes nothing: they travel together (K9).
     await expect(
       compile({ ...good, bands: [5, 10, 15, 20] }),
     ).rejects.toMatchObject({
-      message: expect.stringMatching(/2 origins in one run/),
+      message: expect.stringMatching(/one run takes at most 2:/),
     });
     // And at exactly the maximum, admission accepts.
     process.env.DEZFIL_OPERATION_TIMEOUT_S = String(

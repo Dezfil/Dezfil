@@ -28,6 +28,7 @@ export interface MissingInput {
 }
 
 export interface LatestAttempt {
+  id?: string;
   state: string;
   startedAt?: string;
   finishedAt?: string;
@@ -160,6 +161,6 @@ export const sourceWord = (n: number) => (n === 1 ? "source" : "sources");
 /** What the question before a workflow is deleted says: the datasets its
  * nodes have made stay in Data. */
 export function whatStays(datasets: number): string {
-  const stay = datasets === 0 ? "It has no datasets that would stay." : datasets === 1 ? "Its dataset stays in Data." : `Its ${datasets} datasets stay in Data.`;
+  const stay = datasets === 0 ? "It has no tables that would stay." : datasets === 1 ? "Its table stays in Data." : `Its ${datasets} tables stay in Data.`;
   return `This can’t be undone. ${stay}`;
 }

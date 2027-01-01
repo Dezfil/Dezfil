@@ -116,7 +116,7 @@ describe("a published map that changes hands", () => {
   it("goes over with layers its owner can read, or once it is unpublished", async () => {
     drawing(`SELECT * FROM ${ed()}.parks`);
     expect(await call("ada", "transfer", "POST", { to: ed() }, revision())).toEqual({ status: 400, body: { error: { code: "sql_error",
-      message: `The layer "Parks" keeps this published map from changing hands. The dataset "${ed()}.parks" is not available to you. Change or remove the layer, or unpublish the map first.` } } });
+      message: `The layer "Parks" keeps this published map from changing hands. The table "${ed()}.parks" is not available to you. Change or remove the layer, or unpublish the map first.` } } });
     expect(owner()).toBe("ada");
     expect(layerOf(await getPublishedView(token, Date.now()), "Parks").ok).toBe(false);
 

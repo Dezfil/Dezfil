@@ -296,17 +296,17 @@ describe("the dataset Project cell", () => {
 
   const OUT = "You can take it out";
   it.each([
-    ["one it is not in", ["ghost"], "in a project you’re not in", `Its people still see this dataset. ${OUT}.`],
-    ["two", ["ghost", "wraith"], "in 2 projects you’re not in", `Their people still see this dataset. ${OUT}.`],
-    ["one beside a project with a name", ["ghost", "b"], "Atlas, a project you’re not in", `The people of a project you’re not in still see this dataset. ${OUT} of there.`],
-    ["two beside one", ["ghost", "b", "wraith"], "Atlas, 2 projects you’re not in", `The people of 2 projects you’re not in still see this dataset. ${OUT} of there.`],
+    ["one it is not in", ["ghost"], "in a project you’re not in", `Its people still see this table. ${OUT}.`],
+    ["two", ["ghost", "wraith"], "in 2 projects you’re not in", `Their people still see this table. ${OUT}.`],
+    ["one beside a project with a name", ["ghost", "b"], "Atlas, a project you’re not in", `The people of a project you’re not in still see this table. ${OUT} of there.`],
+    ["two beside one", ["ghost", "b", "wraith"], "Atlas, 2 projects you’re not in", `The people of 2 projects you’re not in still see this table. ${OUT} of there.`],
   ])("says who still sees a dataset in %s", (_what, ids, text, hint) => {
     for (const kind of ["all", "unreached"] as const) expect(datasetProjectFact(ids, { kind }, names)).toEqual({ text, none: false, hint });
   });
 
   it("says it under a named scope of what the cell names, and gives no hint without one", () => {
     const scope = { kind: "project", id: "a" } as const;
-    expect(datasetProjectFact(["a", "ghost"], scope, names).hint).toBe(`Its people still see this dataset. ${OUT}.`);
+    expect(datasetProjectFact(["a", "ghost"], scope, names).hint).toBe(`Its people still see this table. ${OUT}.`);
     expect(datasetProjectFact(["a", "b"], scope, names)).not.toHaveProperty("hint");
     expect(datasetProjectFact(["a", "b"], { kind: "all" }, names)).not.toHaveProperty("hint");
   });

@@ -9,8 +9,8 @@ const html = (props: Partial<Parameters<typeof BasemapOfflineNotice>[0]>) =>
 it.each([
   ["no satellite image at all", { imagery: "all" as const }, "Satellite images could not be loaded"],
   ["a part of the satellite images", { imagery: "some" as const }, "Some satellite images could not be loaded"],
-  ["a basemap that did not load", { failed: true, imagery: "all" as const }, "basemap offline · data only"],
-  ["a map's own basemap that did not load", { failed: true, customBasemap: true }, "this map's basemap didn't load · data only"],
+  ["a basemap that did not load", { failed: true, imagery: "all" as const }, "The basemap did not load · showing the data only"],
+  ["a map's own basemap that did not load", { failed: true, customBasemap: true }, "This map’s basemap did not load · showing the data only"],
 ])("names %s", (_, props, words) => {
   expect(html(props)).toMatch(/^<div role="status"><div[^>]*>/);
   expect(html(props).replace(/<[^>]*>/g, "")).toBe(words);

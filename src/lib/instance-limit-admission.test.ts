@@ -74,6 +74,12 @@ describe("instance creation admission", () => {
     }
   });
 
+  it("tells who runs the server what makes room, which for a person is two steps", async () => {
+    const said = async (road: typeof roads[number]) => (await (await call(road, false)).json()).error.message;
+    expect(await said(roads[0])).toBe('This instance holds its limit of 1 map. Delete one, or raise the limit. An admin can change "Maps on this instance".');
+    expect(await said(roads[3])).toBe('This instance holds its limit of 2 people. Deactivate an account that is no longer needed and delete it, or raise the limit. An admin can change "People on this instance".');
+  });
+
   it("names the locked variable in the remedy", async () => {
     vi.stubEnv("DEZFIL_MAPS_LIMIT", "1");
     const response = await call(roads[0], false);
@@ -84,7 +90,7 @@ describe("instance creation admission", () => {
   const ADVICE: Record<string, string> = {
     mapsLimit: 'This instance holds its limit of 1 map. Delete one you no longer need. Whoever runs this server can change "Maps on this instance".',
     projectsLimit: 'This instance holds its limit of 1 project. Delete one you no longer need. Whoever runs this server can change "Projects on this instance".',
-    peopleLimit: 'This instance holds its limit of 2 people. Delete an account that is no longer needed. Whoever runs this server can change "People on this instance".',
+    peopleLimit: 'This instance holds its limit of 2 people. Deactivate an account that is no longer needed and delete it. Whoever runs this server can change "People on this instance".',
   };
   it("tells a person who signs in through an outside service what to delete, on the page, over the API and over MCP", async () => {
     vi.stubEnv("DEZFIL_MAPS_LIMIT", "1"); vi.stubEnv("DEZFIL_PROJECTS_LIMIT", "1"); vi.stubEnv("DEZFIL_PEOPLE_LIMIT", "2");

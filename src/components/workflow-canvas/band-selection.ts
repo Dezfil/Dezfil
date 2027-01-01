@@ -27,12 +27,12 @@ export type Shown =
 export const STATUS: Record<Exclude<Shown["kind"], "dataset">, { big: string; small: string | null }> = {
   nothing: { big: "Select a node or a table to see its data", small: null },
   unproduced: { big: "No output yet", small: "Run the node to see its rows here." },
-  deleted: { big: "This dataset no longer exists.", small: null },
+  deleted: { big: "This table no longer exists.", small: null },
   missing: { big: "This table is no longer available.", small: null },
 };
 
 export const SELECT_LEAD = "Select a node or a table to see its data";
-export const NO_GEOMETRY_MAP = "No geometry in this dataset, so there is nothing to map.";
+export const NO_GEOMETRY_MAP = "No geometry in this table, so there is nothing to map.";
 export const NO_GEOMETRY_LAYER = "No geometry: a table, not a layer.";
 
 export function resolveShown(member: CanvasMember | null, tables: TableListing[]): Shown {
@@ -67,7 +67,7 @@ export function availability(shown: Shown): Availability {
     case "unproduced":
       return { data: null, map: "Nothing has run yet", provenance: "Nothing has run yet" };
     case "deleted":
-      return { data: null, map: "The dataset is gone", provenance: "The dataset is gone" };
+      return { data: null, map: "The table is gone", provenance: "The table is gone" };
     case "missing":
       return { data: null, map: "The table is no longer available", provenance: "The table is no longer available" };
     case "dataset":

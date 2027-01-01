@@ -2,7 +2,7 @@ import { admitStorageWrite, checkUndeclaredStorage } from "@/lib/system/storage-
 import { rethrowStorageFailure } from "@/lib/system/storage-errors";
 import { withTrustedMutation } from "@/lib/trusted-mutation";
 import { currentTrustedOperation, isTrustedOperationRefusal } from "@/lib/trusted-operation";
-import { settingRemedy } from "@/lib/settings/remedy";
+import { serverAdvice, settingRemedy } from "@/lib/settings/remedy";
 import { resolveServiceAddress } from "@/lib/settings/service-address";
 import { admitAccountWork } from "@/lib/auth/account-deletion-admission";
 import { registerAccountFile, removeAccountFile } from "./file-ownership";
@@ -18,7 +18,9 @@ import { pipeline } from "node:stream/promises";
 import { dataDir } from "@/lib/config";
 import { captureIngestBudget, type IngestBudget } from "./budget";
 import { ApiError } from "@/lib/api/errors";
-import { openRemote, type OpenRemoteOptions, type RemoteResponse } from "@/lib/net/remote-fetch";
+import { counted } from "@/lib/counted";
+import { noFileWords } from "@/lib/net/unreached";
+import { openRemote, transportCode, type OpenRemoteOptions, type RemoteResponse } from "@/lib/net/remote-fetch";
 import type { DuckDBBlobValue } from "@duckdb/node-api";
 import { withConnection } from "@/lib/duckdb";
 import { detectFormat } from "./ingest";
@@ -77,8 +79,31 @@ export function parseRemoteUrl(raw: string): RemoteRef {
   return { url: raw, scheme: parsed.protocol as Scheme, filename };
 }
 
-function capMb(budget: IngestBudget): number {
-  return Math.round(budget.remoteMaxBytes / (1024 * 1024));
+/** A file over what a link import takes, with its size where it is known. */
+function tooLarge(budget: IngestBudget, bytes?: number): ApiError {
+  const mb = 1024 * 1024, most = Math.round(budget.remoteMaxBytes / mb);
+  return new ApiError(
+    "remote_too_large",
+    // Rounded up: a file just over the limit would read as large as it.
+    `The file ${bytes === undefined ? "is larger" : `has ${Math.ceil(bytes / mb).toLocaleString("en-US")} MB, more`} than the ${most.toLocaleString("en-US")} MB a link import takes. ${settingRemedy("remoteMaxMb")}`,
+    413,
+  );
+}
+
+/** The statuses with which a store turns a request away that went to the wrong
+ * region, and what is said of them. */
+const OTHER_REGION = [301, 400];
+const NOT_TAKEN = ", as when the region set for it is not the one the bucket is in";
+
+/** What a cloud store's answer without a file means. A bucket may be private
+ * or in another region, which a web address is not. The variable is for
+ * whoever runs the server. */
+function noObjectWords(status: number, link: string): string {
+  if (OTHER_REGION.includes(status)) return `The store did not take the request for ${link} (HTTP ${status})${NOT_TAKEN}. If the file is public, use its https:// address.`;
+  const said = noFileWords(status, link);
+  return status === 401 || status === 403
+    ? `${said} If the bucket is private, download the file and upload it here.${serverAdvice(" Or let this server read with its own credentials: DEZFIL_OBJECT_STORE_CREDENTIALS.", "")}`
+    : said;
 }
 
 /** Stream an http(s) file to a temp path, enforcing the cap mid-flight.
@@ -100,15 +125,13 @@ async function downloadHttp(url: string, tmpPath: string, budget: IngestBudget, 
       timeoutError: () =>
         new ApiError(
           "remote_timeout",
-          `The download from ${shown} exceeded the remote time bound of ${Math.round(
-            budget.remoteTimeoutMs / 1000,
-          )} s. ${settingRemedy("remoteTimeoutS")}`,
+          `The file at ${shown} took longer than ${counted(Math.round(budget.remoteTimeoutMs / 1000), "second")} to arrive. ${settingRemedy("remoteTimeoutS")}`,
           504,
         ),
     });
   } catch (error) {
     if (!reached && error instanceof ApiError && error.code === "remote_fetch_failed") {
-      throw new ApiError("remote_fetch_failed", `Could not reach the cloud storage holding ${shown}.`, 502);
+      throw withCause(new ApiError("remote_fetch_failed", `Could not reach the cloud storage holding ${shown}.`, 502), error);
     }
     throw error;
   }
@@ -116,7 +139,7 @@ async function downloadHttp(url: string, tmpPath: string, budget: IngestBudget, 
     response.body.destroy();
     throw new ApiError(
       "remote_fetch_failed",
-      `The server responded ${response.statusCode} for ${shown}.`,
+      (reached ? noFileWords : noObjectWords)(response.statusCode, shown),
       502,
     );
   }
@@ -124,11 +147,7 @@ async function downloadHttp(url: string, tmpPath: string, budget: IngestBudget, 
   try { admitStorageWrite(declared); } catch (error) { response.body.destroy(); throw error; }
   if (declared > budget.remoteMaxBytes) {
     response.body.destroy();
-    throw new ApiError(
-      "remote_too_large",
-      `The remote file is ${Math.round(declared / (1024 * 1024))} MB; the cap is ${capMb(budget)} MB. ${settingRemedy("remoteMaxMb")}`,
-      413,
-    );
+    throw tooLarge(budget, declared);
   }
   let seen = 0;
   const counter = new Transform({
@@ -137,13 +156,7 @@ async function downloadHttp(url: string, tmpPath: string, budget: IngestBudget, 
       try { checkUndeclaredStorage(seen, chunk.length, declared); }
       catch (error) { cb(error as Error); return; }
       if (seen > budget.remoteMaxBytes) {
-        cb(
-          new ApiError(
-            "remote_too_large",
-            `The remote file exceeds the cap of ${capMb(budget)} MB. ${settingRemedy("remoteMaxMb")}`,
-            413,
-          ),
-        );
+        cb(tooLarge(budget));
       } else {
         cb(null, chunk);
       }
@@ -158,13 +171,10 @@ async function downloadHttp(url: string, tmpPath: string, budget: IngestBudget, 
     rethrowStorageFailure(error);
     if (error instanceof ApiError && error.code === "storage_full") throw error;
     if (isTrustedOperationRefusal(error)) throw error;
-    throw new ApiError(
-      "remote_fetch_failed",
-      `The download from ${shown} was interrupted${
-        reached ? `: ${error instanceof Error ? error.message : "stream error"}` : "."
-      }`,
-      502,
-    );
+    // The code tells whoever runs the server how; the engine's own words may
+    // repeat the address.
+    const code = transportCode({ cause: error });
+    throw withCause(new ApiError("remote_fetch_failed", `The download from ${shown} was interrupted${code ? ` (${code})` : ""}. Try again.`, 502), error);
   }
 }
 
@@ -215,7 +225,7 @@ export function storeRefusal(message: string): string {
   if (/\b404\b|Not Found|No files found/i.test(said)) return "there is no such file";
   // The engine's words for both of the next may speak of credentials and of a
   // region, so the number the store answered with goes first.
-  if (/\b(?:301|400)\b|PermanentRedirect|Bad Request/i.test(said)) return "the store did not take the request, as when the region set for it is not the one the bucket is in";
+  if (/\b(?:301|400)\b|PermanentRedirect|Bad Request/i.test(said)) return `the store did not take the request${NOT_TAKEN}`;
   if (/\b40[13]\b|credential|Access ?Denied|Forbidden/i.test(said)) return "the store does not give it out";
   if (/timed? ?out/i.test(said)) return "the store did not answer in time";
   return /resolve|connect/i.test(said) ? "the store cannot be reached" : "the store answered with an error";
@@ -368,22 +378,12 @@ export async function resolveRemoteSource(
     if (ref.scheme === "az:") {
       throw new ApiError(
         "invalid_request",
-        "az:// URLs need the credential opt-in (DEZFIL_OBJECT_STORE_CREDENTIALS). A public Azure blob imports anonymously via its https:// URL.",
+        `An az:// link needs credentials, and this server reads cloud storage without any. If the file is public, use its https:// address.${
+          serverAdvice(" To read with the server's own, set DEZFIL_OBJECT_STORE_CREDENTIALS.", "")}`,
         400,
       );
     }
-    try {
-      return await downloadToScratch(translateObjectUrl(ref), ref.filename, accountId, budget, ref.url);
-    } catch (error) {
-      if (error instanceof ApiError && error.code === "remote_fetch_failed") {
-        throw new ApiError(
-          error.code,
-          `${error.message} If this is a private bucket, credentialed reads can be enabled with DEZFIL_OBJECT_STORE_CREDENTIALS.`,
-          error.status,
-        );
-      }
-      throw error;
-    }
+    return downloadToScratch(translateObjectUrl(ref), ref.filename, accountId, budget, ref.url);
   }
 
   return resolveCredentialedObjectSource(ref, format, accountId, budget);
@@ -437,11 +437,7 @@ async function resolveCredentialedObjectSource(
   const probed = await probeObjectSize(ref);
   admitStorageWrite(probed ?? Number.NaN);
   if (probed !== null && probed > budget.remoteMaxBytes) {
-    throw new ApiError(
-      "remote_too_large",
-      `The remote object is ${Math.round(probed / (1024 * 1024))} MB; the cap is ${capMb(budget)} MB. ${settingRemedy("remoteMaxMb")}`,
-      413,
-    );
+    throw tooLarge(budget, probed);
   }
   await withConnection((conn) => ensureObjectStoreSupport(conn, ref.scheme));
   // Parquet/CSV read straight off the URL. GeoJSON — and the container
@@ -477,11 +473,7 @@ async function resolveCredentialedObjectSource(
       }
     });
     if (Number(blob.size) > budget.remoteMaxBytes) {
-      throw new ApiError(
-        "remote_too_large",
-        `The remote file is ${Math.round(Number(blob.size) / (1024 * 1024))} MB; the cap is ${capMb(budget)} MB. ${settingRemedy("remoteMaxMb")}`,
-        413,
-      );
+      throw tooLarge(budget, Number(blob.size));
     }
     // read_blob materializes the object in engine memory before this
     // write — the documented residual of the credentialed opt-in road

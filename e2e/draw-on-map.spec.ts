@@ -195,7 +195,7 @@ test.describe("draw on the map", () => {
     await layersPanel.getByText("Sketch", { exact: true }).first().click();
     await page.getByRole("button", { name: "Layer menu" }).first().click();
     await page
-      .getByRole("menuitem", { name: "Delete layer + dataset…" })
+      .getByRole("menuitem", { name: "Delete layer + table…" })
       .click();
     await page
       .getByRole("menuitem", { name: /^Delete “Sketch” and draw_journey_/ })
@@ -833,7 +833,7 @@ async function selectAt(page: Page, [x, y]: [number, number], name: string) {
  * basemap. That style swap rebuilds the map, and a shape drawn across it
  * can be lost; the fallback's notice says it has happened. */
 const basemapSettled = (page: Page) =>
-  expect(page.getByText("basemap offline · data only")).toBeVisible({ timeout: 30_000 });
+  expect(page.getByText("The basemap did not load · showing the data only")).toBeVisible({ timeout: 30_000 });
 
 /** The mark's rendered box against the drawn extent, edge by edge. */
 async function expectMarkOver(page: Page, extent: Extent, label: string) {

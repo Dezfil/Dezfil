@@ -119,7 +119,7 @@ describe("the attention rows", () => {
         ],
       }),
     ]);
-    expect(missing[0].cause).toBe("an output dataset was deleted");
+    expect(missing[0].cause).toBe("an output table was deleted");
 
     const edited = attentionRows([
       listing({

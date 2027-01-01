@@ -185,7 +185,7 @@ test("initial WebGL failure stays local in table and SQL preview maps", async ({
     await test.step("table preview", async () => {
       await page.goto(`/tables/${name}`);
       await expectLocalFailure();
-      await expect(page.getByText("1 features", { exact: true })).toBeVisible();
+      await expect(page.getByText("1 feature", { exact: true })).toBeVisible();
     });
     await test.step("SQL result preview", async () => {
       await page.goto("/sql");
@@ -431,7 +431,7 @@ test("narrow zoom-24 framing refuses Image without blocking Data and recovers tr
 
   await test.step("a real 1024px builder settles and persists at zoom 24", async () => {
     await page.goto(`/maps/${mapId}`);
-    await expect(page.getByText("1 features").first()).toBeVisible({
+    await expect(page.getByText("1 feature").first()).toBeVisible({
       timeout: 30_000,
     });
     await expect.poll(readStoredZoom).toBeCloseTo(15, 2);

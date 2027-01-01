@@ -328,6 +328,27 @@ test.describe("the person's look", () => {
     }
   });
 
+  test("a pick that cannot be kept says so under its own row, in view, and the page goes back", async ({ page, context }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await routeHouse(context);
+    await page.route("**/api/settings", (route) => route.request().method() === "PATCH"
+      ? route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: { code: "internal", message: "The settings could not be saved." } }) })
+      : route.continue());
+    await page.goto("/settings/appearance");
+    const before = await rootLook(page);
+    const groups = page.getByRole("radiogroup");
+    await expect(groups.first()).toBeVisible();
+    for (const name of await groups.evaluateAll((all) => all.map((each) => each.getAttribute("aria-label")!))) {
+      await page.getByRole("radiogroup", { name, exact: true }).getByRole("radio", { checked: false }).first().click();
+      const note = page.getByRole("group", { name, exact: true }).getByRole("alert");
+      await expect(note).toContainText("The settings could not be saved.");
+      await expect(note).toBeInViewport({ ratio: 1 });
+      await expect.poll(() => rootLook(page)).toEqual(before);
+      await note.getByRole("button", { name: "Dismiss" }).click();
+      await expect(note).toHaveCount(0);
+    }
+  });
+
   test.describe("the Side menu", () => {
     test.use({ viewport: { width: 1440, height: 900 } });
 

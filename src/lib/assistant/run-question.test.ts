@@ -13,19 +13,19 @@ const ROADS = step("a", "buffer", "roads"), TOWNS = step("b", "clip", "towns"), 
 describe("the question before a run", () => {
   it("names the nodes that run in their order, and what becomes of their datasets", () => {
     expect(runQuestion([plan("b"), plan("a")], recipe(ROADS, TOWNS))).toBe(
-      `2 nodes run in this order: "towns" (Intersect / clip), "roads" (Buffer). They create or replace their output datasets.`);
-    expect(runQuestion([plan("a")], recipe(ROADS))).toBe(`1 node runs: "roads" (Buffer). It creates or replaces its output dataset.`);
+      `2 nodes run in this order: "towns" (Intersect / clip), "roads" (Buffer). They create or replace their output tables.`);
+    expect(runQuestion([plan("a")], recipe(ROADS))).toBe(`1 node runs: "roads" (Buffer). It creates or replaces its output table.`);
   });
 
   it("says which run with a change, which do not run, and why", () => {
     expect(runQuestion([
       plan("a", { changed: true }), plan("b"),
-      plan("c", { runs: false, changed: true, stoppedBy: "invalid_request", stoppedReason: `The Simplify needs a "tolerance" parameter.` }),
+      plan("c", { runs: false, changed: true, stoppedBy: "invalid_request", stoppedReason: "Choose a tolerance." }),
       plan("d", { runs: false, stoppedBy: "c" }),
     ], recipe(ROADS, TOWNS, SHAPES, MIDDLES))).toBe([
-      `2 nodes run in this order: "roads" (Buffer), "towns" (Intersect / clip). They create or replace their output datasets.`,
+      `2 nodes run in this order: "roads" (Buffer), "towns" (Intersect / clip). They create or replace their output tables.`,
       `"roads" (Buffer) was changed and runs with the change.`,
-      `"shapes" (Simplify) does not run: The Simplify needs a "tolerance" parameter.`,
+      `"shapes" (Simplify) does not run: Choose a tolerance.`,
       `"middles" (Centroid) does not run, because it needs "shapes" (Simplify).`,
     ].join(" "));
     expect(runQuestion([plan("a", { changed: true }), plan("b", { changed: true })], recipe(ROADS, TOWNS))).toContain(
@@ -35,7 +35,7 @@ describe("the question before a run", () => {
   it("uses the name of the dataset a node has made, and does without a name or a node it cannot read", () => {
     const made = step("a", "buffer", "other", { output: { id: "t", name: "roads" } });
     expect(runQuestion([plan("a"), plan("b"), plan("gone")], recipe(made, step("b", "clip", null)))).toContain(`"roads" (Buffer), Intersect / clip, a node (gone).`);
-    expect(runQuestion([plan("a")], undefined)).toBe("1 node runs: a node (a). It creates or replaces its output dataset.");
+    expect(runQuestion([plan("a")], undefined)).toBe("1 node runs: a node (a). It creates or replaces its output table.");
   });
 
   it("stays a text somebody can read, however many nodes and however long their names are", () => {

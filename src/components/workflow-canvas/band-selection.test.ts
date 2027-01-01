@@ -55,9 +55,9 @@ describe("the band's selection", () => {
     const g2 = graphOf([produced], reclaimed);
     const gone = resolveShown(nodeOf(g2, "a"), reclaimed);
     expect(gone).toEqual({ kind: "deleted" });
-    expect(availability(gone)).toEqual({ data: null, map: "The dataset is gone", provenance: "The dataset is gone" });
+    expect(availability(gone)).toEqual({ data: null, map: "The table is gone", provenance: "The table is gone" });
     expect(addToMapFor(gone)).toEqual({ kind: "absent" });
-    expect(STATUS.deleted.big).toBe("This dataset no longer exists.");
+    expect(STATUS.deleted.big).toBe("This table no longer exists.");
   });
 
   it("Map and Add to a map follow the geometry column; a table without one says why", () => {
@@ -68,7 +68,7 @@ describe("the band's selection", () => {
     expect(effectiveTab("map", availability(withGeom))).toBe("map");
     expect(addToMapFor(withGeom)).toEqual({ kind: "available", name: "pts" });
     const plain = { kind: "dataset", table: table("o2", "counts", null) } as const;
-    expect(availability(plain).map).toBe("No geometry in this dataset, so there is nothing to map.");
+    expect(availability(plain).map).toBe("No geometry in this table, so there is nothing to map.");
     expect(effectiveTab("map", availability(plain))).toBe("data");
     expect(addToMapFor(plain)).toEqual({ kind: "unavailable", reason: "No geometry: a table, not a layer." });
   });

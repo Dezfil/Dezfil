@@ -1,3 +1,5 @@
+import { counted } from "@/lib/counted";
+import { kindWord } from "@/lib/kind-word";
 import type { PersonLabel } from "../sharing/people";
 
 /**
@@ -30,7 +32,7 @@ export function staysOutLine(items: readonly NotYours[]): string | null {
       ? `${owner.name}’s ${first.name} stays out. Only they can add it.`
       : `${first.name} stays out. Only its owner can add it.`;
   }
-  const what = `${items.length} ${items.every((item) => item.kind === first.kind) ? first.kind : "item"}s`;
+  const what = counted(items.length, items.every((item) => item.kind === first.kind) ? kindWord(first.kind) : "item");
   return owner && items.every((item) => item.owner?.sqlName === owner.sqlName)
     ? `${what} of ${owner.name} stay out. Only they can add them.`
     : `${what} of other people stay out. Only their owners can add them.`;

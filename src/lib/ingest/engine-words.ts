@@ -1,9 +1,10 @@
 import { ApiError } from "@/lib/api/errors";
+import { counted } from "@/lib/counted";
 import type { TableFormat } from "@/lib/metadata/tables";
 import { RefusedFile } from "./json-system";
 
 /** What a person is told of a file the geospatial reader does not take. */
-export const UNREADABLE = "the file is not readable as a spatial dataset";
+export const UNREADABLE = "no map data could be read from it";
 export const NO_DATES = "its dates cannot be read";
 /** How the engine's words begin for a file the reader takes for no kind of its. */
 export const NOT_OPENED = "IO Error: Could not open GDAL dataset";
@@ -42,7 +43,7 @@ function csvLine(message: string): string | null {
     return `column ${shown(named[1])} with ${shown(cast.slice(from, to < 0 ? from + 200 : Math.min(to, from + 200)))}, where the rows before have ${KINDS[kind?.[1].trim() ?? ""] ?? "another kind of value"}`;
   }
   const columns = /\nExpected Number of Columns: (\d+) Found: (\d+)/.exec(message);
-  if (columns) return Number(columns[2]) > Number(columns[1]) ? `more than the ${columns[1]} columns of the rows before` : `${columns[2]} of the ${columns[1]} columns of the rows before`;
+  if (columns) return Number(columns[2]) > Number(columns[1]) ? `more than the ${counted(Number(columns[1]), "column")} of the rows before` : `${columns[2]} of the ${counted(Number(columns[1]), "column")} of the rows before`;
   if (message.includes("\nValue with unterminated quote found")) return "a quote that is opened and not closed, or stands inside a quoted value";
   if (message.includes("not utf-8 encoded")) return "text that is not UTF-8: save the file in that encoding";
   const long = /\nMaximum line size of (\d+) bytes exceeded/.exec(message);

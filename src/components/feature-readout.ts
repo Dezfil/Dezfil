@@ -1,5 +1,5 @@
 import type { TableFeaturesResult } from "@/lib/table-service";
-import { formatCount } from "./api";
+import { counted } from "@/lib/counted";
 
 /**
  * The count sentence of a features readout, in the words the read
@@ -10,6 +10,11 @@ import { formatCount } from "./api";
  * cannot drift apart again.
  */
 export function featureCountReadout(r: Pick<TableFeaturesResult, "featureCount" | "sampled" | "totalCount">): string {
-  const drawn = formatCount(r.featureCount ?? 0);
-  return r.sampled ? `${drawn} features drawn, of ${formatCount(r.totalCount ?? 0)} rows` : `${drawn} features`;
+  const drawn = counted(r.featureCount ?? 0, "feature");
+  return r.sampled ? `${drawn} drawn, of ${counted(r.totalCount ?? 0, "row")}` : drawn;
+}
+
+/** What an import would bring, over the map that draws the first of it. */
+export function importPreviewReadout(r: { featureCount: number; truncated: boolean; cap: number }): string {
+  return `Showing ${counted(r.featureCount, "feature")} on the map${r.truncated ? `, first ${r.cap.toLocaleString("en-US")} of more` : ""}`;
 }

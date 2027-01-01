@@ -62,7 +62,7 @@ export function paintControlsOpenState(
   const attributeField = fields.find((field) => field.name === attribute);
   const paletteKind: "categorical" | "sequential" =
     method === "categorical" ? "categorical" : "sequential";
-  const legend = paintLegend(paint);
+  const legend = paintLegend(paint, attributeField?.type === "INTERVAL" ? [attributeField.name] : undefined);
   const currentHexes =
     paint.type === "quantile"
       ? paint.colors.map((color) => toHex(color))

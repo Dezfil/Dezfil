@@ -203,8 +203,8 @@ export const PLACES: Record<string, (page: Page, w: World) => Promise<void>> = {
     await page.locator(`[data-name="${w.table}"]`).getByRole("button", { name: "Open as SQL", exact: true }).click();
     // Opening it has run it; a second run would close the form again.
     await expect(page.getByRole("region", { name: "Results" }).getByText("24 rows")).toBeVisible();
-    await page.getByRole("button", { name: "Save as dataset" }).click();
-    await expect(page.getByRole("group", { name: "Save as dataset" })).toBeVisible();
+    await page.getByRole("button", { name: "Save as table" }).click();
+    await expect(page.getByRole("group", { name: "Save as table" })).toBeVisible();
   },
   "builder layers": (page, w) => builder(page, w),
   "builder style": layerPanel,

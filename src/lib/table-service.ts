@@ -35,6 +35,7 @@ import { trackInflight } from "@/lib/query/inflight";
 import { dropTableView } from "@/lib/query/views";
 import { artifactRelation } from "@/lib/query/artifact-relation";
 import { datasetMapAnswer } from "@/lib/dataset-map-features";
+import { tableOverCount } from "@/lib/layer-render-copy";
 import { removeTileArtifacts } from "@/lib/tiles/build";
 import { geojsonColumns } from "@/lib/export/geojson-columns";
 
@@ -152,7 +153,7 @@ function refreshedTogether(scope: AccountScope, { ownerId, table }: ReachedTable
  * bounded, its recorded inputs resolved within the reader's reach, its
  * memberships in the projects the reader reaches. */
 export async function inspectDataset(scope: AccountScope, reached: ReachedTable, signal?: AbortSignal): Promise<TableInspection> {
-  return withTrustedOperation({ kind: "interactive-read", name: "Dataset inspection", signal }, async operation => {
+  return withTrustedOperation({ kind: "interactive-read", name: "Table inspection", signal }, async operation => {
     const table = reached.table;
     const inputs = resolveInputs(scope, table);
     const artifact = path.join(dataDir(), table.file);
@@ -245,7 +246,7 @@ export async function tableFeatures(
   name: string,
   opts: { sample?: boolean; signal?: AbortSignal } = {},
 ): Promise<TableFeaturesResult> {
-  return withTrustedOperation({ kind: "interactive-read", name: "Dataset map preview", signal: opts.signal }, async () => {
+  return withTrustedOperation({ kind: "interactive-read", name: "Table map preview", signal: opts.signal }, async () => {
     const table = addressDataset(scope, name).table;
     if (!table.geometryColumn) {
       return {
@@ -261,7 +262,7 @@ export async function tableFeatures(
         ok: false,
         name,
         geometryType: table.geometryType,
-        reason: `${table.rowCount.toLocaleString()} features is over the render cap of ${limits.renderCapFeatures.toLocaleString()}, too many to draw here.`,
+        reason: tableOverCount(table.rowCount, limits.renderCapFeatures),
       };
     }
     const artifact = path.join(dataDir(), table.file);
@@ -429,7 +430,7 @@ export async function removeTable(scope: AccountScope, address: string): Promise
 }
 
 export function exportTable(scope: AccountScope, name: string, format: ExportFormat, signal?: AbortSignal): Promise<TableExport> {
-  return withTrustedMutation({ kind: "export", name: "Dataset export", signal, storage: format !== "geoparquet" }, async operation => {
+  return withTrustedMutation({ kind: "export", name: "Table export", signal, storage: format !== "geoparquet" }, async operation => {
     const file = await copyFileWork(scope, [{ table: "data_tables", id: addressDataset(scope, name).table.id }], () => exportTableWork(scope, name, format));
     operation.defer(async () => { if (operation.signal.aborted) await file.cleanup(); });
     operation.assertCanCommit();

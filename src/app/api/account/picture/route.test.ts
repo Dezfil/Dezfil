@@ -160,7 +160,7 @@ describe("setting a picture", () => {
     expect((await answer(await upload("ada", exact), 200)).account?.pictureVersion).toBe(version("ada"));
     const before = version("ada");
     const over = await answer(await upload("ada", Buffer.concat([exact, Buffer.from([0])])), 413);
-    expect(over.error).toEqual({ code: "upload_too_large", message: "The file is over the 10 MB limit for a picture, which is fixed. Choose a still JPEG, PNG or WebP image." });
+    expect(over.error).toEqual({ code: "upload_too_large", message: "The file is over the 10 MB limit for a picture. Choose a still JPEG, PNG or WebP image." });
     expect(version("ada")).toBe(before);
     expect(scratch()).toEqual([]);
   });

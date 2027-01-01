@@ -103,7 +103,7 @@ describe("an address a call gives is agreed to first", () => {
   ])("a saved connection moved by %j asks with where it will point, and is sent there", async (change, shown) => {
     const { question, sent, answer } = await turn("update_postgis_connection", { id: "c1", ...change });
     if (question?.type !== "confirm_required") throw new Error("expected a question");
-    expect(question.confirmation?.target).toBe(`Point the connection City (c1) at ${shown} from now on?`);
+    expect(question.confirmation?.target).toBe(`Point the connection City at ${shown} from now on?`);
     await answer(true);
     // The whole destination travels, so the connection cannot be changed in between.
     const body = toOperation(sent)[0].body as typeof SAVED;
@@ -128,12 +128,19 @@ describe("an address a call gives is agreed to first", () => {
     ["import_table_from_url", { url: "\u200bhttps://files.example.org/parks.csv" }],
     ["create_postgis_connection", { name: "City", url: "postgres:/not-shown@nowhere" }],
     ["update_postgis_connection", { id: "c1", port: 0 }],
-    ["update_postgis_connection", { id: "unknown", host: "other.example.net" }],
     ["update_instance_settings", { geocoderUrl: "finder.example.org" }],
   ])("%s with an address that cannot be shown is refused, not asked about: %j", async (name, args) => {
     const { events, question, sent } = await turn(name, args);
     expect(question).toBeUndefined();
     expect(events.find((event) => event.type === "tool_result")).toMatchObject({ ok: false, outcome: "refused", body: { error: { code: "invalid_request" } } });
+    expect(toOperation(sent)).toEqual([]);
+    expect(events.at(-1)).toMatchObject({ type: "done", reason: "end" });
+  });
+
+  it("a connection that is not there is not asked about, and nothing goes to the address", async () => {
+    const { events, question, sent } = await turn("update_postgis_connection", { id: "unknown", host: "other.example.net" });
+    expect(question).toBeUndefined();
+    expect(events.find((event) => event.type === "tool_result")).toMatchObject({ ok: false, outcome: "refused", body: { error: { code: "not_found" } } });
     expect(toOperation(sent)).toEqual([]);
     expect(events.at(-1)).toMatchObject({ type: "done", reason: "end" });
   });

@@ -172,7 +172,7 @@ describe("inline answers built under Bytes drawn per layer", () => {
   });
 
   it("says what was refused and how to raise the limit", () => {
-    expect(renderBytesExceeded(134_217_728).message).toBe("This layer's answer is larger than 134,217,728 bytes, the limit for one layer drawn in the map. Filter or aggregate it, or raise DEZFIL_RENDER_CAP_BYTES and restart.");
+    expect(renderBytesExceeded(134_217_728).message).toBe("This layer has more data than the 128 MB that one layer can draw. Filter or summarize it, or raise DEZFIL_RENDER_CAP_BYTES and restart.");
   });
 });
 

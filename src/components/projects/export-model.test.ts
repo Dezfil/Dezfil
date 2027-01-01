@@ -67,7 +67,7 @@ describe("row facts and sub-line precedence", () => {
     const owner = "Jonas Weber";
     expect(sub({ owner, source: "operation", madeBy: "workflow" })).toBe("[Jonas Weber]’s · Made by a workflow");
     expect(sub({ owner, projectIds: ["p1", "p2"] })).toBe("[Jonas Weber]’s · also in Atlas, included as a copy");
-    expect(sub({ owner })).toBe("[Jonas Weber]’s dataset");
+    expect(sub({ owner })).toBe("[Jonas Weber]’s table");
   });
 });
 
@@ -115,7 +115,7 @@ describe("the project's members, from the listings", () => {
 describe("the first line", () => {
   it("says what the picked format gives, CSV beside GeoJSON included", () => {
     const line = (as: string) =>
-      `One .zip file. The datasets, as ${as}, can be uploaded to any Dezfil. Maps and workflows are JSON, to keep.`;
+      `One .zip file. The tables, as ${as}, can be uploaded to any Dezfil. Maps and workflows are JSON, to keep.`;
     expect(exportLine("geoparquet")).toBe(line("GeoParquet"));
     expect(exportLine("geojson")).toBe(line("GeoJSON or CSV"));
     expect(exportLine("csv")).toBe(line("CSV"));
@@ -134,7 +134,7 @@ describe("the exact forms", () => {
     expect(groupSmall(2, 5, "9 KB")).toBe("2 of 5 · 9 KB");
     expect(
       footerStatus({ maps: 2, workflows: 0, datasets: 1 }, "9 KB"),
-    ).toBe("2 maps · 0 workflows · 1 dataset · 9 KB");
+    ).toBe("2 maps · 0 workflows · 1 table · 9 KB");
     expect(footerStatus({ maps: 0, workflows: 0, datasets: 0 }, "0 B")).toBe(
       "Nothing chosen",
     );
@@ -142,7 +142,7 @@ describe("the exact forms", () => {
 
   it("the omitted line names only non-zero groups", () => {
     expect(omittedLine({ maps: 1, workflows: 0, datasets: 2 })).toBe(
-      "1 map · 2 datasets",
+      "1 map · 2 tables",
     );
     expect(omittedLine({ maps: 0, workflows: 0, datasets: 0 })).toBe("");
   });
@@ -179,7 +179,7 @@ describe("the review tree (complete)", () => {
     ]);
     expect(rows.some((r) => r.label === "…")).toBe(false);
     expect(rows.find((r) => r.label === "datasets/")?.note).toBe(
-      "4 datasets · 4 KB",
+      "4 tables · 4 KB",
     );
     // No workflows folder when none are chosen.
     expect(rows.some((r) => r.label === "workflows/")).toBe(false);
@@ -215,7 +215,7 @@ describe("the review tree (complete)", () => {
       "stations.geojson",
       "readings.csv",
     ]);
-    expect(rows.find((r) => r.label === "datasets/")?.note).toBe("2 datasets");
+    expect(rows.find((r) => r.label === "datasets/")?.note).toBe("2 tables");
     const csv = treeRows({
       file: "study",
       maps: [],
@@ -227,6 +227,6 @@ describe("the review tree (complete)", () => {
     expect(csv.map((r) => r.label)).toContain("stations.csv");
     expect(
       footerStatus({ maps: 1, workflows: 0, datasets: 2 }, null),
-    ).toBe("1 map · 0 workflows · 2 datasets");
+    ).toBe("1 map · 0 workflows · 2 tables");
   });
 });

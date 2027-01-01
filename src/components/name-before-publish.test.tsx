@@ -201,7 +201,7 @@ describe("on the Maps page", () => {
   it("names the datasets of any map before it publishes it, and asks a named one for no name", async () => {
     await open("Berth occupancy");
     expect(question()?.textContent).toContain("Publish Berth occupancy?");
-    expect(question()?.textContent).toContain("This map reads the datasets berths and vera.wells.");
+    expect(question()?.textContent).toContain("This map reads the tables berths and vera.wells.");
     expect([field(), writes]).toEqual([null, []]);
     await press(named("Publish map"));
     expect(question()).toBeNull();

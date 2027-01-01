@@ -32,7 +32,7 @@ const map = (legendCorner: Corner | null, layers = [layer("l-stations", "Station
   createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z", layers,
 });
 const drawn = { layerId: "l-stations", ok: true, geojson: { type: "FeatureCollection", features: [] } } as unknown as LayerRenderData;
-const refused: LayerRenderData = { layerId: "l-roads", ok: false, error: { code: "sql_error", message: 'The dataset "roads" is not available to you.' } };
+const refused: LayerRenderData = { layerId: "l-roads", ok: false, error: { code: "sql_error", message: 'The table "roads" is not available to you.' } };
 
 const render = (m: MapWithLayers, renders: Record<string, LayerRenderData>) => renderToStaticMarkup(
   <ReaderStage mapId="map-1" map={m} projectId={null} renders={renders}

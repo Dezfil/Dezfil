@@ -18,7 +18,7 @@ describe("the action record", () => {
       entry({ id: "b", tool: "run_sql", label: "Ran a query", status: "refused", sql: "SELECT 1", inputs: [], failure: { code: "sql_error", message: "Binder Error at line 1" } }),
       entry({ id: "c", tool: "run_recipe", label: "Ran the workflow Flow", status: "accepted", jobId: "job-7" }),
       entry({ id: "d", tool: "create_map", label: "Created the map", status: "uncertain", failure: { code: "assistant_action_uncertain", message: "The outcome is uncertain. Check the affected data." } }),
-      entry({ id: "r", tool: "list_tables", label: "Listed the datasets", status: "running" }),
+      entry({ id: "r", tool: "list_tables", label: "Listed the tables", status: "running" }),
     ]} />);
     expect(html.match(/data-record-entry=/g)).toHaveLength(5);
     expect(html).toContain("Updated the layer Parks");

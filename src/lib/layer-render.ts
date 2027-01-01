@@ -15,6 +15,7 @@ import { AGG_COUNT, AGG_ELEV, endsNeeded, isAggregated, isOdViz, type LayerFilte
 import { DRAWS_EVERY_FEATURE } from "./viz-limits";
 import { publishedFieldsFor, type PublishedMapContext } from "./publish/published-fields";
 import { renderCapRefusal, templateRenderBytesRefusal, templateRenderCapRefusal } from "./layer-render-copy";
+import { lostGeometry } from "./lost-geometry";
 import { isTemplateDocumentId } from "./templates/ids";
 import { renderFilters } from "./layer-render-filters";
 import { privateRenderFields } from "./layer-render-fields";
@@ -214,7 +215,7 @@ export async function layerAnswer(
       return errored(
         layer.id,
         "invalid_request",
-        "This layer's query no longer returns a geometry column.",
+        lostGeometry(conn, scope),
       );
     }
     const needed = endsNeeded(layer.viz);

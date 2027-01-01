@@ -69,9 +69,9 @@ test.afterEach(async ({ page }) => {
 });
 
 const TILE_BUILD_FAILED_SENTENCE =
-  "The layer's tile archive could not be built.";
+  "The layer could not be prepared for the map.";
 const TILER_UNAVAILABLE_SENTENCE =
-  "The result is too large for inline rendering and no tile builder is installed on this instance.";
+  "The layer has more than can be drawn at once, and this server has no tile builder to split it into tiles. Filter the layer, or install the tile builder.";
 
 test("publish, unpublish, republish — the link lifecycle a reader sees", async ({
   page,
@@ -145,7 +145,7 @@ test("publish, unpublish, republish — the link lifecycle a reader sees", async
 
   await test.step("publish through the real UI yields a working link", async () => {
     // The map's data is named before it is anybody's to see.
-    await expect(page.getByText(`This map reads the dataset ${tableName}.`)).toBeVisible();
+    await expect(page.getByText(`This map reads the table ${tableName}.`)).toBeVisible();
     await page.getByRole("button", { name: "Publish map" }).click();
     await expect(page.getByText("Published · just now")).toBeVisible();
     firstUrl =
@@ -210,7 +210,7 @@ test("publish, unpublish, republish — the link lifecycle a reader sees", async
   await test.step("unpublish: the link and its embed stop resolving with the documented presentation", async () => {
     await page.getByRole("button", { name: "Unpublish", exact: true }).click();
     await page.getByRole("dialog", { name: "Unpublish publish lifecycle" }).getByRole("button", { name: "Unpublish map" }).click();
-    await expect(page.getByRole("button", { name: "Publish map" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Publish map", exact: true })).toBeVisible();
     // What was chosen for readers stays with the map, also after a reload.
     const chosen = async () => {
       await expect(panel.getByRole("button", { name: "Dark", exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -344,11 +344,11 @@ test("the tiled road reaches the reader, and its failure classes present specifi
     await page.goto(`/maps/${mapId}`);
     const row = page.getByRole("button", { name: new RegExp(`^${layerName}`) });
     // The layer's own name ends in "tiled": the row's state is read from
-    // its count line ("2,401 features · tiled") or the building badge.
-    await expect(row).toContainText(/preparing tiles…|features · tiled/, {
+    // its count line ("2,401 features") or the badge while it is prepared.
+    await expect(row).toContainText(/Preparing the layer…|[\d,]+ features/, {
       timeout: 30_000,
     });
-    await expect(row).toContainText("features · tiled", { timeout: 60_000 });
+    await expect(row.locator('[data-drawn="tiled"]')).toContainText("features", { timeout: 60_000 });
     await saveSettled(page);
     const deck = page.locator("canvas#deckgl-overlay");
     await expect(deck).toBeVisible();

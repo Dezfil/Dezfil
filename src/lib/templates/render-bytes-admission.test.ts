@@ -6,6 +6,7 @@ import type { AccountScope } from "@/lib/auth/scope";
 import { dataDir } from "@/lib/config";
 import { resetQueryInstance } from "@/lib/duckdb";
 import { renderLayer } from "@/lib/layer-render";
+import { dataSize } from "@/lib/layer-render-copy";
 import * as renderFeatures from "@/lib/query/render-features";
 import { NUMERIC_SETTINGS } from "@/lib/settings/numeric";
 import { testAccountScope } from "@/lib/test-support/accounts";
@@ -144,8 +145,8 @@ async function threshold(id: string): Promise<{ bytes: number; fellBack: boolean
 
 /** The refusal of the map's layer at `ordinal` (from 1) named `name`. */
 const overBytes = (limit: number, ordinal = 1, name = "Stations") =>
-  `The map's layer ${ordinal} ("${name}") draws more than ${limit.toLocaleString()} bytes, the limit for one layer drawn in the map. ` +
-  "A template's layer draws within the limit, its large data as an aggregation or a slice.";
+  `The map's layer ${ordinal} ("${name}") takes more than the ${dataSize(limit)} that a layer of a template may take to draw. ` +
+  "Group its data into cells, or take a part of it.";
 
 describe("a new template version and Bytes drawn per layer", () => {
   it("is admitted exactly at the least default its view draws within, counted as its view renders it, and refused one byte under, naming the limit", async () => {

@@ -115,8 +115,8 @@ const count = (part: Part) => calls.filter((call) => call === PATHS[part]).lengt
 const KEPT = "Buffer didn’t finish. Your settings are kept, so you can run it again.";
 const OPEN = "Buffer may still finish. Look in Data before you run it again.";
 const LOST = "The connection was lost. Buffer may still finish. Look in Data before you run it again.";
-const NOT_ADDED = "Buffer made the dataset out, but it could not be added to this map. You find it in Data.";
-const UNKNOWN = "Buffer made the dataset out. It is not known whether it is on this map. Reload the page to see.";
+const NOT_ADDED = "Buffer made the table out, but it could not be added to this map. You find it in Data.";
+const UNKNOWN = "Buffer made the table out. It is not known whether it is on this map. Reload the page to see.";
 
 describe("a run that ends well", () => {
   it("is a layer over the dataset, names its tool meanwhile, and settles once", async () => {
@@ -138,7 +138,7 @@ describe("a run that does not", () => {
     ["the server breaks before it runs", { recipe: broke }, KEPT, "An unexpected server error occurred."],
     ["nothing answers before it runs", { step: cut }, KEPT, "The server did not answer."],
     ["a proxy answers for the start, and no run is to be seen", { start: proxy(503), runs: () => listed(null) }, OPEN, "The server is busy. Try again in a moment."],
-    ["the run fails with its own reason", { run: () => Response.json({ run: { state: "failed", error: { code: "sql_error", message: "Buffer could not run on this data: no." } } }) }, "Buffer could not run on this data: no.", null],
+    ["the run fails with its own reason", { run: () => Response.json({ run: { state: "failed", error: { code: "sql_error", message: "Buffer could not run on this data. Check its settings. Out of Range Error: no" } } }) }, "Buffer could not run on this data. Check its settings.", "Out of Range Error: no"],
     ["the run breaks", { run: () => Response.json({ run: { state: "failed", error: { code: "internal", message: "An unexpected server error occurred." } } }) }, KEPT, "An unexpected server error occurred."],
     ["the run is cancelled elsewhere", { run: () => Response.json({ run: { state: "cancelled" } }) }, "The run was cancelled.", null],
     ["the layer is refused", { layer: refusal("invalid_request", "This layer cannot be drawn.", 400) }, NOT_ADDED, "This layer cannot be drawn."],

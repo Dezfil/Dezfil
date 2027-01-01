@@ -14,6 +14,7 @@ describe("the features readout's count sentence", () => {
   it("an unsampled read says its features, zero included", () => {
     expect(featureCountReadout({ featureCount: 3, sampled: false })).toBe("3 features");
     expect(featureCountReadout({ featureCount: 0 })).toBe("0 features");
+    expect(featureCountReadout({ featureCount: 1 })).toBe("1 feature");
   });
 
   it("never calls rows features", () => {

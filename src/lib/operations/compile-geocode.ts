@@ -1,8 +1,6 @@
-import { settingRemedy } from "@/lib/settings/remedy";
 import { bindingKey } from "./input-ref";
 import type { AccountScope } from "@/lib/auth/scope";
 import type { DatasetScope } from "@/lib/query/access";
-import { ApiError } from "@/lib/api/errors";
 import { publicationSql, removeStage, stageBatch } from "@/lib/geocode/batch";
 import { configuredEndpoint } from "@/lib/geocode/endpoint";
 import { unconfiguredError } from "@/lib/geocode/provider";
@@ -13,7 +11,7 @@ import type { DataTable } from "@/lib/metadata/tables";
 import type { OperationDef } from "./catalog";
 import { isTextColumn } from "./column-types";
 import type { CompiledVerb } from "./compile";
-import { columnNamed, columnsOf, fields, inputTable, required, str } from "./compile-support";
+import { columnsOf, fields, inputTable, oneColumn, oneTable, refusePastBudget, refuseSetting, required, str } from "./compile-support";
 
 /**
  * Admission for the verb that asks a provider.
@@ -43,18 +41,15 @@ export const GEOCODE_COLUMNS = [
   "geocode_source",
 ];
 
-function refuseGeometry(table: DataTable, label: string): void {
+function refuseGeometry(table: DataTable): void {
   if (!table.geometryColumn) return;
   // J4: a dataset has one active geometry column, so a geocoded point would
   // either replace the shape the user had or sit beside it as a second geometry
   // the registry cannot name. Both are worse than a refusal naming the column.
-  throw new ApiError(
-    "invalid_request",
-    `"${table.name}" already carries geometry in "${table.geometryColumn}", ` +
-      `and ${label} writes a point onto every row. A dataset has one geometry ` +
-      `column, so this would replace what is there. Geocode a table without ` +
-      `geometry, or drop that column first.`,
-    400,
+  refuseSetting("input",
+    `"${table.name}" already has a geometry, in the column "${table.geometryColumn}", ` +
+      `and the points that are found would take its place. Choose a table ` +
+      `without a geometry, or leave that column out with a SQL step first.`,
   );
 }
 
@@ -62,23 +57,19 @@ async function addressColumn(
   scope: DatasetScope,
   table: DataTable,
   params: Record<string, unknown>,
-  label: string,
+  operation: OperationDef,
 ): Promise<string> {
-  const named = columnNamed(params.column);
-  if (!named) required(label, "column");
-  const [column] = await fields(scope, table, named, "address column");
+  const named = oneColumn(operation, "column", params.column);
+  const [column] = await fields(scope, table, named, "address column", "column");
   const described = (await columnsOf(scope, table)).find(
     (c) => c.name.toLowerCase() === column.toLowerCase(),
   );
   // The same predicate the form offers columns by, so a caller that is not the
   // form is refused on exactly the terms the form promised.
   if (!described || !isTextColumn(described.type)) {
-    throw new ApiError(
-      "invalid_request",
-      `"${column}" holds ${described?.type ?? "no readable type"}, and an ` +
-        `address is text. Choose a text column, or cast this one first with a ` +
-        `SQL step.`,
-      400,
+    refuseSetting("column",
+      `"${column}" does not hold text, and an address is text. Choose ` +
+        `another column, or turn this one into text with a SQL step first.`,
     );
   }
   return column;
@@ -90,37 +81,22 @@ async function refuseCollisions(scope: DatasetScope, table: DataTable, label: st
   );
   const collides = GEOCODE_COLUMNS.filter((name) => existing.has(name));
   if (collides.length > 0) {
-    throw new ApiError(
-      "invalid_request",
+    refuseSetting("input",
       `"${table.name}" already has a column called "${collides[0]}", and ` +
         `${label} writes one of that name. Rename or drop it first.`,
-      400,
     );
   }
 }
 
-function refuseSize(table: DataTable, label: string): void {
-  const rows = table.rowCount ?? 0;
-  const bound = maxBatchRows();
-  if (rows <= bound) return;
-  // **Read from the registry, not from the engine** — the same posture
-  // clustering's bound takes: the recorded row count is the number this
-  // contract is about, and the answer either way is a refusal.
-  //
-  // **It counts input rows, not distinct addresses and not the ones a cache
-  // might already hold.** A bound that depended on cache contents would accept
-  // or refuse the same request differently depending on history, which is not a
-  // contract a user can hold.
-  throw new ApiError(
-    "invalid_request",
-    `"${table.name}" has ${rows.toLocaleString("en-US")} rows, and ${label} ` +
-      `accepts ${bound.toLocaleString("en-US")} in one run; every row may ` +
-      `cost a request, and the run has to finish inside its budget. Filter the ` +
-      `table first, or lower the pace and the request deadline against your own provider. ` +
-      settingRemedy("operationTimeoutS"),
-    400,
-  );
-}
+/** **Read from the registry, not from the engine**: the same posture
+ * clustering's bound takes. The recorded row count is the number this contract
+ * is about, and the answer either way is a refusal.
+ *
+ * **It counts input rows, not distinct addresses and not the ones a cache might
+ * already hold.** A bound that depended on cache contents would accept or
+ * refuse the same request differently depending on history, which is not a
+ * contract a user can hold. */
+const refuseSize = (table: DataTable) => refusePastBudget(table, maxBatchRows(), ["geocodePaceMs", "geocodeRequestTimeoutS"]);
 
 export function isGeocodeVerb(id: string): boolean {
   return id === "geocode_addresses";
@@ -143,20 +119,19 @@ export async function compileGeocode(
   if (!endpoint) throw unconfiguredError();
 
   const name = str(params, "name");
-  if (requireName && !name) required(label, "name");
-  const named = str(params, "input");
-  if (!named) required(label, "input");
+  if (requireName && !name) required(operation, "name");
+  const named = oneTable(operation, "input", params.input);
   const table = inputTable(reads, named, "input");
 
-  refuseGeometry(table, label);
-  const column = await addressColumn(reads, table, params, label);
+  refuseGeometry(table);
+  const column = await addressColumn(reads, table, params, operation);
   await refuseCollisions(reads, table, label);
   // The gap and the answer time limit are taken with the size check that
   // derives from them, and kept to the run's end like its address: a change
   // made while the run waits or works applies to runs admitted after it.
   const gapMs = limits.geocodePaceMs;
   const requestTimeoutMs = limits.geocodeRequestTimeoutMs;
-  refuseSize(table, label);
+  refuseSize(table);
 
   return {
     // A prepared run has no statement until its preparation has run: the SQL

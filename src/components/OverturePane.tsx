@@ -20,6 +20,7 @@ import {
 import type { PolygonalGeometry } from "@/lib/geo-shape";
 import { plainName } from "@/lib/plain-name";
 import { areaLine } from "./area-line";
+import { importPreviewReadout } from "./feature-readout";
 import { AreaSemanticsToggle } from "./AreaSemanticsToggle";
 import { QueryAreaLine } from "./QueryAreaLine";
 import { QueryAreaPicker, type QueryAreaMode } from "./QueryAreaPicker";
@@ -1102,11 +1103,7 @@ export function OverturePane({
         <div className={styles.importBar}>
           {runResult && (
             <div className={styles.runStats} aria-live="polite">
-              Showing {runResult.featureCount.toLocaleString()} features on
-              the map
-              {runResult.truncated
-                ? `, first ${runResult.cap.toLocaleString()} of more`
-                : ""}
+              {importPreviewReadout(runResult)}
             </div>
           )}
           <div className={styles.importActions}>

@@ -672,7 +672,7 @@ describe("a number with decimals, and a switch", () => {
     expect(unit.snapshot.saved).toEqual([]);
     expect(unit.snapshot.kept["sqlConsole.lineWrap"]).toBe(false);
     expect(unit.snapshot.values["sqlConsole.lineWrap"]).toBe(false);
-    expect(unit.snapshot.note).toEqual({ message: "Only admins can change instance settings.", retry: false });
+    expect(unit.snapshot.note).toEqual({ message: "Only admins can change instance settings.", retry: false, key: "sqlConsole.lineWrap" });
     expect(server.stored).toMatchObject({ "newLayer.lineWidth": 2, "sqlConsole.lineWrap": false });
   });
 

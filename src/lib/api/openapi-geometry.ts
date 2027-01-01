@@ -5,7 +5,7 @@ export const CSV_GEOMETRY_DESCRIPTION =
   "stored as a number, points read as thousands marks, when at least one " +
   "value cannot be read as thousands (52,5 and not only 1,234); every other " +
   "column keeps the kind the reader finds. A refresh keeps the kinds the " +
-  "dataset was imported with while the file is the same. " +
+  "table was imported with while the file is the same. " +
   "CSV geometry recognition uses names first, in order: a " +
   "text column named wkt/geometry/geom is parsed as WKT; " +
   "lon/lat, lng/lat, long/lat, longitude/latitude, or " +

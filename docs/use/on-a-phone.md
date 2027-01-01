@@ -39,13 +39,13 @@ So does the view that the map opens at. Moving the map on a phone changes nothin
 
 The **SQL** page shows one part at a time. **Sources**, **Query** and **Results** are tabs at the top.
 
-1. Tap **Query** and type, or tap **Sources** and then a dataset to see its first rows.
+1. Tap **Query** and type, or tap **Sources** and then a table to see its first rows.
 2. Tap **Run query**. You should see **Results** open, with **Cancel** while the query runs.
 3. Tap **Query** to change it. Your text and the last result stay under their tabs.
 
 When another query takes the place of what you typed, or **Clear** empties it, a line says so. **Undo** brings it back until your next edit, also after a reload.
 
-**Insert name**, over a dataset's rows, puts its name into the query. For the rest, see [Query with SQL](sql.md).
+**Insert name**, over a table's rows, puts its name into the query. For the rest, see [Query with SQL](sql.md).
 
 ## Read and run a workflow
 

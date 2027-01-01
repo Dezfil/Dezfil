@@ -112,7 +112,7 @@ it("keeps definitions intact while erased and dissolution-only inputs use the sh
   accept(); eraseAccountContent("target", f.db); dissolveAccountProjects("target", f.scopes.admin, f.db);
   for (const context of contexts) for (const owner of ["target", "admin"]) {
     await expect(executeQuery(context, `SELECT * FROM ${owner}.same_dataset`)).rejects.toMatchObject({
-      code: "sql_error", message: `The dataset "${owner}.same_dataset" is not available to you.`,
+      code: "sql_error", message: `The table "${owner}.same_dataset" is not available to you.`,
     });
   }
   await expect(executeQuery(scope, "SELECT * FROM target.same_dataset")).rejects.toMatchObject({ code: "sql_error", message: "The query refers to an unknown table." });

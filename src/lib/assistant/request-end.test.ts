@@ -141,8 +141,8 @@ describe("a request that was stopped while it waited", () => {
     expect(await who.record(runId)).toEqual(before);
   });
   it("is not asked at all where what it changes could not stay in its record", async () => {
-    const who = ada(), map = createMap(who.scope, "Trams");
-    const runId = await who.ask("Delete it", [callsTools(["delete_map", { id: "x".repeat(LONG) }]), says("Gone.")], onMap(map.id));
+    // A question that reads nothing first, so it does not find out that this link is none.
+    const who = ada(), runId = await who.ask("Revoke it", [callsTools(["revoke_inactive_publication", { token: "x".repeat(LONG) }]), says("Gone.")]);
     expect(await who.waiting()).toEqual([]);
     expect(await who.record(runId)).toMatchObject({ state: "failed", error: { code: "assistant_recovery_limit" } });
   });

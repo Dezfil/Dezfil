@@ -4,7 +4,7 @@ import type { FitPadding } from "@/lib/fit-camera";
 import { LegendPanel, legendItems } from "../../map/LegendPanel";
 import { WidgetRail } from "../../widgets/WidgetRail";
 import type { SmallShape } from "../small-screen";
-import type { ViewerParts } from "../viewer-parts";
+import { PREPARING, type ViewerParts } from "../viewer-parts";
 import { SmallCard } from "./SmallCard";
 import { SmallName } from "./SmallName";
 import { useCardPlan } from "./use-card-plan";
@@ -63,7 +63,7 @@ export function SmallLayout({
           </div>
           <div className={styles.notes} data-viewer-notes style={notes === null ? undefined : { maxHeight: notes }}>
             <div className={styles.lasting}>
-              {preparing && <span className={styles.preparing}>preparing tiles…</span>}
+              {preparing && <span className={styles.preparing}>{PREPARING}</span>}
               {troubles}
             </div>
             {notices}

@@ -1,7 +1,15 @@
+import { counted } from "@/lib/counted";
 import type { LayerRenderData } from "@/lib/layer-service";
 import { CLUSTER_COLORS, drawnChannels } from "@/lib/style/drawn";
 import { representativeColor, type FillPaint, type LayerStyle, type RgbaColor } from "@/lib/style/style";
 import { effectiveStyle, isAggregated, type LayerViz } from "@/lib/viz";
+
+/** How much a layer draws: "1 feature", "12 cells". */
+export const drawnWords = (viz: LayerViz | null | undefined, count: number): string =>
+  counted(count, viz && isAggregated(viz) ? "cell" : "feature");
+
+/** A large layer while the server gets it ready to be drawn. */
+export const LAYER_PREPARING = "Preparing the layer…";
 
 /**
  * What a layer is, in one line: how much it draws, and whether that is
@@ -18,11 +26,10 @@ export function layerCount(
 ): string | null {
   if (!render) return null;
   if (!render.ok) return "error";
-  if (render.tiles?.state === "building") return "preparing tiles…";
+  if (render.tiles?.state === "building") return LAYER_PREPARING;
   const count = render.featureCount;
   if (count === undefined || count === null) return null;
-  const unit = viz && isAggregated(viz) ? "cells" : "features";
-  return `${count.toLocaleString()} ${unit}`;
+  return drawnWords(viz, count);
 }
 
 /** What kind of thing the layer draws, for surfaces that name it beside

@@ -8,6 +8,7 @@ import {
   inspectStyle,
   normalizeAttribution,
 } from "./inspect-style";
+import { egressBlockedError } from "./egress";
 import type { RemoteResponse } from "./remote-fetch";
 
 const respond = (
@@ -66,10 +67,10 @@ describe("style inspection", () => {
       fetched = true;
       throw new Error("unreachable");
     };
-    expect((await inspectStyle("not a url", spy)).verdict).toBe("not_style");
-    expect((await inspectStyle("ftp://x.test/s.json", spy)).verdict).toBe(
-      "not_style",
-    );
+    for (const typed of ["not a url", "example.com/style.json"]) {
+      expect(await inspectStyle(typed, spy), typed).toEqual({ verdict: "not_style", detail: "This is not a complete web address. Enter it whole, such as https://example.com/style.json." });
+    }
+    expect(await inspectStyle("ftp://x.test/s.json", spy)).toEqual({ verdict: "not_style", detail: "The address of a style begins with https:// or http://." });
     expect(fetched).toBe(false);
   });
 
@@ -107,7 +108,7 @@ describe("style inspection", () => {
 
   it("answers unreachable for HTTP errors and network failures", async () => {
     const http404 = await inspectStyle("https://x.test/s", respond("no", 404));
-    expect(http404).toEqual({ verdict: "unreachable", detail: "HTTP 404." });
+    expect(http404).toEqual({ verdict: "unreachable", detail: "There is nothing at this address (HTTP 404)." });
     const down = await inspectStyle("https://x.test/s", async () => {
       throw new ApiError("remote_fetch_failed", "Could not reach it.", 502);
     });
@@ -120,12 +121,9 @@ describe("style inspection", () => {
 
   it("answers blocked when the egress policy denies the host", async () => {
     const result = await inspectStyle("https://internal.test/s", async () => {
-      throw new ApiError("egress_blocked", "Blocked.", 403);
+      throw egressBlockedError();
     });
-    expect(result.verdict).toBe("blocked");
-    expect(String((result as { detail: string }).detail)).toContain(
-      "DEZFIL_EGRESS_ALLOWLIST",
-    );
+    expect(result).toEqual({ verdict: "blocked", detail: egressBlockedError().message });
   });
 
   it("caps the body and calls the overrun not a style", async () => {

@@ -184,7 +184,7 @@ describe("the Add-to-project dialog as an Editor", () => {
     // The move can be made meanwhile, so it is said without names.
     await pick("Quay survey");
     expect(seen()).toBe(`Everyone in Quay survey will see the map and the data and workflows you tick.${FLOW_LEAVES}`);
-    expect(row("rents").textContent).toContain("In Quay survey, only people who can already open this dataset will see its layer.");
+    expect(row("rents").textContent).toContain("In Quay survey, only people who can already open this table will see its layer.");
   });
 
   it("does not offer a project whose owner is deactivated, by press or by Enter", async () => {
@@ -326,7 +326,7 @@ describe("who will see it, said before it is put in", () => {
     const missing = (name: string) => row(name).querySelector("[data-missing-layer]")?.textContent ?? null;
     expect(missing("rents")).toBeNull();
     await pick("Quay survey");
-    const line = "In Quay survey, only people who can already open this dataset will see its layer.";
+    const line = "In Quay survey, only people who can already open this table will see its layer.";
     expect(["stations", "rents", "blocks"].map(missing)).toEqual([null, line, null]);
     await toggle(row("blocks").querySelector('input[type="checkbox"]')!);
     expect(["stations", "rents", "blocks"].map(missing)).toEqual([null, line, line]);
@@ -367,7 +367,7 @@ describe("the last button", () => {
     expect(last()).toBe("Move");
     await pick("Quay survey");
     expect(last()).toBe("Move to Quay survey");
-    expect(host.document.body.textContent).toContain("Map · 2 datasets · 1 workflow");
+    expect(host.document.body.textContent).toContain("Map · 2 tables · 1 workflow");
     await toggle(row("New project").querySelector('input[type="radio"]')!);
     expect(last()).toBe("Move to a new project");
   });
@@ -556,7 +556,7 @@ describe("the projects one's own work is in", () => {
 
   it("offers to take it out of one that one is not in, and asks before it does", async () => {
     await open({ kind: "dataset", id: "customers", name: "customers", projectIds: ["gone"] });
-    expect([says(NOT_IN), says(IN)]).toEqual(["In a project you’re not in. Its people still see this dataset.", null]);
+    expect([says(NOT_IN), says(IN)]).toEqual(["In a project you’re not in. Its people still see this table.", null]);
     await click(takeOut(NOT_IN));
     expect(asked).toEqual([{ id: "gone", name: null }]);
     expect(calls.filter((c) => c.method !== "GET")).toEqual([]);
@@ -575,7 +575,7 @@ describe("the projects one's own work is in", () => {
 
   it("names those that one is in, a Viewer's project included, apart from the others", async () => {
     await open({ kind: "dataset", id: "stations", name: "stations", projectIds: ["port", "gone", "mine", "other"] });
-    expect([says(NOT_IN), says(IN)]).toEqual(["In 2 projects you’re not in. Their people still see this dataset.", "In Port traffic and Quay survey."]);
+    expect([says(NOT_IN), says(IN)]).toEqual(["In 2 projects you’re not in. Their people still see this table.", "In Port traffic and Quay survey."]);
     await click(takeOut(IN));
     expect(asked).toEqual([{ id: "port", name: "Port traffic" }, { id: "mine", name: "Quay survey" }]);
     await click(takeOut(NOT_IN));

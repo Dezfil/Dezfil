@@ -1,3 +1,4 @@
+import { lettersAllowed, wrongLetters } from "@/lib/closest-name";
 import { UNKNOWN_TABLE_MESSAGE } from "@/lib/query/engine-words";
 import type { TableListing } from "../api";
 import type { SqlPosition } from "../sql-editor-extensions";
@@ -28,27 +29,6 @@ export type MissingTable = {
   | { is: "unread" }
 );
 
-/** Letters that may be wrong in a name of this length. */
-const allowed = (length: number) => (length < 4 ? 0 : length < 8 ? 1 : length < 14 ? 2 : 3);
-
-/** How many letters are wrong, too many or missing, two changed places
- * counting as one. */
-export function wrongLetters(a: string, b: string): number {
-  let before: number[] = [];
-  let last = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    const row = [i];
-    for (let j = 1; j <= b.length; j++) {
-      const same = a[i - 1] === b[j - 1];
-      row[j] = Math.min(last[j] + 1, row[j - 1] + 1, last[j - 1] + (same ? 0 : 1));
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], before[j - 2] + 1);
-    }
-    before = last;
-    last = row;
-  }
-  return last[b.length];
-}
-
 /** A name, and every beginning of it that ends before an underscore. */
 const beginnings = (name: string) => [name, ...[...name.matchAll(/_/g)].map((m) => name.slice(0, m.index)).filter((part) => part.length > 2)];
 
@@ -67,7 +47,7 @@ function nearest(key: string, tables: readonly TableListing[]): string[] {
     const slip = owner === null || (theirs && table.owner.sqlName === owner) ? 0 : 1;
     beginnings(name).forEach((part, i) => {
       const wrong = wrongLetters(typed, part);
-      if (wrong <= allowed(Math.min(typed.length, part.length))) found.push({ rank: (wrong + slip) * 4 + (i ? 2 : 0) + (theirs ? 1 : 0), name: table.qualifiedName });
+      if (wrong <= lettersAllowed(Math.min(typed.length, part.length))) found.push({ rank: (wrong + slip) * 4 + (i ? 2 : 0) + (theirs ? 1 : 0), name: table.qualifiedName });
     });
   }
   const best = Math.min(...found.map((f) => f.rank));

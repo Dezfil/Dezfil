@@ -24,7 +24,7 @@ export async function eraseAccountFiles(accountId: string, captured: readonly { 
   await retirementsSettled(retired).catch(() => {});
   const live = db.prepare("SELECT file FROM data_tables WHERE owner_id <> ?").all(accountId) as { file: string }[];
   for (const record of owned) {
-    if (live.some(t => t.file === record.file || record.directory && t.file.startsWith(`${record.file}/`))) throw new Error("Owned file still belongs to another dataset.");
+    if (live.some(t => t.file === record.file || record.directory && t.file.startsWith(`${record.file}/`))) throw new Error("Owned file still belongs to another table.");
     await withStorageRecovery(() => removeAccountFile(path.join(dataDir(), record.file), { recursive: record.directory }));
   }
   await retirementsSettled(retired);

@@ -23,7 +23,7 @@ import { readFileSync } from "node:fs";
 // reads both as the app shows them and by their MCP tools; the four
 // operations' own entries in the operation reference carry them through
 // their descriptions, held above.
-const READS = ["SQL console", "dataset inspection", "geometry-choice preview", "PostGIS five-row preview"];
+const READS = ["SQL console", "table inspection", "geometry-choice preview", "PostGIS five-row preview"];
 const READ_TOOLS = ["run_sql", "inspect_table", "preview_table_geometry", "preview_postgis_relation"];
 it("keeps the four-reader limits and refusal code in every operator guide", () => {
   for (const [file, readers] of [["docs/api/limits.md", [...READS, ...READ_TOOLS]]] as const) {
@@ -37,10 +37,10 @@ it("keeps the four-reader limits and refusal code in every operator guide", () =
 it("names the inspection-dependent consumers in every affected guide", () => {
   for (const file of ["docs/api/limits.md"]) {
     const text = readFileSync(file, "utf8").replace(/\s+/g, " ");
-    for (const consumer of ["tool column pickers", "SQL schema inventory and completion", "workflow dataset reads and facts", "automatic layer addition after a tool run"]) {
+    for (const consumer of ["tool column pickers", "SQL schema inventory and completion", "workflow table reads and facts", "automatic layer addition after a tool run"]) {
       expect(text.includes(consumer), `${file}: ${consumer}`).toBe(true);
     }
-    expect(text, file).toContain("the dataset has already been written");
+    expect(text, file).toContain("the table has already been written");
     expect(text, file).toContain("Existing layer rendering");
   }
 });

@@ -1,5 +1,5 @@
 import type { DataTable } from "@/components/api";
-import { formatCount } from "@/components/api";
+import { counted } from "@/lib/counted";
 import type { PgConnection } from "@/lib/metadata/connections";
 import { CheckIcon } from "@/components/ui/icons";
 import { geometryChipLabel } from "@/components/table-chips";
@@ -21,7 +21,7 @@ export function PostgisCompletionFacts({
   const { connection, relation, table, filter } = completion;
   return (
     <p>
-      {formatCount(table.rowCount)} rows · {geometryChipLabel(table)}
+      {counted(table.rowCount, "row")} · {geometryChipLabel(table)}
       {" · snapshot of "}
       <span className={styles.doneRelation}>{relationKey(relation)}</span>
       {` from ${connection.name}`}

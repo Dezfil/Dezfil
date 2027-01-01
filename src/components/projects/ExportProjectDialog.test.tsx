@@ -76,14 +76,14 @@ async function choose(el: HostElement, value: string) {
 describe("the export of a shared project", () => {
   it("says whose each dataset is, and what made it", () => {
     expect(all("[data-export-sub]").map((s) => s.textContent)).toEqual([
-      "Jonas Weber’s · Made by a workflow", "Made with a tool", "Jonas Weber’s dataset",
+      "Jonas Weber’s · Made by a workflow", "Made with a tool", "Jonas Weber’s table",
     ]);
     expect(all("[data-export-sub]")[0].querySelector("b")!.textContent).toBe("Jonas Weber");
   });
 
   it("names each file as the archive does, in the picked format, and says what it is good for", async () => {
     const first = () => all("p")[0].textContent;
-    expect(first()).toBe("One .zip file. The datasets, as GeoParquet, can be uploaded to any Dezfil. Maps and workflows are JSON, to keep.");
+    expect(first()).toBe("One .zip file. The tables, as GeoParquet, can be uploaded to any Dezfil. Maps and workflows are JSON, to keep.");
     await press("Next");
     expect(files()).toEqual([
       "bike-lane-gaps.json", "find-the-gaps.json",
@@ -91,14 +91,14 @@ describe("the export of a shared project", () => {
     ]);
     await choose(all("select")[0], "geojson");
     expect(files().slice(2)).toEqual(["jonas.gaps.geojson", "gaps.geojson", "jonas.counts.csv", "lanes.geojson"]);
-    expect(first()).toContain("The datasets, as GeoJSON or CSV, can be uploaded");
+    expect(first()).toContain("The tables, as GeoJSON or CSV, can be uploaded");
   });
 
   it("says which map reads a dataset that is not in the file", async () => {
     const lines = () => all("[data-left-out]").map((line) => line.textContent);
     await press("Next");
     // One is Lena's own and in no project, and one is out of her reach.
-    const unseen = "Bike lane gaps reads a dataset that is deleted or not shared with you. It is not included.";
+    const unseen = "Bike lane gaps reads a table that is deleted or not shared with you. It is not included.";
     expect(lines()).toEqual(["Bike lane gaps reads gaps_sketch, which is not included.", unseen]);
     await press("Back");
     // No dataset, but the map stays.
@@ -120,7 +120,7 @@ describe("the export of a shared project", () => {
       root = createRoot(host.document.body.querySelector("div") as unknown as Element);
       await open();
       await press("Next");
-      const checking = ["Checking which datasets the maps read…"];
+      const checking = ["Checking which tables the maps read…"];
       expect(shown()).toEqual([0, checking]);
       await answer("m1");
       expect(shown()).toEqual([2, checking]);
@@ -133,7 +133,7 @@ describe("the export of a shared project", () => {
     const named = new Map(["a", "b", "c", "d", "e"].map((name) => [name, name])), all = new Set(named.keys());
     expect(leftOutLines("Trees", { named, unavailable: 0 }, new Set())).toEqual(["Trees reads a, b, c and 2 more, which are not included."]);
     expect(leftOutLines("Trees", { named, unavailable: 0 }, all)).toEqual([]);
-    expect(leftOutLines("Trees", { named, unavailable: 2 }, all)).toEqual(["Trees reads 2 datasets that are deleted or not shared with you. They are not included."]);
-    expect(leftOutLines("Trees", null, new Set())).toEqual(["Couldn’t check which datasets Trees reads."]);
+    expect(leftOutLines("Trees", { named, unavailable: 2 }, all)).toEqual(["Trees reads 2 tables that are deleted or not shared with you. They are not included."]);
+    expect(leftOutLines("Trees", null, new Set())).toEqual(["Couldn’t check which tables Trees reads."]);
   });
 });

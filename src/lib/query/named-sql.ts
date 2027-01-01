@@ -104,7 +104,7 @@ async function refuseUnbound(conn: DuckDBConnection, plan: MountPlan | undefined
  * there, and a listing holds the names of whoever runs it. */
 function catalogueWithheld(plan: MountPlan): ApiError {
   return plan.withheld === "workflow"
-    ? sqlRejected("A step of a workflow in a project cannot list datasets or their columns, since everyone in the project reads its result. Name the datasets it reads.")
+    ? sqlRejected("A step of a workflow in a project cannot list tables or their columns, since everyone in the project reads its result. Name the tables it reads.")
     : new ApiError("catalogue_not_published", ERROR_CATALOGUE.catalogue_not_published, 400);
 }
 

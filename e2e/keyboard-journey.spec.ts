@@ -218,7 +218,7 @@ test("the core flow is keyboard-operable and announces itself", async ({
     ).toBeVisible();
     await expect(published.locator(".maplibregl-canvas")).toBeVisible();
     await expect(
-      published.getByText("basemap offline · data only"),
+      published.getByText("The basemap did not load · showing the data only"),
     ).toBeVisible();
     // The styled legend reached the viewer with its entries.
     await expect(published.getByText(layerName)).toBeVisible();

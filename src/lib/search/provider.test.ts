@@ -212,7 +212,7 @@ describe("place search against a Nominatim-shaped stub", () => {
     const answer = await searchPlaces("berlin");
     expect(answer.state).toBe("failed");
     if (answer.state === "failed") {
-      expect(answer.message).toContain("not reachable from this server");
+      expect(answer.message).toContain("does not open private or internal addresses");
     }
     expect(s.connections()).toBe(0);
   });

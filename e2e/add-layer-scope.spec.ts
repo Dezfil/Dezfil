@@ -408,18 +408,18 @@ test("the scoped catalog end to end", async ({ page, context }) => {
     await pickScope(PA);
     await dialog.getByRole("button", { name: "Files" }).click();
     await expect(
-      dialog.getByText(`Imported datasets join ${PA}.`, { exact: true }),
+      dialog.getByText(`Imported tables join ${PA}.`, { exact: true }),
     ).toBeVisible();
     await dialog.getByRole("tab", { name: "From URL" }).click();
     await expect(
-      dialog.getByText(`Imported datasets join ${PA}.`, { exact: true }),
+      dialog.getByText(`Imported tables join ${PA}.`, { exact: true }),
     ).toBeVisible();
     // Under any other scope, the fuller wording says the trade.
     await dialog.getByRole("button", { name: "Tables" }).click();
     await pickScope("All projects");
     await dialog.getByRole("button", { name: "Files" }).click();
     await expect(
-      dialog.getByText(`Imported datasets join ${PA}, this map's project.`, {
+      dialog.getByText(`Imported tables join ${PA}, this map's project.`, {
         exact: true,
       }),
     ).toBeVisible();
@@ -485,7 +485,7 @@ test("the scoped catalog end to end", async ({ page, context }) => {
       d2.getByRole("button", { name: "Filter by project" }),
     ).toContainText("All projects");
     await d2.getByRole("button", { name: "Files" }).click();
-    await expect(d2.getByText("Imported datasets join")).toHaveCount(0);
+    await expect(d2.getByText("Imported tables join")).toHaveCount(0);
     await d2.locator('input[type="file"]').setInputFiles({
       name: `als_up2_${runId}.csv`,
       mimeType: "text/csv",
@@ -784,7 +784,7 @@ test("the three remote roads carry the project at their request boundary", async
   await page.getByRole("button", { name: "Add layer", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Add layer" });
   await expect(dialog).toBeVisible();
-  const line = `Imported datasets join Boundary shelf ${runId}.`;
+  const line = `Imported tables join Boundary shelf ${runId}.`;
 
   await test.step("Overture", async () => {
     await dialog.getByRole("button", { name: "Overture Maps" }).click();
@@ -855,7 +855,7 @@ test("the import line wraps a 120-character unbroken project name inside the dia
     const dialog = page.getByRole("dialog", { name: "Add layer" });
     await expect(dialog).toBeVisible();
     // The catalog opens on Files, where the line sits under the upload zone.
-    const note = dialog.getByText(`Imported datasets join ${longName}.`, {
+    const note = dialog.getByText(`Imported tables join ${longName}.`, {
       exact: true,
     });
     await expect(note).toBeVisible();

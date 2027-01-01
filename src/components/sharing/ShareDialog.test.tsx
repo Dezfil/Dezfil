@@ -180,7 +180,7 @@ describe("the share dialog", () => {
   it("heads the sheet with the project and what people get", async () => {
     await open();
     expect(q('[role="dialog"]')?.getAttribute("aria-label")).toBe("Share Berlin housing study");
-    expect(text()).toContain("People get everything in it: 3 maps, 1 workflow, 5 datasets.");
+    expect(text()).toContain("People get everything in it: 3 maps, 1 workflow, 5 tables.");
   });
 
   it("lists the owner first, marked as you, each person with their SQL name", async () => {

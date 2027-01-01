@@ -7,6 +7,7 @@ import { metadataDb } from "@/lib/metadata/db";
 import type { Database } from "better-sqlite3";
 import { insertTable, type DataTable } from "@/lib/metadata/tables";
 import type { BoundInput, MaterializeRequest } from "./materialize";
+import { takenName } from "./setting-refusal";
 
 /** Thrown when `authorize` refused: the run lost its claim while it worked. */
 export class LostAuthority extends Error {
@@ -105,7 +106,7 @@ function requireInputsInReach(scope: AccountScope, bound: BoundInput[], db: Data
 function outputGone(name: string): ApiError {
   return new ApiError(
     "not_found",
-    `The dataset "${name}" this run was replacing no longer exists, or its ` +
+    `The table "${name}" this run was replacing no longer exists, or its ` +
       `name now belongs to a different table. Nothing was written.`,
     404,
   );
@@ -114,8 +115,7 @@ function outputGone(name: string): ApiError {
 export function nameTaken(name: string): ApiError {
   return new ApiError(
     "name_taken",
-    `A table named "${name}" already exists. An operation never replaces or ` +
-      `renames around an existing table. Choose another name.`,
+    takenName(name),
     409,
   );
 }

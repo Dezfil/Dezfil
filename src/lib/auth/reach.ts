@@ -1,6 +1,7 @@
 import { accountMaterialAvailable } from "./account-deletion-admission";
 import type { Database } from "better-sqlite3";
 import { ApiError } from "@/lib/api/errors";
+import { kindWord } from "@/lib/kind-word";
 import { accountLabels } from "@/lib/metadata/accounts";
 import { metadataDb } from "@/lib/metadata/db";
 import { frozenWords, ownerWords, PLAIN_REFUSAL, viewerWords } from "@/lib/refusal-words";
@@ -282,10 +283,10 @@ export const ACTION_RULES = {
     duplicate: { by: ANYONE, frozen: "allow", act: "copy it" },
   },
   dataset: {
-    mutate: { by: OWNER, frozen: "refuse", act: "change this dataset" },
-    refresh: { by: OWNER, frozen: "refuse", act: "refresh this dataset" },
-    delete: { by: OWNER, frozen: "refuse", act: "delete this dataset" },
-    readers: { by: OWNER, frozen: "allow", act: "see what reads this dataset" },
+    mutate: { by: OWNER, frozen: "refuse", act: "change this table" },
+    refresh: { by: OWNER, frozen: "refuse", act: "refresh this table" },
+    delete: { by: OWNER, frozen: "refuse", act: "delete this table" },
+    readers: { by: OWNER, frozen: "allow", act: "see what reads this table" },
   },
   project: {
     rename: { by: OWNER, frozen: "refuse", act: "rename this project" },
@@ -334,7 +335,7 @@ function refusalSentence(reached: Reached, rule: ActionRule, bar: Bar, db: Datab
   if (bar === "viewer") return viewerWords(rule.act);
   const owner = accountLabels([reached.ownerId], db).get(reached.ownerId);
   if (!owner) return PERMISSION_REFUSAL;
-  return bar === "frozen" ? frozenWords(owner.name, FAMILY[reached.kind]) : ownerWords(owner.name, rule.act);
+  return bar === "frozen" ? frozenWords(owner.name, kindWord(FAMILY[reached.kind])) : ownerWords(owner.name, rule.act);
 }
 
 /** An action's rule, by the kind it is asked on. */

@@ -521,8 +521,8 @@ describe("fetch", () => {
       expect(asked.args).toEqual({ id: "harbour-stations", version: 2 });
     });
 
-    it("a fetch whose template cannot be read is not asked, and the read's refusal ends the turn", async () => {
-      const { events } = await turn({ name: "fetch_template", args: { id: "no-such" } });
+    it.each([{}, { version: 1 }])("a fetch whose template cannot be read is not asked, and the read's refusal ends the turn: %j", async (more) => {
+      const { events } = await turn({ name: "fetch_template", args: { id: "no-such", ...more } });
       expect(events.some((e) => e.type === "confirm_required")).toBe(false);
       expect(events).toContainEqual(expect.objectContaining({ type: "error", code: "template_not_listed" }));
       expect(catalogue.requests).toEqual([]);
@@ -654,7 +654,7 @@ describe("copy", () => {
       const asked = question(events);
       expect(asked.confirmation).toEqual({
         target: "Copy version 1 of Quiet park (quiet-park) into a new project?", button: "Make a copy",
-        consequence: `Its map, its workflow if it has one, and its datasets (an archive of ${Math.round(C1.size / 1024)} KB) become yours in a new project; ` +
+        consequence: `Its map, its workflow if it has one, and its tables (an archive of ${Math.round(C1.size / 1024)} KB) become yours in a new project; ` +
           "the template stays as it is.",
       });
       expect(asked.args).toEqual({ id: "quiet-park", version: 1 });
@@ -687,7 +687,7 @@ describe("copy", () => {
       const { events } = await turn({ name: "copy_template", args: { id: "harbour-stations" } });
       const asked = question(events);
       expect(asked.args).toEqual({ id: "harbour-stations", version: 1 });
-      expect(asked.confirmation?.consequence).toBe("Its map, its workflow if it has one, and its datasets (an archive of the size the template lists) " +
+      expect(asked.confirmation?.consequence).toBe("Its map, its workflow if it has one, and its tables (an archive of the size the template lists) " +
         "become yours in a new project; the template stays as it is.");
     });
 

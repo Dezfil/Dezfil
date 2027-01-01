@@ -237,13 +237,13 @@ test("the 16-C export end to end", async ({ page, context }) => {
     await expect(dialog).toBeVisible();
     await expect(
       dialog.getByText(
-        "One .zip file. The datasets, as GeoParquet, can be uploaded to any Dezfil. Maps and workflows are JSON, to keep.",
+        "One .zip file. The tables, as GeoParquet, can be uploaded to any Dezfil. Maps and workflows are JSON, to keep.",
       ),
     ).toBeVisible();
-    // Everything selected on open; the exact footer form (5 datasets:
+    // Everything selected on open; the exact footer form (5 tables:
     // the four seeded plus the run's output).
     await expect(dialog.getByRole("status")).toHaveText(
-      /^2 maps · 1 workflow · 5 datasets · /,
+      /^2 maps · 1 workflow · 5 tables · /,
     );
     // Row facts: the published map, the node count, the sub-lines.
     await expect(dialog.getByText("2 layers · published")).toBeVisible();
@@ -275,7 +275,7 @@ test("the 16-C export end to end", async ({ page, context }) => {
     await expect(dialog).toHaveCount(0);
     await page.getByRole("button", { name: `Export ${PE}` }).click();
     await expect(dialog.getByRole("status")).toHaveText(
-      /^2 maps · 1 workflow · 5 datasets · /,
+      /^2 maps · 1 workflow · 5 tables · /,
     );
     // Step 2 offers Back and Download, no Cancel (the reference).
     await dialog.getByRole("button", { name: "Next" }).click();
@@ -298,7 +298,7 @@ test("the 16-C export end to end", async ({ page, context }) => {
       .uncheck();
     await expect(dialog.getByText("4 of 5", { exact: false })).toBeVisible();
     await expect(dialog.getByRole("status")).toHaveText(
-      /^2 maps · 1 workflow · 4 datasets · /,
+      /^2 maps · 1 workflow · 4 tables · /,
     );
 
     await dialog.getByRole("button", { name: "Next" }).click();
@@ -317,7 +317,7 @@ test("the 16-C export end to end", async ({ page, context }) => {
     await expect(
       dialog.getByText("Not included:", { exact: false }),
     ).toBeVisible();
-    await expect(dialog.getByText("Left out: 1 dataset")).toBeVisible();
+    await expect(dialog.getByText("Left out: 1 table")).toBeVisible();
 
     // The typed name follows into the tree live.
     const fileField = dialog.getByRole("textbox");
@@ -531,12 +531,12 @@ test("the review lists every file in a scrolling frame, and one dataset format f
   });
 
   await test.step("the format choice: GeoParquet by default with the stored size; GeoJSON changes the subtitle and every extension, the non-spatial one to .csv, and claims no size", async () => {
-    const format = d.getByLabel("Dataset format");
+    const format = d.getByLabel("Table format");
     await expect(format).toHaveValue("geoparquet");
-    await expect(d.getByText(/The datasets, as GeoParquet, can be uploaded/)).toBeVisible();
+    await expect(d.getByText(/The tables, as GeoParquet, can be uploaded/)).toBeVisible();
     await expect(d.getByRole("button", { name: /^Download \S/ })).toBeVisible();
     await format.selectOption("geojson");
-    await expect(d.getByText(/The datasets, as GeoJSON/)).toBeVisible();
+    await expect(d.getByText(/The tables, as GeoJSON/)).toBeVisible();
     await expect(d.getByText(`${names.point}.geojson`)).toBeAttached();
     await expect(d.getByText(`${names.none}.csv`)).toBeAttached();
     await expect(d.getByText(`${names.point}.parquet`)).toHaveCount(0);
@@ -587,7 +587,7 @@ test("the review lists every file in a scrolling frame, and one dataset format f
     await page.getByRole("button", { name: "Export project" }).click();
     await d.getByRole("checkbox").last().waitFor();
     await d.getByRole("button", { name: "Next" }).click();
-    await d.getByLabel("Dataset format").selectOption("csv");
+    await d.getByLabel("Table format").selectOption("csv");
     await expect(d.getByText(`${names.point}.csv`)).toBeAttached();
     await d.getByRole("textbox").fill(`kinds-csv-${runId}`);
     const downloadEvent = page.waitForEvent("download");

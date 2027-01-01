@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { useNodes, useReactFlow } from "@xyflow/react";
 import type { OperationDef } from "@/lib/operations/catalog";
+import { asSearched } from "@/lib/kind-word";
 import { formatCount, type TableListing } from "../api";
 import { geometryGlyphType } from "../geometry-class";
 import { TextInput } from "../ui/Field";
@@ -91,7 +92,7 @@ function ListingPane({
   // row shows the name a drop writes, as the canvas's sources show it.
   const rows = useMemo(() => new Map(listed.map((t) => [t.id, paneRow(t, graph)])), [graph, listed]);
   const sq = queries.sources.trim().toLowerCase();
-  const tq = queries.tools.trim().toLowerCase();
+  const tq = asSearched(queries.tools);
   const groups = useMemo(() => {
     const written = (t: TableListing) => rows.get(t.id)?.written ?? t.name;
     // A search finds a row by the name it shows or the name its reader types.

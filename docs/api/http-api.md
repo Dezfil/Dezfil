@@ -6,7 +6,7 @@ read_when:
   - "you need an API token, or want to know how the app's browser session signs in"
   - "a change to a map or workflow answers invalid_request or stale_revision"
   - "a call answers forbidden or not_found for something you expect to reach"
-  - "you want to page through a long list of datasets"
+  - "you want to page through a long list of tables"
 audience:
   - developer
   - agent
@@ -246,15 +246,15 @@ A token reaches what its account reaches: your own work, and everything in the p
 
 | You are | You read | You change |
 |---|---|---|
-| The owner of a map, workflow or dataset | It | Everything: you delete it, transfer a map or workflow, and publish a map |
-| An `editor` of a project | Everything filed in the project | Its maps and workflows; you run its workflows, on the datasets their owner reaches too, and file your own work in it |
+| The owner of a map, workflow or table | It | Everything: you delete it, transfer a map or workflow, and publish a map |
+| An `editor` of a project | Everything filed in the project | Its maps and workflows; you run its workflows, on the tables their owner reaches too, and file your own work in it |
 | A `viewer` of a project | Everything filed in the project | Nothing; you may duplicate a map or workflow into your own space |
 | The `owner` of a project | Everything filed in the project | You rename, share, transfer and dissolve the project, and change its maps and workflows |
 | An admin | Only what your own account reaches | Accounts, under `/api/users`, and the instance's settings, under `/api/instance` |
 
-- A dataset changes, refreshes and is deleted only by its owner, whatever the role. Connections are never shared.
+- A table changes, refreshes and is deleted only by its owner, whatever the role. Connections are never shared.
 - Something you don't reach answers `404 not_found`, as if it did not exist. A change you may not make answers `403 forbidden`, says who can, and nothing changes.
-- In SQL and in dataset reads, another person's dataset is `<sql name>.<dataset>`, such as `ana_diaz.stations`. Every dataset list gives each one's `qualifiedName`, the name to send.
+- In SQL and in table reads, another person's table is `<sql name>.<table>`, such as `ana_diaz.stations`. Every table list gives each one's `qualifiedName`, the name to send.
 
 The API calls a workflow a recipe: workflows live under `/api/recipes`. [Share and publish](../use/share-and-publish.md) shows how to share a project in the app.
 
@@ -264,25 +264,25 @@ Most lists answer everything you reach. Add `?project=<PROJECT_ID>` for one proj
 
 | Operation | How it pages |
 |---|---|
-| `GET /api/catalogue/tables` | `limit`: datasets per page, 1 to 32, default 32. `after`: the `nextAfter` of the page before. `columns`: columns per dataset, 0 to 64, default 64. `columnOffset`: the column to continue from. Also takes `project`. |
+| `GET /api/catalogue/tables` | `limit`: tables per page, 1 to 32, default 32. `after`: the `nextAfter` of the page before. `columns`: columns per table, 0 to 64, default 64. `columnOffset`: the column to continue from. Also takes `project`. |
 | `GET /api/operations/runs` | `limit`: how many runs, newest first; 100 by default, at most 1,000. |
 | `GET /api/maps`, `GET /api/tables`, `GET /api/recipes` and every other list | No paging. `project` narrows the first three. |
 
-The catalogue gives each dataset's columns without reading its rows. With two datasets, the quickstart's `world_cities` and the `world_cities_2` that uploading it again makes, the first page of one:
+The catalogue gives each table's columns without reading its rows. With two tables, the quickstart's `world_cities` and the `world_cities_2` that uploading it again makes, the first page of one:
 
 ```sh title="Terminal"
 curl -s "http://localhost:3000/api/catalogue/tables?limit=1" -H "Authorization: Bearer <YOUR_TOKEN>"
 ```
 
 ```json title="Output"
-{"tables":[{"id":"<DATASET_ID>","name":"world_cities","qualifiedName":"world_cities",...,"columnCount":6,"nextColumnOffset":null}],"total":2,"nextAfter":"world_cities"}
+{"tables":[{"id":"<TABLE_ID>","name":"world_cities","qualifiedName":"world_cities",...,"columnCount":6,"nextColumnOffset":null}],"total":2,"nextAfter":"world_cities"}
 ```
 
-Yours lists your datasets.
+Yours lists your tables.
 
-- `total` counts every dataset that matches, on all pages.
+- `total` counts every table that matches, on all pages.
 - `nextAfter` is the last name on this page. Send it as `after=world_cities` for the next page. It is `null` on the last page.
-- `nextColumnOffset` is set when a dataset has more columns than the page. Ask again with `names=<NAME>` and that `columnOffset`.
+- `nextColumnOffset` is set when a table has more columns than the page. Ask again with `names=<NAME>` and that `columnOffset`.
 
 A query answers a preview of its rows with the exact row count. [Limits](limits.md) gives the preview's size and every other limit.
 

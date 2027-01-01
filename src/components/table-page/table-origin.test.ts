@@ -56,7 +56,7 @@ describe("how a table stands to its origin", () => {
     ["running", { recipes: kept({ latestAttempt: { id: "j", state: "running" } }) }, ["running", "Running…", false]],
     ["waiting to run", { recipes: kept({ latestAttempt: { id: "j", state: "queued" } }) }, ["running", "Running…", false]],
     ["run from this page", { recipes: kept(stale), running: true }, ["running", "Running…", false]],
-    ["refused from this page", { recipes: kept(stale), failure: "It was not re-run: Busy." }, ["failed", "It was not re-run: Busy.", true]],
+    ["refused from this page", { recipes: kept(stale), failure: { message: "It was not re-run: Busy.", detail: null } }, ["failed", "It was not re-run: Busy.", true]],
     ["an input is gone", { recipes: kept(broken) }, ["broken", "It can’t be re-run: “district_population” is not available.", false]],
     ["two inputs are gone", { recipes: kept({ ...broken, missingInputs: [{ tableName: "a" }, { tableName: "b" }] }) }, ["broken", "It can’t be re-run: “a”, “b” are not available.", false]],
     ["an input is gone, unnamed", { recipes: kept({ condition: "broken" }) }, ["broken", "It can’t be re-run: an input is not available.", false]],

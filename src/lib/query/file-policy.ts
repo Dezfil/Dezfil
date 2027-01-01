@@ -7,7 +7,7 @@ import { constantArgument, constantExpression, foldName, isSqlNode, namesWithin,
 import { mountPlanOf } from "./mount-plan";
 import { classifyReference } from "./reference-forms";
 
-const REJECTION = "Queries must use named datasets. File access and engine path discovery are not accepted.";
+const REJECTION = "Queries must use named tables. File access and engine path discovery are not accepted.";
 function refuse(): never { throw sqlRejected(REJECTION); }
 export const READ_ONLY_REJECTION =
   "Only read-only SELECT queries are accepted. Statements that change data " +

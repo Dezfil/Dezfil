@@ -85,13 +85,13 @@ export async function runOperationToCompletion(
       body: JSON.stringify({ operation: "sql_step", parameters }),
     });
   } catch {
-    return failed("The dataset could not be saved.");
+    return failed("The table could not be saved.");
   }
 
   if (!accepted.ok) {
     // Everything refused at admission — a taken name, SQL the guard rejects,
     // a full queue — arrives here, already worded for a human.
-    const { message, code } = await readError(accepted, "The dataset could not be saved.");
+    const { message, code } = await readError(accepted, "The table could not be saved.");
     return failed(message, code);
   }
 
@@ -99,7 +99,7 @@ export async function runOperationToCompletion(
   try {
     run = ((await accepted.json()) as { run: RunView }).run;
   } catch {
-    return failed("The dataset could not be saved.");
+    return failed("The table could not be saved.");
   }
   options.onState?.(run.state);
 
@@ -132,5 +132,5 @@ export async function runOperationToCompletion(
     return { ok: true, name: run.output.name };
   }
   if (run.state === "cancelled") return failed("This run was cancelled.");
-  return failed(run.error?.message ?? "The dataset could not be saved.", run.error?.code);
+  return failed(run.error?.message ?? "The table could not be saved.", run.error?.code);
 }

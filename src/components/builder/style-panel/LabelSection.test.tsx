@@ -68,6 +68,17 @@ describe("how many labels are shown", () => {
     expect(html).toContain(">This layer is too large to choose how many labels are shown.</p>");
     expect(html).not.toMatch(/tiled layer|Label density|Showing/);
   });
+
+  it("offers the rest by what it does: from which zoom, which labels first, and how many at most", async () => {
+    const m = mount(following, "light" as LabelTone);
+    const reveal = m.reveal();
+    expect(reveal.textContent).toBe("More label options");
+    expect(m.names()).not.toContain("From zoom");
+    await act(async () => reveal.click());
+    expect(m.reveal().textContent).toBe("Fewer label options");
+    expect(m.names()).toEqual(expect.arrayContaining(["From zoom", "Most labels"]));
+    expect(m.names()).not.toContain("Cap");
+  });
 });
 
 // The two recipes and the colours below are written out here, not read
@@ -143,7 +154,9 @@ function mount(label: LabelStyle, tone: LabelTone, split = false) {
   /** What a paint row says beside its control. */
   const rowText = (name: string) => (input(name).parentNode as HostElement).textContent;
   const change = (name: string, value: string) => act(() => { handlers(input(name)).onChange({ target: { value } }); });
-  return { patches, previews, commits, input, paintSwitch, automatic, toggle, rowText, change, handlers };
+  const reveal = () => container.querySelectorAll("button").find((button) => / options$/.test(button.textContent ?? ""))!;
+  const names = () => container.querySelectorAll("input").map((one) => one.getAttribute("aria-label"));
+  return { patches, previews, commits, reveal, names, input, paintSwitch, automatic, toggle, rowText, change, handlers };
 }
 
 const PAINT_ROWS = ["Label color", "Halo width", "Label halo color"];

@@ -1,8 +1,6 @@
-import { settingRemedy } from "@/lib/settings/remedy";
 import { bindingKey } from "./input-ref";
 import type { AccountScope } from "@/lib/auth/scope";
 import type { DatasetScope } from "@/lib/query/access";
-import { ApiError } from "@/lib/api/errors";
 import {
   isochronePublicationSql,
   removeIsochroneStage,
@@ -14,9 +12,9 @@ import { limits } from "@/lib/limits";
 import { maxIsochroneOrigins } from "./provider-capacities";
 export { maxIsochroneOrigins, ATTEMPTS_PER_ORIGIN } from "./provider-capacities";
 import type { DataTable } from "@/lib/metadata/tables";
-import type { OperationDef } from "./catalog";
+import { findOperation, type OperationDef } from "./catalog";
 import type { CompiledVerb } from "./compile";
-import { assumedCrsOf, columnsOf, inputTable, required, str } from "./compile-support";
+import { assumedCrsOf, columnsOf, inputTable, noList, oneChoice, oneTable, refusePastBudget, refuseSetting, required, str } from "./compile-support";
 
 /**
  * Admission for the second verb that asks a provider. Everything
@@ -45,26 +43,14 @@ export const MAX_BANDS = 4;
 
 /** The travel-time bands, refused on every rule the catalog serves: present, at most four, each a positive whole number of
  * minutes, no duplicates. */
-export function bandsOf(params: Record<string, unknown>, label: string): number[] {
+export function bandsOf(params: Record<string, unknown>, operation: OperationDef): number[] {
   const raw = params.bands;
-  if (raw === undefined || raw === null || (Array.isArray(raw) && raw.length === 0)) {
-    required(label, "bands");
-  }
+  if (noList(raw)) required(operation, "bands");
   if (!Array.isArray(raw)) {
-    throw new ApiError(
-      "invalid_request",
-      `"bands" is a list of travel times in minutes, up to ${MAX_BANDS} ` +
-        `whole numbers.`,
-      400,
-    );
+    refuseSetting("bands", `The travel times must be a list of up to ${MAX_BANDS} whole numbers of minutes.`);
   }
   if (raw.length > MAX_BANDS) {
-    throw new ApiError(
-      "invalid_request",
-      `${label} accepts at most ${MAX_BANDS} bands in one run; the ` +
-        `protocol's own maximum. Ask for fewer.`,
-      400,
-    );
+    refuseSetting("bands", `Choose at most ${MAX_BANDS} travel times.`);
   }
   const bands: number[] = [];
   for (const value of raw) {
@@ -74,41 +60,14 @@ export function bandsOf(params: Record<string, unknown>, label: string): number[
       !Number.isInteger(value) ||
       value < 1
     ) {
-      throw new ApiError(
-        "invalid_request",
-        `A band is a positive whole number of minutes; "${String(value)}" ` +
-          `is not one.`,
-        400,
-      );
+      refuseSetting("bands", `Each travel time is a whole number of minutes, 1 or more. "${String(value)}" is not one.`);
     }
     if (bands.includes(value)) {
-      throw new ApiError(
-        "invalid_request",
-        `Each band is asked once. ${value} appears twice.`,
-        400,
-      );
+      refuseSetting("bands", `Each travel time is asked once. ${value} appears twice.`);
     }
     bands.push(value);
   }
   return bands;
-}
-
-export function modeOf(
-  operation: OperationDef,
-  params: Record<string, unknown>,
-  label: string,
-): string {
-  const declared = operation.parameters.find((p) => p.name === "travel_mode");
-  const mode = str(params, "travel_mode") || String(declared?.default ?? "");
-  if (!declared?.options?.includes(mode)) {
-    throw new ApiError(
-      "invalid_request",
-      `"${mode}" is not a way of travelling ${label} knows. The modes are ` +
-        `${(declared?.options ?? []).join(", ")}.`,
-      400,
-    );
-  }
-  return mode;
 }
 
 /** A table of single points: the registry's class must be
@@ -118,24 +77,19 @@ export function modeOf(
 async function refuseWrongGeometry(
   scope: DatasetScope,
   table: DataTable,
-  label: string,
 ): Promise<void> {
   const type = (table.geometryType ?? "").toUpperCase();
   if (!table.geometryColumn || type === "") {
-    throw new ApiError(
-      "invalid_request",
-      `"${table.name}" has no geometry, and ${label} asks where travel ` +
-        `starts. Geocode it first, or choose a table of points.`,
-      400,
+    refuseSetting("input",
+      `"${table.name}" has no geometry, so there are no points to start from. ` +
+        `Choose a table of points, or turn addresses into points with ` +
+        `${findOperation("geocode_addresses").label} first.`,
     );
   }
   if (type !== "POINT") {
-    throw new ApiError(
-      "invalid_request",
-      `"${table.name}" holds ${type.toLowerCase()}, and ${label} needs ` +
-        `single points: a ${type === "MULTIPOINT" ? "multipoint has no single origin" : "point is where travel starts"}. ` +
-        `Take centroids first.`,
-      400,
+    refuseSetting("input",
+      `The way starts at a single point, and "${table.name}" holds other ` +
+        `shapes. Make a point of each with ${findOperation("centroid").label} first.`,
     );
   }
   const geometryColumns = (await columnsOf(scope, table)).filter(
@@ -143,15 +97,13 @@ async function refuseWrongGeometry(
     // never the prefix test alone, which is how swallowed GEOMETRY_TYPE.
     (column) => /^GEOMETRY($|\()/.test(column.type.toUpperCase()),
   );
+  // To exclude only the active one would leave another in the output, and
+  // register the result as whatever that happens to be.
   if (geometryColumns.length > 1) {
-    throw new ApiError(
-      "invalid_request",
-      `"${table.name}" physically carries ${geometryColumns.length} geometry ` +
-        `columns, and ${label} replaces geometry entirely, excluding only ` +
-        `the active one would leave the other in the output and register ` +
-        `the result as whatever it happens to be. Drop the extra column ` +
-        `first with a SQL step.`,
-      400,
+    refuseSetting("input",
+      `"${table.name}" has ${geometryColumns.length} geometry columns, and ` +
+        `the areas take the place of one. Leave the others out with a SQL ` +
+        `step first.`,
     );
   }
 }
@@ -165,28 +117,11 @@ async function refuseCollisions(scope: DatasetScope, table: DataTable, label: st
   );
   const collides = ISOCHRONE_COLUMNS.filter((name) => existing.has(name));
   if (collides.length > 0) {
-    throw new ApiError(
-      "invalid_request",
+    refuseSetting("input",
       `"${table.name}" already has a column called "${collides[0]}", and ` +
         `${label} writes one of that name. Rename or drop it first.`,
-      400,
     );
   }
-}
-
-function refuseSize(table: DataTable, label: string): void {
-  const rows = table.rowCount ?? 0;
-  const bound = maxIsochroneOrigins();
-  if (rows <= bound) return;
-  throw new ApiError(
-    "invalid_request",
-    `"${table.name}" has ${rows.toLocaleString("en-US")} rows, and ${label} ` +
-      `accepts ${bound.toLocaleString("en-US")} origins in one run; every ` +
-      `origin may cost a request, and the run has to finish inside its ` +
-      `budget. Filter the table first, or lower the pace and the request ` +
-      `deadline against your own provider. ` + settingRemedy("operationTimeoutS"),
-    400,
-  );
 }
 
 export function isIsochroneVerb(id: string): boolean {
@@ -207,21 +142,20 @@ export async function compileIsochrone(
   if (!endpoint) throw isochroneUnconfiguredError();
 
   const name = str(params, "name");
-  if (requireName && !name) required(label, "name");
-  const named = str(params, "input");
-  if (!named) required(label, "input");
+  if (requireName && !name) required(operation, "name");
+  const named = oneTable(operation, "input", params.input);
   const table = inputTable(reads, named, "input");
   const assumed = assumedCrsOf([table]);
 
-  await refuseWrongGeometry(reads, table, label);
-  const mode = modeOf(operation, params, label);
-  const bands = bandsOf(params, label);
+  await refuseWrongGeometry(reads, table);
+  const mode = oneChoice(operation, "travel_mode", params.travel_mode);
+  const bands = bandsOf(params, operation);
   await refuseCollisions(reads, table, label);
   // Taken with the size check that derives from them and kept to the run's
   // end like its address: a change applies to runs admitted after it.
   const gapMs = limits.isochronePaceMs;
   const requestTimeoutMs = limits.isochroneRequestTimeoutMs;
-  refuseSize(table, label);
+  refusePastBudget(table, maxIsochroneOrigins(), ["isochronePaceMs", "isochroneRequestTimeoutS"]);
 
   return {
     sql: "",

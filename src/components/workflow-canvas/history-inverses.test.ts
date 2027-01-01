@@ -141,8 +141,8 @@ describe("refusals: keep for the next press against drop with the reason", () =>
   });
 
   it("drops the step when the refusal cannot pass: the name rule, the order rule, a backward read, a node no longer there", () => {
-    const name = classifyRefusal({ kind: "refused", code: "invalid_request", status: 400, message: 'A table named "points_buffer" already exists. An operation never replaces or renames around an existing table. Choose another name.' });
-    expect(name).toEqual({ verdict: "drop", reason: 'A table named "points_buffer" already exists. An operation never replaces or renames around an existing table. Choose another name.' });
+    const name = classifyRefusal({ kind: "refused", code: "invalid_request", status: 400, message: 'A table named "points_buffer" already exists. Choose another name.' });
+    expect(name).toEqual({ verdict: "drop", reason: 'A table named "points_buffer" already exists. Choose another name.' });
     expect(classifyRefusal({ kind: "refused", code: "invalid_request", status: 400, message: "Step 2 reads points_buffer, which step 3 produces." }).verdict).toBe("drop");
     expect(classifyRefusal({ kind: "refused", code: "not_found", status: 404, message: 'No step with id "gone" in this recipe.' }).verdict).toBe("drop");
     // Without a status, the code decides: a plain refusal is permanent.

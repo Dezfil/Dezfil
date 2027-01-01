@@ -151,7 +151,7 @@ describe("adding a style", () => {
   });
 
   it("refuses a style it cannot read now, with no force, keeping nothing", async () => {
-    await refused({ name: "Gone", url: at("gone") }, /^The style could not be read now, so it was not added\. It answered HTTP 404\. /);
+    await refused({ name: "Gone", url: at("gone") }, /^The style could not be read now, so it was not added\. There is nothing at this address \(HTTP 404\)\. /);
     expect(asked).toHaveLength(1);
     // A port nothing answers on.
     const closed = createServer();
@@ -161,7 +161,7 @@ describe("adding a style", () => {
     const text = await refused({ name: "Dead", url: `http://127.0.0.1:${dead}/${SEEDS[0]}/style.json?key=${SEEDS[1]}`, force: undefined },
       /^The style could not be read now, so it was not added\. The library/);
     expect(text).not.toContain(String(dead));
-    expect(await refused({ name: "Forced", url: at("gone"), force: true }, /^Give the style's name and its url, and nothing else\.$/)).toBeTruthy();
+    expect(await refused({ name: "Forced", url: at("gone"), force: true }, /^Send the style's name and url, and nothing else\.$/)).toBeTruthy();
     expect(rows()).toEqual([]);
   });
 
@@ -187,7 +187,7 @@ describe("adding a style", () => {
   it("refuses a name that answered publicly at the check and privately at the connection, sending nothing", async () => {
     vi.stubEnv("DEZFIL_EGRESS_ALLOWLIST", "");
     dns.lookup.mockResolvedValueOnce(PUBLIC).mockResolvedValue(LOOPBACK);
-    await refused({ name: "Rebound", url: at("credited", "rebound.fixture.test") }, /^The egress policy blocks this host\./);
+    await refused({ name: "Rebound", url: at("credited", "rebound.fixture.test") }, /^This server does not open private or internal addresses, and this is one or leads to one\./);
     expect(dns.lookup).toHaveBeenCalledTimes(2);
     expect(asked).toEqual([]);
     expect(rows()).toEqual([]);
@@ -207,14 +207,14 @@ describe("adding a style", () => {
   });
 
   it.each([
-    [{ name: "", url: "http://127.0.0.1/style.json" }, /^name must be 1 to 60 characters\.$/],
-    [{ name: "n".repeat(61), url: "http://127.0.0.1/style.json" }, /^name must be 1 to 60 characters\.$/],
-    [{ name: "Chart", url: `ftp://127.0.0.1/${SEEDS[0]}?key=${SEEDS[1]}` }, /^url must be an http or https address with a host\.$/],
-    [{ name: "Chart", url: `http://127.0.0.1/${"p".repeat(2049 - "http://127.0.0.1/".length)}` }, /^url must be at most 2,048 characters\.$/],
-    [{ name: "Chart", url: "not an address" }, /^url must be an http or https address with a host\.$/],
-    [{ name: "Chart" }, /^url must be an http or https address with a host\.$/],
-    [{ name: "Chart", url: "http://127.0.0.1/style.json", offered: false }, /^Give the style's name and its url, and nothing else\.$/],
-    [["Chart", "http://127.0.0.1/style.json"], /^Give the style's name and its url, and nothing else\.$/],
+    [{ name: "", url: "http://127.0.0.1/style.json" }, /^Name the style\.$/],
+    [{ name: "n".repeat(61), url: "http://127.0.0.1/style.json" }, /^The name can have at most 60 characters\.$/],
+    [{ name: "Chart", url: `ftp://127.0.0.1/${SEEDS[0]}?key=${SEEDS[1]}` }, /^The style address begins with https:\/\/ or http:\/\/\.$/],
+    [{ name: "Chart", url: `http://127.0.0.1/${"p".repeat(2049 - "http://127.0.0.1/".length)}` }, /^The style address can have at most 2,048 characters\.$/],
+    [{ name: "Chart", url: "not an address" }, /^The style address is not a complete web address\. Enter it whole, such as https:\/\/example\.com\/style\.json\.$/],
+    [{ name: "Chart" }, /^Enter the style address\.$/],
+    [{ name: "Chart", url: "http://127.0.0.1/style.json", offered: false }, /^Send the style's name and url, and nothing else\.$/],
+    [["Chart", "http://127.0.0.1/style.json"], /^Send the style's name and url, and nothing else\.$/],
   ])("refuses a malformed add (%#), before any request", async (body, message) => {
     await refused(body, message);
     expect(asked).toEqual([]);

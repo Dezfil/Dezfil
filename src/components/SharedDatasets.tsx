@@ -25,13 +25,13 @@ export function SharedDatasets({ mapId, revision, className }: { mapId: string; 
   const [last, setLast] = useState<string[] | null>(null);
   if (state.status === "ready" && state.value !== last) setLast(state.value);
   if (state.status === "failed") {
-    return <p className={className}>The datasets this map reads couldn&apos;t be listed.</p>;
+    return <p className={className}>The tables this map reads couldn&apos;t be listed.</p>;
   }
   const names = state.status === "ready" ? state.value : last;
   if (!names?.length) return null;
   return (
     <p className={className}>
-      This map reads the {names.length === 1 ? "dataset" : "datasets"} {listed(names)}.
+      This map reads the {names.length === 1 ? "table" : "tables"} {listed(names)}.
     </p>
   );
 }

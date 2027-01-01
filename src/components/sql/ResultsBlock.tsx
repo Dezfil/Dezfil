@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { LogoMark } from "../LogoMark";
 import { Spinner } from "../Spinner";
 import { Button } from "../ui/Button";
-import { TechnicalDetail } from "../ui/ErrorNote";
 import { WarnIcon } from "../ui/icons";
 import styles from "./ResultsBlock.module.css";
 
@@ -34,7 +33,7 @@ export function RunLine({ running, says, onCancel }: { running: boolean; says: s
 
 /** The query did run, and its result is more than the page can show: nothing
  * went wrong, so nothing is red. The button keeps the whole result. */
-export function TooBigBlock({ detail, children }: { detail: string; children: ReactNode }) {
+export function TooBigBlock({ children }: { children: ReactNode }) {
   return (
     <div className={styles.block}>
       <span className={styles.sign} data-tone="warn">
@@ -43,11 +42,10 @@ export function TooBigBlock({ detail, children }: { detail: string; children: Re
       <div role="alert">
         <h2 className={styles.heading}>Too big to show here</h2>
         <p className={styles.sentence}>
-          The query ran, but its first rows are over 32 MB together, or one value is over 2 MB. Select fewer rows or columns, or save it as a dataset to keep everything.
+          The query ran, but its first rows are over 32 MB together, or one value is over 2 MB. Select fewer rows or columns, or save it as a table to keep everything.
         </p>
       </div>
       <div className={styles.controls}>{children}</div>
-      <TechnicalDetail detail={detail} className={styles.detail} />
     </div>
   );
 }

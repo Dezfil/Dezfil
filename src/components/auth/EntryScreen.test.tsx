@@ -137,6 +137,28 @@ describe("the sign-in page", () => {
     expect(replaced).toEqual(["https://dezfil.example/maps"]);
   });
 
+  it("asks for what is still empty, and sends nothing", async () => {
+    await open("sign-in");
+    const said = () => container.querySelector('[role="alert"]')?.textContent;
+    await submit();
+    expect(said()).toContain("Enter your email and your password.");
+    await type("Password", "paper cranes at sunrise");
+    await submit();
+    expect(said()).toContain("Enter your email.");
+    await type("Email", "  ");
+    await submit();
+    expect(said()).toContain("Enter your email.");
+    await type("Email", "ada@example.test"); await type("Password", "");
+    await submit();
+    expect(said()).toContain("Enter your password.");
+    expect(posted).toEqual([]);
+    // A password can be spaces: whether it is right is for the server to say.
+    await type("Password", "   ");
+    await submit();
+    expect(posted).toEqual([{ url: "/api/auth/sign-in", body: { email: "ada@example.test", password: "   " } }]);
+    expect(said()).toBeUndefined();
+  });
+
   it("says that a busy server took no password, in words of its own", async () => {
     const answered = vi.mocked(fetch).getMockImplementation()!;
     vi.mocked(fetch).mockImplementation(async (url, init) => init?.method === "POST" ? new Response("<html></html>", { status: 503 }) : answered(url, init));
@@ -165,6 +187,8 @@ describe("the page asked for before signing in", () => {
     act(() => root.unmount());
     root = createRoot(container as unknown as Element);
     await open(mode);
+    if (mode !== "redeem") await type("Email", "ada@example.test");
+    await type("Password", "paper cranes at sunrise");
     await submit();
     return replaced;
   }
@@ -386,6 +410,8 @@ describe("a refusal at the door", () => {
     entry = { ...entry, setupRequired: false };
     refusal = { status: 500, error: { code: "internal", message: "An unexpected server error occurred." } };
     await open("sign-in");
+    await type("Email", "ada@example.test");
+    await type("Password", "paper cranes at sunrise");
     await submit();
     expect(alert()).toContain("An unexpected server error occurred.");
   });
@@ -402,6 +428,8 @@ describe("a refusal at the door", () => {
   it("never names a time to come back that is still too early", async () => {
     refusal = { status: 429, error: { code: "rate_limited", message: "Too many attempts.", retryAt: new Date(2026, 11, 28, 17, 3, 17).toISOString() } };
     await open("sign-in");
+    await type("Email", "ada@example.test");
+    await type("Password", "paper cranes at sunrise");
     await submit();
     expect(alert()).toContain("Too many sign-in attempts. Try again at 17:04.");
   });

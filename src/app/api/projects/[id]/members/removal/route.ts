@@ -15,7 +15,7 @@ export async function GET(request: Request, { params }: Params) {
     const query = new URL(request.url).searchParams, item = query.get("item");
     const kind = KINDS.find((one) => one === query.get("kind"));
     if (!kind) throw new ApiError("invalid_request", 'The "kind" parameter accepts "map", "workflow" or "dataset".', 400);
-    if (!item) throw new ApiError("invalid_request", 'The "item" parameter names the map, workflow or dataset by its id.', 400);
+    if (!item) throw new ApiError("invalid_request", 'The "item" parameter names the map, workflow or table by its id.', 400);
     return NextResponse.json(await previewRemoval(scope, id, kind, item, { signal: request.signal }));
   } catch (error) {
     return errorResponse(error);

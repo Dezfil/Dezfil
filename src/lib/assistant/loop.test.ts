@@ -370,7 +370,7 @@ describe("a confirmation that depends on blast radius", () => {
     const asked = (await h.run("run it")).find((e) => e.type === "confirm_required");
     expect(asked).toMatchObject({ args: { members: ["first", "second"], stopped: ["second"] }, confirmation: {
       target: "Run Roads (r1)?", button: "Run workflow",
-      consequence: `1 node runs: "middles" (Centroid). It creates or replaces its output dataset. "middles" (Centroid) was changed and runs with the change. "rings" (Buffer) does not run: The distance is missing.`,
+      consequence: `1 node runs: "middles" (Centroid). It creates or replaces its output table. "middles" (Centroid) was changed and runs with the change. "rings" (Buffer) does not run: The distance is missing.`,
     } });
   });
 
@@ -397,7 +397,7 @@ describe("a confirmation that depends on blast radius", () => {
   });
 
   it("says why instead of asking to approve a run that no step of can start", async () => {
-    const message = `No step can run, so nothing started. The first is "roads" (Buffer): "distance" must be a positive number of metres on the ground.`;
+    const message = `No step can run, so nothing started. The first is "roads" (Buffer): The distance must be a number of metres, more than 0.`;
     const h = harness(call({ id: "r1" }), {
       "/api/recipes/r1/runs": { status: 200, body: { editRevision: "planned", plan: { wide: true, members: ["first", "second"], refusal: { code: "no_step_can_run", message } } } },
     });

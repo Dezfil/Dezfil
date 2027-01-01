@@ -1,5 +1,7 @@
 import React from "react";
 import styles from "../AssistantPanel.module.css";
+import { listAt, startsList, type ItemList } from "./reply-lists";
+import { tableAt, type Align } from "./reply-tables";
 
 /**
  * The reply's markdown: a bounded, original renderer for the subset a
@@ -8,12 +10,15 @@ import styles from "../AssistantPanel.module.css";
  * paired double asterisks for bold, single for italics, single backticks
  * for inline code; a leading hyphen or asterisk and a space for an
  * unordered item, a leading number with a dot or parenthesis and a space
- * for an ordered one; bracketed text followed by a parenthesised absolute
- * http or https address for a link. A backslash before a punctuation
- * character keeps it literal. Inline forms nest inside blocks; block
- * forms do not nest.
+ * for an ordered one, further in for a list within an item
+ * (reply-lists.ts); rows between bars under a row of headings and one of
+ * dashes for a table (reply-tables.ts); bracketed text followed by a
+ * parenthesised absolute http or https address for a link. A backslash
+ * before a punctuation character keeps it literal. Inline forms nest
+ * inside blocks; of the blocks, only lists nest.
  *
- * Everything else stays literal, whole: a table row or a blockquote line
+ * Everything else stays literal, whole: a blockquote line, or a row
+ * between bars that is part of no table,
  * keeps every source character with nothing inside it parsed; an image,
  * a reference link, an unpaired delimiter and raw HTML stay the text they
  * were. Model text contributes only a link's destination, checked here
@@ -32,14 +37,15 @@ export type InlineNode =
 export type Block =
   | { kind: "paragraph"; children: InlineNode[] }
   | { kind: "heading"; level: 1 | 2 | 3; children: InlineNode[] }
-  | { kind: "list"; ordered: boolean; items: InlineNode[][] }
+  | ListBlock
+  | { kind: "table"; align: Align[]; head: InlineNode[][]; rows: InlineNode[][][] }
   /** An unsupported block construct, kept as its exact source lines. */
   | { kind: "literal"; text: string };
 
+export interface ListBlock { kind: "list"; ordered: boolean; start: number; items: { children: InlineNode[]; lists: ListBlock[] }[] }
+
 const HEADING = /^(#{1,3}) +(.*)$/;
-const UNORDERED = /^ {0,3}[-*] +(.*)$/;
-const ORDERED = /^ {0,3}\d{1,9}[.)] +(.*)$/;
-/** A table row or a blockquote line: kept whole, nothing inside parsed. */
+/** A row of no table or a blockquote line: kept whole, nothing inside parsed. */
 const LITERAL_BLOCK = /^ {0,3}(\||>)/;
 const ASCII_PUNCTUATION = /[!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~]/;
 
@@ -167,6 +173,9 @@ function referenceSpan(text: string, from: number): number | null {
   return end + 1;
 }
 
+const listBlock = ({ ordered, start, items }: ItemList): ListBlock =>
+  ({ kind: "list", ordered, start, items: items.map((item) => ({ children: parseInline(item.text), lists: item.lists.map(listBlock) })) });
+
 export function parseBlocks(text: string): Block[] {
   const blocks: Block[] = [];
   const lines = text.split("\n");
@@ -176,27 +185,27 @@ export function parseBlocks(text: string): Block[] {
     if (line.trim() === "") { i += 1; continue; }
     const heading = HEADING.exec(line);
     if (heading) { blocks.push({ kind: "heading", level: heading[1].length as 1 | 2 | 3, children: parseInline(heading[2]) }); i += 1; continue; }
+    const rows = tableAt(lines, i);
+    if (rows) {
+      const { align, head, rows: body } = rows.table;
+      blocks.push({ kind: "table", align, head: head.map((cell) => parseInline(cell)), rows: body.map((row) => row.map((cell) => parseInline(cell))) });
+      i = rows.next;
+      continue;
+    }
     if (LITERAL_BLOCK.test(line)) {
       const kept: string[] = [];
-      while (i < lines.length && LITERAL_BLOCK.test(lines[i])) kept.push(lines[i++]);
+      while (i < lines.length && LITERAL_BLOCK.test(lines[i]) && !(kept.length > 0 && tableAt(lines, i))) kept.push(lines[i++]);
       blocks.push({ kind: "literal", text: kept.join("\n") });
       continue;
     }
-    const ordered = ORDERED.test(line);
-    if (ordered || UNORDERED.test(line)) {
-      const pattern = ordered ? ORDERED : UNORDERED;
-      const items: InlineNode[][] = [];
-      while (i < lines.length) {
-        const item = pattern.exec(lines[i]);
-        if (!item) break;
-        items.push(parseInline(item[1]));
-        i += 1;
-      }
-      blocks.push({ kind: "list", ordered, items });
+    if (startsList(line)) {
+      const { list, next } = listAt(lines, i);
+      blocks.push(listBlock(list));
+      i = next;
       continue;
     }
     const para: string[] = [];
-    while (i < lines.length && lines[i].trim() !== "" && !HEADING.test(lines[i]) && !UNORDERED.test(lines[i]) && !ORDERED.test(lines[i]) && !LITERAL_BLOCK.test(lines[i])) para.push(lines[i++]);
+    while (i < lines.length && lines[i].trim() !== "" && !HEADING.test(lines[i]) && !startsList(lines[i]) && !LITERAL_BLOCK.test(lines[i]) && !(para.length > 0 && tableAt(lines, i))) para.push(lines[i++]);
     blocks.push({ kind: "paragraph", children: parseInline(para.join(" ")) });
   }
   return blocks;
@@ -214,6 +223,19 @@ function renderInline(nodes: InlineNode[]): React.ReactNode[] {
   });
 }
 
+function renderList({ ordered, start, items }: ListBlock, key: number, mark: React.ReactNode): React.ReactNode {
+  const drawn = items.map(({ children, lists }, at) => {
+    const last = at === items.length - 1 ? mark : null;
+    return (
+      <li key={at}>
+        {renderInline(children)}{lists.length === 0 ? last : null}
+        {lists.map((list, inner) => renderList(list, inner, inner === lists.length - 1 ? last : null))}
+      </li>
+    );
+  });
+  return ordered ? <ol key={key} start={start === 1 ? undefined : start}>{drawn}</ol> : <ul key={key}>{drawn}</ul>;
+}
+
 /** The prose of a reply as elements. With `caret`, the reference's
  * streaming caret sits inline at the end of the last block. */
 export function ReplyProse({ text, caret = false }: { text: string; caret?: boolean }) {
@@ -227,10 +249,19 @@ export function ReplyProse({ text, caret = false }: { text: string; caret?: bool
           case "heading": return <h4 key={index} data-level={block.level}>{renderInline(block.children)}{last}</h4>;
           case "paragraph": return <p key={index}>{renderInline(block.children)}{last}</p>;
           case "literal": return <p key={index} className={styles.literal} data-literal>{block.text}{last}</p>;
-          case "list": {
-            const items = block.items.map((item, at) => <li key={at}>{renderInline(item)}{at === block.items.length - 1 ? last : null}</li>);
-            return block.ordered ? <ol key={index}>{items}</ol> : <ul key={index}>{items}</ul>;
-          }
+          case "list": return renderList(block, index, last);
+          // Wider than the pane, it moves by itself, and by the arrow keys.
+          case "table": return (
+            <div key={index} className={styles.table} data-table role="group" aria-label="Table" tabIndex={0}>
+              <table>
+                <thead><tr>{block.head.map((cell, at) => <th key={at} scope="col" data-align={block.align[at] ?? undefined}>{renderInline(cell)}</th>)}</tr></thead>
+                <tbody>{block.rows.map((row, line) => (
+                  <tr key={line}>{row.map((cell, at) => <td key={at} data-align={block.align[at] ?? undefined}>{renderInline(cell)}</td>)}</tr>
+                ))}</tbody>
+              </table>
+              {last}
+            </div>
+          );
         }
       })}
       {blocks.length === 0 ? mark : null}

@@ -8,7 +8,7 @@ import { PERSON_NAME_LIMIT, tooLong } from "@/components/name-limit";
 import { PasswordCard } from "./PasswordCard";
 import { PasswordField } from "./PasswordField";
 import { AccountPicture } from "./AccountPicture";
-import { settingsWrite } from "./api";
+import { currentPasswordRefusal, settingsWrite } from "./api";
 import { SaveUnit, type Value } from "./save-unit";
 import { useSaveUnit, useUnitFocus } from "./use-save-unit";
 import { useLiveValue } from "./live-values";
@@ -46,9 +46,10 @@ function accountUnit(account: Account, external: boolean): SaveUnit {
     write: async patch => {
       const kept = unit.snapshot.kept, values = unit.snapshot.values;
       const changingEmail = normal(values.email) !== normal(kept.email);
+      const currentPassword = changingEmail ? String(patch.currentPassword ?? values.currentPassword ?? "") : "";
       const { account: updated } = await settingsWrite<{ account: Account }>("/api/account", "PATCH", {
-        name: String(values.name ?? ""), ...(changingEmail ? { email: String(values.email ?? ""), currentPassword: String(patch.currentPassword ?? values.currentPassword ?? "") } : {}),
-      });
+        name: String(values.name ?? ""), ...(changingEmail ? { email: String(values.email ?? ""), currentPassword } : {}),
+      }).catch((failure: unknown) => { throw currentPasswordRefusal(failure, currentPassword); });
       window.dispatchEvent(new CustomEvent(DISPLAY_NAME_EVENT, { detail: updated.name }));
       const saved: Record<string, Value> = external ? { name: updated.name } : { name: updated.name, email: updated.email, currentPassword: "" };
       return saved;

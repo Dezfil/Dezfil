@@ -41,7 +41,7 @@ describe("a workflow example's picture and tools", () => {
     { id: "c", operation: "buffer", output: "wide_areas", reads: ["people_near"] },
   ];
 
-  it("draws each step as a node by dependency and each template dataset it reads as a source", () => {
+  it("draws each step as a node by dependency and each template table it reads as a source", () => {
     const graph = workflowGraph(graphSteps(steps));
     const nodes = graph.nodes.filter((node) => node.kind === "node");
     const sources = graph.nodes.filter((node) => node.kind === "source");

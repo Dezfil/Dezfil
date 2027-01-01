@@ -62,4 +62,4 @@ export function whoLosesIt(place: Place): string | null {
 }
 
 /** What the question ends on, whatever it cost. */
-export const DATASETS_STAY = "This can’t be undone. The datasets stay.";
+export const DATASETS_STAY = "This can’t be undone. The tables stay.";

@@ -1,3 +1,5 @@
+import { counted } from "@/lib/counted";
+import { kindWord } from "@/lib/kind-word";
 import type { DataTable } from "../api";
 import { stillSeen, unreachedProjects, type ProjectScope } from "../scope/model";
 import type { PersonLabel } from "../sharing/people";
@@ -68,7 +70,7 @@ export type SubjectKind = FilingSubject["kind"];
 
 /** An empty checklist. The read leaves out what the reader cannot open, so
  * this never says that the map or workflow uses no data. */
-const NO_DATASETS = "No datasets to take along.";
+const NO_DATASETS = "No tables to take along.";
 
 /** The copy per kind: the dialog presents, this decides the words. */
 export function subjectCopy(kind: SubjectKind): {
@@ -85,16 +87,16 @@ export function subjectCopy(kind: SubjectKind): {
     return {
       noun: "Workflow",
       subtitle: null,
-      checklist: "Datasets it reads and writes",
-      reading: "Reading the workflow's datasets…",
+      checklist: "Tables it reads and writes",
+      reading: "Reading the workflow's tables…",
       empty: NO_DATASETS,
     };
   }
   if (kind === "dataset") {
     return {
-      noun: "Dataset",
+      noun: "Table",
       subtitle:
-        "A dataset can be in several projects. It stays in the ones it is in.",
+        "A table can be in several projects. It stays in the ones it is in.",
       checklist: null,
       reading: "Loading the projects…",
       empty: "",
@@ -103,8 +105,8 @@ export function subjectCopy(kind: SubjectKind): {
   return {
     noun: "Map",
     subtitle: null,
-    checklist: "Datasets it uses",
-    reading: "Reading the map's datasets…",
+    checklist: "Tables it uses",
+    reading: "Reading the map's tables…",
     empty: NO_DATASETS,
   };
 }
@@ -117,7 +119,7 @@ export const movesOnFiling = (subject: FilingSubject): boolean =>
 /** What the dialog says of one's own work that is still in projects the
  * reader is not in: where, and what follows. */
 export function notInNote(kind: SubjectKind, count: number): { where: string; rest: string } {
-  const still = stillSeen(kind, count);
+  const still = stillSeen(kindWord(kind), count);
   return {
     where: `In ${unreachedProjects(count)}.`,
     rest: kind === "dataset" ? still : `${still} Moving it also takes it out of there.`,
@@ -214,7 +216,6 @@ export function distinctProducers(
   return [...seen.values()];
 }
 
-const word = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /** The footer: what goes along on the left, and the button. A map or a
  * workflow that is in a project already moves, and the button says so. */
@@ -235,10 +236,10 @@ export function footer(
   const workflows = chosen.workflows.length;
   const total = 1 + datasets + workflows;
   const noun = subjectCopy(kind).noun;
-  const along = [datasets && word(datasets, "dataset"), workflows && word(workflows, "workflow")].filter(Boolean);
+  const along = [datasets && counted(datasets, "table"), workflows && counted(workflows, "workflow")].filter(Boolean);
   const status =
     kind === "dataset" ? noun : along.length ? [noun, ...along].join(" · ") : `Just the ${kind}`;
-  let label = moves ? "Move" : kind === "dataset" ? "Add" : `Add ${word(total, "item")}`;
+  let label = moves ? "Move" : kind === "dataset" ? "Add" : `Add ${counted(total, "item")}`;
   let enabled = false;
   if (destination?.kind === "new") {
     const name = destination.name.trim();

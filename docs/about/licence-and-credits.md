@@ -115,7 +115,7 @@ The credit follows the basemap a map is on, in these places:
 | Small maps on the cards of **Data** | **Map previews:** and the credit of the basemap they were drawn on, at the foot of the page |
 | Template pictures on **Templates** | **Map previews:** and the built-in credit, at the foot of the page |
 | The basemap pickers | **Previews:** and the built-in credit, under the style thumbnails |
-| Smaller maps, such as a dataset's map or a SQL result's map | The style's own credit in the map's corner. It folds behind the ⓘ button once you move the map. |
+| Smaller maps, such as a table's map or a SQL result's map | The style's own credit in the map's corner. It folds behind the ⓘ button once you move the map. |
 | The builder's **Search map & places** box | The address finder's own credit, under the places it finds |
 
 To export an image, see [Share and publish](../use/share-and-publish.md#export-an-image).
@@ -143,7 +143,7 @@ Templates your server downloads from the catalogue credit their sources the same
 
 Your copy of a template keeps the **Sources** note. A published map shows it while **Show widgets on published view** is on, in the **Widgets** tab. Copies of the templates that come with Dezfil start with it on.
 
-A dataset you copy from a template carries no credit of its own. When you put it on another map, add a **Note** widget there that names its source. [Widgets and tools](../use/widgets-and-tools.md#add-a-widget) shows how to add one.
+A table you copy from a template carries no credit of its own. When you put it on another map, add a **Note** widget there that names its source. [Widgets and tools](../use/widgets-and-tools.md#add-a-widget) shows how to add one.
 
 Data you import keeps its source's licence too, so credit it the same way, in a **Note** widget. OpenStreetMap data, for example, is under the ODbL and asks for the credit © OpenStreetMap contributors.
 

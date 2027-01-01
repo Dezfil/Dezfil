@@ -464,7 +464,7 @@ test.describe("server-side image export", () => {
     basemaps.set(mapId, fixture);
     await patchMap(page, mapId, { customBasemap: { url: fixture.styleUrl, name: "Export fixture", force: true } });
     await page.goto(`/maps/${mapId}`);
-    await expect(page.getByRole("button", { name: /^Wells/ })).toContainText("features · tiled", { timeout: 90_000 });
+    await expect(page.getByRole("button", { name: /^Wells/ }).locator('[data-drawn="tiled"]')).toContainText("features", { timeout: 90_000 });
     await page.goto("/maps");
     const bare = definition({ legend: { visible: false, corner: "bottom-left", size: "m" }, widgets: [], title: null });
     const whole = await exportPng(basemaps, page, mapId, bare);

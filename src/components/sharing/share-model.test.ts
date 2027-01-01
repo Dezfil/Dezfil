@@ -68,7 +68,7 @@ describe("names in a sentence", () => {
 
 describe("the dialog's sentences", () => {
   it("says what people get, by what the project holds", () => {
-    expect(everythingLine({ maps: 3, workflows: 1, datasets: 5 })).toBe("People get everything in it: 3 maps, 1 workflow, 5 datasets.");
+    expect(everythingLine({ maps: 3, workflows: 1, datasets: 5 })).toBe("People get everything in it: 3 maps, 1 workflow, 5 tables.");
     expect(everythingLine({ maps: 0, workflows: 0, datasets: 0 })).toBe("People get everything you add to it.");
   });
 

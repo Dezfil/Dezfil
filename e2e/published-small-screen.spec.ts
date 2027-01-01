@@ -461,7 +461,7 @@ test("the notes of what is wrong stand beside the buttons, to be read, and cover
     });
     const parts = await openView(page, maps.full.token);
     const at = `${frame.width} × ${frame.height}`;
-    const preparing = page.getByText("preparing tiles…", { exact: true });
+    const preparing = page.getByText("Loading the map…", { exact: true });
     const failure = page.locator("[data-layer-failed]");
     for (const note of [preparing, failure]) {
       await expect(note, at).toBeInViewport({ ratio: 1 });

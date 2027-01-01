@@ -130,7 +130,7 @@ describe("advice at a limit that only the environment sets", () => {
     { what: "an import's memory", message: () => trustedMemoryRefusal("Import", "memory", 3072).message,
       own: "Reduce the work, or raise DEZFIL_TRUSTED_MEMORY_MB and restart.", outside: "Reduce the work, or ask whoever runs this server." },
     { what: "a layer's bytes", message: () => renderBytesExceeded(10).message,
-      own: "Filter or aggregate it, or raise DEZFIL_RENDER_CAP_BYTES and restart.", outside: "Filter or aggregate it, or ask whoever runs this server." },
+      own: "Filter or summarize it, or raise DEZFIL_RENDER_CAP_BYTES and restart.", outside: "Filter or summarize it, or ask whoever runs this server." },
     { what: "a tool's file", message: () => attachmentTooLarge("export_layer_data"),
       own: "Narrow the export (filter the layer), or raise DEZFIL_TOOL_ATTACHMENT_MAX_MB.",
       outside: "Narrow the export (filter the layer), or ask whoever runs this server." },
@@ -138,11 +138,11 @@ describe("advice at a limit that only the environment sets", () => {
       own: "exceeded the local bound of 0 MB (2× DEZFIL_OVERPASS_MAXSIZE_MB). Narrow the area or the tags and retry.",
       outside: "exceeded the local bound of 0 MB. Narrow the area or the tags and retry." },
     { what: "the time a tiler has", message: tilingTimedOut,
-      own: "Tiling exceeded the 600s tile-build timeout. Narrow the layer, or raise DEZFIL_TILE_BUILD_TIMEOUT_S.",
-      outside: "Tiling exceeded the 600s tile-build timeout. Narrow the layer, or ask whoever runs this server." },
+      own: "Preparing this layer for the map took longer than 600 seconds. Filter it, or raise DEZFIL_TILE_BUILD_TIMEOUT_S.",
+      outside: "Preparing this layer for the map took longer than 600 seconds. Filter it, or ask whoever runs this server." },
     { what: "the time to write out a layer for its tiles", message: tileExportTimedOut,
-      own: "Exporting the layer's result exceeded the 0s tile-build timeout. Narrow the layer, or raise DEZFIL_TILE_BUILD_TIMEOUT_S.",
-      outside: "Exporting the layer's result exceeded the 0s tile-build timeout. Narrow the layer, or ask whoever runs this server." },
+      own: "Preparing this layer for the map took longer than 0 seconds. Filter it, or raise DEZFIL_TILE_BUILD_TIMEOUT_S.",
+      outside: "Preparing this layer for the map took longer than 0 seconds. Filter it, or ask whoever runs this server." },
   ];
   it.each(limits)("names the variable to a person who runs the server: $what", async ({ message, own }) => {
     expect((await message()).endsWith(own)).toBe(true);

@@ -17,6 +17,7 @@ import { osmStem } from "@/lib/osm/table-names";
 import type { AreaSemantics } from "@/lib/overture/query";
 import { TAG_SUGGESTIONS } from "@/lib/osm/tags";
 import { areaLine } from "./area-line";
+import { importPreviewReadout } from "./feature-readout";
 import { AreaSemanticsToggle } from "./AreaSemanticsToggle";
 import { OsmNameField } from "./OsmNameField";
 import { QueryAreaLine } from "./QueryAreaLine";
@@ -463,11 +464,7 @@ export function OsmPane({
         <div className={styles.importBar}>
           {runResult && (
             <div className={styles.runStats} aria-live="polite">
-              Showing {runResult.featureCount.toLocaleString()} features on
-              the map
-              {runResult.truncated
-                ? `, first ${runResult.cap.toLocaleString()} of more`
-                : ""}
+              {importPreviewReadout(runResult)}
             </div>
           )}
           <div className={styles.importActions}>

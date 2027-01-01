@@ -61,7 +61,7 @@ describe("the live footer", () => {
       { kind: "existing", id: "p1" },
       names,
     );
-    expect(all.status).toBe("Map · 3 datasets · 1 workflow");
+    expect(all.status).toBe("Map · 3 tables · 1 workflow");
     expect(all.label).toBe("Add 5 items to Berlin");
     expect(all.enabled).toBe(true);
     const none = footer(deps, pick([]), { kind: "existing", id: "p1" }, names);
@@ -74,11 +74,11 @@ describe("the live footer", () => {
   it("says Move for what is in a project already, and where to; what goes along stays on the left", () => {
     const move = (destination: Parameters<typeof footer>[2], kind: "map" | "workflow" = "map") =>
       footer(deps, pick(["a"]), destination, names, kind, true);
-    expect(move(null)).toEqual({ status: "Map · 1 dataset", label: "Move", enabled: false });
-    expect(move({ kind: "existing", id: "p1" })).toEqual({ status: "Map · 1 dataset", label: "Move to Berlin", enabled: true });
+    expect(move(null)).toEqual({ status: "Map · 1 table", label: "Move", enabled: false });
+    expect(move({ kind: "existing", id: "p1" })).toEqual({ status: "Map · 1 table", label: "Move to Berlin", enabled: true });
     expect(move({ kind: "new", name: " " })).toMatchObject({ label: "Move to a new project", enabled: false });
     expect(move({ kind: "new", name: " Atlas " })).toMatchObject({ label: "Move to Atlas", enabled: true });
-    expect(move({ kind: "existing", id: "p1" }, "workflow")).toMatchObject({ status: "Workflow · 1 dataset", label: "Move to Berlin" });
+    expect(move({ kind: "existing", id: "p1" }, "workflow")).toMatchObject({ status: "Workflow · 1 table", label: "Move to Berlin" });
   });
 
   it("moves a map or a workflow that is in a project, and never a dataset", () => {
@@ -174,7 +174,7 @@ describe("the subject kinds", () => {
     expect(
       footer(deps, pick(["a", "b", "c"], ["wf"]), { kind: "existing", id: "p" }, () => "Berlin", "map"),
     ).toEqual({
-      status: "Map · 3 datasets · 1 workflow",
+      status: "Map · 3 tables · 1 workflow",
       label: "Add 5 items to Berlin",
       enabled: true,
     });
@@ -199,7 +199,7 @@ describe("the subject kinds", () => {
         "workflow",
       ),
     ).toEqual({
-      status: "Workflow · 2 datasets",
+      status: "Workflow · 2 tables",
       label: "Add 3 items to Berlin",
       enabled: true,
     });
@@ -225,7 +225,7 @@ describe("the subject kinds", () => {
         "dataset",
       ),
     ).toEqual({
-      status: "Dataset",
+      status: "Table",
       label: "Add to Berlin",
       enabled: true,
     });
@@ -278,7 +278,7 @@ describe("the selection model", () => {
       addTables: ["a"],
       addRecipes: ["wf"],
     });
-    expect(footer(deps, pick(["a", "b"], ["wa"]), null, () => null, "map").status).toBe("Map · 1 dataset");
+    expect(footer(deps, pick(["a", "b"], ["wa"]), null, () => null, "map").status).toBe("Map · 1 table");
   });
 });
 
@@ -312,8 +312,8 @@ describe("the dialog's head", () => {
   });
 
   it("does not say that a map or a workflow uses no data: the read leaves out what the reader cannot open", () => {
-    expect(subjectCopy("map").empty).toBe("No datasets to take along.");
-    expect(subjectCopy("workflow").empty).toBe("No datasets to take along.");
+    expect(subjectCopy("map").empty).toBe("No tables to take along.");
+    expect(subjectCopy("workflow").empty).toBe("No tables to take along.");
   });
 
   it("says that one's own work is still in a project one is not in, and what moving does", () => {
@@ -326,15 +326,15 @@ describe("the dialog's head", () => {
       "In a project you’re not in. Its people still see this workflow. Moving it also takes it out of there.",
     );
     // Adding a dataset elsewhere does not take it out.
-    expect(said("dataset")).toBe("In a project you’re not in. Its people still see this dataset.");
-    expect(said("dataset", 2)).toBe("In 2 projects you’re not in. Their people still see this dataset.");
+    expect(said("dataset")).toBe("In a project you’re not in. Its people still see this table.");
+    expect(said("dataset", 2)).toBe("In 2 projects you’re not in. Their people still see this table.");
   });
 
   it("keeps a line under the dataset dialog only", () => {
     expect(subjectCopy("map").subtitle).toBeNull();
     expect(subjectCopy("workflow").subtitle).toBeNull();
     expect(subjectCopy("dataset").subtitle).toBe(
-      "A dataset can be in several projects. It stays in the ones it is in.",
+      "A table can be in several projects. It stays in the ones it is in.",
     );
   });
 });

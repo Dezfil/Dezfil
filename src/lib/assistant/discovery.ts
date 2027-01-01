@@ -36,14 +36,17 @@ export interface DiscoveryMatch { name: string; description: string; inputSchema
 
 const words = (text: string) => text.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2);
 
+/** A table and a dataset are one thing here, whichever word is asked for. */
+const sameThing = (term: string) => (/^(?:table|dataset)s?$/.test(term) ? ["table", "dataset"] : [term]);
+
 /** Rank the candidates by how many of the query's words their name or
  * description carry; a name hit counts double. */
 export function findOperations(query: string, candidates: ToolDef[]): { matches: ToolDef[]; remaining: number } {
-  const terms = words(query);
+  const terms = words(query).map(sameThing);
   const scored = candidates.map((tool) => {
     const name = tool.name.replace(/_/g, " ");
     const description = tool.description.toLowerCase();
-    const score = terms.reduce((sum, term) => sum + (name.includes(term) ? 2 : 0) + (description.includes(term) ? 1 : 0), 0);
+    const score = terms.reduce((sum, term) => sum + (term.some((word) => name.includes(word)) ? 2 : 0) + (term.some((word) => description.includes(word)) ? 1 : 0), 0);
     return { tool, score };
   }).filter((entry) => entry.score > 0).sort((a, b) => b.score - a.score || a.tool.name.localeCompare(b.tool.name));
   const matches = scored.slice(0, DISCOVERY_LIMIT).map((entry) => entry.tool);

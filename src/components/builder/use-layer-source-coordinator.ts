@@ -9,7 +9,7 @@ import type { DataTable } from "../api";
 import { readApiError } from "../api";
 import { layerNameFor } from "../layer-name";
 import { useTransientNotice, type NoticeTone } from "../use-transient-notice";
-import { failedFilesClause, settleTone } from "../upload-settle-notice";
+import { failedFilesClause, settleTone, unconfirmedFilesClause } from "../upload-settle-notice";
 import { skipTone, underSource, withSkips, type SkippedMember } from "../skipped-members";
 import {
   useUploadQueue,
@@ -17,6 +17,12 @@ import {
   type UploadQueue,
 } from "../use-upload-queue";
 import { fetchLayerRender, renderBounds } from "./render-data";
+
+const layerNotAdded = (table: string) => `${table} was imported, but its layer could not be added`;
+const layerNotConfirmed = (tables: string) => `Adding ${tables} could not be confirmed, so the map is loaded again`;
+/** The answer was lost on its way: the layer may be there, and nothing is
+ * asked a second time by itself. */
+const LAYER_NOT_CONFIRMED = "Adding the layer could not be confirmed. If it is not on the map, add it again.";
 
 /** One notice for one import batch: spatial
  * creates named, non-spatial tables honestly kept without a layer
@@ -41,11 +47,11 @@ export function importBatchNotice(parts: {
     bits.push(`${name} kept as a table: no geometry for a layer`);
   }
   for (const name of parts.failed) {
-    bits.push(`${name} landed in datasets: adding the layer failed`);
+    bits.push(layerNotAdded(name));
   }
   if (parts.unconfirmed.length > 0) {
     bits.push(
-      `Adding ${parts.unconfirmed.join(", ")} could not be confirmed, reloading`,
+      layerNotConfirmed(parts.unconfirmed.join(", ")),
     );
   }
   return bits.join(" · ");
@@ -61,16 +67,10 @@ export function uploadBatchNotice(
   layers: string,
 ): { text: string; tone: NoticeTone } {
   const bits = [layers].filter((t) => t !== "");
-  const named = (state: string) =>
-    report.entries
-      .filter((e) => e.state === state)
-      .map((e) => e.name)
-      .join(", ");
   const failed = failedFilesClause(report);
   if (failed !== null) bits.push(failed);
-  if (report.unconfirmed > 0) {
-    bits.push(`${named("unconfirmed")} unconfirmed, datasets re-read`);
-  }
+  const lost = unconfirmedFilesClause(report);
+  if (lost !== null) bits.push(lost);
   if (report.notStarted > 0) {
     bits.push(`${report.notStarted} not started`);
   }
@@ -113,10 +113,10 @@ export function fileSoftOutcomes(parts: {
     ...parts.nonSpatial.map(
       (name) => `${name} imported as a table: no geometry for a layer`,
     ),
-    ...parts.failed.map((name) => `${name}: adding the layer failed`),
+    ...parts.failed.map((name) => `${name}: its layer could not be added`),
     ...parts.unconfirmed.map(
       (name) =>
-        `${name}: the layer could not be confirmed; the map reloaded, nothing was retried`,
+        `${name}: adding its layer could not be confirmed. If it is not on the map, add it again`,
     ),
   ];
 }
@@ -190,14 +190,14 @@ export async function createPostgisLayerFromTable(
       return {
         kind: "unconfirmed",
         message:
-          "The layer create could not be confirmed. The layer may exist. Reloading the map's state; nothing was retried.",
+          LAYER_NOT_CONFIRMED,
       };
     }
   } catch {
     return {
       kind: "unconfirmed",
       message:
-        "The layer create could not be confirmed. The layer may exist. Reloading the map's state; nothing was retried.",
+        LAYER_NOT_CONFIRMED,
     };
   }
 }
@@ -213,9 +213,9 @@ export function dismissedPostgisNotice(
     return `${table.name} kept as a table: no geometry for a layer`;
   }
   if (outcome.kind === "rejected") {
-    return `${table.name} landed in datasets: adding the layer failed`;
+    return layerNotAdded(table.name);
   }
-  return `Adding ${table.name} could not be confirmed, reloading`;
+  return layerNotConfirmed(table.name);
 }
 
 /** What the catalog was opened for: creating a layer, or editing one
@@ -327,7 +327,7 @@ export function useLayerSourceCoordinator({
         return {
           kind: "unconfirmed",
           message:
-            "The create could not be confirmed. The layer may exist. Reloading the map's state; nothing was retried.",
+            LAYER_NOT_CONFIRMED,
         };
       }
     },

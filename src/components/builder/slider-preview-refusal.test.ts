@@ -37,7 +37,7 @@ const layer = {
 const moved = (min: number): LayerFilter[] => [{ field: "riders", kind: "range", min, max: null }];
 const flush = async () => { for (let i = 0; i < 8; i++) await new Promise((r) => setImmediate(r)); };
 const previewReads = () => w.calls.filter((c) => c.path === "/api/layers/L/slider-preview");
-const REFUSAL = "This layer's preview is larger than 1,024 bytes, the limit for one layer drawn in the map, so the map shows the change when you let go.";
+const REFUSAL = "This layer is too large to follow the slider: it has more data than the 1 KB that can be drawn at once. The map shows the change when you let go.";
 const source: SliderPreviewData = {
   layerId: "L", exact: true, sourceCount: 1, sampledCount: 1, budget: 50000, fields: [{ name: "riders", kind: "numeric" }],
   geojson: { type: "FeatureCollection", features: [{ type: "Feature", geometry: { type: "Point", coordinates: [0, 0] }, properties: { riders: 12 } }] },

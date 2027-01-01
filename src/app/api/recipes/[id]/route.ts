@@ -62,7 +62,7 @@ export async function DELETE(_request: Request, { params }: Params) {
       deleted: id,
       outputsRemain: true,
       message:
-        "The recipe was deleted. The datasets its steps produced remain in " +
+        "The recipe was deleted. The tables its steps produced remain in " +
         "the workspace. A recipe records how they were made, it does not " +
         "own them.",
     });

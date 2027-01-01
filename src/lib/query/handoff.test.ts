@@ -80,7 +80,7 @@ describe("carrying a named input", () => {
 
   it("refuses an internal output the acting account has not produced", () => {
     expect(() => carryName("staged", unproduced, adaMap)).toThrow(
-      expect.objectContaining({ code: "sql_error", message: 'The dataset "staged" is a workflow output you have not produced yet, so it cannot be carried over.' }),
+      expect.objectContaining({ code: "sql_error", message: 'The table "staged" is a workflow output you have not produced yet, so it cannot be carried over.' }),
     );
   });
 
@@ -91,11 +91,11 @@ describe("carrying a named input", () => {
 
   it("keeps an unresolvable name in the same home and refuses it into another, naming it as written", () => {
     expect(carryName("nothing", boConsole, boMap)).toBe("nothing");
-    const refused = expect.objectContaining({ code: "sql_error", message: 'The dataset "Nothing" is not available to you.' });
+    const refused = expect.objectContaining({ code: "sql_error", message: 'The table "Nothing" is not available to you.' });
     expect(() => carryName("Nothing", boConsole, adaMap)).toThrow(refused);
     // The same home, but the destination would read an output of its own.
     expect(() => carryName("nothing", space("ada"), space("ada", [["nothing", null]]))).toThrow(
-      expect.objectContaining({ message: 'The dataset "nothing" is not available to you.' }),
+      expect.objectContaining({ message: 'The table "nothing" is not available to you.' }),
     );
   });
 
@@ -140,13 +140,13 @@ describe("carrying SQL text", () => {
 
   it("refuses a computed name that would have to change, and a name out of reach, naming each", async () => {
     expect(await refusal("SELECT * FROM query_table('ro' || 'ads')", boConsole, adaMap)).toMatchObject({
-      code: "sql_error", message: 'The dataset reference "roads" is computed, so it cannot be carried over. Name the dataset directly.',
+      code: "sql_error", message: 'The table reference "roads" is computed, so it cannot be carried over. Name the table directly.',
     });
     expect(await refusal("SELECT * FROM roads, missing_one", boConsole, adaMap)).toMatchObject({
-      code: "sql_error", message: 'The dataset "missing_one" is not available to you.',
+      code: "sql_error", message: 'The table "missing_one" is not available to you.',
     });
     expect(await refusal("SELECT * FROM staged", unproduced, boConsole)).toMatchObject({
-      code: "sql_error", message: 'The dataset "staged" is a workflow output you have not produced yet, so it cannot be carried over.',
+      code: "sql_error", message: 'The table "staged" is a workflow output you have not produced yet, so it cannot be carried over.',
     });
   });
 

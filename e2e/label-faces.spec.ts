@@ -251,7 +251,7 @@ test("labels draw in Inter at 600 and 700 in the builder, cluster counts in Inte
   mapId = await seedFacesMap(page);
   await page.goto(`/maps/${mapId}`);
   const tiledRow = page.getByRole("button", { name: /^tiled/ });
-  await expect(tiledRow).toContainText("features · tiled", { timeout: 90_000 });
+  await expect(tiledRow.locator('[data-drawn="tiled"]')).toContainText("features", { timeout: 90_000 });
   await expectFaces(page, "inter", "builder");
   await expect.poll(async () => (await inks(page, await deckShot(page))).green.solid, { timeout: 60_000 }).toBeGreaterThan(20);
   const builderShot = await deckShot(page);

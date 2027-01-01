@@ -117,12 +117,23 @@ interface RowProps<Row> { row: Row; unit: SaveUnit; snapshot: UnitSnapshot; onNe
 function LookCardView({ card, unit, snapshot, onNewer }: { card: LookCard; unit: SaveUnit; snapshot: UnitSnapshot; onNewer: () => void }) {
   const root = useRef<HTMLElement>(null);
   useUnitFocus(root, snapshot.focus);
+  const rows = card.rows.filter(row => !snapshot.hidden.includes(unitKey(row.key)));
   return <SettingsCard ref={root} id={card.id} title={card.title} headingId={`${card.id}-heading`}
     head={<ResetSlot unit={unit} card={snapshot} onReset={onNewer} />}>
-    <Rows>{card.rows.filter(row => !snapshot.hidden.includes(unitKey(row.key))).map(row =>
-      <LookRowView key={row.id} row={row} unit={unit} snapshot={snapshot} onNewer={onNewer} />)}</Rows>
-    {snapshot.note && <ErrorNote message={snapshot.note.message} onRetry={snapshot.note.retry ? () => unit.retry() : undefined} onDismiss={() => unit.dismiss()} />}
+    {!rows.some(row => unitKey(row.key) === snapshot.note?.key) && <LookNote unit={unit} note={snapshot.note} />}
+    <Rows>{rows.map(row => <LookRowView key={row.id} row={row} unit={unit} snapshot={snapshot} onNewer={onNewer} />)}</Rows>
   </SettingsCard>;
+}
+
+/** Why a pick, or a card's Reset, was not kept: under the row that was
+ * pressed, or at the card's head by its Reset. The page moves as far as it
+ * takes to show it, since a card can be longer than the window. */
+function LookNote({ unit, note }: { unit: SaveUnit; note: UnitSnapshot["note"] }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (note) box.current?.scrollIntoView({ block: "nearest" }); }, [note]);
+  return note && <div ref={box} className={styles.note}>
+    <ErrorNote message={note.message} onRetry={note.retry ? () => unit.retry() : undefined} onDismiss={() => unit.dismiss()} />
+  </div>;
 }
 
 function LookRowView({ row, ...rest }: RowProps<LookRow>) {
@@ -138,6 +149,7 @@ function PictureRowView({ row, unit, snapshot, onNewer }: RowProps<PictureRow>) 
       choices={lookChoices(row.key).map(value => ({ value, label: choiceLabel(row.key, value), picture: <LookPicture pick={row.key} value={value} /> }))}
       onChange={value => { onNewer(); unit.choose(key, value); }} />
     {error && <RowError id={`${row.id}-error`}>{error}</RowError>}
+    {snapshot.note?.key === key && <LookNote unit={unit} note={snapshot.note} />}
   </SettingRow>;
 }
 
@@ -150,5 +162,6 @@ function SegmentRowView({ row, unit, snapshot, onNewer }: RowProps<SegmentRow>) 
       choices={lookChoices(row.key).map(value => ({ value, label: choiceLabel(row.key, value) }))}
       onChange={value => { onNewer(); unit.choose(key, value); }} />
     {error && <RowError id={`${row.id}-error`}>{error}</RowError>}
+    {snapshot.note?.key === key && <LookNote unit={unit} note={snapshot.note} />}
   </SettingRow>;
 }

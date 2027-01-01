@@ -11,13 +11,13 @@ const trouble = (part: RunTrouble["part"], code: string | null, words: string | 
 const KEPT = "Buffer didn’t finish. Your settings are kept, so you can run it again.";
 const LOST = "The connection was lost. Buffer may still finish. Look in Data before you run it again.";
 const OPEN = "Buffer may still finish. Look in Data before you run it again.";
-const NOT_ADDED = "Buffer made the dataset stations_buffer, but it could not be added to this map. You find it in Data.";
-const UNKNOWN = "Buffer made the dataset stations_buffer. It is not known whether it is on this map. Reload the page to see.";
+const NOT_ADDED = "Buffer made the table stations_buffer, but it could not be added to this map. You find it in Data.";
+const UNKNOWN = "Buffer made the table stations_buffer. It is not known whether it is on this map. Reload the page to see.";
 const BROKE = "An unexpected server error occurred.";
 
 describe("what is said of a run that did not end as it should", () => {
   it.each<[string, RunTrouble, string | null, string, string | null]>([
-    ["a wrong value, before it ran", trouble("prepare", "invalid_request", "“distance” must be a positive number of metres on the ground."), null, "“distance” must be a positive number of metres on the ground.", null],
+    ["a wrong value, before it ran", trouble("prepare", "invalid_request", "The distance must be a number of metres, more than 0."), null, "The distance must be a number of metres, more than 0.", null],
     ["a taken name, as it started", trouble("start", "name_taken", "A table named “a” already exists."), null, "A table named “a” already exists.", null],
     ["a limit that ended it", trouble("run", "operation_timeout", "The operation exceeded the 600s execution budget."), null, "The operation exceeded the 600s execution budget.", null],
     ["somebody cancelled it", trouble("run", "cancelled", "The run was cancelled."), null, "The run was cancelled.", null],

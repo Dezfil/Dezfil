@@ -182,7 +182,7 @@ export const TABLES = [
   },
 ];
 
-/** The first page of one dataset, once Save as dataset has made big_cities. */
+/** The first page of one dataset, once Save as table has made big_cities. */
 export const CATALOGUE_PAGE = {
   tables: [
     {
@@ -657,7 +657,7 @@ const NEW_INSTANCE_SETTINGS = {
   "publishing.embedding": { key: "publishing.embedding", label: "Embedding on other sites", purpose: "Which other sites may show a published page in a frame: any site, only the listed sites (at least one), or none.", defaultValue: "any", documentedDefault: "any", scope: "instance", readBy: "signed-in", changedBy: "admin", kind: "choice", timing: "live", secret: false, editable: true, write: { kind: "choice", values: ["any", "listed", "off"] }, value: "any", source: "default", storedValue: null, locked: false, invalidOverride: false },
   "publishing.embedSites": { key: "publishing.embedSites", label: "Listed sites", purpose: "The sites that may show a published page in a frame while embedding is limited to listed sites; never empty while it is.", defaultValue: [], documentedDefault: "none", scope: "instance", readBy: "admin", changedBy: "admin", kind: "list", timing: "live", secret: false, editable: true, write: { kind: "sites", maxSites: 50 }, value: [], source: "default", storedValue: null, locked: false, invalidOverride: false },
   "connections.create": { key: "connections.create", label: "Who may add database connections", purpose: "Whether every account or only admins may add a database connection. Connections made earlier keep working.", defaultValue: "everyone", documentedDefault: "everyone", scope: "instance", readBy: "signed-in", changedBy: "admin", kind: "choice", timing: "live", secret: false, editable: true, write: { kind: "choice", values: ["everyone", "admins"] }, value: "everyone", source: "default", storedValue: null, locked: false, invalidOverride: false },
-  "imports.links": { key: "imports.links", label: "Who may import from links", purpose: "Whether every account or only admins may import from web addresses and cloud storage. Link datasets keep refreshing.", defaultValue: "everyone", documentedDefault: "everyone", scope: "instance", readBy: "signed-in", changedBy: "admin", kind: "choice", timing: "live", secret: false, editable: true, write: { kind: "choice", values: ["everyone", "admins"] }, value: "everyone", source: "default", storedValue: null, locked: false, invalidOverride: false },
+  "imports.links": { key: "imports.links", label: "Who may import from links", purpose: "Whether every account or only admins may import from web addresses and cloud storage. Tables from links keep refreshing.", defaultValue: "everyone", documentedDefault: "everyone", scope: "instance", readBy: "signed-in", changedBy: "admin", kind: "choice", timing: "live", secret: false, editable: true, write: { kind: "choice", values: ["everyone", "admins"] }, value: "everyone", source: "default", storedValue: null, locked: false, invalidOverride: false },
   pausePublicAccess: { key: "pausePublicAccess", environment: "DEZFIL_PAUSE_PUBLIC_ACCESS", kind: "boolean", label: "Pause public access", purpose: "Whether published maps, their embeds and their data answer as unavailable, to everyone. Sign-in and the health check stay open, and signed-in work goes on.", defaultValue: false, documentedDefault: "off", scope: "instance", readBy: "admin", changedBy: "deployment", environmentTiming: "restart", timing: "next-start", secret: false, editable: false, value: false, source: "default", locked: false, invalidOverride: false, storedValue: null },
   pauseNote: { key: "pauseNote", environment: "DEZFIL_PAUSE_NOTE", kind: "text", label: "Note during a pause", purpose: "The sentence an admin reads on every page while published maps are paused.", defaultValue: null, documentedDefault: "unset, a built-in sentence", scope: "instance", readBy: "admin", changedBy: "deployment", environmentTiming: "restart", timing: "next-start", secret: false, editable: false, value: null, source: "default", locked: false, invalidOverride: false, storedValue: null },
   pauseLink: { key: "pauseLink", environment: "DEZFIL_PAUSE_LINK", kind: "text", label: "Link during a pause", purpose: "The page that sentence leads an admin to, such as where the pause is lifted.", defaultValue: null, documentedDefault: "unset, the steps in these docs", scope: "instance", readBy: "admin", changedBy: "deployment", environmentTiming: "restart", timing: "next-start", secret: false, editable: false, value: null, source: "default", locked: false, invalidOverride: false, storedValue: null },
@@ -858,7 +858,7 @@ export const NIGHTLY_TOKEN = {
   secret: "<NEW_TOKEN>",
 };
 
-/** The run Save as dataset starts, as it is accepted. */
+/** The run Save as table starts, as it is accepted. */
 export const SAVE_RUN = {
   run: {
     id: "e4a7c2b9-1f3d-4e6a-9c85-7b0d2f4a6e13",

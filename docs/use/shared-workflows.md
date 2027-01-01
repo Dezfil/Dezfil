@@ -5,7 +5,7 @@ read_when:
   - "a workflow says that somebody saved a newer version of it, and your changes are marked unsaved"
   - "a workflow says View only or Read-only for now"
   - "you want your own copy of a workflow that belongs to someone else"
-  - "you run someone else's workflow and want to know what happens to their datasets"
+  - "you run someone else's workflow and want to know what happens to their tables"
 audience:
   - user
 checked: none
@@ -25,7 +25,7 @@ Where the canvas cannot be changed, **Make a copy** gives you a workflow of your
 
 ## Whose results a run makes
 
-An Editor can run someone else's workflow. The run writes your own copies: the owner's datasets stay as they are, and so do the maps that use them.
+An Editor can run someone else's workflow. The run writes your own copies: the owner's tables stay as they are, and so do the maps that use them.
 
 1. Click **Run all**. You should see your copies in the list, with your name in front, such as `jonas_weber.district_rates`.
 2. Click **Run 2 nodes**, or whatever number the button shows.
@@ -52,9 +52,9 @@ A run is not a newer version. When one ends, yours or somebody else's, your next
 
 ## Troubleshooting
 
-**A panel says "You don’t see this result".** The dataset is not in a project you can open. Ask the workflow's owner to add it to the project.
+**A panel says "You don’t see this result".** The table is not in a project you can open. Ask the workflow's owner to add it to the project.
 
-**A panel says "This result is not in the project".** The dataset is yours, but the steps here cannot read it. You took it out, or it was made while the project's owner was deactivated. Add it to the project with **Add to a project** on its card on the **Data** page.
+**A panel says "This result is not in the project".** The table is yours, but the steps here cannot read it. You took it out, or it was made while the project's owner was deactivated. Add it to the project with **Add to a project** on its card on the **Data** page.
 
 **A result says "This result was made with other settings".** Somebody changed the node and ran it since. Run it again for your own copy.
 

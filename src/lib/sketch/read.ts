@@ -52,7 +52,7 @@ function sketchOnly(table: DataTable, name: string): DataTable {
   if (table.source !== "sketch")
     throw new ApiError(
       "not_a_sketch",
-      `"${name}" is not a sketch dataset; sketch operations apply only to tables drawn on a map.`,
+      `"${name}" was not drawn on a map; sketch operations apply only to tables that were.`,
       404,
     );
   return table;

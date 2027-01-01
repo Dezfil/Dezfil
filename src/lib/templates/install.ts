@@ -54,7 +54,7 @@ async function readDatasets(
 ): Promise<Record<string, DatasetMeasurement>> {
   const measured: Record<string, DatasetMeasurement> = {};
   for (const { member, label } of members) {
-    currentTrustedOperation()?.enterStage("template dataset");
+    currentTrustedOperation()?.enterStage("template table");
     let meta;
     try {
       meta = await buildArtifact(path.join(unpacked, member), path.basename(member), path.join(version, member));
@@ -101,7 +101,7 @@ export async function installTemplateArchive(
     // archive holds them, every dataset and result as the reader wrote it.
     const version = path.join(scratch, "version");
     const data = [
-      ...read.admitted.datasets.map((d) => ({ member: d.file, label: `The dataset "${d.name}"` })),
+      ...read.admitted.datasets.map((d) => ({ member: d.file, label: `The table "${d.name}"` })),
       ...(read.admitted.workflow?.steps ?? []).map((s) => ({ member: s.result, label: `The result of the step "${s.id}"` })),
     ];
     const isData = new Set(data.map((d) => d.member));

@@ -6,14 +6,14 @@
 
 /** How a carried reference is written again, and when a handoff refuses. */
 export const CARRY_RULE =
-  "Each dataset reference keeps the dataset it meant where it was written: " +
-  "a plain name of a dataset the destination's SQL home does not own, or " +
-  "whose name an output there takes, becomes <sql name>.<dataset>; an " +
+  "Each table reference keeps the table it meant where it was written: " +
+  "a plain name of a table the destination's SQL home does not own, or " +
+  "whose name an output there takes, becomes <sql name>.<table>; an " +
   "already qualified name stays as written; a workflow's own output becomes " +
-  "the dataset the caller's latest successful run of it made. Only those " +
+  "the table the caller's latest successful run of it made. Only those " +
   "references change; the rest of the text is kept as written, and nothing " +
   "where it came from is touched. A reference that cannot be carried (a " +
-  "dataset outside the caller's reach, an output the caller has not " +
+  "table outside the caller's reach, an output the caller has not " +
   "produced, a computed table name that would have to change) refuses the " +
   "request with sql_error naming it, and nothing is written.";
 
@@ -21,9 +21,9 @@ export const WRITTEN_IN_SCHEMAS = {
   WrittenIn: {
     type: "object",
     description:
-      "Where SQL or a dataset name was written: the context whose names it " +
+      "Where SQL or a table name was written: the context whose names it " +
       "uses. console is the caller's own SQL console, where a plain name is " +
-      "the caller's own dataset; map is a map's SQL home, as its layers are " +
+      "the caller's own table; map is a map's SQL home, as its layers are " +
       "read; workflow is a workflow's home with its declared outputs as the " +
       "caller runs them. A map or workflow the caller does not reach answers " +
       "as a missing one.",

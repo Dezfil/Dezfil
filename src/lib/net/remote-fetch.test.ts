@@ -1,9 +1,17 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createServer, type Server, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { text } from "node:stream/consumers";
-import { openRemote } from "./remote-fetch";
+import { openRemote, transportCode } from "./remote-fetch";
 import { keepRequestsOnThisMachine } from "@/lib/test-support/outside-requests";
+
+// A name is looked up as ever, unless a test says what the lookup answers.
+const dns = vi.hoisted(() => ({ lookup: vi.fn() }));
+vi.mock("node:dns/promises", async (importOriginal) => {
+  const real = await importOriginal<typeof import("node:dns/promises")>();
+  dns.lookup.mockImplementation(real.lookup as never);
+  return { ...real, lookup: dns.lookup };
+});
 
 // Every exchange here is with a loopback fixture; one that went anywhere
 // else fails its test before it leaves this machine.
@@ -192,6 +200,51 @@ describe("openRemote — redirects and bounds", () => {
     await expect(text(response.body)).rejects.toMatchObject({
       code: "remote_fetch_failed",
     });
+  });
+});
+
+describe("openRemote — an address that gives no answer", () => {
+  const failing = (code: string) => dns.lookup.mockImplementationOnce(async (name: string) => { throw Object.assign(new Error(`getaddrinfo ${code} ${name}`), { code }); });
+  const refusal = async (url: string, options = {}) => openRemote(url, options).then(() => null, (error: Error & { code: string }) => error);
+
+  it.each([
+    ["ENOTFOUND", "No server was found at nowhere.invalid. Check the address."],
+    ["EAI_AGAIN", "nowhere.invalid could not be looked up just now. Try again in a moment."],
+    ["ESERVFAIL", "nowhere.invalid could not be reached (ESERVFAIL)."],
+  ])("says of a name that is not looked up (%s) what helps", async (code, message) => {
+    failing(code);
+    const error = await refusal("https://nowhere.invalid/x.csv?key=once");
+    expect(error).toMatchObject({ code: "remote_fetch_failed", message });
+    // The transport's own word stays with the error, for whoever words it anew.
+    expect(transportCode(error)).toBe(code);
+  });
+
+  it("says that nobody listens there, or that the connection was closed, by the host alone", async () => {
+    process.env.DEZFIL_EGRESS_ALLOWLIST = "127.0.0.1";
+    const closing = await serve((req) => req.socket.destroy());
+    expect((await refusal(`http://127.0.0.1:${closing.port}/x.csv`))?.message).toBe(`127.0.0.1:${closing.port} closed the connection before it answered. Try again later.`);
+    const gone = await serve((_req, res) => res.end());
+    await new Promise<void>((resolve) => servers.pop()!.close(() => resolve()));
+    expect((await refusal(`http://127.0.0.1:${gone.port}/x.csv`))?.message).toBe(`127.0.0.1:${gone.port} refused the connection. Check the address.`);
+  });
+
+  it("names the server that sent the request on, and what it did", async () => {
+    process.env.DEZFIL_EGRESS_ALLOWLIST = "127.0.0.1";
+    const to = async (location: string) => { const { port } = await serve((_req, res) => { res.writeHead(302, { location }); res.end(); }); return { host: `127.0.0.1:${port}`, message: (await refusal(`http://127.0.0.1:${port}/x.csv`))?.message }; };
+    for (const location of ["http://[", "file:///tmp/secret"]) {
+      const { host, message } = await to(location);
+      expect(message).toBe(`${host} sent the request on to something that is not a web address.`);
+    }
+    const round = await to("/again");
+    expect(round.message).toBe(`${round.host} sent the request on more than 5 times.`);
+    failing("ENOTFOUND");
+    expect((await to("https://moved.invalid/x.csv")).message).toBe("No server was found at moved.invalid. Check the address.");
+  });
+
+  it("says that an answer took too long", async () => {
+    process.env.DEZFIL_EGRESS_ALLOWLIST = "127.0.0.1";
+    const { port } = await serve(() => { /* never answers */ });
+    expect((await refusal(`http://127.0.0.1:${port}/x.csv`, { timeoutMs: 100 }))?.message).toBe(`127.0.0.1:${port} took too long to answer. Try again later.`);
   });
 });
 

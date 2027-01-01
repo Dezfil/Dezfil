@@ -124,7 +124,7 @@ test("a project's owner shares it in one sheet and hands it over", async ({ brow
       await page.getByRole("button", { name: "More", exact: true }).click();
       await page.getByRole("menuitem", { name: "Delete project" }).click();
       const question = page.getByRole("dialog", { name: `Delete ${project}`, exact: true });
-      await expect(question).toContainText(`${eli.name} and ${vic.name} lose access to it. Only the project goes. Every map, workflow and dataset in it stays with its owner.`);
+      await expect(question).toContainText(`${eli.name} and ${vic.name} lose access to it. Only the project goes. Every map, workflow and table in it stays with its owner.`);
       await question.getByRole("button", { name: "Cancel", exact: true }).click();
       await expect(question).toHaveCount(0);
       await page.goto("/projects");

@@ -104,6 +104,21 @@ it("shows the pictures on the cards, credited under the list, and leaves a workf
   expect(beside[beside.indexOf(line) - 1].querySelector("[data-table-card]")).not.toBeNull();
 });
 
+it("counts one row as one, on a card with its map or its drawing, and under the list", async () => {
+  page.world = { projects: [], all: [], scoped: [{ ...table("t-loose", "blocks"), rowCount: 1 }] };
+  page.workflows = [];
+  const said = (at: string) => container.querySelector(at)!.textContent.replace(/\s+/g, " ");
+  await open("grid");
+  expect(said("[data-card-count]")).toBe("1 row · 100 B");
+  host.document.documentElement.removeAttribute("data-look-datacards");
+  act(() => root.unmount());
+  root = createRoot(container as unknown as Element);
+  await open("grid");
+  expect(said("[data-table-card]")).toMatch(/^1 row · 100 B/);
+  await open("list");
+  expect(container.textContent.replace(/\s+/g, " ")).toMatch(/1 table · 1 row ·/);
+});
+
 it("shows and asks for none in the list view", async () => {
   await open("list");
   expect(container.querySelectorAll("[data-table-row]")).toHaveLength(1);

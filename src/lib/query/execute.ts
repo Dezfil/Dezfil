@@ -6,6 +6,7 @@ import { isGeometryColumn } from "@/lib/geometry-column";
 import { ApiError, QUERY_AT_FAULT } from "@/lib/api/errors";
 import { namedSql } from "./named-sql";
 import { wrappable } from "./compile";
+import { columnHint } from "./column-hint";
 import { enginePosition, refusedForItsText, sqlError } from "./engine-message";
 import { mountPlanOf } from "./mount-plan";
 import {
@@ -124,7 +125,7 @@ export async function executeQuery(
           ? enginePosition(error.message, probePrefix)
           : null;
       const atFault = !read && refusedForItsText(error, mountPlanOf(conn)?.unread);
-      throw sqlError(error, { ...(position ? { position } : {}), ...(atFault ? QUERY_AT_FAULT : {}) });
+      throw sqlError(error, { ...(position ? { position } : {}), ...(atFault ? QUERY_AT_FAULT : {}), ...await columnHint(scope, error, { conn, before: probePrefix, sql: wrappable(sql), after: ") AS q" }) });
     }
   }, { ...options, scope, again: true });
 }

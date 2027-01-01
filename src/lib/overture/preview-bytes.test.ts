@@ -53,7 +53,7 @@ const BBOX: Bbox = [13.3, 52.4, 13.32, 52.42];
 const params: OvertureImportParams = { theme: "buildings", release: "2026-06-17.0", scope: { type: "bbox", bbox: BBOX }, semantics: "intersect" };
 const preview = () => previewOvertureFeatures(params);
 const bytesOf = (answer: FeaturePreview) => Buffer.byteLength(JSON.stringify(answer), "utf8");
-const SENTENCE = /^This selection's features are larger than [\d,]+ bytes, the limit for one layer drawn in the map, too large to preview here\. Importing them is not affected\.$/;
+const SENTENCE = /^This selection has more data than the [\d.,]+ (?:bytes|KB) that can be shown before an import\. You can still import it\.$/;
 
 /** The preview as it was built before the byte limit: the engine's GeoJSON
  * text for each of the first rows, parsed whole, then capped. */
@@ -101,10 +101,10 @@ describe("an Overture preview under the byte limit", () => {
   });
 
   it("answers the byte refusal, not a remote failure, whatever digits the limit has", async () => {
-    // A limit of 405,000 puts an HTTP-status-shaped number in the sentence.
+    // A limit of 405 KB puts an HTTP-status-shaped number in the sentence.
     await release("SELECT ST_Point(13.3 + (i % 100) * 0.0001, 52.4 + (i // 100) * 0.0001) AS geometry FROM range(20000) t(i)");
-    process.env.DEZFIL_RENDER_CAP_BYTES = "405000";
-    await expect(preview()).rejects.toMatchObject({ code: "render_bytes_exceeded", status: 422, message: expect.stringContaining("405,000 bytes") });
+    process.env.DEZFIL_RENDER_CAP_BYTES = String(405 * 1024);
+    await expect(preview()).rejects.toMatchObject({ code: "render_bytes_exceeded", status: 422, message: expect.stringContaining("405 KB") });
   });
 });
 

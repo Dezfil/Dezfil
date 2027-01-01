@@ -156,12 +156,12 @@ export function AddToProjectDialog({
           subject.kind === "map"
             ? readJson<{ datasets: DependencyWire[] }>(
                 `/api/maps/${subject.id}/dependencies`,
-                "list the map's datasets",
+                "list the map's tables",
               ).then((b) => b.datasets)
             : subject.kind === "workflow"
               ? readJson<{ datasets: DependencyWire[] }>(
                   `/api/recipes/${subject.id}/dependencies`,
-                  "list the workflow's datasets",
+                  "list the workflow's tables",
                 ).then((b) => b.datasets)
               : Promise.resolve([]);
         const [deps, listed, workflows] = await Promise.all([

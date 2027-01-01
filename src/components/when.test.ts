@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { formatClock, formatClockFrom, formatClockSeconds, formatDay, formatExactTime, formatRelativeTime } from "./when";
+import { formatClock, formatClockFrom, formatDay, formatExactTime, formatLogTime, formatRelativeTime } from "./when";
 
 /** Local times, so the answers hold in every time zone the tests run in. */
 const at = (y: number, m: number, d: number, h = 0, min = 0, s = 0, ms = 0) => new Date(y, m - 1, d, h, min, s, ms);
@@ -17,15 +17,28 @@ describe("a day, a time and both", () => {
       .toEqual(["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]);
   });
 
-  it("writes the time on 24 hours, with seconds only for a log", () => {
+  it("writes the time on 24 hours", () => {
     expect(formatClock(MOMENT.getTime())).toBe("16:49");
     expect(formatClock(at(2026, 12, 28, 0, 5).getTime())).toBe("00:05");
-    expect(formatClockSeconds(MOMENT.toISOString())).toBe("16:49:01");
     expect(formatExactTime(MOMENT.toISOString())).toBe("28 Dec 2026, 16:49");
   });
 
   it("writes nothing for a time that cannot be read", () => {
-    for (const write of [formatDay, formatClock, formatClockSeconds, formatClockFrom, formatExactTime, formatRelativeTime]) expect(write("not a date")).toBe("");
+    for (const write of [formatDay, formatClock, formatLogTime, formatClockFrom, formatExactTime, formatRelativeTime]) expect(write("not a date")).toBe("");
+  });
+});
+
+describe("the time of an entry in a log", () => {
+  const today = at(2026, 12, 28, 21, 20, 36).getTime();
+
+  it("has its seconds, and the day only when it is not today's", () => {
+    expect(formatLogTime(MOMENT.toISOString(), today)).toBe("16:49:01");
+    expect(formatLogTime(at(2026, 12, 28).getTime(), today)).toBe("00:00:00");
+    expect(formatLogTime(at(2026, 12, 26, 23, 12, 13).toISOString(), today)).toBe("26 Dec 2026, 23:12:13");
+  });
+
+  it("goes by the calendar, not by 24 hours", () => {
+    expect(formatLogTime(at(2026, 12, 27, 23, 59, 59).getTime(), at(2026, 12, 28, 0, 0, 5).getTime())).toBe("27 Dec 2026, 23:59:59");
   });
 });
 

@@ -1,7 +1,8 @@
-import { tableRef } from "./input-ref";
-import { ApiError } from "@/lib/api/errors";
+import { tableRef, type InputTable } from "./input-ref";
 import { ident } from "@/lib/ingest/ingest";
 import type { DataTable } from "@/lib/metadata/tables";
+import { COLUMN_FOR_EACH } from "./parameter-words";
+import { refuseSetting } from "./setting-refusal";
 
 /**
  * The spatial join.
@@ -86,9 +87,7 @@ function defaultAlias(c: CarriedField): string {
   return c.aggregate === "count" ? "match_count" : `${c.field}_${c.aggregate}`;
 }
 
-function refuse(message: string): never {
-  throw new ApiError("invalid_request", message, 400);
-}
+const withoutShapes = (table: DataTable) => `"${table.name}" has no geometry, so nothing can be matched by its place. Choose another table${(table as Partial<InputTable>).mayChooseGeometry ? ", or use Set geometry on its page" : ""}.`;
 
 /**
  * Check the join before any SQL is generated.
@@ -103,7 +102,7 @@ export function validateSpatialJoin(
   right: { table: DataTable; columns: ColumnType[] },
 ): void {
   if (!PREDICATES.includes(params.predicate)) {
-    refuse(
+    refuseSetting("predicate",
       `"${params.predicate}" is not a spatial relationship this operation ` +
         `offers. Choose one of: ${PREDICATES.join(", ")}.`,
     );
@@ -111,22 +110,15 @@ export function validateSpatialJoin(
 
   // Which side has no geometry is the useful half of this message.
   if (!left.table.geometryColumn) {
-    refuse(
-      `The left input "${left.table.name}" has no geometry column, so it ` +
-        `cannot be joined spatially.`,
-    );
+    refuseSetting("left", withoutShapes(left.table));
   }
   if (!right.table.geometryColumn) {
-    refuse(
-      `The right input "${right.table.name}" has no geometry column, so it ` +
-        `cannot be joined spatially.`,
-    );
+    refuseSetting("right", withoutShapes(right.table));
   }
 
   if (params.carry.length === 0) {
-    refuse(
-      `Choose at least one value to bring over from "${right.table.name}"; ` +
-        `a join that brings nothing over would only repeat the left input.`,
+    refuseSetting("carry",
+      `Choose what to bring over from "${right.table.name}". Without it, the result would be the same as "${left.table.name}".`,
     );
   }
 
@@ -136,7 +128,7 @@ export function validateSpatialJoin(
 
   for (const carried of params.carry) {
     if (!AGGREGATES.includes(carried.aggregate)) {
-      refuse(
+      refuseSetting("carry",
         `"${carried.aggregate}" is not an aggregate this operation offers. ` +
           `Choose one of: ${AGGREGATES.join(", ")}.`,
       );
@@ -144,32 +136,29 @@ export function validateSpatialJoin(
     // `count` counts matches rather than values, so it needs no column.
     if (carried.aggregate !== "count") {
       if (!carried.field) {
-        refuse(`${carried.aggregate} needs a column of "${right.table.name}".`);
+        refuseSetting("carry", `Choose ${COLUMN_FOR_EACH}.`);
       }
       const column = rightColumns.get(carried.field.toLowerCase());
       if (!column) {
-        refuse(
-          `"${carried.field}" is not a column of the right input ` +
-            `"${right.table.name}".`,
+        refuseSetting("carry",
+          `"${right.table.name}" has no column called "${carried.field}".`,
         );
       }
       if (NUMERIC.has(carried.aggregate) && !isNumeric(column.type)) {
-        refuse(
-          `"${carried.field}" is ${column.type}, which ${carried.aggregate} ` +
-            `cannot be taken of. Use count or any value instead.`,
+        refuseSetting("carry",
+          `"${carried.field}" does not hold numbers, so its ${carried.aggregate} cannot be worked out. Use count or any value instead.`,
         );
       }
     }
 
     const alias = defaultAlias(carried);
     if (leftNames.has(alias.toLowerCase())) {
-      refuse(
-        `The value to bring over would be called "${alias}", which the left ` +
-          `input already has. Give it another name.`,
+      refuseSetting("carry",
+        `The value to bring over would be called "${alias}", a name that "${left.table.name}" already has. Give it another name.`,
       );
     }
     if (seen.has(alias.toLowerCase())) {
-      refuse(`Two values to bring over would both be called "${alias}".`);
+      refuseSetting("carry", `Two values to bring over would both be called "${alias}".`);
     }
     seen.add(alias.toLowerCase());
   }

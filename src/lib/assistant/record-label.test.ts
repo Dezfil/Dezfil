@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { composeLabel, recordedSubject } from "./record-label";
+import { composeLabel, recordedSubject, toDo } from "./record-label";
 
 describe("the record's words", () => {
   it("names the subject by its display name from the response, else the arguments, else its identity", () => {
@@ -12,6 +12,8 @@ describe("the record's words", () => {
     const identity = recordedSubject(display, { id: "l1" }, null);
     expect(identity).toEqual({ resource: "layers", id: "l1" });
     expect(composeLabel(display, {}, identity)).toBe("Updated the layer l1");
+    // One that no person can read is left to the action's inputs.
+    expect(composeLabel(display, {}, recordedSubject(display, { id: "36394cb1-79ca-45c5-99cf-a5193d115778" }))).toBe("Updated the layer");
   });
   it("takes a created subject's identity from the response and fills argument placeholders", () => {
     const created = { verb: "Created the map {subject}", subject: { resource: "maps" as const, result: "id", name: ["name"] } };
@@ -24,5 +26,9 @@ describe("the record's words", () => {
   it("declares no subject for an operation without one", () => {
     expect(recordedSubject({ verb: "Ran a query" }, { sql: "SELECT 1" }, [])).toBeUndefined();
     expect(composeLabel({ verb: "Ran a query" }, { sql: "SELECT 1" })).toBe("Ran a query");
+  });
+  it("tells of an action that was not done as of one to do, whatever its thing is called", () => {
+    expect(["Deleted the layer Parks", "Ran a query", "Left the project Ran", "Redid a change on the map Updated", "Read the map Read"].map(toDo))
+      .toEqual(["Delete the layer Parks", "Run a query", "Leave the project Ran", "Redo a change on the map Updated", "Read the map Read"]);
   });
 });

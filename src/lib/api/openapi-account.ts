@@ -2,6 +2,7 @@ import { AUTH_SECURITY, EXTERNAL_PASSWORD_REFUSAL, AUTHENTICATION_BUSY_RESPONSE,
 import { ERROR_RESPONSE, jsonOk, op, pathParam } from "./openapi-helpers";
 import { LOCAL_ADD, LOCAL_DELETE, LOCAL_READ, LOCAL_REPLACE } from "./operation-mcp";
 import { READ_ONLY, resource, writes } from "./operation-metadata";
+import { listedSubject } from "./confirmation-subjects";
 
 const privacy = "Cookie or bearer authentication is required. Cookie mutations require the same trusted Origin. Responses, including refusals, are private, no-store. ";
 const errors = { "400": ERROR_RESPONSE, "401": ERROR_RESPONSE, "403": ERROR_RESPONSE, "503": ERROR_RESPONSE };
@@ -40,7 +41,7 @@ export const ACCOUNT_PATHS = {
   },
   "/api/account/tokens/{id}": { delete: { ...op({ summary: "Revoke your API token", description: privacy + "Permanently refuses this token on later requests. Only your own tokens can be revoked; unknown or other-account IDs return not_found without changes. Repeated revocation is harmless.",
     tag: "Accounts", storage: "recovery", tool: "revoke_api_token", effects: writes(resource("accounts")), mcp: LOCAL_DELETE, display: { verb: "Revoked an API token" }, confirm: true,
-    confirmation: { target: "Revoke {target}?", button: "Revoke token", consequence: "Clients using this token will lose access.", subject: { path: "/api/account/tokens", argument: "id", name: "name", collection: "tokens", identity: "id" } },
+    confirmation: { target: "Revoke {target}?", button: "Revoke token", consequence: "Clients using this token will lose access.", subject: listedSubject("/api/account/tokens", "tokens") },
     parameters: [pathParam("id", "Your token's ID, never its secret.")],
     responses: { "200": jsonOk("#/components/schemas/TokenRevoked"), ...errors, "404": ERROR_RESPONSE } }), security: AUTH_SECURITY } },
 };

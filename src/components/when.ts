@@ -31,11 +31,6 @@ export function formatClock(moment: Moment): string {
   return date ? `${two(date.getHours())}:${two(date.getMinutes())}` : "";
 }
 
-/** "16:49:01", for a log, where entries stand seconds apart. */
-export function formatClockSeconds(moment: Moment): string {
-  const date = read(moment);
-  return date ? `${formatClock(moment)}:${two(date.getSeconds())}` : "";
-}
 
 /** "28 Dec 2026, 16:49". */
 export function formatExactTime(moment: Moment): string {
@@ -54,6 +49,15 @@ export function formatClockFrom(moment: Moment): string {
 function daysApart(from: Date, to: Date): number {
   const day = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
   return Math.round((day(to) - day(from)) / DAY);
+}
+
+/** For a log, where entries stand seconds apart: "16:49:01", and before it the
+ * day where that is another one than today, "28 Dec 2026, 16:49:01". */
+export function formatLogTime(moment: Moment, now = Date.now()): string {
+  const date = read(moment);
+  if (!date) return "";
+  const clock = `${formatClock(moment)}:${two(date.getSeconds())}`;
+  return daysApart(date, new Date(now)) === 0 ? clock : `${formatDay(moment)}, ${clock}`;
 }
 
 /** How long ago: "just now", "3 min ago", "2 h ago" within 24 hours, then by

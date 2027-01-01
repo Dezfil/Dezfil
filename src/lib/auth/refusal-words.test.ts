@@ -64,10 +64,10 @@ const WORDS = {
     duplicate: "allowed",
   },
   dataset: {
-    mutate: "Only Lena can change this dataset.",
-    refresh: "Only Lena can refresh this dataset.",
-    delete: "Only Lena can delete this dataset.",
-    readers: "Only Lena can see what reads this dataset.",
+    mutate: "Only Lena can change this table.",
+    refresh: "Only Lena can refresh this table.",
+    delete: "Only Lena can delete this table.",
+    readers: "Only Lena can see what reads this table.",
   },
 } as const;
 const ID = { map: "M", workflow: "W", dataset: "D" } as const;
@@ -117,7 +117,7 @@ describe("the words of a refusal", () => {
       }
       expect(ask(who, "layer", "L", "edit")).toBe("Lena’s account is deactivated, so nobody can change this map.");
       expect(ask(who, "workflow", "W", "edit")).toBe("Lena’s account is deactivated, so nobody can change this workflow.");
-      expect(ask(who, "dataset", "D", "refresh")).toBe("Lena’s account is deactivated, so nobody can change this dataset.");
+      expect(ask(who, "dataset", "D", "refresh")).toBe("Lena’s account is deactivated, so nobody can change this table.");
     }
   });
 
@@ -131,7 +131,7 @@ describe("the words of a refusal", () => {
     for (const who of ["tom", "jonas", "mara"] as const) {
       expect(ask(who, "map", "M", "duplicate")).toBe("allowed");
       expect(ask(who, "workflow", "W", "duplicate")).toBe("allowed");
-      expect(ask(who, "dataset", "D", "readers")).toBe("Only Lena can see what reads this dataset.");
+      expect(ask(who, "dataset", "D", "readers")).toBe("Only Lena can see what reads this table.");
     }
   });
 

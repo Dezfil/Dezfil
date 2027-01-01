@@ -33,7 +33,7 @@ test.beforeAll(async ({ browser, baseURL }) => {
   });
   // The builder makes the tiles; a published page of this size shows all of the data, whatever the view.
   await page.goto(`/maps/${mapId}`);
-  await expect(page.getByRole("button", { name: /^Quakes/ })).toContainText("features · tiled", { timeout: 90_000 });
+  await expect(page.getByRole("button", { name: /^Quakes/ }).locator('[data-drawn="tiled"]')).toContainText("features", { timeout: 90_000 });
   token = await publishMap(page, mapId);
   await context.close();
 });

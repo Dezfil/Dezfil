@@ -174,7 +174,7 @@ describe("a project export, as it completes", () => {
     const response = await exportQ({ maps: [N], datasets: [parks], file: "parks", datasetFormat: "csv", prepare: true });
     expect(response.status).toBe(409);
     expect(await response.json()).toEqual({ error: { code: "export_failed",
-      message: 'The dataset "parks" is not available to you, so the archive was not delivered.' } });
+      message: 'The table "parks" is not available to you, so the archive was not delivered.' } });
     expect((await readdir(path.join(directory, "exports"))).filter((name) => name.endsWith(".zip"))).toEqual([]);
   });
 

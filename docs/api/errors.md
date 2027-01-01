@@ -14,7 +14,7 @@ order: 4
 ---
 
 A failed request answers with an HTTP error status and a JSON body that names
-what went wrong. Try it with a query on a dataset that does not exist:
+what went wrong. Try it with a query on a table that does not exist:
 
 ::::tabs
 :::tab[curl]
@@ -22,7 +22,7 @@ what went wrong. Try it with a query on a dataset that does not exist:
 curl -s -w "\n%{http_code}\n" http://localhost:3000/api/query \
   -H "Authorization: Bearer <YOUR_TOKEN>" \
   -H "Content-Type: application/json" \
-  -d '{"sql": "SELECT * FROM no_such_dataset"}'
+  -d '{"sql": "SELECT * FROM no_such_table"}'
 ```
 
 - `-w "\n%{http_code}\n"` prints the status after the body.
@@ -41,7 +41,7 @@ const response = await fetch("http://localhost:3000/api/query", {
     Authorization: "Bearer <YOUR_TOKEN>",
     "Content-Type": "application/json",
   },
-  body: JSON.stringify({ sql: "SELECT * FROM no_such_dataset" }),
+  body: JSON.stringify({ sql: "SELECT * FROM no_such_table" }),
 });
 const { error } = await response.json();
 console.log(response.status, error.code, error.message);
@@ -62,7 +62,7 @@ Every error answer an operation gives holds one `error` object. These two fields
 | Field | What it holds |
 |---|---|
 | `code` | A stable name for what went wrong, such as `sql_error`. |
-| `message` | A sentence for a person. It often names the detail of this request, such as a dataset, a limit or the setting that changes it. |
+| `message` | A sentence for a person. It often names the detail of this request, such as a table, a limit or the setting that changes it. |
 
 Branch on `code`, not on the message or the status. One status covers many
 codes: 400 answers both `sql_error` and `invalid_request`.
@@ -72,6 +72,8 @@ Some codes add a field beside the two:
 | Field | Comes with | What it holds |
 |---|---|---|
 | `position` | `sql_error`, when the engine reports where | The `line` and `column` of the problem in your SQL, counted from 1. |
+| `closestNames` | `sql_error` in the answer to a query, a tool's preview or a change to a layer's SQL, when a column is not there | The one or two columns with the nearest names, from the tables your SQL reads. It is left out when no name is near. |
+| `parameter` | `invalid_request` and `not_found` from an operation | The parameter the refusal is about, by its name in `GET /api/operations`. The message speaks of it in words. |
 | `queryAtFault` | `sql_rejected`, and `sql_error` from `POST /api/query` | `true` when the text of your SQL is wrong: it cannot be read, asks for what is not accepted, or names a table, column or function that is not there for you. Change the query before you send it again. It is left out when something else failed, such as a file that cannot be read or a value in the data. |
 | `retryAfter` | `rate_limited` from sign-in or a password check, and `authentication_busy` | The seconds to wait before you try again. The `Retry-After` header carries the same number. |
 | `retryAt` | `rate_limited` from sign-in or a password check | The time you may try again. |
@@ -122,15 +124,15 @@ Agents can read the same list from the [API description](openapi.json):
 | `settings_changed` | 409 | The choices for a map's readers changed after you read them. Nothing was saved or published. | Read them again with `GET /api/maps/{id}/publish/settings`, then send their new `revision`. |
 | `undo_unavailable` | 409 | What a removal took out of a project was moved since, to another project or there and back. Nothing changed. | Read which project it is in, and add it again if that is what you want. See [Take something out of a project](../use/take-out-of-a-project.md#with-the-api). |
 | `history_changed` | 409 | The step you named in an undo or redo is not the next one any more, or its drawing is not in the version you sent. Nothing changed. | Read the map's history again, and send the step it names if you still mean that one. |
-| `input_changed` | 409 | A dataset or a PostGIS connection was changed while your change to it ran. Nothing was saved. | Read the item again, then redo your change on what you find. |
+| `input_changed` | 409 | A table or a PostGIS connection was changed while your change to it ran. Nothing was saved. | Read the item again, then redo your change on what you find. |
 | `instance_limit_reached` | 409 | The instance holds its limit of maps, projects or people. Nothing is created. | Delete an item or raise the setting named by `key`. A locked setting needs its variable changed and a restart. See [Limits](limits.md#maps-projects-and-people). |
-| `name_taken` | 409, or 400 when you save a workflow step | A dataset of that name exists already, or you have a connection of that name. | Choose another name. |
+| `name_taken` | 409, or 400 when you save a workflow step | A table of that name exists already, or you have a connection of that name. | Choose another name. |
 | `run_in_flight` | 409 | The workflow is already running, and a workflow runs one run at a time. | Wait for the run to finish, or cancel it, then start again. |
 | `no_step_can_run` | 409 | Every step of the run has something wrong, or needs one that has. Nothing started. | Correct the step the message names, then start again. With `plan: true` the answer says what stops each step. |
 | `plan_changed` | 409 | The run would carry other steps than the `members` or `stopped` you sent. Nothing started. | Ask for the plan again with `plan: true`, then start what it says. |
 | `no_pending_edit` | 409 | You discarded a change of a workflow step, and none is waiting. A run that finished since has made it count. | Read the workflow again. |
 | `removed_step_gone` | 404 | There is no record of the removed step for you to bring back. A workflow keeps the last 50, each for the person who removed it and for the workflow's owner, and none after a move to another project or owner. | Add the step again. |
-| `refresh_in_flight` | 409 | A refresh of this dataset is already running. | Retry when it finishes. |
+| `refresh_in_flight` | 409 | A refresh of this table is already running. | Retry when it finishes. |
 | `request_body_too_large` | 413 | The body is over the operation's byte limit. | Send a smaller body. The [operation reference](https://dezfil.io/docs/api/reference/) gives each operation's limit. |
 | `upload_too_large` | 413 | The file is over the instance's largest upload, or a picture is over its fixed 10 MB. | Send a smaller file, or ask an admin to raise the limit. A picture's limit is fixed. See [Limits](limits.md). |
 | `unsupported_image` | 415 | The picture is not a still JPEG, PNG or WebP image: an SVG, a GIF, an animated image, or one damaged or incomplete. Nothing changed. | Choose a still JPEG, PNG or WebP image. |
@@ -142,13 +144,13 @@ Agents can read the same list from the [API description](openapi.json):
 
 | Code | Status | What happened | What to do |
 |---|---|---|---|
-| `sql_rejected` | 400 | The SQL is not one read-only `SELECT`, or it reads a file directly. | Send one `SELECT` over your datasets. |
-| `sql_error` | 400 | The SQL failed to parse or run, or it names a dataset you cannot reach. | Fix the SQL. `position` points at the problem when the engine gives one. Another person's dataset is `<sql name>.<dataset>`: see [Who may do what](http-api.md#who-may-do-what). |
+| `sql_rejected` | 400 | The SQL is not one read-only `SELECT`, or it reads a file directly. | Send one `SELECT` over your tables. |
+| `sql_error` | 400 | The SQL failed to parse or run, or it names a table you cannot reach. | Fix the SQL. `position` points at the problem when the engine gives one, and `closestNames` holds the columns whose names come near one that is not there. Another person's table is `<sql name>.<table>`: see [Who may do what](http-api.md#who-may-do-what). |
 | `table_missing` | 400 | A layer's SQL names a table that does not exist. You get this for a map whose SQL reads your own space; for a table that is not yours to see, `sql_error` says only that it is not available to you. | Import the table again under this name, or change the layer's SQL. |
 | `query_timeout` | 422 | The query ran past the instance's query time limit. | Narrow the query, with a `WHERE` or fewer columns. The message names the setting that raises the limit. See [Limits](limits.md). |
 | `query_engine_ended` | 500 | The query engine stopped while it ran the query. It starts again for the next query. | Send the query once more. If it ends the engine again, change it. |
 | `query_memory_exceeded` | 400 | The query needed more memory than the engine allows SQL. | Narrow the query, or ask the operator to raise `DEZFIL_QUERY_MEMORY_MB`. |
-| `query_result_too_large` | 422 | The answer, or one value in it, is over a byte limit, so no rows come back. A query answers this, and so do a dataset's page, a geometry or PostGIS preview, a layer's filter values and a category fill. | Narrow the query, or keep every row: [Answers too large to return](#answers-too-large-to-return) says what to do at each read. |
+| `query_result_too_large` | 422 | The answer, or one value in it, is over a byte limit, so no rows come back. A query answers this, and so do a table's page, a geometry or PostGIS preview, a layer's filter values and a category fill. | Narrow the query, or keep every row: [Answers too large to return](#answers-too-large-to-return) says what to do at each read. |
 
 ### The assistant
 
@@ -176,12 +178,12 @@ Agents can read the same list from the [API description](openapi.json):
 Both storage codes give this sentence, with the volume's free and total amounts filled in:
 
 ```text title="Output"
-This instance's storage is full: <free> free of <total>. Delete datasets or maps you no longer need, or ask an admin to free space.
+This instance's storage is full: <free> free of <total>. Delete tables or maps you no longer need, or ask an admin to free space.
 ```
 
 `storage_full` refuses before file work begins. `storage_exhausted` can follow admission when overlapping work or conversion output fills the volume. The assistant records a refused write for the former, and an uncertain write for the latter, as for other 5xx answers.
 
-Partial files are removed. The previous dataset generation, picture and saved map stay. Permissions, a read-only mount and other I/O failures still answer `internal`.
+Partial files are removed. The previous table generation, picture and saved map stay. Permissions, a read-only mount and other I/O failures still answer `internal`.
 
 | Where it occurs | What follows |
 |---|---|
@@ -199,8 +201,8 @@ Do not immediately repeat a storage failure. Free space first, as [Troubleshooti
 
 | The read | What to do |
 |---|---|
-| A query, on the **SQL** page, with `POST /api/query` or `run_sql` | Narrow it, as [Query with SQL](../use/sql.md#troubleshooting) shows. To keep every row, [download it](#download-every-row) or [save it as a dataset](#save-every-row-as-a-dataset). In the app, a [SQL step](../use/workflows.md#save-a-query-with-a-sql-step) saves it, and the dataset's export in **Data** downloads it. |
-| A dataset's page, or its **Set geometry** panel | Keep a copy without the large column, as [A dataset's page does not open](#a-datasets-page-does-not-open) shows. |
+| A query, on the **SQL** page, with `POST /api/query` or `run_sql` | Narrow it, as [Query with SQL](../use/sql.md#troubleshooting) shows. To keep every row, [download it](#download-every-row) or [save it as a table](#save-every-row-as-a-table). In the app, a [SQL step](../use/workflows.md#save-a-query-with-a-sql-step) saves it, and the table's export in **Data** downloads it. |
+| A table's page, or its **Set geometry** panel | Keep a copy without the large column, as [A table's page does not open](#a-tables-page-does-not-open) shows. |
 | A layer's **Filters** or **Color by**, or a **Categories** widget's **Group by** | Choose another column: one with a value that long holds no categories. |
 | The PostGIS five-row preview | Import the table all the same: an import is not held to these limits. |
 
@@ -245,18 +247,18 @@ New York,United States of America,19040000
 Mexico City,Mexico,19028000
 ```
 
-- `sql` is your query, here over the `world_cities` dataset of the [API quickstart](quickstart.md).
+- `sql` is your query, here over the `world_cities` table of the [API quickstart](quickstart.md).
 - `format` is `csv`, `geoparquet` or `geojson`. CSV writes geometry as WKT text. GeoJSON needs a geometry column and uses the first one.
 - `name` names the file, here `largest_cities.csv`. Without it the file is `query_result.csv`.
 - curl prints the file. To save it instead, add `-o largest_cities.csv -w "%{http_code}\n"`: `200` means the file holds the rows, and any other status that it holds the error answer.
 
 The export needs [storage space](limits.md#storage-space) and still keeps to the **Query time limit** and **Engine memory**, so it can answer `query_timeout` or `query_memory_exceeded`. The [operation reference](https://dezfil.io/docs/api/reference/query/#post-api-query-export) gives every field.
 
-Over MCP, the tool `export_sql_result` hands the file back to the agent, up to **Tool attachment size**. A larger file fails with `attachment_too_large`: download it over HTTP, or save the rows as a dataset with `run_operation`, as the next section shows.
+Over MCP, the tool `export_sql_result` hands the file back to the agent, up to **Tool attachment size**. A larger file fails with `attachment_too_large`: download it over HTTP, or save the rows as a table with `run_operation`, as the next section shows.
 
-### Save every row as a dataset
+### Save every row as a table
 
-A run of the operation `sql_step` saves every row of a query as a new dataset, with no byte limit:
+A run of the operation `sql_step` saves every row of a query as a new table, with no byte limit:
 
 ::::tabs
 :::tab[curl]
@@ -294,8 +296,8 @@ Run it with `node save.mjs`.
 {"run":{"id":"<RUN_ID>","operation":"sql_step","state":"queued",...}}
 ```
 
-- `parameters` holds the query as `sql` and the new dataset's `name`. A name already taken answers 409 `name_taken`, and nothing runs.
-- The answer comes at once, with the run's `id`, and the run writes the dataset afterwards.
+- `parameters` holds the query as `sql` and the new table's `name`. A name already taken answers 409 `name_taken`, and nothing runs.
+- The answer comes at once, with the run's `id`, and the run writes the table afterwards.
 
 Read the run to see how it ended:
 
@@ -319,11 +321,11 @@ Run it with `node read-run.mjs`.
 ::::
 
 ```json title="Output"
-{"run":{"id":"<RUN_ID>","operation":"sql_step","state":"succeeded",...,"finishedAt":"2026-10-20T09:00:01.503Z","output":{"id":"<DATASET_ID>","name":"big_cities"}}}
+{"run":{"id":"<RUN_ID>","operation":"sql_step","state":"succeeded",...,"finishedAt":"2026-10-20T09:00:01.503Z","output":{"id":"<TABLE_ID>","name":"big_cities"}}}
 ```
 
 - `state` is `queued`, then `running`. Read the run again every few seconds until it is `succeeded`, `failed` or `cancelled`.
-- A succeeded run names its dataset under `output`. A failed one holds an `error` with a `code` and a `message`, such as `sql_error`, or `operation_timeout` past **Time limit per tool run**.
+- A succeeded run names its table under `output`. A failed one holds an `error` with a `code` and a `message`, such as `sql_error`, or `operation_timeout` past **Time limit per tool run**.
 - Over MCP, `run_operation` takes the same `operation` and `parameters`, and `get_operation_run` reads the run.
 
 The [operation reference](https://dezfil.io/docs/api/reference/operations/#post-api-operations-run) gives every field of a run.
@@ -369,7 +371,7 @@ Call it the way you call the API:
 import { request } from "./dezfil.mjs";
 
 try {
-  await request("POST", "/api/query", { body: { sql: "SELECT * FROM no_such_dataset" } });
+  await request("POST", "/api/query", { body: { sql: "SELECT * FROM no_such_table" } });
 } catch (failure) {
   console.log(failure.message);
 }
@@ -399,24 +401,24 @@ path and its spelling against the
 Check that you send the revision from the latest answer, not from your first
 read. [Edit with revisions](http-api.md#edit-with-revisions) shows the chain.
 
-### A dataset's page does not open
+### A table's page does not open
 
-A dataset whose first 50 rows are too large to return keeps its page and **Set geometry** closed, and its inspection answers `query_result_too_large`. Text there shows only its first 512 characters, so the large value is of another kind, such as JSON, a list, a binary value or a second geometry column.
+A table whose first 50 rows are too large to return keeps its page and **Set geometry** closed, and its inspection answers `query_result_too_large`. Text there shows only its first 512 characters, so the large value is of another kind, such as JSON, a list, a binary value or a second geometry column.
 
 To find its column, run this on the **SQL** page, or with `POST /api/query` or `run_sql`:
 
 ```sql title="SQL"
-SELECT max(length(CAST(COLUMNS(*) AS VARCHAR))) FROM <DATASET>;
+SELECT max(length(CAST(COLUMNS(*) AS VARCHAR))) FROM <TABLE>;
 ```
 
-It answers one row: the length of each column's longest value, in characters, under the column's name. The column to leave out shows a number in the millions. The dataset's own geometry column does not count.
+It answers one row: the length of each column's longest value, in characters, under the column's name. The column to leave out shows a number in the millions. The table's own geometry column does not count.
 
-Keep a copy without that column: on the **SQL** page, run `SELECT * EXCLUDE (<COLUMN>) FROM <DATASET>` and click **Save as dataset**. If the page says **Too big to show here**, click **Save as dataset** there. From a script, save it as [Save every row as a dataset](#save-every-row-as-a-dataset) shows. The copy's page opens.
+Keep a copy without that column: on the **SQL** page, run `SELECT * EXCLUDE (<COLUMN>) FROM <TABLE>` and click **Save as table**. If the page says **Too big to show here**, click **Save as table** there. From a script, save it as [Save every row as a table](#save-every-row-as-a-table) shows. The copy's page opens.
 
 ### The message says more than the catalogue
 
 The catalogue gives each code's general meaning. An answer's message adds the
-detail of this request, such as the dataset, the limit or the setting that
+detail of this request, such as the table, the limit or the setting that
 changes it.
 
 ## Next steps

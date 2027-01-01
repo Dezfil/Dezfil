@@ -1,4 +1,5 @@
 import { cellText } from "@/lib/interval-text";
+import { counted } from "@/lib/counted";
 import { formatCount } from "./api";
 import type { QueryResult } from "./query-types";
 import styles from "./ResultGrid.module.css";
@@ -29,9 +30,9 @@ export function ResultGrid({
     <div className={styles.result} data-fill={fill || undefined}>
       <div className={styles.resultMeta}>
         <span>
-          <strong>{formatCount(result.rowCount)}</strong> rows
+          <strong>{formatCount(result.rowCount)}</strong> {result.rowCount === 1 ? "row" : "rows"}
         </span>
-        <span>{result.columns.length} columns</span>
+        <span>{counted(result.columns.length, "column")}</span>
         <span>{result.runtimeMs} ms</span>
         {truncated && (
           <span className={styles.truncated}>

@@ -16,7 +16,10 @@ import path from "node:path";
 import { dataDir } from "@/lib/config";
 import { ApiError } from "@/lib/api/errors";
 import { boundedEvaluation, isOutOfMemory } from "@/lib/query/bounded";
+import { columnHint } from "@/lib/query/column-hint";
 import { UNKNOWN_TABLE_MESSAGE, safeEngineMessage, engineRefusal } from "@/lib/query/engine-message";
+import { splitEngineWords } from "@/lib/query/engine-words";
+import { plainEngine } from "@/lib/query/plain-engine";
 import { findOperation } from "./catalog";
 import { namedSql } from "@/lib/query/named-sql";
 import {
@@ -216,13 +219,25 @@ export interface DryRun {
  * user's own, so it keeps the engine's diagnostic in the workspace's form —
  * there the message is the cure. Every other operation's SQL was generated
  * by the product, and *"Conversion Error: Could not convert string 'Mitte'
- * to DOUBLE"* is jargon about a statement the user never saw: those get a
- * sentence naming the operation, with the engine's actionable reason kept
- * and its error-class prefix dropped.
+ * to DOUBLE"* is jargon about a statement the user never saw: those get
+ * sentences that name the operation, what is wrong and what to change on its
+ * form, and the engine's words come after them.
  */
-const ENGINE_CLASS_PREFIX = /^[A-Z][A-Za-z ]{0,40} Error:\s*/;
+const ON_THE_FORM: Record<string, string> = {
+  filter_rows: "Write a value of the kind the column holds, or choose another column.",
+  join_by_key: "Choose two columns that hold the same kind of value.",
+};
 
-function asSqlError(error: unknown, operation?: string): never {
+/** What a tool's own statement met, for whoever set the tool up. */
+function toolFailure(operation: string, diagnostic: string | null): string {
+  const label = findOperation(operation).label;
+  const { lead, engine } = splitEngineWords(diagnostic ?? "");
+  // What the engine says of a query is said of a tool here.
+  const wrong = engine === null ? lead.trim() : plainEngine(engine)?.wrong.replace(/^The query /, "It ") ?? "";
+  return [`${label} could not run on this data.`, wrong, ON_THE_FORM[operation] ?? "Check its settings and the tables it reads.", engine ?? ""].filter(Boolean).join(" ");
+}
+
+function asSqlError(error: unknown, operation?: string, hint: { closestNames?: string[] } = {}): never {
   rethrowStorageFailure(error);
   const refusal = engineRefusal(error);
   if (refusal) throw refusal;
@@ -235,22 +250,10 @@ function asSqlError(error: unknown, operation?: string): never {
       "sql_error",
       diagnostic ?? "The operation's query could not be run.",
       400,
+      hint,
     );
   }
-  const reason = diagnostic?.replace(ENGINE_CLASS_PREFIX, "").trim();
-  let label: string;
-  try {
-    label = findOperation(operation).label;
-  } catch {
-    label = "The operation";
-  }
-  throw new ApiError(
-    "sql_error",
-    reason
-      ? `${label} could not run on this data: ${reason}${/[.!?]$/.test(reason) ? "" : "."}`
-      : `${label} could not run on this data.`,
-    400,
-  );
+  throw new ApiError("sql_error", toolFailure(operation, diagnostic), 400);
 }
 
 /**
@@ -323,8 +326,9 @@ export async function dryRun(
       return await describeResult(conn, from);
     } catch (error) {
       // The same voice split as the committed run: a dry run returns
-      // the coded error directly — it mints no job.
-      asSqlError(error, operation);
+      // the coded error directly — it mints no job. So it may name the
+      // column that was likely meant, which a kept failure may not.
+      asSqlError(error, operation, await columnHint(scope, error, { conn, before: "DESCRIBE SELECT * FROM (", sql: nestable(compiledSql), after: ")" }));
     }
   }, { scope, signal });
 }
@@ -355,7 +359,7 @@ async function bindOn(conn: DuckDBConnection, scope: DatasetScope, sql: string):
     const { reads } = await resolveSql(conn, sql, bindingNamespace(conn, scope));
     const absent = reads.find(({ resolution }) => resolution.status === "unbound" || resolution.status === "reserved");
     if (!absent) asSqlError(error);
-    throw new ApiError("sql_error", `The query reads "${absent.written}", which is not a table in this workspace.`, 400);
+    throw new ApiError("sql_error", `The query reads "${absent.written}", which is not available. It may have been deleted or renamed, or it is not shared with you.`, 400);
   }
 }
 

@@ -241,7 +241,7 @@ export async function refreshTable(
   name: string,
   options: RefreshOptions = {},
 ): Promise<DataTable> {
-  return withTrustedMutation({ kind: "refresh", name: "Dataset refresh", signal: options.signal }, async operation => {
+  return withTrustedMutation({ kind: "refresh", name: "Table refresh", signal: options.signal }, async operation => {
     const deletionWork = admitAccountWork([requireAccountScope(scope)]);
     // Downloads and extraction folders are removed on the operation's cleanup
     // path. The account's work is released after them, the last cleanup to run.
@@ -426,7 +426,7 @@ async function performRefresh(
       },
     );
     if (!swapped) {
-      if (getOwnedTableByName(scope, name)?.id === table.id) throw new ApiError("input_changed", "The dataset changed while the refresh ran; nothing was replaced.", 409);
+      if (getOwnedTableByName(scope, name)?.id === table.id) throw new ApiError("input_changed", "The table changed while the refresh ran; nothing was replaced.", 409);
       throw new ApiError(
         "not_found",
         `Table "${name}" was deleted while the refresh ran; nothing was replaced.`,

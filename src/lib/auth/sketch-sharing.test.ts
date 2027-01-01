@@ -141,9 +141,9 @@ describe("a sketch drawn on someone else's map", () => {
     for (const account of ["ada", "pat"]) {
       const address = `bob.${table}`;
       expect(await call(account, route.features, `/api/sketches/${address}/features`, { name: address }, "POST", { feature: point }), account)
-        .toEqual(forbidden("Only bob can change this dataset."));
+        .toEqual(forbidden("Only bob can change this table."));
       expect(await call(account, route.sketch, `/api/sketches/${address}`, { name: address }, "DELETE"), account)
-        .toEqual(forbidden("Only bob can change this dataset."));
+        .toEqual(forbidden("Only bob can change this table."));
       // Its features are read by whoever reaches it.
       const read = await call(account, route.features, `/api/sketches/${address}/features`, { name: address }, "GET");
       expect((read.body as { features: unknown[] }).features, account).toHaveLength(2);
@@ -176,7 +176,7 @@ describe("a sketch drawn on someone else's map", () => {
     expect((await call("bob", route.sketch, `/api/sketches/${table}`, { name: table }, "DELETE")).status).toBe(200);
     expect(tableRow(tableId)).toBeUndefined();
     expect(adasRows()).toEqual(without(before, tableId));
-    expect(await drawn("ada", layerId)).toMatchObject({ ok: false, error: { message: `The dataset "bob.${table}" is not available to you.` } });
+    expect(await drawn("ada", layerId)).toMatchObject({ ok: false, error: { message: `The table "bob.${table}" is not available to you.` } });
   });
 
   it("keeps the whole cascade on the drawer's own map", async () => {
@@ -202,11 +202,11 @@ describe("deleting a dataset someone else's map and workflow name", () => {
     expect(tableRow(stations.id)).toBeUndefined();
     expect(adasRows()).toEqual(before);
     expect(layerRow(bobsLayer.id)).toBeDefined();
-    expect(await drawn("ada", layer.id)).toMatchObject({ ok: false, error: { message: 'The dataset "bob.stations" is not available to you.' } });
+    expect(await drawn("ada", layer.id)).toMatchObject({ ok: false, error: { message: 'The table "bob.stations" is not available to you.' } });
     // The workflow's step reading it fails by name when it runs.
     const step = db().prepare("SELECT id FROM recipe_steps WHERE recipe_id = ?").get(recipeId) as { id: string };
     const job = await startStepRun(scopes.ada, step.id);
     await laneSettled();
-    expect(getJob(job.id)).toMatchObject({ state: "failed", errorCode: "sql_error", errorMessage: 'The dataset "bob.stations" is not available to you.' });
+    expect(getJob(job.id)).toMatchObject({ state: "failed", errorCode: "sql_error", errorMessage: 'The table "bob.stations" is not available to you.' });
   });
 });

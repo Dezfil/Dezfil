@@ -1,6 +1,8 @@
 import { ApiError } from "@/lib/api/errors";
+import { ERROR_CATALOGUE } from "@/lib/api/error-catalogue";
 import type { ToolDef } from "@/lib/tools/tools";
 import { EDIT_REVISION_HEADER } from "@/lib/edit-basis";
+import { noteNames } from "./known-names";
 
 export function withoutWriteRevision(headers: Record<string, string>): Record<string, string> {
   return Object.fromEntries(Object.entries(headers).filter(([key]) => key.toLowerCase() !== EDIT_REVISION_HEADER.toLowerCase()));
@@ -16,8 +18,11 @@ const record = (value: unknown): Record<string, unknown> | null => value !== nul
 export class AssistantRevisions {
   private revisions = new Map<string, string>();
   private parents = new Map<string, string>();
-  clear(): void { this.revisions.clear(); this.parents.clear(); }
-  entriesForTests() { return { revisions: [...this.revisions], parents: [...this.parents] }; }
+  /** What the same reads called the things they answered, by their ids. */
+  private names = new Map<string, string>();
+  clear(): void { this.revisions.clear(); this.parents.clear(); this.names.clear(); }
+  entriesForTests() { return { revisions: [...this.revisions], parents: [...this.parents], names: [...this.names] }; }
+  nameOf(id: string) { return this.names.get(id); }
   revision(key: string) { return this.revisions.get(key); }
   private document(path: string): string | undefined {
     const parent = /^\/api\/(maps|recipes)\/([^/]+)/.exec(path);
@@ -57,7 +62,7 @@ export class AssistantRevisions {
     const path = callPath(tool, args);
     if (/\/(runs|run)$/.test(path)) {
       const key = this.document(path);
-      if (!key || !runPlanRevision) throw new ApiError("assistant_plan_unavailable", "The approved run plan has no revision. No run was started.", 409);
+      if (!key || !runPlanRevision) throw new ApiError("assistant_plan_unavailable", ERROR_CATALOGUE.assistant_plan_unavailable, 409);
       // Grounding may have learned a newer token while confirmation waited.
       // Only the plan paired with the approved members can authorize this run.
       this.revisions.set(key, runPlanRevision);
@@ -69,8 +74,12 @@ export class AssistantRevisions {
     if (response.ok) this.observe(match[0], await response.json());
   }
   observe(path: string, value: unknown): void {
+    noteNames(this.names, value);
+    this.learn(path, value);
+  }
+  private learn(path: string, value: unknown): void {
     path = path.split("?")[0];
-    if (Array.isArray(value)) { for (const item of value) this.observe(path, item); return; }
+    if (Array.isArray(value)) { for (const item of value) this.learn(path, item); return; }
     const body = record(value);
     if (!body) return;
     const duplication = /^\/api\/(maps|recipes)\/[^/]+\/duplicate$/.exec(path);
@@ -79,7 +88,7 @@ export class AssistantRevisions {
       if (typeof copy.id !== "string") return;
       path = `/api/${duplication[1]}/${encodeURIComponent(copy.id)}`;
     }
-    if (body.recipe) this.observe(path, body.recipe);
+    if (body.recipe) this.learn(path, body.recipe);
     const key = typeof body.mapId === "string" ? `map:${body.mapId}`
       : typeof body.recipeId === "string" ? `workflow:${body.recipeId}`
       : typeof body.id === "string" && path === "/api/maps" ? `map:${body.id}`
@@ -100,7 +109,7 @@ export class AssistantRevisions {
         const row = record(item);
         if (row?.kind === "map" || row?.kind === "workflow") {
           if (typeof row.id === "string" && typeof row.editRevision === "string") this.revisions.set(`${row.kind}:${row.id}`, row.editRevision);
-        } else this.observe(name === "maps" ? "/api/maps" : "/api/recipes", item);
+        } else this.learn(name === "maps" ? "/api/maps" : "/api/recipes", item);
       }
     }
   }

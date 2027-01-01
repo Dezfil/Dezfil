@@ -1,11 +1,12 @@
 import type { AccountActor } from "@/lib/account-actor";
+import { saidOf } from "@/lib/query/plain-engine";
 import type { ChipTone } from "../workflow-model";
 
 /**
  * The run in flight, as the tiles wear it: the record's word for each
  * member — waiting until admitted, queued while its attempt waits in
- * the lane, running, then the settled word — with the reason in the
- * API's words for a failed, cancelled or not-run member. Pure: what the
+ * the lane, running, then the settled word — with the reason as a
+ * person is told it for a failed, cancelled or not-run member. Pure: what the
  * run record says, nothing anticipated.
  */
 
@@ -56,6 +57,8 @@ export interface RunMemberOverlay {
   tone: ChipTone;
   /** The API's reason for a failed, cancelled or not-run member. */
   reason: string | null;
+  /** The attempt this run made of the step; null where it made none. */
+  jobId?: string | null;
 }
 
 export interface RunOverlay {
@@ -79,7 +82,7 @@ export function memberWord(m: RunMember, run?: WorkflowRun): RunMemberOverlay {
       if (a?.state === "cancelled" || m.stoppedBy === "cancelled") {
         return { word: "cancelled", tone: "warn", reason: "Cancelled while running." };
       }
-      return { word: "run failed", tone: "bad", reason: a?.error?.message ?? m.stoppedReason ?? "The run failed." };
+      return { word: "run failed", tone: "bad", reason: saidOf(a?.error?.message ?? m.stoppedReason ?? "The run failed.").message };
     case "not_run":
       return { word: "not run", tone: "warn", reason: notRunReason(m, run) };
   }
@@ -97,7 +100,7 @@ function notRunReason(m: RunMember, run?: WorkflowRun): string {
 export function overlayFor(run: WorkflowRun | null): RunOverlay | null {
   if (!run) return null;
   const members: Record<string, RunMemberOverlay> = {};
-  for (const m of run.members) members[m.stepId] = memberWord(m, run);
+  for (const m of run.members) members[m.stepId] = { ...memberWord(m, run), jobId: m.jobId };
   return { runId: run.id, members };
 }
 

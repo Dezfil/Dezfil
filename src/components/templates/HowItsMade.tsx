@@ -2,11 +2,11 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import { writtenDate } from "@/lib/calendar-day";
+import { counted } from "@/lib/counted";
 import type { Layer } from "@/lib/metadata/maps";
 import { layerCount, layerKind, layerSwatch } from "@/lib/layer-summary";
 import type { TemplateDetail } from "@/lib/templates/card";
 import type { TemplateContents } from "@/lib/templates/opened";
-import { formatCount } from "../api";
 import type { LayerRenderData } from "../builder/render-data";
 import { useHeaderReach } from "../shell/use-header-reach";
 import { ErrorNote } from "../ui/ErrorNote";
@@ -100,7 +100,7 @@ export function HowItsMade({
               </div>
               <p className={styles.dataHow}>
                 {row.made}
-                {row.rowCount === null ? null : ` · ${formatCount(row.rowCount)} rows`}
+                {row.rowCount === null ? null : ` · ${counted(row.rowCount, "row")}`}
               </p>
               <dl className={styles.facts}>
                 <dt>Source</dt>

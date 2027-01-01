@@ -33,15 +33,15 @@ describe("the removal plan", () => {
     const plan = removalPlan(member(g, "a") as NodeMember, g, [table("stations"), table("a_out")]);
     expect(plan.state).toBe("exists");
     expect(plan.readers.map((r) => r.id)).toEqual(["b"]);
-    expect(plan.sentence).toBe("The dataset a_out stays. Buffer goes on reading it as a workspace table.");
+    expect(plan.sentence).toBe("The table a_out stays. Buffer goes on reading it as a workspace table.");
   });
   it("promises no dataset for a deleted one, and says a never-run node's reader stays bound to a missing name", () => {
     const g = canvasGraph({ steps, layout: { steps: {}, sources: {} }, tables: [table("stations"), table("a_out")], operations: OPS });
     expect(removalPlan(member(g, "d") as NodeMember, g, [table("stations"), table("a_out")])).toMatchObject({ state: "deleted", dataset: "d_out" });
     const never = removalPlan(member(g, "b") as NodeMember, g, [table("stations"), table("a_out")]);
     expect(never.state).toBe("never");
-    expect(never.sentence).toBe("It has made no dataset. Buffer reads b_out and stays bound to a name nothing produces.");
-    expect(removalPlan(member(g, "c") as NodeMember, g, []).sentence).toBe("It has made no dataset.");
+    expect(never.sentence).toBe("It has made no table. Buffer reads b_out and stays bound to a name nothing produces.");
+    expect(removalPlan(member(g, "c") as NodeMember, g, []).sentence).toBe("It has made no table.");
   });
   it("keeps a source a read or a lineage needs, and lets a loose one go", () => {
     const g = canvasGraph({

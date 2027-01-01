@@ -33,7 +33,7 @@ export function homeProjects(list: readonly ProjectOverview[]): HomeProject[] {
 const LOADERS: { [K in HomeList]: () => Promise<HomeReads[K] extends HomeRead<infer T> ? T : never> } = {
   maps: () => readJson<MapOverview[]>("/api/maps", "load the maps"),
   workflows: () => readRecipes("workflow"),
-  tables: () => readJson<TableListing[]>("/api/tables", "load the datasets"),
+  tables: () => readJson<TableListing[]>("/api/tables", "load the tables"),
   projects: () => readJson<ProjectOverview[]>("/api/projects", "load the projects").then(homeProjects),
   templates: () => readJson<TemplateList>("/api/templates", "load the templates"),
 };

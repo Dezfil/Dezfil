@@ -50,7 +50,7 @@ it("refuses owned, foreign, missing and scratch paths with the same result", asy
  const source = path.join(directory, "bob.csv"); await writeFile(source, "secret\nforeign\n"); await ingestFile(bob, source, "roads.csv");
  for (const file of [own.file, scopedDatasets(bob)[0].file, "tables/missing.parquet", "tmp/tile-export.parquet"]) {
   for (const sql of [`SELECT * FROM read_parquet(${lit(path.join(directory, file))})`, `SELECT * FROM ${lit(path.join(directory, file))}`]) {
-   await expect(executeQuery(scope(), sql)).rejects.toMatchObject({ code: "sql_rejected", message: "Queries must use named datasets. File access and engine path discovery are not accepted." });
+   await expect(executeQuery(scope(), sql)).rejects.toMatchObject({ code: "sql_rejected", message: "Queries must use named tables. File access and engine path discovery are not accepted." });
   }
  }
  expect((await executeQuery(scope(), "SELECT sentinel FROM roads")).preview).toEqual([{ sentinel: "owned" }]);

@@ -7,12 +7,12 @@ import { AssistantConfirmation } from "./AssistantConfirmation";
  * sending another message, which the ruling on the parked turn retired. */
 describe("the confirmation card", () => {
   const pending = { id: "p1", runId: "r1", tool: "delete_table", args: { name: "parks_raw" },
-    confirmation: { target: "Delete parks_raw?", button: "Delete table", consequence: "This deletes the dataset and its data. Layers that read it will lose their source." } };
+    confirmation: { target: "Delete parks_raw?", button: "Delete table", consequence: "This deletes the table and its data. Layers that read it will lose their source." } };
   it("carries the target, the consequence and two buttons, no operation identifier and no sending sentence", () => {
     const html = renderToStaticMarkup(<AssistantConfirmation pending={pending} promptId="q" busy={false} resolve={() => {}} />);
     const visible = html.replace(/<[^>]+>/g, " ");
     expect(visible).toContain("Delete parks_raw?");
-    expect(visible).toContain("This deletes the dataset and its data.");
+    expect(visible).toContain("This deletes the table and its data.");
     expect(html.match(/<button/g)).toHaveLength(2);
     expect(html).toContain(">Delete table</button>"); expect(html).toContain(">Cancel</button>");
     expect(visible).not.toContain("delete_table");

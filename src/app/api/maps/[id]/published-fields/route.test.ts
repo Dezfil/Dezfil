@@ -110,6 +110,6 @@ describe("published-fields statement route", () => {
     updateLayerFields(broken.id, { sql: "SELECT nowhere FROM w" });
     const { layers } = await (await statement()).json() as { layers: { name: string; unseen?: string; error?: string }[] };
     expect(layers.map(({ name, unseen }) => [name, unseen])).toEqual([["l", undefined], ["hidden", "hidden"], ["theirs", "unavailable"], ["broken", "failed"]]);
-    expect(layers[2].error).toBe('The dataset "jonas_account.rates" is not available to you.');
+    expect(layers[2].error).toBe('The table "jonas_account.rates" is not available to you.');
   });
 });

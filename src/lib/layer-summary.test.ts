@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { layerSwatch } from "./layer-summary";
+import { layerCount, layerSwatch } from "./layer-summary";
 import { CLUSTER_COLORS } from "@/lib/style/drawn";
 import { representativeColor, type LayerStyle, type RgbaColor } from "@/lib/style/style";
 import type { LayerViz } from "@/lib/viz";
@@ -24,6 +24,18 @@ const base: LayerStyle = {
 };
 
 const points: LayerViz = { type: "points" };
+
+describe("layerCount", () => {
+  it("counts one feature and one cell as one", () => {
+    const drawn = (viz: LayerViz, featureCount: number) => layerCount(viz, { layerId: "l", ok: true, mode: "inline", featureCount });
+    const cells: LayerViz = { type: "hexbin", cellKm: 1, aggregate: { fn: "count" } };
+    expect([drawn(points, 1), drawn(points, 2), drawn(cells, 1), drawn(cells, 1200)]).toEqual(["1 feature", "2 features", "1 cell", "1,200 cells"]);
+  });
+
+  it("says that a layer is being prepared, not how", () => {
+    expect(layerCount(points, { layerId: "l", ok: true, mode: "tiled", tiles: { state: "building" } } as never)).toBe("Preparing the layer…");
+  });
+});
 
 describe("layerSwatch — the swatch is the drawn thing (2026-08-10 field find)", () => {
   // The defect: the export menu read the STORED style, but an aggregated

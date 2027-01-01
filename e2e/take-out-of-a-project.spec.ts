@@ -35,7 +35,7 @@ test("a dataset and a map leave a project and come back, and nobody reads of wha
     await mia.goto(`/projects/${project}`);
     let question = await ask(mia, roads.name);
     await expect(question.locator("strong")).toHaveText(`Take ${roads.name} out of ${name}?`);
-    await expect(question.locator("p").first()).toHaveText("People who rely on this project may no longer be able to open it. Nothing is deleted: the dataset stays yours, and stays in any other project it is in.");
+    await expect(question.locator("p").first()).toHaveText("People who rely on this project may no longer be able to open it. Nothing is deleted: the table stays yours, and stays in any other project it is in.");
     await expect(question.getByRole("listitem")).toHaveText([`Crossings ${tag}Map`, `Mia alone ${tag}Map`]);
     await mia.keyboard.press("Escape");
     await expect(question).toHaveCount(0);
@@ -57,7 +57,7 @@ test("a dataset and a map leave a project and come back, and nobody reads of wha
     const olga = await owner.context.newPage();
     await olga.goto("/data");
     question = await ask(olga, roads.name);
-    await expect(question.locator("p").first()).toHaveText("People who rely on this project may no longer be able to open it. Nothing is deleted: the dataset stays Mia’s, and stays in any other project it is in. You can’t put it back yourself.");
+    await expect(question.locator("p").first()).toHaveText("People who rely on this project may no longer be able to open it. Nothing is deleted: the table stays Mia’s, and stays in any other project it is in. You can’t put it back yourself.");
     await expect(question.getByRole("listitem")).toHaveText([`Crossings ${tag}Map`, `Olga alone ${tag}Map`]);
     await question.getByRole("button", { name: "Cancel", exact: true }).click();
     await olga.goto("/maps");

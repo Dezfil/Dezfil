@@ -119,7 +119,7 @@ describe("the processor", () => {
     const stalled = normalizePicture(upload("stalled"), 150);
     await expect(stalled.picture).rejects.toMatchObject({
       code: "data_processing_timeout", status: 422,
-      message: "The picture took longer than the 0.15 s limit for processing one, which is fixed. Try again, or choose a smaller image.",
+      message: "The picture took longer than the 0.15 s limit for processing one. Try again, or choose a smaller image.",
     });
     // No pixel was processed, and the native work still runs.
     expect(pictureProcessorCounts().decoded).toBe(before.decoded);

@@ -251,7 +251,7 @@ export function fileTable(
   const table = db
     .prepare(`SELECT id FROM data_tables WHERE id = ?`)
     .get(tableId) as { id: string } | undefined;
-  if (!table) throw new ApiError("not_found", `No dataset with id ${tableId}.`, 404);
+  if (!table) throw new ApiError("not_found", `No table with id ${tableId}.`, 404);
   const existing = db
     .prepare(
       `SELECT 1 FROM project_datasets WHERE project_id = ? AND table_id = ?`,
@@ -307,7 +307,7 @@ export function changeMembers(
       const table = db
         .prepare(`SELECT id FROM data_tables WHERE id = ?`)
         .get(id) as { id: string } | undefined;
-      if (!table) throw new ApiError("not_found", `No dataset with id ${id}.`, 404);
+      if (!table) throw new ApiError("not_found", `No table with id ${id}.`, 404);
       unfileTable(id, projectId, db, at);
     }
   })();

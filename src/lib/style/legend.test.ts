@@ -5,7 +5,7 @@
 // stay a data-driven concern.
 import { describe, expect, it } from "vitest";
 import type { Aggregate, LayerViz } from "../viz";
-import { constantSwatch, legendFor } from "./legend";
+import { constantSwatch, legendFor, paintLegend } from "./legend";
 import { defaultStyle } from "./defaults";
 import type { FillPaint, SizeScale } from "./style";
 
@@ -112,6 +112,19 @@ describe("the names in a legend", () => {
 
   it("take a column that is called value as a column where nothing is counted", () => {
     expect(names({ ...plain, fill: by("value"), pointRadiusBy: sized("count") }, { type: "points" })).toEqual([["value", "Value"], ["count", "Count"]]);
+  });
+
+  it("are followed by classes in words where the column holds time differences, under the keys they had", () => {
+    const delays: FillPaint = { type: "categorical", attribute: "delay", palette: "p", other: ink,
+      map: [{ value: "01:30:00", color: ink }, { value: "2 days", color: ink }, { value: "late", color: ink }] };
+    const classes = (intervals?: string[]) => legendFor({ ...plain, fill: delays, strokeBy: delays }, undefined, { intervals })!
+      .paints.map((paint) => paint.entries.map((entry) => entry.label));
+    const worded = ["1 hour 30 minutes", "2 days", "late", "other"];
+    expect(classes(["delay"])).toEqual([worded, worded]);
+    // A time of day looks the same and stays as it is.
+    expect(classes(["another"])[0]).toEqual(["01:30:00", "2 days", "late", "other"]);
+    expect(paintLegend(delays, ["delay"])!.entries.map((entry) => entry.label)).toEqual(worded);
+    expect(paintLegend(delays, ["delay"])!.entries.map((entry) => entry.key)).toEqual(paintLegend(delays)!.entries.map((entry) => entry.key));
   });
 
   it("are the app's own for clusters and for lines between two places", () => {

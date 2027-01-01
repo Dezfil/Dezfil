@@ -19,7 +19,7 @@ const SHARED = (noun: string) =>
 const CASES: [ComponentType, string, string, string, string][] = [
   [MapNotFound, "Map not found", SHARED("map"), "Go to Maps", "/maps"],
   [WorkflowNotFound, "Workflow not found", SHARED("workflow"), "Go to Workflows", "/workflows"],
-  [DatasetNotFound, "Dataset not found", SHARED("dataset"), "Go to Data", "/data"],
+  [DatasetNotFound, "Table not found", SHARED("table"), "Go to Data", "/data"],
   [
     ProjectNotFound,
     "Project not found",

@@ -11,6 +11,12 @@
   min-width: 0;
 }
 
+/* a failure under a row's own pictures, or at its card's head */
+.note {
+  flex-basis: 100%;
+  scroll-margin: 16px;
+}
+
 .top {
   position: absolute;
   right: 0;

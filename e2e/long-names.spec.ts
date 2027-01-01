@@ -33,8 +33,8 @@ test("a dataset saved from a query with a long name is named whole on the SQL pa
   await page.keyboard.press("ControlOrMeta+Enter");
   const results = page.getByRole("region", { name: "Results", exact: true });
   await expect(results.getByRole("cell", { name: "1", exact: true }).last()).toBeVisible();
-  await page.getByRole("button", { name: "Save as dataset", exact: true }).click();
-  await page.getByLabel("Name for the new dataset").fill(name);
+  await page.getByRole("button", { name: "Save as table", exact: true }).click();
+  await page.getByLabel("Name for the new table").fill(name);
   await page.getByRole("button", { name: "Save", exact: true }).click();
   const line = results.getByText(`Saved as ${name}.`);
   await expect(line).toBeVisible({ timeout: 60_000 });

@@ -160,7 +160,7 @@ export async function readMapDependencies(
       throw new ApiError(
         "dependencies_unresolved",
         `The layer "${layer.name}" could not be analyzed, so the map's ` +
-          `datasets cannot be listed completely. ` +
+          `tables cannot be listed completely. ` +
           `${cause instanceof Error ? cause.message : String(cause)}`,
         422,
       );

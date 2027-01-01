@@ -26,7 +26,7 @@ export function filledBy(owner: PersonLabel | undefined): string {
 
 /** What a deletion leaves, the same for every project. */
 export const ONLY_THE_PROJECT_GOES =
-  "Only the project goes. Every map, workflow and dataset in it stays with its owner. Datasets that are also in another project stay there.";
+  "Only the project goes. Every map, workflow and table in it stays with its owner. Tables that are also in another project stay there.";
 
 /** Who loses access when a project is deleted, `who` the part that names them.
  * Null when it is nobody: a deactivated person opens nothing already.

@@ -13,6 +13,7 @@ import { laneSettled, resetLane } from "./lane";
 import { compileOperation } from "./compile";
 import { dryRun } from "./materialize";
 import { GROUND_METRES_MAX } from "./catalog";
+import { splitEngineWords } from "@/lib/query/engine-words";
 import { POST as runRoute } from "@/app/api/operations/run/route";
 
 /**
@@ -484,15 +485,21 @@ describe("a failure speaks the product's language", () => {
     value: "abc",
   };
 
-  it("a generated verb's run names the operation and drops the engine prefix", async () => {
+  const ABC = "Filter rows could not run on this data. “abc” cannot be read as a whole number. Write a value of the kind the column holds, or choose another column.";
+  /** The tool's own sentences, and the engine's words that follow them. */
+  const parts = (message: string | null | undefined) => {
+    const { lead, engine } = splitEngineWords(message ?? "");
+    return { lead: lead.trim(), engine };
+  };
+
+  it("a generated verb's run says what is wrong and what helps, before the engine's words", async () => {
     const job = await run("filter_rows", { ...seeded, name: "broken" });
     expect(job.state).toBe("failed");
     expect(job.errorCode).toBe("sql_error");
-    expect(job.errorMessage).toMatch(/^Filter rows could not run on this data: /);
-    // The actionable part survives: what the engine could not do, verbatim.
-    expect(job.errorMessage).toMatch(/compare values|cast/i);
-    // No engine class prefix anywhere, and no statement text.
-    expect(job.errorMessage).not.toMatch(/[A-Za-z ]+ Error:/);
+    const { lead, engine } = parts(job.errorMessage);
+    expect(lead).toMatch(/^Filter rows could not run on this data\. .*Write a value of the kind the column holds, or choose another column\.$/);
+    expect(engine).toMatch(/compare values|cast/i);
+    // No statement text anywhere: nobody wrote one.
     expect(job.errorMessage).not.toMatch(/SELECT/);
   }, 60_000);
 
@@ -500,10 +507,7 @@ describe("a failure speaks the product's language", () => {
     const job = await run("filter_rows", { ...seededValue, name: "broken2" });
     expect(job.state).toBe("failed");
     expect(job.errorCode).toBe("sql_error");
-    expect(job.errorMessage).toMatch(/^Filter rows could not run on this data: /);
-    // The engine says which value it choked on, and the sentence keeps it.
-    expect(job.errorMessage).toContain("'abc'");
-    expect(job.errorMessage).not.toMatch(/[A-Za-z ]+ Error:/);
+    expect(parts(job.errorMessage)).toEqual({ lead: ABC, engine: expect.stringContaining("'abc'") });
   }, 60_000);
 
   it("the dry run takes the same voice through the public route, and mints no job", async () => {
@@ -526,9 +530,7 @@ describe("a failure speaks the product's language", () => {
       error: { code: string; message: string };
     };
     expect(body.error.code).toBe("sql_error");
-    expect(body.error.message).toMatch(/^Filter rows could not run on this data: /);
-    expect(body.error.message).toContain("'abc'");
-    expect(body.error.message).not.toMatch(/[A-Za-z ]+ Error:/);
+    expect(parts(body.error.message)).toEqual({ lead: ABC, engine: expect.stringContaining("'abc'") });
     expect(listJobs()).toHaveLength(0);
   }, 60_000);
 
@@ -604,11 +606,7 @@ describe("what a verb refuses, it refuses at admission", () => {
   it("refuses an input that is not a table, naming it", async () => {
     const error = await refusal("centroid", { input: "nowhere", name: "x" });
     expect(error?.code).toBe("not_found");
-    expect(error?.message).toContain("nowhere");
- // The sentence reads as one (a sitting): the generic key is
-    // literally "input", and the template once doubled it.
-    expect(error?.message).toMatch(/^The input "nowhere"/);
-    expect(error?.message).not.toContain("input input");
+    expect(error?.message).toMatch(/^The table "nowhere" is not available\./);
   });
 
   it("refuses a missing column in a sentence that survives a noun role", async () => {
@@ -677,8 +675,8 @@ describe("what a verb refuses, it refuses at admission", () => {
   it("says in words which column of a match is missing, unknown or already there", async () => {
     const join = { left: "points", right: "keys", left_key: "kind", right_key: "kind", name: "x" };
     const said = async (operation: string, params: Record<string, unknown>) => (await refusal(operation, params))?.message;
-    expect(await said("join_by_key", { ...join, left_key: "" })).toBe('The Join by key needs a column of the first dataset ("left_key").');
-    expect(await said("join_by_key", { ...join, right_key: "" })).toBe('The Join by key needs a column of the second dataset ("right_key").');
+    expect(await said("join_by_key", { ...join, left_key: "" })).toBe("Choose a column of the first table.");
+    expect(await said("join_by_key", { ...join, right_key: "" })).toBe("Choose a column of the second table.");
     expect(await said("join_by_key", { ...join, right_key: "colour" })).toBe('"keys" has no column called "colour" to match. Its columns are: kind, label.');
     expect(await said("join_by_key", { ...join, carry: ["colour"] })).toBe('"keys" has no column called "colour" to bring over. Its columns are: kind, label.');
     expect(await said("join_by_key", { ...join, carry: [7] })).toBe("Each column to bring over must be the name of a column.");
@@ -796,6 +794,6 @@ describe("what a verb refuses, it refuses at admission", () => {
           name: "x",
         })
       )?.message,
-    ).toMatch(/needs the column/i);
+    ).toBe("Choose a column for each calculation.");
   });
 });

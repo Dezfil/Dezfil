@@ -7,7 +7,7 @@ export const RECIPE_DEPENDENCY_SCHEMAS = {
       datasets: {
         type: "array",
         description:
-          "The distinct registered datasets the workflow reads and " +
+          "The distinct registered tables the workflow reads and " +
           "writes, every runner's recorded output the caller reaches " +
           "included, alphabetical by the name the caller would type.",
         items: { $ref: "#/components/schemas/DependencyDataset" },
@@ -82,9 +82,9 @@ export const RECIPE_SCHEMAS = {
           "The output of the run this view describes: the caller's own " +
           "latest output of the step when they have one, else the " +
           "workflow owner's, each runner's output being their own " +
-          "dataset. The step's conditions, inputs and last success " +
+          "table. The step's conditions, inputs and last success " +
           "describe the same run. Shown when the caller reaches the " +
-          "dataset; one since deleted only to its runner and the " +
+          "table; one since deleted only to its runner and the " +
           "workflow's owner. Null when neither has produced one or the " +
           "caller does not reach it.",
         properties: {
@@ -102,14 +102,14 @@ export const RECIPE_SCHEMAS = {
         type: "array",
         description:
           "Other people's latest outputs of this step, the newest first. " +
-          "A workflow's run writes to its runner's own datasets, so each " +
+          "A workflow's run writes to its runner's own tables, so each " +
           "of its people has their own copy of a result, and a run by one " +
           "refreshes nobody else's. Only the ones the caller reaches; the " +
           "one in `output` is not repeated. Empty when nobody else has one.",
         items: {
           type: "object",
           properties: {
-            id: { type: "string", description: "The dataset." },
+            id: { type: "string", description: "The table." },
             name: { type: "string" },
             runner: {
               $ref: "#/components/schemas/ResourceOwner",
@@ -157,7 +157,7 @@ export const RECIPE_SCHEMAS = {
           "written, and for a caller whose own space is not the " +
           "workflow's SQL home it carries `message`, the sentence a " +
           "resource evaluation gives, the same for a hidden and a " +
-          "nonexistent dataset.",
+          "nonexistent table.",
         items: {
           type: "object",
           properties: {
@@ -221,7 +221,7 @@ export const RECIPE_SCHEMAS = {
         description:
           "Set when the output this step's view describes is a template's " +
           "bundled result that came with a copy of the template (its " +
-          "dataset's source is `template`). No run of this workflow made " +
+          "table's source is `template`). No run of this workflow made " +
           "it, so `lastSuccessAt` is null and the output names no job or " +
           "run. The step's first run replaces it, and this is null from " +
           "then on.",
@@ -266,7 +266,7 @@ export const RECIPE_SCHEMAS = {
         type: "string",
         description:
           "The SQL name of the workflow's SQL home: the account whose " +
-          "datasets its plain table names mean, whoever reads or runs it.",
+          "tables its plain names mean, whoever reads or runs it.",
       },
       createdAt: { type: "string" },
       updatedAt: {
@@ -301,7 +301,7 @@ export const RECIPE_SCHEMAS = {
       liveOutputs: {
         type: "integer",
         description:
-          "Outputs whose dataset currently exists — what deleting the " +
+          "Outputs whose table currently exists — what deleting the " +
           "recipe leaves behind.",
       },
       status: {
@@ -378,7 +378,7 @@ export const RECIPE_SCHEMAS = {
             type: "string",
             enum: ["exists", "deleted", "never"],
             description:
-              "`exists`: the dataset remains; `deleted`: it was produced " +
+              "`exists`: the table remains; `deleted`: it was produced " +
               "but has since been deleted; `never`: the step never produced one.",
           },
         },
@@ -395,7 +395,7 @@ export const RECIPE_SCHEMAS = {
           },
         },
       },
-      outputsRemain: { type: "boolean", description: "True only when the dataset exists." },
+      outputsRemain: { type: "boolean", description: "True only when the table exists." },
       message: { type: "string" },
     },
   },
@@ -418,7 +418,7 @@ export const RECIPE_SCHEMAS = {
             type: "string",
             enum: ["back", "deleted", "lost", "none"],
             description:
-              "The dataset the caller saw on the step. `back`: the step has it again; `deleted`: it was " +
+              "The table the caller saw on the step. `back`: the step has it again; `deleted`: it was " +
               "deleted since; `lost`: it is no longer this step's; `none`: there was none to give back.",
           },
           readers: {
@@ -542,7 +542,7 @@ export const RECIPE_SCHEMAS = {
       outputsRemain: {
         type: "boolean",
         description:
-          "Always true: a recipe's datasets survive its deletion.",
+          "Always true: a recipe's tables survive its deletion.",
       },
       message: { type: "string" },
     },
@@ -570,7 +570,7 @@ export const RECIPE_SCHEMAS = {
       finishedAt: { type: ["string", "null"] },
       output: {
         type: ["object", "null"],
-        description: "Null when the caller does not reach the dataset.",
+        description: "Null when the caller does not reach the table.",
         properties: { id: { type: "string" }, name: { type: "string" } },
       },
     },
@@ -590,12 +590,12 @@ export const RECIPE_SCHEMAS = {
         type: ["string", "null"],
         description:
           "The name the node was called by when the run was planned — " +
-          "its dataset's, or the one it declared — kept after the node " +
+          "its table's, or the one it declared — kept after the node " +
           "is removed.",
       },
       output: {
         type: ["object", "null"],
-        description: "The dataset this member published; null until it has.",
+        description: "The table this member published; null until it has.",
         properties: { id: { type: "string" }, name: { type: "string" } },
       },
       attempt: {
@@ -666,7 +666,7 @@ export const RECIPE_SCHEMAS = {
       },
       outputs: {
         type: "array",
-        description: "Every dataset this run produced: its runner's own.",
+        description: "Every table this run produced: its runner's own.",
         items: {
           type: "object",
           properties: {

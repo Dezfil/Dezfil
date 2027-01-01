@@ -48,6 +48,9 @@ const WORDS: Record<string, string> = {
   pending_unknown: "This confirmation is no longer available.",
   pending_resolved: "This action was already answered. It will not run again.",
   pending_superseded: "This request was stopped, so the action was not done.",
+  // Refused for the page it was asked on, or for being nothing the assistant
+  // is ever given: true of both.
+  assistant_action_not_admitted: "The assistant cannot do this here. Nothing was changed. On the SQL page and in workflows it can only read.",
   assistant_reservation_limit: "Two of your messages have not started yet. Wait a few minutes, then send again.",
 };
 

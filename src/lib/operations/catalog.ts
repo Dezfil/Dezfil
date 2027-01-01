@@ -74,7 +74,17 @@ const RELATION_WORDS = {
 };
 const wordsFor = (...options: (keyof typeof RELATION_WORDS)[]) =>
   Object.fromEntries(options.map((option) => [option, RELATION_WORDS[option]]));
-const WHO_IS_WHO = "“It” is a feature of the first dataset, “the other” one of the second. ";
+/** How a row's value is compared, as it follows the column's name. */
+const COMPARISON_WORDS = {
+  equals: "is",
+  not_equals: "is not",
+  greater_than: "is more than",
+  less_than: "is less than",
+  contains: "contains",
+  is_null: "is empty",
+  is_not_null: "is not empty",
+};
+const WHO_IS_WHO = "“It” is a feature of the first table, “the other” one of the second. ";
 
 /** A parameter's shape. `enum` and `field` are why the run path stops
  * flattening parameters to a string: neither survives that. */
@@ -249,7 +259,7 @@ export type ParameterUnit = "metres" | "minutes";
 export const GROUND_METRES_MAX = 20_003_932;
 
 const OUTPUT_NAME =
-  "Name for the new dataset. An existing name is refused rather than " +
+  "Name for the new table. An existing name is refused rather than " +
   "replaced or renamed around.";
 
 export const OPERATIONS: OperationDef[] = [
@@ -258,9 +268,9 @@ export const OPERATIONS: OperationDef[] = [
     group: "Data",
     label: "SQL step",
     symbol: "code",
-    blurb: "Keep the result of a query as a durable dataset",
+    blurb: "Keep the result of a query as a durable table",
     description:
-      "Keep the result of a read-only SELECT as a durable dataset. The " +
+      "Keep the result of a read-only SELECT as a durable table. The " +
       "escape hatch inside any recipe, and the way to save a query you " +
       "already trust — including one that returns no geometry.",
     // The SQL step's input is whatever its query names, so it declares none —
@@ -275,14 +285,14 @@ export const OPERATIONS: OperationDef[] = [
         name: "sql",
         type: "string",
         required: true,
-        description: "The read-only SELECT whose result becomes the dataset.",
+        description: "The read-only SELECT whose result becomes the table.",
       },
       {
         name: "name",
         type: "string",
         required: true,
         description:
-          "Name for the new dataset. An existing name is refused rather " +
+          "Name for the new table. An existing name is refused rather " +
           "than replaced or renamed around.",
       },
     ],
@@ -294,7 +304,7 @@ export const OPERATIONS: OperationDef[] = [
     symbol: "overlay",
     blurb: "Summarise one table into the shapes of another",
     description:
-      "Enrich one dataset with values from another wherever they meet in " +
+      "Enrich one table with values from another wherever they meet in " +
       "space. The result has one row per feature of the left input — never " +
       "more — with values aggregated from the right features that " +
       "satisfy the relationship. A left feature that matches nothing is " +
@@ -364,7 +374,7 @@ export const OPERATIONS: OperationDef[] = [
         type: "string",
         required: true,
         description:
-          "Name for the new dataset. An existing name is refused rather " +
+          "Name for the new table. An existing name is refused rather " +
           "than replaced or renamed around.",
       },
     ],
@@ -411,7 +421,7 @@ export const OPERATIONS: OperationDef[] = [
         type: "string",
         required: true,
         description:
-          "Name for the new dataset. An existing name is refused rather " +
+          "Name for the new table. An existing name is refused rather " +
           "than replaced or renamed around.",
       },
     ],
@@ -428,13 +438,13 @@ export const OPERATIONS: OperationDef[] = [
       "the ground; **x** and **y** are the stored longitude and latitude of " +
       "each feature's centre, which are coordinates rather than " +
       "measurements. Area and length take different halves of the projection " +
-      "strategy, so a dataset too wide for a local projection can still be " +
+      "strategy, so a table too wide for a local projection can still be " +
       "measured for area and is refused for length.",
     inputs: [
       {
         name: "input",
         label: "Features to measure",
-        description: "The dataset whose features are measured.",
+        description: "The table whose features are measured.",
         accepts: ["point", "line", "polygon"],
         required: true,
       },
@@ -445,11 +455,12 @@ export const OPERATIONS: OperationDef[] = [
     parameters: [
       {
         name: "measures",
+        label: "Measure",
         type: "enum_list",
         required: true,
         options: ["area", "length", "x", "y"],
         description:
-          "Which measurements to add — one or more, as a list. area → " +
+          "One or more measurements, each added as a column. area → " +
           "area_m2, square metres of ground; length → length_m, metres of " +
           "ground, which for a polygon is its perimeter; x and y → the " +
           "stored longitude and latitude of the feature's centre, which are " +
@@ -467,10 +478,10 @@ export const OPERATIONS: OperationDef[] = [
     symbol: "nearest",
     blurb: "Attach the closest feature from another table",
     description:
-      "For each feature of the left input, find the **nearest** feature of " +
-      "the right and bring values over from it, with the distance in ground " +
-      "metres. One row out per left feature, always: a feature with nothing " +
-      "near it is kept, with those values and the distance empty. An " +
+      "For each feature to enrich, find the **nearest** feature of another " +
+      "table and bring values over from it, with the distance in metres on " +
+      "the ground. Every feature to enrich gives one row, always: one with " +
+      "nothing near it is kept, with those values and the distance empty. An " +
       "optional maximum distance bounds the search.",
     inputs: [
       {
@@ -483,7 +494,7 @@ export const OPERATIONS: OperationDef[] = [
       {
         name: "right",
         label: "Features to find",
-        description: "The nearest of these is found for each left feature.",
+        description: "The nearest of these is found for each feature to enrich.",
         accepts: ["point", "line", "polygon"],
         required: true,
       },
@@ -538,7 +549,7 @@ export const OPERATIONS: OperationDef[] = [
       {
         name: "mask",
         label: "Features to test against",
-        description: "The relationship is tested against these; none is kept.",
+        description: "Each feature is compared with these. None of them is in the result.",
         accepts: ["point", "line", "polygon"],
         required: true,
       },
@@ -560,11 +571,12 @@ export const OPERATIONS: OperationDef[] = [
       },
       {
         name: "negate",
+        label: "Keep those that do not match",
         type: "boolean",
         required: false,
         default: false,
         description:
-          "Keep the features that do **not** stand in that relationship. " +
+          "The result has the features that do not match, instead of those that do. " +
           "Every relationship can be negated: not-within is not the same " +
           "question as disjoint, since a point on a boundary is neither " +
           "within the polygon nor disjoint from it.",
@@ -662,15 +674,15 @@ export const OPERATIONS: OperationDef[] = [
     inputs: [
       {
         name: "left",
-        label: "First input",
-        description: "Its area alone comes back as `left`.",
+        label: "First table",
+        description: "The parts that only this table covers get the source `left`.",
         accepts: ["polygon"],
         required: true,
       },
       {
         name: "right",
-        label: "Second input",
-        description: "Its area alone comes back as `right`.",
+        label: "Second table",
+        description: "The parts that only this table covers get the source `right`.",
         accepts: ["polygon"],
         required: true,
       },
@@ -724,8 +736,8 @@ export const OPERATIONS: OperationDef[] = [
     blurb: "Count, sum or average rows per group",
     description:
       "One row per group, with the aggregates asked for. **The result has no " +
-      "geometry** — it is a table you can join against, which is a dataset " +
-      "rather than a failure. Each aggregate is named for what it is, so a " +
+      "geometry** — it is a table you can join against. That is a " +
+      "result, not a failure. Each aggregate is named for what it is, so a " +
       "column called `sum_population` still says something a month later.",
     inputs: [
       {
@@ -750,6 +762,7 @@ export const OPERATIONS: OperationDef[] = [
       },
       {
         name: "aggregates",
+        label: "Calculate",
         type: "field_list",
         required: true,
         ofInput: "input",
@@ -758,8 +771,8 @@ export const OPERATIONS: OperationDef[] = [
         options: ["count", "sum", "mean", "min", "max"],
         aliasable: false,
         description:
-          "What to compute per group — count, sum, mean, min or max, each " +
-          "with the column it works on except count.",
+          "What to work out for each group: count, sum, mean, min or max. " +
+          "Each but the count works on a column.",
       },
       { name: "name", type: "string", required: true, description: OUTPUT_NAME },
     ],
@@ -880,7 +893,7 @@ export const OPERATIONS: OperationDef[] = [
       {
         name: "input",
         label: "Rows to filter",
-        description: "The dataset whose rows are kept or dropped.",
+        description: "The table whose rows are kept or dropped.",
         accepts: ["any"],
         required: true,
       },
@@ -908,6 +921,7 @@ export const OPERATIONS: OperationDef[] = [
           "is_null",
           "is_not_null",
         ],
+        optionLabels: COMPARISON_WORDS,
         default: "equals",
         description: "How the column is compared against the value.",
       },
@@ -921,8 +935,8 @@ export const OPERATIONS: OperationDef[] = [
           oneOf: ["equals", "not_equals", "greater_than", "less_than", "contains"],
         },
         description:
-          "What to compare against. Not needed for \"is null\" and \"is not " +
-          "null\".",
+          "What to compare the column with. Not needed for \"is_null\" and " +
+          "\"is_not_null\".",
       },
       { name: "name", type: "string", required: true, description: OUTPUT_NAME },
     ],
@@ -934,7 +948,7 @@ export const OPERATIONS: OperationDef[] = [
     symbol: "key",
     blurb: "Match rows on a shared column",
     description:
-      "Bring values over from another dataset by matching a column, not by " +
+      "Bring values over from another table by matching a column, not by " +
       "geometry. One row out per left row — where a value matches several " +
       "rows on the right, the first is taken and the count of matches comes " +
       "with it, so a column that was not unique is visible rather than silent.",

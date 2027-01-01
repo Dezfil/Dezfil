@@ -16,6 +16,7 @@ import {
   translateObjectUrl,
 } from "./remote";
 import { keepRequestsOnThisMachine } from "@/lib/test-support/outside-requests";
+import { forgetSignInMode, outsideSignIn } from "../../../test-support/outside-sign-in";
 
 // Every request here goes to a loopback fixture; one that went to a public
 // store instead (Amazon's or Google's addresses) fails its test before it
@@ -84,6 +85,7 @@ afterEach(async () => {
   delete process.env.DEZFIL_EGRESS_ALLOWLIST;
   delete process.env.DEZFIL_S3_ENDPOINT;
   delete process.env.DEZFIL_OBJECT_STORE_CREDENTIALS;
+  forgetSignInMode();
   await rm(dir, { recursive: true, force: true });
 });
 
@@ -156,6 +158,7 @@ describe("importFromUrl over http", () => {
     process.env.DEZFIL_REMOTE_MAX_MB = "1";
     await expect(importFromUrl(testAccountScope(), `${base}/big.csv`)).rejects.toMatchObject({
       code: "remote_too_large",
+      message: 'The file is larger than the 1 MB a link import takes. Change DEZFIL_REMOTE_MAX_MB and restart to change "Largest link import".',
     });
     expect(listTables()).toEqual([]);
   });
@@ -276,22 +279,21 @@ describe("anonymous object-store road", () => {
     expect(seen).toEqual([]);
   });
 
-  it("names the credential opt-in when an object is denied", async () => {
-    await expect(
-      resolveRemoteSource("s3://private-bucket/f.csv"),
-    ).rejects.toMatchObject({
-      code: "remote_fetch_failed",
-      message: expect.stringContaining("DEZFIL_OBJECT_STORE_CREDENTIALS"),
-    });
+  it("says what to do when an object is denied, and names the variable to whoever runs the server", async () => {
+    const denied = () => resolveRemoteSource("s3://private-bucket/f.csv").catch((error: ApiError) => error) as Promise<ApiError>;
+    const own = await denied();
+    expect(own.code).toBe("remote_fetch_failed");
+    expect(own.message).toMatch(/ If the bucket is private, download the file and upload it here\. Or let this server read with its own credentials: DEZFIL_OBJECT_STORE_CREDENTIALS\.$/);
+    outsideSignIn();
+    expect((await denied()).message).toMatch(/ If the bucket is private, download the file and upload it here\.$/);
   });
 
   it("refuses anonymous az:// toward the https:// form that works", async () => {
-    await expect(
-      resolveRemoteSource("az://container/blob.parquet"),
-    ).rejects.toMatchObject({
-      code: "invalid_request",
-      message: expect.stringContaining("https://"),
-    });
+    const refused = () => resolveRemoteSource("az://container/blob.parquet").catch((error: ApiError) => error) as Promise<ApiError>;
+    const plain = "An az:// link needs credentials, and this server reads cloud storage without any. If the file is public, use its https:// address.";
+    expect(await refused()).toMatchObject({ code: "invalid_request", message: `${plain} To read with the server's own, set DEZFIL_OBJECT_STORE_CREDENTIALS.` });
+    outsideSignIn();
+    expect(await refused()).toMatchObject({ code: "invalid_request", message: plain });
     expect(seen).toEqual([]);
   });
 });
@@ -308,7 +310,7 @@ describe("credentialed object-store road (opt-in)", () => {
     // must come from the probe — before DuckDB or a credential is touched.
     await expect(
       resolveRemoteSource("s3://bucket/huge.parquet"),
-    ).rejects.toMatchObject({ code: "remote_too_large", status: 413 });
+    ).rejects.toMatchObject({ code: "remote_too_large", status: 413, message: expect.stringMatching(/^The file has 2 MB, more than the 1 MB a link import takes\. /) });
     expect(seen).toEqual(["/bucket/huge.parquet"]);
   });
 });
@@ -329,7 +331,7 @@ describe("a refusal on the cloud-storage road", () => {
         setTimeout(() => res.socket?.destroy(), 20);
         return;
       }
-      res.writeHead(404);
+      res.writeHead(Number(/status-(\d{3})\.csv$/.exec(req.url ?? "")?.[1] ?? 404));
       res.end(`no such key under ${req.url}`);
     });
     await new Promise<void>((resolve) => store.listen(0, "127.0.0.1", () => resolve()));
@@ -370,8 +372,27 @@ describe("a refusal on the cloud-storage road", () => {
     use(address(), via);
     const error = await refusal("s3://bucket/missing.csv");
     expect(error).toMatchObject({ code: "remote_fetch_failed", status: 502 });
-    expect(error.message).toMatch(/^The server responded 404 for s3:\/\/bucket\/missing\.csv\./);
+    expect(error.message).toMatch(/^There is no file at s3:\/\/bucket\/missing\.csv \(HTTP 404\)\. Check the link\.$/);
     namesOnlyTheLink(error, "s3://bucket/missing.csv");
+  });
+
+  const PRIVATE = " If the bucket is private, download the file and upload it here. Or let this server read with its own credentials: DEZFIL_OBJECT_STORE_CREDENTIALS.";
+  const REGION = ", as when the region set for it is not the one the bucket is in. If the file is public, use its https:// address.";
+  it.each([
+    [404, (link: string) => `There is no file at ${link} (HTTP 404). Check the link.`, null],
+    [401, (link: string) => `The server does not give out the file at ${link} (HTTP 401). It may need a sign-in, or the link may have expired.`, PRIVATE],
+    [403, (link: string) => `The server does not give out the file at ${link} (HTTP 403). It may need a sign-in, or the link may have expired.`, PRIVATE],
+    [400, (link: string) => `The server did not take the request for ${link} (HTTP 400). The link may be incomplete or have expired.`, REGION],
+    [301, (link: string) => `The server did not take the request for ${link} (HTTP 301). The link may be incomplete or have expired.`, REGION],
+    [503, (link: string) => `The server answered with an error for ${link} (HTTP 503). Try again later.`, null],
+  ])("advises what can help where a web address or a store answers %i", async (status, words, store) => {
+    const web = `${origin}/status-${status}.csv`, object = `s3://bucket/status-${status}.csv`;
+    expect((await refusal(web)).message).toBe(words(web));
+    use(address(), "variable");
+    const said = await refusal(object);
+    expect(said.message).toBe(store === REGION ? `The store did not take the request for ${object} (HTTP ${status})${REGION}` : words(object) + (store ?? ""));
+    expect(said).toMatchObject({ code: "remote_fetch_failed", status: 502 });
+    namesOnlyTheLink(said, object);
   });
 
   it.each(["variable", "stored"] as const)("names the link when the store cannot be reached (%s)", async (via) => {
@@ -379,7 +400,7 @@ describe("a refusal on the cloud-storage road", () => {
     await new Promise<void>((resolve) => store.close(() => resolve()));
     const error = await refusal("s3://bucket/points.csv");
     expect(error).toMatchObject({ code: "remote_fetch_failed", status: 502 });
-    expect(error.message).toMatch(/^Could not reach the cloud storage holding s3:\/\/bucket\/points\.csv\./);
+    expect(error.message).toMatch(/^Could not reach the cloud storage holding s3:\/\/bucket\/points\.csv\.$/);
     namesOnlyTheLink(error, "s3://bucket/points.csv");
   });
 
@@ -388,6 +409,7 @@ describe("a refusal on the cloud-storage road", () => {
     use(address(), "variable");
     const error = await refusal("s3://bucket/hang.csv");
     expect(error).toMatchObject({ code: "remote_timeout", status: 504 });
+    expect(error.message).toBe('The file at s3://bucket/hang.csv took longer than 1 second to arrive. Change DEZFIL_REMOTE_TIMEOUT_S and restart to change "Link import time limit".');
     namesOnlyTheLink(error, "s3://bucket/hang.csv");
   });
 
@@ -395,12 +417,12 @@ describe("a refusal on the cloud-storage road", () => {
     use(address(), "variable");
     const error = await refusal("s3://bucket/cut.csv");
     expect(error).toMatchObject({ code: "remote_fetch_failed" });
-    expect(error.message).toMatch(/^The download from s3:\/\/bucket\/cut\.csv was interrupted\./);
+    expect(error.message).toMatch(/^The download from s3:\/\/bucket\/cut\.csv was interrupted( \([A-Z_]+\))?\. Try again\.$/);
     namesOnlyTheLink(error, "s3://bucket/cut.csv");
   });
 
   it("still names a web address it was given, as given", async () => {
     const error = await refusal(`${origin}/${SEEDS}-PATH/elsewhere.csv`);
-    expect(error.message).toBe(`The server responded 404 for ${origin}/${SEEDS}-PATH/elsewhere.csv.`);
+    expect(error.message).toBe(`There is no file at ${origin}/${SEEDS}-PATH/elsewhere.csv (HTTP 404). Check the link.`);
   });
 });

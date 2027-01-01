@@ -99,7 +99,7 @@ describe("a file is refused whose coordinate system has a part that is not known
     ["geojson", itself, () => geojson(named("EPSG:4326")).replace('"name":"EPSG:4326"', '"name":"EPSG:4326","name":"EPSG:4326"')],
     ["geojson", itself, () => geojson({ ...named("EPSG:4326"), crs: named("EPSG:4326") })],
     ["parquet", again, () => geoparquet({ ...PROJJSON, office: "harbour" })],
-    ["zip", `${again}, or take the .prj file out of the zip and choose the projection on the dataset's page`, () => shapefile(part)],
+    ["zip", `${again}, or take the .prj file out of the zip and choose the projection on the table's page`, () => shapefile(part)],
     ["gpkg", again, () => geopackage(part)],
   ])("%s: %s", async (ending, why, content) => {
     const format = { geojson: "geojson", parquet: "geoparquet", zip: "shapefile", gpkg: "geopackage" }[ending];

@@ -90,8 +90,8 @@ WHERE NOT ST_IsEmpty(${geom})`;
  * is what an overlay union is actually asked for.
  */
 export function unionSql(left: DataTable, right: DataTable): string {
-  const leftGeom = geometryOf(left, "a union", "left input");
-  const rightGeom = geometryOf(right, "a union", "right input");
+  const leftGeom = geometryOf(left, "a union", "first table");
+  const rightGeom = geometryOf(right, "a union", "second table");
   const leftWhole = wholeOf(left, leftGeom);
   const rightWhole = wholeOf(right, rightGeom);
   const geom = ident(leftGeom);

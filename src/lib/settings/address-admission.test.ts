@@ -179,7 +179,7 @@ describe("through the generated tool", () => {
         const mcp = await client.callTool({ name: tool.name, arguments: { geocoderUrl: address } });
         expect(mcp.isError).toBe(true);
         const text = JSON.stringify([result, mcp]);
-        expect(text).toContain("geocoderUrl: The requested address is not reachable from this server");
+        expect(text).toContain("geocoderUrl: This server does not open private or internal addresses");
         for (const seed of SEEDS) expect(text).not.toContain(seed);
         expect(stored()).toEqual([]);
       }

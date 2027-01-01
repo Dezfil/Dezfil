@@ -1,7 +1,7 @@
 # DuckDB spatial in Dezfil
 
 The query tool executes read-only DuckDB SQL on the server. Catalogue and
-schema reads identify only the authenticated account's datasets and columns.
+schema reads identify only the authenticated account's tables and columns.
 Two accounts may each have a table named `roads`; each query resolves its own.
 Double quotes delimit identifiers
 and doubled quotes escape a quote inside one; single quotes delimit text.
@@ -14,7 +14,7 @@ File readers such as `read_parquet`, `read_csv`, `read_json` and `ST_Read`,
 file-relation shorthand, path discovery and file-referencing PROJ definitions
 return `sql_rejected`, even for owned files. This holds through nested SQL and
 computed inputs, and applies to saved layers and publications. Import a file
-through the import tools and query the resulting dataset by name. Qualified
+through the import tools and query the resulting table by name. Qualified
 and dynamic named references and ordinary EPSG transforms remain supported.
 Hidden and nonexistent table names produce the same safe unknown-table error.
 

@@ -108,7 +108,7 @@ describe.skipIf(!port)("production picture reception", () => {
     expect((await picture.arrayBuffer()).byteLength).toBeLessThan(64 * 1024);
     const over = await set(Buffer.concat([exact, Buffer.from([0])]));
     expect(over.status).toBe(413);
-    expect(over.json.error).toEqual({ code: "upload_too_large", message: "The file is over the 10 MB limit for a picture, which is fixed. Choose a still JPEG, PNG or WebP image." });
+    expect(over.json.error).toEqual({ code: "upload_too_large", message: "The file is over the 10 MB limit for a picture. Choose a still JPEG, PNG or WebP image." });
     expect(await current()).toBe(version);
     await clean();
   }, 60000);
@@ -154,7 +154,7 @@ describe.skipIf(!port)("production picture reception", () => {
     const progress = setInterval(() => { if (!upload.done()) { upload.req.write(exact.subarray(sent, sent + 1024)); sent += 1024; } }, 10000);
     try {
       const answer = await upload.result; expect(answer.status).toBe(422);
-      expect(answer.json.error).toEqual({ code: "data_processing_timeout", message: "Upload exceeded the 120 s reception time limit. The limit is fixed." });
+      expect(answer.json.error).toEqual({ code: "data_processing_timeout", message: "Upload exceeded the 120 s reception time limit. Try again, or choose a smaller image." });
       expect(answer.elapsed).toBeGreaterThanOrEqual(119000); expect(answer.elapsed).toBeLessThan(125000);
       expect(await current()).toBe(before);
       await clean(); await recovered(before);

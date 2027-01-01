@@ -24,7 +24,7 @@ order: 7
 
 ## Put your work in a project
 
-A project holds maps, workflows and datasets. The people you share it with can open everything in it. Work in no project stays private to its owner. To share one map and what it brings, give it a project of its own.
+A project holds maps, workflows and tables. The people you share it with can open everything in it. Work in no project stays private to its owner. To share one map and what it brings, give it a project of its own.
 
 1. Open **Projects** in the side menu and click **New project**.
 2. Type a **Name** and click **Create**. You should see the new project's card.
@@ -33,9 +33,9 @@ A project holds maps, workflows and datasets. The people you share it with can o
 
 In a project that holds something, **New** makes a map or workflow, or adds data.
 
-A map or workflow sits in one project at most: adding it moves it from its old one. A dataset can be in several.
+A map or workflow sits in one project at most: adding it moves it from its old one. A table can be in several.
 
-A map brings the datasets it draws and the workflows that make them; a workflow brings the datasets it reads and writes. Only your own work is listed.
+A map brings the tables it draws and the workflows that make them; a workflow brings the tables it reads and writes. Only your own work is listed.
 
 From a card in **Maps**, **Workflows** or **Data**, **Add to a project** files that item; a filed map or workflow offers **Move to another project** instead. The dialog says who will see it there and who loses it. To end that, [take it out](take-out-of-a-project.md).
 
@@ -59,24 +59,24 @@ A role covers everything filed in the project, whoever owns it.
 
 | Action | Viewer | Editor |
 |---|---|---|
-| Open the project's maps, workflows and datasets | Yes. Maps open read-only | Yes. Maps open in the builder |
-| Query the project's datasets in **SQL**, download data, export the project | Yes | Yes |
+| Open the project's maps, workflows and tables | Yes. Maps open read-only | Yes. Maps open in the builder |
+| Query the project's tables in **SQL**, download data, export the project | Yes | Yes |
 | Duplicate a map or workflow | Yes. The copy is yours, in no project | Yes. The copy is yours, filed in the project |
 | Change maps and workflows: layers, styles, legend, widgets, steps | No | Yes |
 | Run workflows | No | Yes |
-| Add your own maps, workflows and datasets to the project | No | Yes |
+| Add your own maps, workflows and tables to the project | No | Yes |
 
 Some acts stay with one person, whatever the roles:
 
-- Only a dataset's owner changes it, refreshes it or deletes it.
+- Only a table's owner changes it, refreshes it or deletes it.
 - Only a map's owner publishes it, changes its publication, unpublishes it or deletes it.
 - Only the project's owner renames, shares, hands over or deletes it. They can also edit every map and workflow in it.
 
 Admins get no access to anyone's work.
 
-Database connections are never shared. A dataset that refreshes from your PostGIS connection stays yours to refresh, and the **Share** dialog names each one.
+Database connections are never shared. A table that refreshes from your PostGIS connection stays yours to refresh, and the **Share** dialog names each one.
 
-In [SQL](sql.md), you write someone else's dataset with their SQL name in front, such as `lena_ortiz.stations`. The **Share** dialog shows each person's SQL name.
+In [SQL](sql.md), you write someone else's table with their SQL name in front, such as `lena_ortiz.stations`. The **Share** dialog shows each person's SQL name.
 
 ## Change roles, remove people and hand a project over
 
@@ -95,7 +95,7 @@ To delete a project you own, click **⋯**, pick **Delete project** and confirm.
 ## Publish a map
 
 1. In the map builder, click **Publish** at the top right.
-2. Click **Fields readers will see** to see what each layer sends to readers, and **Edit** to choose its fields. Below are the datasets read and, with the reason, the layers readers may not see.
+2. Click **Fields readers will see** to see what each layer sends to readers, and **Edit** to choose its fields. Below are the tables read and, with the reason, the layers readers may not see.
 3. Under **Opens in**, **Tooltips** and **Readers can**, choose what readers get. They are saved with the map, for you alone until published.
 4. Click **Publish map**.
 
@@ -179,10 +179,10 @@ For a layer's data, pick **Data** in the same menu.
 
 1. On the project's page, click **Export project** (on a phone, under **⋯**). On **Projects**, a card's **Export bundle** does the same.
 2. Under **Contents**, tick what to export and click **Next**.
-3. Under **Review**, choose the **Dataset format**: **GeoParquet**, **GeoJSON** or **CSV**.
+3. Under **Review**, choose the **Table format**: **GeoParquet**, **GeoJSON** or **CSV**.
 4. Click **Download**. You should see a zip file saved, named after the project.
 
-The zip holds the maps and workflows as JSON, without published links. Its datasets upload to any Dezfil; maps and workflows have no import. **Review** names data the maps lack.
+The zip holds the maps and workflows as JSON, without published links. Its tables upload to any Dezfil; maps and workflows have no import. **Review** names data the maps lack.
 
 ## Troubleshooting
 
