@@ -505,6 +505,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A tool opened from a layer names its result after the table or the layer you choose instead,
   and no longer says that it was filled in from the first layer. The new layer had the name of
   the layer that was open, in the list, in the legend and on the published map.
+- A tool, and a step of a workflow, whose check before a run loses the connection says that the
+  server cannot be reached, and checks again by itself. It said "Failed to fetch", and **Run**
+  stayed off until you changed a value.
 - When a layer's data cannot be downloaded because the layer lacks something, the note says what,
   such as the two ends of an arc. It spoke of a malformed request, with **Retry**, which could not
   help. The note goes once the layer has changed. It stayed until it was dismissed.

@@ -88,6 +88,12 @@ export function RunFoot({
           <EngineWords text={gate.message} />
         </div>
       )}
+      {/* Nothing was refused: the check is asked for again by itself. */}
+      {gate.state === "unanswered" && (
+        <p className={styles.problem} data-dry-unanswered role="alert">
+          {gate.message}
+        </p>
+      )}
 
       {/* **A refusal renders where the user is looking** — beside
           the action that was refused, with every entered value preserved and

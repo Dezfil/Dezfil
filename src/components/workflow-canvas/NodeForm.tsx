@@ -341,6 +341,10 @@ export function NodeForm({
               <div className={styles.problem} role="alert" data-preview-refusal>
                 <EngineWords text={gate.message} />
               </div>
+            ) : gate.state === "unanswered" ? (
+              <p className={styles.problem} role="alert" data-preview-unanswered>
+                {gate.message}
+              </p>
             ) : (
               <>
                 <p className={styles.previewLine} role="status" data-preview-line>
