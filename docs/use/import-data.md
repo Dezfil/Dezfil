@@ -139,7 +139,7 @@ Tables imported from a link, Overture Maps, OpenStreetMap or PostGIS can be fetc
 1. Open the table from the **Data** page.
 2. Click **Re-run the stored import** at the top. You should see **updated just now** under its name. If it fails, the page says whether your data changed.
 
-The table stays as it is when its link leads to a web page, or to a CSV or Parquet file with none of its columns.
+The table stays as it is when its link leads to a web page, or to a CSV, GeoJSON or Parquet file with none of its columns.
 
 A CSV's number column becomes text when a value in it is no number, and the page names it. Correct the file, then refresh again.
 

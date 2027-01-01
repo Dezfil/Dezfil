@@ -308,8 +308,13 @@ describe("what goes out without a tag, never kept", () => {
   });
 
   it("a filter on a column named like a clock, which reads the clock once the column is gone", async () => {
-    run("UPDATE layers SET filters = ? WHERE id = ?", JSON.stringify([{ kind: "timerange", field: "current_date", min: "2000-01-01", max: null }]), layer.id);
+    const filters = JSON.stringify([{ kind: "timerange", field: "current_date", min: "2000-01-01", max: null }]);
+    // Cells are made on the server, and the filter runs in the engine there.
+    run("UPDATE layers SET filters = ?, viz = ? WHERE id = ?", filters, JSON.stringify({ type: "hexbin", cellKm: 1, aggregate: { fn: "count" } }), layer.id);
     expect(await open()).toMatchObject({ ...unkept, body: { layers: [{ render: { ok: true } }] } });
+    // Features go to the browser with the filter, which has no such column.
+    run("UPDATE layers SET filters = ?, viz = ? WHERE id = ?", filters, JSON.stringify({ type: "points" }), layer.id);
+    expect(await open()).toMatchObject({ ...unkept, body: { layers: [{ render: { ok: false } }] } });
   });
 
   it("a layer that cannot be drawn", async () => {
