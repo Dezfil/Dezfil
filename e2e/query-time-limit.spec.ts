@@ -23,10 +23,14 @@ test("a query that runs past its time limit is sent once, and the page says why 
     await page.evaluate(() => Promise.all(Array.from({ length: 6 }, () => fetch("/api/config", { cache: "no-store" }).then((answer) => answer.text()))));
     await page.locator(".cm-content").click();
     await page.keyboard.insertText("SELECT count(*) AS n FROM range(100000000) a, range(100000000) b WHERE (a.range * b.range) % 7 = 3");
+    const answer = page.waitForResponse((each) => each.request().method() === "POST" && new URL(each.url()).pathname === "/api/query", { timeout: 60_000 });
     await page.keyboard.press("ControlOrMeta+Enter");
     const note = page.getByRole("region", { name: "Results", exact: true }).getByRole("alert");
-    await expect(note).toContainText("The query exceeded the 5s timeout.", { timeout: 60_000 });
-    await expect(note).toContainText("query_timeout");
+    await expect(note).toContainText('The query exceeded the 5s timeout. Narrow it down. An admin can change "Query time limit".', { timeout: 60_000 });
+    // The code is for a program to read, in the answer; the page has words.
+    await expect(note).not.toContainText("query_timeout");
+    const refused = await answer, { error } = await refused.json() as { error: { code: string } };
+    expect([refused.status(), error.code]).toEqual([422, "query_timeout"]);
     expect(queries().map((asked) => asked.status)).toEqual([422]);
   } finally {
     await limit(null);
