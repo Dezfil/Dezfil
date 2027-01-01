@@ -60,4 +60,17 @@ describe("the node panel's dry run", () => {
     expect(draw("MULTIPOLYGON", [warning])).toEqual(["Makes <strong>1,204 polygons</strong>", warning]);
     expect(draw("POINT+POLYGON")).toEqual(["Makes <strong>1,204 shapes</strong>"]);
   });
+
+  it("keeps the database's own words of a refusal behind Technical detail", () => {
+    asked.gate = { state: "refused", message: 'There is no column called “nme” in what this query reads. Binder Error: Referenced column "nme" not found in FROM clause!' };
+    const html = renderToStaticMarkup(
+      <NodePanel recipeId="w1" member={member} graph={{ members: [member], edges: [], presentSourceCount: 0 }}
+        operations={OPERATIONS} tables={[]} onClose={() => {}} onRemove={() => {}} />,
+    );
+    asked.gate = { state: "checking" };
+    const [sight, behind] = html.split("data-preview-refusal")[1].split("<details");
+    expect(sight).toContain("There is no column called “nme” in what this query reads.");
+    expect(sight).not.toContain("Binder Error");
+    expect(behind).toContain("Binder Error");
+  });
 });

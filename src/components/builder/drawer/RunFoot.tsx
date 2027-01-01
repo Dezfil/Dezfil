@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { Button } from "../../ui/Button";
+import { EngineWords } from "../../ui/EngineWords";
 import { StateNews } from "../../ui/StateCard";
 import { MakesLine } from "./MakesLine";
 import { RunEndNote } from "./RunEndNote";
@@ -83,9 +84,9 @@ export function RunFoot({
         </p>
       ))}
       {gate.state === "refused" && (
-        <p className={styles.problem} data-dry-refusal role="alert">
-          {gate.message}
-        </p>
+        <div className={styles.problem} data-dry-refusal role="alert">
+          <EngineWords text={gate.message} />
+        </div>
       )}
 
       {/* **A refusal renders where the user is looking** — beside

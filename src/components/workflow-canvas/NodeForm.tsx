@@ -4,6 +4,7 @@ import { useContext, useEffect, useMemo, type ReactNode } from "react";
 import type { OperationDef, OperationParameter } from "@/lib/operations/catalog";
 import type { TableListing } from "../api";
 import { Button } from "../ui/Button";
+import { EngineWords } from "../ui/EngineWords";
 import { fieldError, FieldLabel, FieldMessage, TextInput } from "../ui/Field";
 import { IconButton } from "../ui/IconButton";
 import { XIcon } from "../ui/icons";
@@ -337,9 +338,9 @@ export function NodeForm({
                 Checking what this will produce…
               </p>
             ) : gate.state === "refused" ? (
-              <p className={styles.problem} role="alert" data-preview-refusal>
-                {gate.message}
-              </p>
+              <div className={styles.problem} role="alert" data-preview-refusal>
+                <EngineWords text={gate.message} />
+              </div>
             ) : (
               <>
                 <p className={styles.previewLine} role="status" data-preview-line>

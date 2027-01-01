@@ -55,8 +55,10 @@ export type RunWord = "waiting" | "queued" | "running" | "up to date" | "run fai
 export interface RunMemberOverlay {
   word: RunWord;
   tone: ChipTone;
-  /** The API's reason for a failed, cancelled or not-run member. */
+  /** The reason a person is told for a failed, cancelled or not-run member. */
   reason: string | null;
+  /** The engine's own words for it, for whoever opens them. */
+  detail?: string;
   /** The attempt this run made of the step; null where it made none. */
   jobId?: string | null;
 }
@@ -82,18 +84,24 @@ export function memberWord(m: RunMember, run?: WorkflowRun): RunMemberOverlay {
       if (a?.state === "cancelled" || m.stoppedBy === "cancelled") {
         return { word: "cancelled", tone: "warn", reason: "Cancelled while running." };
       }
-      return { word: "run failed", tone: "bad", reason: saidOf(a?.error?.message ?? m.stoppedReason ?? "The run failed.").message };
+      return { word: "run failed", tone: "bad", ...told(a?.error?.message ?? m.stoppedReason ?? "The run failed.") };
     case "not_run":
-      return { word: "not run", tone: "warn", reason: notRunReason(m, run) };
+      return { word: "not run", tone: "warn", ...notRunReason(m, run) };
   }
 }
 
-function notRunReason(m: RunMember, run?: WorkflowRun): string {
-  if (m.stoppedBy === "cancelled") return "Not run: the run was cancelled before its turn.";
-  if (m.stoppedBy === "operation_interrupted") return "Not run: the server stopped before its turn.";
-  if (m.stoppedReason) return `Not run. ${m.stoppedReason}`;
+type Told = Pick<RunMemberOverlay, "reason" | "detail">;
+function told(words: string): Told {
+  const { message, detail } = saidOf(words);
+  return { reason: message, ...(detail === null ? {} : { detail }) };
+}
+
+function notRunReason(m: RunMember, run?: WorkflowRun): Told {
+  if (m.stoppedBy === "cancelled") return { reason: "The run was cancelled before its turn." };
+  if (m.stoppedBy === "operation_interrupted") return { reason: "The server stopped before its turn." };
+  if (m.stoppedReason) return told(m.stoppedReason);
   const blocker = run ? stoppedByName(run, m) : null;
-  return blocker ? `Not run: ${blocker} did not succeed.` : "Not run: a node it depends on did not succeed.";
+  return { reason: `${blocker ?? "A node it depends on"} did not succeed.` };
 }
 
 /** The overlay for a run being shown; null when there is none. */

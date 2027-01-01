@@ -44,6 +44,13 @@ it("says that the results are as they were only where the server answered that i
   expect(cards()).toEqual(["The run didn’t start | Couldn't plan the run. Is the server reachable?"]);
 });
 
+it("keeps the database's own words behind Technical detail", async () => {
+  const binder = 'Binder Error: Referenced column "nme" not found in FROM clause!';
+  await show({ refusal: { code: "no_step_can_run", message: `No step can run, so nothing started. The first is "near" (SQL step): There is no column called “nme” in what this query reads. ${binder}` } });
+  expect(cards()).toEqual(['The run didn’t start | No step can run, so nothing started. The first is "near" (SQL step): There is no column called “nme” in what this query reads.']);
+  expect(container.querySelector("details")!.textContent).toBe(`Technical detail${binder}`);
+});
+
 it("offers another try only where one can help, and can be closed", async () => {
   await show({ refusal: { code: "run_in_flight" } });
   expect(button("Try again")).toBeUndefined();

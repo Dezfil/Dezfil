@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { offWhile } from "../document-states/waiting";
 import { Button } from "../ui/Button";
+import { EngineWords } from "../ui/EngineWords";
 import { PlayIcon } from "../ui/icons";
 import { nodeWord } from "../workflow-model";
 import type { CanvasGraph, NodeMember } from "./graph";
@@ -79,7 +80,7 @@ function Refused({ refusal, onDismiss }: { refusal: RunRefusal; onDismiss: () =>
   const lost = refusal.code === UNCONFIRMED;
   return (
     <div data-run-refusal={refusal.code}>
-      <p className={styles.problem} role="alert">{!lost ? refusal.message : looks === 0 ? `${UNCONFIRMED_TITLE}. ${text}` : text}</p>
+      <div className={styles.problem} role="alert">{!lost ? <EngineWords text={refusal.message} /> : looks === 0 ? `${UNCONFIRMED_TITLE}. ${text}` : text}</div>
       <div className={styles.btnRow}>
         {lost ? <Button size="compact" busy={busy} keepsFocus onClick={again}>Look again</Button>
           : refusal.retry ? <Button size="compact" onClick={refusal.retry} {...offWhile(waits)}>Try again</Button> : null}
