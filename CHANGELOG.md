@@ -53,6 +53,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   size it had, so on a small screen a part of it can still be covered.
 - On a phone the assistant's field and its **Send** stay in view over the phone's keyboard and in
   a low window. **Send** was cut off at the foot.
+- A tool opens at its first field. It opened as far down as the list of tools was scrolled.
+  **Back to the tools** shows the list where you left it.
 
 ## [0.14.0]
 

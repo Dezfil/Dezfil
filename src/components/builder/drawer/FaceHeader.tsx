@@ -1,5 +1,6 @@
 "use client";
 
+import { useLayoutEffect, useRef } from "react";
 import styles from "./FaceHeader.module.css";
 import { BackIcon, XIcon } from "../../ui/icons";
 import { OperationGlyph } from "../../ui/operation-icons";
@@ -102,7 +103,16 @@ export function FaceHeader({
   );
 }
 
-/** The face's own scroll region, under its fixed header. */
-export function FaceBody({ children }: { children: React.ReactNode }) {
-  return <div className={styles.faceBody}>{children}</div>;
+/** The face's own scroll region, under its fixed header. Each face gives its
+ * own a key, so that one opens at its top however far the last was scrolled.
+ * With a `placeRef` it opens where it was left. */
+export function FaceBody({ placeRef, children }: { placeRef?: React.RefObject<number>; children: React.ReactNode }) {
+  const body = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const at = body.current;
+    if (!at || !placeRef) return;
+    at.scrollTop = placeRef.current;
+    return () => { placeRef.current = at.scrollTop; };
+  }, [placeRef]);
+  return <div ref={body} className={styles.faceBody}>{children}</div>;
 }

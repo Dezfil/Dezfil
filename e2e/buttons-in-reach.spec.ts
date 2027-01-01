@@ -292,3 +292,30 @@ test("the builder's card stands on the phone's keyboard", async ({ browser, base
   expect(field.y).toBeGreaterThan(0);
   expect(under.y + under.height, "on its side").toBeLessThanOrEqual(175);
 });
+
+test("a tool opens at its first field, however far the list was pushed up", async ({ browser, baseURL }) => {
+  const page = await person(browser, baseURL!, UPRIGHT);
+  await page.goto(`/maps/${at.square.mapId}`);
+  await still(page);
+  await page.getByRole("button", { name: "Tools", exact: true }).tap();
+  const list = page.locator("[data-operation-picker]"), drawer = page.locator("[data-recipe-drawer]");
+  await expect(list).toBeVisible();
+  const scrolled = (to?: number) => drawer.evaluate((el, to) => {
+    const body = [...el.querySelectorAll<HTMLElement>("div")].find((one) => getComputedStyle(one).overflowY === "auto")!;
+    if (to !== undefined) body.scrollTop = to;
+    return body.scrollTop;
+  }, to);
+  const tool = page.locator('[data-operation="centroid"]');
+  await expect(tool).toBeVisible();
+  await tool.scrollIntoViewIfNeeded();
+  await scrolled(10_000);
+  const end = await scrolled();
+  expect(end).toBeGreaterThan(100);
+  await page.locator("[data-operation]:not([data-unavailable])").last().tap();
+  await expect(page.getByRole("button", { name: "Back to the tools" })).toBeVisible();
+  expect(await scrolled()).toBe(0);
+  // Back in the list one goes on where one was.
+  await page.getByRole("button", { name: "Back to the tools" }).tap();
+  await expect(list).toBeVisible();
+  expect(await scrolled()).toBe(end);
+});

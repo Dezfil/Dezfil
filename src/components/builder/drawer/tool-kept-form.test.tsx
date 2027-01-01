@@ -113,6 +113,17 @@ it("keeps a form for each tool, and one for each map", async () => {
   expect(tool()).toBeNull();
 });
 
+it("opens a tool at its first field, and the list again where it was left", async () => {
+  await form.render(<Builder />);
+  await door();
+  const body = () => form.one("[data-operation-picker], [data-parameter-form]").parentNode as unknown as { scrollTop?: number };
+  body().scrollTop = 320;
+  await press("Centroid");
+  expect(body().scrollTop ?? 0).toBe(0);
+  await press("Back to the tools");
+  expect(body().scrollTop).toBe(320);
+});
+
 it("opens on the list when nothing was filled in, or the person had gone back to it", async () => {
   await form.render(<Builder />);
   await door(); await press("Buffer"); await door(); await door();
