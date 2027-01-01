@@ -64,12 +64,12 @@ async function mapPage(account: string, id = "M", search: { layer?: string } = {
 }
 /** The map screen inside the page's word on how it opens, and, for a builder,
  * what a preview of the map is told. */
-function opened(element: ReactElement<Record<string, unknown>>): { framed: unknown; landed?: unknown; screen: ReactElement<Record<string, unknown>>; preview?: Record<string, unknown> } {
+function opened(element: ReactElement<Record<string, unknown>>): { framed: unknown; view?: unknown; landed?: unknown; screen: ReactElement<Record<string, unknown>>; preview?: Record<string, unknown> } {
   expect(element.type).toBe(MapOpeningProvider);
   const inner = element.props.children as ReactElement<Record<string, unknown>>;
   if (inner.type !== PreviewPageProvider) return { framed: element.props.framed, screen: inner };
   const { children, ...preview } = inner.props;
-  return { framed: element.props.framed, landed: element.props.landed, screen: children as ReactElement<Record<string, unknown>>, preview };
+  return { framed: element.props.framed, view: element.props.view, landed: element.props.landed, screen: children as ReactElement<Record<string, unknown>>, preview };
 }
 /** The screen a page opens, inside the providers around it. */
 function screenOf(page: ReactElement<Record<string, unknown>>): ReactElement<Record<string, unknown>> {
@@ -105,10 +105,12 @@ describe("a map's page", () => {
     const framed = async () => [opened(await mapPage("viv")).framed, opened(screenOf(await mapPage("pat"))).framed];
     expect(await framed()).toEqual([false, false]);
     expect(opened(screenOf(await mapPage("pat"))).landed).toBeNull();
-    // The browser knows whether it has been framed for that layer before.
+    // The browser knows whether that layer was added from it, and the view
+    // that the map had then.
     expect(opened(screenOf(await mapPage("pat", "M", { layer: "wells" })))).toMatchObject({ framed: false, landed: "wells" });
     db.exec("UPDATE maps SET view_lng = 0, view_lat = 40, view_zoom = 1.3, view_pitch = 0, view_bearing = 0 WHERE id = 'M'");
     expect(await framed()).toEqual([true, true]);
+    expect(opened(screenOf(await mapPage("pat"))).view).toMatchObject({ lng: 0, lat: 40, zoom: 1.3 });
   });
 
   // What a published page reads as it is served: whether a map still stands

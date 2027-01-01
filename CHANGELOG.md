@@ -76,7 +76,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   credit of the result's map no longer lies on the number of features.
 - A map that you open with **Add to a map**, a new one or one you have, keeps the view you then set
   on it. Each reload showed all the data again, and that view was saved in place of yours, for its
-  readers too.
+  readers too. The same happened when somebody who may change the map opened the address you had
+  sent them, and with **Reload** after somebody else had saved a newer version.
 - **Drop my changes and reload** gives up the query of a layer that it lists. The query was still
   there afterwards, as not saved.
 

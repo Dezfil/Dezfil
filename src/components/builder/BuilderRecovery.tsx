@@ -2,6 +2,7 @@
 import { useState, type ComponentType } from "react";
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import { readApiError } from "../api";
+import { MapReopening } from "../map-opening";
 import { UnsavedShapes, UnsavedShapesContext } from "./draw/unsaved-shapes";
 import { fetchLayerRender, type LayerRenderData } from "./render-data";
 
@@ -29,8 +30,10 @@ export function withBuilderRecovery<P extends object>(Editor: ComponentType<P & 
       {/* While published maps are paused the builder's Publish button says so:
           the header's own mark stands back from the first paint on. */}
       <span hidden data-publish-says-pause />
-      <Editor {...props} key={recovery?.version ?? 0} recoverySeed={recovery?.seed}
-        onRecovered={seed => setRecovery(current => ({ seed, version: (current?.version ?? 0) + 1 }))} />
+      <MapReopening view={recovery?.seed.map.viewport}>
+        <Editor {...props} key={recovery?.version ?? 0} recoverySeed={recovery?.seed}
+          onRecovered={seed => setRecovery(current => ({ seed, version: (current?.version ?? 0) + 1 }))} />
+      </MapReopening>
     </UnsavedShapesContext.Provider>;
   };
 }

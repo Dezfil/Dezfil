@@ -12,6 +12,7 @@ import { Dialog } from "./ui/Dialog";
 import { ErrorNote } from "./ui/ErrorNote";
 import { PlusIcon } from "./ui/icons";
 import { StatusDot, StatusLine } from "./ui/Status";
+import { landsWith } from "./map-opening";
 import { MapStrip } from "./MapStrip";
 import { NameField } from "./NameField";
 import { readPictureListing } from "./picture-poll";
@@ -181,6 +182,7 @@ export function AddToMapDialog({ subject, onClose }: Props) {
           throw landingError;
         }
         // The builder opens with the landed layer selected (decision 2).
+        landsWith(landed.id);
         openMap(`/maps/${id}?layer=${landed.id}`, onClose);
       } catch (e) {
         setError({
