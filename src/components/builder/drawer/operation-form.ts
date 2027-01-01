@@ -116,6 +116,36 @@ export function initialParameters(
   return params;
 }
 
+const words = (value: unknown) => typeof value === "string";
+const listOf = (item: (value: unknown) => boolean) => (value: unknown) => Array.isArray(value) && value.every(item);
+/** What a form holds for each kind of parameter. */
+const FITS: Record<OperationParameter["type"], (value: unknown) => boolean> = {
+  string: words, field: words, enum: words,
+  number: (value) => typeof value === "number", boolean: (value) => typeof value === "boolean",
+  enum_list: listOf(words), column_list: listOf(words), number_list: listOf((item) => typeof item === "number"),
+  field_list: listOf((item) => !!item && !Array.isArray(item) && typeof item === "object" && Object.values(item).every(words)),
+};
+
+/**
+ * The values of a form that was filled in before this page was loaded, as far
+ * as the tool has a place for them: the app can have been updated since, and
+ * another version may ask for something else under the same name. Null stands
+ * for a field that a person emptied; one that is new has its default.
+ */
+export function fittingParameters(operation: OperationDef, kept: Record<string, unknown>): Record<string, unknown> {
+  const params = initialParameters(operation);
+  const inputs = operation.inputs.map(({ name }) => ({ name, fits: words }));
+  const others = operation.parameters.filter(({ name }) => name !== "name").map(({ name, type, options }) => ({
+    name, fits: (value: unknown) => (FITS[type]?.(value) ?? false) && (type !== "enum" || !options || options.includes(value as string)),
+  }));
+  for (const { name, fits } of [...inputs, ...others]) {
+    const value = Object.hasOwn(kept, name) ? kept[name] : undefined;
+    if (value === null) params[name] = undefined;
+    else if (value !== undefined && fits(value)) params[name] = value;
+  }
+  return params;
+}
+
 /**
  * What the form is still waiting for, in the words it labels things with.
  *

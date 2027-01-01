@@ -25,6 +25,7 @@ export function RunFoot({
   running,
   failure,
   form,
+  ranBefore = false,
   onStartFresh,
   onRun,
 }: {
@@ -42,6 +43,9 @@ export function RunFoot({
   failure: RunFailure | null;
   /** This form. */
   form: symbol;
+  /** It was run as it stands before this page was loaded, and nobody heard
+   * what came of it. */
+  ranBefore?: boolean;
   /** Empties the form, while it holds something and no tool runs. */
   onStartFresh?: () => void;
   /** Run, with the warnings that stand beside it. */
@@ -99,6 +103,10 @@ export function RunFoot({
           the action that was refused, with every entered value preserved and
           the same form retryable. */}
       {failure && <RunEndNote end={failure.end} tool={failure.tool} kept={failure.form === form} data-form-error />}
+
+      {ranBefore && running === null && !failure && (
+        <p className={styles.warning} data-ran-before>This tool was run before the page was loaded again. Look in the layer list and in Data first: its result may be there already.</p>
+      )}
 
       <StateNews of={running} words={words} />
       <Button
