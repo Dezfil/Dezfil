@@ -7,64 +7,76 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.14.1]
+
 ### Fixed
 
 - **A refresh no longer replaces a table with a web page.** A link that has expired or asks for
   a sign-in often answers with a page and says that all went well. A table from a CSV link then
   lost its rows at **Re-run the stored import** and held the text of the page. Now the table
   stays as it is, and the page says that a web page is there and no file. An import from a link
-  and an uploaded CSV say so too. The reason for a refresh that did not go through stands in the
-  open now, and not under **Technical detail**, where it is about the file.
-- A layer says so when its filter on dates or numbers reads a column that is gone or became text,
-  and names one of the values. The map was empty, for its readers too, and nothing said why.
+  and an uploaded CSV say so too. When a refresh fails because of the file or its link, the page
+  gives the reason at once, and no longer under **Technical detail**.
+- Compatibility: A layer whose filter on dates or numbers can read nothing in its column says why,
+  in place of an empty map: the column is gone, or none of its texts is such a date or a number,
+  and then one of them is named. Readers of a published map are told that the layer isn't shown.
+  In the API, `GET /api/layers/{id}/render` answers `ok: false` with `invalid_request` for such a
+  layer. It answered with all its features.
 - Compatibility: **Filter rows** compares numbers as numbers in a column of texts too, and days as
   days, for "is more than" and "is less than". A column of numbers becomes text when one value in
   its file is a word, and then 99 was more than 150 and 1000 was not. Where a value in the column
-  is no number, the run fails and names it, and a value such as `1,000`, `01/02/2026` or `1.2.3`
-  is refused. To compare texts of that kind by their letters, use an **SQL step**.
-- More times in a CSV are read as times: without their seconds, as `31.12.2025 08:30`,
-  `12/31/2025 8:30` and `12/31/2025 8:30 AM`, and with the month first, as `12/31/2025 14:30:10`.
-  They were text. A time with AM or PM and no seconds stays text where no number in the column says
-  which one is the day. A column that is text in a table you have stays text at a refresh; import
-  the file again to change it.
+  is no number, or no day with the year first, such as `31.12.2025`, the run fails and names it,
+  also in a workflow that ran before. If you compare with `1,000`, `01/02/2026` or `1.2.3`, the
+  tool refuses it. To compare such texts by their letters, use an **SQL step**.
+- Compatibility: More times in a CSV are read as times: without their seconds, as
+  `31.12.2025 08:30`, `12/31/2025 8:30` and `12/31/2025 8:30 AM`, and with the month first, as
+  `12/31/2025 14:30:10`. They were text. Where no number in the column says which one is the day,
+  `01/02/2026 08:30` is 1 February, as `01/02/2026` is, and a time with AM or PM and no seconds
+  stays text. A column that is text in a table you have stays text at a refresh; import the file
+  again to change it.
 - Compatibility: A short year from 50 to 99 is 19xx, and from 00 to 49 it is 20xx, in a CSV and
   in the boxes of a date filter: `31.12.68` is 31 December 1968. The years 50 to 68 were 2050 to
   2068, so older birthdays lay in the future. A table you have keeps its dates until it is
-  refreshed or imported again.
-- Compatibility: In the API, `POST /api/tables/{name}/refresh` refuses a CSV, GeoJSON or Parquet
-  file that has none of the table's columns with 422 `malformed_file`, and the table stays as it
-  is. Before, such a file replaced it. Import it as a new table with `POST /api/imports/url`. A
-  file in which every column has a new name is still taken where it has at least ten rows,
-  at least half as many as the table, and as many columns of the same kinds in the same order.
-- What you typed in a map and did not save is there again after a reload, after the browser's
-  Back and Forward, and after you left the map: an unfinished query for a new layer or for a
-  layer you have, a tool's form, and the text of a widget. All of it was gone, and a phone's
-  browser may not even ask before it goes. It stands there as not saved, and nothing is sent or
-  run by itself. Where somebody has changed the same query or widget since, or the text was sent
-  just before the reload, the window says so. It stays in the browser tab, is never sent
-  anywhere, and goes when you sign out, in any tab, or your session runs out. More than about
-  250,000 characters are not kept.
+  refreshed or imported again. A map's filter or timeline over such a column then still holds the
+  old dates, so choose them again.
+- Compatibility: In the API and for the assistant, a refresh refuses a web page, and a CSV, GeoJSON
+  or Parquet file that has none of the table's columns, with 422 `malformed_file`, and the table
+  stays as it is. Before, such a file replaced it. Import it as a new table with
+  `POST /api/imports/url`, which refuses a web page with the same code. A file in which every
+  column has a new name is still taken where it has at least ten rows, at least half as many as
+  the table, and as many columns, two or more, of the same kinds in the same order, with shapes if
+  the table has them. A GeoJSON without features still empties the table.
+- What you typed in a map and did not save is there again after a reload, after the browser's Back
+  and Forward, and after you left the map: an unfinished query for a new layer or for a layer you
+  have, a tool's form, and the text of a widget. A reload lost all of it, leaving the map lost the
+  text of a widget, and a phone's browser may not even ask before. It stands there as not saved,
+  and nothing is sent or run by itself. Where somebody has changed the same query or widget since,
+  or a new layer or a tool was sent just before the reload, the window says so. It stays in the
+  browser tab, is never sent anywhere, and goes when you sign out, in any tab, or your session
+  runs out. More than about 250,000 characters are not kept.
 - In **Share**, the cross that takes a person out of a project is always there on a phone and a
-  tablet, and large enough for a finger. It showed only under a mouse pointer. So did the
-  buttons of a table and of an earlier query on the **SQL** page, and the file formats of a
-  layer in the **Export** menu.
-- On a phone a new map, a published map and **Fit to data** show the data beside the buttons over
-  the map, where a part of it lay under them. In the map builder a new map opens on its data above
-  its timeline too, when that comes up within a few seconds. The data keeps at least half of the
-  size it had, so on a small screen a part of it can still be covered.
+  tablet, and large enough for a finger. So are the buttons of a table and of an earlier query on
+  the **SQL** page, and the file formats of a layer in the **Export** menu. All of them showed
+  only under a mouse pointer.
+- On a phone **Fit to data**, and a map that nobody has given a view yet, in the builder or
+  published, show the data beside the buttons over the map, where a part of it lay under them. In
+  the map builder a new map opens on its data above its timeline too, when that comes up within a
+  few seconds. The data keeps at least half of the size it had, so on a small screen a part of it
+  can still be covered.
 - On a phone the assistant's field and its **Send** stay in view over the phone's keyboard and in
   a low window. **Send** was cut off at the foot. Once a message is sent the keyboard goes and
   stays away, so that the answer is in view. It came up again over the answer.
 - A tool opens at its first field. It opened as far down as the list of tools was scrolled.
-  **Back to the tools** shows the list where you left it.
+  **Tools**, the way back, shows the list where you left it.
 - On a touch screen a long value in a map's pop-up takes up to three lines, and a tap shows the
   rest. It was cut after one line, with no way to read on.
 - In the map builder on a phone, the links in the map's credit can be tapped. The card's handle
   took the tap.
 - **Save as table** on the **SQL** page is whole in a window 760 to 840 pixels wide, and the
   credit of the result's map no longer lies on the number of features.
-- A new map made with **Add to a map** keeps the view you set on it. At its first reload it showed
-  all the data again, and that view was saved in place of yours, for its readers too.
+- A map that you open with **Add to a map**, a new one or one you have, keeps the view you then set
+  on it. Each reload showed all the data again, and that view was saved in place of yours, for its
+  readers too.
 - **Drop my changes and reload** gives up the query of a layer that it lists. The query was still
   there afterwards, as not saved.
 
@@ -2509,7 +2521,8 @@ These notes are for an instance that ran a build from before this release.
   changes made before this version. Changes after it name the account that
   made them.
 
-[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.14.0...HEAD
+[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.14.1...HEAD
+[0.14.1]: https://github.com/Dezfil/Dezfil/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/Dezfil/Dezfil/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/Dezfil/Dezfil/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/Dezfil/Dezfil/compare/v0.12.0...v0.13.0
