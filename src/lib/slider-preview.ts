@@ -1,7 +1,6 @@
 import {
   hexBoundary,
   hexCellAt,
-  hexCenter,
   mercator,
   unmercator,
   withinWorld,
@@ -119,6 +118,20 @@ interface CellSeed {
   anchor: [number, number];
 }
 
+/** A cell as it is drawn: what lies within the world, and its middle. */
+function drawn(key: string, ring: [number, number][]): CellSeed {
+  const corners = withinWorld(ring);
+  const middle = (axis: 0 | 1) => {
+    const along = corners.map((corner) => corner[axis]);
+    return (Math.min(...along) + Math.max(...along)) / 2;
+  };
+  return {
+    key,
+    geometry: { type: "Polygon", coordinates: [corners.map(unmercator)] },
+    anchor: unmercator([middle(0), middle(1)]),
+  };
+}
+
 function cellFor(
   position: [number, number],
   viz: AggregatedViz,
@@ -127,14 +140,7 @@ function cellFor(
     const edge = viz.cellKm * 1000;
     const [hx, hy] = mercator(position);
     const cell = hexCellAt(hx, hy, edge);
-    return {
-      key: `${cell.q}:${cell.r}`,
-      geometry: {
-        type: "Polygon",
-        coordinates: [withinWorld(hexBoundary(cell, edge)).map(unmercator)],
-      },
-      anchor: unmercator(hexCenter(cell, edge)),
-    };
+    return drawn(`${cell.q}:${cell.r}`, hexBoundary(cell, edge));
   }
   const size = viz.cellKm * 1000;
   const [x, y] = mercator(position);
@@ -142,16 +148,7 @@ function cellFor(
   const y0 = Math.floor(y / size) * size;
   const x1 = x0 + size;
   const y1 = y0 + size;
-  return {
-    key: `${x0}:${y0}`,
-    geometry: {
-      type: "Polygon",
-      coordinates: [
-        withinWorld([[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]).map(unmercator),
-      ],
-    },
-    anchor: unmercator([(x0 + x1) / 2, (y0 + y1) / 2]),
-  };
+  return drawn(`${x0}:${y0}`, [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]);
 }
 
 interface AggStats {

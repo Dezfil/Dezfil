@@ -165,6 +165,15 @@ describe("responsive slider preview input", () => {
       const local = aggregateSliderPreview(await sliderPreviewData(testAccountScope(), layer), layer.viz as AggregatedViz, layer.filters);
       const server = await renderLayer(testAccountScope(), layer, undefined, { tileAccess: privateTileAccess(testAccountScope(), (layer).id) });
       expect(canonical(local)).toHaveLength(5);
+      // A label stands in the cell that is drawn.
+      for (const feature of local.geojson.features) {
+        const ring = (feature.geometry.coordinates as [number, number][][])[0];
+        const [lng, lat] = feature.properties.__anchor as [number, number];
+        expect(lng).toBeGreaterThan(Math.min(...ring.map(([x]) => x)));
+        expect(lng).toBeLessThan(Math.max(...ring.map(([x]) => x)));
+        expect(lat).toBeGreaterThan(Math.min(...ring.map(([, y]) => y)));
+        expect(lat).toBeLessThan(Math.max(...ring.map(([, y]) => y)));
+      }
       expect(canonical(local)).toEqual(canonical({ geojson: server.geojson }));
     }
   });
