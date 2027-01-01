@@ -537,7 +537,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A choice in **Settings** › **Appearance** that could not be saved says so under its own row, in
   sight. The message stood at the end of the card, often below the window.
 - A tool's setting that is one of a few choices is refused when it is something else, also when it
-  is a number, and the refusal names the choices. Compatibility: in the API, a filter with
+  is a number, and the refusal names the choices, for what **Group & summarize** is to
+  calculate as well. Compatibility: in the API, a filter with
   `"comparison": 5` ran as `equals`.
 - Compatibility: In the API, descriptions and the `message` of refusals say table too. Paths,
   fields, tool names, codes, stored data and the files of a project's export are as they were.

@@ -30,7 +30,6 @@ import {
 import { centroidSql, convexHullSql, simplifySql } from "./shape-verbs";
 import { clipSql, differenceSql, unionSql } from "./overlay-verbs";
 import {
-  SUMMARY_AGGREGATES,
   comparedValue,
   dissolveSql,
   filterRowsSql,
@@ -463,14 +462,9 @@ async function parseAggregates(
     if (typeof entry !== "object" || entry === null) {
       refuseSetting("aggregates", `Each aggregate must name an aggregate and, except for count, a column.`);
     }
-    const { aggregate, field } = entry as Record<string, unknown>;
-    if (
-      typeof aggregate !== "string" ||
-      !SUMMARY_AGGREGATES.includes(aggregate as SummaryAggregate)
-    ) {
-      refuseSetting("aggregates", `"${String(aggregate)}" is not an aggregate this operation offers.`);
-    }
-    if (aggregate === "count") return { aggregate: aggregate as SummaryAggregate };
+    const { field, aggregate: asked } = entry as Record<string, unknown>;
+    const aggregate = oneChoice(operation, "aggregates", asked) as SummaryAggregate;
+    if (aggregate === "count") return { aggregate };
     if (typeof field !== "string" || field === "") refuseSetting("aggregates", `Choose ${COLUMN_FOR_EACH}.`);
     const column = requireColumn(table, columns, field, "aggregate column", "aggregates");
     // **Refused here, not by the binder.** `sum` over a VARCHAR compiles, mints
@@ -486,7 +480,7 @@ async function parseAggregates(
         }. Use count, min or max instead.`,
       );
     }
-    return { aggregate: aggregate as SummaryAggregate, field: column };
+    return { aggregate, field: column };
   });
 }
 
