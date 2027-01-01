@@ -79,7 +79,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   readers too. The same happened when somebody who may change the map opened the address you had
   sent them, and with **Reload** after somebody else had saved a newer version.
 - **Drop my changes and reload** gives up the query of a layer that it lists. The query was still
-  there afterwards, as not saved.
+  there afterwards, as not saved. What you typed on since stays, as long as the layer is there.
 
 ## [0.14.0]
 
