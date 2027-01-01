@@ -133,6 +133,33 @@ describe("text typed for a widget", () => {
     expect([widgets.map(({ id }) => id), forms(), waiting().length, asks()]).toEqual([["w2"], 0, 0, false]);
   });
 
+  it.each([["with its row open", true], ["with its row closed", false]])("comes back with a widget that is deleted %s, once Undo brings that back", async (_, shown) => {
+    await open([ABOUT, NEWS]);
+    await page.press(head("w1"));
+    await page.type(field("Counted by hand"), "Counted twice");
+    if (!shown) await page.press(head("w1"));
+    await choose("Note menu for About", "Delete note");
+    expect([forms(), waiting().length, asks(), unsavedKnown()], "nothing of it is left on the page").toEqual([0, 0, false, false]);
+    await set({ widgets: [ABOUT, NEWS] });
+    expect([forms(), unsaved("w1"), unsaved("w2"), asks(), unsavedKnown()]).toEqual([0, true, false, true, true]);
+    await page.press(head("w1"));
+    expect(values()).toContain("Counted twice");
+    await page.press(page.button("Save"));
+    expect([widgets[0].note, unsaved("w1"), asks()]).toEqual(["Counted twice", false, false]);
+  });
+
+  it("leaves a widget that Undo brings back as it was, where nothing was typed in it", async () => {
+    await open([ABOUT, NEWS]);
+    await page.press(head("w1"));
+    await choose("Note menu for About", "Delete note");
+    await set({ widgets: [ABOUT, NEWS] });
+    expect([forms(), unsaved("w1"), asks()]).toEqual([0, false, false]);
+    await page.press(head("w1"));
+    await page.type(field("Counted by hand"), "Counted twice");
+    await set({ widgets: [NEWS] });
+    expect(values(), "and another step that takes it away keeps what is typed since").toContain("Counted twice");
+  });
+
   it("follows what the widget has by now, also while its row is closed", async () => {
     await open([ABOUT]);
     await page.press(head("w1"));
@@ -141,6 +168,83 @@ describe("text typed for a widget", () => {
     await set({ widgets: [{ ...ABOUT, note: "Counted by the city" }] });
     await page.press(head("w1"));
     expect(values()).toEqual(["Sources", "", "Counted by the city"]);
+  });
+});
+
+describe("the other kinds, looked at in an editor", () => {
+  const kind = (name: string) => page.press(page.one(`[data-add-type="${name}"]`));
+  /** What the editor's own fields hold; the switch under the list is no part of it. */
+  const written = () => [...page.one("[data-widget-form]").querySelectorAll("input"), ...page.one("[data-widget-form]").querySelectorAll("textarea")].map((each) => each.value);
+  const stops = [aLayer({ id: "stops", name: "Stops" })];
+
+  it("give the text back that was typed, and the one that was saved", async () => {
+    await open([ABOUT], stops);
+    await page.press(head("w1"));
+    await kind("formula");
+    await kind("note");
+    expect(written()).toEqual(["About", "Counted by hand"]);
+    expect([unsaved("w1"), asks()], "only looked").toEqual([false, false]);
+    await page.type(field("Counted by hand"), "Counted by the city");
+    for (const other of ["histogram", "category", "formula", "note"]) await kind(other);
+    expect(written()).toEqual(["About", "Counted by the city"]);
+    await page.press(page.button("Save"));
+    expect(widgets).toEqual([{ ...ABOUT, note: "Counted by the city" }]);
+  });
+
+  it("keep their own text while the row is closed, and saving sends the chosen kind's alone", async () => {
+    await open([ABOUT, NEWS], stops);
+    await page.press(head("w1"));
+    await kind("formula");
+    await page.type(page.all("input")[1], "bridges");
+    await kind("note");
+    expect([unsaved("w1"), asks()], "the unit is typed, and nowhere saved").toEqual([true, true]);
+    await page.press(head("w2"));
+    await page.press(head("w1"));
+    expect(written()).toEqual(["About", "Counted by hand"]);
+    await kind("formula");
+    expect(written()).toEqual(["About", "bridges", ""]);
+    await page.press(page.button("Save"));
+    expect(widgets[0]).toMatchObject({ type: "formula", layerId: "stops", agg: "count", unit: "bridges", note: null });
+    expect([unsaved("w1"), asks()]).toEqual([false, false]);
+  });
+
+  it("are as they were saved after Cancel", async () => {
+    await open([ABOUT], stops);
+    await page.press(head("w1"));
+    await page.type(field("Counted by hand"), "Counted twice");
+    await kind("formula");
+    await page.type(page.all("input")[1], "bridges");
+    await page.press(page.button("Cancel"));
+    expect([unsaved("w1"), asks()]).toEqual([false, false]);
+    await page.press(head("w1"));
+    expect(written()).toEqual(["About", "Counted by hand"]);
+    await kind("formula");
+    expect(written()).toEqual(["About", "", ""]);
+  });
+
+  it("give a new widget's text back too", async () => {
+    await open([], stops);
+    await page.press(page.one("[data-add-widget-row]"));
+    await kind("note");
+    await page.type(page.all("textarea")[0], "Counted by hand");
+    await kind("formula");
+    await page.type(page.all("input")[1], "bridges");
+    await kind("note");
+    expect(written()).toEqual(["Note", "Counted by hand"]);
+    await kind("formula");
+    expect(written()).toEqual(["Row count", "bridges", ""]);
+  });
+
+  it("choose no layer that is gone from the map by now", async () => {
+    await open([ABOUT], [aLayer({ id: "stops", name: "Stops" }), aLayer({ id: "lines", name: "Lines" })]);
+    await page.press(head("w1"));
+    await kind("formula");
+    await page.type(page.all("input")[1], "bridges");
+    await kind("note");
+    await set({ layers: [aLayer({ id: "lines", name: "Lines" })] });
+    await kind("formula");
+    await page.press(page.button("Save"));
+    expect(widgets[0]).toMatchObject({ type: "formula", layerId: "lines", unit: "bridges" });
   });
 });
 

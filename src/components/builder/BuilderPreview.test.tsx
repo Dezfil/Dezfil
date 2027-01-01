@@ -359,6 +359,8 @@ describe("the card beside the map's name", () => {
       "Preview. Quays is not available to you, so it is missing here. Readers may see it."],
   ])("%s", async (_, mutations, widget, missing, words) => {
     const b = await builder({ mutations: mutations as Partial<Mutations>, widget });
+    // The panel says it too, before anybody publishes.
+    expect(b.page.textContent.includes("Your unsaved changes are not in it.")).toBe(words === UNSAVED);
     await b.press();
     await b.answer(view(missing));
     expect(b.says()).toBe(words);
@@ -366,6 +368,13 @@ describe("the card beside the map's name", () => {
     // Said once to whoever cannot see the card, and nothing beside it says it again.
     expect(b.over()!.querySelector("[data-state-news]")?.textContent).toBe(words);
     expect(b.over()!.querySelector("[data-layer-failed]")).toBeNull();
+  });
+
+  it("says it of a live map as well, where a new link is not asked for", async () => {
+    const live = map({ published: true, publishToken: "tok", publishedAt: "2026-09-01T00:00:00Z" });
+    const b = await builder({ shown: live, widget: NOTE });
+    expect(b.page.textContent).toContain("Your unsaved changes are not in it.");
+    expect(b.page.querySelectorAll("button").filter((el) => el.hasAttribute("disabled"))).toEqual([]);
   });
 
   it.each([

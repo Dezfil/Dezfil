@@ -20,6 +20,7 @@ import {
   PauseIcon,
 } from "@/components/ui/icons";
 import { PreviewButton } from "../../map-preview/preview-door";
+import { UNSAVED_NOT_IN_IT } from "../../map-preview/preview-words";
 import { useDraft } from "./draft-choices";
 import { fieldsHeading } from "./fields-words";
 import { sendsFilteredRows } from "./filtered-rows";
@@ -30,7 +31,7 @@ import { keptBack, UnseenLayers, unseenNote } from "./UnseenLayers";
 import { useUndrawn } from "./undrawn";
 import { usePublish } from "./use-publish";
 import { formatRelativeTime } from "../../when";
-import { UnsavedThing, useUnsavedMap } from "../unsaved/marks";
+import { UnsavedThing, useNotStored, useUnsavedMap } from "../unsaved/marks";
 import { useWaits } from "../unsaved/use-waits";
 import styles from "./PublishPopover.module.css";
 
@@ -415,6 +416,7 @@ export function PublishPopover({
   const embedding = useInstanceRule("publishing.embedding");
   const embedOffered = embedding !== "off";
   const pause = usePublishedPause();
+  const left = useNotStored() && <p className={styles.why}>{UNSAVED_NOT_IN_IT}</p>;
 
   // Unpublishing while the embed view is up: there is nothing left to
   // frame, so the view falls back (render-phase adjust, guarded).
@@ -486,6 +488,7 @@ export function PublishPopover({
               ) : <Audience tense="present" />}
             </div>
             {pause && <p className={styles.why}><PauseSentence pause={pause} /></p>}
+            {left}
           </div>
           <div className={styles.scroll} data-publish-scroll>
             {refusal && <p className={styles.refusal}>{refusal}</p>}
@@ -546,6 +549,7 @@ export function PublishPopover({
                 {copied ? "Link copied" : "Publish map"}
               </Button>
               <PreviewButton className={styles.previewBtn} typedName={name} />
+              {left}
               {refusal && <p className={styles.refusal}>{refusal}</p>}
               {pause
                 ? <p className={styles.refusal}>{PAUSE_LEAD} Its link opens once the pause is lifted.</p>

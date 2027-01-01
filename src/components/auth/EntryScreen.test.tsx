@@ -68,6 +68,22 @@ async function open(mode: "setup" | "sign-in" | "redeem") {
   await act(async () => root.render(<EntryScreen mode={mode} />));
   await settle();
 }
+describe("on a phone", () => {
+  const sized = (clientWidth: number, clientHeight: number) => Object.assign(host.document.documentElement, { clientWidth, clientHeight });
+  it.each(["setup", "sign-in", "redeem"] as const)("gives the controls of %s a finger's size, and a wide window none of it", async (mode) => {
+    entry = { ...entry, setupRequired: mode === "setup" };
+    sized(390, 844);
+    await open(mode);
+    expect(host.document.body.getAttribute("data-phone-page")).toBe("beside");
+    act(() => root.unmount());
+    expect(host.document.body.hasAttribute("data-phone-page")).toBe(false);
+    root = createRoot(container as unknown as Element);
+    sized(1280, 720);
+    await open(mode);
+    expect(host.document.body.hasAttribute("data-phone-page")).toBe(false);
+  });
+});
+
 async function type(label: string, text: string) {
   const tag = container.querySelectorAll("label").find(element => element.textContent === label)!;
   const input = (tag.getAttribute("for") ? container.querySelector(`[id="${tag.getAttribute("for")}"]`) : tag.querySelector("input"))!;

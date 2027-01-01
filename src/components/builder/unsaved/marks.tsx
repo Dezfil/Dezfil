@@ -35,6 +35,12 @@ const Unsaved = createContext<UnsavedOnMap>(NOTHING_UNSAVED);
 export const UnsavedMapProvider = Unsaved.Provider;
 export const useUnsavedMap = () => useContext(Unsaved);
 
+const NotStored = createContext(false);
+/** Whether this page holds anything that the stored map has not, half written
+ * widgets and typed text too: readers get the map without it. */
+export const NotStoredProvider = NotStored.Provider;
+export const useNotStored = () => useContext(NotStored);
+
 const LayerId = createContext<string | null>(null);
 /** Whose settings the fields inside are. */
 export function LayerFields({ layer, children }: { layer: Layer; children: ReactNode }) {

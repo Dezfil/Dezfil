@@ -22,7 +22,7 @@ vi.mock("../../widgets/SortableCards", () => ({
 const note: MapWidget = { id: "w1", type: "note", layerId: null, title: "About", field: null, agg: "count", aggField: null, unit: null, format: null, note: "Old words", visible: true };
 
 function Widgets({ map, setMap, mutations: { patchMap, truthSeqRef, mapFieldEditedAtRef } }: Beside) {
-  const { apply } = useWidgetListActions({ map, visibleWidgets: map.widgets, setMap, patchMap, truthSeqRef, mapFieldEditedAtRef, setTab: () => {}, drafts: { show() {}, discard() {} } });
+  const { apply } = useWidgetListActions({ map, visibleWidgets: map.widgets, setMap, patchMap, truthSeqRef, mapFieldEditedAtRef, setTab: () => {}, drafts: { show() {}, remove() {} } });
   return <WidgetsTab map={map} onChange={apply} onPublishedToggle={() => {}} />;
 }
 

@@ -1,12 +1,13 @@
 // The smallest phones, and the side menu over a page. On a low screen the head
 // of a list goes away as the list is pushed up, so that a card can be seen
 // whole. The open side menu takes the first tap beside it for itself, closes
-// at Escape whatever is picked for wide windows, and names every row.
+// at Escape whatever is picked for wide windows, and names every row. A page
+// is where it was after it was hidden for a read of the session.
 //
 // Run against a fresh scratch instance.
 import { test, expect, type Page } from "@playwright/test";
 import { browserApi } from "./edit-basis";
-import { closePages, DESK, person, WIDE } from "./phone-page-support";
+import { closePages, DESK, faults, person, WIDE } from "./phone-page-support";
 import { Finger, type Frame } from "./small-screen-support";
 import { closeAll, invitePerson, runTag, type Person } from "./sharing-support";
 import { seedCsv } from "./support";
@@ -38,6 +39,28 @@ const openMenu = async (page: Page) => {
 const isShut = (page: Page) => expect.poll(async () => (await menu(page).boundingBox())!.width).toBe(54);
 /** The list's cards; the line for a screen reader after them is empty. */
 const cards = (page: Page) => page.locator("main [data-list-shows=list] > * > *").filter({ visible: true });
+
+test("the pages before an account take a finger, and look as before in a wide window", async ({ browser, baseURL }) => {
+  const nobody = { storageState: { cookies: [], origins: [] } };
+  for (const frame of [TALL, ...LOW]) {
+    const page = await person(browser, baseURL!, frame, nobody);
+    for (const [path, title] of [["/sign-in", "Sign in"], ["/accept", "This sign-in link doesn’t work"]]) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible({ timeout: 30_000 });
+      if (path === "/sign-in") {
+        await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeEnabled();
+        await page.getByRole("button", { name: "Are you the admin?" }).click();
+        await expect(page.getByRole("button", { name: "Copy" })).toBeVisible();
+      }
+      await expect.poll(() => faults(page), { message: `${path} at ${frame.width}` }).toEqual([]);
+    }
+  }
+  const wide = await person(browser, baseURL!, WIDE, { ...DESK, ...nobody });
+  await wide.goto("/sign-in");
+  const high = async (name: string) => (await wide.getByRole("button", { name, exact: true }).boundingBox())!.height;
+  await expect(wide.getByRole("button", { name: "Sign in", exact: true })).toBeEnabled();
+  expect([await high("Sign in"), await high("Show password")]).toEqual([38, 28]);
+});
 
 for (const frame of LOW) {
   test(`a list has the whole screen as it is pushed up, at ${frame.width} by ${frame.height}`, async ({ browser, baseURL }) => {
@@ -74,6 +97,60 @@ for (const frame of LOW) {
     expect(end).toBeLessThanOrEqual(card + 0.5);
   });
 }
+
+/** What is scrolled, the page itself or a list in it, and to where. */
+const places = (page: Page) => page.evaluate(() => [document.scrollingElement!, ...document.querySelectorAll("main, main *")]
+  .filter((el) => el.scrollTop > 0).map((el) => ({ of: el === document.scrollingElement ? "page" : "list", at: Math.round(el.scrollTop) })));
+/** The page hides until the session was read again: for a moment, or so long
+ * that a line says what it waits for. */
+async function comeBack(page: Page, how: "focus" | "tab", wait: number) {
+  await page.route("**/api/auth/session", async (route) => { await new Promise((r) => setTimeout(r, wait)); await route.continue(); });
+  await page.evaluate((how) => {
+    if (how === "focus") { window.dispatchEvent(new Event("focus")); return; }
+    for (const state of ["hidden", "visible"]) {
+      Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }
+  }, how);
+  const main = page.locator("main");
+  await expect(main).toBeHidden();
+  if (wait > 500) await expect(page.getByText("Waiting for the server…")).toBeVisible();
+  await expect(main).toBeVisible();
+  await page.unroute("**/api/auth/session");
+}
+const AWAY = [["focus", 200], ["tab", 200], ["focus", 1200], ["tab", 1200]] as const;
+
+test("a list that was pushed up is where it was when the person comes back to it", async ({ browser, baseURL }) => {
+  const page = await person(browser, baseURL!, LOW[0]);
+  await page.goto("/maps");
+  await expect(cards(page).nth(3)).toBeAttached({ timeout: 60_000 });
+  await (await Finger.on(page)).pull({ x: 300, y: 580 }, { x: 300, y: 120 }, { hold: 120 });
+  await expect(page.getByRole("heading", { level: 1 })).not.toBeInViewport();
+  const before = await page.evaluate(() => Math.round(scrollY));
+  expect(before).toBeGreaterThan(200);
+  for (const [how, wait] of AWAY) {
+    await comeBack(page, how, wait);
+    expect(await page.evaluate(() => Math.round(scrollY)), `${how}, ${wait} ms`).toBe(before);
+  }
+});
+
+test("a wide window's pages are where they were too: a list in the page, and a page that scrolls itself", async ({ browser, baseURL }) => {
+  const page = await person(browser, baseURL!, WIDE, DESK);
+  await page.goto("/settings");
+  for (let i = 0; i < 12; i++) expect((await browserApi(page, "POST", "/api/maps", { name: `One of many ${i} ${tag}` })).status).toBe(201);
+  for (const [at, of] of [["/maps", "list"], ["/settings/limits", "page"]]) {
+    await page.goto(at);
+    await expect(page.locator("main h1")).toBeVisible({ timeout: 60_000 });
+    await page.mouse.move(700, 500);
+    await expect.poll(async () => { await page.mouse.wheel(0, 120); return (await places(page)).map((one) => one.of); }, at).toEqual([of]);
+    await page.waitForTimeout(400);
+    const before = await places(page);
+    for (const [how, wait] of AWAY) {
+      await comeBack(page, how, wait);
+      expect(await places(page), `${at}, ${how}, ${wait} ms`).toEqual(before);
+    }
+  }
+});
 
 test("a list on a phone with room for it keeps its head", async ({ browser, baseURL }) => {
   const page = await person(browser, baseURL!, TALL);

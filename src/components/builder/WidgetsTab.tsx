@@ -187,7 +187,7 @@ export function WidgetsTab({
                 widget={w}
                 onOptions={() => drafts.show(w.id)}
                 onDelete={() => {
-                  drafts.discard(w.id);
+                  drafts.remove(w.id);
                   focusAfterDelete(w.id);
                   onChange(widgets.filter((x) => x.id !== w.id));
                 }}

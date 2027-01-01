@@ -37,6 +37,10 @@
 .command code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font-family: var(--font-mono); font-size: var(--text-meta); color: var(--fg); user-select: all; }
 .external { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-weight: 500; text-decoration: none; }
 .external:hover { text-decoration: underline; }
+/* The kit's own controls take a finger's height by themselves. */
+:global(body[data-phone-page]) :is(.toSignIn, .reveal) { min-height: 44px; }
+:global(body[data-phone-page]) .theme button { width: 44px; height: 44px; }
+:global(body[data-phone-page]) .password input { padding-right: 52px; }
 @media (max-width: 760px) {
   .stage { flex-direction: column; }
   .brandPane { flex: 0 0 132px; padding: 26px 24px; }

@@ -3,7 +3,7 @@
 // menu on the map, and with a card that an Undo took away. Leaving the page
 // asks. Environment: an isolated server, run with DEZFIL_BASE_URL at it.
 import { expect, test, type Page } from "@playwright/test";
-import { createMap, patchMap, routeHouse } from "./support";
+import { addLayer, createMap, patchMap, routeHouse } from "./support";
 
 const run = Date.now().toString(36);
 const note = (id: string, title: string, text: string) => ({ id, type: "note", layerId: null, title, field: null, agg: "count", aggField: null, unit: null, note: text, format: null, visible: true });
@@ -78,4 +78,83 @@ test("a widget that Undo takes away leaves the map, and its typed text can be ad
   await page.getByRole("button", { name: "Add note" }).click();
   await expect.poll(() => stored(page, id)).toEqual(["Second words"]);
   await expect(card).toContainText("Second words");
+});
+
+test("a look at the other kinds gives the typed text back, and Save sends the chosen kind's alone", async ({ page }) => {
+  const id = await open(page, [note("w-about", "About", "Counted by hand")]);
+  const kind = (name: string) => page.locator(`[data-add-type="${name}"]`).click();
+  await addLayer(page, id, "Numbers", "SELECT 1 AS n, ST_Point(8.24, 50.08) AS geom");
+  await page.reload();
+  await page.getByRole("tab", { name: "Widgets" }).click();
+  await head(page, "About").click();
+  await kind("formula");
+  await page.getByRole("textbox", { name: "Unit" }).fill("bridges");
+  await kind("note");
+  await expect(text(page)).toHaveValue("Counted by hand");
+  await text(page).fill("Counted by the city");
+  for (const other of ["histogram", "category", "formula"]) await kind(other);
+  await expect(page.getByRole("textbox", { name: "Unit" })).toHaveValue("bridges");
+  await kind("note");
+  await expect(text(page)).toHaveValue("Counted by the city");
+  await expect(page.locator('[data-widget-card="note"]')).toContainText("Counted by the city");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(() => stored(page, id)).toEqual(["Counted by the city"]);
+});
+
+test("a widget that is deleted comes back with its typed text by Undo", async ({ page }) => {
+  const id = await open(page, [note("w-about", "About", "Counted by hand"), note("w-news", "News", "Nothing yet")]);
+  // The history joins changes of one kind that follow each other at once: another one between them.
+  await patchMap(page, id, { name: `deleted ${run}` });
+  await page.reload();
+  await page.getByRole("tab", { name: "Widgets" }).click();
+  await head(page, "About").click();
+  await text(page).fill("Counted by the city");
+  await page.getByRole("button", { name: "Note menu for About" }).click();
+  await page.getByRole("menuitem", { name: "Delete note" }).click();
+  await expect(head(page, "About")).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Widgets", exact: true })).toBeVisible();
+  await expect.poll(() => stored(page, id)).toEqual(["Nothing yet"]);
+  await page.getByRole("button", { name: /^Undo/ }).click();
+  await expect(head(page, "About")).toContainText("Unsaved");
+  await head(page, "About").click();
+  await expect(text(page)).toHaveValue("Counted by the city");
+  await expect.poll(() => stored(page, id)).toEqual(["Counted by hand", "Nothing yet"]);
+});
+
+test("the Publish panel says that typed text is not in the map, and publishes all the same", async ({ page }) => {
+  await open(page, [note("w-about", "About", "Counted by hand")]);
+  const says = page.locator("#publish-popover").getByText("Your unsaved changes are not in it.");
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Publish map" })).toBeVisible();
+  await expect(says).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await head(page, "About").click();
+  await text(page).fill("Counted by the city");
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(says).toBeVisible();
+  await page.getByRole("button", { name: "Publish map" }).click();
+  await expect(page.locator("[data-publish-url]")).toBeVisible();
+  await expect(says).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Published" }).click();
+  await expect(page.locator("[data-publish-url]")).toBeVisible();
+  await expect(says).toHaveCount(0);
+});
+
+test("the four tabs fit the panel in a narrow window while one of them has the dot", async ({ page }) => {
+  await open(page, [note("w-about", "About", "Counted by hand")]);
+  await head(page, "About").click();
+  await text(page).fill("Counted by the city");
+  const panel = page.locator("[data-builder-pane]"), tabs = page.getByRole("tablist", { name: "Builder panels" }).getByRole("tab");
+  await expect(panel.locator("[data-unsaved-dot]")).toBeVisible();
+  for (const width of [1024, 1100, 1280]) {
+    await page.setViewportSize({ width, height: 640 });
+    await expect.poll(async () => {
+      const edge = (await panel.boundingBox())!, last = (await tabs.last().boundingBox())!;
+      return last.x + last.width <= edge.x + edge.width - 8;
+    }, { message: `${width} wide` }).toBe(true);
+    const dot = (await panel.locator("[data-unsaved-dot]").boundingBox())!, after = await tabs.last().evaluate((el) => { const range = document.createRange(); range.selectNodeContents(el); return range.getBoundingClientRect().left; });
+    expect(dot.x + dot.width, `${width} wide`).toBeLessThan(after);
+  }
 });

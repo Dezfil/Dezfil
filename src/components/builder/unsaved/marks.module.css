@@ -1,8 +1,10 @@
-/* Beside a tab's name: something in it is not saved. */
+/* Beside a tab's name: something in it is not saved. It stands in the air
+   that the tab has at its side and takes no room of its own, so the words of
+   the other tabs keep theirs: 5px after the name, over the tab's 7px gap. */
 .dot {
   display: inline-block;
   flex: none;
-  margin-left: 5px;
+  margin: 0 -11px 0 -2px;
   width: 6px;
   height: 6px;
   border-radius: 50%;

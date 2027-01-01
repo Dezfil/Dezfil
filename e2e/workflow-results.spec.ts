@@ -225,6 +225,19 @@ test("the selection, the lead and facts, the grid, the map, the provenance, the 
     await expect(readout).toContainText("Points");
     expect(t.crsAssumed).toBe(true);
     await expect(readout).toContainText("WGS 84 assumed");
+    // Beside the open credit, whatever the basemap's owner is called, in a
+    // band as narrow as a small laptop leaves it and in a wide one.
+    const credit = page.locator("[data-band-map] .maplibregl-ctrl-attrib"), was = page.viewportSize()!;
+    await expect(credit).toBeAttached();
+    for (const width of [1024, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 720 });
+      await expect.poll(async () => {
+        await credit.evaluate((el) => { el.classList.remove("maplibregl-attrib-empty"); el.classList.add("maplibregl-compact", "maplibregl-compact-show"); el.setAttribute("open", ""); el.querySelector(".maplibregl-ctrl-attrib-inner")!.textContent = "OpenFreeMap © OpenMapTiles Data from OpenStreetMap"; });
+        const [a, b] = [await credit.boundingBox(), await readout.boundingBox()];
+        return a !== null && b !== null && a.width > 200 && (a.x >= b.x + b.width || b.x >= a.x + a.width || a.y >= b.y + b.height || b.y >= a.y + a.height);
+      }, { message: `${width} wide` }).toBe(true);
+    }
+    await page.setViewportSize(was);
   });
 
   await test.step("Provenance: the operation, the run time, the inputs and the SQL byte for byte, the assumption", async () => {
