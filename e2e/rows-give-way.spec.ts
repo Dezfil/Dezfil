@@ -5,7 +5,7 @@ import { test, expect, type Browser, type Page } from "@playwright/test";
 import { phone } from "./small-screen-support";
 import { addLayer, createMap, seedCsv } from "./support";
 
-const PROJECT = "Cycling and safety in Vale Novo", LONG = "Cycling and safety in Vale Novo and in the villages along the river, 2021 to 2025", WORKFLOW = "Collisions per district and year";
+const PROJECT = "Cycling and safety in Vale Novo", SHORT = "Berlin cycling safety", LONG = "Cycling and safety in Vale Novo and in the villages along the river, 2021 to 2025", WORKFLOW = "Collisions per district and year";
 let at: { project: string; long: string; full: string; workflow: string; loose: string; map: string };
 
 const open = (browser: Browser, baseURL: string, width: number, height: number) =>
@@ -42,6 +42,13 @@ test.beforeAll(async ({ browser, baseURL }) => {
   await send(page, "POST", "/api/recipes", { name: "Stations beside a lane, by district", projectId: full });
   await send(page, "POST", "/api/maps", { name: "Counting stations by lane and year", projectId: full });
   for (const id of [full, project]) await send(page, "PATCH", `/api/projects/${id}/members`, { addTables: [dataset.id] });
+  // And tables in one project each, and one in none.
+  await seedCsv(page, `${table}_of_none`, "station,lon,lat\nOne,-8.7,38.5\n");
+  for (const [i, name] of [PROJECT, SHORT, LONG].entries()) {
+    const own = (await seedCsv(page, `${table}_of_one_${i}`, "station,lon,lat\nOne,-8.7,38.5\n")) as { name: string; id: string };
+    const id = name === PROJECT ? project : name === LONG ? long : (await send<{ id: string }>(page, "POST", "/api/projects", { name })).id;
+    await send(page, "PATCH", `/api/projects/${id}/members`, { addTables: [own.id] });
+  }
   at = { project, long, full, workflow, loose, map };
   await context.close();
 });
@@ -190,6 +197,46 @@ for (const [width, touch] of [[1440, false], [1280, false], [1024, false], [768,
         if (touch) expect.soft(wide >= 36 && high >= 34, `${name}: a button of ${wide} × ${high} is large enough for a finger`).toBe(true);
       }
     }
+    await context.close();
+  });
+}
+
+/** A list's page in rows, with the side menu as the choice in Settings has it. */
+async function rowsOf(browser: Browser, baseURL: string, list: string, width: number, menu: "icons" | "open", touch = false) {
+  const { context, page } = await phone(browser, baseURL, { width, height: 900 }, { storageState: ".claude/browser-auth.json", extraHTTPHeaders: { origin: new URL(baseURL).origin }, isMobile: touch, hasTouch: touch, deviceScaleFactor: 1 });
+  await page.route("**/api/settings", (route) => (route.request().method() === "GET" ? route.fallback() : route.fulfill({ json: {} })));
+  await page.goto(`/${list}`);
+  await page.evaluate((menu) => document.documentElement.setAttribute("data-look-rail", menu), menu);
+  await page.getByRole("button", { name: "List view" }).click();
+  return { context, page };
+}
+/** The words of these elements, and whether all of each is in sight: neither
+ * cut at its side nor under its last line. */
+const wordsIn = (page: Page, selector: string) => page.locator(selector).evaluateAll((all) => all.map((el) => {
+  const words = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode();
+  if (!words) return { text: "", whole: true };
+  const range = document.createRange();
+  range.selectNodeContents(words);
+  const said = range.getBoundingClientRect(), box = words.parentElement!.getBoundingClientRect();
+  return { text: words.textContent!, whole: said.width > 0 && said.right <= box.right + 1 && said.bottom <= box.bottom + 1 };
+}));
+
+for (const [width, menu] of [[1280, "icons"], [1366, "icons"], [1440, "icons"], [1440, "open"], [1536, "open"], [1600, "open"]] as const) {
+  test(`the list of the tables names the project of each whole at ${width}, the side menu ${menu === "open" ? "open" : "as icons"}`, async ({ browser, baseURL }) => {
+    const { context, page } = await rowsOf(browser, baseURL!, "data", width, menu);
+    const cells = "[data-table-row] > td:nth-child(6)";
+    await expect(page.locator(cells).filter({ hasText: SHORT }).first()).toBeVisible({ timeout: 30_000 });
+    for (const project of [SHORT, PROJECT, "not in a project"]) {
+      const said = (await wordsIn(page, cells)).filter(({ text }) => text === project);
+      expect(said.length, project).toBeGreaterThan(0);
+      expect(said.every(({ whole }) => whole), `${project} is whole`).toBe(true);
+    }
+    // No row is wider for it than its card, with its buttons at the end.
+    const ends = await page.locator("[data-table-row]").evaluateAll((all) => all.map((row) => {
+      const last = [...row.querySelectorAll("td:last-child button")].at(-1)!.getBoundingClientRect();
+      return row.closest("table")!.parentElement!.getBoundingClientRect().right - last.right;
+    }));
+    expect(Math.min(...ends)).toBeGreaterThanOrEqual(0);
     await context.close();
   });
 }
