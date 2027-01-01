@@ -95,7 +95,7 @@ Dezfil keeps a copy: see [Refresh an import](#refresh-an-import).
 
 Other areas: **Current View**, a polygon you **Draw** or pick with **Select from Layer**, or a **Country**, **State** or **City** under **Boundaries**.
 
-**Places** take a **Category**, such as **Restaurants**, and **Divisions** a **Level**, such as **States & regions**.
+**Places** take a **Category**, such as **Restaurants**, which brings every kind of restaurant. Each place's own kind is in the table's `category` column, such as `italian_restaurant`. **Divisions** take a **Level**, such as **States & regions**.
 
 Under **Area rule**, **Entirely inside** leaves out features that cross the area's edge; **Touching the area** keeps them.
 
@@ -162,8 +162,6 @@ An upload cannot be refreshed: a new version becomes a new table.
 **The import says the file or area is too large.** Choose a smaller one, or ask an admin to raise the limit the message names: see [Limits](../api/limits.md).
 
 **"This server does not open private or internal addresses".** A database on your own network has such an address. An operator allows a host with `DEZFIL_EGRESS_ALLOWLIST`: see [Data and services](../self-host/configuration/services.md).
-
-**Overture Maps Places with a Category answer "An unexpected server error occurred."** Choose **Any category**, then filter in **SQL**, such as `WHERE category = 'restaurant'`.
 
 **"The server's certificate is not one a trusted authority issued for this host".** It is self-signed, from a provider's authority, or for another name. An operator can [add the authority](../self-host/what-leaves-the-instance.md#trust-a-private-certificate-authority), or you clear the check, without `channel_binding=require` in the URL.
 

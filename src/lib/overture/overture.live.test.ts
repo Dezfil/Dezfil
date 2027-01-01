@@ -6,6 +6,8 @@ import path from "node:path";
 import { closeMetadataDb } from "@/lib/metadata/db";
 import { withConnection } from "@/lib/duckdb";
 import { importOverture, countOverture, countOvertureLevels } from "./import";
+import { PLACE_CATEGORIES } from "./catalogue";
+import { readOvertureReleases } from "./releases";
 import {
   countryDivisionIndex,
   aggregateLevels,
@@ -19,11 +21,14 @@ import {
  *
  *   DEZFIL_TEST_OVERTURE=1 vitest run overture.live
  *
- * The release is pinned; releases are immutable, so counts are exact.
+ * The release is pinned; releases are immutable, so counts are exact. The
+ * bucket keeps the newest few alone: once the pinned one is gone, everything
+ * here fails until a newer one is named. The last case reads the newest, whose
+ * columns may have moved.
  */
 
 const live = describe.skipIf(process.env.DEZFIL_TEST_OVERTURE !== "1");
-const RELEASE = "2026-06-17.0";
+const RELEASE = "2026-12-16.0";
 const MINUTES = 60_000;
 
 // A small rectangle around Frankfurt — the historical failure case whose
@@ -231,6 +236,33 @@ live("overture live integration", () => {
       expect(bySubtype.locality).toBeGreaterThan(0);
       expect(levels.every((l) => l.count > 0)).toBe(true);
       expect(levels.every((l) => l.samples.length > 0)).toBe(true);
+    },
+  );
+
+  it(
+    "the newest release still has the columns a category reads",
+    { timeout: 5 * MINUTES },
+    async () => {
+      const { releases, source } = await readOvertureReleases({ refresh: true });
+      expect(source).toBe("fresh");
+      // The middle of Frankfurt.
+      const places = {
+        theme: "places" as const,
+        release: releases[0],
+        scope: { type: "bbox" as const, bbox: [8.67, 50.1, 8.69, 50.12] as [number, number, number, number] },
+        semantics: "within" as const,
+      };
+      for (const { value } of PLACE_CATEGORIES.slice(0, 2)) {
+        const { count } = await countOverture({ ...places, category: value });
+        expect(count, value).toBeGreaterThan(0);
+      }
+      const table = await importOverture(testAccountScope(), { ...places, category: "restaurant", name: "restaurants" });
+      const kinds = await withConnection(async (conn) =>
+        (await conn.runAndReadAll(
+          `SELECT DISTINCT category FROM read_parquet('${path.join(dir, "data", table.file)}')`,
+        )).getRowObjects().map((row) => String(row.category)));
+      expect(kinds).toContain("restaurant");
+      expect(kinds.length).toBeGreaterThan(3);
     },
   );
 });

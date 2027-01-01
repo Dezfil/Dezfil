@@ -78,20 +78,20 @@ export function isOvertureTheme(value: unknown): value is OvertureTheme {
   return typeof value === "string" && value in OVERTURE_THEMES;
 }
 
-/** Curated places categories (a picker, not free text). Values
- * are Overture taxonomy primaries. */
+/** Curated places categories (a picker, not free text). Values are names of
+ * Overture's places taxonomy, which says what each one holds:
+ * https://docs.overturemaps.org/guides/places/ */
 export const PLACE_CATEGORIES: { value: string; label: string }[] = [
   { value: "restaurant", label: "Restaurants" },
   { value: "cafe", label: "Cafés" },
   { value: "bar", label: "Bars" },
   { value: "fast_food_restaurant", label: "Fast food" },
   { value: "hotel", label: "Hotels" },
-  { value: "supermarket", label: "Supermarkets" },
-  { value: "grocery_store", label: "Grocery stores" },
+  { value: "grocery_store", label: "Supermarkets and grocery stores" },
   { value: "pharmacy", label: "Pharmacies" },
   { value: "hospital", label: "Hospitals" },
-  { value: "doctor", label: "Doctors" },
-  { value: "dentist", label: "Dentists" },
+  { value: "doctors_office", label: "Doctors" },
+  { value: "dental_clinic", label: "Dentists" },
   { value: "school", label: "Schools" },
   { value: "college_university", label: "Universities" },
   { value: "library", label: "Libraries" },
@@ -99,14 +99,28 @@ export const PLACE_CATEGORIES: { value: string; label: string }[] = [
   { value: "art_gallery", label: "Art galleries" },
   { value: "park", label: "Parks" },
   { value: "gym", label: "Gyms" },
-  { value: "bank", label: "Banks" },
+  { value: "bank_or_credit_union", label: "Banks and credit unions" },
   { value: "atm", label: "ATMs" },
   { value: "gas_station", label: "Gas stations" },
   { value: "ev_charging_station", label: "EV charging" },
   { value: "parking", label: "Parking" },
   { value: "bus_station", label: "Bus stations" },
   { value: "train_station", label: "Train stations" },
-  { value: "shopping_center", label: "Shopping centers" },
+  { value: "shopping_mall", label: "Shopping centers" },
   { value: "clothing_store", label: "Clothing stores" },
   { value: "hair_salon", label: "Hair salons" },
 ];
+
+/** The four words this picker offered until Overture renamed them in
+ * September 2026, each with the one that took its place in Overture's own
+ * list. Tables imported before keep the old word and are refreshed by it. */
+const RENAMED_CATEGORIES: ReadonlyMap<string, string> = new Map([
+  ["supermarket", "grocery_store"],
+  ["doctor", "doctors_office"],
+  ["dentist", "dental_clinic"],
+  ["shopping_center", "shopping_mall"],
+]);
+
+export function currentCategory(category: string): string {
+  return RENAMED_CATEGORIES.get(category) ?? category;
+}

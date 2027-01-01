@@ -654,7 +654,7 @@ export function OverturePane({
               : {}),
             ...(category ? { category } : {}),
           },
-          theme === "addresses" ? [] : ["names", "categories"],
+          theme === "addresses" ? [] : theme === "places" ? ["names", "taxonomy"] : ["names"],
         );
       } catch {
         return null;
