@@ -494,6 +494,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   back to that kind, and only what belongs to the kind you save is saved. When somebody else
   saved the map first, you can copy each of these texts before you reload.
 - A widget's row that shows **Unsaved** after a refused save says so to a screen reader too.
+- The tooltip of a workflow's step says once whether the step ever ran. A step whose first run
+  failed said "never run, run failed · never run successfully".
 - A tool's search says whose a table of somebody else is, and the tool reads the one you clicked.
   It took your own table of that name, or said that there is no such table.
 - When a layer's data cannot be downloaded because the layer lacks something, the note says what,

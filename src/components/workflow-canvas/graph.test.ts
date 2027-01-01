@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import type { OperationDef } from "@/lib/operations/catalog";
 import type { TableListing } from "../api";
 import type { WorkflowStep } from "../workflow-model";
-import { canvasGraph, conditionWords, type CanvasEdge } from "./graph";
+import { canvasGraph, conditionWords, disclosureOf, type CanvasEdge } from "./graph";
 
 const OPS = [
   { id: "sql_step", label: "SQL", group: "Data", symbol: "code", inputs: [] },
@@ -253,7 +253,22 @@ describe("the canvas graph", () => {
     const n = graph([s]).members.find((m) => m.kind === "node");
     expect(n?.kind === "node" && n.disclosure).toMatch(/^Buffer · n_out · stale, run failed, edited · last successful run /);
     const never = graph([step({ id: "n", operation: "buffer", parameters: { input: "stations", name: "n_out" }, reads: ["stations"] })]).members.find((m) => m.kind === "node");
-    expect(never?.kind === "node" && never.disclosure).toBe("Buffer · n_out · never run · never run successfully");
+    expect(never?.kind === "node" && never.disclosure).toBe("Buffer · n_out · never run");
+  });
+
+  it("says once, and as it is, whether the step ever ran", () => {
+    const said = (over: Partial<WorkflowStep>) => disclosureOf(step({ id: "n", operation: "buffer", parameters: {}, reads: [], ...over }), "Buffer", "n_out").replace(/(successful run) .*/, "$1 then");
+    const never = { conditions: ["never_run"], condition: "never_run" } as const, at = "2026-08-25T08:00:00Z";
+    const cases: [string, Partial<WorkflowStep>, string][] = [
+      ["never ran", { ...never, conditions: [...never.conditions] }, "never run"],
+      ["never ran and cannot", { conditions: ["broken", "never_run"], condition: "broken" }, "cannot run, never run"],
+      ["failed on its first run", { ...never, conditions: [...never.conditions], latestAttempt: { state: "failed" } }, "run failed · never run successfully"],
+      ["is on its first run", { ...never, conditions: [...never.conditions], latestAttempt: { state: "running" } }, "running · never run successfully"],
+      ["was stopped on its first run", { ...never, conditions: [...never.conditions], latestAttempt: { state: "cancelled" } }, "never run successfully"],
+      ["ran before and failed now", { conditions: ["current"], condition: "current", latestAttempt: { state: "failed" }, lastSuccessAt: at }, "run failed · last successful run then"],
+      ["ran before, is stale and failed now", { conditions: ["stale"], condition: "stale", latestAttempt: { state: "failed" }, lastSuccessAt: at }, "stale, run failed · last successful run then"],
+    ];
+    for (const [what, over, words] of cases) expect(said(over), what).toBe(`Buffer · n_out · ${words}`);
   });
 
   it("says of a template's result, and of one the reader cannot see, nothing about a run", () => {
