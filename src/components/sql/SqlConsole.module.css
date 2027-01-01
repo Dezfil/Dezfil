@@ -394,6 +394,38 @@
   visibility: hidden;
 }
 
+/* A finger has no hover to bring them out: they stand in the row, after the
+   number, large enough for one. */
+@media (hover: none) {
+  .row {
+    grid-template-columns: 18px minmax(0, 1fr) auto auto;
+  }
+
+  .rowActs {
+    position: static;
+    gap: 0;
+    margin-block: -3px;
+    padding: 0;
+    background: none;
+    transform: none;
+    visibility: inherit;
+  }
+
+  .row[data-selected] .rowActs {
+    background: none;
+  }
+
+  .row:is(:hover, :focus-within) .rowEnd {
+    visibility: inherit;
+  }
+
+  .rowActs .rowAct,
+  .cardActs .rowAct {
+    width: 36px;
+    height: 34px;
+  }
+}
+
 /* Someone else's dataset reads as it is typed: their SQL name, quieter,
    before the name. */
 .rowQualifier {
@@ -988,6 +1020,12 @@
 .card:hover .cardActs,
 .card:focus-within .cardActs {
   visibility: visible;
+}
+
+@media (hover: none) {
+  .cardActs {
+    visibility: inherit;
+  }
 }
 .historyFoot {
   display: flex;

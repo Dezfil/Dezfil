@@ -43,6 +43,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   just before the reload, the window says so. It stays in the browser tab, is never sent
   anywhere, and goes when you sign out, in any tab, or your session runs out. More than about
   250,000 characters are not kept.
+- In **Share**, the cross that takes a person out of a project is always there on a phone and a
+  tablet, and large enough for a finger. It showed only under a mouse pointer. So did the
+  buttons of a table and of an earlier query on the **SQL** page, and the file formats of a
+  layer in the **Export** menu.
 
 ## [0.14.0]
 

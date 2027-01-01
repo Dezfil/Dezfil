@@ -300,6 +300,8 @@
 }
 
 .sqlName {
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-family: var(--font-mono);
   font-size: var(--text-meta);
   color: var(--fg-muted);
@@ -465,6 +467,32 @@
 .removeGap {
   flex: none;
   width: 26px;
+}
+
+/* A finger has no hover to bring it out, and pressed it unseen. Large enough
+   for one, and the row no higher for it than it has to be. */
+@media (hover: none) {
+  .remove {
+    width: 44px;
+    height: 44px;
+    margin-block: -4px;
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .remove svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .removeGap {
+    width: 44px;
+  }
+
+  /* The wider cross takes its room from the role, and none from the name. */
+  .roleCell {
+    min-width: 0;
+  }
 }
 
 /* The hand-over, opened in place under the owner's row. */

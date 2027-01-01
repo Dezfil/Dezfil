@@ -140,6 +140,24 @@
   opacity: 1;
 }
 
+/* A finger points at nothing: every layer shows its files, large enough for
+ * one. */
+@media (hover: none) {
+  .menu .formats {
+    grid-template-rows: 1fr;
+  }
+
+  .menu .formatsIn {
+    gap: 8px;
+    opacity: 1;
+  }
+
+  .menu .formatsIn .format {
+    height: 34px;
+    padding: 0 12px;
+  }
+}
+
 /* The three files of a layer are compact buttons beside its name, not rows
  * of the menu. */
 .formatsIn .format {

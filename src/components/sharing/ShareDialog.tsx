@@ -35,8 +35,8 @@ import styles from "./ShareDialog.module.css";
  * The share dialog, one sheet: the people field with the Viewer or Editor
  * choice and Add on top, what the picked role gives under it, the directory
  * searched behind it; the project's people below, its owner pinned first,
- * each with a role menu and a remove revealed on hover or focus, a
- * deactivated member dimmed and marked; the hand-over revealed under the
+ * each with a role menu and a remove revealed on hover or focus, always
+ * there without a mouse, a deactivated member dimmed and marked; the hand-over revealed under the
  * owner's row from a member's "Make owner…"; and the quiet line naming a
  * dataset that refreshes through one of the owner's connections. Thin over
  * the API: every change is the API's, and what is said of one that did not
