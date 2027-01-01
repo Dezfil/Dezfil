@@ -7,6 +7,7 @@ import { HostElement, HostEvent } from "../../testing/dom-host";
 import { mountForm } from "../../testing/field-host";
 import { WidgetsTabHost } from "../../testing/widgets-tab";
 import { typedKnown, unsavedKnown } from "../../unsaved-note";
+import { notStored } from "../not-stored";
 import { mapChanges } from "../unsaved/map-changes";
 import { NOTHING_UNSAVED, UnsavedMapProvider } from "../unsaved/marks";
 
@@ -29,6 +30,8 @@ let set: (change: { widgets?: MapWidget[]; layers?: MapWithLayers["layers"]; foc
 let widgets: MapWidget[];
 /** What the card before a reload would list: each fact, and the text it offers. */
 let offered: () => (string | undefined)[][];
+/** Whether the publish panel and the preview say that something is not in the map. */
+let leftOut: () => boolean;
 let previewed: MapWidget | null;
 beforeEach(() => {
   page = mountForm();
@@ -50,6 +53,7 @@ async function open(first: MapWidget[], layers: MapWithLayers["layers"] = []) {
     const held = aMap({ widgets: state.widgets, layers: state.layers }), saved = useMemo(() => aMap({ widgets: state.stored, layers: state.layers }), [state.stored, state.layers]);
     const changes = mapChanges({ saved, held, typed: {}, open: typed });
     offered = () => changes.map(({ name, facts, copy }) => [name, facts.join(" "), copy]);
+    leftOut = () => notStored({ listed: [], saved: null, held, typed: {}, open: typed, failures: {} });
     return <UnsavedMapProvider value={state.refused ? { ...NOTHING_UNSAVED, changes } : NOTHING_UNSAVED}>
       <WidgetsTabHost map={held} focus={state.focus} shown={state.shown} onTyped={setTyped}
         saves={{ acceptedMap: saved, stale: state.refused === "newer", kept: state.refused === "failed" ? { saved, held, lanes: [] } : null }}
@@ -218,6 +222,26 @@ describe("the other kinds, looked at in an editor", () => {
     await page.press(page.button("Save"));
     expect(widgets[0]).toMatchObject({ type: "formula", layerId: "stops", agg: "count", unit: "bridges", note: null });
     expect([unsaved("w1"), asks()]).toEqual([false, false]);
+  });
+
+  it("count as unsaved for the row, the page and the publish panel alike, and a look does not", async () => {
+    await open([ABOUT], stops);
+    const counted = () => [unsaved("w1"), asks(), leftOut()];
+    await page.press(head("w1"));
+    await kind("formula");
+    await page.type(page.all("input")[1], "bridges");
+    await kind("note");
+    expect(counted()).toEqual([true, true, true]);
+    await page.press(page.button("Cancel"));
+    await page.press(head("w1"));
+    await kind("category");
+    await kind("note");
+    expect(counted()).toEqual([false, false, false]);
+    // A setting that is chosen there counts as much as a word.
+    await kind("formula");
+    await page.type(page.one("[data-widget-form]").querySelectorAll("select").at(-1)!, "compact");
+    await kind("note");
+    expect(counted()).toEqual([true, true, true]);
   });
 
   it("are as they were saved after Cancel", async () => {
