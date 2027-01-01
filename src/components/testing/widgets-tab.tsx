@@ -13,7 +13,7 @@ export function WidgetsTabHost({ shown = true, focus = null, onPreview, onTyped,
   onTyped?: (typed: WidgetDrafts["typed"]) => void;
   onChange: (widgets: MapWidget[]) => void;
 }) {
-  const drafts = useWidgetDrafts(tab.map, { acceptedMap: tab.map, kept: null });
+  const drafts = useWidgetDrafts(tab.map, { acceptedMap: tab.map, stale: false, kept: null });
   const { show, preview, typed } = drafts;
   useEffect(() => { if (focus) show(focus.id); }, [focus?.nonce]); // eslint-disable-line react-hooks/exhaustive-deps -- once for each request
   useEffect(() => onPreview?.(shown ? preview : null), [onPreview, shown, preview]);

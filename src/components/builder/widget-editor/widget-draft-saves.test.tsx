@@ -513,3 +513,38 @@ describe("a text that waits for another kind", () => {
     expect([values()[0], await noteIn()], "the refused title stands on the page").toEqual(["All stops", ""]);
   });
 });
+
+describe("a text typed for a widget that is deleted", () => {
+  it("is offered where somebody else saved before the deletion, with its own words", async () => {
+    await open([ABOUT, NEWS]);
+    await page.press(head("w1"));
+    await page.type(field("Counted by hand"), TEXT);
+    await remove("About", "note");
+    expect([waiting().length, asks()], "it goes with its widget").toEqual([0, false]);
+    await tooLate();
+    expect(offered).toEqual([["Note About", "Removed.", undefined], WAITS("Note About")]);
+    expect([waiting().length, asks()]).toEqual([0, true]);
+  });
+
+  it("is offered too where its own save was the one that came too late", async () => {
+    await open([COUNT, NEWS]);
+    await typedForNote();
+    await page.type(page.all("input")[1], "stops");
+    await page.press(page.button("Save"));
+    await remove("All stops");
+    await tooLate();
+    expect(offered).toEqual([["Widget Stops", "Removed.", undefined], ["Widget Stops", "Typed for Number: “All stops”, “stops”.", "All stops\nstops"], WAITS("Widget Stops")]);
+  });
+
+  it("is no matter where nothing was typed, or the deletion is stored", async () => {
+    await open([ABOUT, NEWS]);
+    await page.press(head("w1"));
+    await page.type(field("Counted by hand"), TEXT);
+    await remove("About", "note");
+    await stored();
+    await page.press(head("w2"));
+    await remove("News", "note");
+    await tooLate();
+    expect(offered).toEqual([["Note News", "Removed.", undefined]]);
+  });
+});

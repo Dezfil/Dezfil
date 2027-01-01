@@ -38,7 +38,7 @@ interface Kept {
   /** Its save, and what the server said to that. None once more is typed. */
   save?: { id: string; is: "sent" | "stored" | "refused" | "dismissed" };
 }
-type Saves = Pick<ReturnType<typeof useBuilderMutations>, "acceptedMap" | "kept">;
+type Saves = Pick<ReturnType<typeof useBuilderMutations>, "acceptedMap" | "stale" | "kept">;
 interface State { kept: ReadonlyMap<string, Kept>; open: string | null }
 /** The map as the page shows it, and the widgets the server has. */
 interface Page { widgets: readonly MapWidget[]; layers: readonly Layer[]; stored: readonly MapWidget[] }
@@ -91,7 +91,7 @@ function standing(key: string, { draft, under, save }: Kept, { widgets, layers, 
   return { key, draft: { ...seated, id: null }, on, touched: waits && draftTouched({ ...now, id: had && key }, had ? [had] : []) };
 }
 
-export function useWidgetDrafts(map: Pick<MapWithLayers, "widgets" | "layers"> | null, { acceptedMap, kept: refused }: Saves): WidgetDrafts {
+export function useWidgetDrafts(map: Pick<MapWithLayers, "widgets" | "layers"> | null, { acceptedMap, stale, kept: refused }: Saves): WidgetDrafts {
   const widgets = map?.widgets ?? NOTHING, layers = map?.layers ?? NOTHING, stored = acceptedMap?.widgets ?? NOTHING;
   const page = useMemo<Page>(() => ({ widgets, layers, stored }), [widgets, layers, stored]);
   const [state, setState] = useState<State>({ kept: new Map(), open: null });
@@ -118,7 +118,12 @@ export function useWidgetDrafts(map: Pick<MapWithLayers, "widgets" | "layers"> |
     setState({ kept, open: state.open !== null && kept.has(state.open) ? state.open : null });
   }
 
-  const written = JSON.stringify(all.filter(({ touched }) => touched).map(({ key, draft, on }) => typedWidget(draft, on ? key : `${PREVIEW_ID} ${key}`, on?.visible ?? true)));
+  // What is typed for a widget that was deleted here is the page's to offer
+  // where the deletion itself can no longer be stored.
+  const written = JSON.stringify([
+    ...all.filter(({ touched }) => touched).map(({ key, draft, on }) => typedWidget(draft, on ? key : `${PREVIEW_ID} ${key}`, on?.visible ?? true)),
+    ...(stale ? every : []).filter(({ kept, touched }) => kept.deleted && kept.under && touched).map(({ key, draft }) => ({ ...typedWidget(draft, key, true), deleted: true })),
+  ]);
   const typed = useMemo(() => (written === "[]" ? null : (JSON.parse(written) as TypedWidget[])), [written]);
   useUnsavedNote(typed !== null);
   useUnsavedNavigation(typed !== null);

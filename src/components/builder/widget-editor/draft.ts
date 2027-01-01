@@ -178,7 +178,11 @@ function chosenIn(type: WidgetType, settings: KindSettings | undefined): boolean
 
 /** A widget as it is typed: as its editor shows it, and as each other kind
  * that something was chosen or typed for in the same editor. */
-export interface TypedWidget extends MapWidget { others?: readonly MapWidget[] }
+export interface TypedWidget extends MapWidget {
+  others?: readonly MapWidget[];
+  /** The widget was deleted here, and that is not stored. */
+  deleted?: boolean;
+}
 export function typedWidget(d: Draft, id: string, visible: boolean): TypedWidget {
   const others = WIDGET_TYPES.filter((type) => type !== d.type && chosenIn(type, d.others?.[type]))
     .map((type) => materialize({ ...d, ...d.others![type], type }, id, visible));

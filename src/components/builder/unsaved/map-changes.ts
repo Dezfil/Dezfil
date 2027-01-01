@@ -118,12 +118,13 @@ const widgetName = (widget: MapWidget) => {
 };
 const midSentence = (name: string) => (name === "Note" ? "a note" : name === "New widget" ? "a new widget" : `the ${name.charAt(0).toLowerCase()}${name.slice(1)}`);
 
-function widgetChanges(before: readonly MapWidget[], after: readonly TypedWidget[]): MapChange[] {
+function widgetChanges(before: readonly MapWidget[], after: readonly TypedWidget[], gone: readonly TypedWidget[]): MapChange[] {
   const was = new Map(before.map((w) => [w.id, w])), is = new Map(after.map((w) => [w.id, w]));
   // The words somebody wrote; a unit and a caption count as much as a note.
-  const written = (widget: MapWidget) => (["unit", "note"] as const).flatMap((key) => (widget[key]?.trim() && widget[key] !== was.get(widget.id)?.[key] ? [widget[key]] : []));
-  const row = (widget: MapWidget, fact: string, kind?: MapWidget): MapChange => {
-    const name = widgetName(widget), words = fact === "Removed." ? [] : written(kind ?? widget);
+  const written = (widget: MapWidget, fields: readonly ("title" | "unit" | "note")[] = ["unit", "note"]) =>
+    fields.flatMap((key) => (widget[key]?.trim() && widget[key] !== was.get(widget.id)?.[key] ? [widget[key]] : []));
+  const row = (widget: MapWidget, fact: string, kind?: MapWidget, words = written(kind ?? widget)): MapChange => {
+    const name = widgetName(widget);
     return { id: `widget:${widget.id}${kind ? `:${kind.type}` : ""}`, tab: "widgets", name, called: midSentence(name), facts: [fact], ...(words.length ? { copy: words.join("\n") } : {}) };
   };
   // What waits for the kinds that the editor does not show, each told with its
@@ -131,9 +132,14 @@ function widgetChanges(before: readonly MapWidget[], after: readonly TypedWidget
   const waiting = (widget: MapWidget, others: readonly MapWidget[] = []) => others.filter((kind) => {
     const old = was.get(widget.id);
     return !old || !same({ ...old, title: kind.title, visible: kind.visible }, kind);
-  }).map((kind) => {
-    const words = written(kind).map((text) => `“${firstLine(text)}”`).join(", ");
-    return row(widget, words ? `Typed for ${WIDGET_KINDS[kind.type]}: ${words}.` : `Settings chosen for ${WIDGET_KINDS[kind.type]}.`, kind);
+  }).map((kind) => typedFor(widget, kind));
+  const typedFor = (widget: MapWidget, kind: MapWidget, words = written(kind)) =>
+    row(widget, words.length ? `Typed for ${WIDGET_KINDS[kind.type]}: ${words.map((text) => `“${firstLine(text)}”`).join(", ")}.` : `Settings chosen for ${WIDGET_KINDS[kind.type]}.`, kind, words);
+  // A widget that is deleted here stands on the map again after a reload, as
+  // the server has it: what was typed for it is told beside, the title too.
+  const typedBefore = (widget: MapWidget) => gone.filter(({ id }) => id === widget.id).flatMap(({ others, ...typed }) => {
+    const own = { ...typed, deleted: undefined, visible: widget.visible };
+    return [...(same(widget, own) ? [] : [typedFor(widget, own, written(own, ["title", "unit", "note"]))]), ...waiting(widget, others)];
   });
   const kept = (list: readonly MapWidget[], other: ReadonlyMap<string, MapWidget>) => list.filter((w) => other.has(w.id)).map((w) => w.id);
   return [
@@ -143,7 +149,7 @@ function widgetChanges(before: readonly MapWidget[], after: readonly TypedWidget
       if (same(old, w)) return rest;
       return [row(w, same({ ...old, visible: w.visible }, w) ? (w.visible ? "Shown." : "Hidden.") : "Changed."), ...rest];
     }),
-    ...before.filter((w) => !is.has(w.id)).map((w) => row(w, "Removed.")),
+    ...before.filter((w) => !is.has(w.id)).flatMap((w) => [row(w, "Removed.", undefined, []), ...typedBefore(w)]),
     ...(same(kept(before, is), kept(after, was)) ? [] : [{ id: "widgets", tab: "widgets" as const, name: "Widgets", called: "the widgets", facts: ["In a new order."] }]),
   ];
 }
@@ -192,14 +198,14 @@ export function mapChanges({ saved, held, typed, open }: HeldMap): MapChange[] {
   const before = new Map(saved.layers.map((l) => [l.id, l]));
   const layers = held.layers.map((layer) => withTypedLegend(layer, typed[layer.id]));
   const own = (layer: Layer, fact: string): MapChange => ({ id: `${layer.id}:layer`, tab: "layers", layerId: layer.id, name: layer.name, called: layer.name, facts: [fact] });
-  const written = open ?? [];
+  const written = (open ?? []).filter(({ deleted }) => !deleted), gone = (open ?? []).filter(({ deleted }) => deleted);
   const widgets = [...held.widgets.map((w) => written.find((one) => one.id === w.id) ?? w), ...written.filter((one) => !held.widgets.some((w) => w.id === one.id))];
   const order = (map: MapWithLayers, other: MapWithLayers) => map.layers.filter((l) => other.layers.some((o) => o.id === l.id)).map((l) => l.id);
   return [
     ...layers.flatMap((layer) => { const was = before.get(layer.id); return was ? layerChanges(was, layer) : [own(layer, "Added.")]; }),
     ...saved.layers.filter((l) => !held.layers.some((h) => h.id === l.id)).map((l) => own(l, "Removed.")),
     ...(same(order(saved, held), order(held, saved)) ? [] : [{ id: "order", tab: "layers" as const, name: "Layer order", called: "the layer order", facts: ["Changed."] }]),
-    ...widgetChanges(saved.widgets, widgets),
+    ...widgetChanges(saved.widgets, widgets, gone),
     ...(Object.keys(MAP) as MapOnly[]).flatMap((key) => { const change = MAP[key]?.(saved, held); return change ? [{ id: key, ...change }] : []; }),
   ];
 }
