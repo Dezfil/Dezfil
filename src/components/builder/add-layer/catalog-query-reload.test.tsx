@@ -4,6 +4,7 @@ import { writeTyped } from "../../auth/typed-text";
 import { installStores, readable } from "../../testing/browser-store";
 import { mountForm } from "../../testing/field-host";
 import { AddLayerCatalog } from "./AddLayerCatalog";
+import { giveUpQuery } from "./query-draft";
 
 /**
  * A query that is being written is there again after the page was loaded anew,
@@ -184,6 +185,7 @@ it.each<[string, () => Promise<unknown>, () => Promise<unknown>]>([
   ["the layer that was made of it", async () => { await typeNew(); await show({ createLayer: async () => ({ kind: "created" }) as never }); }, () => press("Add layer")],
   ["the update of its layer", () => changeStored({ updateLayer: async () => true }), () => press("Update layer")],
   ["its own text from before", changeStored, () => form.type(query(), STORED)],
+  ["the changes that were dropped, with the window closed", async () => { await changeStored(); await close(); }, async () => giveUpQuery("m1", "l1")],
 ])("is out of the tab at once with %s, and stays out", async (_, begins, ends) => {
   await begins();
   writeTyped();
@@ -216,4 +218,12 @@ it.each([
   expect(form.main.textContent ?? "").not.toContain("deep");
   await press("SQL query");
   expect(written()).toBe("");
+});
+
+it("opens on the layer's query once its changes were dropped, on the same page too", async () => {
+  await changeStored();
+  await close();
+  giveUpQuery("m1", "l1");
+  await show(editing(NEWER));
+  expect(written()).toBe(NEWER);
 });

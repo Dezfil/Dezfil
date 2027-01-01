@@ -1,7 +1,10 @@
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { closePrivateState, openPrivateState } from "../../auth/private-state";
+import { keepTyped } from "../../auth/typed-text";
 import { DocumentSequence } from "../../document-sequence";
+import { installStores, keysOf } from "../../testing/browser-store";
 import { aLayer, aMap } from "../../testing/a-map";
 import { installDomHost, type HostElement } from "../../testing/dom-host";
 import type { KeptChanges } from "../builder-drafts";
@@ -117,6 +120,19 @@ it("asks before it drops the changes, one row for each, and reads the map in pla
   await press("Drop my changes and reload");
   expect(recovered).toHaveBeenCalledWith({ map: fresh, renders: {} });
   expect(sequence.disposed).toBe(true);
+});
+
+it("gives up the query that it named as lost, and no other that is typed", async () => {
+  const { tab } = installStores(), kept = { sql: "SELECT 1", seed: null, name: { text: "", typed: false }, view: "sql", sent: false, stored: "SELECT 2", begunFrom: "SELECT 2" };
+  openPrivateState("alice", "first");
+  for (const layer of ["collisions", "berths", ""]) keepTyped(["map", "query", layer], () => kept, true);
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ ...aMap({ layers: [] }), editRevision: "new" })));
+  await show(<MapStateCards mapId="map" states={states} mutations={mutations({ stale: true, sequence: halted() })} />);
+  await press("Reload…");
+  expect(keysOf(tab).filter((key) => key.includes("query"))).toHaveLength(3);
+  await press("Drop my changes and reload");
+  expect(keysOf(tab).filter((key) => key.includes("query")).map((key) => key.slice(key.indexOf("["))).sort()).toEqual(['["map","query",""]', '["map","query","berths"]']);
+  closePrivateState();
 });
 
 it("keeps everything where the reload fails, and says it of the connection only then", async () => {

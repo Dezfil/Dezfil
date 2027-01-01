@@ -192,6 +192,14 @@ export class QueryDraft {
 const kept = new Map<string, QueryDraft>();
 onPrivateReset(() => { for (const draft of [...kept.values()]) draft.drop(); kept.clear(); });
 
+const placeOf = (mapId: string | undefined, layerId: string | undefined) => JSON.stringify([mapId ?? null, layerId ?? null]);
+
+/** What is typed for this layer's query is given up. */
+export function giveUpQuery(mapId: string, layerId: string): void {
+  kept.get(placeOf(mapId, layerId))?.drop();
+  forgetTyped([mapId, "query", layerId]);
+}
+
 /** The query being written at a place, or a new one. */
 function draftAt(place: string, stored: string | null, inTab: TypedPlace | null): QueryDraft {
   const found = kept.get(place);
@@ -210,7 +218,7 @@ export function useQueryDraft({ mapId, layer, onClose }: {
   layer: { id: string; sql: string } | null;
   onClose: () => void;
 }): { draft: QueryDraft; text: QueryText } {
-  const place = JSON.stringify([mapId ?? null, layer?.id ?? null]), stored = layer?.sql ?? null;
+  const place = placeOf(mapId, layer?.id), stored = layer?.sql ?? null;
   // One window holds one draft for as long as it is open.
   const draft = useMemo(() => draftAt(place, stored, mapId ? [mapId, "query", layer?.id ?? ""] : null), [place]); // eslint-disable-line react-hooks/exhaustive-deps
   const text = useSyncExternalStore(draft.subscribe, draft.snapshot, draft.snapshot);
