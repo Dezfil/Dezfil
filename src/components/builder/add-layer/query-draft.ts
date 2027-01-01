@@ -194,10 +194,13 @@ onPrivateReset(() => { for (const draft of [...kept.values()]) draft.drop(); kep
 
 const placeOf = (mapId: string | undefined, layerId: string | undefined) => JSON.stringify([mapId ?? null, layerId ?? null]);
 
-/** What is typed for this layer's query is given up. */
-export function giveUpQuery(mapId: string, layerId: string): void {
-  kept.get(placeOf(mapId, layerId))?.drop();
-  forgetTyped([mapId, "query", layerId]);
+/** This query, which was typed for a layer, is given up. What somebody has
+ * typed on since is another one, and stays. */
+export function giveUpQuery(mapId: string, layerId: string, sql: string): void {
+  const draft = kept.get(placeOf(mapId, layerId)), place: TypedPlace = [mapId, "query", layerId];
+  if ((draft?.snapshot().sql ?? queryBefore(place, true)?.sql ?? sql).trim() !== sql.trim()) return;
+  draft?.drop();
+  forgetTyped(place);
 }
 
 /** The query being written at a place, or a new one. */

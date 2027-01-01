@@ -185,7 +185,7 @@ it.each<[string, () => Promise<unknown>, () => Promise<unknown>]>([
   ["the layer that was made of it", async () => { await typeNew(); await show({ createLayer: async () => ({ kind: "created" }) as never }); }, () => press("Add layer")],
   ["the update of its layer", () => changeStored({ updateLayer: async () => true }), () => press("Update layer")],
   ["its own text from before", changeStored, () => form.type(query(), STORED)],
-  ["the changes that were dropped, with the window closed", async () => { await changeStored(); await close(); }, async () => giveUpQuery("m1", "l1")],
+  ["the changes that were dropped, with the window closed", async () => { await changeStored(); await close(); }, async () => giveUpQuery("m1", "l1", TYPED)],
 ])("is out of the tab at once with %s, and stays out", async (_, begins, ends) => {
   await begins();
   writeTyped();
@@ -223,7 +223,21 @@ it.each([
 it("opens on the layer's query once its changes were dropped, on the same page too", async () => {
   await changeStored();
   await close();
-  giveUpQuery("m1", "l1");
+  giveUpQuery("m1", "l1", TYPED);
   await show(editing(NEWER));
   expect(written()).toBe(NEWER);
+});
+
+it("keeps what was typed on after the changes that are dropped, on the page and in the tab", async () => {
+  const further = `${TYPED} ORDER BY deep`;
+  await changeStored();
+  await form.type(query(), further);
+  await close();
+  giveUpQuery("m1", "l1", TYPED);
+  await show(editing(NEWER));
+  expect(written()).toBe(further);
+  await reload();
+  giveUpQuery("m1", "l1", TYPED);
+  await show(editing(NEWER));
+  expect(written()).toBe(further);
 });

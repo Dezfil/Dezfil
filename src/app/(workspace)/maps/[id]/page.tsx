@@ -35,7 +35,8 @@ export default async function MapBuilderPage({
   if (!canReach(scope, "map", id)) notFound();
   // Both the builder and the reader open at the saved view, or framed to
   // the data while the map has no view of its own (map-opening.ts).
-  const framed = opensFramed(readMap(scope, id).viewport, instanceDefaults());
+  const { viewport } = readMap(scope, id);
+  const framed = opensFramed(viewport, instanceDefaults());
   // Whoever may not change the map reads it (a Viewer, or anyone while its
   // owner is deactivated); everyone else who reaches it builds. The reader
   // opens nothing that takes one of the instance's defaults.
@@ -69,7 +70,7 @@ export default async function MapBuilderPage({
     >
       <QueryLimitProvider ms={limits.queryTimeoutMs}>
         <ScreenDefaultsProvider defaults={instanceDefaults()}>
-          <MapOpeningProvider framed={framed} landed={layer ?? null}>
+          <MapOpeningProvider framed={framed} view={viewport} landed={layer ?? null}>
             <PreviewPageProvider start={startingView(instanceDefaults())} operatorPage={operatorPage()}>
               <MapBuilder
                 mapId={id}

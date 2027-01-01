@@ -125,7 +125,7 @@ it("asks before it drops the changes, one row for each, and reads the map in pla
 it("gives up the query that it named as lost, and no other that is typed", async () => {
   const { tab } = installStores(), kept = { sql: "SELECT 1", seed: null, name: { text: "", typed: false }, view: "sql", sent: false, stored: "SELECT 2", begunFrom: "SELECT 2" };
   openPrivateState("alice", "first");
-  for (const layer of ["collisions", "berths", ""]) keepTyped(["map", "query", layer], () => kept, true);
+  for (const layer of ["collisions", "berths", ""]) keepTyped(["map", "query", layer], () => (layer ? kept : { ...kept, stored: null, begunFrom: null }), true);
   vi.stubGlobal("fetch", vi.fn(async () => Response.json({ ...aMap({ layers: [] }), editRevision: "new" })));
   await show(<MapStateCards mapId="map" states={states} mutations={mutations({ stale: true, sequence: halted() })} />);
   await press("Reload…");

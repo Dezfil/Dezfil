@@ -24,6 +24,17 @@ async function mapWithMarks(page: Page, name: string) {
   await patchMap(page, id, { customBasemap: { url: ground.url, name: "Opening ground", force: true } });
   return id;
 }
+/** A query's result, added to a map that is there already. */
+async function addResultTo(page: Page, name: string) {
+  await page.goto("/sql");
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("SELECT ST_Point(3.4, 6.5) AS geom");
+  await page.getByRole("button", { name: "Run query" }).click();
+  await page.getByRole("button", { name: "Add as map layer" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: new RegExp(name) }).click();
+  await page.waitForURL("**/maps/*?layer=*");
+}
 const savedView = async (page: Page, id: string) => (await (await page.request.get(`/api/maps/${id}`)).json()).viewport;
 
 test("a map with no view of its own opens framed to its data and keeps that view", async ({ page, context, baseURL }) => {
@@ -67,27 +78,102 @@ test("a map with a view of its own opens there, on every visit", async ({ page, 
   } finally { await readThenWriteRequestSetup(page.request, `/api/maps/${id}`, () => ({ method: "DELETE" })); }
 });
 
-test("a map that a layer landed on opens framed once, and then where it was left", async ({ page, context, baseURL }) => {
+test("a map that a layer was added to opens framed until that view is saved, and then where it was left", async ({ page, context, baseURL }) => {
   if (!baseURL || new URL(baseURL).port === "3000") throw new Error("Use an isolated instance on a separate port.");
   await routeHouse(context);
   await page.goto("/maps");
-  const id = await mapWithMarks(page, "Opening under a layer's address");
+  const name = `Opening with a new layer ${runTag()}`, id = await mapWithMarks(page, name);
+  const host = page.locator("[data-map-camera]");
+  const zoom = async () => (await paintedCamera(host)).zoom;
+  const settled = async () => { await expect.poll(async () => Math.abs((await savedView(page, id)).zoom - (await zoom())), { timeout: 20_000 }).toBeLessThan(1e-6); };
+  const set = { lng: 2, lat: 4, zoom: 5, pitch: 0, bearing: 0 };
   try {
-    await patchMap(page, id, { viewport: { lng: 2, lat: 4, zoom: 5, pitch: 0, bearing: 0 } });
-    const layers = (await (await page.request.get(`/api/maps/${id}`)).json()).layers as { id: string }[];
-    const host = page.locator("[data-map-camera]");
-    await page.goto(`/maps/${id}?layer=${layers[0].id}`);
-    await expect.poll(async () => (await savedView(page, id)).zoom, { message: "framed for the layer, and saved", timeout: 20_000 }).toBeGreaterThan(10);
-    await expect.poll(async () => Math.abs((await savedView(page, id)).zoom - (await paintedCamera(host)).zoom), { timeout: 20_000 }).toBeLessThan(1e-6);
+    await patchMap(page, id, { viewport: set });
+    // No view is saved at first, as for somebody who loads the page anew at once.
+    const saves = (url: URL) => url.pathname === `/api/maps/${id}`;
+    await page.route(saves, (route) => route.request().method() === "PATCH" && "viewport" in route.request().postDataJSON()
+      ? route.fulfill({ status: 503, json: { code: "busy", message: "Later." } }) : route.fallback());
+    await addResultTo(page, name);
+    await expect.poll(zoom, { message: "framed for the layer", timeout: 20_000 }).toBeGreaterThan(10);
+    await page.reload();
+    await expect.poll(zoom, { message: "framed again, as nothing is saved", timeout: 20_000 }).toBeGreaterThan(10);
+    expect(await savedView(page, id)).toEqual(set);
+    await page.unroute(saves);
+    await expect.poll(async () => (await savedView(page, id)).zoom, { message: "and saved", timeout: 20_000 }).toBeGreaterThan(10);
+    await settled();
     const framed = await savedView(page, id);
     await page.getByRole("button", { name: "Zoom out" }).click();
     await expect.poll(async () => (await savedView(page, id)).zoom, { message: "the view that was set is saved", timeout: 20_000 }).toBeLessThan(framed.zoom - 0.9);
-    await expect.poll(async () => Math.abs((await savedView(page, id)).zoom - (await paintedCamera(host)).zoom), { timeout: 20_000 }).toBeLessThan(1e-6);
+    await settled();
     const left = await savedView(page, id);
     await page.reload();
     await expect(page.getByText("1 feature", { exact: true }).first()).toBeVisible();
     await expectPaintedCamera(host, { pitch: 0, bearing: 0, ...left });
     expect(await savedView(page, id)).toEqual(left);
+    // Loaded anew once more before the view was set, and then, in the page that
+    // stands, for what somebody else saved.
+    await patchMap(page, id, { viewport: set });
+    await page.reload();
+    await expect.poll(zoom, { message: "framed while the map has the view it had", timeout: 20_000 }).toBeGreaterThan(10);
+    await expect.poll(async () => (await savedView(page, id)).zoom, { timeout: 20_000 }).toBeGreaterThan(10);
+    await page.getByRole("button", { name: "Zoom out" }).click();
+    await expect.poll(async () => (await savedView(page, id)).zoom, { timeout: 20_000 }).toBeLessThan(framed.zoom - 0.9);
+    await settled();
+    const again = await savedView(page, id);
+    const renamed = await readThenWriteRequestSetup(page.request, `/api/maps/${id}`, () => ({ method: "PATCH", options: { data: { name: `${name}, by somebody else` } } }));
+    expect(renamed.status()).toBe(200);
+    await page.getByRole("button", { name: "Hide layer" }).first().click();
+    const notice = page.locator("[data-stale-recovery]");
+    await notice.getByRole("button", { name: /^Reload/ }).click();
+    await notice.getByRole("button", { name: "Drop my changes and reload" }).click();
+    await expect(notice).toHaveCount(0);
+    await page.waitForTimeout(2000);
+    await expectPaintedCamera(host, { pitch: 0, bearing: 0, ...again });
+    expect(await savedView(page, id)).toEqual(again);
+  } finally { await readThenWriteRequestSetup(page.request, `/api/maps/${id}`, () => ({ method: "DELETE" })); }
+});
+
+test("a phone, which saves no view, opens a map framed for its new layer each time", async ({ browser, page, baseURL }) => {
+  if (!baseURL || new URL(baseURL).port === "3000") throw new Error("Use an isolated instance on a separate port.");
+  await page.goto("/maps");
+  const name = `Opening on a phone ${runTag()}`, id = await mapWithMarks(page, name);
+  const set = { lng: 2, lat: 4, zoom: 5, pitch: 0, bearing: 0 };
+  await patchMap(page, id, { viewport: set });
+  const context = await browser.newContext({ baseURL, storageState: await page.context().storageState(), viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  try {
+    await routeHouse(context);
+    const phone = await context.newPage(), host = phone.locator("[data-map-camera]");
+    const framed = async (when: string) => { await expect.poll(async () => (await paintedCamera(host)).zoom, { message: when, timeout: 20_000 }).toBeGreaterThan(9); };
+    await addResultTo(phone, name);
+    await framed("at the arrival");
+    await phone.reload();
+    await framed("loaded anew");
+    const address = phone.url();
+    await phone.goto("/maps");
+    await phone.goBack();
+    await expect(phone).toHaveURL(address);
+    await framed("after Back");
+    expect(await savedView(page, id)).toEqual(set);
+  } finally {
+    await context.close();
+    await readThenWriteRequestSetup(page.request, `/api/maps/${id}`, () => ({ method: "DELETE" }));
+  }
+});
+
+test("the address of a map with a new layer opens it at its saved view for whoever it is sent to", async ({ page, context, baseURL }) => {
+  if (!baseURL || new URL(baseURL).port === "3000") throw new Error("Use an isolated instance on a separate port.");
+  await routeHouse(context);
+  await page.goto("/maps");
+  const id = await mapWithMarks(page, "Opening under a sent address");
+  const camera = { lng: 2, lat: 4, zoom: 5, pitch: 0, bearing: 0 };
+  try {
+    await patchMap(page, id, { viewport: camera });
+    const { layers } = await (await page.request.get(`/api/maps/${id}`)).json() as { layers: { id: string }[] };
+    await page.goto(`/maps/${id}?layer=${layers[0].id}`);
+    await expect(page.getByText("1 feature", { exact: true }).first()).toBeVisible();
+    await expectPaintedCamera(page.locator("[data-map-camera]"), camera);
+    await page.waitForTimeout(1500);
+    expect(await savedView(page, id)).toEqual(camera);
   } finally { await readThenWriteRequestSetup(page.request, `/api/maps/${id}`, () => ({ method: "DELETE" })); }
 });
 

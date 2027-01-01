@@ -39,7 +39,7 @@ export function MapStateCards({ mapId, mutations, states, onRecovered }: {
       sequence.dispose();
       // Named as lost in the question before, and the next editor finds none.
       giveUpWidgets(mapId);
-      for (const { id, layerId } of unsaved.changes) if (layerId && id === `${layerId}:sql`) giveUpQuery(mapId, layerId);
+      for (const { id, layerId, copy } of unsaved.changes) if (layerId && copy && id === `${layerId}:sql`) giveUpQuery(mapId, layerId, copy);
       onRecovered?.(seed);
     } catch (cause) {
       // The map is out of reach by now: that is no matter of the connection,
