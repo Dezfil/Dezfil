@@ -301,6 +301,43 @@ describe("effective queries on the hardened engine", () => {
     expect(Number(coarse[0].count)).toBe(4);
   });
 
+  describe("at the 180° meridian", () => {
+    // Two on each side of the line, two on the line itself, one far from it.
+    const PACIFIC: [number, number][] = [
+      [179.9, -17.5], [179.2, 51.9], [-179.9, -17.6], [-178.8, 51.4], [180, 10], [-180, -40], [13.4, 52.5],
+    ];
+    const pacific = `SELECT i, ST_Point(lng, lat) AS geometry FROM (VALUES ${PACIFIC.map(([lng, lat], i) => `(${i}, ${lng}::DOUBLE, ${lat}::DOUBLE)`).join(", ")}) AS v(i, lng, lat)`;
+    const cells = (type: "hexbin" | "grid", cellKm: number) =>
+      effectiveSql({ sql: pacific, filters: [], viz: { type, cellKm, aggregate: { fn: "count" } } }, "geometry");
+
+    for (const type of ["hexbin", "grid"] as const) {
+      it.each([1, 100, 437.5])(`${type} cells of %s km stay on their side of it`, async (cellKm) => {
+        const boxes = await run(
+          `SELECT ST_XMin(geometry) AS w, ST_XMax(geometry) AS e, ST_Area(geometry) AS area, ST_IsValid(geometry) AS valid,
+                  ST_GeometryType(geometry) AS kind, count FROM (${cells(type, cellKm)}) AS c`,
+        );
+        expect(boxes.reduce((sum, row) => sum + Number(row.count), 0)).toBe(PACIFIC.length);
+        for (const box of boxes) {
+          // No cell is as wide as half the world: one that is was drawn the long way round.
+          expect(Number(box.e) - Number(box.w)).toBeLessThan(15);
+          expect(Number(box.w)).toBeGreaterThanOrEqual(-180);
+          expect(Number(box.e)).toBeLessThanOrEqual(180);
+          expect(Number(box.area)).toBeGreaterThan(0);
+          expect(box.valid).toBe(true);
+          expect(box.kind).toBe("POLYGON");
+        }
+      });
+
+      it(`${type} cells there hold the points they count`, async () => {
+        const held = await run(
+          `SELECT p.i FROM (${pacific}) AS p
+           JOIN (${cells(type, 100)}) AS c ON ST_DWithin(c.geometry, p.geometry, 1e-6)`,
+        );
+        expect(new Set(held.map((row) => Number(row.i))).size).toBe(PACIFIC.length);
+      });
+    }
+  });
+
   it("filters apply before aggregation and injection attempts stay data", async () => {
     const filters: LayerFilter[] = [
       { field: "riders", kind: "range", min: 400, max: null },

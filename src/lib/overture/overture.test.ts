@@ -94,11 +94,11 @@ describe("query shaping", () => {
       "places",
       "2026-06-17.0",
       BERLIN,
-      ["names", "categories", "geometry"],
+      ["names", "taxonomy", "geometry"],
       undefined,
     );
     expect(withStructs).toContain(`names."primary" AS name`);
-    expect(withStructs).toContain(`categories."primary" AS category`);
+    expect(withStructs).toContain(`taxonomy."primary" AS category`);
 
     const without = buildOvertureSelect(
       "addresses",
@@ -124,10 +124,10 @@ describe("query shaping", () => {
       "places",
       "2026-06-17.0",
       BERLIN,
-      ["names", "categories"],
+      ["names", "taxonomy"],
       "restaurant",
     );
-    expect(sql).toContain(`categories."primary" = 'restaurant'`);
+    expect(sql).toContain(`list_contains(taxonomy.hierarchy, 'restaurant')`);
     expect(sql).toContain("bbox.xmin <= 13.761");
     const buildings = buildOvertureSelect(
       "buildings",

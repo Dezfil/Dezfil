@@ -6,6 +6,9 @@ import path from "node:path";
 import { closeMetadataDb } from "@/lib/metadata/db";
 import { withConnection } from "@/lib/duckdb";
 import { importOverture, countOverture, countOvertureLevels } from "./import";
+import { PLACE_CATEGORIES } from "./catalogue";
+import { overtureWhereClauses } from "./query";
+import { readOvertureReleases } from "./releases";
 import {
   countryDivisionIndex,
   aggregateLevels,
@@ -19,11 +22,14 @@ import {
  *
  *   DEZFIL_TEST_OVERTURE=1 vitest run overture.live
  *
- * The release is pinned; releases are immutable, so counts are exact.
+ * The release is pinned; releases are immutable, so counts are exact. The
+ * bucket keeps the newest few alone: once the pinned one is gone, everything
+ * here fails until a newer one is named. The last case reads the newest, whose
+ * columns may have moved.
  */
 
 const live = describe.skipIf(process.env.DEZFIL_TEST_OVERTURE !== "1");
-const RELEASE = "2026-06-17.0";
+const RELEASE = "2026-12-16.0";
 const MINUTES = 60_000;
 
 // A small rectangle around Frankfurt — the historical failure case whose
@@ -231,6 +237,41 @@ live("overture live integration", () => {
       expect(bySubtype.locality).toBeGreaterThan(0);
       expect(levels.every((l) => l.count > 0)).toBe(true);
       expect(levels.every((l) => l.samples.length > 0)).toBe(true);
+    },
+  );
+
+  it(
+    "the newest release still has the columns a category reads",
+    { timeout: 5 * MINUTES },
+    async () => {
+      const { releases, source } = await readOvertureReleases({ refresh: true });
+      expect(source).toBe("fresh");
+      // The west of Berlin: small, and with a place of every category, its
+      // bus station and a shopping center among them.
+      const places = {
+        theme: "places" as const,
+        release: releases[0],
+        scope: { type: "bbox" as const, bbox: [13.26, 52.49, 13.31, 52.52] as [number, number, number, number] },
+        semantics: "within" as const,
+      };
+      const table = await importOverture(testAccountScope(), { ...places, name: "places" });
+      // The category's own filter, over the places that came: each of the
+      // picker's words still finds some.
+      const found = await withConnection(async (conn) => {
+        const source = `read_parquet('${path.join(dir, "data", table.file)}')`;
+        const missing: string[] = [];
+        for (const { value } of PLACE_CATEGORIES) {
+          const [where] = overtureWhereClauses({
+            theme: "places", release: places.release, scope: { kind: "bbox", bbox: places.scope.bbox }, semantics: "within", category: value,
+          }).slice(-1);
+          const counted = await conn.runAndReadAll(`SELECT count(*) AS n FROM ${source} WHERE ${where}`);
+          if (!Number(counted.getRowObjects()[0].n)) missing.push(value);
+        }
+        const kinds = await conn.runAndReadAll(`SELECT count(DISTINCT category) AS n FROM ${source}`);
+        return { missing, kinds: Number(kinds.getRowObjects()[0].n) };
+      });
+      expect(found.missing).toEqual([]);
+      expect(found.kinds).toBeGreaterThan(100);
     },
   );
 });

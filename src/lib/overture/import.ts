@@ -86,7 +86,7 @@ export interface OvertureImportParams {
   semantics: AreaSemantics;
   /** Divisions only: the Overture subtype to import. */
   level?: string;
-  /** Places-only category filter (curated taxonomy primary). */
+  /** Places-only category filter: a name of Overture's places taxonomy. */
   category?: string;
 }
 

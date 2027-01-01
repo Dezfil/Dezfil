@@ -65,7 +65,9 @@ export const ERROR_CATALOGUE: Record<ErrorCode, string> = {
     "around an existing table. The same answer refuses a PostGIS connection " +
     "named like another of the account's connections. Choose another name.",
   not_refreshable:
-    "The table has no re-runnable remote source, so it cannot be refreshed.",
+    "The table has no remote source that can be run again, or what the " +
+    "source has now would put the table back or empty it. The message says " +
+    "which, and the table stays as it is.",
   dependencies_unresolved:
     "A layer's or workflow step's statement could not be analyzed, or the " +
     "check ran out of time, so the tables a map or workflow reads, or " +

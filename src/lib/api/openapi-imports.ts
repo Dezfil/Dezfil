@@ -140,7 +140,10 @@ export const IMPORT_PATHS = {
                 },
                 category: {
                   type: "string",
-                  description: "Places-only category filter.",
+                  description:
+                    "Places only: a category of Overture's places taxonomy, " +
+                    "such as restaurant, with every kind under it, such as " +
+                    "italian_restaurant.",
                 },
                 name: {
                   type: "string",

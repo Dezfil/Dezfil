@@ -95,7 +95,7 @@ Dezfil keeps a copy: see [Refresh an import](#refresh-an-import).
 
 Other areas: **Current View**, a polygon you **Draw** or pick with **Select from Layer**, or a **Country**, **State** or **City** under **Boundaries**.
 
-**Places** take a **Category**, such as **Restaurants**, and **Divisions** a **Level**, such as **States & regions**.
+**Places** take a **Category**, such as **Restaurants**, with every kind of it, and **Divisions** a **Level**, such as **States & regions**.
 
 Under **Area rule**, **Entirely inside** leaves out features that cross the area's edge; **Touching the area** keeps them.
 
@@ -143,7 +143,7 @@ The table stays as it is when its link leads to a web page, or to a CSV, GeoJSON
 
 A CSV's number column becomes text when a value in it is no number, and the page names it. Correct the file, then refresh again.
 
-When a newer Overture Maps release is out, click **Update to it**.
+When a newer Overture Maps release is out, click **Update to it**. If its words for `category` are new, correct the layers that filter or color by it.
 
 A connection's page refreshes its snapshots one by one or with **Refresh all**.
 
@@ -162,8 +162,6 @@ An upload cannot be refreshed: a new version becomes a new table.
 **The import says the file or area is too large.** Choose a smaller one, or ask an admin to raise the limit the message names: see [Limits](../api/limits.md).
 
 **"This server does not open private or internal addresses".** A database on your own network has such an address. An operator allows a host with `DEZFIL_EGRESS_ALLOWLIST`: see [Data and services](../self-host/configuration/services.md).
-
-**Overture Maps Places with a Category answer "An unexpected server error occurred."** Choose **Any category**, then filter in **SQL**, such as `WHERE category = 'restaurant'`.
 
 **"The server's certificate is not one a trusted authority issued for this host".** It is self-signed, from a provider's authority, or for another name. An operator can [add the authority](../self-host/what-leaves-the-instance.md#trust-a-private-certificate-authority), or you clear the check, without `channel_binding=require` in the URL.
 

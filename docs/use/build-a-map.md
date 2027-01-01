@@ -216,12 +216,6 @@ Only the person who drew a shape can change it or take it back. On a shared map,
 
 **Arc, Line, Icon, Cluster and Heatmap are grayed out on a big layer.** It has too many features. Filter it or bin it first.
 
-**Bands of color cross the whole map with Hex bins or Grid.** A cell on the 180° meridian, in the Pacific, is drawn the long way round the world. Leave the points next to that meridian out of the layer's query with **More actions** › **Edit source**. A margin of 2° holds for cells up to 100 km, as here on `earthquakes`:
-
-```sql title="SQL query"
-SELECT * FROM earthquakes WHERE ST_X(geometry) BETWEEN -178 AND 178
-```
-
 **Add layer or Update layer is grayed out.** The dialog says why: there is no geometry column, or the query has a mistake. If it offers **Set geometry**, click it, then add the table again.
 
 **A layer's card says error, or that a table is gone.** Click the card to read why. Import the table again, or fix the query with **More actions** › **Edit source**.

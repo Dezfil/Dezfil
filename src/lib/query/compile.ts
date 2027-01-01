@@ -13,6 +13,7 @@ import {
   type OdViz,
 } from "@/lib/viz";
 import type { OdEndpoint } from "@/lib/od";
+import { WORLD_EDGE_M } from "@/lib/hex-bin";
 
 /**
  * The one compilation rule: a layer's effective query is its SQL, refined by
@@ -209,6 +210,16 @@ function aggregateExpression(aggregate: Aggregate): string {
   return `${aggregate.fn}(${ident(aggregate.attribute)}::DOUBLE)`;
 }
 
+/** A cell's polygon in web-mercator meters, as one in longitude and latitude,
+ * without what lies beyond the 180° meridian (see `withinWorld`, its twin in
+ * lib/hex-bin). Only a cell that reaches the line is cut. */
+function cellGeometry(polygon: string, west: string, south: string, east: string, north: string): string {
+  const edge = numberLiteral(WORLD_EDGE_M);
+  return `ST_Transform(CASE WHEN ${west} < -${edge} OR ${east} > ${edge}
+         THEN ST_Intersection(${polygon}, ST_MakeEnvelope(-${edge}, ${south}, ${edge}, ${north}))
+         ELSE ${polygon} END, 'EPSG:3857', 'EPSG:4326', true)`;
+}
+
 /** The optional elevation column: a second aggregate the cells
  * expose for extrusion, reserved and tooltip-hidden. */
 function elevationColumn(elevation: Aggregate | undefined): string {
@@ -240,9 +251,13 @@ function hexbinSql(
          "__cx" - ${width}, "__cy" - ${half},
          "__cx" - ${width}, "__cy" + ${half},
          "__cx", "__cy" + ${edge})`;
+  const cell = cellGeometry(
+    `ST_GeomFromText(${wkt})`,
+    `"__cx" - ${width}`, `"__cy" - ${edge}`, `"__cx" + ${width}`, `"__cy" + ${edge}`,
+  );
   return `SELECT ${aggregateExpression(aggregate)} AS ${ident(AGG_VALUE)},
        count(*) AS ${ident(AGG_COUNT)},
-       ${elevationColumn(elevation)}ST_Transform(ST_GeomFromText(${wkt}), 'EPSG:3857', 'EPSG:4326', true) AS "geometry"
+       ${elevationColumn(elevation)}${cell} AS "geometry"
 FROM (
   SELECT ${sqrt3} * ${edge} * ("__q" + "__r" / 2) AS "__cx",
          1.5 * ${edge} * "__r" AS "__cy", *
@@ -281,10 +296,11 @@ function gridSql(
   elevation?: Aggregate,
 ): string {
   const size = numberLiteral(cellKm * 1000); // web-mercator meters
+  const sides = [`"__x0"`, `"__y0"`, `"__x0" + ${size}`, `"__y0" + ${size}`] as const;
+  const cell = cellGeometry(`ST_MakeEnvelope(${sides.join(", ")})`, ...sides);
   return `SELECT ${aggregateExpression(aggregate)} AS ${ident(AGG_VALUE)},
        count(*) AS ${ident(AGG_COUNT)},
-       ${elevationColumn(elevation)}ST_Transform(ST_MakeEnvelope("__x0", "__y0", "__x0" + ${size}, "__y0" + ${size}),
-                    'EPSG:3857', 'EPSG:4326', true) AS "geometry"
+       ${elevationColumn(elevation)}${cell} AS "geometry"
 FROM (
   SELECT floor(ST_X("__m") / ${size}) * ${size} AS "__x0",
          floor(ST_Y("__m") / ${size}) * ${size} AS "__y0", *

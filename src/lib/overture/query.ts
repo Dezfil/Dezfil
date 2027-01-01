@@ -1,5 +1,5 @@
 import type { Bbox } from "@/lib/bbox";
-import { OVERTURE_THEMES, type OvertureTheme } from "./catalogue";
+import { currentCategory, OVERTURE_THEMES, type OvertureTheme } from "./catalogue";
 import { OVERTURE_S3_BASE } from "./bucket";
 
 /**
@@ -109,7 +109,7 @@ export interface OvertureSelection {
   semantics: AreaSemantics;
   /** Divisions only: the Overture subtype to import. */
   level?: string;
-  /** Places only: category filter. */
+  /** Places only: a category of Overture's taxonomy, with every kind under it. */
   category?: string;
 }
 
@@ -160,7 +160,9 @@ export function overtureWhereClauses(selection: OvertureSelection): string[] {
     if (selection.level) where.push(`subtype = ${lit(selection.level)}`);
   }
   if (selection.category && OVERTURE_THEMES[theme].categoryFilter) {
-    where.push(`categories."primary" = ${lit(selection.category)}`);
+    // The hierarchy runs from the broadest name to the place's own, so an
+    // Italian restaurant is a restaurant too.
+    where.push(`list_contains(taxonomy.hierarchy, ${lit(currentCategory(selection.category))})`);
   }
   return where;
 }
@@ -171,10 +173,10 @@ function promotedColumns(theme: OvertureTheme, presentColumns: string[]): string
     promoted.push(`names."primary" AS name`);
   }
   if (
-    presentColumns.includes("categories") &&
+    presentColumns.includes("taxonomy") &&
     !presentColumns.includes("category")
   ) {
-    promoted.push(`categories."primary" AS category`);
+    promoted.push(`taxonomy."primary" AS category`);
   }
   return promoted.length > 0 ? `${promoted.join(", ")}, *` : "*";
 }

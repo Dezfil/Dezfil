@@ -377,6 +377,15 @@ async function performRefresh(
           newParams = { ...table.sourceParams, release };
         }
         meta = await buildOvertureArtifact(params, artifact);
+        // A category's name can go from one release to the next, and then it
+        // finds nothing: no reason to empty the table that has its places.
+        if (params.category && meta.rowCount === 0 && table.rowCount > 0) {
+          throw new ApiError(
+            "not_refreshable",
+            `Overture's release ${params.release} has no place of the category "${params.category}" in this area, so table "${name}" was not updated, and its data is unchanged. Overture may have renamed the category: import the places again with its name of today.`,
+            409,
+          );
+        }
         break;
       }
       // a derived table is not an import and must not be told it was
