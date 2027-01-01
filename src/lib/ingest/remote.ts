@@ -25,6 +25,7 @@ import type { DuckDBBlobValue } from "@duckdb/node-api";
 import { withConnection } from "@/lib/duckdb";
 import { detectFormat } from "./ingest";
 import { RefusedFile } from "./json-system";
+import { isWebPage } from "./web-page";
 import { ingestSource, type IngestResult } from "./gdal-formats";
 
 /**
@@ -339,6 +340,9 @@ async function downloadToScratch(
   currentTrustedOperation()?.defer(() => removeAccountFile(tmpPath, { force: true }));
   try {
     await downloadHttp(url, tmpPath, budget, shown, accountId);
+    if (await isWebPage(tmpPath)) {
+      throw new ApiError("malformed_file", `There is a web page at ${shown}, not a file. Open the link in a browser: it may ask for a sign-in, or have expired.`, 422);
+    }
   } catch (error) {
     currentTrustedOperation()?.refuseIfFinal(error);
     await removeAccountFile(tmpPath, { force: true });

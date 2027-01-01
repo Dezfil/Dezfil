@@ -9,7 +9,7 @@ import { getTableByName, insertTable } from "@/lib/metadata/tables";
 import { removeTable } from "@/lib/table-service";
 import { getTileRecord, upsertTileRecord } from "@/lib/metadata/tiles";
 import { dataDir } from "@/lib/config";
-import { resetQueryInstance, connectQueryInstance } from "@/lib/duckdb";
+import { resetQueryInstance, connectQueryInstance, withConnection } from "@/lib/duckdb";
 import { boundedEvaluation } from "@/lib/query/bounded";
 import { ApiError } from "@/lib/api/errors";
 import { registerTableViews } from "@/lib/query/views";
@@ -28,7 +28,7 @@ let dir: string;
 let server: Server;
 let base: string;
 let rows = 2;
-let bodyOverride: string | null = null;
+let bodyOverride: string | Buffer | null = null;
 let failNext = false;
 let onRequest: (() => void) | null = null;
 
@@ -234,6 +234,127 @@ describe("refreshTable", () => {
       expect(getTableByName(imported.name)).toMatchObject({ rowCount: 3, file: imported.file });
       expect(await evalCount(imported.name)).toBe(3);
     }
+  });
+
+  it.each([
+    ["a sign-in page", "<!DOCTYPE html>\n<html lang=\"de\">\n<head><title>Anmelden, bitte</title></head>\n<body><form></form></body></html>\n"],
+    ["a page behind a byte order mark, a blank line and a remark", "\uFEFF\n<!-- cached, 3 -->\n<HTML><body>gone</body></HTML>"],
+    ["a page that only leads on", "<script>location.href='/login'</script>\n"],
+  ])("keeps the rows of a CSV whose link now answers with %s", async (_, page) => {
+    const before = await importOne(`${base}/points.csv`);
+    bodyOverride = page;
+    await expect(refreshTable(testAccountScope(), before.name)).rejects.toMatchObject({
+      code: "malformed_file", status: 422,
+      message: `There is a web page at ${base}/points.csv, not a file. Open the link in a browser: it may ask for a sign-in, or have expired.`,
+    });
+    expect(getTableByName(before.name)).toMatchObject({ rowCount: 2, file: before.file, geometryType: "POINT" });
+    expect(await evalCount(before.name)).toBe(2);
+  });
+
+  it.each([
+    ["a message", '{"error":"This link has expired"}\n'],
+    ["words alone", "Too many requests\n"],
+    ["another table", "station,wert\nZoo,1\n"],
+  ])("keeps the rows of a CSV whose link now holds %s, with none of its columns", async (_, other) => {
+    const before = await importOne(`${base}/points.csv`);
+    bodyOverride = other;
+    await expect(refreshTable(testAccountScope(), before.name)).rejects.toMatchObject({ code: "malformed_file", status: 422, message: expect.stringContaining("none of this table's columns") });
+    expect(getTableByName(before.name)).toMatchObject({ rowCount: 2, file: before.file });
+    expect(await evalCount(before.name)).toBe(2);
+    // No half-made file stays behind, and the right file is taken again.
+    expect((await readdir(path.join(dataDir(), "tables"))).filter((file) => file.endsWith(".parquet"))).toHaveLength(1);
+    bodyOverride = null;
+    rows = 3;
+    expect((await refreshTable(testAccountScope(), before.name)).rowCount).toBe(3);
+  });
+
+  it("keeps a table whose names were no header, and one that is its geometry alone", async () => {
+    const message = "Too many requests\n", long = `${message}Try again later\nin a minute\n`;
+    const suspect = await readFile(path.join(process.cwd(), "e2e", "fixtures", "broken-header.csv"), "utf8");
+    for (const [file, text, others] of [["suspect", suspect, [message]], ["nameless", "1,2.5,Zoo\n2,3.5,Mitte\n", [message, long]],
+      ["shapes", 'wkt\n"POINT (13.4 52.5)"\n"POINT (13.5 52.6)"\n', [message, long]]] as const) {
+      bodyOverride = text;
+      const before = await importOne(`${base}/${file}.csv`);
+      for (const other of others) {
+        bodyOverride = other;
+        await expect(refreshTable(testAccountScope(), before.name), `${file}: ${other}`).rejects.toMatchObject({ code: "malformed_file", status: 422 });
+        expect(getTableByName(before.name)).toMatchObject({ file: before.file, rowCount: before.rowCount, geometryType: before.geometryType });
+      }
+      bodyOverride = text;
+      expect((await refreshTable(testAccountScope(), before.name)).rowCount).toBe(before.rowCount);
+    }
+  });
+
+  it("takes a file whose columns are all called something else, with as many rows, shapes and kinds", async () => {
+    rows = 12;
+    const before = await importOne(`${base}/points.csv`), list = (names: string, many: number) => `${names}\n${Array.from({ length: many }, (_, i) => `p${i},52.${i + 10},13.${i + 10}`).join("\n")}\n`;
+    // Half the rows, no shapes, or a column more: it may be another table.
+    for (const other of [list("Ort,Breitengrad,Längengrad", 5), list("Ort,Breite,Höhe", 12), list("Ort,Breitengrad,Längengrad", 12).replaceAll("\n", ",x\n")]) {
+      bodyOverride = other;
+      await expect(refreshTable(testAccountScope(), before.name), other.slice(0, 40)).rejects.toMatchObject({ code: "malformed_file" });
+    }
+    bodyOverride = list("Ort,Breitengrad,Längengrad", 11);
+    expect(await refreshTable(testAccountScope(), before.name)).toMatchObject({ rowCount: 11, geometryType: "POINT" });
+  });
+
+  it("knows a column whose name is written in another way", async () => {
+    bodyOverride = "Zahl der Orte,Höhe\n3,x\n";
+    const before = await importOne(`${base}/places.csv`);
+    for (const names of ["zahl_der_orte,a", "b,Ho\u0308he", "c,HÖHE"]) {
+      bodyOverride = "Zahl der Orte,Höhe\n3,x\n";
+      await refreshTable(testAccountScope(), before.name);
+      bodyOverride = `${names}\n4,y\n`;
+      await expect(refreshTable(testAccountScope(), before.name), names).resolves.toMatchObject({ rowCount: 1 });
+    }
+  });
+
+  it.each([
+    ["two columns of a message", "id,name\n1,Zoo\n2,Mitte\n", "code,message\n403,Forbidden\n"],
+    ["a sentence with a comma", "ort,art\nZoo,a\nMitte,b\n", "Sorry, too many requests\nPlease wait, then retry\n"],
+    ["a sentence with a comma, without a header before", "1,2.5,Zoo\n2,3.5,Mitte\n", "Sorry, too many requests\nPlease wait, then retry\n"],
+    ["a state in place of coordinates", "lat,lon\n52.5,13.4\n52.6,13.5\n", "code,status\n403,1\n404,2\n"],
+    ["a sentence with many commas, without a header before", "1,2.5,Zoo\n2,3.5,Mitte\n", "Sorry, not now, not here, not yet\nPlease, wait, a little, more\n"],
+    ["another table, without a header before", "1,2.5,Zoo\n2,3.5,Mitte\n", "a,b,c,d,e\n1,2,3,4,5\n2,3,4,5,6\n"],
+  ])("keeps the rows of a small CSV whose link now holds %s", async (_, text, other) => {
+    bodyOverride = text;
+    const before = await importOne(`${base}/small.csv`);
+    bodyOverride = other;
+    await expect(refreshTable(testAccountScope(), before.name)).rejects.toMatchObject({ code: "malformed_file", status: 422 });
+    expect(getTableByName(before.name)).toMatchObject({ file: before.file, rowCount: 2, geometryType: before.geometryType });
+  });
+
+  it("keeps the rows of a GeoJSON whose link now holds other features, and takes one without any", async () => {
+    const collection = (...properties: object[]) => JSON.stringify({ type: "FeatureCollection", features: properties.map((one) => ({ type: "Feature", properties: one, geometry: { type: "Point", coordinates: [13.4, 52.5] } })) });
+    bodyOverride = collection({ name: "a", size: 1 }, { name: "b", size: 2 });
+    const before = await importOne(`${base}/places.geojson`);
+    bodyOverride = collection({ station: "x" });
+    await expect(refreshTable(testAccountScope(), before.name)).rejects.toMatchObject({ code: "malformed_file", message: expect.stringContaining("none of this table's columns") });
+    expect(getTableByName(before.name)).toMatchObject({ rowCount: 2, file: before.file });
+    bodyOverride = collection();
+    expect((await refreshTable(testAccountScope(), before.name)).rowCount).toBe(0);
+  });
+
+  it("keeps the rows of a Parquet file whose link now holds another one", async () => {
+    const parquet = async (select: string) => {
+      const file = path.join(dir, "made.parquet");
+      await withConnection((conn) => conn.run(`COPY (${select}) TO '${file}' (FORMAT PARQUET)`));
+      return readFile(file);
+    };
+    bodyOverride = await parquet("SELECT 1 AS id, ST_Point(13.4, 52.5) AS geom");
+    const before = await importOne(`${base}/places.parquet`);
+    bodyOverride = await parquet("SELECT 7 AS z");
+    await expect(refreshTable(testAccountScope(), before.name)).rejects.toMatchObject({ code: "malformed_file", status: 422 });
+    expect(getTableByName(before.name)).toMatchObject({ rowCount: 1, file: before.file, geometryType: "POINT" });
+    bodyOverride = await parquet("SELECT 1 AS id, ST_Point(13.4, 52.5) AS shape UNION ALL SELECT 2, ST_Point(13.5, 52.5)");
+    expect(await refreshTable(testAccountScope(), before.name)).toMatchObject({ rowCount: 2, geometryColumn: "shape" });
+  });
+
+  it("takes a file of which one column is left, its name in other letters, and one without rows", async () => {
+    const before = await importOne(`${base}/points.csv`);
+    bodyOverride = "NAME,height\nZoo,34\n";
+    expect(await refreshTable(testAccountScope(), before.name)).toMatchObject({ rowCount: 1, geometryColumn: null });
+    bodyOverride = "name,height\n";
+    expect((await refreshTable(testAccountScope(), before.name)).rowCount).toBe(0);
   });
 
   it("refuses to refresh an uploaded table, specifically", async () => {
@@ -585,19 +706,25 @@ describe("the suspect-header warning across refreshes", () => {
       const before = await importOne(`${base}/moody.csv`);
       expect(before.headerSuspect).toBe(false);
 
-      // The source turns into the field find's own unsplit shape (the
-      // tracked fixture): the refresh's own read ADDS the warning.
+      // The source loses its first line, so the names are values. A table
+      // that has names keeps its rows.
       bodyOverride = await readFile(
         path.join(process.cwd(), "e2e", "fixtures", "broken-header.csv"),
         "utf8",
       );
-      const warned = await refreshTable(testAccountScope(), before.name);
+      await expect(refreshTable(testAccountScope(), before.name)).rejects.toMatchObject({ code: "malformed_file" });
+      expect(getTableByName(before.name)).toMatchObject({ rowCount: 2, headerSuspect: false });
+
+      // One that never had any is read anew, and says so.
+      const warned = await importOne(`${base}/nameless.csv`);
       expect(warned.headerSuspect).toBe(true);
+      expect((await refreshTable(testAccountScope(), warned.name)).headerSuspect).toBe(true);
 
       // And a repaired source CLEARS it — the warning is a description
       // of the latest read, never a permanent stain.
       bodyOverride = null;
-      const cleared = await refreshTable(testAccountScope(), before.name);
+      rows = 12;
+      const cleared = await refreshTable(testAccountScope(), warned.name);
       expect(cleared.headerSuspect).toBe(false);
     } finally {
       bodyOverride = null;

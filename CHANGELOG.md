@@ -7,6 +7,17 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- **A refresh no longer replaces a table with a web page.** A link that has expired or asks for
+  a sign-in often answers with a page and says that all went well. A table from a CSV link then
+  lost its rows at **Re-run the stored import** and held the text of the page. Now the table
+  stays as it is, and the page says that a web page is there and no file. An import from a link
+  and an uploaded CSV say so too.
+- Compatibility: In the API, `POST /api/tables/{name}/refresh` refuses a CSV or Parquet file that
+  has none of the table's columns with 422 `malformed_file`, and the table stays as it is. Before,
+  such a file replaced it. Import it as a new table with `POST /api/imports/url`.
+
 ## [0.14.0]
 
 ### Added

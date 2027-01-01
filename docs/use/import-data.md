@@ -90,8 +90,8 @@ Dezfil keeps a copy of the file: see [Refresh an import](#refresh-an-import).
 1. In **Add data**, click **Overture Maps**.
 2. Under **Query Area**, choose the area. **Box** › **Rectangle** starts with a box around your data, or in what a zoomed-in map shows: drag its corners, and pan or zoom to move it. The line below says how much fits in one import. Without data yet, zoom in until the box appears.
 3. Under **Theme**, click **Places**, **Buildings**, **Transportation**, **Divisions**, **Base · land & water** or **Addresses**.
-4. To look first, click **Preview on map**. You should see the features and their count.
-5. Click **Import as table**. You should see the dialog close and the new table on the **Data** page.
+4. To look first, click **Preview on map**.
+5. Click **Import as table**. You should see the new table on the **Data** page.
 
 Other areas: **Current View**, a polygon you **Draw** or pick with **Select from Layer**, or a **Country**, **State** or **City** under **Boundaries**.
 
@@ -105,9 +105,9 @@ Under **Area rule**, **Entirely inside** leaves out features that cross the area
 2. Under **Query Area**, choose a **Polygon** or **Box** area, as for Overture Maps.
 3. Under **Tags**, click the × on `amenity=restaurant`, the tag the form starts with.
 4. Under **Quick queries**, click **Buildings**, **Roads**, **Amenities** or **Landuse**, or type a tag such as `shop=bakery` in **Tags** and press Enter. Every tag listed is imported together.
-5. Click **Import as table**. You should see the dialog close and up to three new tables.
+5. Click **Import as table**. You should see up to three new tables.
 
-**Table names start with** names them, as shown under it: `<name>_points`, `<name>_lines` and `<name>_polygons`. Empty ones are skipped. Each has the columns `name`, one per tag key you asked for, and `tags` with all tags.
+**Table names start with** names them: `<name>_points`, `<name>_lines` and `<name>_polygons`. Empty ones are skipped. Each has the columns `name`, one per tag key you asked for, and `tags` with all tags.
 
 To write the request yourself, click **Edit query**, change the Overpass QL and click **Use query**. In it, `{{bbox}}` stands for your area.
 
@@ -137,7 +137,9 @@ What people in your projects see of a connection: [Share and publish](share-and-
 Tables imported from a link, Overture Maps, OpenStreetMap or PostGIS can be fetched again from their source.
 
 1. Open the table from the **Data** page.
-2. Click the refresh button, **Re-run the stored import**, at the top. You should see **updated just now** under its name. If it fails, the page says whether your data changed.
+2. Click **Re-run the stored import** at the top. You should see **updated just now** under its name. If it fails, the page says whether your data changed.
+
+The table stays as it is when its link leads to a web page, or to a CSV or Parquet file with none of its columns.
 
 A CSV's number column becomes text when a value in it is no number, and the page names it. Correct the file, then refresh again.
 
