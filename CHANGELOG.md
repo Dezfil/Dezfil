@@ -53,7 +53,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   its timeline too, when that comes up within a few seconds. The data keeps at least half of the
   size it had, so on a small screen a part of it can still be covered.
 - On a phone the assistant's field and its **Send** stay in view over the phone's keyboard and in
-  a low window. **Send** was cut off at the foot.
+  a low window. **Send** was cut off at the foot. Once a message is sent the keyboard goes and
+  stays away, so that the answer is in view. It came up again over the answer.
 - A tool opens at its first field. It opened as far down as the list of tools was scrolled.
   **Back to the tools** shows the list where you left it.
 - On a touch screen a long value in a map's pop-up takes up to three lines, and a tap shows the

@@ -296,6 +296,54 @@ test("the builder's card stands on the phone's keyboard", async ({ browser, base
   expect(under.y + under.height, "on its side").toBeLessThanOrEqual(175);
 });
 
+test("after a message is sent on a phone the keyboard goes, and the conversation is in view", async ({ browser, baseURL }) => {
+  // The assistant answers two questions in many lines, with no model behind it.
+  const words = (n: number) => Array.from({ length: 12 }, (_, line) => `Answer ${n}, line ${line + 1}.`).join("\n\n");
+  for (const wide of [false, true]) {
+    const page = await person(browser, baseURL!, wide ? { width: 1280, height: 667 } : { width: 390, height: 667 }, wide ? DESK : {});
+    // The phone's keyboard: up for as long as a field has the focus, and over the page.
+    if (!wide) await page.addInitScript((whole) => {
+      const seen = Object.assign(new EventTarget(), { height: whole, offsetTop: 0, scale: 1, width: 390 });
+      Object.defineProperty(window, "visualViewport", { value: seen });
+      setInterval(() => {
+        const height = document.activeElement?.matches("textarea:enabled, input:enabled") ? whole - 260 : whole;
+        if (height !== seen.height) { seen.height = height; seen.dispatchEvent(new Event("resize")); }
+      }, 50);
+    }, 667);
+    let run = 0;
+    await page.route(/\/api\/assistant(\/.*)?$/, (route) => {
+      const { pathname } = new URL(route.request().url()), method = route.request().method(), id = `run-${run}`;
+      if (pathname === "/api/assistant") return route.fulfill({ json: { enabled: true, provider: "openai", model: "a-model", stepBudget: 8 } });
+      if (pathname === "/api/assistant/pending") return route.fulfill({ json: { pending: [] } });
+      if (pathname === "/api/assistant/runs" && method === "POST") return route.fulfill({ status: 201, json: { id: `run-${++run}`, state: "reserved", text: "", actions: [], incomplete: false } });
+      if (pathname === "/api/assistant/messages") return new Promise((done) => setTimeout(() => done(route.fulfill({ contentType: "application/x-ndjson", body: `${JSON.stringify({ type: "message", text: words(run) })}\n` })), 1_200));
+      return route.fulfill({ json: { id, state: "completed", text: words(run), actions: [], incomplete: false } });
+    });
+    await page.goto(`/maps/${at.square.mapId}`);
+    await still(page);
+    await page.getByRole("button", { name: "Open assistant" }).first().click();
+    const pane = page.locator("[data-assistant-pane]"), field = pane.getByRole("textbox", { name: "Ask the assistant" });
+    for (const n of [1, 2]) {
+      await field.click();
+      await field.fill(`Question ${n}`);
+      await page.waitForTimeout(500);
+      await pane.getByRole("button", { name: "Send", exact: true }).click();
+      await page.waitForTimeout(500);
+      const inView = async (words: string) => {
+        const room = (await pane.locator("[data-transcript]").boundingBox())!, line = (await pane.getByText(words, { exact: true }).boundingBox())!;
+        expect(line.y, words).toBeGreaterThanOrEqual(room.y - 1);
+        expect(line.y + line.height, words).toBeLessThanOrEqual(room.y + room.height + 1);
+      };
+      await inView(`Question ${n}`);
+      await expect(pane.getByText(`Answer ${n}, line 12.`)).toBeAttached();
+      await page.waitForTimeout(800);
+      // At a desk the next question can be typed at once.
+      expect(await field.evaluate((el) => document.activeElement === el), `${wide ? "at a desk" : "on a phone"}, after answer ${n}`).toBe(wide);
+      await inView(`Answer ${n}, line 12.`);
+    }
+  }
+});
+
 test("a tool opens at its first field, however far the list was pushed up", async ({ browser, baseURL }) => {
   const page = await person(browser, baseURL!, UPRIGHT);
   await page.goto(`/maps/${at.square.mapId}`);

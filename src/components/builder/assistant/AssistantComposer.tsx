@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { Textarea } from "../../ui/Field";
 import { StopIcon } from "../../ui/icons";
 import { isSecondEnter, useSendAfterStop } from "./second-press";
+import { keysOnScreen } from "../phone/builder-phone";
 import { composerWorking, showsStop, type TurnPhase } from "./turn-phase";
 import { focusLanding, focusLost, focusPlace, type FocusPlace } from "./composer-focus";
 import { ASSISTANT_INPUT } from "./clear-control";
@@ -21,7 +22,8 @@ import styles from "../AssistantPanel.module.css";
  * submission hands to Stop, a card control gone at resolution hands to
  * Stop, and a Stop turned back into a disabled Send at settlement, or a
  * pane control gone with the settlement (the outcome door), hands to the
- * enabled input. Focus anywhere else is never taken.
+ * enabled input. Not on a phone: the keys would come up with it, over the
+ * answer that has just come. Focus anywhere else is never taken.
  *
  * Gives the form a second shape: where the instance offers a model choice,
  * the input sits above a footer row carrying the picker and the Send slot
@@ -63,7 +65,7 @@ export function AssistantComposer({ phase, input, setInput, onSubmit, onStop, bl
     if (!focusLost(document.activeElement, document.body)) return;
     const landing = focusLanding(before, phase, focused.current);
     if (landing === "slot") slotRef.current?.focus();
-    else if (landing === "input") inputRef.current?.focus();
+    else if (landing === "input" && !keysOnScreen()) inputRef.current?.focus();
   }, [phase]);
   const secondPress = useSendAfterStop(stop, input);
   const submit = () => { if (!stop && !secondPress()) onSubmit(); };

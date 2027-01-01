@@ -25,6 +25,10 @@ const finger = () => typeof window !== "undefined" && window.matchMedia?.("(poin
 export const builderPhoneNow = (): BuilderPhoneShape | null =>
   typeof document === "undefined" || !document.documentElement ? null : builderPhoneShape(pageSize(), finger());
 
+/** Whether whoever types now does so on the keys of a phone's screen, which
+ * cover half of the page. A narrow window at a desk has the phone's form too. */
+export const keysOnScreen = (): boolean => builderPhoneNow() !== null && finger();
+
 /** The shape the builder is in now, kept as the window is resized or turned. */
 export function useBuilderPhone(): BuilderPhoneShape | null {
   return useSyncExternalStore(onPageResize, builderPhoneNow, () => null);
