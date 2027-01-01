@@ -35,6 +35,14 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   is. Before, such a file replaced it. Import it as a new table with `POST /api/imports/url`. A
   file in which every column has a new name is still taken where it has at least ten rows,
   at least half as many as the table, and as many columns of the same kinds in the same order.
+- What you typed in a map and did not save is there again after a reload, after the browser's
+  Back and Forward, and after you left the map: an unfinished query for a new layer or for a
+  layer you have, a tool's form, and the text of a widget. All of it was gone, and a phone's
+  browser may not even ask before it goes. It stands there as not saved, and nothing is sent or
+  run by itself. Where somebody has changed the same query or widget since, or the text was sent
+  just before the reload, the window says so. It stays in the browser tab, is never sent
+  anywhere, and goes when you sign out, in any tab, or your session runs out. More than about
+  250,000 characters are not kept.
 
 ## [0.14.0]
 

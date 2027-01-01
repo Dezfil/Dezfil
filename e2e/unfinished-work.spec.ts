@@ -6,7 +6,8 @@ import { addLayer, createMap, FIXTURES_DIR, routeHouse, seedFile } from "./suppo
 /**
  * A query that is not finished and a tool's form that is half filled in are
  * there again when their window is opened on the same map, however it was
- * closed, until somebody starts fresh.
+ * closed, until somebody starts fresh. What is left of them once the page was
+ * loaded anew is e2e/typed-text-after-reload.spec.ts.
  *
  * Needs a server with a fresh data folder, as the other journeys do.
  */
@@ -88,7 +89,6 @@ test("a filled tool is there again after Escape and the cross, on this map only"
   await tools.click();
   await expect(distance).toHaveValue("345");
 
-  // In the same visit: a page that is loaded anew starts empty.
   const visit = async (name: string) => {
     await page.getByRole("link", { name: "Maps", exact: true }).first().click();
     await page.getByRole("link", { name: new RegExp(`${name} ${runId}`) }).first().click();

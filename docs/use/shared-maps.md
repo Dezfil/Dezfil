@@ -5,7 +5,7 @@ read_when:
   - "a map says that somebody saved a newer version of it, and your changes are marked unsaved"
   - "a map says View only or Read-only for now"
   - "a layer of a shared map is not available to you"
-  - "a map says that it could not save your last change"
+  - "a map says that it could not save your last change, or you reloaded one before you had finished a query, a tool or a widget"
   - "you want to see a map's public page before the map is public"
 audience:
   - user
@@ -38,6 +38,19 @@ Your last changes are then not saved. They stay on the page, and each setting, l
 **Not now** closes the question and keeps everything on the page.
 
 Until you reload, the map takes no change. Its settings stay readable and are off, and so are **Add layer**, the drawing tools, **Publish** and the layer's **Rename**, **Duplicate** and **Delete layer**. A shape you finished stays on the map and is saved when you reload. One you were still drawing stays too, and is one of the changes you would lose. You can still move the timeline, copy the link and export.
+
+## Text you did not save
+
+An unfinished query, the form of a tool and the text of a widget stay in your browser tab. They are there again after a reload, in a copy of the tab, and when the browser opens a closed tab again.
+
+Look before you save such a text:
+
+- **It was changed meanwhile.** The query's window and the widget's editor say so where a save would write over that change.
+- **It was sent just before the reload.** The layer or the tool's result may be there already. The window says so: look in the layer list first.
+
+The text goes when you save it, or click **Cancel** or **Start fresh**. It also goes when you sign out in any tab, or when your session runs out, even if you sign in again.
+
+A tab that was asleep or on another site then drops it when you next open Dezfil in it. More than about 250,000 characters are not kept.
 
 ## When you don't see a layer
 
