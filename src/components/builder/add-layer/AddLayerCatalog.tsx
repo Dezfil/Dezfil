@@ -346,8 +346,9 @@ export function AddLayerCatalog({
   }, [busy, picked, name, nameOf, draft, createLayer, settleFailure]);
   const submitSql = useCallback(async () => {
     if (busy || sql.trim() === "") return;
-    draft.change({ busy: true, error: null });
+    draft.change({ busy: true, sent: true, error: null });
     const outcome = await createLayer(name.text, sql, { distinctName: !name.typed });
+    if (outcome.kind === "rejected") draft.change({ sent: false });
     if (outcome.kind === "created") draft.done(); else settleFailure(outcome);
   }, [busy, sql, name, draft, createLayer, settleFailure]);
   const submitUpdate = useCallback(async () => {
@@ -496,6 +497,7 @@ export function AddLayerCatalog({
               onDismissError={clearError}
               onCommit={() => void submitSql()}
               onStartFresh={() => draft.startFresh()}
+              sentBefore={draft.sentBefore}
             />
             <footer className={styles.foot}>
               <label className={styles.nameField}>

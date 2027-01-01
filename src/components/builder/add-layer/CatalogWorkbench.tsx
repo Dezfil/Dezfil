@@ -63,6 +63,8 @@ interface Props {
   onStartFresh?: () => void;
   /** The layer's query was changed since what is typed was begun. */
   outdated?: boolean;
+  /** It was sent before this page was loaded, and nobody heard the answer. */
+  sentBefore?: boolean;
 }
 
 /**
@@ -92,6 +94,7 @@ export function CatalogWorkbench({
   onCommit,
   onStartFresh,
   outdated = false,
+  sentBefore = false,
 }: Props) {
   const editor = useContext(DocumentEditorContext);
   // The map can save nothing more, so neither can this window.
@@ -196,6 +199,9 @@ export function CatalogWorkbench({
           </span>
           {outdated && !busy && (
             <span className={styles.blockNote} data-query-outdated>The layer’s query was changed since you began this one. Start fresh shows the new one.</span>
+          )}
+          {sentBefore && !busy && error === null && (
+            <span className={styles.blockNote} data-query-sent>This query was sent before the page was loaded again. Look in the layer list first: its layer may be there already.</span>
           )}
         </div>
         {why ? (
