@@ -28,6 +28,7 @@ Pull the card by its handle to see more of the panel or more of the map. A tap o
 |---|---|
 | Ask the assistant, or run a tool | Tap **Open assistant** or **Tools**, the two upper buttons at the right. Each comes up in the same card. A green dot on the assistant's button says that an action waits for you there. |
 | Take a change back | Tap **Undo**, under them. **Redo** brings it back. |
+| Read the whole of a long value in a pop-up | Tap the value. Another tap shortens it again. |
 | Share the map as a link | Tap **Publish**, beside the map's name. See [Share and publish](share-and-publish.md). |
 | Go back to your maps | Tap the arrow at the top left. |
 

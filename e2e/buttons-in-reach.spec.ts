@@ -17,13 +17,15 @@ const tag = Date.now().toString(36);
 const SQUARE: [number, number][] = [[13.3, 52.582], [13.5, 52.582], [13.4, 52.521], [13.3, 52.46], [13.5, 52.46]];
 /** Three along a road from north to south. */
 const ROAD: [number, number][] = [[13.38, 52.7], [13.42, 52.5], [13.38, 52.3]];
-const at: Record<"square" | "road" | "legend" | "full" | "timed", { mapId: string; token: string }> = {} as never;
+const ID = "97bfa3db-3579-46ea-82f5-e4c1d0aa7be2";
+const NOTE = "Counted by hand on both sides of the road, in the rain, and again a week later by somebody else, because the first count could not be right.";
+const at: Record<"square" | "road" | "legend" | "full" | "timed" | "detail", { mapId: string; token: string }> = {} as never;
 
 test.beforeAll(async ({ browser, baseURL }) => {
   test.setTimeout(240_000);
   const page = await person(browser, baseURL!, { width: 1280, height: 800 }, DESK);
   await page.goto("/maps");
-  const csv = (places: [number, number][]) => `name,lon,lat\n${places.map(([lon, lat], i) => `Tree ${i},${lon},${lat}`).join("\n")}\n`;
+  const csv = (places: [number, number][]) => `name,ref,note,lon,lat\n${places.map(([lon, lat], i) => `Tree ${i},${ID},"${NOTE}",${lon},${lat}`).join("\n")}\n`;
   await seedCsv(page, `trees_${tag}`, csv(SQUARE));
   await seedCsv(page, `road_${tag}`, csv(ROAD));
   // Made through the API and opened by nobody yet, so each has the starting
@@ -42,6 +44,7 @@ test.beforeAll(async ({ browser, baseURL }) => {
   at.full = await made("Five trees, their legend and four cards", "trees", { inLegend: true }, (layerId) => ({ legendCorner: "bottom-left", widgets: ["One", "Two", "Three", "Four"].map(count(layerId)) }));
   await seedCsv(page, `timed_${tag}`, `name,ts,lon,lat\n${ROAD.map(([lon, lat], i) => `Tree ${i},${new Date(Date.UTC(2025, 0, 1 + i)).toISOString()},${lon},${lat}`).join("\n")}\n`);
   at.timed = await made("Three trees in three days", "timed", { inLegend: true, filters: [{ kind: "timerange", field: "ts", min: null, max: null }] }, (layerId) => ({ legendCorner: "bottom-left", timeline: { layerId, field: "ts", speed: 1 } }));
+  at.detail = await made("Trees with long notes", "trees", { inLegend: false, popup: ["name", "ref", "note"] });
   await closePages();
 });
 test.afterEach(closePages);
@@ -318,4 +321,32 @@ test("a tool opens at its first field, however far the list was pushed up", asyn
   await page.getByRole("button", { name: "Back to the tools" }).tap();
   await expect(list).toBeVisible();
   expect(await scrolled()).toBe(end);
+});
+
+test("a long value in a pop-up can be read whole on a phone", async ({ browser, baseURL }) => {
+  const builder = await person(browser, baseURL!, UPRIGHT);
+  const reader = await phone(browser, baseURL!, UPRIGHT);
+  for (const [where, page, path] of [["the builder", builder, `/maps/${at.detail.mapId}`], ["a published map", reader.page, `/v/${at.detail.token}`]] as const) {
+    await page.goto(path);
+    await still(page);
+    await page.waitForTimeout(500);
+    // The tree in the middle of the map.
+    const [, , tree] = await onScreen(page, SQUARE, UPRIGHT);
+    await page.touchscreen.tap(tree.x, tree.y);
+    const close = page.getByRole("button", { name: "Close pop-up" }), popup = close.locator("..");
+    await expect(close).toBeVisible();
+    const cut = (text: string) => popup.getByText(text, { exact: true }).evaluate((el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1);
+    expect(await cut(ID), `an ID in ${where}`).toBe(false);
+    // Longer than a few lines: the rest comes with a tap.
+    expect(await cut(NOTE), `a note in ${where}`).toBe(true);
+    await popup.getByText(NOTE, { exact: true }).tap();
+    expect(await cut(NOTE), `a tapped note in ${where}`).toBe(false);
+    const box = (await popup.boundingBox())!;
+    // As wide as its values ask for, wherever on the map it stands.
+    expect(box.width, where).toBeGreaterThan(220);
+    expect([box.x >= 0, box.y >= 0, box.x + box.width <= 390, box.y + box.height <= 844], where).toEqual([true, true, true, true]);
+    await popup.getByText(NOTE, { exact: true }).tap();
+    expect(await cut(NOTE), `a note tapped again in ${where}`).toBe(true);
+  }
+  await reader.context.close();
 });

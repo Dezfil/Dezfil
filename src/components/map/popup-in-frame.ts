@@ -70,9 +70,10 @@ const SMALL_PAGES = [
  * Keeps a pop-up inside a small page, whose edges are never far from a point:
  * with half of it off the screen its close would be gone too, and the map's
  * buttons lie over whatever is under them. On every other surface it stays
- * centred over its point.
+ * centred over its point. `opened` is what makes it higher or lower while its
+ * point stays.
  */
-export function usePopupInFrame(ref: RefObject<HTMLElement | null>, point: { x: number; y: number } | null): void {
+export function usePopupInFrame(ref: RefObject<HTMLElement | null>, point: { x: number; y: number } | null, opened?: unknown): void {
   useLayoutEffect(() => {
     const popup = ref.current;
     const parts = popup && SMALL_PAGES.find(({ page }) => popup.closest(page));
@@ -96,5 +97,5 @@ export function usePopupInFrame(ref: RefObject<HTMLElement | null>, point: { x: 
     popup.style.left = `${x}px`;
     popup.style.top = `${point.y - up}px`;
     popup.toggleAttribute("data-below", below);
-  }, [ref, point]);
+  }, [ref, point, opened]);
 }

@@ -55,6 +55,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   a low window. **Send** was cut off at the foot.
 - A tool opens at its first field. It opened as far down as the list of tools was scrolled.
   **Back to the tools** shows the list where you left it.
+- On a touch screen a long value in a map's pop-up takes up to three lines, and a tap shows the
+  rest. It was cut after one line, with no way to read on.
 
 ## [0.14.0]
 
