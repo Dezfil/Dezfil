@@ -98,7 +98,21 @@
   height: 13px;
 }
 
-/* On a phone. */
+/* On a phone. The chips share one line: a second would push the field, or its
+   Send, out of the card in a low window. */
+:global(body[data-builder-phone]) .row {
+  flex-wrap: nowrap;
+}
+
+:global(body[data-builder-phone]) .chip {
+  overflow: hidden;
+}
+
+/* Over the keyboard of a phone on its side there is no room for them. */
+:global(body[data-phone-low]) .row {
+  display: none;
+}
+
 :global(body[data-builder-phone]) .entry {
   height: 36px;
   padding: 0 12px;

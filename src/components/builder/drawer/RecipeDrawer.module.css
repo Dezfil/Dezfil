@@ -53,12 +53,13 @@
    the card's handle, on the card's own surface, and rises with it. The
    Assistant pane composes this rule, so both do. */
 :global(body[data-builder-phone]) .drawer {
+  --room: max(250px, 100% - var(--phone-covered, 0px) - var(--phone-shifted, 0px) - 74px);
   top: auto;
   left: 8px;
   right: 8px;
-  bottom: 8px;
+  bottom: calc(8px + var(--phone-covered, 0px));
   width: auto;
-  height: calc(var(--builder-sheet) - 24px);
+  height: calc(min(var(--builder-sheet), var(--room)) - 24px);
   z-index: 10;
   padding-top: 0;
   border-radius: 0 0 var(--radius-card) var(--radius-card);
@@ -73,7 +74,11 @@
   width: 340px;
 }
 
-:global(body[data-builder-sheet-pulled]) .drawer {
+:global(body:is([data-builder-phone="side"], [data-builder-phone][data-phone-low])) .drawer {
+  --room: calc(100% - var(--phone-covered, 0px) - var(--phone-shifted, 0px) - 16px);
+}
+
+:global(body:is([data-builder-sheet-pulled], [data-phone-keys])) .drawer {
   transition: none;
 }
 

@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import type { FitPadding } from "@/lib/fit-camera";
 import type { Viewport } from "@/lib/metadata/maps";
+import { useScreenKeyboard } from "../../phone/screen-keyboard";
 import { useBuilderPhone, usePageSide, type BuilderPhoneShape } from "./builder-phone";
 import { AT_REST, follow, sheetClear, sheetInsets, sheetStops, viewOnPhone, type SheetNews } from "./sheet-stops";
+import { showTypedField } from "./typed-field";
 
 /** The builder's card on a phone, as its parts read it. */
 export interface PhoneSheet {
@@ -47,6 +49,9 @@ export function usePhoneSheet(now: { helper: boolean } & SheetNews): PhoneSheet 
   const followed = follow(rest, { ...now, overMap: shape === "foot" ? now.overMap : rest.overMap });
   if (followed !== rest) setRest(followed);
   const at = stops === null ? 0 : Math.min(followed.at, stops.length - 1);
+  // Most phones lay their keyboard over the page and leave the window its
+  // size: the card stands on the keys then (PhoneSheet.module.css).
+  useScreenKeyboard(shape !== null, showTypedField);
 
   useLayoutEffect(() => {
     if (shape === null || stops === null) return;

@@ -33,6 +33,13 @@ describe("the card", () => {
     expect(sheetStops("foot", 640)).toEqual([69, 294, 566]);
   });
 
+  it("takes more than half of a low window, for the assistant's field and its Send", () => {
+    expect(sheetStops("foot", 500)).toEqual([69, 250, 426]);
+    expect(sheetStops("foot", 420)).toEqual([69, 250, 346]);
+    // Never over the row at the top.
+    expect(sheetStops("foot", 300)).toEqual([69, 226, 226]);
+  });
+
   it("has two stops at the side", () => {
     expect(sheetStops("side", 390)).toEqual([69, 374]);
   });

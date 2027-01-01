@@ -1,14 +1,18 @@
 /* The builder's panel on a phone: one card at the foot of the map, and at the
    right of a phone that lies on its side. It opens at its lowest stop, where
    the handle and the four tabs show, and never takes a touch that starts on
-   the map. Its height is the page's `--builder-sheet` (use-phone-sheet). */
+   the map. Its height is the page's `--builder-sheet` (use-phone-sheet), and
+   over the phone's keyboard what is left under the top row: at least what
+   holds the assistant's field and its Send. What comes up in the card has the
+   same height without the handle (RecipeDrawer.module.css). */
 .sheet {
+  --room: max(250px, 100% - var(--phone-covered, 0px) - var(--phone-shifted, 0px) - 74px);
   position: fixed;
   z-index: 9;
   left: 8px;
   right: 8px;
-  bottom: 8px;
-  height: var(--builder-sheet);
+  bottom: calc(8px + var(--phone-covered, 0px));
+  height: min(var(--builder-sheet), var(--room));
   display: flex;
   flex-direction: column;
   border-radius: var(--radius-card);
@@ -22,6 +26,13 @@
 .sheet[data-side] {
   left: auto;
   width: 340px;
+}
+
+/* At the side no row stands over the card, and where little is left over the
+   keyboard the row has gone (PhoneChrome.module.css). */
+.sheet[data-side],
+:global(body[data-phone-low]) .sheet {
+  --room: calc(100% - var(--phone-covered, 0px) - var(--phone-shifted, 0px) - 16px);
 }
 
 /* Nearly a finger's height, some of it over the card's edge. */
@@ -119,7 +130,7 @@
   font-size: var(--text-touch-field);
 }
 
-:global(body[data-builder-sheet-pulled]) .sheet {
+:global(body:is([data-builder-sheet-pulled], [data-phone-keys])) .sheet {
   transition: none;
 }
 

@@ -16,8 +16,11 @@ const HEAD = 45;
 /** The row with the map's name ends here, with a little air. */
 const TOP_ROW = 60;
 const TOP_ROW_CLEAR = 66;
-/** How much of an upright screen the middle stop takes. */
+/** How much of an upright screen the middle stop takes, and the least of it
+ * that holds the assistant's field with its Send under it: in a low window,
+ * as a phone's keyboard leaves one, that is more than half. */
 const MIDDLE = 0.46;
+const LEAST_MIDDLE = 250;
 /** The card's width on a phone that lies on its side. */
 export const SIDE_WIDTH = 340;
 /** Between the map's open part and what covers it. */
@@ -28,9 +31,9 @@ const AIR = 16;
  * card at the side has no middle: it hides no more of the map open than shut. */
 export function sheetStops(shape: BuilderPhoneShape, frame: number): number[] {
   const low = HANDLE + HEAD;
-  return shape === "side"
-    ? [low, frame - 2 * SHEET_MARGIN]
-    : [low, Math.round(frame * MIDDLE), frame - SHEET_MARGIN - TOP_ROW_CLEAR];
+  if (shape === "side") return [low, frame - 2 * SHEET_MARGIN];
+  const high = frame - SHEET_MARGIN - TOP_ROW_CLEAR;
+  return [low, Math.min(high, Math.max(LEAST_MIDDLE, Math.round(frame * MIDDLE))), high];
 }
 
 /** What a helper that comes up in the card has of its height. */

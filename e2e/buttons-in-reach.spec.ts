@@ -234,3 +234,61 @@ test("on a phone a new map opens on its data above a time strip that comes after
   await still(page);
   expect(await hidden(page, ROAD, UPRIGHT, { ...BUILDER, strip: "[data-testid=timeline]" })).toEqual([]);
 });
+
+test("the assistant's field and its Send are both in view in a low window", async ({ browser, baseURL }) => {
+  const page = await person(browser, baseURL!, UPRIGHT);
+  await page.goto(`/maps/${at.square.mapId}`);
+  await still(page);
+  await page.getByRole("button", { name: "Open assistant" }).tap();
+  const pane = page.locator("[data-assistant-pane]");
+  const field = pane.getByRole("textbox", { name: "Ask the assistant" }), send = pane.getByRole("button", { name: "Send", exact: true });
+  await field.tap();
+  await page.keyboard.insertText("Which tree?");
+  for (const [width, height] of [[390, 420], [390, 460], [390, 500], [360, 340], [360, 640]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(600);
+    const sheet = (await page.locator("[data-builder-pane]").boundingBox())!;
+    for (const [name, control] of [["field", field], ["Send", send]] as const) {
+      const box = (await control.boundingBox())!;
+      expect.soft(box.y + box.height, `${name} at ${width} × ${height}`).toBeLessThanOrEqual(sheet.y + sheet.height);
+      expect.soft(await answersAt(control, 15), `${name} at ${width} × ${height}`).toBe(true);
+    }
+    // The row with the map's name stays over the card.
+    const top = (await page.locator("[data-builder-top]").boundingBox())!;
+    expect.soft(sheet.y, `the card at ${width} × ${height}`).toBeGreaterThanOrEqual(top.y + top.height);
+  }
+});
+
+test("the builder's card stands on the phone's keyboard", async ({ browser, baseURL }) => {
+  const page = await person(browser, baseURL!, UPRIGHT);
+  // No browser under test brings a keyboard up: the part that is seen is told
+  // smaller, as a phone tells it.
+  await page.addInitScript(() => {
+    const seen = Object.assign(new EventTarget(), { height: innerHeight, offsetTop: 0, scale: 1, width: innerWidth });
+    Object.defineProperty(window, "visualViewport", { value: seen });
+  });
+  await page.goto(`/maps/${at.square.mapId}`);
+  await still(page);
+  await page.getByRole("button", { name: "Open assistant" }).tap();
+  const send = page.locator("[data-assistant-pane]").getByRole("button", { name: "Send", exact: true });
+  const sheet = page.locator("[data-builder-pane]");
+  const was = await expect.poll(async () => Math.round((await sheet.boundingBox())!.height)).toBe(388).then(() => sheet.boundingBox());
+  for (const [height, offsetTop] of [[508, 0], [508, 200], [508, 336], [330, 0], [312, 0], [302, 0], [290, 0], [844, 0]]) {
+    await page.evaluate(([height, offsetTop]) => { Object.assign(window.visualViewport!, { height, offsetTop }).dispatchEvent(new Event("resize")); }, [height, offsetTop]);
+    await page.waitForTimeout(500);
+    const box = (await send.boundingBox())!, card = (await sheet.boundingBox())!, seen = `${height} from ${offsetTop}`;
+    expect.soft(box.y + box.height, seen).toBeLessThanOrEqual(offsetTop + height);
+    expect.soft(card.y, seen).toBeGreaterThanOrEqual(offsetTop);
+    // The row over the map ends above the card, or has made room for it.
+    const row = await page.locator("[data-builder-top]").boundingBox();
+    expect.soft(row ? row.y + row.height : 0, `the top row, ${seen}`).toBeLessThanOrEqual(card.y);
+  }
+  expect(await sheet.boundingBox(), "as it was, once the keyboard has gone").toEqual(was);
+  // On its side a phone keeps less than half of its height.
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.evaluate(() => { Object.assign(window.visualViewport!, { height: 175, offsetTop: 0 }).dispatchEvent(new Event("resize")); });
+  await page.waitForTimeout(500);
+  const field = (await page.getByRole("textbox", { name: "Ask the assistant" }).boundingBox())!, under = (await send.boundingBox())!;
+  expect(field.y).toBeGreaterThan(0);
+  expect(under.y + under.height, "on its side").toBeLessThanOrEqual(175);
+});

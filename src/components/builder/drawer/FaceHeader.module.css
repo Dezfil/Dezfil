@@ -169,6 +169,12 @@
   padding: 0 0 0 16px;
 }
 
+/* Over the keyboard of a phone on its side the field needs the row's room. The
+   row is back as soon as the keys go. */
+:global(body[data-phone-low]) .head {
+  display: none;
+}
+
 :global(body[data-builder-phone]) .head:not(:has(.segment)) .current {
   font-family: var(--font-display);
   font-size: var(--text-heading);
