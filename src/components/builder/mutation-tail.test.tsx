@@ -53,10 +53,10 @@ it("surfaces every map control's refusal, ignores held undo, and sends a lost ca
   let camera!: ReturnType<typeof useBuilderCamera>;
   function Builder() {
     const [map, setMap] = useState<MapWithLayers | null>(initial);
-    const drafts = useWidgetDrafts(map);
     const rendersRef = useRef({});
     const viewportRef = useRef(null);
     editor = useBuilderMutations({ mapId: "m", map, setMap, rendersRef, replaceRenders: async () => null, setSelectedId() {}, refreshLayer: async () => {} });
+    const drafts = useWidgetDrafts(map, editor);
     camera = useBuilderCamera("m", viewportRef, editor.track);
     const widgets = useBuilderWidgets(map, drafts.preview);
     const actions = useWidgetListActions({ ...editor, ...widgets, map, setMap, setTab() {}, drafts });

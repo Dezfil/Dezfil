@@ -176,6 +176,15 @@ function chosenIn(type: WidgetType, settings: KindSettings | undefined): boolean
   return settings !== undefined && as(settings) !== as({});
 }
 
+/** A widget as it is typed: as its editor shows it, and as each other kind
+ * that something was chosen or typed for in the same editor. */
+export interface TypedWidget extends MapWidget { others?: readonly MapWidget[] }
+export function typedWidget(d: Draft, id: string, visible: boolean): TypedWidget {
+  const others = WIDGET_TYPES.filter((type) => type !== d.type && chosenIn(type, d.others?.[type]))
+    .map((type) => materialize({ ...d, ...d.others![type], type }, id, visible));
+  return { ...materialize(d, id, visible), ...(others.length ? { others } : {}) };
+}
+
 /** Whether the editor holds something its widget does not: an add from its
  * first choice on, an edit once a setting differs or something is typed for
  * another kind. An editor whose widget is gone is not on the page, and nothing

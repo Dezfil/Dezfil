@@ -491,7 +491,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   there again too. It came back with what was saved.
 - A look at another kind in a widget's editor keeps what you typed or chose for the first one,
   such as the text of a **Note** or the unit of a **Number**. It is there again when you go
-  back to that kind, and only what belongs to the kind you save is saved.
+  back to that kind, and only what belongs to the kind you save is saved. When somebody else
+  saved the map first, you can copy each of these texts before you reload.
 - A tool's search says whose a table of somebody else is, and the tool reads the one you clicked.
   It took your own table of that name, or said that there is no such table.
 - When a layer's data cannot be downloaded because the layer lacks something, the note says what,

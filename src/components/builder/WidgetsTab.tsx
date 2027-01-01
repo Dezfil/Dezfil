@@ -94,10 +94,10 @@ export function WidgetsTab({
   const valid = draft !== null && draftValid(draft);
   const save = useCallback(() => {
     if (!open || !draftValid(open.draft) || (full && !open.on)) return;
-    const { key, draft, on } = open;
+    const { draft, on } = open;
     const widget = materialize(draft, on?.id ?? randomId(), on?.visible ?? true);
     onChange(on ? widgets.map((w) => (w.id === on.id ? widget : w)) : [...widgets, widget]);
-    drafts.discard(key);
+    drafts.saved(widget);
   }, [open, full, widgets, onChange, drafts]);
 
   const editor = useMemo(() => open && (

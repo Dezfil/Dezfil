@@ -3,12 +3,13 @@ import { BASEMAP_LAYER_GROUPS, BASEMAP_LAYER_GROUP_LABELS, type BasemapLayers } 
 import { isUntitled } from "@/lib/map-name";
 import { legendLabelsOf } from "@/lib/style/legend-keys";
 import type { MapTimeline } from "@/lib/timeline";
-import type { MapWidget } from "@/lib/widgets";
+import { WIDGET_KINDS, type MapWidget } from "@/lib/widgets";
 import type { DroppedChange } from "../../document-states/StaleDocumentCard";
 import { inOneBreath } from "../../document-states/named";
 import type { RailTab } from "../builder-shell-state";
 import type { UnsavedDrawing } from "../draw/draft";
 import type { LegendLiveText } from "../LegendTab";
+import type { TypedWidget } from "../widget-editor/draft";
 import { same, styleChanges, vizChanges, type FieldChange } from "./layer-fields";
 
 /**
@@ -34,7 +35,7 @@ export interface HeldMap {
   /** Legend text being typed. */
   typed: Readonly<Record<string, LegendLiveText>>;
   /** The widgets something is typed for, complete or not. */
-  open: readonly MapWidget[] | null;
+  open: readonly TypedWidget[] | null;
 }
 
 /** A layer as its page shows it, the legend text being typed included. */
@@ -117,21 +118,30 @@ const widgetName = (widget: MapWidget) => {
 };
 const midSentence = (name: string) => (name === "Note" ? "a note" : name === "New widget" ? "a new widget" : `the ${name.charAt(0).toLowerCase()}${name.slice(1)}`);
 
-function widgetChanges(before: readonly MapWidget[], after: readonly MapWidget[]): MapChange[] {
+function widgetChanges(before: readonly MapWidget[], after: readonly TypedWidget[]): MapChange[] {
   const was = new Map(before.map((w) => [w.id, w])), is = new Map(after.map((w) => [w.id, w]));
-  const row = (widget: MapWidget, fact: string): MapChange => {
-    const name = widgetName(widget);
-    // The words somebody wrote; a caption counts as much as a note.
-    const written = fact !== "Removed." && widget.note?.trim() && widget.note !== was.get(widget.id)?.note ? widget.note : null;
-    return { id: `widget:${widget.id}`, tab: "widgets", name, called: midSentence(name), facts: [fact], ...(written ? { copy: written } : {}) };
+  // The words somebody wrote; a unit and a caption count as much as a note.
+  const written = (widget: MapWidget) => (["unit", "note"] as const).flatMap((key) => (widget[key]?.trim() && widget[key] !== was.get(widget.id)?.[key] ? [widget[key]] : []));
+  const row = (widget: MapWidget, fact: string, kind?: MapWidget): MapChange => {
+    const name = widgetName(widget), words = fact === "Removed." ? [] : written(kind ?? widget);
+    return { id: `widget:${widget.id}${kind ? `:${kind.type}` : ""}`, tab: "widgets", name, called: midSentence(name), facts: [fact], ...(words.length ? { copy: words.join("\n") } : {}) };
   };
+  // What waits for the kinds that the editor does not show, each told with its
+  // kind. What the server has of it is not lost.
+  const waiting = (widget: MapWidget, others: readonly MapWidget[] = []) => others.filter((kind) => {
+    const old = was.get(widget.id);
+    return !old || !same({ ...old, title: kind.title, visible: kind.visible }, kind);
+  }).map((kind) => {
+    const words = written(kind).map((text) => `“${firstLine(text)}”`).join(", ");
+    return row(widget, words ? `Typed for ${WIDGET_KINDS[kind.type]}: ${words}.` : `Settings chosen for ${WIDGET_KINDS[kind.type]}.`, kind);
+  });
   const kept = (list: readonly MapWidget[], other: ReadonlyMap<string, MapWidget>) => list.filter((w) => other.has(w.id)).map((w) => w.id);
   return [
-    ...after.flatMap((w) => {
-      const old = was.get(w.id);
-      if (!old) return [row(w, "Added.")];
-      if (same(old, w)) return [];
-      return [row(w, same({ ...old, visible: w.visible }, w) ? (w.visible ? "Shown." : "Hidden.") : "Changed.")];
+    ...after.flatMap(({ others, ...w }) => {
+      const old = was.get(w.id), rest = waiting(w, others);
+      if (!old) return [row(w, "Added."), ...rest];
+      if (same(old, w)) return rest;
+      return [row(w, same({ ...old, visible: w.visible }, w) ? (w.visible ? "Shown." : "Hidden.") : "Changed."), ...rest];
     }),
     ...before.filter((w) => !is.has(w.id)).map((w) => row(w, "Removed.")),
     ...(same(kept(before, is), kept(after, was)) ? [] : [{ id: "widgets", tab: "widgets" as const, name: "Widgets", called: "the widgets", facts: ["In a new order."] }]),
