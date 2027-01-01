@@ -47,6 +47,7 @@ export function ParameterRow({
   value,
   accepted,
   ofInputTable,
+  inputChosen = ofInputTable !== null,
   refusal,
   mark,
   onChange,
@@ -60,12 +61,14 @@ export function ParameterRow({
   mark?: ReactNode;
   /** The table whose columns a field parameter names. */
   ofInputTable: string | null;
+  /** Whether that input is chosen, where its table may not be there yet. */
+  inputChosen?: boolean;
   /** Why what was set here was refused, where the caller keeps it as it is typed. */
   refusal?: string | null;
   onChange: (value: unknown) => void;
 }) {
   const last: Last = accepted && { value: accepted[parameter.name] };
-  const { columns: held } = useTableColumns(
+  const { columns: held, error: unread } = useTableColumns(
     parameter.type === "field" ||
       parameter.type === "field_list" ||
       parameter.type === "column_list"
@@ -192,7 +195,10 @@ export function ParameterRow({
             // or columns to bring over want names, and rendering one as the other sends a
             // shape the run refuses.
             <div className={styles.checks} role="group" aria-labelledby={nameId} aria-describedby={refusedBy}>
-              {(columns ?? []).length === 0 && (
+              {/* Nothing while the columns are read, or come with a run. */}
+              {inputChosen ? (
+                columns?.length === 0 && <p className={styles.help}>{unread ?? "This input has no column to choose."}</p>
+              ) : (
                 <p className={styles.help}>Choose an input first.</p>
               )}
               {(columns ?? []).map((column) => {

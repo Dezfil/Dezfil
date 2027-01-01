@@ -23,7 +23,7 @@ import { instanceReadFixture, type Resolution } from "./read-fixture";
  * address in the egress check's words, and answers with the whole read.
  */
 
-const BLOCKED = "This server does not open private or internal addresses, and this is one or leads to one. To allow it, name it in DEZFIL_EGRESS_ALLOWLIST and restart.";
+const BLOCKED = "This server does not open private or internal addresses, and this is one or leads to one. An admin can allow it: DEZFIL_EGRESS_ALLOWLIST.";
 const KEY = "SEEDED-KEY-0008-QUERY";
 const USER_INFORMATION = "Satellite imagery is not drawn from an address that carries a user name or password. Put the key in the path or the query.";
 const HARBOR: LibraryStyleRead = { id: "style-harbor", name: "Harbor chart", url: "https://tiles.harbor.example/styles/chart/style.json",

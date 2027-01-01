@@ -1738,6 +1738,7 @@
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <option> {optionTitle(parameter, option)}",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <p.help> \"Choose an input first.\"",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <p.help> {helpLine(parameter.description)}",
+      "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <p.help> {unread ?? \"This input has no column to ",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <span> {column.name}",
       "src/components/builder/drawer/parameter-controls.tsx :: ParameterRow <span> {option}",
       "src/components/ui/ErrorNote.tsx :: TechnicalDetail <div.detailText> {detail}",

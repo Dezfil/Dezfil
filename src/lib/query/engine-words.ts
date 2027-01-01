@@ -9,8 +9,8 @@
  * are a message, or the end of one after the app's sentence, from the
  * first place an error's kind opens a sentence. The parser alone, asked for
  * a statement it cannot read, leaves the kind out: "syntax error at or
- * near …" is a message of its own. Pure; shared by the screens that show a
- * failure.
+ * near …" and "unterminated string literal" are messages of their own. Pure;
+ * shared by the screens that show a failure.
  */
 
 /** What the server says of every table that a query cannot reach, whether it
@@ -68,7 +68,7 @@ const KINDS = [
 ];
 
 /** An error's kind opening the message, or a sentence or line of it. */
-const OPENS = new RegExp(`(?:^|(?<=[.!?:]\\s+)|(?<=\\n))(?:(?:${KINDS.join("|")}) Error: |syntax error at |unterminated quoted )`, "i");
+const OPENS = new RegExp(`(?:^|(?<=[.!?:]\\s+)|(?<=\\n))(?:(?:${KINDS.join("|")}) Error: |syntax error at |unterminated (?:string literal|quoted ))`, "i");
 
 /** A failure message in two parts: what the app wrote before the engine's
  * words, and the engine's words themselves, or null when it carries none. */

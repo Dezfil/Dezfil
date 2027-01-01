@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { TableListing } from "../../api";
-import { geometryGlyphType } from "../../geometry-class";
+import { classOfTable, geometryGlyphType } from "../../geometry-class";
 import { geometryChipLabel } from "../../table-chips";
 import { counted } from "@/lib/counted";
 import {
@@ -118,7 +118,7 @@ export function TablePicker({
         <span className={styles.tableName}>{value}</span>
         {chosen && (
           <span className={styles.tableMeta}>
-            {counted(chosen.rowCount, "feature")} · {geometryChipLabel(chosen)}
+            {howMany(chosen)} · {geometryChipLabel(chosen)}
           </span>
         )}
         <button
@@ -237,6 +237,9 @@ export function TablePicker({
   );
 }
 
+/** How much a table holds. One without geometry has rows, and no features. */
+const howMany = (table: TableListing): string => counted(table.rowCount, classOfTable(table) === "none" ? "row" : "feature");
+
 /** Whose a table is that belongs to somebody else. */
 const byOwner = (table: TableListing): string => (typedName(table) === table.name ? "" : `by ${table.owner.name}`);
 
@@ -273,7 +276,7 @@ export function TableRows({
                 // The glyph is aria-hidden, so the class it shows joins the
                 // accessible name — a screen reader hears what a sighted
                 // user sees before choosing.
-                aria-label={`${table.name}${whose && ` ${whose}`}, ${counted(table.rowCount, "feature")}, ${geometryChipLabel(table)}`}
+                aria-label={`${table.name}${whose && ` ${whose}`}, ${howMany(table)}, ${geometryChipLabel(table)}`}
                 // Pointer: mousedown only holds focus so the blur that
                 // closes the list waits for the click; the pick itself is
                 // the click, which is also what Enter and Space dispatch —
@@ -293,7 +296,7 @@ export function TableRows({
                   <span className={styles.tableName}>{table.name}</span>
                   {usable ? (
                     <span className={styles.tableMeta}>
-                      {counted(table.rowCount, "feature")}{whose && ` · ${whose}`}
+                      {howMany(table)}{whose && ` · ${whose}`}
                     </span>
                   ) : (
                     <span className={styles.tableWhy}>

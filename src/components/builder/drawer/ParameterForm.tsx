@@ -12,6 +12,7 @@ import {
   initialParameters,
   outOfBounds,
   parameterRelevant,
+  waitingSentence,
   whatIsMissing,
   nameProblem,
   prefillNote,
@@ -247,26 +248,7 @@ export function ParameterForm({
       ? String(params.sql ?? "")
       : "",
   ].join("\u0000"));
-  /**
-   * Why Run is disabled, in the words the form labels things with.
-   *
-   * A disabled button that says nothing is the roughness the registry row
-   * recorded: the verb's other fields look complete, the button is inert, and
-   * the control still needed carries no mark. `problem` already has its own
-   * sentence, so this only speaks when the reason is *absence*.
-   *
-   * **The phrases arrive complete**, articles and all, and this only joins
-   * them. Prepending "a " here produced *"Choose a features to buffer"* on any
-   * verb whose input label is plural — found at the cross-model review.
-   */
-  const waitingFor =
-    problem !== null || missing.length === 0
-      ? null
-      : `Choose ${
-          missing.length === 1
-            ? missing[0]
-            : `${missing.slice(0, -1).join(", ")} and ${missing[missing.length - 1]}`
-        } to run this.`;
+  const waitingFor = problem === null ? waitingSentence(missing) : null;
 
   const set = (key: string, value: unknown) => {
     setTouched(true);

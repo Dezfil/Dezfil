@@ -8,6 +8,7 @@ import {
   defaultOutputName,
   initialParameters,
   isComplete,
+  waitingSentence,
   whatIsMissing,
   nameProblem,
   prefillNote,
@@ -229,6 +230,12 @@ describe("what the form is still waiting for", () => {
     // reason has to name the control the user is looking at.
     const buffer = findOperation("buffer");
     expect(whatIsMissing(buffer, { input: "stations" })).toEqual(["a distance"]);
+  });
+
+  it("is one sentence, and none when nothing is missing", () => {
+    expect(waitingSentence([])).toBeNull();
+    expect(waitingSentence(["a distance"])).toBe("To run this, choose a distance.");
+    expect(waitingSentence(["points", "a distance", "a unit"])).toBe("To run this, choose points, a distance and a unit.");
   });
 
   it("returns phrases a sentence can join without adding words", () => {

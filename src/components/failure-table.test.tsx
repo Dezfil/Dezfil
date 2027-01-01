@@ -110,6 +110,12 @@ const SQL: Row[] = [
     "The query cannot be read at “collisions”.", "Look there and just before it for a misspelled word, or for something that is missing.", 'syntax error at or near "collisions"'],
   ["an SQL text that stops in the middle", query("SELECT * FROM collisions WHERE"),
     "The query cannot be read at “WHERE”.", "Look there and just before it for a misspelled word, or for something that is missing.", 'syntax error at or near "WHERE"'],
+  ["a text whose quote is not closed", query("SELECT * FROM collisions WHERE severity = 'minor"),
+    "A quote in the query is opened and never closed.", "Add the quote where the text or the name ends.", "unterminated string literal"],
+  ["a name whose quote is not closed", query('SELECT "severity FROM collisions'),
+    "A quote in the query is opened and never closed.", "Add the quote where the text or the name ends.", "unterminated quoted identifier"],
+  ["a text that holds only a comment", query("-- SELECT * FROM collisions"),
+    "There is no query here yet, only a comment or nothing.", "Write one that starts with SELECT.", ""],
   ["a text that is no number", query("SELECT severity::INTEGER FROM collisions"),
     "“minor” cannot be read as a whole number.", "Change or leave out such values. TRY_CAST in the place of CAST leaves them empty.", "Conversion Error: Could not convert string 'minor' to INT32"],
   ["a text that is no date", query("SELECT * FROM collisions WHERE day > 'yesterday'"),
@@ -228,7 +234,7 @@ const address = (url: string) => async () => {
 };
 const ANSWERS: Row[] = [
   ["an address this server does not open", address("http://127.0.0.1:1/style.json"),
-    "This server does not open private or internal addresses, and this is one or leads to one.", "To allow it, name it in DEZFIL_EGRESS_ALLOWLIST and restart.", ""],
+    "This server does not open private or internal addresses, and this is one or leads to one.", "An admin can allow it: DEZFIL_EGRESS_ALLOWLIST.", ""],
   ["a node that was not removed", async () => {
     const step = addStep(createRecipe(ada, "Nightly").id, { operation: "sql_step", parameters: { sql: "SELECT 1 AS v", name: "one" } });
     const older = readDocumentRevision({ kind: "workflow", id: step.recipeId })!.editRevision;

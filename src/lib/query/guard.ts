@@ -53,8 +53,10 @@ export async function readOnlySql(conn: DuckDBConnection, sql: string): Promise<
     );
   }
 
-  if ((parsed.statements?.length ?? 0) !== 1) {
-    throw sqlRejected("Send exactly one statement per query.");
+  const statements = parsed.statements?.length ?? 0;
+  if (statements !== 1) {
+    throw sqlRejected(statements ? "Send exactly one statement per query."
+      : "There is no query here yet, only a comment or nothing. Write one that starts with SELECT.");
   }
   try {
     const changed = await enforceFilePolicy(conn, tree, nested => readOnlySql(conn, nested));

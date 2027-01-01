@@ -25,7 +25,7 @@ import { closeMetadataDb, metadataDb } from "@/lib/metadata/db";
 import { connectionPassword, getConnection, insertConnection } from "@/lib/metadata/connections";
 import { resetSecretKeyCache } from "@/lib/secrets";
 
-const blocked = "This server does not open private or internal addresses, and this is one or leads to one. To allow it, name it in DEZFIL_EGRESS_ALLOWLIST and restart.";
+const blocked = "This server does not open private or internal addresses, and this is one or leads to one. An admin can allow it: DEZFIL_EGRESS_ALLOWLIST.";
 const target = { host: "", port: 5432, database: "gis", username: "reader", password: "fixture-secret", ssl: true, sslVerify: false };
 const attachments = () => io.run.mock.calls.filter(([sql]) => String(sql).startsWith("ATTACH "));
 let dir: string;

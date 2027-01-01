@@ -49,6 +49,48 @@ describe("how a setting is named", () => {
   });
 });
 
+describe("what a tool still waits for", () => {
+  it("is named after the words \"To run this\", so that no label runs into them", async () => {
+    await open("clip");
+    expect(form.one("[data-form-waiting]").textContent).toBe("To run this, choose features to cut and shape to cut to.");
+    await open("sql_step");
+    expect(form.one("[data-form-waiting]").textContent).toMatch(/^To run this, choose .*[^.]\.$/);
+  });
+});
+
+describe("columns to check", () => {
+  const list = (ofInputTable: string | null, inputChosen?: boolean) =>
+    form.render(<ParameterRow parameter={setting("dissolve", "group_by")} value={undefined} ofInputTable={ofInputTable} inputChosen={inputChosen} onChange={() => {}} />);
+  const said = () => form.one('[role="group"]').textContent;
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("ask for an input only while none is chosen", async () => {
+    await list(null);
+    expect(said()).toBe("Choose an input first.");
+    // Chosen, and its columns are there once the step that makes it has run.
+    await list(null, true);
+    expect(said()).toBe("");
+  });
+
+  it("say nothing while they are read, and why where there are none", async () => {
+    let arrive!: (response: Response) => void;
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((resolve) => { arrive = resolve; })));
+    await list("stops");
+    expect(said()).toBe("");
+    arrive(Response.json({ columns: [] }));
+    await form.settle();
+    expect(said()).toBe("This input has no column to choose.");
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ columns: [{ name: "line", type: "VARCHAR" }] })));
+    await list("near");
+    await form.settle();
+    expect(said()).toBe("line");
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: { code: "not_found", message: "There is no table with that name." } }, { status: 404 })));
+    await list("gone");
+    await form.settle();
+    expect(said()).toBe("There is no table with that name.");
+  });
+});
+
 describe("a result's name that is taken", () => {
   it("is said once for ten names typed on, never takes the focus, and goes with the first free one", async () => {
     await open();
