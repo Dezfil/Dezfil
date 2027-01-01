@@ -166,12 +166,15 @@ export function outputNameOf(step: WorkflowStep): string {
 }
 
 /** Every condition true of the node, in the API's order, plus the attempt
- * and the edit — the words behind the badge. */
+ * and the edit — the words behind the badge. A step that was started and has
+ * no result yet has run, and beside a run that failed the result of an earlier
+ * one is not "up to date": where the result comes from says both. */
 export function conditionWords(step: WorkflowStep): string[] {
   const words: string[] = [];
   const attempt = step.latestAttempt?.state ?? null;
   if (attempt === "running" || attempt === "queued") words.push(attempt);
   for (const c of step.conditions) {
+    if ((c === "never_run" && attempt !== null) || (c === "current" && attempt === "failed")) continue;
     const w = CONDITION_WORD[c];
     if (w && !words.includes(w)) words.push(w);
   }
@@ -180,11 +183,13 @@ export function conditionWords(step: WorkflowStep): string[] {
   return words;
 }
 
-/** Where the node's result comes from, or null where the reader is not told:
- * one that is there and not theirs to see names no run. */
+/** Where the node's result comes from, or null where the reader is not told,
+ * one that is there and not theirs to see names no run, and where the step
+ * never ran, which its condition says. */
 function resultOf(step: WorkflowStep): string | null {
   if (step.templateResult) return "the template's result";
   if (step.lastSuccessAt) return `last successful run ${formatRelativeTime(step.lastSuccessAt)}`;
+  if (step.conditions.includes("never_run") && !step.latestAttempt) return null;
   return step.conditions.includes("output_unavailable") ? null : "never run successfully";
 }
 

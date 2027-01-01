@@ -101,6 +101,61 @@ test("a look at the other kinds gives the typed text back, and Save sends the ch
   await expect.poll(() => stored(page, id)).toEqual(["Counted by the city"]);
 });
 
+test("once somebody else was faster, the card offers the text that waits for a kind that is not shown", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const id = await open(page, [note("w-about", "About", "Counted by hand"), note("w-news", "News", "Nothing yet")]);
+  await addLayer(page, id, "Numbers", "SELECT 1 AS n, ST_Point(8.24, 50.08) AS geom");
+  await page.reload();
+  await page.getByRole("tab", { name: "Widgets" }).click();
+  await head(page, "About").click();
+  await text(page).fill("Counted by the city\nin May");
+  await page.locator('[data-add-type="formula"]').click();
+  await page.getByRole("textbox", { name: "Unit" }).fill("bridges");
+  // Saved by another page; the next change here comes too late.
+  await patchMap(page, id, { name: `faster ${run}` });
+  await head(page, "News").getByRole("button", { name: "Hide" }).click();
+  const card = page.locator("[data-stale-recovery]");
+  await expect(card).toContainText("You saved a newer version of this map somewhere else");
+  await card.getByRole("button", { name: "Reload…" }).click();
+  const lost = card.locator("[data-state-list] li");
+  await expect(lost).toHaveText([/^Widget About\s*Changed\.\s*Copy text$/, /^Widget About\s*Typed for Note: “Counted by the city”\.\s*Copy text$/, /^Note News\s*Hidden\.$/]);
+  const copied = async (row: number) => { await lost.nth(row).getByRole("button", { name: "Copy text" }).click(); return page.evaluate(() => navigator.clipboard.readText()); };
+  await expect.poll(() => copied(0)).toBe("bridges");
+  await expect.poll(() => copied(1)).toBe("Counted by the city\nin May");
+  await expect(head(page, "News")).toHaveAccessibleName("News widget, unsaved");
+});
+
+test("the card offers the text that waits for another kind too where the widget was opened again before its save was answered", async ({ page }) => {
+  const id = await open(page, []);
+  const layerId = await addLayer(page, id, "Numbers", "SELECT 1 AS n, ST_Point(8.24, 50.08) AS geom");
+  await patchMap(page, id, { widgets: [{ ...note("w-stops", "Stops", ""), type: "formula", layerId, note: null }] });
+  await page.reload();
+  await page.getByRole("tab", { name: "Widgets" }).click();
+  await head(page, "Stops").click();
+  await page.locator('[data-add-type="note"]').click();
+  await text(page).fill("Counted by the city");
+  await page.locator('[data-add-type="formula"]').click();
+  await page.getByRole("textbox", { name: "Title" }).fill("All stops");
+  // The save waits on its way until somebody else has saved.
+  let arrived = () => {}, goOn = () => {};
+  const waits = new Promise<void>((resolve) => { arrived = resolve; }), held = new Promise<void>((resolve) => { goOn = resolve; });
+  await page.route(`**/api/maps/${id}`, async (route) => {
+    if (route.request().method() === "PATCH" && route.request().postData()?.includes("All stops")) { arrived(); await held; }
+    await route.fallback();
+  });
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await waits;
+  await head(page, "All stops").click();
+  await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue("All stops");
+  await expect(head(page, "All stops")).not.toContainText("Unsaved");
+  await patchMap(page, id, { name: `faster ${run}` });
+  goOn();
+  const card = page.locator("[data-stale-recovery]");
+  await card.getByRole("button", { name: "Reload…" }).click();
+  await expect(card.locator("[data-state-list] li")).toHaveText([/^Widget All stops\s*Changed\.$/, /^Widget All stops\s*Typed for Note: “Counted by the city”\.\s*Copy text$/]);
+  await expect(head(page, "All stops")).toContainText("Unsaved");
+});
+
 test("a widget that is deleted comes back with its typed text by Undo", async ({ page }) => {
   const id = await open(page, [note("w-about", "About", "Counted by hand"), note("w-news", "News", "Nothing yet")]);
   // The history joins changes of one kind that follow each other at once: another one between them.

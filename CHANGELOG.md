@@ -7,6 +7,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.14.0]
+
 ### Added
 
 - In the API and for the assistant: `POST /api/layers/{id}/recolor`, the tool `recolor_fill`,
@@ -19,13 +21,14 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   its legend by what each line stands for, such as `fill:kind:=bus`. `legendLabels` gives and
   takes the same labels by position, as before. A layer holds at most 400, and a write that
   would leave more is refused.
-- A date in a filter can be typed the way the app writes it, "15 Jun 2025" or
-  "15 Jun 2025, 08:30", beside the ISO form. The boxes show their dates so too. A date in
-  numbers is read as an import reads it: `31.12.25` and `31/12/25` are 31 December 2025, and
-  `25-12-31`, which can begin with the day or with the year, is refused. A text that
-  names no date is refused with a message, where the box emptied without a word. A day typed
-  as the end is all of that day, also in a column with times, where it was its midnight. An
-  end stored at midnight before stays that midnight, and its box says `00:00`.
+- A date in a filter can be typed the way the app writes it, "15 Jun 2025" or "15 Jun 2025,
+  08:30", beside the ISO form. The boxes show their dates so too. A date in numbers, with
+  points, slashes, dashes or spaces between them, is read as an import reads it: `31.12.25`
+  and `31/12/25` are 31 December 2025, and `25-12-31`, which can begin with the day or with
+  the year, is refused. A text that names no date is refused with a message, where the box
+  emptied without a word. A day typed as the end is all of that day, also in a column with
+  times, where it was its midnight. An end stored at midnight before stays that midnight,
+  and its box says `00:00`.
 - A closed timeline that still filters its layer says so. A line on the map in the builder
   names the dates that show, with **Open timeline** and **Show all dates**. Nothing said
   before why some of the data was missing.
@@ -89,8 +92,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - In the API, a change that takes something out of a project answers with a receipt in
   `undo` for each thing you may put back, and `POST /api/projects/{id}/members/undo` puts it
   back while nobody has moved it since. After that it answers `409 undo_unavailable`.
-- In the API, `GET /api/projects/{id}/members/removal` tells what taking something out would do
-  before you do it: for a table, the maps and workflows that use it and that you can open.
+- In the API, `GET /api/projects/{id}/members/removal` tells what taking something out would
+  do before you do it: for a table, the maps and workflows that use it and that you can
+  open. Send `kind` (`map`, `workflow` or `dataset`, which means a table) and `item`, its
+  id.
 - The publish panel names the layers that readers will not see, and why: a layer is hidden, it
   reads a table that is not available to you, or its query fails. In the API, each layer of
   `GET /api/maps/{id}/published-fields` says so in `unseen`. The panel also names a layer that
@@ -113,6 +118,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- Compatibility: The first start brings the database to a new form, and 0.13.1 cannot open
+  it afterwards. Make a backup before you upgrade. To go back, put that backup in place.
 - Another palette, or **Reversed**, changes the colors of a layer alone. Categories keep their
   values and their order, and no place moves into or out of **other**. Classes keep their
   boundaries whatever method made them, and a continuous scale its ends, its limits and its
@@ -133,8 +140,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The number on a cluster is black or white, whichever reads on the cluster's color.
 - A layer changed to icons, arcs or lines starts at a size one can see, in the same step of
   **Undo** as the change. A size you set, or one that follows a column, stays. Icons were as
-  small as points, and arcs and lines a hair wide. The API does the same where a new map type
-  is sent without a style.
+  small as points, and arcs and lines a hair wide.
 - Points with an outline and no fill that become clusters or icons get a fill, in the same step
   of **Undo**, and clusters show their color also where the layer's fill is off. They were on
   the map and nobody could see them, while the legend had all their colors.
@@ -197,10 +203,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Deleting asks the same way on **Data**, **Maps**, **Workflows** and **Projects**: in a window
   that says what goes and what stays. Escape takes it back. On the last three the button on
   the card turned into the one that deletes.
-- On a phone, the **SQL** page has **Sources**, **Query** and **Results** as tabs at the top,
-  each with the whole screen, and **Run query** opens the results. The three shared one screen.
-  When something takes the place of a query you typed, a line says so, and **Undo** brings
-  yours back, also after a second and a third.
+- On a phone, the **SQL** page has **Sources**, **Query** and **Results** as tabs at the
+  top, each with the whole screen, and **Run query** opens the results. The three shared one
+  screen. When something takes the place of a query you typed, a line says so, and **Undo**
+  brings yours back, also after a second and a third, and after a reload until your next
+  edit.
 - On a phone, **SQL** and a workflow take the whole screen, with an arrow back in place of the
   side menu. The assistant is not on these two pages there.
 - On a phone, **Settings** names its tab in one row that opens the list, **Users** has a card
@@ -226,10 +233,14 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   four columns of dates. Before, a file had one way of writing them, and the other columns were
   text, or times at midnight.
 - Compatibility: Tables you have keep their dates until they are refreshed from their link.
-  A column of dates between slashes, dashes or spaces whose new file says nothing stays one: it is
-  read as it was read last, and in a table imported before 0.14.0 with the year in front.
-  Other columns then have the dates of the rule above, or become text where a value is no such
-  date. Import an uploaded file again to correct it.
+  Dates with points and a short year, such as `31.12.25`, are then right, or the column becomes
+  text where a value is no such date. Every column keeps its kind otherwise: one that was text,
+  as `12/31/2025` beside other dates was, stays text, and one of times at midnight, as
+  `2025-12-31` beside them was, stays one. A column of dates between slashes, dashes or spaces
+  whose new file says nothing is read as it was read last, and in a table imported before 0.14.0
+  with the year in front. Import the file again, also an uploaded one, for plain dates in all of
+  these columns. A map's filter or timeline over a column whose dates changed still holds the old
+  ones, so its layer and its widgets may show nothing until you choose the dates again.
 - Compatibility: When a CSV is refreshed from its link, a column of numbers with a decimal
   comma is tried as one again every time. If a value does not fit, the column is text this
   time only, and the table's page names the column and the value, as it does for a column of
@@ -246,9 +257,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - **Add to a project** says who loses a workflow that moves along out of another project.
 - Deleting a workflow that other people can open says who loses it.
 - The assistant asks before it takes something out of a project, also where adding a map or
-  workflow to another project, or to a new one, takes it out of the one it is in. The question
-  names the maps and workflows you can open that use it. Over MCP, `update_project_members` and
-  `create_project` say so with the confirmation policy `when_removing`.
+  workflow to another project, or to a new one, takes it out of the one it is in. The
+  question names the maps and workflows you can open that use it.
 - A map or workflow you have open says what happened to it: that somebody removed the layer
   or step you changed, or that it is no longer available, with the way back to the list. It
   said "You can no longer edit this map" for each of these.
@@ -269,14 +279,38 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   there, without a name to choose. On the **SQL** page there is no **Technical detail** where it
   would only say the message again.
 - Compatibility: In the API, the `message` of many refusals reads differently: of a tool's
-  settings, of layers and tables that are too large to draw, of an upload or a link import that is
-  too large, broke off or may not be read, of an address that the server does not open or that
-  gives no answer, of a basemap style that is added, of a legend text that is too long, of a picture
-  that is too large, at the limit of people, and of a run whose plan changed. A client should go
-  by the `code`, and those are as they were but for one case: a layer whose preparation takes too
-  long, needs more memory than queries have, or meets an engine that stopped answers
-  `tile_build_timeout`, `query_memory_exceeded` or `query_engine_ended`. It was
-  `tile_build_failed` for each, with the reason in the `message`.
+  settings, of layers and tables that are too large to draw, of an upload or a link import
+  that is too large, broke off or may not be read, of an address that the server does not
+  open or that gives no answer, of a basemap style that is added, of a legend text that is
+  too long, of a picture that is too large, at the limit of people, and of a run whose plan
+  changed. A client should go by the `code`, and those are as they were but for two cases. A
+  layer whose preparation takes too long, needs more memory than queries have, or meets an
+  engine that stopped answers `tile_build_timeout`, `query_memory_exceeded` or
+  `query_engine_ended`. It was `tile_build_failed` for each, with the reason in the
+  `message`. A layer of arcs or lines that lacks one of its two ends, or has one field for
+  both, answers `invalid_request` when it is drawn. It was `sql_error`.
+- Compatibility: In the API, descriptions and the `message` of refusals say table too.
+  Paths, fields, tool names, codes, stored data and the files of a project's export are as
+  they were.
+- Compatibility: In the API, a tool's setting that is one of a few choices is refused with
+  `invalid_request` when the value is not a text, such as `"comparison": 5`. It ran with the
+  default, here `equals`. This is so for `comparison`, `relation`, `predicate`,
+  `travel_mode` and the `value` of hot spots.
+- Compatibility: In the API and for the assistant, a time filter with a date that does not
+  exist, such as 2025-02-31, is refused with `invalid_request` when it is written. It was
+  stored, and the layer then failed to draw.
+- Compatibility: In the API, a `PATCH /api/layers/{id}` that changes the map type and sends
+  no `style` can also change `pointRadius`, `strokeWidth`, `fill` and `fillOpacity`, where
+  they still have the values the old type started with or where nothing would be seen. Send
+  `style` along to decide them yourself.
+- Compatibility: In the API, `POST /api/palettes` numbers a label that another palette has,
+  and `POST /api/templates/{id}/copy` without a `name` numbers the template's title. Read
+  the stored name from the answer. Both were kept as they were, so two could have the same
+  name.
+- Compatibility: Over MCP, `create_project` now has `destructiveHint: true`, because adding
+  a map or workflow can take it out of another project. It and `update_project_members`
+  carry the confirmation policy `when_removing`. A client that asks before such tools will
+  ask more often.
 - **Sign in** with an empty field asks for what is missing. It said that the email or password
   is incorrect. In **Settings**, a wrong current password reads "This is not your current
   password." It read "Enter your current password.", as if the field had been empty.
@@ -295,9 +329,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Palettes, new projects and copies of templates get a number where the name is taken, such as
   **My palette 2**. Two of them could not be told apart.
 - An API token says when it was made. A revoked one leaves the list with the next visit.
-- The filter on **Maps**, **Data** and **Workflows** tells two projects of one name apart, by
-  who is in them. Those of which that says the same have a number, such as **No. 2**, there
-  and on the **Projects** page.
+- Where two projects have the same name, the filter on **Maps**, **Data** and **Workflows**
+  says who is in each. If that is the same too, each has a number, such as **No. 2**. The
+  **Projects** page shows the same numbers.
 - A new note in a workflow is empty, with its title in a field of its own above the text. It
   held the lines that the API reads the title from.
 - The Templates page is filtered as you left it when you come back from a template, with the
@@ -318,8 +352,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The names of a layer stand above its shapes. A tilted map cut the lower half of each name
   off, and raised shapes hid them.
 - Clusters, icons, arcs, lines and a heatmap are off for a layer with too many features to
-  draw them, and say why. They could be chosen for a layer drawn from tiles, which then drew
-  nothing. Any filter that leaves few enough turns them on, and all features back turn them off.
+  draw them, and say why. For a layer drawn from tiles a heatmap could still be chosen, and
+  for one drawn as hex bins or a grid all of them could. The layer was then not drawn. Any
+  filter that leaves few enough turns them on, and all features back turn them off.
 - A class boundary typed out of order, a smallest size above the largest one, a size the layer
   cannot have, and a filter's minimum above its maximum are refused in their box with the
   reason. The map and the legend stay as they were. The boundary was drawn and then failed to
@@ -333,11 +368,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A time filter on a map of points, lines or areas ends where it says. Rows up to two minutes
   after its end were drawn too.
 - On a column of plain days the timeline moves by whole days, one at least, and the timeline
-  and the filter's boxes name days alone. A window of one day had no width: it played between
-  the midnights, where no row lies, the map was empty, and the filter was left at
-  "3 May 2025, 02:32".
-- In the API and for the assistant: a time filter with a date that does not exist, such as
-  2025-02-31, is refused when it is written. It was stored, and the layer then failed to draw.
+  and the filter's boxes name days alone. A window of one day had no width: it played
+  between the midnights, where no row lies, the map was empty, and the filter was left at a
+  moment of a day, such as `2025-05-03T02:32:10`.
 - The range of a **Histogram** over whole numbers, such as hours of the day, has whole ends.
   It read 10.4 to 23.
 - The colors beside a layer's name are the ones on the map: the ramp of clusters and of a
@@ -353,8 +386,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Settings and widgets that need numbers, such as **Scale by** for a size, do not offer time
   differences and lists any more. They offered them and refused them once chosen. A filter
   on a time difference lists its values, in the words of the pop-up.
-- After Enter on a size, a class boundary or a filter's number or date that is refused, the cursor
-  stays in the box: Escape takes the text back, and Enter tries again. Neither did anything.
+- After Enter on a class boundary that is refused, the cursor stays in the box.
 - **Preview** of a map without a name shows the name typed in the publish panel. It said
   **Untitled map**.
 - The publish panel says so when something typed is not saved and readers will not get it, as
@@ -430,10 +462,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   canvas said "missing" and "no longer exists", also of one that is only not shared with you.
 - On **Users**, a sign-in link stays in its person's row until you click **Done** or leave the
   page. It was gone when you opened another row, and could not be shown again.
-- **Add data** says why a file was not taken in a place of its own, and brings it into view. In
-  a small window the sentence lay over the text under it. On the smallest phones the names of
-  the sources stand clear of the pictures, and under the map of **Overture Maps** and
-  **OpenStreetMap** the form is in view.
+- **Add data** says why a file was not taken in a place of its own, and brings it into view.
+  In a small window the sentence lay over the text under it.
 - What you typed under **From URL** in **Add data**, and in a map's **Add layer**, is still
   there after a look at another source. The fields were empty.
 - A drawn shape that could not be saved stays on the map, marked, with the reason and **Try
@@ -466,10 +496,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - **Export project** says under **Review** which map reads a table that is not in the file,
   and how many it reads that are deleted or not shared with you. Until it knows, it says that
   it is checking.
-- Drawn shapes could still be deleted, moved and added on a map that was waiting for a reload,
-  and by somebody whom the map had just told that they can no longer edit it. What you have
-  drawn by then stays on the map. A finished shape is saved when you reload, and the list of
-  what you lose names an unfinished one, and a legend label you were typing on the map. They
+- On a map that waits for a reload, or that you can no longer edit, drawn shapes can no
+  longer be added, moved or deleted. This was still possible. What you have drawn by then
+  stays on the map, and a finished shape is saved when you reload. An unfinished shape, and
+  a legend label you were typing on the map, are on the list of what you lose. Before, they
   were gone.
 - A map or workflow you have open goes on saving after somebody adds it to a project or takes it
   out. It stopped, and said that whoever moved it had saved a newer version. In the API, a change
@@ -491,16 +521,28 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   there again too. It came back with what was saved.
 - A look at another kind in a widget's editor keeps what you typed or chose for the first one,
   such as the text of a **Note** or the unit of a **Number**. It is there again when you go
-  back to that kind, and only what belongs to the kind you save is saved.
+  back to that kind, and only what belongs to the kind you save is saved. When somebody else
+  saved the map first, you can copy each of these texts before you reload.
+- A widget's row that shows **Unsaved** after a refused save says so to a screen reader too.
+- The tooltip of a workflow's step says once whether the step ever ran. A step whose first run
+  failed said "never run, run failed · never run successfully".
 - A tool's search says whose a table of somebody else is, and the tool reads the one you clicked.
   It took your own table of that name, or said that there is no such table.
-- When a layer's data cannot be downloaded because the layer lacks something, the note says what,
-  such as the two ends of an arc. It spoke of a malformed request, with **Retry**, which could not
-  help. The note goes once the layer has changed. It stayed until it was dismissed.
-- The assistant's question before it moves something tells two projects of one
-  name apart, also the one it moves to.
-- When Undo of a removal comes too late, the list shows where the item is by
-  then.
+- A tool opened from a layer names its result after the table or the layer you choose instead,
+  and no longer says that it was filled in from the first layer. The new layer had the name of
+  the layer that was open, in the list, in the legend and on the published map.
+- A tool, and a step of a workflow, whose check before a run loses the connection says that the
+  server cannot be reached, and checks again by itself. It said "Failed to fetch", and **Run**
+  stayed off until you changed a value.
+- Small words say what is so. A query whose quote is not closed, and a text that holds only a
+  comment, are told so, where the first showed the database's words and the second asked for
+  exactly one statement. A private address that is refused says that an admin can allow it. A
+  table without geometry has rows in the list of a tool's inputs, not features. The columns to
+  group by no longer ask for an input that is chosen and only has not run yet.
+- When a layer's data cannot be downloaded because the layer lacks something, the note says
+  what, such as the two ends of an arc. It spoke of an unexpected server error or of a
+  malformed request, with **Retry**, which could not help. The note goes once the layer has
+  changed. It stayed until it was dismissed.
 - A map that waits for a reload no longer sends the view somebody moves it to.
   That view is where the map opens for everybody.
 - A name typed in the Publish panel and not saved yet is on the list of what a
@@ -508,21 +550,14 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   after the panel was closed.
 - Undo and Redo on a workflow that waits for a reload say why in the same words
   as on a map, with who saved the newer version.
-- Buttons that are off while a map or a workflow waits for a reload look off:
-  Remove and Add a value in a step's settings, and Draw over the map, which
-  can be seen again.
-- The reason why a question about removing or running workflow steps can no
-  longer be answered stands in line with its text.
 - On a touch screen the buttons on a card can be seen, such as the one that takes something
   out of a project. In the list on a project's page they are large enough for a finger.
 - The Add window says that there is no project to add to yet, in place of "No
   project named .".
-- The box around "Saved" goes together with its word.
-- Under the field for a name there is one message at a time, and **Save** is off while the name
-  cannot be used. A name without a letter from a to z or a digit is refused with these words.
+- The name field in **Save as table** and in a tool's form shows one message at a time. In
+  **Save as table**, **Save** is off while the name cannot be used. A name without a letter
+  from a to z or a digit is refused with "The name needs a letter from a to z or a digit."
 - A projection that cannot be used is refused at the field for its code, in **Set geometry**.
-- A date in a filter can be typed with spaces between its numbers, such as `31 12 2025`. It is
-  read as an import reads it.
 - The legend of a layer colored by time differences says them in the words of the pop-up, such
   as "1 hour 30 minutes", also in an exported picture.
 - One of a thing is counted as one: "1 feature", "1 cell", "1 row", "1 column".
@@ -532,11 +567,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The tab **Provenance** under a workflow is called **Origin**.
 - A choice in **Settings** › **Appearance** that could not be saved says so under its own row, in
   sight. The message stood at the end of the card, often below the window.
-- A tool's setting that is one of a few choices is refused when it is something else, also when it
-  is a number, and the refusal names the choices. Compatibility: in the API, a filter with
-  `"comparison": 5` ran as `equals`.
-- Compatibility: In the API, descriptions and the `message` of refusals say table too. Paths,
-  fields, tool names, codes, stored data and the files of a project's export are as they were.
+- A tool's setting that is one of a few choices is refused when it is something else, also
+  when it is a number, and the refusal names the choices, for what **Group & summarize** is
+  to calculate as well.
 - An action of the assistant that was refused, or of which nobody knows the outcome, says what
   was to be done, such as "Delete the layer Parks". It read as if it was done.
 - A layer that the server gets ready to draw says **Preparing the layer…** on its card. The card
@@ -547,11 +580,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A node of a workflow that could not be removed is named in the notice, with the reason and
   what comes first when somebody saved a newer version.
 - A layer whose table lost its geometry says so, and names **Set geometry**.
-- **Run all**, **Run again** and **Run from here** on a workflow that was deleted, or that is
-  no longer shared with you, say that it is no longer available, with the way back to
-  **Workflows**, and are off from then on. They said "This is no longer available." and could
-  be pressed again. A run that does not start because the workflow or your role in it changed
-  is told once, without the sentence that your last change is not saved.
+- **Run all**, **Run again** and **Run from here** on a workflow that was deleted, or that
+  is no longer shared with you, say that it is no longer available, with the way back to
+  **Workflows**, and are off from then on. They said "The requested resource was not found."
+  and could be pressed again. A run that does not start because the workflow or your role in
+  it changed is told once, without the sentence that your last change is not saved.
 - **Run again** in a row of a project can be pressed again after somebody else changed the
   workflow: it says that it changed, and the next press runs it as it is now. Every later press
   said "Couldn't save the change".
@@ -562,43 +595,32 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   that you can no longer change, say that nothing was undone, as on a map, and the step shows
   what is saved. The card said that your last change, or your changes to that step, were not
   saved.
-- On a phone, nothing of the closed parts of the **SQL** page lies over the open one. After a
-  look at a result's map, the map's credit stood on **Run query** and on **Add data** and took
-  the tap.
-- **Run again** on one step of a workflow says when it waits for your last change to be saved,
-  and **Cancel** in the panel or at the top right stops it: then no run comes. The step could
-  not be typed in, nothing said why, and the run started by itself later.
-- On a phone, a tap beside the open side menu closes it and does nothing else. It also pressed
-  what lay there, so a tap at the right of **New map** made a map.
+- **Run again** on one step of a workflow says when it waits for your last change to be
+  saved, and **Cancel** in the panel or at the top right stops it: then no run comes.
+  Nothing said that the run was waiting, and it started by itself later.
 - On a low phone the head of **Maps**, **Data**, **Workflows**, **Projects** and **Templates**
   goes away as you push the list up. The cards had a strip lower than a card to themselves.
 - A page that scrolls as a whole, such as **Settings**, is still where you left it when you come
   back to its window or tab. It had gone to its top.
 - The notice about an invitation says **Give them the sign-in link.** and goes with the link
-  when you click **Done**. On a phone it pointed below, with the link over it.
+  when you click **Done**.
 - A long SQL name on a person's card in **Users** breaks in a narrow window. Its end was cut
   off.
-- In a narrow window Escape closes the open side menu with every choice under **Side menu**.
-  With **Opens on hover** it stayed open while its button had the focus.
-- In a narrow window the open side menu names **Sign out**, as its other rows. It showed the
-  sign alone.
-- After something is taken out of a project and added again on **Maps**, **Workflows** or
-  **Data**, only the last of the two notices stands there. Both have one look.
-- On a phone, a query that another one took the place of can still be had back with **Undo**
-  after a reload of the **SQL** page, until your next edit. It was gone.
 - On **Users**, a refusal stands alone. What went well before it, such as "Mara Klein is now an
   admin.", stayed beside it, as if both were about the last press.
 - A widget's editor saves only what you changed in it. It put its whole copy back, and with it
   took away what somebody else, the assistant or another window had changed since it was opened.
   The tab says "unsaved" once something differs, not as soon as an editor is open.
-- A cell size typed right after **Grid** or **Hex bins** was chosen is kept. It went back to 5 km.
+- A cell size typed right after **Grid** or **Hex bins** was chosen is kept. It went back to
+  the size that cells start with, 5 km in a grid and 1.2 km in hex bins.
 - A published map shows a shape you drew, moved or deleted on its next load. It took up to
   30 seconds.
 - A new drawing on a map that was renamed gets a name of its own, such as **Sketch 2**. A second
   layer named **Sketch** came.
 - A table that a tool cannot use says why under its name. It was only pale.
-- A workflow's card in a project says "Never run" once, a basemap that is off says **Hidden** or
-  **Not allowed**, and what comes along with a picked map or workflow is shown as picked.
+- A workflow's card on a project's page says "Never run" once. In **Settings**, a basemap
+  that is switched off says **Hidden** or **Not allowed**. In **Add items**, what comes
+  along with a picked map or workflow is shown as picked.
 - A page that was not found says so in the header and in the browser's tab.
 - Long names and long words stay in their box: a saved result's line on the **SQL** page, the
   card that deletes a connection, the other projects of a table on its card, a project's note,
@@ -609,8 +631,6 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A new widget that is still being written when its map gets its twelfth is not added, says why
   in its editor and in its row, and keeps its text until there is room. Adding it failed to
   save.
-- A tool's search, a tool's result and the tables in **Add layer** say "1 feature" and "1 row".
-  They said "1 features" and "1 rows".
 - The result of a tool can have the name of a table that somebody else shares with you. The
   form called it taken, or added a number.
 - **Download PNG** in **Export** waits for the whole map. Clicked right after the dialog
@@ -2428,7 +2448,8 @@ These notes are for an instance that ran a build from before this release.
   changes made before this version. Changes after it name the account that
   made them.
 
-[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.13.1...HEAD
+[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/Dezfil/Dezfil/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/Dezfil/Dezfil/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/Dezfil/Dezfil/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/Dezfil/Dezfil/compare/v0.11.1...v0.12.0

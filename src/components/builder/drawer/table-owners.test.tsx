@@ -45,3 +45,15 @@ it("counts one feature as one, in the row, in its name and once it is chosen", a
   await of("harbour_sketch");
   expect(page.one("[data-input-locked]").textContent).toBe("harbour_sketch1 feature · PointsChange");
 });
+
+it("counts the rows of a table without geometry, which has no features", async () => {
+  const plain = table({ name: "population", qualifiedName: "population", geometryColumn: null, geometryType: null });
+  const of = (value: string | null) => page.render(<TablePicker tables={[plain, { ...plain, id: "t3", name: "population_2026", qualifiedName: "population_2026", rowCount: 1 }]} recipes={[]} accepts={["none", "point"]} value={value} onPick={picked} label="Table" />);
+  await of(null);
+  await page.type(page.one("input"), "population");
+  const rows = page.all("[data-table-row]");
+  expect(rows.map((row) => row.textContent)).toEqual(["population12 rows", "population_20261 row"]);
+  expect(rows.map((row) => row.getAttribute("aria-label"))).toEqual(["population, 12 rows, No geometry", "population_2026, 1 row, No geometry"]);
+  await of("population");
+  expect(page.one("[data-input-locked]").textContent).toBe("population12 rows · No geometryChange");
+});

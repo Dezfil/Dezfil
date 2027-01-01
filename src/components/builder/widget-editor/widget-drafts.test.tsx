@@ -7,6 +7,9 @@ import { HostElement, HostEvent } from "../../testing/dom-host";
 import { mountForm } from "../../testing/field-host";
 import { WidgetsTabHost } from "../../testing/widgets-tab";
 import { typedKnown, unsavedKnown } from "../../unsaved-note";
+import { notStored } from "../not-stored";
+import { mapChanges } from "../unsaved/map-changes";
+import { NOTHING_UNSAVED, UnsavedMapProvider } from "../unsaved/marks";
 
 /**
  * What is typed in a widget's editor stays with its widget until it is saved
@@ -23,8 +26,10 @@ const proto = HostElement.prototype as unknown as Record<string, unknown>;
 
 let page: ReturnType<typeof mountForm>;
 /** What the page holds, and what a test changes of it. */
-let set: (change: { widgets?: MapWidget[]; layers?: MapWithLayers["layers"]; focus?: { id: string; nonce: number }; shown?: boolean }) => Promise<void>;
+let set: (change: { widgets?: MapWidget[]; layers?: MapWithLayers["layers"]; focus?: { id: string; nonce: number }; shown?: boolean; refused?: boolean }) => Promise<void>;
 let widgets: MapWidget[];
+/** Whether the publish panel and the preview say that something is not in the map. */
+let leftOut: () => boolean;
 let previewed: MapWidget | null;
 beforeEach(() => {
   page = mountForm();
@@ -38,11 +43,17 @@ afterEach(() => { page.unmount(); delete proto.getBoundingClientRect; vi.unstubA
 async function open(first: MapWidget[], layers: MapWithLayers["layers"] = []) {
   let change!: (next: object) => void;
   function Page() {
-    const [state, setState] = useState<{ widgets: MapWidget[]; layers: MapWithLayers["layers"]; focus: { id: string; nonce: number } | null; shown: boolean }>({ widgets: first, layers, focus: null, shown: true });
+    const [state, setState] = useState<{ widgets: MapWidget[]; layers: MapWithLayers["layers"]; focus: { id: string; nonce: number } | null; shown: boolean; refused: boolean }>(
+      { widgets: first, layers, focus: null, shown: true, refused: false });
+    const [typed, setTyped] = useState<readonly MapWidget[] | null>(null);
     change = (next) => setState((now) => ({ ...now, ...next }));
     widgets = state.widgets;
-    return <WidgetsTabHost map={aMap({ widgets: state.widgets, layers: state.layers })} focus={state.focus} shown={state.shown}
-      onChange={(next) => change({ widgets: next })} onPreview={(widget) => { previewed = widget; }} onPublishedToggle={() => {}} />;
+    const held = aMap({ widgets: state.widgets, layers: state.layers });
+    leftOut = () => notStored({ listed: [], saved: null, held, typed: {}, open: typed, failures: {} });
+    return <UnsavedMapProvider value={state.refused ? { ...NOTHING_UNSAVED, changes: mapChanges({ saved: aMap({ widgets: first, layers: state.layers }), held, typed: {}, open: typed }) } : NOTHING_UNSAVED}>
+      <WidgetsTabHost map={held} focus={state.focus} shown={state.shown} onTyped={setTyped}
+        onChange={(next) => change({ widgets: next })} onPreview={(widget) => { previewed = widget; }} onPublishedToggle={() => {}} />
+    </UnsavedMapProvider>;
   }
   await page.render(<Page />);
   set = async (next) => { const { act } = await import("react"); await act(async () => change(next)); await page.settle(); };
@@ -208,6 +219,26 @@ describe("the other kinds, looked at in an editor", () => {
     expect([unsaved("w1"), asks()]).toEqual([false, false]);
   });
 
+  it("count as unsaved for the row, the page and the publish panel alike, and a look does not", async () => {
+    await open([ABOUT], stops);
+    const counted = () => [unsaved("w1"), asks(), leftOut()];
+    await page.press(head("w1"));
+    await kind("formula");
+    await page.type(page.all("input")[1], "bridges");
+    await kind("note");
+    expect(counted()).toEqual([true, true, true]);
+    await page.press(page.button("Cancel"));
+    await page.press(head("w1"));
+    await kind("category");
+    await kind("note");
+    expect(counted()).toEqual([false, false, false]);
+    // A setting that is chosen there counts as much as a word.
+    await kind("formula");
+    await page.type(page.one("[data-widget-form]").querySelectorAll("select").at(-1)!, "compact");
+    await kind("note");
+    expect(counted()).toEqual([true, true, true]);
+  });
+
   it("are as they were saved after Cancel", async () => {
     await open([ABOUT], stops);
     await page.press(head("w1"));
@@ -245,6 +276,16 @@ describe("the other kinds, looked at in an editor", () => {
     await kind("formula");
     await page.press(page.button("Save"));
     expect(widgets[0]).toMatchObject({ type: "formula", layerId: "lines", unit: "bridges" });
+  });
+});
+
+describe("the name of a widget's row", () => {
+  it("says what its mark says, whatever in it is not saved", async () => {
+    await open([ABOUT, NEWS]);
+    const names = () => ["w1", "w2"].map((id) => head(id).getAttribute("aria-label"));
+    expect(names()).toEqual(["About widget", "News widget"]);
+    await set({ widgets: [{ ...ABOUT, visible: false }, NEWS], refused: true });
+    expect([unsaved("w1"), unsaved("w2"), ...names()]).toEqual([true, false, "About widget, unsaved", "News widget"]);
   });
 });
 

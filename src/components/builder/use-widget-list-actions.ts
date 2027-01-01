@@ -9,9 +9,12 @@ import {
 import type { MapWithLayers } from "@/lib/metadata/maps";
 import type { MapWidget } from "@/lib/widgets";
 import type { RailTab } from "./builder-shell-state";
-import type { WidgetDrafts } from "./widget-editor/use-widget-drafts";
+import type { MapSave } from "./use-mutation-lane";
+import { settingIntent } from "./setting-intent";
+import { same } from "./unsaved/layer-fields";
+import type { WidgetDrafts, WidgetSave } from "./widget-editor/use-widget-drafts";
 
-type PatchMap = (request: Record<string, unknown>) => Promise<boolean>;
+type PatchMap = (request: Record<string, unknown> | ReturnType<typeof settingIntent<MapWithLayers>>, opts?: Pick<MapSave, "answered">) => Promise<boolean>;
 
 /** Reorder only the visible rail cards while hidden widgets keep their slots. */
 export function reorderVisibleWidgets(
@@ -53,7 +56,7 @@ export function useWidgetListActions({
   drafts: Pick<WidgetDrafts, "show" | "remove">;
 }) {
   const apply = useCallback(
-    (widgets: MapWidget[]) => {
+    (widgets: MapWidget[], save?: WidgetSave) => {
       if (!map) return;
       // Never send a reference the map cannot resolve. A legacy orphan
       // converges to the swept state on the next edit.
@@ -69,7 +72,12 @@ export function useWidgetListActions({
       setMap((current) =>
         current ? { ...current, widgets: resolvable } : current,
       );
-      void patchMap({ widgets: resolvable });
+      // A gesture sends what it changes of the page. Where the page shows the
+      // saved widget so already, that can be a change that was refused: what
+      // counts is then what the server has of it, and it is sent again.
+      const shown = save && map.widgets.find(({ id }) => id === save.widget.id);
+      const before = save && shown && same(shown, save.widget) && map.widgets.flatMap((widget) => (widget !== shown ? [widget] : save.had ? [save.had] : []));
+      void patchMap(before ? settingIntent({ ...map, widgets: before }, { widgets: resolvable }) : { widgets: resolvable }, { answered: save?.answered });
     },
     [map, mapFieldEditedAtRef, patchMap, setMap, truthSeqRef],
   );

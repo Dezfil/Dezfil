@@ -118,7 +118,7 @@ describe("resolveAllowed", () => {
 
   it("says why in plain words, and names the variable only to who runs the server", () => {
     const sentence = "This server does not open private or internal addresses, and this is one or leads to one";
-    expect(egressBlockedError().message).toBe(`${sentence}. To allow it, name it in DEZFIL_EGRESS_ALLOWLIST and restart.`);
+    expect(egressBlockedError().message).toBe(`${sentence}. An admin can allow it: DEZFIL_EGRESS_ALLOWLIST.`);
     outsideSignIn();
     expect(egressBlockedError().message).toBe(`${sentence}.`);
   });

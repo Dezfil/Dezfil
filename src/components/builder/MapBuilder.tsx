@@ -182,7 +182,7 @@ function BuilderEditor({
     helper: helpers.slot.toolsVisible || helpers.slot.assistantVisible,
     ...sheetNews(mutations),
   });
-  const widgetDrafts = useWidgetDrafts(map);
+  const widgetDrafts = useWidgetDrafts(map, mutations);
   const states = useMapStates(mapId, mutations, map, widgetDrafts.typed);
   const persistViewport = useBuilderCamera(mapId, viewportRef, track, { cameraRef: zoomHandleRef, saved: map?.viewport, sheet, stageEdges, rendersRef, setFitBounds, sequence: mutations.sequence });
 

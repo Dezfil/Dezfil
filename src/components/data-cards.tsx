@@ -286,9 +286,9 @@ export function TableRow({
           data-hint-always={projectFact.hint && ""}
         >
           {projectFact.hint ? (
-            <span role="img" aria-label={`${projectFact.text}. ${projectFact.hint}`}>{projectFact.text}</span>
+            <span className={styles.projectName} role="img" aria-label={`${projectFact.text}. ${projectFact.hint}`}>{projectFact.text}</span>
           ) : (
-            projectFact.text
+            <span className={styles.projectName} title={projectFact.text || undefined}>{projectFact.text}</span>
           )}
         </td>
       )}

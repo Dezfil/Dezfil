@@ -32,6 +32,12 @@ describe("the question before a run", () => {
       `"roads" (Buffer), "towns" (Intersect / clip) were changed and run with the change.`);
   });
 
+  it("says why a query cannot run in plain words, without the database's own", () => {
+    const said = runQuestion([plan("a"), plan("b", { runs: false, stoppedBy: "sql_error", stoppedReason: 'Binder Error: Referenced column "nme" not found in FROM clause!' })], recipe(ROADS, TOWNS));
+    expect(said).toContain("does not run: There is no column called “nme” in what this query reads.");
+    expect(said).not.toContain("Binder Error");
+  });
+
   it("uses the name of the dataset a node has made, and does without a name or a node it cannot read", () => {
     const made = step("a", "buffer", "other", { output: { id: "t", name: "roads" } });
     expect(runQuestion([plan("a"), plan("b"), plan("gone")], recipe(made, step("b", "clip", null)))).toContain(`"roads" (Buffer), Intersect / clip, a node (gone).`);

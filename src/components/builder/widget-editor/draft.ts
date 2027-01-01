@@ -157,7 +157,7 @@ function takenOver(d: Draft, was: MapWidget, now: MapWidget): Draft {
   const source = elsewhere && (SOURCE.some(mine) || (anotherKind && WORDS.some((key) => key !== "title" && mine(key))));
   const taken = [
     ...SOURCE.filter((key) => !(elsewhere ? source : mine(key))),
-    ...WORDS.filter((key) => !mine(key) && (key === "title" || !(source && anotherKind))),
+    ...WORDS.filter((key) => !mine(key) && (key === "title" || !(source && (anotherKind || mine("type"))))),
   ];
   const next: Draft = { ...d, ...Object.fromEntries(taken.map((key) => [key, now[key] ?? null])) };
   if (elsewhere) return next;
@@ -174,6 +174,19 @@ function takenOver(d: Draft, was: MapWidget, now: MapWidget): Draft {
 function chosenIn(type: WidgetType, settings: KindSettings | undefined): boolean {
   const as = (from: Partial<Draft>) => JSON.stringify(materialize({ ...emptyDraft(), ...from, type, layerId: null }, "", true));
   return settings !== undefined && as(settings) !== as({});
+}
+
+/** A widget as it is typed: as its editor shows it, and as each other kind
+ * that something was chosen or typed for in the same editor. */
+export interface TypedWidget extends MapWidget {
+  others?: readonly MapWidget[];
+  /** The widget was deleted here, and that is not stored. */
+  deleted?: boolean;
+}
+export function typedWidget(d: Draft, id: string, visible: boolean): TypedWidget {
+  const others = WIDGET_TYPES.filter((type) => type !== d.type && chosenIn(type, d.others?.[type]))
+    .map((type) => materialize({ ...d, ...d.others![type], type }, id, visible));
+  return { ...materialize(d, id, visible), ...(others.length ? { others } : {}) };
 }
 
 /** Whether the editor holds something its widget does not: an add from its

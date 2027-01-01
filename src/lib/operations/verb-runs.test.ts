@@ -776,7 +776,7 @@ describe("what a verb refuses, it refuses at admission", () => {
     expect(error?.message).toMatch(/two columns of that name/i);
   });
 
-  it("refuses an aggregate it does not offer, and one with no column", async () => {
+  it("refuses an aggregate it does not offer with those it does, and one with no column", async () => {
     expect(
       (
         await refusal("group_summarize", {
@@ -785,7 +785,7 @@ describe("what a verb refuses, it refuses at admission", () => {
           name: "x",
         })
       )?.message,
-    ).toContain("median");
+    ).toBe("What to calculate must be one of these: count, sum, mean, min, max.");
     expect(
       (
         await refusal("group_summarize", {

@@ -58,6 +58,43 @@ describe("what a reload would drop", () => {
     expect(rows(afterLayer({ viz: cells }))).toEqual([["Collisions: style", "Drawn as Hex bins instead of Points."]]);
   });
 
+  it("offers every text that is typed in a widget, and says for which kind where that is not the shown one", () => {
+    const was = widget({ id: "n", type: "note", layerId: null, title: "About", note: "Old" });
+    const number = widget({ id: "n", title: "About" });
+    const open = (shown: MapWidget, others: MapWidget[]) => mapChanges({ saved: aMap({ widgets: [was] }), held: aMap({ widgets: [was] }), typed: {}, open: [{ ...shown, others }] })
+      .map((c) => [c.name, c.facts.join(" "), c.copy]);
+    expect(open(number, [{ ...was, note: "First line\nand more" }]))
+      .toEqual([["Widget About", "Changed.", undefined], ["Widget About", "Typed for Note: “First line”.", "First line\nand more"]]);
+    // Two texts of one kind go together, and the shown kind's own unit counts too.
+    expect(open({ ...was, note: "New" }, [{ ...number, unit: "bridges", note: "by the city" }]))
+      .toEqual([["Note About", "Changed.", "New"], ["Note About", "Typed for Number: “bridges”, “by the city”.", "bridges\nby the city"]]);
+    expect(open({ ...number, unit: "bridges", note: "by the city" }, [])).toEqual([["Widget About", "Changed.", "bridges\nby the city"]]);
+    // Nothing else is changed: the text alone is what would be lost.
+    expect(open(was, [{ ...number, unit: "bridges" }])).toEqual([["Note About", "Typed for Number: “bridges”.", "bridges"]]);
+    expect(open(was, [{ ...number, type: "category", field: "district" }])).toEqual([["Note About", "Settings chosen for Categories.", undefined]]);
+    // What the server has is not lost with the page.
+    expect(open(number, [was])).toEqual([["Widget About", "Changed.", undefined]]);
+  });
+
+  it("offers what was typed for a widget that is deleted here, beside the deletion", () => {
+    const was = widget({ id: "n", type: "note", layerId: null, title: "About", note: "Old" }), number = { ...was, type: "formula" as const, layerId: "collisions", note: null };
+    const gone = (typed: MapWidget, others: MapWidget[] = []) => mapChanges({ saved: aMap({ widgets: [was] }), held: aMap(), typed: {}, open: [{ ...typed, others, deleted: true }] })
+      .map((c) => [c.name, c.facts.join(" "), c.copy]);
+    const REMOVED = ["Note About", "Removed.", undefined];
+    expect(gone({ ...was, note: "New" }, [{ ...number, unit: "bridges" }])).toEqual([REMOVED, ["Note About", "Typed for Note: “New”.", "New"], ["Note About", "Typed for Number: “bridges”.", "bridges"]]);
+    expect(gone({ ...was, title: "Sources" }), "its title stands nowhere else").toEqual([REMOVED, ["Note About", "Typed for Note: “Sources”.", "Sources"]]);
+    expect(gone(number, [was])).toEqual([REMOVED, ["Note About", "Settings chosen for Number.", undefined]]);
+    expect(gone(was)).toEqual([REMOVED]);
+    // One that the server never had is gone with the page, as it was meant to be.
+    expect(mapChanges({ saved: aMap(), held: aMap(), typed: {}, open: [{ ...was, deleted: true }] })).toEqual([]);
+  });
+
+  it("calls a widget once in the card's sentence, however many of its kinds have a text", () => {
+    const number = widget({ id: "n", title: "About", unit: "bridges" });
+    expect(refusedWords(mapChanges({ saved: aMap(), held: aMap(), typed: {}, open: [{ ...number, others: [{ ...number, type: "note", layerId: null, unit: null, note: "New" }] }] })))
+      .toBe("Your changes to the widget About are not saved. They are still here, marked unsaved.");
+  });
+
   it("names the widgets, the open editor's among them, complete or not", () => {
     const saved = aMap({ widgets: [widget(), widget({ id: "n", type: "note", layerId: null, title: "Note", note: "Old" })] });
     const held = { ...saved, widgets: [widget({ id: "n", type: "note", layerId: null, title: "Note", note: "New text" }), widget({ id: "x", title: "By day" })] };

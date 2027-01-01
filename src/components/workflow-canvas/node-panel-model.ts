@@ -123,7 +123,7 @@ export function callouts(
                 : r.word === "run failed"
                   ? "The run failed."
                   : "Ran.";
-    out.push({ key: `run:${r.word}`, tone: r.tone === "bad" ? "bad" : r.tone === "warn" ? "warn" : "plain", head, body: r.reason ?? undefined });
+    out.push({ key: `run:${r.word}`, tone: r.tone === "bad" ? "bad" : r.tone === "warn" ? "warn" : "plain", head, body: r.reason ?? undefined, ...(r.detail ? { detail: r.detail } : {}) });
     if (r.word === "waiting" || r.word === "queued" || r.word === "running") return out;
   }
   if (attempt?.state === "running") out.push({ key: "running", tone: "plain", head: "Running." });

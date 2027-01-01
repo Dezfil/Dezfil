@@ -4,6 +4,7 @@ import { useContext, useEffect, useMemo, type ReactNode } from "react";
 import type { OperationDef, OperationParameter } from "@/lib/operations/catalog";
 import type { TableListing } from "../api";
 import { Button } from "../ui/Button";
+import { EngineWords } from "../ui/EngineWords";
 import { fieldError, FieldLabel, FieldMessage, TextInput } from "../ui/Field";
 import { IconButton } from "../ui/IconButton";
 import { XIcon } from "../ui/icons";
@@ -150,9 +151,12 @@ export function NodeForm({
   // A field parameter names the columns of the input the catalog declares
   // for it (a join's right key reads the right table), else the first,
   // asked for as the reader addresses the dataset the input names.
-  const tableFor = (parameter: OperationParameter): string | null => {
+  const inputOf = (parameter: OperationParameter): string | null => {
     const port = parameter.ofInput ?? firstInput?.name ?? null;
-    const name = port && typeof values[port] === "string" ? (values[port] as string) : null;
+    return port && typeof values[port] === "string" ? (values[port] as string) : null;
+  };
+  const tableFor = (parameter: OperationParameter): string | null => {
+    const name = inputOf(parameter);
     if (!name || unproducedOutput(name, graph, tables)) return null;
     return readerAddressOf(name, graph, tables);
   };
@@ -262,6 +266,7 @@ export function NodeForm({
                     value={values[parameter.name]}
                     accepted={effective}
                     ofInputTable={tableFor(parameter)}
+                    inputChosen={Boolean(inputOf(parameter))}
                     refusal={refusals[parameter.name]}
                     mark={unsaved(parameter.name)}
                     onChange={(value) => {
@@ -337,7 +342,11 @@ export function NodeForm({
                 Checking what this will produce…
               </p>
             ) : gate.state === "refused" ? (
-              <p className={styles.problem} role="alert" data-preview-refusal>
+              <div className={styles.problem} role="alert" data-preview-refusal>
+                <EngineWords text={gate.message} />
+              </div>
+            ) : gate.state === "unanswered" ? (
+              <p className={styles.problem} role="alert" data-preview-unanswered>
                 {gate.message}
               </p>
             ) : (

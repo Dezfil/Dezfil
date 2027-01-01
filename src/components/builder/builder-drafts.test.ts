@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
 import type { DocumentSequence } from "../document-sequence";
 import { settingIntent } from "./setting-intent";
-import { BuilderDrafts } from "./builder-drafts";
+import { BuilderDrafts, type SaveAnswer } from "./builder-drafts";
 
 it("retires a nested correction while preserving sibling intent over the returned values", () => {
   const layer = { id: "a", style: { opacity: 1, fill: "red" } } as unknown as Layer;
@@ -37,6 +37,25 @@ it("retires the corrected widget whole, preserving other widgets and newer draft
     { id: "a", title: "accepted A", visible: true },
     { id: "c", title: "C", visible: true },
   ] });
+});
+
+it("lets a change answer for the one whose place it took", () => {
+  const widget = { id: "a", title: "A", visible: true }, map = { layers: [], widgets: [widget], name: "Berlin" } as unknown as MapWithLayers;
+  const drafts = new BuilderDrafts(), again = async () => {}, heard: string[] = [];
+  const hears = (name: string) => (answer: SaveAnswer) => { heard.push(`${name} ${typeof answer === "string" ? answer : answer.stored.widgets[0]?.title}`); };
+  const titled = (title: string, name: string) => drafts.map(settingIntent(map, { widgets: [{ ...widget, title }] }), hears(name));
+  const first = titled("B", "first"), named = drafts.map(settingIntent(map, { name: "Bonn" }), hears("name"));
+  drafts.keep(first, map, { reason: null, again });
+  drafts.keep(named, map, { reason: null, again });
+  const second = titled("C", "second");
+  drafts.keep(second, map, { reason: null, again });
+  drafts.answer(second, "refused");
+  expect(heard, "the name is another matter").toEqual(["first refused", "second refused"]);
+  const third = titled("D", "third");
+  drafts.accepted(third, map, { ...map, widgets: [{ ...map.widgets[0], title: "D" }] });
+  expect(heard.slice(2)).toEqual(["first D", "second D", "third D"]);
+  drafts.dismiss("map", map);
+  expect(heard.slice(5)).toEqual(["name dismissed"]);
 });
 
 it("tells the map as it was sent last: with what is on its way, and without what was refused", async () => {

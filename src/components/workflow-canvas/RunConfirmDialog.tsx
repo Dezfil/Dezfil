@@ -3,6 +3,7 @@
 import { listNames } from "../sharing/share-model";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
+import { EngineWords } from "../ui/EngineWords";
 import { ArrowRightIcon, PlayIcon } from "../ui/icons";
 import { useStanding } from "../ui/use-standing";
 import type { WorkflowStep } from "../workflow-model";
@@ -113,9 +114,9 @@ export function RunConfirmDialog({
         <small>{headline(rows)}</small>
       </div>
       {why ? (
-        <p className={styles.problem} role="alert" data-plan-notice>
-          {why}
-        </p>
+        <div className={styles.problem} role="alert" data-plan-notice>
+          <EngineWords text={why} />
+        </div>
       ) : null}
       {/* Always there, so that a screen reader hears the words when they come. */}
       <p className={styles.planWaits} role="status">
@@ -127,7 +128,7 @@ export function RunConfirmDialog({
             <b>{r.label}</b>
             <span className={styles.planArrow}><ArrowRightIcon /></span>
             <code>{r.dataset || "no name yet"}</code>
-            {r.stopped !== null ? <p className={styles.planWhy}>{r.stopped}</p> : null}
+            {r.stopped !== null ? <div className={styles.planWhy}><EngineWords text={r.stopped} /></div> : null}
           </li>
         ))}
       </ol>

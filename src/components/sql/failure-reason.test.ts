@@ -13,6 +13,7 @@ describe("why a query failed, on its History card", () => {
     ["sql_error", "Catalog Error: Table Function with name nofunction does not exist!", "Failed: no such function"],
     ["sql_error", 'syntax error at or near "x"', "Failed: a mistake in the SQL"],
     ["sql_error", 'Parser Error: syntax error at end of input', "Failed: a mistake in the SQL"],
+    ["sql_error", "unterminated string literal", "Failed: a mistake in the SQL"],
     ["sql_error", 'Conversion Error: Could not convert string "syntax error" to INT32', "Failed"],
     ["sql_error", "The query could not be completed.", "Failed"],
     ["query_result_too_large", ERROR_CATALOGUE.query_result_too_large, "Failed: too big to show"],

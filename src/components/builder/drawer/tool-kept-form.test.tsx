@@ -18,9 +18,11 @@ import { ToolDrafts, type FinishedRun, type ToolForm } from "./tool-drafts";
  */
 
 const TABLES = ["stops", "roads"].map((name) => ({ id: name, name, qualifiedName: name, rowCount: 3, geometryColumn: "geom", geometryType: "POINT", importedAt: "2026-10-01T10:00:00Z" }));
+/** The list as it has come by now: none at first. */
+let listed: typeof TABLES | null = TABLES;
 vi.mock("./use-operations", () => ({ useOperations: () => ({ operations: OPERATIONS, error: null }), useTableColumns: () => ({ columns: null, error: null }) }));
 vi.mock("./use-recipes", () => ({ useRecipes: () => ({ recipes: [], error: null, reload: () => {} }) }));
-vi.mock("./use-workspace-tables", () => ({ useWorkspaceTables: () => ({ tables: TABLES, error: null, reload: () => {} }) }));
+vi.mock("./use-workspace-tables", () => ({ useWorkspaceTables: () => ({ tables: listed, error: null, reload: () => {} }) }));
 vi.mock("./recipe-notes", () => ({ registerNotesReload: () => {}, useRecipeNotePublisher: () => {} }));
 vi.mock("./use-dry-run", async (original) => ({
   ...(await original<typeof import("./use-dry-run")>()),
@@ -52,7 +54,7 @@ vi.mock("./use-author-step", () => ({
 const made = vi.fn();
 function Builder({ mapId = "m1", selected = null }: { mapId?: string; selected?: string | null }) {
   const state = useRecipeDrawer();
-  const map = { id: mapId, layers: [{ id: "l1", name: "Stops", sql: "SELECT * FROM stops", filters: [] }] } as unknown as MapWithLayers;
+  const map = { id: mapId, layers: [{ id: "l1", name: "Stops", sql: "SELECT * FROM stops", filters: [] }, { id: "l2", name: "Roads", sql: "SELECT * FROM roads", filters: [] }] } as unknown as MapWithLayers;
   return (
     <>
       <button onClick={toolsDoor({ state, selectedLayerId: selected, hidden: false }).press}>Tools door</button>
@@ -62,7 +64,7 @@ function Builder({ mapId = "m1", selected = null }: { mapId?: string; selected?:
 }
 
 let form: ReturnType<typeof mountForm>;
-beforeEach(() => { runs.length = 0; made.mockReset(); vi.stubGlobal("HTMLElement", HostElement); vi.stubGlobal("Element", HostElement); form = mountForm(); });
+beforeEach(() => { runs.length = 0; listed = TABLES; made.mockReset(); vi.stubGlobal("HTMLElement", HostElement); vi.stubGlobal("Element", HostElement); form = mountForm(); });
 afterEach(() => { form.unmount(); vi.unstubAllGlobals(); closePrivateState(); openPrivateState("alice"); });
 
 const press = async (starts: string) => { await form.press(form.all("button").find((b) => b.textContent.startsWith(starts) || b.getAttribute("aria-label") === starts)!); await form.settle(); };
@@ -133,6 +135,26 @@ it("starts fresh: the form is as at its first opening, from the layer that is se
   await form.render(<Builder selected="l1" />);
   await door(); await press("Buffer");
   expect(offers("stops")).toBe(true);
+});
+
+it("fills in the layer's table in a form that was left before the tables were listed", async () => {
+  listed = null;
+  await form.render(<Builder selected="l1" />);
+  await door(); await press("Buffer");
+  await form.type(distance(), "750");
+  expect(offers("Choose a dataset")).toBe(true);
+  await door();
+  listed = TABLES;
+  await door();
+  expect([tool(), value(distance), offers("stops")]).toEqual(["buffer", 750, true]);
+});
+
+it("does not put the layer's table in place of one that was chosen instead", async () => {
+  await form.render(<Builder selected="l2" />);
+  await door(); await press("Buffer");
+  await press("roads");
+  await door(); await door();
+  expect([tool(), offers("stops"), offers("roads")]).toEqual(["buffer", true, false]);
 });
 
 it("lets a run go on while the panel is closed, shows it at the next opening, and starts no other", async () => {

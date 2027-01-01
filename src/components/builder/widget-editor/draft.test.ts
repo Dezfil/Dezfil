@@ -200,6 +200,14 @@ describe("widget draft: the other kinds looked at", () => {
     expect(look(draftOn(own, was, now), "note").note).toBe("Counted twice");
   });
 
+  it("leaves the words of the widget's own kind out of another one that is looked at", () => {
+    const was = materialize({ ...filled(emptyDraft(), "formula"), title: "Stops", note: null, unit: null }, "w", true), now = { ...was, note: "As of 2026", unit: "stops" };
+    const empty = draftOn(look(draftOf(was), "note"), was, now);
+    expect([empty.type, empty.note, empty.unit]).toEqual(["note", null, null]);
+    expect(draftValid(empty), "there is nothing to save in it").toBe(false);
+    expect(look(empty, "formula")).toMatchObject({ note: "As of 2026", unit: "stops" });
+  });
+
   it("finds the kind it was saved in meanwhile as the widget has it", () => {
     const was = materialize({ ...filled(emptyDraft(), "note"), title: "About" }, "w", true);
     const now = { ...materialize({ ...filled(emptyDraft(), "histogram"), title: "About" }, "w", true) };

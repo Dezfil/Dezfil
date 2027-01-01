@@ -122,7 +122,7 @@
 
 .colSize {
   flex: none;
-  width: 122px;
+  width: 72px;
   color: var(--fg-muted);
   font-size: var(--text-label);
 }
@@ -161,11 +161,30 @@
   color: var(--fg);
 }
 
+/* A long name goes on in a second line, for which the picture leaves room. */
+.listRowWrap [data-row-name] > span:not(.numbered),
+.listRowWrap [data-row-name] > .numbered > span:first-child {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* The number of a name that needs the room goes under it. */
+.listRowWrap [data-row-name] > .numbered {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
 /* Beside a name one can read the size leaves first, then the contents, then the
-   chips. The actions stay, and where the row has no room for them left they get
-   a line of their own under it. */
-@container (max-width: 1210px) {
-  .colSize {
+   chips. A list that is sorted by the size keeps it, and there the contents
+   leave first. The actions stay, and where the row has no room for them left
+   they get a line of their own under it. */
+@container (max-width: 1150px) {
+  .list:not([data-by-size]) .colSize,
+  .list[data-by-size] .colCounts {
     display: none;
   }
 }
@@ -176,13 +195,19 @@
   }
 }
 
+@container (max-width: 880px) {
+  .list[data-by-size] .colPub {
+    display: none;
+  }
+}
+
 @container (max-width: 800px) {
   .colPub {
     display: none;
   }
 }
 
-@container (max-width: 560px) {
+@container (max-width: 620px) {
   .colActs {
     display: none;
   }
@@ -200,6 +225,7 @@
   }
 }
 
+/* On a phone the size stands at the end of the line of the time. */
 @container (max-width: 480px) {
   .rowMosaic {
     width: 100%;
@@ -207,6 +233,20 @@
 
   .listRowActs {
     left: 77px;
+  }
+
+  .list > :first-child > .colSize {
+    display: none;
+  }
+
+  .listRowWrap .colSize {
+    grid-area: 2 / 2;
+    justify-self: end;
+    width: auto;
+  }
+
+  .listRowWrap .colSize + span {
+    grid-row: 2;
   }
 }
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { Button } from "../../ui/Button";
+import { EngineWords } from "../../ui/EngineWords";
 import { StateNews } from "../../ui/StateCard";
 import { MakesLine } from "./MakesLine";
 import { RunEndNote } from "./RunEndNote";
@@ -83,7 +84,13 @@ export function RunFoot({
         </p>
       ))}
       {gate.state === "refused" && (
-        <p className={styles.problem} data-dry-refusal role="alert">
+        <div className={styles.problem} data-dry-refusal role="alert">
+          <EngineWords text={gate.message} />
+        </div>
+      )}
+      {/* Nothing was refused: the check is asked for again by itself. */}
+      {gate.state === "unanswered" && (
+        <p className={styles.problem} data-dry-unanswered role="alert">
           {gate.message}
         </p>
       )}

@@ -54,6 +54,20 @@ export function pause(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
+/** Waits that long, or until the browser says that it has a connection again,
+ * or until the signal ends. Answers whether the connection came back. */
+export async function pauseOrBack(ms: number, signal?: AbortSignal): Promise<boolean> {
+  const wait = new AbortController();
+  let back = false;
+  const online = () => { back = true; wait.abort(); }, over = () => wait.abort();
+  window.addEventListener("online", online);
+  signal?.addEventListener("abort", over);
+  if (!signal?.aborted) await pause(ms, wait.signal);
+  window.removeEventListener("online", online);
+  signal?.removeEventListener("abort", over);
+  return back;
+}
+
 /** Waits until the page was left and is looked at again, or until the signal
  * ends. */
 export async function whenShownAgain(signal?: AbortSignal): Promise<void> {

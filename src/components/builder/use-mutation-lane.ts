@@ -16,7 +16,7 @@ import { CHANGE_GROUP_HEADER } from "@/lib/api/change-group";
 import { randomId } from "@/lib/random-id";
 import { acceptedDocumentFacts } from "../accepted-document-facts";
 import type { LayerRenderData } from "./render-data";
-import { BuilderDrafts, storedAlready, type DraftLane } from "./builder-drafts";
+import { BuilderDrafts, storedAlready, type DraftLane, type SaveAnswer } from "./builder-drafts";
 import { confirmsLayerPatch, confirmsMapPatch } from "./map-save-recovery";
 import { refusalReason, type FailureWords } from "./unsaved/refused-save";
 import { withoutRefusedLayerWrite, withoutRefusedMapWrite } from "./refused-write";
@@ -49,7 +49,7 @@ export type FailureLane = (typeof FAILURE_LANES)[number];
 export type FailureKey = FailureLane | `layer:${string}`;
 
 /** How one write of the map goes out. */
-interface MapSave {
+export interface MapSave {
   /** A distinct history gesture: without a group, two
    * same-shape writes inside the server's coalescing window merge
    * into one step — a legend move followed quickly by its reset
@@ -66,6 +66,9 @@ interface MapSave {
    * map read back after a lost answer would hold it. The rest of the
    * read must still match the request exactly. */
   adopt?: (request: Record<string, unknown>, read: MapWithLayers) => Record<string, unknown>;
+  /** Hears what became of it, and after a refusal of each later try, its own
+   * or that of a change that took its place. */
+  answered?: (answer: SaveAnswer) => void;
 }
 /** How one write of a layer goes out. */
 interface LayerSave { skipRefresh?: boolean; separateHistoryStep?: boolean; skipUnchanged?: boolean }
@@ -275,8 +278,9 @@ export function useMutationLane({
   const sendMap = useCallback(
     (ticket: number, opts: MapSave): Promise<boolean> => {
       const made = Date.now();
+      const refused = () => { drafts.answer(ticket, "refused"); return false; };
       return sequence.enqueue(async () => {
-        if (sequence.stale) return false;
+        if (sequence.stale) return refused();
         // A queued whole-object body (basemap group toggles) built at call
         // time would be stale by its turn — the earlier queued edit already
         // landed. The body is built from server truth as the turn starts, so
@@ -323,15 +327,15 @@ export function useMutationLane({
             return read && confirmsMapPatch(before, opts.adopt ? opts.adopt(body, read) : body, read) ? read : null;
           },
         }));
-        if (sent.kind === "over") return false;
+        if (sent.kind === "over") return refused();
         if (sent.kind === "refused") {
           // A stale refusal halts the editor, which says so itself. Any
           // other stores nothing either: the change stays on the page, says
           // that it is not saved, and can be sent again.
-          if (sequence.stale) return false;
+          if (sequence.stale) return refused();
           const reason = await refusalReason(sent.response);
           drafts.keep(ticket, serverMapRef.current, { reason, again: () => sendMapRef.current(ticket, { ...opts, changeGroup: randomId() }) });
-          return false;
+          return refused();
         }
         const updated = sent.body;
         if (reloadEpochRef.current !== epoch) {
@@ -339,9 +343,10 @@ export function useMutationLane({
           // landed while this request was in flight: the echo is older
           // than the resync's truth and would revert it. Re-read instead
           // of applying (two writers converge).
+          drafts.answer(ticket, { stored: updated });
           return false;
         }
-        drafts.accepted(ticket, serverMapRef.current);
+        drafts.accepted(ticket, serverMapRef.current, updated);
         applyMapResponse(updated, true, sentAt);
         await refreshRenders(updated);
         return true;
@@ -371,7 +376,7 @@ export function useMutationLane({
       opts: MapSave = {},
     ): Promise<boolean> => {
       const compose = typeof request === "function" ? request : settingIntent(map, request);
-      const ticket = drafts.map(compose);
+      const ticket = drafts.map(compose, opts.answered);
       setMap(current => current ? { ...current, ...compose(current) } : current);
       return sendMap(ticket, opts);
     },

@@ -534,7 +534,7 @@ export function ProjectsScreen({
               )}
 
               {shown && view === "list" && (
-                <div className={gallery.rowList}>
+                <div className={`${gallery.rowList} ${styles.list}`} data-by-size={sort === "largest" || undefined}>
                   <ProjectsListHead />
                   {shown.map((p) => (
                     <ProjectRow

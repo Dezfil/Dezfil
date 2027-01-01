@@ -21,6 +21,11 @@ import { isAllowedConsoleError } from "./console-allowlist";
 const runId = Date.now().toString(36);
 const tableName = `fr_${runId}`;
 
+/** Whether a body sent to a map sets its place and nothing else. */
+function onlyViewport(sent: string): boolean {
+  try { return Object.keys(JSON.parse(sent) as object).join() === "viewport"; } catch { return false; }
+}
+
 test("field regressions — search sliver, icon keyboard door", async ({
   page,
 }) => {
@@ -475,11 +480,16 @@ test("field regressions — layer name width, widget types, title card, filter",
 
   // The four survive every type, and Note is no longer a one-way door.
   // Switching must not write: the draft is not a widget until it is saved.
-  let writes = 0;
-  const countWrites = (req: { method(): string; url(): string }) => {
-    if (req.method() !== "GET" && /\/api\/maps\//.test(req.url())) writes += 1;
+  // The page saves the map's place by itself once the map has come to rest,
+  // which can be now: a save of that alone is no answer to a switch.
+  const writes: string[] = [];
+  const noteWrites = (req: { method(): string; url(): string; postData(): string | null }) => {
+    if (req.method() === "GET" || !/\/api\/maps\//.test(req.url())) return;
+    const sent = req.postData() ?? "";
+    if (req.method() === "PATCH" && onlyViewport(sent)) return;
+    writes.push(`${req.method()} ${new URL(req.url()).pathname} ${sent}`);
   };
-  page.on("request", countWrites);
+  page.on("request", noteWrites);
   for (const t of ["formula", "category", "histogram", "note", "formula"]) {
     await form.locator(`[data-add-type="${t}"]`).click();
     await expect(form.locator("[data-widget-type-grid]")).toBeVisible();
@@ -491,8 +501,8 @@ test("field regressions — layer name width, widget types, title card, filter",
       await expect(form.locator(`[data-add-type="${other}"]`)).toBeVisible();
     }
   }
-  page.off("request", countWrites);
-  expect(writes, "switching a widget type writes nothing").toBe(0);
+  page.off("request", noteWrites);
+  expect(writes, "switching a widget type writes nothing").toEqual([]);
 
   // Back on a data type after Note, the draft is savable — the layer it
   // lost on the way into Note has been seated again.
