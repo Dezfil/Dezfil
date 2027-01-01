@@ -10,6 +10,7 @@ import type { LayerRenderData } from "./render-data";
 import { useBuilderMutations, useBuilderReload } from "./use-builder-mutations";
 import { useLayerRenders } from "./use-layer-renders";
 import type { CameraHandle } from "../map/camera-handle";
+import { isOpeningFrame } from "../map/opening-frame";
 
 /**
  * A map opens at its saved view, which is what its card picture shows. The
@@ -85,7 +86,12 @@ describe("the builder's loads", () => {
   });
 
   it("frames the data on opening when the map has no view of its own", async () => {
-    expect((await openBuilder(true, ["a", "b"])).fits).toEqual([[[10, 50], [12, 51]]]);
+    const builder = await openBuilder(true, ["a", "b"]);
+    expect(builder.fits).toEqual([[[10, 50], [12, 51]]]);
+    // That is the page's opening. What a layer brings later is not.
+    builder.server.layers = ["a", "b", "c"];
+    await builder.reload();
+    expect(builder.fits.map(isOpeningFrame)).toEqual([true, false]);
   });
 
   it("leaves the camera on a reload that adds nothing, and frames one that brings a layer", async () => {
@@ -142,6 +148,7 @@ describe("a map whose tiles are still being made as it opens", () => {
     made();
     await wait(9000);
     expect(fits).toEqual([[[10, 50], [12, 51]]]);
+    expect(isOpeningFrame(fits[0]!)).toBe(true);
   });
 
   it("waits for the last of several, and is framed to all of them", async () => {

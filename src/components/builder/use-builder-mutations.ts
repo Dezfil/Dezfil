@@ -9,6 +9,7 @@ import { ShapeLane, type ReadStep } from "./draw/shape-lane";
 import type { Bounds } from "@/lib/geo-bounds";
 import { readApiError } from "../api";
 import type { CameraHandle } from "../map/camera-handle";
+import { openingFrame } from "../map/opening-frame";
 import type { LegendLiveText } from "./LegendTab";
 import { beingMade, renderBounds, type LayerRenderData } from "./render-data";
 import { useOpensFramed } from "../map-opening";
@@ -413,12 +414,12 @@ export function useBuilderReload({
         // newly added layers — no global reframe.
         const elsewhere = loaded.filter((id) => !drawnHereRef.current.has(id));
         if (loadFrames(previous, elsewhere, framedOpening) && !importFocusRef.current.active) {
-          const b = renderBounds(Object.values(answers));
-          if (b) setFitBounds([...b] as Bounds);
+          const b = renderBounds(Object.values(answers)), frame = (data: Bounds) => setFitBounds(previous ? [...data] : openingFrame(data));
+          if (b) frame(b);
           // Tiles still being made do not say where they lie: framed once they
           // are there, unless a person has moved the map by then.
           else if (Object.values(answers).some(beingMade))
-            whenPlaced((placed) => { if (!cameraRef.current?.moved()) setFitBounds([...placed]); });
+            whenPlaced((placed) => { if (!cameraRef.current?.moved()) frame(placed); });
         }
       } catch (e) {
         if (!cancelled)

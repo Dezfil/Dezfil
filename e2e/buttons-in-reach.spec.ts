@@ -2,23 +2,74 @@
 // measured where it is laid out: nothing of it shows in a unit test.
 //
 // Run against a fresh scratch instance.
-import { test, expect, type Locator } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { closePages, DESK, person } from "./phone-page-support";
-import type { Frame } from "./small-screen-support";
-import { seedCsv } from "./support";
+import { onScreen, phone, type Frame } from "./small-screen-support";
+import { addLayer, createMap, patchLayer, patchMap, publishMap, seedCsv } from "./support";
 import { closeAll, createProject, invitePerson, runTag, share, type Person } from "./sharing-support";
 
 const UPRIGHT: Frame = { width: 390, height: 844 };
+const NARROW: Frame = { width: 360, height: 640 };
 const TABLET: Frame = { width: 1024, height: 768 };
 const tag = Date.now().toString(36);
 
+/** A place in each corner of a square, and one in its middle. */
+const SQUARE: [number, number][] = [[13.3, 52.582], [13.5, 52.582], [13.4, 52.521], [13.3, 52.46], [13.5, 52.46]];
+/** Three along a road from north to south. */
+const ROAD: [number, number][] = [[13.38, 52.7], [13.42, 52.5], [13.38, 52.3]];
+const at: Record<"square" | "road" | "legend" | "full" | "timed", { mapId: string; token: string }> = {} as never;
+
 test.beforeAll(async ({ browser, baseURL }) => {
+  test.setTimeout(240_000);
   const page = await person(browser, baseURL!, { width: 1280, height: 800 }, DESK);
   await page.goto("/maps");
-  await seedCsv(page, `trees_${tag}`, `name,lon,lat\n${[1, 2, 3, 4, 5].map((i) => `Tree ${i},13.${i},52.5`).join("\n")}\n`);
+  const csv = (places: [number, number][]) => `name,lon,lat\n${places.map(([lon, lat], i) => `Tree ${i},${lon},${lat}`).join("\n")}\n`;
+  await seedCsv(page, `trees_${tag}`, csv(SQUARE));
+  await seedCsv(page, `road_${tag}`, csv(ROAD));
+  // Made through the API and opened by nobody yet, so each has the starting
+  // view and opens on its data.
+  const made = async (name: string, table: string, layer: Record<string, unknown>, map: (layerId: string) => Record<string, unknown> = () => ({})) => {
+    const mapId = await createMap(page, name);
+    const layerId = await addLayer(page, mapId, "Trees", `SELECT * FROM ${table}_${tag}`);
+    await patchLayer(page, layerId, layer);
+    if (Object.keys(map(layerId)).length > 0) await patchMap(page, mapId, map(layerId));
+    return { mapId, token: await publishMap(page, mapId) };
+  };
+  at.square = await made("Five trees", "trees", { inLegend: false });
+  at.road = await made("Three trees along a road", "road", { inLegend: false });
+  at.legend = await made("Five trees and their legend", "trees", { inLegend: true }, () => ({ legendCorner: "bottom-left" }));
+  const count = (layerId: string) => (title: string) => ({ id: title, type: "formula", layerId, title, field: null, agg: "count", aggField: null, unit: null, note: null, format: null, visible: true });
+  at.full = await made("Five trees, their legend and four cards", "trees", { inLegend: true }, (layerId) => ({ legendCorner: "bottom-left", widgets: ["One", "Two", "Three", "Four"].map(count(layerId)) }));
+  await seedCsv(page, `timed_${tag}`, `name,ts,lon,lat\n${ROAD.map(([lon, lat], i) => `Tree ${i},${new Date(Date.UTC(2025, 0, 1 + i)).toISOString()},${lon},${lat}`).join("\n")}\n`);
+  at.timed = await made("Three trees in three days", "timed", { inLegend: true, filters: [{ kind: "timerange", field: "ts", min: null, max: null }] }, (layerId) => ({ legendCorner: "bottom-left", timeline: { layerId, field: "ts", speed: 1 } }));
   await closePages();
 });
 test.afterEach(closePages);
+
+/** The boxes of what stands over the map, by what they are. */
+const over = (page: Page, parts: Record<string, string>) => page.evaluate((parts) => Object.entries(parts).flatMap(([name, selector]) =>
+  [...document.querySelectorAll<HTMLElement>(selector)].map((el) => {
+    const { left, top, right, bottom } = el.getBoundingClientRect();
+    return { name: `${name} ${el.getAttribute("aria-label") ?? ""}`.trim(), left, top, right, bottom };
+  }).filter((box) => box.right > box.left && box.bottom > box.top)), parts);
+
+/** The map once it has come to rest. */
+async function still(page: Page): Promise<void> {
+  const camera = () => page.locator("[data-map-camera]").getAttribute("data-map-camera");
+  await expect(page.locator("[data-map-camera]")).toBeAttached({ timeout: 60_000 });
+  await expect.poll(async () => { const before = await camera(); await page.waitForTimeout(300); return before === (await camera()); }).toBe(true);
+}
+/** The places that lie under something, or off the screen. A dot is 6 pixels
+ * round its place. */
+async function hidden(page: Page, places: [number, number][], frame: Frame, parts: Record<string, string>): Promise<string[]> {
+  const boxes = await over(page, parts), out: string[] = [];
+  expect(boxes.length).toBeGreaterThan(2);
+  for (const [i, { x, y }] of (await onScreen(page, places, frame)).entries()) {
+    for (const box of boxes) if (x > box.left - 6 && x < box.right + 6 && y > box.top - 6 && y < box.bottom + 6) out.push(`place ${i} under ${box.name}`);
+    if (x < 6 || y < 6 || x > frame.width - 6 || y > frame.height - 6) out.push(`place ${i} off the screen`);
+  }
+  return out;
+}
 
 test.describe("in Share", () => {
   const people: Person[] = [];
@@ -79,4 +130,107 @@ test("on a tablet what a row does shows without a mouse", async ({ browser, base
   await page.getByRole("tab", { name: /^History/ }).tap();
   await page.touchscreen.tap(700, 200);
   for (const name of ["Run again", "Remove from history"]) await expect(page.locator("[data-history-card]").first().getByRole("button", { name })).toBeVisible();
+});
+
+const BUILDER = { "over the map": "[data-builder-top] > *", button: "[data-builder-buttons] button", credit: "[data-map-credit]", card: "[data-builder-pane]" };
+const PUBLISHED = { name: "header", button: "[data-viewer-controls] button", credit: "footer", card: "[data-viewer-card]" };
+
+test("a new map opens on its data beside the buttons of a phone, and Fit returns there", async ({ browser, baseURL }) => {
+  for (const frame of [UPRIGHT, NARROW]) for (const [name, places] of [["square", SQUARE], ["road", ROAD]] as const) {
+    const page = await person(browser, baseURL!, frame);
+    await page.goto(`/maps/${at[name].mapId}`);
+    await still(page);
+    const where = `the ${name} at ${frame.width} × ${frame.height}`;
+    expect.soft(await hidden(page, places, frame, BUILDER), `${where}, opened`).toEqual([]);
+    await page.getByRole("button", { name: "Zoom in" }).tap();
+    await still(page);
+    await page.getByRole("button", { name: "Fit to data" }).tap();
+    await page.waitForTimeout(1_000);
+    await still(page);
+    expect.soft(await hidden(page, places, frame, BUILDER), `${where}, fitted`).toEqual([]);
+    // And not lost in the middle: it fills most of one direction.
+    const on = await onScreen(page, places, frame), wide = Math.max(...on.map(({ x }) => x)) - Math.min(...on.map(({ x }) => x)), high = Math.max(...on.map(({ y }) => y)) - Math.min(...on.map(({ y }) => y));
+    expect.soft(Math.max(wide / frame.width, high / frame.height), where).toBeGreaterThan(0.45);
+    await closePages();
+  }
+});
+
+test("a published map opens on its data beside what stands over it", async ({ browser, baseURL }) => {
+  for (const frame of [UPRIGHT, NARROW, { width: 844, height: 390 }]) for (const [name, places] of [["square", SQUARE], ["legend", SQUARE], ["road", ROAD]] as const) {
+    const { context, page } = await phone(browser, baseURL!, frame);
+    await page.goto(`/v/${at[name].token}`);
+    await still(page);
+    const where = `${name} at ${frame.width} × ${frame.height}`;
+    expect.soft(await hidden(page, places, frame, PUBLISHED), `${where}, opened`).toEqual([]);
+    await page.getByRole("button", { name: "Zoom in" }).tap();
+    await still(page);
+    await page.getByRole("button", { name: "Fit to data" }).tap();
+    await page.waitForTimeout(1_000);
+    await still(page);
+    expect.soft(await hidden(page, places, frame, PUBLISHED), `${where}, fitted`).toEqual([]);
+    await context.close();
+  }
+});
+
+const cameraOf = async (page: Page) => JSON.parse((await page.locator("[data-map-camera]").getAttribute("data-map-camera"))!) as { lng: number; lat: number; zoom: number; padding: { left: number; top: number; right: number; bottom: number } };
+const storedOf = async (page: Page, mapId: string) => (await (await page.request.get(`/api/maps/${mapId}`)).json()).viewport as { lng: number; lat: number; zoom: number };
+/** The camera that has the five trees in the middle of what this padding leaves of a page, 64 pixels of air around them. */
+function plainFit(frame: Frame, { left, top, right, bottom }: { left: number; top: number; right: number; bottom: number }) {
+  const y = (lat: number) => 256 - (256 / Math.PI) * Math.asinh(Math.tan((lat * Math.PI) / 180)), [north, south] = [y(52.582), y(52.46)];
+  const zoom = Math.log2(Math.min((frame.width - left - right - 128) / ((0.2 / 360) * 512), (frame.height - top - bottom - 128) / (south - north)));
+  return { lng: 13.4, lat: (Math.atan(Math.sinh(((256 - (north + south) / 2) * Math.PI) / 256)) * 180) / Math.PI, zoom };
+}
+const near = (is: { lng: number; lat: number; zoom: number }, wanted: { lng: number; lat: number; zoom: number }) =>
+  expect([is.lng.toFixed(4), is.lat.toFixed(4), is.zoom.toFixed(3)]).toEqual([wanted.lng.toFixed(4), wanted.lat.toFixed(4), wanted.zoom.toFixed(3)]);
+
+test("in a wide window Fit to data stores the plain view for everybody, whatever stands over the author's map", async ({ browser, baseURL }) => {
+  const frame: Frame = { width: 1440, height: 900 };
+  const page = await person(browser, baseURL!, frame, DESK);
+  await page.goto(`/maps/${at.full.mapId}`);
+  await still(page);
+  for (const assistant of [false, true]) {
+    if (assistant) await page.getByRole("button", { name: "Open assistant" }).first().click();
+    await page.getByRole("button", { name: "Zoom in" }).click();
+    await page.waitForTimeout(700);
+    await page.getByRole("button", { name: "Fit to data" }).click();
+    await page.waitForTimeout(1_000);
+    await still(page);
+    const { padding } = await cameraOf(page);
+    expect(padding.right > 300, "the assistant has its place beside the map").toBe(assistant);
+    await expect.poll(async () => (await storedOf(page, at.full.mapId)).zoom.toFixed(3)).toBe(plainFit(frame, padding).zoom.toFixed(3));
+    near(await storedOf(page, at.full.mapId), plainFit(frame, padding));
+  }
+  // A wide published page frames its data so too, with a legend in the corner or without.
+  for (const name of ["square", "legend"] as const) {
+    const reader = await person(browser, baseURL!, { width: 900, height: 900 }, DESK);
+    await reader.goto(`/v/${at[name].token}`);
+    await still(reader);
+    near(await cameraOf(reader), plainFit({ width: 900, height: 900 }, { left: 0, top: 0, right: 0, bottom: 0 }));
+  }
+});
+
+test("Fit on a phone stores nothing: a wide page shows the map as it did before", async ({ browser, baseURL }) => {
+  const desk = await person(browser, baseURL!, { width: 1440, height: 900 }, DESK), before = await storedOf(desk, at.road.mapId);
+  const page = await person(browser, baseURL!, UPRIGHT);
+  await page.goto(`/maps/${at.road.mapId}`);
+  await still(page);
+  await page.getByRole("button", { name: "Fit to data" }).tap();
+  await page.waitForTimeout(1_000);
+  await still(page);
+  await page.waitForTimeout(1_000);
+  expect(await storedOf(desk, at.road.mapId)).toEqual(before);
+  // Nobody gave it a view yet: it opens on its data, in the middle of the page.
+  await desk.goto(`/v/${at.road.token}`);
+  await still(desk);
+  const on = await onScreen(desk, ROAD, { width: 1440, height: 900 }), middle = (values: number[]) => Math.round((Math.min(...values) + Math.max(...values)) / 2);
+  expect([middle(on.map(({ x }) => x)), middle(on.map(({ y }) => y))]).toEqual([720, 450]);
+});
+
+test("on a phone a new map opens on its data above a time strip that comes after it", async ({ browser, baseURL }) => {
+  const page = await person(browser, baseURL!, UPRIGHT);
+  await page.goto(`/maps/${at.timed.mapId}`);
+  await expect(page.locator("[data-testid=timeline]")).toBeVisible({ timeout: 60_000 });
+  await page.waitForTimeout(1_500);
+  await still(page);
+  expect(await hidden(page, ROAD, UPRIGHT, { ...BUILDER, strip: "[data-testid=timeline]" })).toEqual([]);
 });

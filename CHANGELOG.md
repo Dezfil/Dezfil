@@ -47,6 +47,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   tablet, and large enough for a finger. It showed only under a mouse pointer. So did the
   buttons of a table and of an earlier query on the **SQL** page, and the file formats of a
   layer in the **Export** menu.
+- On a phone a new map, a published map and **Fit to data** show the data beside the buttons over
+  the map, where a part of it lay under them. In the map builder a new map opens on its data above
+  its timeline too, when that comes up within a few seconds. The data keeps at least half of the
+  size it had, so on a small screen a part of it can still be covered.
 
 ## [0.14.0]
 

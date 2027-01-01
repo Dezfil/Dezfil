@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { AUTHOR_FRAME, FIT_MAX_ZOOM, fitCamera, fitView, paddingAround, type FitCamera } from "./fit-camera";
+import { AUTHOR_FRAME, FIT_MAX_ZOOM, fitCamera, fitView, paddingAround, paddingBeside, type FitCamera } from "./fit-camera";
 import type { Bounds } from "./geo-bounds";
+import { coverCanvas } from "./world-cover";
 
 // The test's own Web Mercator, written from the projection's definition,
 // to place a coordinate on the screen a camera shows.
@@ -110,6 +111,90 @@ describe("the margin on a page that covers a part of its map", () => {
     expect(padding.top / padding.bottom).toBeCloseTo(84 / 154, 6);
     expect([padding.left, padding.right]).toEqual([24, 24]);
     expect(fitCamera([[79, 5], [82, 10]], small, padding, flat)).not.toBeNull();
+  });
+});
+
+describe("a fit beside what stands in the map's corners", () => {
+  const phone = { width: 390, height: 844 };
+  /** What the row with the name and the card leave of a phone, with the air of a fit. */
+  const padding = { top: 84, right: 24, bottom: 109, left: 24 };
+  /** The two columns of buttons: five at the left, four at the right. */
+  const columns = [{ left: 12, top: 68, right: 56, bottom: 312 }, { left: 334, top: 68, right: 378, bottom: 262 }];
+  const shownIn = (size: { width: number; height: number }, bounds: Bounds, beside: typeof padding, view = flat) => screenBox(fitCamera(bounds, size, beside, view)!, size, bounds);
+  const clearOf = (box: { left: number; right: number; top: number; bottom: number }, parts: typeof columns) =>
+    parts.every((part) => box.right <= part.left - 8 || box.left >= part.right + 8 || box.bottom <= part.top - 8 || box.top >= part.bottom + 8);
+  /** How much of a box a part lies over, in square pixels. */
+  const under = (box: (typeof columns)[number], part: (typeof columns)[number]) =>
+    Math.max(0, Math.min(box.right, part.right) - Math.max(box.left, part.left)) * Math.max(0, Math.min(box.bottom, part.bottom) - Math.max(box.top, part.top));
+
+  it("is the plain one where nothing lies over the data, to the pixel", () => {
+    // Three times as wide as high: in the middle of the phone it is under both columns.
+    expect(paddingBeside(columns, [[-3, -1], [3, 1]], phone, padding, flat)).toBe(padding);
+    expect(paddingBeside([], [[-1, -1], [1, 1]], phone, padding, flat)).toBe(padding);
+  });
+
+  it("goes under the columns with data that would be smaller between them", () => {
+    const square: Bounds = [[-1, -1], [1, 1]];
+    expect(clearOf(shownIn(phone, square, padding), columns)).toBe(false);
+    const beside = paddingBeside(columns, square, phone, padding, flat);
+    // Under the shorter column: in the middle of that, it ends under the other too.
+    expect(beside).toEqual({ ...padding, top: 262 + 16 });
+    const box = shownIn(phone, square, beside);
+    expect(clearOf(box, columns)).toBe(true);
+    // As wide as without the buttons.
+    expect(box.right - box.left).toBeCloseTo(342, 6);
+  });
+
+  it("goes between them with data that is high", () => {
+    expect(paddingBeside(columns, [[-1, -2], [1, 2]], phone, padding, flat)).toEqual({ ...padding, left: 56 + 16, right: 390 - 334 + 16 });
+    // So narrow that it has the whole height between them as it is.
+    expect(paddingBeside(columns, [[-1, -4], [1, 4]], phone, padding, flat)).toBe(padding);
+  });
+
+  it("ends over a credit in the lower corner that the data would reach into", () => {
+    const credit = [{ left: 184, top: 723, right: 382, bottom: 739 }], low = { ...padding, bottom: 93 }, high: Bounds = [[-1, -2], [1, 2]];
+    expect(clearOf(shownIn(phone, high, low), credit)).toBe(false);
+    const beside = paddingBeside(credit, high, phone, low, flat);
+    expect(beside).toEqual({ ...low, bottom: 844 - 723 + 16 });
+    expect(clearOf(shownIn(phone, high, beside), credit)).toBe(true);
+  });
+
+  it("goes by the data as a turned map shows it", () => {
+    const turned = { bearing: 45, pitch: 0 }, flatWide: Bounds = [[-3, -1], [3, 1]];
+    const beside = paddingBeside(columns, flatWide, phone, padding, turned);
+    expect(beside).not.toBe(padding);
+    expect(clearOf(shownIn(phone, flatWide, beside, turned), columns)).toBe(true);
+  });
+
+  it("shows the data at half of its size or larger, if not all of it, where a low phone's time strip leaves little room", () => {
+    const low = { width: 320, height: 568 }, town: Bounds = [[13.1, 52.34], [13.76, 52.67]];
+    // Three buttons and two at the left, four at the right, the credit, and the strip over the card.
+    const parts = [{ left: 12, top: 68, right: 106, bottom: 212 }, { left: 264, top: 68, right: 308, bottom: 262 }, { left: 108, top: 449, right: 312, bottom: 463 }, { left: 12, top: 325, right: 308, bottom: 437 }];
+    const plain = { top: 84, right: 24, bottom: 265, left: 24 };
+    const [was, is] = [plain, paddingBeside(parts, town, low, plain, flat)].map((frame) => {
+      const box = shownIn(low, town, frame), air = { left: box.left - 8, right: box.right + 8, top: box.top - 8, bottom: box.bottom + 8 };
+      return { width: box.right - box.left, hidden: parts.reduce((sum, part) => sum + under(air, part), 0) / ((air.right - air.left) * (air.bottom - air.top)) };
+    });
+    expect(is.width / was.width).toBeGreaterThanOrEqual(0.5);
+    expect(is.hidden).toBeLessThan(was.hidden * 0.8);
+  });
+
+  it("goes by where the map really draws the data near its lowest zoom", () => {
+    // An island near the pole: under the buttons its middle would come nearer to the pole than the map lets it.
+    const island: Bounds = [[-73, 59.8], [-11, 83.6]];
+    const drawn = (frame: typeof padding) => {
+      const asked = fitCamera(island, phone, frame, flat)!, box = screenBox({ ...asked, ...coverCanvas(asked, phone.height) }, phone, island);
+      return columns.reduce((sum, part) => sum + under(box, part), 0);
+    };
+    expect(drawn(padding)).toBeGreaterThan(0);
+    expect(drawn(paddingBeside(columns, island, phone, padding, flat))).toBe(0);
+  });
+
+  it("changes nothing where no frame is clear: the whole world on a phone, and a page with no room left", () => {
+    // The map holds the world as high as the page, which is wider than the page.
+    expect(paddingBeside(columns, [[-180, -60], [180, 70]], phone, padding, flat)).toBe(padding);
+    const low = { width: 200, height: 260 };
+    expect(paddingBeside([{ left: 12, top: 60, right: 188, bottom: 200 }], [[-1, -1], [1, 1]], low, { top: 60, right: 20, bottom: 80, left: 20 }, flat)).toEqual({ top: 60, right: 20, bottom: 80, left: 20 });
   });
 });
 
