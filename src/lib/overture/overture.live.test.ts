@@ -7,6 +7,7 @@ import { closeMetadataDb } from "@/lib/metadata/db";
 import { withConnection } from "@/lib/duckdb";
 import { importOverture, countOverture, countOvertureLevels } from "./import";
 import { PLACE_CATEGORIES } from "./catalogue";
+import { overtureWhereClauses } from "./query";
 import { readOvertureReleases } from "./releases";
 import {
   countryDivisionIndex,
@@ -252,17 +253,24 @@ live("overture live integration", () => {
         scope: { type: "bbox" as const, bbox: [8.67, 50.1, 8.69, 50.12] as [number, number, number, number] },
         semantics: "within" as const,
       };
-      for (const { value } of PLACE_CATEGORIES.slice(0, 2)) {
-        const { count } = await countOverture({ ...places, category: value });
-        expect(count, value).toBeGreaterThan(0);
-      }
-      const table = await importOverture(testAccountScope(), { ...places, category: "restaurant", name: "restaurants" });
-      const kinds = await withConnection(async (conn) =>
-        (await conn.runAndReadAll(
-          `SELECT DISTINCT category FROM read_parquet('${path.join(dir, "data", table.file)}')`,
-        )).getRowObjects().map((row) => String(row.category)));
-      expect(kinds).toContain("restaurant");
-      expect(kinds.length).toBeGreaterThan(3);
+      const table = await importOverture(testAccountScope(), { ...places, name: "places" });
+      // The category's own filter, over the places that came: each of the
+      // picker's words still finds some in the middle of a city.
+      const found = await withConnection(async (conn) => {
+        const source = `read_parquet('${path.join(dir, "data", table.file)}')`;
+        const missing: string[] = [];
+        for (const { value } of PLACE_CATEGORIES) {
+          const [where] = overtureWhereClauses({
+            theme: "places", release: places.release, scope: { kind: "bbox", bbox: places.scope.bbox }, semantics: "within", category: value,
+          }).slice(-1);
+          const counted = await conn.runAndReadAll(`SELECT count(*) AS n FROM ${source} WHERE ${where}`);
+          if (!Number(counted.getRowObjects()[0].n)) missing.push(value);
+        }
+        const kinds = await conn.runAndReadAll(`SELECT count(DISTINCT category) AS n FROM ${source}`);
+        return { missing, kinds: Number(kinds.getRowObjects()[0].n) };
+      });
+      expect(found.missing).toEqual([]);
+      expect(found.kinds).toBeGreaterThan(100);
     },
   );
 });

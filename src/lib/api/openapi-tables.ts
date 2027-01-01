@@ -90,7 +90,8 @@ export const TABLE_RESOURCE_PATHS = {
         "move the stored import parameters — an explicit choice, never " +
         'implicit. "latest" never moves a table back: when the newest ' +
         "release known here is older than the table's own, it answers 409 " +
-        "not_refreshable and the table stays as it is. Refreshing any table of an OSM import group re-runs " +
+        "not_refreshable and the table stays as it is. So it does when the " +
+        "release has no place of the stored category. Refreshing any table of an OSM import group re-runs " +
         "the stored query once (bypassing the cache) and updates every " +
         "table of the group together. Refresh is single-flight per " +
         "table (per group for OSM): while one runs, a second request " +

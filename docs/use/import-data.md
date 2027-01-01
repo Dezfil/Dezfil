@@ -95,7 +95,7 @@ Dezfil keeps a copy: see [Refresh an import](#refresh-an-import).
 
 Other areas: **Current View**, a polygon you **Draw** or pick with **Select from Layer**, or a **Country**, **State** or **City** under **Boundaries**.
 
-**Places** take a **Category**, such as **Restaurants**, which brings every kind of restaurant. Each place's own kind is in the table's `category` column, such as `italian_restaurant`. **Divisions** take a **Level**, such as **States & regions**.
+**Places** take a **Category**, such as **Restaurants**, with every kind of it, and **Divisions** a **Level**, such as **States & regions**.
 
 Under **Area rule**, **Entirely inside** leaves out features that cross the area's edge; **Touching the area** keeps them.
 
@@ -143,7 +143,7 @@ The table stays as it is when its link leads to a web page, or to a CSV, GeoJSON
 
 A CSV's number column becomes text when a value in it is no number, and the page names it. Correct the file, then refresh again.
 
-When a newer Overture Maps release is out, click **Update to it**.
+When a newer Overture Maps release is out, click **Update to it**. If its words for `category` are new, correct the layers that filter or color by it.
 
 A connection's page refreshes its snapshots one by one or with **Refresh all**.
 
