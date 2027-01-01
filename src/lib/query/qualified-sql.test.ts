@@ -132,10 +132,10 @@ describe("runs over qualified names", () => {
 });
 
 describe("the published contract", () => {
-  it("says how the SQL operation and its tool name another person's dataset", async () => {
+  it("says how the SQL operation and its tool name another person's table", async () => {
     const { buildOpenApiDocument } = await import("@/lib/api/openapi");
     const { buildTools } = await import("@/lib/tools/tools");
-    const sentence = "another person's dataset the caller reaches through a project is <sql name>.<dataset>";
+    const sentence = "another person's table the caller reaches through a project is <sql name>.<table>";
     expect(buildOpenApiDocument().paths["/api/query"].post.description).toContain(sentence);
     expect(buildTools().find((tool) => tool.name === "run_sql")?.description).toContain(sentence);
   });
