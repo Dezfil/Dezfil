@@ -73,3 +73,36 @@ export function hexBoundary(cell: HexCell, edgeM: number): [number, number][] {
     [cx, cy + edgeM],
   ];
 }
+
+/** Half the world's width in web-mercator meters, a few millimeters short: a
+ * corner on the 180° meridian itself can come back from the projection as
+ * either side's. */
+export const WORLD_EDGE_M = 20_037_508.34;
+
+/**
+ * A cell's closed ring without what lies beyond the 180° meridian. The cells
+ * tile the plane and not the globe, so those on the two sides of the line do
+ * not meet: each holds the points of its own side and is drawn there alone.
+ * Left whole, a cell beyond the line has corners on both sides of the map,
+ * which reads as a band around the world.
+ */
+export function withinWorld(ring: [number, number][]): [number, number][] {
+  let corners = ring.slice(0, -1);
+  for (const side of [1, -1]) {
+    const inside = ([x]: [number, number]) => side * x <= WORLD_EDGE_M;
+    if (corners.every(inside)) continue;
+    const kept: [number, number][] = [];
+    corners.forEach((corner, i) => {
+      const next = corners[(i + 1) % corners.length];
+      if (inside(corner)) kept.push(corner);
+      if (inside(corner) !== inside(next)) {
+        const edge = side * WORLD_EDGE_M;
+        const share = (edge - corner[0]) / (next[0] - corner[0]);
+        kept.push([edge, corner[1] + share * (next[1] - corner[1])]);
+      }
+    });
+    if (kept.length < 3) return ring;
+    corners = kept;
+  }
+  return [...corners, corners[0]];
+}

@@ -4,6 +4,7 @@ import {
   hexCenter,
   mercator,
   unmercator,
+  withinWorld,
 } from "@/lib/hex-bin";
 import { clockToMs, timeToMs } from "@/lib/time";
 import { AGG_ELEV } from "@/lib/viz";
@@ -130,7 +131,7 @@ function cellFor(
       key: `${cell.q}:${cell.r}`,
       geometry: {
         type: "Polygon",
-        coordinates: [hexBoundary(cell, edge).map(unmercator)],
+        coordinates: [withinWorld(hexBoundary(cell, edge)).map(unmercator)],
       },
       anchor: unmercator(hexCenter(cell, edge)),
     };
@@ -145,13 +146,9 @@ function cellFor(
     key: `${x0}:${y0}`,
     geometry: {
       type: "Polygon",
-      coordinates: [[
-        unmercator([x0, y0]),
-        unmercator([x1, y0]),
-        unmercator([x1, y1]),
-        unmercator([x0, y1]),
-        unmercator([x0, y0]),
-      ]],
+      coordinates: [
+        withinWorld([[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]).map(unmercator),
+      ],
     },
     anchor: unmercator([(x0 + x1) / 2, (y0 + y1) / 2]),
   };

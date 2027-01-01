@@ -358,8 +358,7 @@ export async function seedMember(_api, _root, seeded) {
 export const USE_MAPS = {
   megacities: { name: "Megacities", sql: "SELECT * FROM world_cities WHERE population > 10000000", features: 15, pointRadius: 9 },
   // One region, not the whole table: the builder frames a map's data when
-  // it opens, and a cell on the 180th meridian draws as a band around the
-  // world, so the whole table frames the world, striped.
+  // it opens, and the whole table frames the world.
   earthquakes: {
     name: "Earthquakes in Japan",
     layer: "earthquakes",
