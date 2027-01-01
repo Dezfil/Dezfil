@@ -7,6 +7,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.14.0]
+
 ### Added
 
 - In the API and for the assistant: `POST /api/layers/{id}/recolor`, the tool `recolor_fill`,
@@ -2446,7 +2448,8 @@ These notes are for an instance that ran a build from before this release.
   changes made before this version. Changes after it name the account that
   made them.
 
-[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.13.1...HEAD
+[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/Dezfil/Dezfil/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/Dezfil/Dezfil/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/Dezfil/Dezfil/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/Dezfil/Dezfil/compare/v0.11.1...v0.12.0
