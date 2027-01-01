@@ -719,11 +719,39 @@
   max-width: calc(100% - 16px);
 }
 
+/* Over a card at the foot the credit stands clear of the handle, which takes a
+   finger's press a little above the card, as on a published map: its links
+   could not be pressed there. What stands over the credit goes up with it. */
+:global(body[data-builder-phone="foot"]) .mapCredit {
+  bottom: calc(var(--builder-clear) + 36px);
+}
+
+/* In a low window the card's middle lifts it up to the map's buttons: it ends
+   beside the right column there. */
+@media (max-height: 599px) {
+  :global(body[data-builder-phone="foot"]) .mapCredit {
+    right: 64px;
+    max-width: calc(100% - 72px);
+  }
+}
+
+:global(body[data-builder-phone="foot"]) .canvas {
+  --foot-clear: calc(var(--builder-clear) + 64px);
+}
+
+:global(body[data-builder-phone="foot"]) .canvasCol[data-docked] .canvas {
+  --foot-clear: calc(var(--builder-clear) + 70px + var(--strip));
+}
+
 /* The time strip has its place over the card's lowest stop. From the middle
    on the map keeps that room for itself. */
 :global(body[data-builder-phone]) .timelineDock {
   max-width: calc(100% - 24px);
   bottom: calc(var(--builder-clear) + 40px);
+}
+
+:global(body[data-builder-phone="foot"]) .timelineDock {
+  bottom: calc(var(--builder-clear) + 62px);
 }
 
 :global(body[data-builder-phone="foot"]:not([data-builder-sheet="0"])) .timelineDock {

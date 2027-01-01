@@ -57,6 +57,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   **Back to the tools** shows the list where you left it.
 - On a touch screen a long value in a map's pop-up takes up to three lines, and a tap shows the
   rest. It was cut after one line, with no way to read on.
+- In the map builder on a phone, the links in the map's credit can be tapped. The card's handle
+  took the tap.
 
 ## [0.14.0]
 

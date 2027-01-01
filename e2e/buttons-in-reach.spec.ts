@@ -350,3 +350,27 @@ test("a long value in a pop-up can be read whole on a phone", async ({ browser, 
   }
   await reader.context.close();
 });
+
+test("the links of the map's credit answer a finger over the builder's card", async ({ browser, baseURL }) => {
+  // The last two are low: the card's middle lifts the credit up to the buttons.
+  for (const frame of [UPRIGHT, NARROW, { width: 320, height: 568 }, { width: 390, height: 460 }]) {
+    const page = await person(browser, baseURL!, frame);
+    await page.goto(`/maps/${at.square.mapId}`);
+    await still(page);
+    const handle = page.getByRole("button", { name: /^Show (more|less)$/ });
+    for (const stop of [0, 1]) {
+      const links = page.locator("[data-map-credit] a");
+      expect(await links.count()).toBeGreaterThan(0);
+      for (const link of await links.all()) expect.soft(await answersHigh(link), `${await link.textContent()} at ${frame.width} by ${frame.height}, the card at stop ${stop}`).toBe(true);
+      await handle.tap();
+      await expect(page.locator("body")).toHaveAttribute("data-builder-sheet", String(stop + 1));
+      await page.waitForTimeout(500);
+    }
+    await closePages();
+  }
+});
+/** A word is as wide as it is: a finger's height is what counts. */
+const answersHigh = (link: Locator) => link.evaluate((el) => {
+  const { left, top, width, height } = el.getBoundingClientRect(), x = left + width / 2, y = top + height / 2;
+  return [-20, 0, 20].every((dy) => { const met = document.elementFromPoint(x, y + dy); return met !== null && el.contains(met); });
+});
