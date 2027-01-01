@@ -203,7 +203,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   for each person with all of their buttons, whose questions name the person and which says
   what came of them, with **Undo**, and **Add data** shows its four sources two by two. The tab
   you chose opened below the list, the buttons and two of the sources were out of sight.
-  Everything to press there has a finger's height.
+  Everything to press there has a finger's height, and so it has on the pages where you sign in,
+  set up Dezfil or choose a password.
 - A snippet on the **SQL** page that lands below your query is selected, so **Run** runs it
   alone. One undo takes it out.
 - In a window narrower than 760 pixels the side menu shows its icons, whatever is picked under
@@ -320,6 +321,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   stays in the box: Escape takes the text back, and Enter tries again. Neither did anything.
 - **Preview** of a map without a name shows the name typed in the publish panel. It said
   **Untitled map**.
+- The publish panel says so when something typed is not saved and readers will not get it, as
+  **Preview** does.
 - When satellite images cannot be loaded, a line on the map says so, in the builder and on
   published maps. The map was black and said nothing.
 - While the drawing tools are open, Escape closes an open menu first. It took back the
@@ -338,9 +341,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   and selects no words on its way.
 - In the dark theme the page behind a dialog gets darker. It turned grey.
 - The box of a cell size is wide enough for "8.87 km".
+- In a small window the dot for unsaved changes on **Widgets** no longer pushes **Legend** over
+  the edge of the panel.
 - In **Set geometry**, the line with the rows, the type and the projection stands above the
   map's credit, which lay on it. So does the line under a dataset's **Map preview** where the
-  window is too narrow for both.
+  window is too narrow for both. On the map of a workflow's result the line stands at the left,
+  or at the top where it is narrow.
 - A published map carries nothing of settings that its map type does not draw. The column an
   arc's, a line's or an icon's earlier fill, size, outline or height followed was still in the
   page's data, with its values, and so was a name typed for it in the legend. **Fields readers
@@ -445,12 +451,16 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   It was gone without a word when its row, another widget or the options on its card were
   clicked. Its row says **Unsaved**, and leaving or reloading the page and signing out ask first.
   When **Undo** takes the widget off the map, its card goes at once, and what you typed can be
-  added as a new widget.
+  added as a new widget. When **Undo** brings a deleted widget back, what you typed in it is
+  there again too. It came back with what was saved.
+- A look at another kind in a widget's editor keeps what you typed or chose for the first one,
+  such as the text of a **Note** or the unit of a **Number**. It is there again when you go
+  back to that kind, and only what belongs to the kind you save is saved.
 - A tool's search says whose a table of somebody else is, and the tool reads the one you clicked.
   It took your own table of that name, or said that there is no such table.
 - When a layer's data cannot be downloaded because the layer lacks something, the note says what,
   such as the two ends of an arc. It spoke of a malformed request, with **Retry**, which could not
-  help.
+  help. The note goes once the layer has changed. It stayed until it was dismissed.
 - The assistant's question before it moves something tells two projects of one
   name apart, also the one it moves to.
 - When Undo of a removal comes too late, the list shows where the item is by

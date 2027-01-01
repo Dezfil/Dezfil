@@ -9,10 +9,13 @@ export interface PreviewFacts {
   missing: readonly string[] | null;
 }
 
+/** Said of what readers get, while something on the page is not stored. */
+export const UNSAVED_NOT_IN_IT = "Your unsaved changes are not in it.";
+
 export function previewWords({ unsaved, missing }: PreviewFacts): string {
   const many = missing !== null && missing.length > 1;
   const parts = [
-    unsaved && "Your unsaved changes are not in it.",
+    unsaved && UNSAVED_NOT_IN_IT,
     missing?.length && `${inOneBreath(missing)} ${many ? "are" : "is"} not available to you, so ${many ? "they are" : "it is"} missing here. Readers may see ${many ? "them" : "it"}.`,
   ].filter(Boolean);
   if (parts.length === 0 && missing) parts.push("This is what readers see.");

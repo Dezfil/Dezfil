@@ -377,6 +377,7 @@
 }
 
 .mapHost {
+  container-type: inline-size;
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -395,11 +396,12 @@
   background: var(--fill-wash);
 }
 
+/* At the foot's left, as on the SQL page: the map's credit opens at the
+   right. */
 .readout {
   position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: 12px;
+  left: 10px;
+  bottom: 10px;
   display: flex;
   gap: 16px;
   align-items: center;
@@ -413,6 +415,14 @@
   color: var(--fg-muted);
   white-space: nowrap;
   max-width: calc(100% - 24px);
+}
+
+/* Where both do not fit side by side the credit has the foot to itself. */
+@container (max-width: 759px) {
+  .readout {
+    bottom: auto;
+    top: 10px;
+  }
 }
 
 .readout span[data-warn] {

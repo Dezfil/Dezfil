@@ -4,6 +4,7 @@ import {
   WIDGET_TYPES,
   draftOf,
   draftOn,
+  draftTouched,
   draftValid,
   emptyDraft,
   materialize,
@@ -136,6 +137,75 @@ describe("widget draft — type transitions", () => {
   it("keeps the title of a widget that is there, whoever wrote it", () => {
     const old = { ...materialize({ ...typed("formula"), agg: "sum", field: "population" }, "w", true), title: "sum population" };
     expect(nextDraft(draftOf(old), { field: "price" }, LAYER).title).toBe("sum population");
+  });
+});
+
+describe("widget draft: the other kinds looked at", () => {
+  const look = (d: Draft, ...kinds: WidgetType[]) => kinds.reduce((now, type) => nextDraft(now, { type }, LAYER), d);
+  /** Every setting that a kind has a field for, changed. */
+  const FILLED: Record<WidgetType, Partial<Draft>> = {
+    formula: { layerId: "layer-2", agg: "sum", field: "riders", unit: "trips", format: "compact", note: "Weekdays only" },
+    category: { layerId: "layer-2", field: "line", agg: "avg", aggField: "riders" },
+    histogram: { layerId: "layer-2", field: "speed" },
+    note: { note: "Counted by hand" },
+  };
+  const filled = (d: Draft, type: WidgetType): Draft => {
+    const { layerId, ...rest } = FILLED[type], on = look(d, type);
+    return nextDraft(layerId ? nextDraft(on, { layerId }, LAYER) : on, rest, LAYER);
+  };
+  const pairs = WIDGET_TYPES.flatMap((type) => WIDGET_TYPES.filter((other) => other !== type).map((other) => [type, other] as const));
+
+  it.each(pairs)("gives a new %s back as it was typed after a look at %s", (type, other) => {
+    const typedIn = filled(emptyDraft(), type);
+    expect(look(typedIn, other, type)).toMatchObject({ type, ...FILLED[type] });
+    // And after a look at all of them.
+    expect(look(typedIn, ...WIDGET_TYPES.filter((each) => each !== type), type)).toMatchObject({ type, ...FILLED[type] });
+  });
+
+  it.each(pairs)("gives a saved %s back after a look at %s, with nothing unsaved in it", (type, other) => {
+    const saved = materialize({ ...filled(emptyDraft(), type), title: "Mine" }, "w", true);
+    const back = look(draftOf(saved), other, type);
+    expect(materialize(back, "w", true)).toEqual(saved);
+    expect([draftTouched(look(draftOf(saved), other), [saved]), draftTouched(back, [saved])]).toEqual([true, false]);
+  });
+
+  it("holds what was typed for each of them side by side", () => {
+    const all = WIDGET_TYPES.reduce(filled, emptyDraft());
+    for (const type of WIDGET_TYPES) expect(look(all, type), type).toMatchObject({ type, ...FILLED[type] });
+  });
+
+  it.each(WIDGET_TYPES)("saves a %s with its own settings alone, whatever was typed for the others", (type) => {
+    const all = look(WIDGET_TYPES.reduce(filled, emptyDraft()), type);
+    expect(materialize(all, "w", true)).toEqual(materialize({ ...filled(emptyDraft(), type), title: all.title }, "w", true));
+  });
+
+  it("starts a kind that was not looked at before afresh, on the layer in use", () => {
+    expect(look(filled(emptyDraft(), "formula"), "category")).toMatchObject({ layerId: "layer-2", field: null, agg: "count", aggField: null, unit: null, format: null });
+  });
+
+  it("counts text typed for another kind as unsaved, and a look alone not", () => {
+    const saved = materialize({ ...filled(emptyDraft(), "note"), title: "About" }, "w", true);
+    const inches = look(nextDraft(look(draftOf(saved), "formula"), { unit: "inches" }, LAYER), "note");
+    expect(materialize(inches, "w", true)).toEqual(saved);
+    expect(draftTouched(inches, [saved])).toBe(true);
+    expect(draftTouched(look(draftOf(saved), "formula", "category", "histogram", "note"), [saved])).toBe(false);
+  });
+
+  it("takes what the widget was saved with meanwhile, where only another kind was looked at", () => {
+    const was = materialize({ ...filled(emptyDraft(), "note"), title: "About" }, "w", true), now = { ...was, note: "Counted by the city" };
+    const away = look(draftOf(was), "formula");
+    expect(look(draftOn(away, was, now), "note").note).toBe("Counted by the city");
+    // Text of one's own is the later word.
+    const own = look(nextDraft(draftOf(was), { note: "Counted twice" }, LAYER), "formula");
+    expect(look(draftOn(own, was, now), "note").note).toBe("Counted twice");
+  });
+
+  it("finds the kind it was saved in meanwhile as the widget has it", () => {
+    const was = materialize({ ...filled(emptyDraft(), "note"), title: "About" }, "w", true);
+    const now = { ...materialize({ ...filled(emptyDraft(), "histogram"), title: "About" }, "w", true) };
+    const back = look(draftOn(look(draftOf(was), "formula"), was, now), "histogram");
+    expect(materialize(back, "w", true)).toEqual(now);
+    expect(draftTouched(back, [now])).toBe(false);
   });
 });
 

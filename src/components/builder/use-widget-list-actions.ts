@@ -39,7 +39,7 @@ export function useWidgetListActions({
   truthSeqRef,
   mapFieldEditedAtRef,
   setTab,
-  drafts: { show, discard },
+  drafts: { show, remove: removeDraft },
 }: {
   map: MapWithLayers | null;
   visibleWidgets: readonly MapWidget[];
@@ -50,7 +50,7 @@ export function useWidgetListActions({
     Partial<Record<"widgets" | "layerOrder" | "legendOrder", number>>
   >;
   setTab: Dispatch<SetStateAction<RailTab>>;
-  drafts: Pick<WidgetDrafts, "show" | "discard">;
+  drafts: Pick<WidgetDrafts, "show" | "remove">;
 }) {
   const apply = useCallback(
     (widgets: MapWidget[]) => {
@@ -93,10 +93,10 @@ export function useWidgetListActions({
   const remove = useCallback(
     (id: string) => {
       if (!map) return;
-      discard(id);
+      removeDraft(id);
       apply(map.widgets.filter((widget) => widget.id !== id));
     },
-    [apply, map, discard],
+    [apply, map, removeDraft],
   );
 
   return { apply, reorderVisible, openOptions, remove };
