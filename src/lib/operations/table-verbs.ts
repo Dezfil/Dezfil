@@ -3,6 +3,7 @@ import { ident } from "@/lib/ingest/ingest";
 import type { DataTable } from "@/lib/metadata/tables";
 import type { OperationDef } from "./catalog";
 import { refuseSetting, required } from "./setting-refusal";
+import { boundFromWords } from "@/lib/time-bound";
 
 /**
  * The verbs that are about rows rather than about shapes: filter rows, join
@@ -91,6 +92,26 @@ export function comparedValue(operation: OperationDef, comparison: Comparison, v
   required(operation, "value");
 }
 
+const NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i, NUMBERS = /^[+-]?[\d.,'/ -]+$/;
+/** No number and no day that anybody types is longer. */
+const LONGEST = 64;
+
+/** What more or less than a number or a day means in a column of texts, which
+ * a column of numbers becomes when one value in its file is a word. Compared
+ * as texts, 99 is more than 150 and 1000 is not. So its texts are read as
+ * what the value is, and one that is none fails the run and is named there. */
+function readAs(type: string, comparison: Comparison, value: string | number | boolean): { kind: "DOUBLE" | "TIMESTAMP"; value: string } | null {
+  if (type !== "VARCHAR" || typeof value !== "string" || (comparison !== "greater_than" && comparison !== "less_than")) return null;
+  const typed = value.trim();
+  if (typed.length > LONGEST) return null;
+  if (NUMBER.test(typed)) return { kind: "DOUBLE", value: typed };
+  const day = boundFromWords(typed);
+  if (day) return { kind: "TIMESTAMP", value: day };
+  // Numbers that say nothing for sure: a comma, two points, 01/02/2026.
+  if (NUMBERS.test(typed) && /\d/.test(typed)) refuseSetting("value", `"${typed}" cannot be read as one number or one day. Write a number like 1000.5, and a day like 2026-12-31.`);
+  return null;
+}
+
 /**
  * Filter rows: keep the rows matching one condition.
  *
@@ -103,6 +124,8 @@ export function filterRowsSql(
   column: string,
   comparison: Comparison,
   value: string | number | boolean | null,
+  /** The column's type, as the engine names it. */
+  type: string,
 ): string {
   const field = `t.${ident(column)}`;
   const operator = OPERATOR[comparison];
@@ -115,6 +138,12 @@ export function filterRowsSql(
     const escaped = String(value).replace(/([%_\\])/g, "\\$1");
     return `SELECT * FROM ${tableRef(table)} AS t
 WHERE CAST(${field} AS VARCHAR) LIKE ${literal(`%${escaped}%`)} ESCAPE '\\'`;
+  }
+  const read = readAs(type, comparison, value);
+  if (read) {
+    const own = `CAST(nullif(trim(${field}), '') AS ${read.kind})`;
+    // "nan" in a text stands for no number, and the engine has it above all.
+    return `SELECT * FROM ${tableRef(table)} AS t WHERE ${own} ${operator} CAST(${literal(read.value)} AS ${read.kind})${read.kind === "DOUBLE" ? ` AND NOT isnan(${own})` : ""}`;
   }
   return `SELECT * FROM ${tableRef(table)} AS t WHERE ${field} ${operator} ${literal(value)}`;
 }

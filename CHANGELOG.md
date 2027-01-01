@@ -14,6 +14,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   lost its rows at **Re-run the stored import** and held the text of the page. Now the table
   stays as it is, and the page says that a web page is there and no file. An import from a link
   and an uploaded CSV say so too.
+- Compatibility: **Filter rows** compares numbers as numbers in a column of texts too, and days as
+  days, for "is more than" and "is less than". A column of numbers becomes text when one value in
+  its file is a word, and then 99 was more than 150 and 1000 was not. Where a value in the column
+  is no number, the run fails and names it.
 - A time without its seconds behind a date is read as one: `31.12.2025 08:30`, `12/31/2025 8:30`
   and `12/31/2025 8:30 AM` in a CSV were text.
 - Compatibility: A short year from 50 to 99 is 19xx, and from 00 to 49 it is 20xx, in a CSV and

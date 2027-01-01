@@ -11,6 +11,7 @@ import { getTableByName } from "@/lib/metadata/tables";
 import { startRun } from "./run";
 import { laneSettled, resetLane } from "./lane";
 import { compileOperation } from "./compile";
+import { filterRowsSql } from "./table-verbs";
 import { dryRun } from "./materialize";
 import { GROUND_METRES_MAX } from "./catalog";
 import { splitEngineWords } from "@/lib/query/engine-words";
@@ -459,6 +460,68 @@ describe("every verb runs, and produces what it promises", () => {
     expect(job.state, job.errorMessage ?? "").toBe("succeeded");
     expect(getTableByName("outside")!.rowCount).toBe(1);
   }, 60_000);
+});
+
+describe("Filter rows, on a column of numbers that became text", () => {
+  const load = async (values: string[]) => {
+    const file = path.join(dir, "stellen.csv");
+    await writeFile(file, `id,anzahl,tag\n${values.map((value, i) => `${i},${value},k. A.`).join("\n")}\n`);
+    return (await ingestFile(testAccountScope(), file, "stellen.csv")).name;
+  };
+  const kept = async (name: string) => (await executeQuery(testAccountScope(), `SELECT anzahl FROM ${name} ORDER BY id`)).preview.map((row) => String(Object.values(row)[0]));
+
+  it("names the word that is none, and keeps no rows by their letters", async () => {
+    const input = await load(["1000", "99", "20", "defekt", "300"]);
+    const job = await run("filter_rows", { input, field: "anzahl", comparison: "greater_than", value: "150", name: "viel" });
+    expect(job.state).toBe("failed");
+    expect(job.errorMessage).toMatch(/^Filter rows could not run on this data\. “defekt” cannot be read as a number\./);
+    expect(getTableByName("viel")).toBeNull();
+  }, 60_000);
+
+  it("compares numbers that stand as texts as numbers, and leaves the empty ones out", async () => {
+    // A whole column in quotes beside a text stays one of texts here.
+    const input = await load(["1000", "99", "20", "", "300"]);
+    await run("sql_step", { sql: `SELECT id, CAST(anzahl AS VARCHAR) AS anzahl FROM ${input}`, name: "texte" });
+    expect((await run("filter_rows", { input: "texte", field: "anzahl", comparison: "greater_than", value: "150", name: "viel" })).state).toBe("succeeded");
+    expect(await kept("viel")).toEqual(["1000", "300"]);
+    expect((await run("filter_rows", { input: "texte", field: "anzahl", comparison: "less_than", value: "150", name: "wenig" })).state).toBe("succeeded");
+    expect(await kept("wenig")).toEqual(["99", "20"]);
+  }, 60_000);
+
+  it("compares days that stand as texts as days, and words still by their letters", async () => {
+    await run("sql_step", { sql: "SELECT * FROM (VALUES (1, '2026-01-05', 'Zoo'), (2, '2025-12-31', 'Mitte'), (3, NULL, 'Dahlem')) v(id, anzahl, ort)", name: "tage" });
+    expect((await run("filter_rows", { input: "tage", field: "anzahl", comparison: "greater_than", value: "2026-01-01", name: "neu" })).state).toBe("succeeded");
+    expect(await kept("neu")).toEqual(["2026-01-05"]);
+    expect((await run("filter_rows", { input: "tage", field: "ort", comparison: "greater_than", value: "M", name: "hinten" })).state).toBe("succeeded");
+    expect(getTableByName("hinten")!.rowCount).toBe(2);
+  }, 60_000);
+
+  it("reads a day as people write it, and names one in the column that is none", async () => {
+    await run("sql_step", { sql: "SELECT * FROM (VALUES (1, '2026-01-05'), (2, '2025-12-31')) v(id, anzahl)", name: "tage" });
+    for (const [value, name] of [["01.01.2026", "punkte"], ["1 Jan 2026", "worte"]]) {
+      expect((await run("filter_rows", { input: "tage", field: "anzahl", comparison: "greater_than", value, name })).state).toBe("succeeded");
+      expect(await kept(name)).toEqual(["2026-01-05"]);
+    }
+    await run("sql_step", { sql: "SELECT * FROM tage UNION ALL SELECT 3, 'unbekannt'", name: "mehr" });
+    const job = await run("filter_rows", { input: "mehr", field: "anzahl", comparison: "less_than", value: "2026-01-01", name: "alt" });
+    expect([job.state, job.errorMessage]).toEqual(["failed", expect.stringMatching(/^Filter rows could not run on this data\. “unbekannt” cannot be read as a date and time\./)]);
+  }, 60_000);
+
+  it("refuses a number it cannot read before anything runs, and takes nan for no number", async () => {
+    await run("sql_step", { sql: "SELECT * FROM (VALUES (1, '1000'), (2, '20'), (3, 'nan')) v(id, anzahl)", name: "zahlen" });
+    for (const value of ["1,000", "1.000.000", "1'000", "01/02/2026", "2026-1", "1.2.3"])
+      await expect(startRun(testAccountScope(), { operation: "filter_rows", parameters: { input: "zahlen", field: "anzahl", comparison: "greater_than", value, name: "viel" } }))
+        .rejects.toMatchObject({ code: "invalid_request", message: `"${value}" cannot be read as one number or one day. Write a number like 1000.5, and a day like 2026-12-31.` });
+    expect((await run("filter_rows", { input: "zahlen", field: "anzahl", comparison: "greater_than", value: "150", name: "viel" })).state).toBe("succeeded");
+    expect(await kept("viel")).toEqual(["1000"]);
+  }, 60_000);
+
+  it("is done with a value of any length at once", () => {
+    const started = performance.now();
+    for (const value of [`${" ".repeat(20_000)}${"1".repeat(20_000)}x`, `${"1".repeat(50_000)}x`, `${"1 ".repeat(20_000)}x`, `${"1 Jan ".repeat(10_000)}`])
+      expect(filterRowsSql({ name: "t" } as never, "a", "greater_than", value, "VARCHAR")).not.toContain("CAST");
+    expect(performance.now() - started).toBeLessThan(200);
+  });
 });
 
 describe("a failure speaks the product's language", () => {
