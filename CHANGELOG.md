@@ -14,6 +14,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   lost its rows at **Re-run the stored import** and held the text of the page. Now the table
   stays as it is, and the page says that a web page is there and no file. An import from a link
   and an uploaded CSV say so too.
+- A time without its seconds behind a date is read as one: `31.12.2025 08:30`, `12/31/2025 8:30`
+  and `12/31/2025 8:30 AM` in a CSV were text.
+- Compatibility: A short year from 50 to 99 is 19xx, and from 00 to 49 it is 20xx, in a CSV and
+  in the boxes of a date filter: `31.12.68` is 31 December 1968. The years 50 to 68 were 2050 to
+  2068, so older birthdays lay in the future. A table you have keeps its dates until it is
+  refreshed or imported again.
 - Compatibility: In the API, `POST /api/tables/{name}/refresh` refuses a CSV or Parquet file that
   has none of the table's columns with 422 `malformed_file`, and the table stays as it is. Before,
   such a file replaced it. Import it as a new table with `POST /api/imports/url`.

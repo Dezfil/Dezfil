@@ -22,7 +22,7 @@ Open **Add data** on the **Data** page or **Home**. In a map, **Add layer** has 
 ## Upload files
 
 1. Open **Data** in the side menu and click **Add data**. You should see the dialog on **Files**, with **Upload file** selected.
-2. Drop files or a folder on **Drop files. Each becomes a queryable table**, or anywhere on the **Data** page, or click to choose. You should see each file's progress.
+2. Drop files or a folder on **Drop files. Each becomes a queryable table**, or anywhere on the **Data** page, or click to choose.
 
 When every file has landed, the dialog closes, unless a CSV stops at [Column matching](#csv-columns). You should see a notice such as **world_cities is ready.** and a card per new table.
 
@@ -55,7 +55,7 @@ Dezfil first looks for geometry in a CSV's column names, in this order, in any c
 | `longitude` and `latitude`, `lon` and `lat`, `lng` and `lat`, `long` and `lat`, or `Längengrad` and `Breitengrad`, both numeric | A point for each row; the two columns stay |
 | Numeric pairs that share a start, such as `pickup_lon` and `pickup_lat` | A point for each row from the origin pair, or from the only pair; the columns stay |
 
-In a file separated by semicolons or tabs, `52,5` is a number. A column of values like `1,234` alone stays text, unless named longitude or latitude. Excel's first line `sep=;` sets the separator. `31.12.25` and `31/12/25` are 31 December 2025. `31-12-25` stays text unless another date in the column shows which number is the year.
+In a file separated by semicolons or tabs, `52,5` is a number. A column of values like `1,234` alone stays text, unless named longitude or latitude. Excel's first line `sep=;` sets the separator. `31.12.25` and `31/12/25` are 31 December 2025; a year from `50` is 19xx. `31-12-25` stays text unless another date in the column shows which number is the year.
 
 Then it reads the values. A column whose sampled values all read as WKT, GeoJSON geometry, WKB hex or H3 cells becomes the geometry, and stays.
 
@@ -167,7 +167,7 @@ An upload cannot be refreshed: a new version becomes a new table.
 
 **"The server's certificate is not one a trusted authority issued for this host".** It is self-signed, from a provider's authority, or for another name. An operator can [add the authority](../self-host/what-leaves-the-instance.md#trust-a-private-certificate-authority), or you clear the check, without `channel_binding=require` in the URL.
 
-**The connection says "PostGIS not installed: only attribute tables can be imported".** Install the PostGIS extension in the database, then click **Test now** on the connection's page.
+**The connection says "PostGIS not installed: only attribute tables can be imported".** Install PostGIS in the database, then click **Test now** on the connection's page.
 
 ## Next steps
 

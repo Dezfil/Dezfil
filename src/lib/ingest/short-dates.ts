@@ -1,4 +1,5 @@
 import type { DuckDBConnection } from "@duckdb/node-api";
+import { FIRST_OF_LAST_CENTURY } from "@/lib/calendar-day";
 import type { DateReading } from "@/lib/csv-columns";
 import type { Column } from "./comma-numbers";
 import { asTexts, ident, lit } from "./sql";
@@ -72,13 +73,17 @@ const yearBy = (reading: DateReading, between: string, year: string) => (reading
 export const shortBy = (reading: DateReading, between: string) => yearBy(reading, between, SHORT);
 export const wholeBy = (reading: DateReading, between: string) => yearBy(reading, between, String.raw`\d{4}`);
 
+/** A date the engine read out of a short year, in the century that the year
+ * has here: for the engine the years up to 68 are to come. */
+export const inItsCentury = (date: string) => `CASE WHEN year(${date}) BETWEEN ${2000 + FIRST_OF_LAST_CENTURY} AND 2068 THEN ${date} - INTERVAL 100 YEAR ELSE ${date} END`;
+
 /** The date a text is under a reading, its year short or whole, and null where
  * it is none. `between` are the signs that can stand between its numbers, and
  * `times` what can stand behind it. */
 export function dateSql(name: string, kind: Kind, reading: DateReading, between: readonly string[], times: readonly string[] = FORMATS[kind]): string {
   const value = `trim(${ident(name)})`, sign = `[${between.join("")}]`;
   const read = (year: string) => `try_strptime(${value}, [${between.flatMap((one) => times.map((time) => lit(WRITTEN[reading](one, year) + time))).join(", ")}])`;
-  return `CAST(CASE WHEN ${matches(value, shortBy(reading, sign))} THEN ${read("%y")} WHEN ${matches(value, wholeBy(reading, sign))} THEN ${read("%Y")} END AS ${kind})`;
+  return `CAST(CASE WHEN ${matches(value, shortBy(reading, sign))} THEN ${inItsCentury(read("%y"))} WHEN ${matches(value, wholeBy(reading, sign))} THEN ${read("%Y")} END AS ${kind})`;
 }
 const BETWEEN = ["/", " ", "-"];
 const lineSql = (name: string, kind: Kind, reading: DateReading) => dateSql(name, kind, reading, BETWEEN);

@@ -49,9 +49,9 @@ const WRITINGS: Record<string, string[]> = {
   "31/12/2025 14:30:10": days((d, m, y) => `${d}/${m}/${y}`, CLOCK),
   "31.12.25 14:30:10": days((d, m, _, y) => `${d}.${m}.${y}`, CLOCK),
   "12/31/2025 02:30:10 PM": days((d, m, y) => `${m}/${d}/${y}`, NOON),
-  // What no column alone is a date by stays text beside dates too.
   "31.12.2025 14:30": days((d, m, y) => `${d}.${m}.${y}`, [" 14:30", " 08:05", " 09:15"]),
   "12/31/2025 14:30:10": days((d, m, y) => `${m}/${d}/${y}`, CLOCK),
+  // What no column alone is a date by stays text beside dates too.
   "01/02/25": ["01/02/25", "03/04/25", "05/06/24"],
   "25-12-31": ["25-12-31", "25-11-30", "24-10-29"],
   "03 04 26": ["03 04 26", "05 06 26", "01 02 24"],
@@ -95,6 +95,37 @@ describe("a column of dates beside another one", () => {
     const same = ["DATE", "2025-12-31", "2026-02-15", "2024-04-03"];
     expect([a, b, c]).toEqual([same, same, same]);
     expect(d).toEqual(["TIMESTAMP", "2025-12-31 14:30:10", "2026-02-15 08:05:11", "2024-04-03 09:15:00"]);
+  });
+
+  it.each<[string, string[], string[]]>([
+    ["points", ["31.12.2025 08:30", "15.02.2026 17:05"], ["2025-12-31 08:30:00", "2026-02-15 17:05:00"]],
+    ["points and a short year", ["31.12.25 8:30", "15.02.68 17:05"], ["2025-12-31 08:30:00", "1968-02-15 17:05:00"]],
+    ["slashes, the day first", ["31/12/2025 08:30", "01/02/2026 17:05"], ["2025-12-31 08:30:00", "2026-02-01 17:05:00"]],
+    ["slashes, the month first", ["12/31/2025 8:30", "01/02/2026 17:05"], ["2025-12-31 08:30:00", "2026-01-02 17:05:00"]],
+    ["the noon of the English", ["12/31/2025 8:30 AM", "01/02/2026 5:05 PM"], ["2025-12-31 08:30:00", "2026-01-02 17:05:00"]],
+    ["the noon of the English, the day first", ["31/12/2025 8:30 AM", "01/02/2026 5:05 PM"], ["2025-12-31 08:30:00", "2026-02-01 17:05:00"]],
+    ["seconds in some rows", ["31.12.2025 08:30", "15.02.2026 17:05:09"], ["2025-12-31 08:30:00", "2026-02-15 17:05:09"]],
+  ])("is a time without its seconds too, with %s", async (_, values, times) => {
+    for (const beside of [[], ["2025-12-31", "2026-02-15"]]) expect((await read({ a: values, ...(beside.length ? { b: beside } : null) })).a).toEqual(["TIMESTAMP", ...times]);
+  });
+
+  it("stays text where a time is none", async () => {
+    for (const values of [["31.12.2025 08:30", "15.02.2026 25:05"], ["31.12.2025 08:30", "15.02.2026 08:60"], ["1.2.3 08:30", "4.5.6 09:30"],
+      // Nothing says which number is the day, and with a noon it may be either.
+      ["03/04/2025 8:30 AM", "05/06/2025 5:05 PM"]])
+      expect((await read({ a: values })).a).toEqual(["VARCHAR", ...values]);
+  });
+
+  it("has the years from 50 in the century before, alone, beside others and in the last row", async () => {
+    const born = ["31.12.68", "15.02.55", "01.05.50", "01.05.49", "29.02.64", "29.02.00", "03.04.99"];
+    const days = ["1968-12-31", "1955-02-15", "1950-05-01", "2049-05-01", "1964-02-29", "2000-02-29", "1999-04-03"];
+    expect((await read({ a: born })).a).toEqual(["DATE", ...days]);
+    expect((await read({ b: days, a: born })).a).toEqual(["DATE", ...days]);
+    expect((await read({ b: days, a: born.map((day) => day.replaceAll(".", "/")) })).a).toEqual(["DATE", ...days]);
+    const many = Array<string>(25_000).fill("31.12.25");
+    expect((await read({ a: [...many, "31.12.68"] })).a.at(-1)).toBe("1968-12-31");
+    // A year that is written whole is that year.
+    expect((await read({ a: ["31.12.2068", "31.12.68"] })).a).toEqual(["DATE", "2068-12-31", "1968-12-31"]);
   });
 
   it("is text where a word stands far below the first rows", async () => {
