@@ -129,17 +129,16 @@ export function ParameterForm({
   });
 
   // **The pre-fill survives a late table list.** `/api/tables` can answer
-  // after the form is open, and a suggestion computed only at the first render
-  // would leave *Analyze…* without the input it promised for the rest of the
-  // session. Adjusting during render rather than in an effect, per React's own
-  // derived-state pattern.
+  // after the form is open, or after it was left, so a kept form has not had it
+  // yet; a suggestion computed only at the first render would leave it without
+  // its input. Adjusted during render, per React's own derived-state pattern.
   const suggestion =
     firstInput &&
     prefilled.length === 1 &&
     acceptsTable(firstInput.accepts, prefilled[0])
       ? typedName(prefilled[0])
       : null;
-  const [applied, setApplied] = useState<string | null>(suggestion);
+  const [applied, setApplied] = useState<string | null>(kept ? null : suggestion);
   if (
     firstInput &&
     suggestion !== null &&
