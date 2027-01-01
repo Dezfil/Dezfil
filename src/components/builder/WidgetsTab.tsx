@@ -17,7 +17,7 @@ import { WidgetDraftEditor } from "./widget-editor/WidgetDraftEditor";
 import { draftValid, materialize } from "./widget-editor/draft";
 import type { WidgetDrafts } from "./widget-editor/use-widget-drafts";
 import { WidgetWaiting } from "./widget-row/WidgetWaiting";
-import { UnsavedThing, WithMark } from "./unsaved/marks";
+import { UnsavedThing, useUnsavedMap, WithMark } from "./unsaved/marks";
 import { useFocusAfterDelete } from "./widget-row/after-delete";
 import { WidgetRowMenu } from "./widget-row/WidgetRowMenu";
 import panel from "./panel.module.css";
@@ -47,6 +47,9 @@ export function WidgetsTab({
   // What a published map shows is its owner's to choose.
   const otherOwner = useOtherOwner(map);
   const open = drafts.open, draft = open?.draft ?? null;
+  // What is typed for a widget, and a change of it that was refused.
+  const { changes } = useUnsavedMap();
+  const unsaved = useCallback((id: string) => drafts.unsaved(id) || changes.some((change) => change.id === `widget:${id}`), [drafts, changes]);
   const [fieldsByLayer, setFieldsByLayer] = useState<
     Record<string, LayerField[]>
   >({});
@@ -139,7 +142,7 @@ export function WidgetsTab({
             data-widget-head={w.id}
             role="button"
             tabIndex={0}
-            aria-label={`${w.title} widget${drafts.unsaved(w.id) ? ", unsaved" : ""}`}
+            aria-label={`${w.title} widget${unsaved(w.id) ? ", unsaved" : ""}`}
             aria-expanded={expanded}
             onClick={toggle}
             onKeyDown={(e) => {
@@ -198,7 +201,7 @@ export function WidgetsTab({
         </div>
       );
     },
-    [widgets, open, drafts, editor, onChange, focusAfterDelete],
+    [widgets, open, drafts, unsaved, editor, onChange, focusAfterDelete],
   );
 
   const adding = open !== null && !open.on;

@@ -284,6 +284,16 @@ describe("the other kinds, looked at in an editor", () => {
   });
 });
 
+describe("the name of a widget's row", () => {
+  it("says what its mark says, whatever in it is not saved", async () => {
+    await open([ABOUT, NEWS]);
+    const names = () => ["w1", "w2"].map((id) => head(id).getAttribute("aria-label"));
+    expect(names()).toEqual(["About widget", "News widget"]);
+    await set({ widgets: [{ ...ABOUT, visible: false }, NEWS], refused: "newer" });
+    expect([unsaved("w1"), unsaved("w2"), ...names()]).toEqual([true, false, "About widget, unsaved", "News widget"]);
+  });
+});
+
 describe("a text that waits for a kind that is not shown, after a refused save", () => {
   const kind = (name: string) => page.press(page.one(`[data-add-type="${name}"]`));
   const stops = [aLayer({ id: "stops", name: "Stops" })];

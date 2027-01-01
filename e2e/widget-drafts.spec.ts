@@ -122,6 +122,7 @@ test("once somebody else was faster, the card offers the text that waits for a k
   const copied = async (row: number) => { await lost.nth(row).getByRole("button", { name: "Copy text" }).click(); return page.evaluate(() => navigator.clipboard.readText()); };
   await expect.poll(() => copied(0)).toBe("bridges");
   await expect.poll(() => copied(1)).toBe("Counted by the city\nin May");
+  await expect(head(page, "News")).toHaveAccessibleName("News widget, unsaved");
 });
 
 test("a widget that is deleted comes back with its typed text by Undo", async ({ page }) => {
