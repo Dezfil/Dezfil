@@ -157,7 +157,7 @@ function takenOver(d: Draft, was: MapWidget, now: MapWidget): Draft {
   const source = elsewhere && (SOURCE.some(mine) || (anotherKind && WORDS.some((key) => key !== "title" && mine(key))));
   const taken = [
     ...SOURCE.filter((key) => !(elsewhere ? source : mine(key))),
-    ...WORDS.filter((key) => !mine(key) && (key === "title" || !(source && anotherKind))),
+    ...WORDS.filter((key) => !mine(key) && (key === "title" || !(source && (anotherKind || mine("type"))))),
   ];
   const next: Draft = { ...d, ...Object.fromEntries(taken.map((key) => [key, now[key] ?? null])) };
   if (elsewhere) return next;
