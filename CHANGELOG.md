@@ -7,6 +7,46 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.14.2]
+
+### Changed
+
+- Compatibility: Wrong parameters to one of MCP's own methods, such as `tools/list`, are answered
+  with the error code `-32602`, in place of `-32603`. Tool calls answer as before.
+
+### Fixed
+
+- Compatibility: **Places from Overture Maps can be imported by category again.** In September 2026
+  Overture took away the column that Dezfil read, and every category ended in "An unexpected
+  server error occurred". A category now brings every kind under it: **Restaurants** brings
+  Italian and Mexican ones too, where it brought only the places filed as a restaurant and nothing
+  closer. **Supermarkets** and **Grocery stores** are one category in Overture now, and one in
+  Dezfil, and **Banks** is **Banks and credit unions**. In the API, `category` is a name of
+  Overture's places taxonomy. A name that Overture did not change works as before, and so do
+  `supermarket`, `doctor`, `dentist` and `shopping_center`. Any other name it changed, such as
+  `banks`, which is `bank` now, finds no place, and the import makes an empty table without an
+  error.
+- Compatibility: A table of Overture places has a `category` column again. It was missing from
+  imports of the releases since September 2026, and such a table gets it when you refresh it. A
+  table imported by category gets every kind under it at its next refresh, so it can have many more
+  rows, and `category` names the kind, such as `italian_restaurant`, where it said `restaurant`.
+  Some names are new ones, such as `dental_clinic` for `dentist`. Correct the layers and queries
+  that filter or color by them. When the release has no place of the table's category in its area,
+  the refresh is refused with 409 `not_refreshable`, and the table stays as it is.
+- **Hex bins** and **Grid** no longer draw bands around the whole world where data lies close to
+  the 180° meridian, in the Pacific. A cell there ends at the meridian. What a cell counts is the
+  same as before. The small picture on such a map's card stays as it was until the map is changed.
+- The plugin for Claude Code and Codex has a new version, 0.2.0. It still said 0.1.0, though its
+  guidance had changed in five releases. Your installed copy does not update by itself: prepare it
+  again from a checkout of this release and install that one, as the plugin's README shows.
+
+### Security
+
+- Next.js 16.5.3 includes the security fixes of its 16.5.2 release, five of them rated high. By our
+  reading of the code, none of them lets somebody without an account do anything to a running
+  Dezfil. One is about building: the build fetches the app's fonts, and it trusted certificate
+  authorities that it should not. If you build Dezfil yourself, build it again from this release.
+
 ## [0.14.1]
 
 ### Fixed
@@ -2522,7 +2562,8 @@ These notes are for an instance that ran a build from before this release.
   changes made before this version. Changes after it name the account that
   made them.
 
-[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.14.1...HEAD
+[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.14.2...HEAD
+[0.14.2]: https://github.com/Dezfil/Dezfil/compare/v0.14.1...v0.14.2
 [0.14.1]: https://github.com/Dezfil/Dezfil/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/Dezfil/Dezfil/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/Dezfil/Dezfil/compare/v0.13.0...v0.13.1
