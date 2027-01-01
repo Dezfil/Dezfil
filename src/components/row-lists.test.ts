@@ -14,11 +14,12 @@ type Rule = { selectors: string[]; context: string; decls: { prop: string; value
 const sheet = (file: string): Rule[] => parseRules(readFileSync(`src/components/${file}.module.css`, "utf8"));
 const gallery = sheet("gallery"), projects = sheet("ProjectsScreen"), sections = sheet("projects/HomeSections"), maps = sheet("MapsScreen");
 
-/** The column's width in a card this wide; 0 once it has left. */
-function widthOf(rules: Rule[], column: string, list: string, card: number): number {
+/** The column's width in a card this wide; 0 once it has left. `where` is what
+ * the list says of itself. */
+function widthOf(rules: Rule[], column: string, list: string, card: number, where = ""): number {
   let width = 0, there = true;
   // A rule for the column in its list is stronger than the column's own.
-  for (const selector of [`.${column}`, `.rowList .${column}`, `.${list} .${column}`]) for (const rule of rules) {
+  for (const selector of [`.${column}`, `.rowList .${column}`, `.${list} .${column}`, `.list${where} .${column}`]) for (const rule of rules) {
     const most = /@container \(max-width: (\d+)px\)$/.exec(rule.context);
     if (!rule.selectors.includes(selector) || (rule.context && !(most && card <= Number(most[1])))) continue;
     for (const { prop, value } of rule.decls) {
@@ -52,24 +53,52 @@ describe.each(LISTS)("a row of %s", (_name, list, columns) => {
   });
 });
 
+describe.each([["by something else", ":not([data-by-size])"], ["by their size", "[data-by-size]"]])("the projects sorted %s", (sorted, where) => {
+  const columns = LISTS.find(([name]) => name === "Projects")![2];
+  const width = (name: string, card: number) => { const [column, rules] = columns.find(([column]) => column === name)!; return widthOf(rules, column, "rowList", card, where); };
+  const nameIn = (card: number) => columns.reduce((room, [column]) => room - (width(column, card) && width(column, card) + GAP), card - ENDS);
+
+  it("leave a name room to be read in", () => {
+    for (let card = 481; card <= 1400; card += 1) expect(nameIn(card), `a card ${card} wide`).toBeGreaterThanOrEqual(140);
+  });
+
+  it(`say how large each is ${sorted === "by their size" ? "in every card" : "in the card of a window 1440 wide beside an open side menu"}`, () => {
+    for (let card = sorted === "by their size" ? 481 : 1162; card <= 1400; card += 1) expect(width("colSize", card), `a card ${card} wide`).toBe(72);
+  });
+});
+
 describe("the table of the datasets", () => {
   const data = sheet("TablesScreen"), saying = (prop: string, value: string) => expect.objectContaining({ prop, value });
   /** As a browser draws them with their longest usual words: the source, the
    * kind of shape with where it is assumed to lie, rows, size, project, when,
    * and six buttons. */
-  const DRAWN: Record<number, number> = { 2: 142, 3: 194, 4: 78, 5: 72, 6: 268, 7: 98, 8: 204 };
+  const DRAWN: Record<number, number> = { 2: 142, 3: 194, 4: 78, 5: 72, 6: 240, 7: 98, 8: 204 };
   const said = (card: number, column: number, prop: string) => data
     .filter((rule) => rule.selectors.some((selector) => [`.list :is(th, td):nth-child(${column})`, `.list td:nth-child(${column})`].includes(selector)))
     .filter((rule) => !rule.context || card <= Number(/@container \(max-width: (\d+)px\)$/.exec(rule.context)?.[1] ?? 0))
     .flatMap((rule) => rule.decls).findLast((decl) => decl.prop === prop)?.value;
+  /** The most a column may have: a width, or what the card leaves it, with its
+   * own padding in both. */
+  const most = (card: number, value: string | undefined): number => {
+    const [, width, less] = /^min\((\d+)px, 100cqw - (\d+)px\)$/.exec(value ?? "") ?? [];
+    return width ? Math.min(Number(width), card - Number(less)) : Infinity;
+  };
   const widthAt = (card: number, column: number) => said(card, column, "display") === "none" ? 0
-    : Math.min(DRAWN[column], parseFloat(said(card, column, "max-width") ?? "Infinity") + ENDS);
+    : Math.min(DRAWN[column], most(card, said(card, column, "max-width")));
 
   it("leaves a name room to be read in, with the buttons of its row in view", () => {
     for (let card = 481; card <= 1400; card += 1) {
       const others = Object.keys(DRAWN).reduce((sum, column) => sum + widthAt(card, Number(column)), 0);
       expect(card - others - ENDS, `a card ${card} wide`).toBeGreaterThanOrEqual(160);
     }
+  });
+
+  it("gives the project what is left beside such names, as long as the column is there", () => {
+    const room = (card: number) => widthAt(card, 6);
+    expect([1164, 1228, 1324].map(room)).toEqual([188, 240, 240]);
+    for (let card = 1151; card <= 1400; card += 1) expect(room(card), `a card ${card} wide`).toBeGreaterThanOrEqual(175);
+    const name = data.filter((rule) => rule.selectors.includes(".projectName")).flatMap((rule) => rule.decls);
+    expect(name).toEqual(expect.arrayContaining([saying("white-space", "normal"), saying("-webkit-line-clamp", "2")]));
   });
 
   it("cuts a name to that room, however long it is", () => {

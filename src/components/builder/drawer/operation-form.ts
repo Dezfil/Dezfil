@@ -186,6 +186,19 @@ export function whatIsMissing(
 }
 
 /**
+ * Why Run is disabled, in the words the form labels things with, or null when
+ * nothing is missing. A disabled button that says nothing is rough: the
+ * tool's other fields look complete, and the control still needed carries no
+ * mark. The phrases arrive complete and are only joined. They stand last,
+ * because one may end in "to": "shape to cut to".
+ */
+export function waitingSentence(missing: readonly string[]): string | null {
+  if (missing.length === 0) return null;
+  const most = missing.slice(0, -1).join(", ");
+  return `To run this, choose ${most && `${most} and `}${missing[missing.length - 1]}.`;
+}
+
+/**
  * Whether a parameter is part of the question at all, per the catalog's
  * served `relevantWhen`: a distance is no part of an "intersects"
  * question. The form hides what this refuses, and `activeParameters`

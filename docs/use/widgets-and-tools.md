@@ -171,7 +171,7 @@ Each input takes points, lines or polygons unless the table says otherwise. A di
 
 **A tool is grayed out and says "Not set up on this server."** This instance has no address for the service the tool asks. An admin sets one in **Settings** › **Data & services**, under **Address finder** or **Travel time**. [Data and services](../self-host/configuration/services.md) lists both.
 
-**Run stays grayed out under a sentence such as "Choose a column and a value to run this."** Fill in what the sentence names. **Run** turns on once the check answers.
+**Run stays grayed out under a sentence such as "To run this, choose a column and a value."** Fill in what the sentence names. **Run** turns on once the check answers.
 
 **The form says "A table named … already exists."** A tool never replaces a table. Type another **Table name**.
 

@@ -26,7 +26,7 @@ const BY_CODE: Record<string, string> = {
 const BY_SENTENCE: readonly [RegExp, FailureReason][] = [
   [/^Binder Error: (?:Referenced column "[\s\S]*" not found|(?:Values list|Table) "[\s\S]*" does not have a column named)/i, "column"],
   [/^Catalog Error: [\w ]*Function with name [\s\S]* does not exist/i, "function"],
-  [/^(?:(?:Parser|Syntax) Error: |syntax error )/i, "syntax"],
+  [/^(?:(?:Parser|Syntax) Error: |syntax error |unterminated )/i, "syntax"],
 ];
 
 /** The reason to keep with a failed run. */

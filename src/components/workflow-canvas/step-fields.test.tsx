@@ -93,6 +93,20 @@ describe("a workflow step's fields", () => {
     expect(await form.pressKey("Escape"), "nothing is typed any more").toBe(false);
   });
 
+  it("do not ask for an input that is chosen and only has not run yet", async () => {
+    draft.values = { input: "ring", name: "one_shape" };
+    const steps = [["b", "buffer", { input: "stops", distance: 500, name: "ring" }], ["d", "dissolve", draft.values]].map(([id, operation, parameters], ordinal) => ({
+      id, operation, parameters, ordinal, proposedParameters: null, output: null, reads: [], condition: "never_run",
+      conditions: ["never_run"], causes: [], missingInputs: [], inputs: [], latestAttempt: null, lastSuccessAt: null,
+    })) as unknown as WorkflowStep[];
+    const tables = [table("stops")];
+    const graph = canvasGraph({ steps, layout: { steps: {}, sources: {} }, tables, operations: OPERATIONS });
+    const member = graph.members.find((m) => m.id === "d") as NodeMember;
+    await form.render(<NodePanel recipeId="w" member={member} graph={graph} operations={OPERATIONS} tables={tables} onClose={() => {}} onRemove={() => {}} />);
+    expect(form.main.textContent).toContain("Columns of ring come after its node runs.");
+    expect(form.main.textContent).not.toContain("Choose an input first.");
+  });
+
   it("say nothing about a name that is settled", async () => {
     await open({ input: "stops", distance: 500, name: "ring" });
     expect(form.all("[data-name-problem]")).toHaveLength(0);

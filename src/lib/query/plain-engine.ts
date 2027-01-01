@@ -95,7 +95,7 @@ const DIAGNOSES: readonly [RegExp, (...parts: string[]) => Plain][] = [
   [/^syntax error at or near "([\s\S]*)"/i, (token) => ({
     wrong: `The query cannot be read at “${shown(token)}”.`, helps: "Look there and just before it for a misspelled word, or for something that is missing." })],
   [/^syntax error at end of input/i, () => ({ wrong: "The query stops before it is complete.", helps: "Look at its end for what is missing." })],
-  [/^unterminated quoted (?:string|identifier)/i, () => ({ wrong: "A quote in the query is opened and never closed.", helps: "Add the quote where the text or the name ends." })],
+  [/^unterminated (?:string literal|quoted (?:string|identifier))/i, () => ({ wrong: "A quote in the query is opened and never closed.", helps: "Add the quote where the text or the name ends." })],
   [/^Could not convert string (?:'([\s\S]*)'|"([\s\S]*)") to '?([A-Z0-9_()., ]+)/i, (single, double, type) => {
     const kind = kindInWords(type.replace(/ when casting[\s\S]*$/i, ""));
     return { wrong: kind ? `“${shown(single ?? double)}” cannot be read as ${kind}.` : `“${shown(single ?? double)}” is not of the kind that is needed here.`,

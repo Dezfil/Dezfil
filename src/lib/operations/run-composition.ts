@@ -3,6 +3,7 @@ import { ApiError, EvaluationCancelled } from "@/lib/api/errors";
 import { AuthError } from "@/lib/auth/errors";
 import { isRefusal } from "@/lib/query/bounded";
 import { workflowEvaluation } from "@/lib/query/context";
+import { inPlainWords } from "@/lib/query/plain-engine";
 import type { MemberIdentity } from "@/lib/metadata/owned-cascades";
 import type { RecipeStep } from "@/lib/metadata/recipes";
 import { findOperation } from "./catalog";
@@ -115,7 +116,7 @@ export function nothingRuns(members: MemberIdentity[], stops: ReadonlyMap<string
   const label = findOperation(first.operation!).label;
   return new ApiError(
     "no_step_can_run",
-    `No step can run, so nothing started. The first is ${first.name ? `"${first.name}" (${label})` : label}: ${stops.get(first.stepId)!.reason}`,
+    `No step can run, so nothing started. The first is ${first.name ? `"${first.name}" (${label})` : label}: ${inPlainWords(stops.get(first.stepId)!.reason!)}`,
     409,
   );
 }

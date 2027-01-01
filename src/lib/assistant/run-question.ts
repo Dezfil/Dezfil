@@ -1,4 +1,5 @@
 import { OPERATIONS } from "@/lib/operations/catalog";
+import { saidOf } from "@/lib/query/plain-engine";
 import { valuesAt } from "./action-metadata";
 import { shortWords } from "./short-words";
 
@@ -40,7 +41,7 @@ export function runQuestion(plan: readonly PlannedStep[], recipe: unknown): stri
     steps.slice(0, NAMED).map(({ stepId }) => nameOf(stepId)).join(", ") + (steps.length > NAMED ? ` and ${steps.length - NAMED} more` : "");
   const running = plan.filter((step) => step.runs), changed = running.filter((step) => step.changed), stopped = plan.filter((step) => !step.runs);
   const why = ({ stepId, stoppedBy, stoppedReason }: PlannedStep) => stoppedReason !== null
-    ? `${nameOf(stepId)} does not run: ${shortWords(stoppedReason)}`
+    ? `${nameOf(stepId)} does not run: ${shortWords(saidOf(stoppedReason).message)}`
     : `${nameOf(stepId)} does not run, because it needs ${stoppedBy === null ? "another node" : nameOf(stoppedBy)}.`;
   return [
     running.length === 1 ? `1 node runs: ${named(running)}. It creates or replaces its output table.`

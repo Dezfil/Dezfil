@@ -5,12 +5,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { saidOf } from "@/lib/query/plain-engine";
 import type { TableInspection, TableListing } from "./api";
 import { ExceptionStrip } from "./builder/ExceptionStrip";
+import { RunFoot } from "./builder/drawer/RunFoot";
 import type { RecipeSummary } from "./builder/drawer/recipe-model";
 import { publishRecipeNotes } from "./builder/drawer/recipe-notes";
 import { TableOrigin } from "./table-page/TableOrigin";
 import { installDomHost, type HostElement } from "./testing/dom-host";
 import { ErrorNote } from "./ui/ErrorNote";
-import { memberWord, type RunMember } from "./workflow-canvas/run-overlay";
+import { EngineWords } from "./ui/EngineWords";
+import { composeLog } from "./workflow-canvas/messages";
+import { callouts } from "./workflow-canvas/node-panel-model";
+import type { NodeMember } from "./workflow-canvas/graph";
+import { RunConfirmDialog, type PlanRow } from "./workflow-canvas/RunConfirmDialog";
+import type { RunPlan } from "./workflow-canvas/use-workflow-run";
+import { memberWord, type RunMember, type WorkflowRun } from "./workflow-canvas/run-overlay";
 
 /**
  * A run that failed is told of in a line, on a card and on the canvas, where
@@ -18,6 +25,7 @@ import { memberWord, type RunMember } from "./workflow-canvas/run-overlay";
  * better ones, and nothing points to them where they are not.
  */
 
+vi.mock("./ui/Dialog", () => ({ Dialog: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock("next/link", () => ({ default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
 
 const UNKNOWN = "Invalid Input Error: Something of its own";
@@ -92,6 +100,49 @@ describe("a failed run", () => {
     const attempt = { state: "failed", error: { code: "sql_error", message: UNKNOWN } } as unknown as RunMember["attempt"];
     expect(memberWord({ stepId: "s", state: "failed", stoppedBy: null, stoppedReason: null, attempt } as unknown as RunMember).reason).toBe("The query could not be run.");
   });
+});
+
+/** What is in sight, and what is behind Technical detail. */
+const parts = (html: string) => {
+  const text = (piece: string) => piece.replace(/<[^>]+>/g, "").replaceAll("&quot;", '"').replaceAll("&#x27;", "'").trim();
+  const [before, ...behind] = html.split("<details");
+  return { sight: text(before), behind: behind.map((piece) => text(piece.slice(piece.indexOf(">") + 1, piece.indexOf("</details>")))) };
+};
+
+describe("a step that is not run for what its query lacks", () => {
+  const PLAIN = "There is no column called “severty” in what this query reads. Check how it is written. If you mean the text, put it in single quotes: 'severty'.";
+  const member = { stepId: "s", name: "near", operation: "sql_step", ordinal: 0, state: "not_run", jobId: null, stoppedBy: "sql_error", stoppedReason: COLUMN, output: null, attempt: null } as RunMember;
+
+  it("says so in the question before the run", () => {
+    const rows: PlanRow[] = [{ id: "s", label: "SQL step", dataset: "near", current: false, changed: false, stopped: COLUMN }];
+    const question = (notice: string | null) => renderToStaticMarkup(<RunConfirmDialog plan={{ kind: "run_all" } as unknown as RunPlan} from={null} rows={notice ? [] : rows} notice={notice} busy={false} onConfirm={() => {}} onClose={() => {}} />);
+    const row = parts(question(null).split("</code>")[1].split("</li>")[0]);
+    expect(row).toEqual({ sight: PLAIN, behind: [`Technical detail${COLUMN}`] });
+    const notice = parts(question(COLUMN).split("data-plan-notice")[1].replace(/^[^>]*>/, ""));
+    expect(notice).toEqual({ sight: PLAIN, behind: [`Technical detail${COLUMN}`] });
+  });
+
+  it("says so on its tile and in its panel", () => {
+    expect(memberWord(member)).toMatchObject({ word: "not run", reason: PLAIN, detail: COLUMN });
+    const step = { parameters: {}, proposedParameters: null, output: null, conditions: [], causes: [], missingInputs: [], latestAttempt: null };
+    expect(callouts({ step, run: memberWord(member) } as unknown as NodeMember, null)).toEqual([
+      { key: "run:not run", tone: "warn", head: "Not run.", body: PLAIN, detail: COLUMN },
+    ]);
+  });
+
+  it("says so in the messages of the run", () => {
+    const run = { id: "r", kind: "run_all", outcome: "failed", startedAt: "2026-08-25T10:00:00Z", finishedAt: "2026-08-25T10:00:09Z", members: [member] } as unknown as WorkflowRun;
+    const line = composeLog([run]).find(({ stepId }) => stepId === "s")!;
+    expect(parts(renderToStaticMarkup(<EngineWords text={line.text} />))).toEqual({ sight: `near not run. ${PLAIN}`, behind: [`Technical detail${COLUMN}`] });
+  });
+});
+
+it("the check before a run has the database's words behind Technical detail", () => {
+  const foot = (message: string) => parts(renderToStaticMarkup(<RunFoot waitingFor={null} complete gate={{ state: "refused", message }} shown={null} running={null} failure={null} form={Symbol("form")} onRun={() => {}} />)
+    .split("data-dry-refusal")[1].replace(/^[^>]*>/, "").split("data-state-news")[0]);
+  expect(foot(`Write a value of the kind the column holds. ${UNKNOWN}`)).toMatchObject({ sight: "Write a value of the kind the column holds.", behind: [`Technical detail${UNKNOWN}`] });
+  expect(foot(UNKNOWN)).toMatchObject({ sight: `The query could not be run. ${POINTER}`, behind: [`Technical detail${UNKNOWN}`] });
+  expect(foot("The distance must be more than 0.").behind).toEqual([]);
 });
 
 it("only a note that has the database's words points to them", () => {

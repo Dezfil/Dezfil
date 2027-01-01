@@ -186,8 +186,9 @@ describe("the Data list's card and row", () => {
     ).split("<td").find((cell) => cell.includes("projCell"))!;
     const hint = "Its people still see this table. You can take it out.";
     expect(row(["gone"])).toContain(`data-hint="${hint}" data-hint-always=""`);
-    expect(row(["gone"])).toContain(`<span role="img" aria-label="in a project you’re not in. ${hint}">in a project you’re not in</span>`);
-    expect(row(["berlin"])).toMatch(/^ class="[^"]*">Berlin housing study<\/td>$/);
+    expect(row(["gone"])).toMatch(new RegExp(`<span class="[^"]*" role="img" aria-label="in a project you’re not in. ${hint}">in a project you’re not in</span>`));
+    // A name that is cut after two lines is whole in its tooltip.
+    expect(row(["berlin"])).toMatch(/^ class="[^"]*"><span class="[^"]*" title="Berlin housing study">Berlin housing study<\/span><\/td>$/);
   });
 
   it("leaves Bo's own dataset as it was", () => {

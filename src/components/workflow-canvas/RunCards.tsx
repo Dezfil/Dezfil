@@ -1,9 +1,11 @@
 "use client";
 
+import { saidOf } from "@/lib/query/plain-engine";
 import type { Halt } from "../document-states/halt";
 import { haltWords, NEWER_VERSION } from "../document-states/halt-words";
 import { offWhile } from "../document-states/waiting";
 import { Button } from "../ui/Button";
+import { TechnicalDetail } from "../ui/ErrorNote";
 import { StateCard, StateNews } from "../ui/StateCard";
 import { useToldByHalt } from "./told-by-halt";
 import { useWorkflowWaits } from "./use-later-workflow";
@@ -54,7 +56,7 @@ export function RunCards() {
   const { halt } = useCanvasRecovery(), waits = useWorkflowWaits();
   const unconfirmed = refusal?.code === UNCONFIRMED;
   const halted = refusal?.code === "stale_revision" || refusal?.code === "save_failed" ? halt : null;
-  const refused = refusal && !unconfirmed ? refusedText(refusal, halted) : null;
+  const said = refusal && !unconfirmed ? saidOf(refusedText(refusal, halted)) : null, refused = said?.message ?? null;
   // The look for a start whose answer was lost reads this very list, and says
   // so where the start was asked for: here, or in the node's panel.
   const read = failure && !(last?.code === UNCONFIRMED && failure.of === "list") ? failure : null;
@@ -65,7 +67,9 @@ export function RunCards() {
       {unconfirmed ? <UnconfirmedStart look={look} onClose={dismiss} /> : null}
       {refusal && refused ? (
         <StateCard tone="red" data-run-refusal={refusal.code} title="The run didn’t start" text={refused} onClose={dismiss}
-          actions={refusal.retry ? <Button onClick={refusal.retry} {...offWhile(waits)}>Try again</Button> : undefined} />
+          actions={refusal.retry ? <Button onClick={refusal.retry} {...offWhile(waits)}>Try again</Button> : undefined}>
+          {said?.detail ? <TechnicalDetail detail={said.detail} /> : null}
+        </StateCard>
       ) : null}
       <StateNews of={read ? read.of : null} urgent words={read ? `${COULD_NOT[read.of]}. ${reason}` : ""} />
       {read ? (

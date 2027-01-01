@@ -27,7 +27,9 @@
    The name takes what the other columns leave of the row and is cut there, so
    one long name does not push the buttons of every row out of the card. In a
    narrow card the other columns leave first, one after the other: the project,
-   the size, the source, the kind of shape, the rows and the time. */
+   the size, the source, the kind of shape, the rows and the time. Before it
+   leaves, the project has what 160 pixels for a name and the others, drawn with
+   their longest usual words, do not need. */
 .list td.nameCell {
   width: 100%;
   max-width: 0;
@@ -39,10 +41,20 @@
   white-space: normal;
 }
 
-@container (max-width: 1260px) {
-  .list td:nth-child(6) {
-    max-width: 120px;
-  }
+.list td:nth-child(6) {
+  max-width: min(240px, 100cqw - 976px);
+}
+
+/* A project's name that is longer than its column goes on in a second line. */
+.projectName {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  width: max-content;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 @container (max-width: 1150px) {

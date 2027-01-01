@@ -132,6 +132,12 @@ describe("a step that cannot run", () => {
     await expect(startCascade(testAccountScope(), basis())).rejects.toMatchObject(said);
     expect([listCascades(id), listJobs()]).toEqual([[], []]);
   }, 120_000);
+  it("says in plain words why a query cannot run, before the database's own", async () => {
+    sql("SELECT severty FROM stations", "only");
+    const { refusal } = await plan();
+    expect(refusal?.message).toMatch(/^No step can run, so nothing started\. The first is "only" \(SQL step\): There is no column called “severty” in what this query reads\. .*Binder Error: /s);
+  });
+
 });
 
 describe("a step that reads what the run makes and something else", () => {

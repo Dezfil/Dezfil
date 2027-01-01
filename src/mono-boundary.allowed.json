@@ -1184,8 +1184,8 @@
     "layer": "digits",
     "id": "src/components/builder/drawer/ParameterForm.module.css :: .tableMeta",
     "elements": [
-      "src/components/builder/drawer/TablePicker.tsx :: TablePicker <span.tableMeta> \"·\" {counted(chosen.rowCount, \"feature\")",
-      "src/components/builder/drawer/TablePicker.tsx :: TableRows <span.tableMeta> {counted(table.rowCount, \"feature\")} {wh"
+      "src/components/builder/drawer/TablePicker.tsx :: TablePicker <span.tableMeta> \"·\" {howMany(chosen)} {geometryChipLabel",
+      "src/components/builder/drawer/TablePicker.tsx :: TableRows <span.tableMeta> {howMany(table)} {whose && ` · ${whose}`"
     ]
   },
   {

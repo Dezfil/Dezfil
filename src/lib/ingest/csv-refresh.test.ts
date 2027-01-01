@@ -214,6 +214,34 @@ it("reads the short dates of a dataset right that has them wrong", async () => {
   expect((await held(await refreshTable(scope(), table.name))).rows).toEqual([["Zoo", "2025-12-31"], ["Mitte", "2026-02-15"]]);
 });
 
+describe("dates written in several ways in one file", () => {
+  const DAYS = ["31.12.25,12/31/2025,2025-12-31", "30.12.25,12/30/2025,2025-12-30", "01.12.25,12/01/2025,2025-12-01"];
+  const FILE = `points,slashes,lines,riders\n${DAYS.map((days, i) => `${days},${i}`).join("\n")}\n`;
+  const RIGHT = ["2025-12-31", "2025-12-30", "2025-12-01"];
+  const column = (rows: unknown[][], at: number) => rows.map((row) => row[at]);
+
+  it("are three columns of dates in an import", async () => {
+    const { kinds, rows } = await held(await fromLink(FILE));
+    expect(kinds).toMatchObject({ points: "DATE", slashes: "DATE", lines: "DATE" });
+    for (const at of [0, 1, 2]) expect(column(rows, at)).toEqual(RIGHT);
+  });
+
+  it("are right between points after a refresh of a dataset from before, and the others keep their kind", async () => {
+    const table = await fromLink(FILE), csv = path.join(dir, "before.csv");
+    // As the engine alone reads the file, which is how it was imported.
+    await writeFile(csv, FILE);
+    await withConnection((conn) => conn.run(`COPY (SELECT * FROM read_csv(${lit(csv)})) TO ${lit(fileOf(table))} (FORMAT PARQUET)`));
+    forgetCsvRecord(table);
+    const before = await held(table);
+    expect(before.kinds).toMatchObject({ points: "DATE", slashes: "VARCHAR", lines: "TIMESTAMP" });
+    expect(column(before.rows, 0)).toEqual(["2031-12-25", "2030-12-25", "2001-12-25"]);
+    const { kinds, rows } = await held(await refreshTable(scope(), table.name));
+    expect(kinds).toEqual(before.kinds);
+    expect([0, 1, 2].map((at) => column(rows, at)[0])).toEqual(["2025-12-31", "12/31/2025", "2025-12-31 00:00:00"]);
+    expect(column(rows, 0)).toEqual(RIGHT);
+  });
+});
+
 describe("a column of dates with a short year stays one", () => {
   const file = (...days: string[]) => `ort;tag\n${days.map((day) => `Zoo;${day}\n`).join("")}`;
   const days = async (table: DataTable) => { const { kinds, rows } = await held(table); return [kinds.tag, ...rows.map(([, day]) => day)]; };

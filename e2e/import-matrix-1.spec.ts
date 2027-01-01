@@ -102,8 +102,7 @@ function mintKmz(): Buffer {
 
 const EGRESS_COPY =
   "This server does not open private or internal addresses, and this is " +
-  "one or leads to one. To allow it, name it in " +
-  "DEZFIL_EGRESS_ALLOWLIST and restart.";
+  "one or leads to one. An admin can allow it: DEZFIL_EGRESS_ALLOWLIST.";
 
 /** Upload in-memory bytes through the real Add-data dialog. */
 async function uploadViaDialog(

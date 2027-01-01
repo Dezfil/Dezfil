@@ -226,10 +226,14 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   four columns of dates. Before, a file had one way of writing them, and the other columns were
   text, or times at midnight.
 - Compatibility: Tables you have keep their dates until they are refreshed from their link.
-  A column of dates between slashes, dashes or spaces whose new file says nothing stays one: it is
-  read as it was read last, and in a table imported before 0.14.0 with the year in front.
-  Other columns then have the dates of the rule above, or become text where a value is no such
-  date. Import an uploaded file again to correct it.
+  Dates with points and a short year, such as `31.12.25`, are then right, or the column becomes
+  text where a value is no such date. Every column keeps its kind otherwise: one that was text,
+  as `12/31/2025` beside other dates was, stays text, and one of times at midnight, as
+  `2025-12-31` beside them was, stays one. A column of dates between slashes, dashes or spaces
+  whose new file says nothing is read as it was read last, and in a table imported before 0.14.0
+  with the year in front. Import the file again, also an uploaded one, for plain dates in all of
+  these columns. A map's filter or timeline over a column whose dates changed still holds the old
+  ones, so its layer and its widgets may show nothing until you choose the dates again.
 - Compatibility: When a CSV is refreshed from its link, a column of numbers with a decimal
   comma is tried as one again every time. If a value does not fit, the column is text this
   time only, and the table's page names the column and the value, as it does for a column of
@@ -498,6 +502,17 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   failed said "never run, run failed · never run successfully".
 - A tool's search says whose a table of somebody else is, and the tool reads the one you clicked.
   It took your own table of that name, or said that there is no such table.
+- A tool opened from a layer names its result after the table or the layer you choose instead,
+  and no longer says that it was filled in from the first layer. The new layer had the name of
+  the layer that was open, in the list, in the legend and on the published map.
+- A tool, and a step of a workflow, whose check before a run loses the connection says that the
+  server cannot be reached, and checks again by itself. It said "Failed to fetch", and **Run**
+  stayed off until you changed a value.
+- Small words say what is so. A query whose quote is not closed, and a text that holds only a
+  comment, are told so, where the first showed the database's words and the second asked for
+  exactly one statement. A private address that is refused says that an admin can allow it. A
+  table without geometry has rows in the list of a tool's inputs, not features. The columns to
+  group by no longer ask for an input that is chosen and only has not run yet.
 - When a layer's data cannot be downloaded because the layer lacks something, the note says what,
   such as the two ends of an arc. It spoke of a malformed request, with **Retry**, which could not
   help. The note goes once the layer has changed. It stayed until it was dismissed.

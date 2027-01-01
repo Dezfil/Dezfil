@@ -82,7 +82,7 @@ function memberOutcome(m: RunMember, run: WorkflowRun): { level: Level; text: st
           : m.stoppedBy === "operation_interrupted"
             ? "The server stopped before its turn."
             : m.stoppedReason
-              ? m.stoppedReason
+              ? inPlainWords(m.stoppedReason)
               : m.stoppedBy
                 ? `${run.members.find((x) => x.stepId === m.stoppedBy) ? nameOf(run.members.find((x) => x.stepId === m.stoppedBy)!) : "A node it depends on"} did not succeed.`
                 : "A node it depends on did not succeed.";

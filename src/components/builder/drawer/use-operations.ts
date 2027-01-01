@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { OperationDef } from "@/lib/operations/catalog";
 import { readApiError, readOperations } from "../../api";
+import { readUntilAnswered } from "../../read-again";
 
 /**
  * The operation catalog, read as data.
@@ -62,27 +63,19 @@ export function useTableColumns(name: string | null): {
 
   useEffect(() => {
     if (!name) return;
-    let cancelled = false;
-    void (async () => {
-      try {
-        const response = await fetch(`/api/tables/${encodeURIComponent(name)}`);
-        if (!response.ok) throw new Error(await readApiError(response));
-        const table = (await response.json()) as {
-          columns: { name: string; type: string }[];
-        };
-        if (!cancelled) setAnswer({ of: name, columns: table.columns, error: null });
-      } catch (e) {
-        if (cancelled) return;
-        setAnswer({
-          of: name,
-          columns: [],
-          error: e instanceof Error ? e.message : "Could not read its columns.",
-        });
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
+    const left = new AbortController();
+    // A table whose columns could not be asked for is not one without any.
+    void readUntilAnswered(() => fetch(`/api/tables/${encodeURIComponent(name)}`, { signal: left.signal }), {
+      signal: left.signal,
+      take: async (response) => {
+        if (!response.ok) return { of: name, columns: [], error: await readApiError(response) };
+        const table = (await response.json()) as { columns: { name: string; type: string }[] };
+        return { of: name, columns: table.columns, error: null };
+      },
+    }).then(setAnswer, () => {
+      // Another table is asked about by now.
+    });
+    return () => left.abort();
   }, [name]);
 
   return answer.of === name && name !== null

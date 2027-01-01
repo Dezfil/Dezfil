@@ -23,11 +23,11 @@ describe("the run's word for a member", () => {
     expect(memberWord(member({ stepId: "a", state: "failed", stoppedBy: "name_taken", stoppedReason: "A table named x already exists." })).reason).toBe("A table named x already exists.");
     // Interrupted while running: a failed member whose attempt was cancelled.
     expect(memberWord(member({ stepId: "a", state: "failed", stoppedBy: "cancelled", attempt: attempt("cancelled") })).word).toBe("cancelled");
-    expect(memberWord(member({ stepId: "b", state: "not_run", stoppedBy: "a" })).reason).toBe("Not run: a node it depends on did not succeed.");
+    expect(memberWord(member({ stepId: "b", state: "not_run", stoppedBy: "a" })).reason).toBe("A node it depends on did not succeed.");
     // With the run at hand, the blocker is named.
     const r = run([member({ stepId: "a", state: "failed" }), member({ stepId: "b", state: "not_run", stoppedBy: "a" })]);
-    expect(memberWord(r.members[1], r).reason).toBe("Not run: a_out did not succeed.");
-    expect(overlayFor(r)?.members.b.reason).toBe("Not run: a_out did not succeed.");
+    expect(memberWord(r.members[1], r).reason).toBe("a_out did not succeed.");
+    expect(overlayFor(r)?.members.b.reason).toBe("a_out did not succeed.");
     expect(memberWord(member({ stepId: "b", state: "not_run", stoppedBy: "cancelled" })).reason).toMatch(/cancelled before its turn/);
   });
 

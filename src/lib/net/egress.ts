@@ -21,11 +21,12 @@ import { serverAdvice } from "@/lib/settings/remedy";
  */
 
 /** One message for every blocked destination: never varied by the address,
- * never detailed. Only who can allow one depends on how the server is run. */
+ * never detailed. Who asks is not known here, so it says who can allow one
+ * and, for that person, by what. */
 export function egressBlockedError(): ApiError {
   return new ApiError("egress_blocked",
     "This server does not open private or internal addresses, and this is one or leads to one." +
-      serverAdvice(" To allow it, name it in DEZFIL_EGRESS_ALLOWLIST and restart.", ""),
+      serverAdvice(" An admin can allow it: DEZFIL_EGRESS_ALLOWLIST.", ""),
     403);
 }
 
