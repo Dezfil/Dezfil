@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { accountChanged, closePrivateState, openPrivateState } from "../../auth/private-state";
+import { writeTyped } from "../../auth/typed-text";
 import { installStores, readable } from "../../testing/browser-store";
 import { mountForm } from "../../testing/field-host";
 import { AddLayerCatalog } from "./AddLayerCatalog";
@@ -177,13 +178,18 @@ it("is over where the layer has that very query by now", async () => {
   expect(readable(tab)).not.toContain("deep");
 });
 
-it.each<[string, () => Promise<unknown>]>([
-  ["Start fresh", async () => { await typeNew(); await press("Start fresh"); }],
-  ["the layer that was made of it", async () => { await typeNew(); await show({ createLayer: async () => ({ kind: "created" }) as never }); await press("Add layer"); }],
-  ["the update of its layer", async () => { await show({ ...editing(), updateLayer: async () => true }); await form.type(query(), TYPED); await press("Update layer"); }],
-  ["its own text from before", async () => { await show(editing()); await form.type(query(), TYPED); await form.type(query(), STORED); }],
-])("is out of the tab with %s", async (_, ends) => {
+const changeStored = async (props: Props = {}) => { await show({ ...editing(), ...props }); await form.type(query(), TYPED); };
+it.each<[string, () => Promise<unknown>, () => Promise<unknown>]>([
+  ["Start fresh", typeNew, () => press("Start fresh")],
+  ["the layer that was made of it", async () => { await typeNew(); await show({ createLayer: async () => ({ kind: "created" }) as never }); }, () => press("Add layer")],
+  ["the update of its layer", () => changeStored({ updateLayer: async () => true }), () => press("Update layer")],
+  ["its own text from before", changeStored, () => form.type(query(), STORED)],
+])("is out of the tab at once with %s, and stays out", async (_, begins, ends) => {
+  await begins();
+  writeTyped();
+  expect(readable(tab)).toMatch(/deep/i);
   await ends();
+  expect(readable(tab)).not.toMatch(/deep/i);
   await reload();
   expect(readable(tab)).not.toMatch(/deep/i);
 });
