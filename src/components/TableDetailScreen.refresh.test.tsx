@@ -95,12 +95,12 @@ describe("a table's page while it is refreshed", () => {
     expect(note()).toBeNull();
   });
 
-  it("after a refusal says that the data is unchanged, with the server's reason behind a disclosure, and tries again", async () => {
+  it("after a refusal says that the data is unchanged, with what is wrong at the link, and tries again", async () => {
     await open();
     await press(REFRESH);
     await reply(refusal(502, "remote_fetch_failed", "The address answered 500."));
-    expect(note()?.querySelector("p")?.textContent).toBe(KEPT);
-    expect(note()?.querySelector("details")?.textContent).toContain("The address answered 500.");
+    expect(note()?.querySelector("p")?.textContent).toBe(`${KEPT} The address answered 500.`);
+    expect(note()?.querySelector("details")).toBeNull();
     expect(container.querySelector("h1")?.textContent).toBe("roads");
     await press("Try again");
     expect(note()).toBeNull();
@@ -115,9 +115,10 @@ describe("a table's page while it is refreshed", () => {
     await open();
     expect(status()).toContain("Refreshing roads.");
     await leave();
-    await reply(refusal(502, "remote_fetch_failed", "The address answered 500."));
+    await reply(refusal(400, "sql_error", "Binder Error: no such thing."));
     await open();
     expect(note()?.querySelector("p")?.textContent).toBe(KEPT);
+    expect(note()?.querySelector("details")?.textContent).toContain("Binder Error: no such thing.");
     // Refreshed elsewhere since: the note speaks of data that is no longer there.
     await leave();
     held = fresh;

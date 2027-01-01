@@ -3,7 +3,7 @@
 .top {
   position: fixed;
   z-index: 11;
-  top: 12px;
+  top: calc(12px + var(--phone-shifted, 0px));
   left: 12px;
   right: 12px;
   display: flex;
@@ -14,6 +14,12 @@
 
 .top > * {
   pointer-events: auto;
+}
+
+/* Little is left over the keyboard of a small phone, or of one on its side:
+   the row makes room for what one types in. */
+:global(body[data-phone-low]) .top {
+  display: none;
 }
 
 .right {

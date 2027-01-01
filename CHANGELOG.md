@@ -13,7 +13,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   a sign-in often answers with a page and says that all went well. A table from a CSV link then
   lost its rows at **Re-run the stored import** and held the text of the page. Now the table
   stays as it is, and the page says that a web page is there and no file. An import from a link
-  and an uploaded CSV say so too.
+  and an uploaded CSV say so too. The reason for a refresh that did not go through stands in the
+  open now, and not under **Technical detail**, where it is about the file.
 - A layer says so when its filter on dates or numbers reads a column that is gone or became text,
   and names one of the values. The map was empty, for its readers too, and nothing said why.
 - Compatibility: **Filter rows** compares numbers as numbers in a column of texts too, and days as
@@ -43,6 +44,29 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   just before the reload, the window says so. It stays in the browser tab, is never sent
   anywhere, and goes when you sign out, in any tab, or your session runs out. More than about
   250,000 characters are not kept.
+- In **Share**, the cross that takes a person out of a project is always there on a phone and a
+  tablet, and large enough for a finger. It showed only under a mouse pointer. So did the
+  buttons of a table and of an earlier query on the **SQL** page, and the file formats of a
+  layer in the **Export** menu.
+- On a phone a new map, a published map and **Fit to data** show the data beside the buttons over
+  the map, where a part of it lay under them. In the map builder a new map opens on its data above
+  its timeline too, when that comes up within a few seconds. The data keeps at least half of the
+  size it had, so on a small screen a part of it can still be covered.
+- On a phone the assistant's field and its **Send** stay in view over the phone's keyboard and in
+  a low window. **Send** was cut off at the foot. Once a message is sent the keyboard goes and
+  stays away, so that the answer is in view. It came up again over the answer.
+- A tool opens at its first field. It opened as far down as the list of tools was scrolled.
+  **Back to the tools** shows the list where you left it.
+- On a touch screen a long value in a map's pop-up takes up to three lines, and a tap shows the
+  rest. It was cut after one line, with no way to read on.
+- In the map builder on a phone, the links in the map's credit can be tapped. The card's handle
+  took the tap.
+- **Save as table** on the **SQL** page is whole in a window 760 to 840 pixels wide, and the
+  credit of the result's map no longer lies on the number of features.
+- A new map made with **Add to a map** keeps the view you set on it. At its first reload it showed
+  all the data again, and that view was saved in place of yours, for its readers too.
+- **Drop my changes and reload** gives up the query of a layer that it lists. The query was still
+  there afterwards, as not saved.
 
 ## [0.14.0]
 

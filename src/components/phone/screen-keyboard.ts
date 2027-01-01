@@ -13,8 +13,9 @@ export interface CoveredRoom {
 }
 
 const NOTHING: CoveredRoom = { top: 0, bottom: 0, low: false };
-/** Less than this over the keyboard holds one line of text and its buttons. */
-const LOW = 300;
+/** Less than this over the keyboard has no room for the row at the top with its
+ * air, 74 pixels, and the 250 that a card needs for what one types in. */
+const LOW = 324;
 
 /**
  * What a phone's own keyboard covers. The page does not get smaller for it:
@@ -29,17 +30,23 @@ export function coveredRoom(pageHeight: number, seen: { height: number; offsetTo
 }
 
 /** Keeps the page's room over the keyboard: the page's parts end above
- * `--phone-covered`, so that no button is under the keys. */
-export function useScreenKeyboard(on: boolean): void {
+ * `--phone-covered`, so that no button is under the keys. While they are up
+ * the page says so, for a part that must not glide to its new place, and
+ * `onCovered` is told each time they take another height. */
+export function useScreenKeyboard(on: boolean, onCovered?: () => void): void {
   useLayoutEffect(() => {
     const seen = on ? window.visualViewport : null;
     if (!seen) return;
     const { body } = document;
+    let covered = 0;
     const measure = () => {
       const { top, bottom, low } = coveredRoom(pageSize().height, seen);
       body.style.setProperty("--phone-shifted", `${top}px`);
       body.style.setProperty("--phone-covered", `${bottom}px`);
       body.toggleAttribute("data-phone-low", low);
+      body.toggleAttribute("data-phone-keys", bottom > 0);
+      if (bottom > 0 && bottom !== covered) onCovered?.();
+      covered = bottom;
     };
     measure();
     seen.addEventListener("resize", measure);
@@ -48,7 +55,7 @@ export function useScreenKeyboard(on: boolean): void {
       seen.removeEventListener("resize", measure);
       seen.removeEventListener("scroll", measure);
       for (const name of ["--phone-shifted", "--phone-covered"]) body.style.removeProperty(name);
-      body.removeAttribute("data-phone-low");
+      for (const name of ["data-phone-low", "data-phone-keys"]) body.removeAttribute(name);
     };
-  }, [on]);
+  }, [on, onCovered]);
 }

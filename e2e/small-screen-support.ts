@@ -220,15 +220,17 @@ export class Finger {
   }
 }
 
-/** Where the painted map draws a place, from the camera it reports. */
+/** Where the painted map draws a place, from the camera it reports: its middle
+ * is the middle of what the view's own padding leaves open. */
 export async function onScreen(page: Page, places: [number, number][], frame: Frame): Promise<{ x: number; y: number }[]> {
-  const camera = JSON.parse((await page.locator("[data-map-camera]").getAttribute("data-map-camera"))!) as { lng: number; lat: number; zoom: number; bearing: number; pitch: number };
+  const camera = JSON.parse((await page.locator("[data-map-camera]").getAttribute("data-map-camera"))!) as
+    { lng: number; lat: number; zoom: number; bearing: number; pitch: number; padding: { top: number; right: number; bottom: number; left: number } };
   expect([camera.bearing, camera.pitch], "a flat map with north up").toEqual([0, 0]);
-  const world = 512 * 2 ** camera.zoom;
+  const world = 512 * 2 ** camera.zoom, { padding } = camera;
   const y = (lat: number) => (0.5 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / (2 * Math.PI)) * world;
   return places.map(([lng, lat]) => ({
-    x: frame.width / 2 + ((lng - camera.lng) / 360) * world,
-    y: frame.height / 2 + y(lat) - y(camera.lat),
+    x: (padding.left + frame.width - padding.right) / 2 + ((lng - camera.lng) / 360) * world,
+    y: (padding.top + frame.height - padding.bottom) / 2 + y(lat) - y(camera.lat),
   }));
 }
 

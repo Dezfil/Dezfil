@@ -43,6 +43,8 @@ describe("the room over a phone's keyboard", () => {
     ["no keyboard", 844, seen(844), { top: 0, bottom: 0, low: false }],
     ["a keyboard", 844, seen(508), { top: 0, bottom: 336, low: false }],
     ["a keyboard that pushed the page up", 844, seen(508, 60), { top: 60, bottom: 276, low: false }],
+    ["a small phone's keyboard, with room for a card under the top row", 568, seen(324), { top: 0, bottom: 244, low: false }],
+    ["one that is a little higher", 568, seen(312), { top: 0, bottom: 256, low: true }],
     ["a phone on its side", 390, seen(190), { top: 0, bottom: 200, low: true }],
     ["a page that is pinched larger", 844, seen(422, 100, 2), { top: 0, bottom: 0, low: false }],
     ["a browser that does not tell", 844, null, { top: 0, bottom: 0, low: false }],
@@ -65,10 +67,10 @@ describe("a page on a phone", () => {
     expect([body.getAttribute("data-phone-page"), body.textContent]).toEqual(["whole", "foot"]);
     seen.height = 500;
     heard.forEach((fn) => fn());
-    expect(body.style["--phone-covered"]).toBe("344px");
+    expect([body.style["--phone-covered"], body.hasAttribute("data-phone-keys")]).toEqual(["344px", true]);
     size(1280, 720);
     await act(async () => { host.window.dispatchEvent({ type: "resize" }); });
-    expect([body.hasAttribute("data-phone-page"), body.style["--phone-covered"], body.textContent]).toEqual([false, undefined, "wide"]);
+    expect([body.hasAttribute("data-phone-page"), body.hasAttribute("data-phone-keys"), body.style["--phone-covered"], body.textContent]).toEqual([false, false, undefined, "wide"]);
   });
 });
 

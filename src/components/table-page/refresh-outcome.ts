@@ -42,8 +42,9 @@ export interface ConnectionNow {
 
 export type RefreshOutcome =
   | { kind: "refreshed" }
-  /** The table is as it was. */
-  | { kind: "unchanged"; detail: string }
+  /** The table is as it was. `why` is the reason where it is about the file
+   * and was written for the person, who may have to do something about it. */
+  | { kind: "unchanged"; detail: string } | { kind: "unchanged"; why: string }
   | { kind: "connection_failed"; detail: string; connection: { id: string; name: string } }
   | { kind: "connection_deleted" }
   | { kind: "member_deleted" }
@@ -58,6 +59,10 @@ export type RefreshOutcome =
 /** The server's codes for a database that did not answer. After either the
  * connection is marked as failing and refuses until it is tested again. */
 const CONNECTION_CODES = new Set(["connection_failed", "egress_blocked"]);
+
+/** The server's codes for a file that did not come, or is not the table's:
+ * each says in a sentence of its own what is at the link. */
+const FILE_CODES = new Set(["malformed_file", "remote_fetch_failed", "remote_timeout", "remote_too_large"]);
 
 export function refreshOutcome({ before, answer, now, connection }: {
   before: TableMark;
@@ -87,7 +92,7 @@ export function refreshOutcome({ before, answer, now, connection }: {
   } else if (answer.code === "not_found") {
     return { kind: "member_deleted" };
   }
-  return { kind: "unchanged", detail: answer.message };
+  return FILE_CODES.has(answer.code) ? { kind: "unchanged", why: answer.message } : { kind: "unchanged", detail: answer.message };
 }
 
 /** What the reader can do about it. */
@@ -111,7 +116,7 @@ export function refreshWords(outcome: RefreshOutcome, { together, dataFrom }: { 
     case "refreshed":
       return null;
     case "unchanged":
-      return { sentence: kept, detail: outcome.detail, action: "again" };
+      return "why" in outcome ? { sentence: `${kept} ${outcome.why}`, detail: null, action: "again" } : { sentence: kept, detail: outcome.detail, action: "again" };
     case "connection_failed":
       return { sentence: `${kept} Its connection “${outcome.connection.name}” failed.`, detail: outcome.detail, action: "connection" };
     case "connection_deleted":

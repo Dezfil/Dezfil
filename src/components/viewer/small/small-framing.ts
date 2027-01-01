@@ -2,23 +2,28 @@
 
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import type { CameraHandle, CameraViewport } from "../../map/camera-handle";
-import { fitCamera, fitView, paddingAround, project, type FitCamera, type FitPadding } from "@/lib/fit-camera";
+import { fitCamera, fitView, paddingAround, paddingBeside, project, type FitCamera, type FitPadding, type PartBox } from "@/lib/fit-camera";
+import { partsOver } from "../../map/parts-over";
 import type { Bounds } from "@/lib/geo-bounds";
 import { coverCanvas } from "@/lib/world-cover";
 import type { SmallShape } from "../small-screen";
 
-/** A fit as it was made: the data or the author's view, the page's size and
- * what covered it. */
+/** A fit as it was made: the data or the author's view, the page's size, what
+ * covered its edges, and the parts in its corners, which the data is kept
+ * clear of. The author's view holds the same ground whatever buttons a page
+ * has. */
 export type LastFit = ({ bounds: Bounds } | { view: CameraViewport }) & {
   size: { width: number; height: number };
   covered: FitPadding | null;
+  parts?: PartBox[];
 };
 
 /** The camera this fit asks for on a map turned and tilted as `now`. */
 function askedFor(fit: LastFit, now: { bearing: number; pitch: number }): FitCamera | null {
   if (!fit.covered) return null;
   const padding = paddingAround(fit.covered, fit.size);
-  return "view" in fit ? fitView(fit.view, fit.size, padding, now) : fitCamera(fit.bounds, fit.size, padding, now);
+  return "view" in fit ? fitView(fit.view, fit.size, padding, now)
+    : fitCamera(fit.bounds, fit.size, paddingBeside(fit.parts ?? [], fit.bounds, fit.size, padding, now), now);
 }
 
 /** Closer than this the map counts as unmoved: a letter that loads late can
@@ -46,7 +51,7 @@ export function stillAsFitted(last: LastFit | null, now: CameraViewport): boolea
 /** The page's size and what covers it, as they are now. */
 function pageNow(page: RefObject<HTMLElement | null>, covered: RefObject<FitPadding | null>) {
   const root = page.current;
-  return root ? { size: { width: root.clientWidth, height: root.clientHeight }, covered: covered.current } : null;
+  return root ? { size: { width: root.clientWidth, height: root.clientHeight }, covered: covered.current, parts: partsOver(root) } : null;
 }
 
 /**

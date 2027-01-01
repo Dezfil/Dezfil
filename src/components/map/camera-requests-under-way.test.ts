@@ -1,9 +1,10 @@
 import { act, createElement, useRef } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { fitCamera, project, type FitPadding } from "@/lib/fit-camera";
 import type { Bounds } from "@/lib/geo-bounds";
 import { installDomHost } from "../testing/dom-host";
+import { openingFrame } from "./opening-frame";
 import { useCameraRequests, type FlyRequest } from "./use-camera-requests";
 
 /**
@@ -18,7 +19,7 @@ import { useCameraRequests, type FlyRequest } from "./use-camera-requests";
 const SIZE = { width: 1440, height: 900 };
 const WORLD = 512;
 type Point = [number, number];
-type Moved = { center?: Point; zoom?: number; padding?: FitPadding; duration?: number };
+type Moved = { center?: Point; zoom?: number; bearing?: number; pitch?: number; padding?: FitPadding; duration?: number };
 type Data = Record<string, unknown> | undefined;
 
 const unprojectWorld = ([x, y]: Point): Point => [
@@ -30,30 +31,37 @@ class HandDrivenMap {
   padding: FitPadding;
   center: Point = [10, 30];
   zoom = 1.3;
+  bearing = 0;
+  pitch = 0;
   /** Someone who asks for less motion gets every move at once. */
   still = false;
   fits = 0;
   private move: { from: Required<Omit<Moved, "duration">>; to: Moved; passed: number; duration: number; data: Data } | null = null;
   private listeners = new Set<(event: Record<string, unknown>) => void>();
 
-  constructor(padding: FitPadding) { this.padding = padding; }
+  constructor(padding: FitPadding, readonly size = SIZE) { this.padding = padding; }
 
   on(type: string, listener: (event: Record<string, unknown>) => void) { if (type === "moveend") this.listeners.add(listener); return this; }
   off(_type: string, listener: (event: Record<string, unknown>) => void) { this.listeners.delete(listener); return this; }
   get listening() { return this.listeners.size; }
   private ended(data: Data) { for (const listener of [...this.listeners]) listener({ type: "moveend", ...data }); }
 
-  getContainer() { return { clientWidth: SIZE.width, clientHeight: SIZE.height }; }
+  getContainer() {
+    const { width, height } = this.size;
+    return { clientWidth: width, clientHeight: height, closest: () => document.querySelector("[data-builder-phone]"), getBoundingClientRect: () => ({ left: 0, top: 0, right: width, bottom: height }) };
+  }
   getPadding() { return { ...this.padding }; }
-  getBearing() { return 0; }
-  getPitch() { return 0; }
+  getBearing() { return this.bearing; }
+  getPitch() { return this.pitch; }
+  getCenter() { return { lng: this.center[0], lat: this.center[1] }; }
+  getZoom() { return this.zoom; }
   isMoving() { return this.move !== null; }
   resize() {}
 
   /** The open part's middle, where the center is drawn. */
   private middle(): Point {
     const { left, right, top, bottom } = this.padding;
-    return [(left + SIZE.width - right) / 2, (top + SIZE.height - bottom) / 2];
+    return [(left + this.size.width - right) / 2, (top + this.size.height - bottom) / 2];
   }
   onScreen(ground: Point): Point {
     const [gx, gy] = project(...ground), [cx, cy] = project(...this.center), [mx, my] = this.middle(), scale = 2 ** this.zoom;
@@ -73,7 +81,7 @@ class HandDrivenMap {
   }
   easeTo(to: Moved, data?: Data) {
     this.stop();
-    this.move = { from: { center: this.center, zoom: this.zoom, padding: this.padding }, to, passed: 0, duration: this.still ? 0 : (to.duration ?? 500), data };
+    this.move = { from: { center: this.center, zoom: this.zoom, bearing: this.bearing, pitch: this.pitch, padding: this.padding }, to, passed: 0, duration: this.still ? 0 : (to.duration ?? 500), data };
     if (this.move.duration === 0) this.pass(0);
     return this;
   }
@@ -82,7 +90,7 @@ class HandDrivenMap {
     this.fits++;
     const { left, right, top, bottom } = this.padding;
     const margin = typeof asked.padding === "number" ? { top: asked.padding, right: asked.padding, bottom: asked.padding, left: asked.padding } : asked.padding;
-    const at = fitCamera(bounds, { width: SIZE.width - left - right, height: SIZE.height - top - bottom }, margin, { bearing: 0, pitch: 0 }, asked.maxZoom);
+    const at = fitCamera(bounds, { width: this.size.width - left - right, height: this.size.height - top - bottom }, margin, { bearing: 0, pitch: 0 }, asked.maxZoom);
     return at ? this.easeTo({ center: [at.lng, at.lat], zoom: at.zoom, duration: asked.duration }, data) : this;
   }
   jumpTo({ center, zoom, padding }: { center?: { lng: number; lat: number }; zoom?: number; padding?: FitPadding }, data?: Data) {
@@ -101,7 +109,7 @@ class HandDrivenMap {
     const k = move.duration === 0 ? 1 : Math.min(1, move.passed / move.duration), { from, to } = move;
     const between = (a: number, b: number) => a + (b - a) * k;
     if (to.center) this.center = [between(from.center[0], to.center[0]), between(from.center[1], to.center[1])];
-    if (to.zoom !== undefined) this.zoom = between(from.zoom, to.zoom);
+    for (const one of ["zoom", "bearing", "pitch"] as const) if (to[one] !== undefined) this[one] = between(from[one], to[one]);
     if (to.padding) this.padding = Object.fromEntries(Object.entries(to.padding).map(([side, value]) => [side, between(from.padding[side as keyof FitPadding], value)])) as unknown as FitPadding;
     if (k === 1) { this.move = null; this.ended(move.data); }
   }
@@ -119,22 +127,22 @@ const READ: FitPadding = { top: 62, right: 14, bottom: 14, left: 82 };
 const DATA: Bounds = [[4, 44], [16, 54]];
 const CORNERS: Point[] = [[4, 44], [16, 54]];
 
-function canvas(padding = GUESSED, still = false) {
+function canvas(padding = GUESSED, still = false, size = SIZE) {
   const host = installDomHost();
-  const map = new HandDrivenMap(padding);
+  const map = new HandDrivenMap(padding, size);
   map.still = still;
-  function Canvas(props: { fitBounds: Bounds | null; flyTo: FlyRequest | null; padding: FitPadding }) {
+  function Canvas(props: { fitBounds: Bounds | null; flyTo: FlyRequest | null; padding: FitPadding; timelineOpen: boolean }) {
     const mapRef = useRef(map as never);
-    useCameraRequests({ mapRef, timelineOpen: false, covered: undefined, ...props });
+    useCameraRequests({ mapRef, covered: undefined, ...props });
     return null;
   }
   const at = host.document.createElement("div");
   host.document.body.appendChild(at);
   const root = createRoot(at as unknown as Element);
   cleanups.push(() => { act(() => root.unmount()); host.uninstall(); });
-  const page = { fitBounds: null as Bounds | null, flyTo: null as FlyRequest | null, padding };
+  const page = { fitBounds: null as Bounds | null, flyTo: null as FlyRequest | null, padding, timelineOpen: false };
   const render = (change: Partial<typeof page>) => act(() => root.render(createElement(Canvas, Object.assign(page, change))));
-  return { map, render };
+  return { host, map, render };
 }
 
 /** The data fills what the panels leave open, 64 pixels of air around it. */
@@ -215,6 +223,145 @@ describe("a fit asked for while the padding still glides", () => {
     render({ fitBounds: DATA });
     map.settle();
     expectFramed(map, READ);
+  });
+});
+
+describe("a time strip that comes after the map has opened", () => {
+  /** The builder on a phone, its row at the top and its card at the foot, and
+   * the strip as it stands over the card. */
+  const PHONE = { width: 390, height: 844 }, EDGES: FitPadding = { top: 60, right: 0, bottom: 85, left: 0 }, BEFORE = { ...EDGES, bottom: 404 };
+  /** From north to south, as high as the page lets it be. */
+  const ROAD: Bounds = [[9, 40], [12, 56]];
+  const opened = (padding = EDGES, wide = false) => {
+    const made = canvas(padding, false, wide ? SIZE : PHONE), strip = made.host.document.createElement("div"), buttons = made.host.document.createElement("div"), { body } = made.host.document;
+    if (!wide) body.setAttribute("data-builder-phone", "foot");
+    strip.setAttribute("data-time-dock", "");
+    buttons.setAttribute("data-builder-buttons", "left");
+    Object.assign(strip, { offsetWidth: 366, offsetHeight: 112, getBoundingClientRect: () => (wide ? { left: 98, top: 760, right: 1398, bottom: 870 } : { left: 12, top: 601, right: 378, bottom: 713 }) });
+    Object.assign(buttons, { offsetWidth: 44, offsetHeight: 244, getBoundingClientRect: () => ({ left: 12, top: 68, right: 56, bottom: 312 }) });
+    body.appendChild(buttons);
+    return { ...made, render: (change: Parameters<typeof made.render>[0]) => {
+      if (change.timelineOpen) body.appendChild(strip);
+      if (change.timelineOpen === false) strip.remove();
+      made.render(change);
+    } };
+  };
+  const arranged = (map: HandDrivenMap) => { vi.advanceTimersByTime(500); map.settle(); };
+  /** Where the data ends on the screen: with a little air over the strip, once the frame was made again. */
+  const end = (map: HandDrivenMap) => Math.round(map.onScreen([9, 40])[1]);
+  afterEach(() => { vi.useRealTimers(); });
+
+  it.each([["still on its way", 300], ["at its end", 2_000]])("has the opening frame made again, with that %s", (_, ms) => {
+    vi.useFakeTimers();
+    const { map, render } = opened();
+    render({ fitBounds: openingFrame(ROAD) });
+    map.pass(ms);
+    render({ timelineOpen: true });
+    arranged(map);
+    expect([map.fits, end(map)]).toEqual([2, 601 - 16]);
+    // That was the opening. Closed and opened again, the strip moves nothing.
+    render({ timelineOpen: false });
+    render({ timelineOpen: true });
+    arranged(map);
+    expect(map.fits).toBe(2);
+  });
+
+  it("has it made again where the panels' edges were read on the way", () => {
+    vi.useFakeTimers();
+    const { map, render } = opened(BEFORE);
+    render({ fitBounds: openingFrame(ROAD) });
+    map.pass(100);
+    render({ padding: EDGES });
+    map.pass(100);
+    render({ timelineOpen: true });
+    arranged(map);
+    expect(end(map)).toBe(601 - 16);
+  });
+
+  it("leaves a map as it opened where the strip hides none of the data", () => {
+    vi.useFakeTimers();
+    const { map, render } = opened();
+    // Along the equator, far over the strip.
+    render({ fitBounds: openingFrame([[-20, -1], [20, 1]]) });
+    map.settle();
+    const { center, zoom } = map;
+    render({ timelineOpen: true });
+    arranged(map);
+    expect([map.fits, map.center, map.zoom]).toEqual([1, center, zoom]);
+  });
+
+  it("moves nothing in a wide window, where the builder stores the view for everybody", () => {
+    vi.useFakeTimers();
+    const { map, render } = opened(READ, true);
+    render({ fitBounds: openingFrame(ROAD) });
+    map.settle();
+    expect(Math.round(SIZE.height - READ.bottom - map.onScreen([9, 40])[1])).toBe(64);
+    untouched(map, render);
+  });
+
+  /** The map as it is once the strip has come, and as it is a good while later. */
+  const untouched = (map: HandDrivenMap, render: ReturnType<typeof opened>["render"]) => {
+    const { center, zoom, fits } = map;
+    render({ timelineOpen: true });
+    for (let n = 0; n < 10; n++) arranged(map);
+    expect([map.fits, map.center, map.zoom]).toEqual([fits, center, zoom]);
+  };
+
+  it("moves nothing where the strip comes late: the page has long been in use", () => {
+    vi.useFakeTimers();
+    const { map, render } = opened();
+    render({ fitBounds: openingFrame(ROAD) });
+    map.settle();
+    vi.advanceTimersByTime(6_000);
+    untouched(map, render);
+  });
+
+  it.each([["a page that opened in a view of its own", false], ["a page that opened framed", true]])("moves nothing after a frame that was asked for on %s: the Fit button, a layer's zoom, a layer that was added", (_, framed) => {
+    vi.useFakeTimers();
+    const { map, render } = opened();
+    if (framed) { render({ fitBounds: openingFrame(ROAD) }); map.settle(); }
+    render({ fitBounds: [...ROAD] });
+    map.settle();
+    untouched(map, render);
+  });
+
+  it.each([["turned", false], ["turned", true], ["tilted", false], ["tilted", true]])("moves no map that was %s meanwhile (still on its way there: %s)", (how, gliding) => {
+    vi.useFakeTimers();
+    const { map, render } = opened(), to = how === "turned" ? { bearing: 40 } : { pitch: 55 };
+    render({ fitBounds: openingFrame(ROAD) });
+    map.settle();
+    map.easeTo({ ...to, duration: 450 });
+    if (!gliding) map.settle();
+    const { center, zoom } = map;
+    render({ timelineOpen: true });
+    // Time enough for the strip, and the map has not drawn the first picture of its turn.
+    vi.advanceTimersByTime(1_000);
+    expect(map.fits).toBe(1);
+    for (let n = 0; n < 10; n++) arranged(map);
+    expect([map.fits, map.center, map.zoom, map.bearing, map.pitch]).toEqual([1, center, zoom, "bearing" in to ? 40 : 0, "pitch" in to ? 55 : 0]);
+  });
+
+  it.each(["a hand", "a hand, after the strip", "a flight", "a flight, after the strip", "another fit", "another fit, after the strip"])("moves no map that was moved by %s", (by) => {
+    vi.useFakeTimers();
+    const { map, render } = opened(), late = by.endsWith("after the strip");
+    render({ fitBounds: openingFrame(ROAD) });
+    map.settle();
+    if (late) { render({ timelineOpen: true }); vi.advanceTimersByTime(50); }
+    if (by.startsWith("a hand")) map.drag([-60, -10], 5);
+    else render(by.startsWith("a flight") ? { flyTo: { lng: 13.4, lat: 52.5, zoom: 14 } } : { fitBounds: [[4, 44], [5, 45]] });
+    map.settle();
+    const { center, zoom, fits } = map;
+    if (!late) render({ timelineOpen: true });
+    arranged(map);
+    expect([map.center, map.zoom, map.fits]).toEqual([center, zoom, fits]);
+  });
+
+  it("is waited for where the strip was there as the map opened: nothing more to do", () => {
+    vi.useFakeTimers();
+    const { map, render } = opened();
+    render({ fitBounds: openingFrame(ROAD), timelineOpen: true });
+    arranged(map);
+    expect([map.fits, end(map)]).toEqual([1, 601 - 16]);
   });
 });
 

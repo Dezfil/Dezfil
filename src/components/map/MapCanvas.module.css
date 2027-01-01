@@ -210,6 +210,29 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Where there is no mouse no title comes up for a value that is cut: it takes
+   up to three lines, and a tap shows what is still missing. */
+@media (hover: none) {
+  /* Its point would leave it only the room to the map's right edge. */
+  .popup {
+    width: max-content;
+  }
+
+  .popupRows .tipVal {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+.popupRows .tipVal[data-whole] {
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 /* On a small published page the name spans the top: the chip stands under it,
    on the side the buttons leave free. There and in the builder on a phone a
    pop-up's close is a finger wide. */

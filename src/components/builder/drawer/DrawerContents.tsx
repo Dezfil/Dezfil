@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { OperationDef } from "@/lib/operations/catalog";
 import type { Layer } from "@/lib/metadata/maps";
 import { ToolsIcon } from "../../ui/operation-icons";
@@ -91,6 +91,8 @@ export function DrawerContents({
     const operation = operations.find(({ id, availability }) => id === awaited && availability?.available !== false);
     if (operation) setFace(authoringFace(operation));
   }
+  /** How far the list was scrolled when a tool was picked from it. */
+  const listPlace = useRef(0);
   // The end of a run belongs to the panel as it is now, whichever opening
   // the run was started in. A run that ends while it is closed waits.
   useEffect(() => drafts.opens((run) => setFace({ kind: "success", ...run }), finished), [drafts, finished]);
@@ -154,7 +156,7 @@ export function DrawerContents({
     return (
       <>
         <FaceHeader title={face.made.tool} mark={face.mark} onDismiss={() => onDone?.()} />
-        <FaceBody>
+        <FaceBody key="result">
           <SuccessFace
             made={face.made}
             onRunAnother={() => { drafts.leaves(); onFreshAction?.(); }}
@@ -178,9 +180,8 @@ export function DrawerContents({
           }}
           onDismiss={() => onDone?.()}
         />
-        <FaceBody>
+        <FaceBody key={`${face.operation.id} ${face.nth}`}>
           <ParameterForm
-        key={`${face.operation.id} ${face.nth}`}
         operation={face.operation}
         tables={tables.tables ?? []}
         recipes={recipes.recipes ?? []}
@@ -215,7 +216,7 @@ export function DrawerContents({
   return (
     <>
       <FaceHeader title="Tools" emblem={<ToolsIcon />} onDismiss={() => onDone?.()} />
-      <FaceBody>
+      <FaceBody key="list" placeRef={listPlace}>
         <OperationPicker
         operations={operations}
         error={catalogError ?? tables.error}

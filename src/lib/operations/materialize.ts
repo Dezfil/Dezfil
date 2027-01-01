@@ -224,7 +224,7 @@ export interface DryRun {
  * form, and the engine's words come after them.
  */
 const ON_THE_FORM: Record<string, string> = {
-  filter_rows: "Write a value of the kind the column holds, or choose another column.",
+  filter_rows: "If you typed it, write a value of the kind the column holds. If it is in the data, leave its rows out in a step before this one, or choose another column.",
   join_by_key: "Choose two columns that hold the same kind of value.",
 };
 

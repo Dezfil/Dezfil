@@ -263,7 +263,7 @@ export const MapPresentation = drawnTogether(function MapPresentation({
               cards. A closed one leaves a line there while its dates are
               held back. */}
           {docked && (
-            <div className={styles.timelineDock} data-lines={!timeline || undefined} ref={holdTimelineDock}>
+            <div className={styles.timelineDock} data-time-dock data-lines={!timeline || undefined} ref={holdTimelineDock}>
               {timeFilters && lines.length > 0 && <ClosedTimeline lines={lines} waits={waits} {...timeFilters} />}
               {timeline && <TimelineBar {...timeline} onClose={waits === null ? timeline.onClose : undefined} />}
             </div>

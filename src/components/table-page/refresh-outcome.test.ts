@@ -42,6 +42,12 @@ describe("what a refresh came to, by the table read again", () => {
   });
 });
 
+it("says openly what is wrong with the file, and keeps the words of an engine behind the detail", () => {
+  const outcome = (code: string) => refreshOutcome({ before, answer: { kind: "refused", code, message: "Why." }, now: same, connection: null });
+  for (const code of ["malformed_file", "remote_fetch_failed", "remote_timeout", "remote_too_large"]) expect(outcome(code)).toEqual({ kind: "unchanged", why: "Why." });
+  expect(outcome("sql_error")).toEqual({ kind: "unchanged", detail: "Why." });
+});
+
 describe("what is said of it", () => {
   const words = (outcome: RefreshOutcome, together = false) => {
     const said = refreshWords(outcome, { together, dataFrom: "28 Dec 2026, 23:11" })!;
@@ -51,6 +57,7 @@ describe("what is said of it", () => {
   const detail = "The server's words.";
   it.each<[RefreshOutcome, string, string | null, string | null]>([
     [{ kind: "unchanged", detail }, kept, detail, "again"],
+    [{ kind: "unchanged", why: "There is a web page at the link." }, `${kept} There is a web page at the link.`, null, "again"],
     [{ kind: "connection_failed", detail, connection: { id: "c1", name: "City geodata" } }, `${kept} Its connection “City geodata” failed.`, detail, "connection"],
     [{ kind: "connection_deleted" }, `${kept} The connection it came from was deleted.`, null, null],
     [{ kind: "member_deleted" }, `${kept} A table that was imported with it was deleted, so they can’t be refreshed together.`, null, null],

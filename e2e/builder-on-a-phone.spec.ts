@@ -401,10 +401,9 @@ test("a tapped feature's pop-up stays between the buttons, and Publish fits the 
 
   await page.getByRole("button", { name: "Fit to data" }).tap();
   await page.waitForTimeout(1500);
-  // The map's middle is the middle of its open part, from the top row to the
-  // card. Of the dots a finger can reach, the one nearest to the buttons.
+  // Of the dots a finger can reach, the one nearest to the buttons.
   const parts = await partsOf(page);
-  const dots = (await onScreen(page, Array.from({ length: 80 }, (_, row) => pointOf(row)), { width: 390, height: 60 + 844 - 85 }))
+  const dots = (await onScreen(page, Array.from({ length: 80 }, (_, row) => pointOf(row)), UPRIGHT))
     .filter(({ x, y }) => parts.every((p) => x < p.left - 9 || x > p.right + 9 || y < p.top - 9 || y > p.bottom + 9));
   const [dot] = [...dots].sort((a, b) => b.x - a.x);
   await page.touchscreen.tap(dot.x, dot.y);

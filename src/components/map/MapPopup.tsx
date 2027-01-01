@@ -1,9 +1,9 @@
 "use client";
 
-import { use, useRef } from "react";
+import { use, useRef, useState } from "react";
 import { XIcon } from "../ui/icons";
 import type { HoverInfo, PinnedPopup } from "./canvas-pointer";
-import type { FieldRow } from "./popup-card";
+import type { FieldRow, PopupCard } from "./popup-card";
 import { usePopupInFrame } from "./popup-in-frame";
 import { useScrollByKeyboard } from "./scroll-by-keyboard";
 import { TooltipsShown } from "./tooltips";
@@ -15,14 +15,16 @@ import styles from "./MapCanvas.module.css";
  * whose fields they are, and adds a drawn close — the glyph class is banned
  * in chrome. */
 
-/** A row stays on one line; a value cut there is whole in its title. */
-function Rows({ rows }: { rows: FieldRow[] }) {
+/** A row stays on one line under a mouse; a value cut there is whole in its
+ * title. Without one it takes a few lines, and a tap shows the rest: in the
+ * pop-up, which knows the values that are shown `whole`. */
+function Rows({ rows, whole = [], onTap }: { rows: FieldRow[]; whole?: readonly string[]; onTap?: (field: string) => void }) {
   return (
     <>
       {rows.map(([field, words, text]) => (
         <div key={field} className={styles.tipRow}>
           <span className={styles.tipKey}>{words}</span>
-          <span className={styles.tipVal} title={text}>{text}</span>
+          <span className={styles.tipVal} title={text} data-whole={whole.includes(field) ? "" : undefined} onClick={onTap && (() => onTap(field))}>{text}</span>
         </div>
       ))}
     </>
@@ -52,10 +54,19 @@ export function MapPopup({
 }) {
   const card = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
-  usePopupInFrame(card, pinned);
+  // The values a tap has opened, for as long as the card says the same.
+  const [opened, setOpened] = useState<{ card: PopupCard; fields: string[] } | null>(null);
+  const whole = opened && opened.card === pinned?.card ? opened.fields : undefined;
+  usePopupInFrame(card, pinned, whole);
   useScrollByKeyboard(body, pinned?.card);
   if (!pinned) return null;
   const { layer, title, rows } = pinned.card;
+  const onTap = (field: string) => {
+    // A press that marks some of a value's letters leaves it as it is.
+    if (window.getSelection()?.type === "Range") return;
+    const was = whole ?? [];
+    setOpened({ card: pinned.card, fields: was.includes(field) ? was.filter((one) => one !== field) : [...was, field] });
+  };
   return (
     <div ref={card} className={styles.popup} role="group" aria-label={title} data-on-map="" style={{ left: pinned.x, top: pinned.y }}>
       <div ref={body} className={styles.popupBody}>
@@ -65,7 +76,7 @@ export function MapPopup({
         </div>
         {rows.length > 0 && (
           <div className={styles.popupRows}>
-            <Rows rows={rows} />
+            <Rows rows={rows} whole={whole} onTap={onTap} />
           </div>
         )}
       </div>

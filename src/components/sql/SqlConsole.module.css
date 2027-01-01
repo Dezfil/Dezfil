@@ -394,6 +394,38 @@
   visibility: hidden;
 }
 
+/* A finger has no hover to bring them out: they stand in the row, after the
+   number, large enough for one. */
+@media (hover: none) {
+  .row {
+    grid-template-columns: 18px minmax(0, 1fr) auto auto;
+  }
+
+  .rowActs {
+    position: static;
+    gap: 0;
+    margin-block: -3px;
+    padding: 0;
+    background: none;
+    transform: none;
+    visibility: inherit;
+  }
+
+  .row[data-selected] .rowActs {
+    background: none;
+  }
+
+  .row:is(:hover, :focus-within) .rowEnd {
+    visibility: inherit;
+  }
+
+  .rowActs .rowAct,
+  .cardActs .rowAct {
+    width: 36px;
+    height: 34px;
+  }
+}
+
 /* Someone else's dataset reads as it is typed: their SQL name, quieter,
    before the name. */
 .rowQualifier {
@@ -477,6 +509,7 @@
    holds. No overflow clipping here: a clipped, focused panel once
    scrolled the bar's content out of view. */
 .resBar {
+  container-type: inline-size;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -607,9 +640,19 @@
 .resActs {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
-  flex: none;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
   margin-left: auto;
+}
+/* Beside the sources on a tablet the actions have the room of a phone: they
+   say what they are by their words alone, and take a second row before the
+   last one is cut. */
+@container (max-width: 380px) {
+  .resActs svg {
+    display: none;
+  }
 }
 
 .why {
@@ -793,6 +836,7 @@
 
 /* ---- the map ---------------------------------------------------- */
 .mapHost {
+  container-type: inline-size;
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -823,6 +867,13 @@
   color: var(--fg-muted);
   backdrop-filter: var(--surface-overlay-panel-blur);
   box-shadow: var(--surface-overlay-panel-shadow);
+}
+/* Where both do not fit side by side the credit has the foot to itself. */
+@container (max-width: 759px) {
+  .mapReadout {
+    bottom: auto;
+    top: 10px;
+  }
 }
 /* A column's name inside the readout stays mono, beside its counts. */
 .readoutColumn {
@@ -988,6 +1039,12 @@
 .card:hover .cardActs,
 .card:focus-within .cardActs {
   visibility: visible;
+}
+
+@media (hover: none) {
+  .cardActs {
+    visibility: inherit;
+  }
 }
 .historyFoot {
   display: flex;
