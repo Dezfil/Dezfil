@@ -13,6 +13,7 @@ import { AccountRail } from "@/components/AccountRail";
 import { ThemeProvider, ThemeToggle } from "@/components/theme";
 import styles from "./layout.module.css";
 import { requirePageScope } from "@/lib/auth/scope-page";
+import { pageSession } from "@/lib/auth/page-session";
 import { PrivateWorkspace } from "@/components/auth/PrivateWorkspace";
 import { SignedIn } from "@/components/sharing/signed-in";
 import { accountLabels, getAccount } from "@/lib/metadata/accounts";
@@ -46,7 +47,7 @@ export default async function WorkspaceLayout({
   const signedIn = accountLabels([scope.accountId]).get(scope.accountId) ?? null;
   return (
     <DezfilDocument look={pageLook(scope.accountId)}>
-    <PrivateWorkspace key={scope.accountId} accountId={scope.accountId}>
+    <PrivateWorkspace key={scope.accountId} accountId={scope.accountId} session={await pageSession()}>
     <SignedIn account={signedIn}>
     <PublishedPauseProvider initial={pauseNotice(getAccount(scope.accountId)?.isAdmin === true)}>
     <ThemeProvider>

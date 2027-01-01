@@ -19,6 +19,8 @@ import { CHECKING_LINK, DEAD_LINK } from "./link-state";
 
 const mode = vi.hoisted(() => ({ enabled: true }));
 vi.mock("@/lib/auth/external-sign-in/config", () => ({ externalSignIn: () => ({ enabled: mode.enabled }) }));
+// Only a browser that reads the page makes and runs a script.
+vi.mock("./no-typed-text", () => ({ NoTypedText: () => null }));
 vi.mock("@/components/theme", () => ({
   ThemeProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   ThemeToggle: () => null,

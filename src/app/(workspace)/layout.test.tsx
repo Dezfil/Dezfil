@@ -11,7 +11,16 @@ import { testAccountRequest, testAccountScope } from "@/lib/test-support/account
 import { AccountRail } from "@/components/AccountRail";
 import { OtherTabsLook } from "@/components/look/OtherTabsLook";
 import { ForgetTemplateFilter } from "@/components/templates/ForgetTemplateFilter";
+import { KeptTextWatch } from "@/components/auth/KeptTextWatch";
+import { NO_TYPED_TEXT } from "@/components/auth/no-typed-text";
+import { PrivateWorkspace } from "@/components/auth/PrivateWorkspace";
+import * as external from "@/lib/auth/external-sign-in/config";
+import { sessionName } from "@/lib/auth/page-session";
 import { DezfilDocument } from "../document";
+import AcceptPage from "../(entry)/accept/page";
+import ArrivePage from "../(entry)/arrive/page";
+import SetupPage from "../(entry)/setup/page";
+import SignInPage from "../(entry)/sign-in/page";
 import EntryLayout from "../(entry)/layout";
 import PublishedLayout from "../v/layout";
 import RenderLayout from "../render/layout";
@@ -38,11 +47,12 @@ vi.mock("next/font/google", () => {
   return { Archivo: face("archivo"), DM_Mono: face("dm-mono"), Gabarito: face("gabarito"),
     IBM_Plex_Mono: face("plex-mono"), Inter: face("inter") };
 });
-const who = vi.hoisted(() => ({ account: "ada", db: null as unknown, absent: null as string | null }));
+const who = vi.hoisted(() => ({ account: "ada", db: null as unknown, absent: null as string | null, asked: [] as Headers[] }));
 vi.mock("next/headers", () => ({
   headers: async () => {
     const { headers } = testAccountRequest(new Request("http://instance.test/maps"), who.db as Database, who.account);
     if (who.absent) headers.set("x-dezfil-absent-kind", who.absent);
+    who.asked.push(headers);
     return headers;
   },
 }));
@@ -198,6 +208,39 @@ describe("the other roots", () => {
     expect(renderToStaticMarkup(RenderLayout({ children: null }))).toContain(boot);
     expect(renderToStaticMarkup(PublishedLayout({ children: null }))).not.toContain(boot);
     expect(renderToStaticMarkup(<DezfilDocument>{null}</DezfilDocument>)).toContain(boot);
+  });
+});
+
+/** What is typed in a map and not saved is kept in the tab for the session it
+ * was typed in, and every root has its part in that it goes with it. */
+describe("text that is typed and not saved", () => {
+  const all = (node: ReactNode): ReactElement<{ children?: ReactNode }>[] => Array.isArray(node) ? node.flatMap(all)
+    : isValidElement<{ children?: ReactNode }>(node) ? [node, ...all(node.props.children)] : [];
+  const watches = (document: ReactElement<{ children?: ReactNode }>) =>
+    all((document.type as (props: object) => ReactElement)(document.props)).filter(({ type }) => type === KeptTextWatch).length;
+
+  it("is watched on every page of every root", async () => {
+    const roots = [await workspaceDocument("ada"), EntryLayout({ children: null }), PublishedLayout({ children: null }), RenderLayout({ children: null })];
+    expect(roots.map(watches)).toEqual([1, 1, 1, 1]);
+  });
+
+  it("is kept for the session the workspace was served to", async () => {
+    who.asked = [];
+    const { accountId, session } = all(await workspaceDocument("ada")).find(({ type }) => type === PrivateWorkspace)!.props as { accountId?: string; session?: string };
+    expect([accountId, session]).toEqual(["ada", expect.stringMatching(/^[0-9a-f]{24}$/)]);
+    // Each read of the request has a session of its own here.
+    expect(who.asked.map((headers) => sessionName(new Request("http://instance.test", { headers }), db))).toContain(session);
+  });
+
+  it("goes on the two screens that nobody in a session gets, and stays on those somebody signed in may open", async () => {
+    const service = vi.spyOn(external, "externalSignIn");
+    const drawn = async (Page: () => ReactNode | Promise<ReactNode>) => renderToStaticMarkup(<>{await Page()}</>).includes(NO_TYPED_TEXT);
+    const signIn = (go?: string) => () => SignInPage({ searchParams: Promise.resolve({ go }) });
+    service.mockReturnValue({ enabled: false } as never);
+    expect([await drawn(signIn()), await drawn(SetupPage), await drawn(AcceptPage)]).toEqual([true, true, false]);
+    service.mockReturnValue({ enabled: true } as never);
+    expect([await drawn(signIn()), await drawn(signIn("home")), await drawn(AcceptPage), await drawn(ArrivePage)]).toEqual([true, true, false, false]);
+    expect(renderToStaticMarkup(EntryLayout({ children: null }))).not.toContain(NO_TYPED_TEXT);
   });
 });
 
