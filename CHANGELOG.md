@@ -502,6 +502,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   failed said "never run, run failed · never run successfully".
 - A tool's search says whose a table of somebody else is, and the tool reads the one you clicked.
   It took your own table of that name, or said that there is no such table.
+- A tool opened from a layer names its result after the table or the layer you choose instead,
+  and no longer says that it was filled in from the first layer. The new layer had the name of
+  the layer that was open, in the list, in the legend and on the published map.
 - When a layer's data cannot be downloaded because the layer lacks something, the note says what,
   such as the two ends of an arc. It spoke of a malformed request, with **Retry**, which could not
   help. The note goes once the layer has changed. It stayed until it was dismissed.

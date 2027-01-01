@@ -148,29 +148,6 @@ export function ParameterForm({
     setApplied(suggestion);
     setParams((was) => ({ ...was, [firstInput.name]: suggestion }));
   }
-  const chosen = firstInput ? params[firstInput.name] : undefined;
-  // The result is named after the table alone, whoever owns it.
-  const inputName = typeof chosen === "string" ? bareName(tables, chosen) : (prefilled[0]?.name ?? null);
-  const taken = useMemo(() => (name: string) => nameTaken(tables, name), [tables]);
-  const naming = useOutputName(operation, inputName, taken, kept?.name);
-  const name = naming.name.text;
-  /** The layer a Select pick arrived through (D1): a
-   * topbar-started action whose input came from Select names its result
-   * from the picked layer, not from the snake_case table. */
-  const [pickedLayer, setPickedLayer] = useState<string | null>(kept?.pickedLayer ?? null);
-  const asItStands: ToolForm = { form, params, name: naming.name, pickedLayer };
-  useEffect(() => { if (touched) onKeep?.(asItStands); });
-  const problem = nameProblem(name, taken);
-  /**
-   * D1's derived display name: the contextual layer's name when the input
-   * arrived through the door, otherwise the name a layer of the primary
-   * input takes, with the served tool label — “Stations (Buffer)”.
-   */
-  const displayBase =
-    originLayer?.name ?? pickedLayer ??
-    layerNameFor(inputName || registeredName(name));
-  const displayName = `${displayBase} (${operation.label})`;
-
   /**
    * **The door's route into a verb whose input is SQL**.
    *
@@ -185,6 +162,44 @@ export function ParameterForm({
     operation.inputs.length === 0 &&
     operation.parameters.some((p) => p.name === "sql") &&
     String(params.sql ?? "").trim() === "";
+  const chosen = firstInput ? params[firstInput.name] : undefined;
+  // The result is named after the table alone, whoever owns it. A query of
+  // one's own says nothing of the layer's table.
+  const inputName = typeof chosen === "string" ? bareName(tables, chosen)
+    : firstInput || layerSql ? (prefilled[0]?.name ?? null) : null;
+  const taken = useMemo(() => (name: string) => nameTaken(tables, name), [tables]);
+  const naming = useOutputName(operation, inputName, taken, kept?.name);
+  const name = naming.name.text;
+  /** The layer a Select pick arrived through (D1): a
+   * topbar-started action whose input came from Select names its result
+   * from the picked layer, not from the snake_case table. */
+  const [pickedLayer, setPickedLayer] = useState<string | null>(kept?.pickedLayer ?? null);
+  const asItStands: ToolForm = { form, params, name: naming.name, pickedLayer };
+  useEffect(() => { if (touched) onKeep?.(asItStands); });
+  const problem = nameProblem(name, taken);
+  /** Whether the input is still what came from the layer the door arrived
+   * through: its own query, or the table it reads. */
+  const fromLayer = originLayer !== null &&
+    (layerSql || (pickedLayer === null && prefilled.length === 1 && chosen === typedName(prefilled[0])));
+  /**
+   * D1's derived display name: the contextual layer's name as long as the
+   * input is that layer's, otherwise the name of the layer it was picked from
+   * or the one a layer of the primary input takes, with the served tool
+   * label — “Stations (Buffer)”.
+   */
+  const displayBase = fromLayer ? originLayer.name
+    : (pickedLayer ?? layerNameFor(inputName || registeredName(name)));
+  const displayName = `${displayBase} (${operation.label})`;
+
+  /** What the layer has to do with the input, as long as it is so: what came
+   * from it, or why nothing did while the input is still to be chosen. */
+  const layerNote = originLayer === null ? null
+    : layerSql ? `This step will run the layer “${originLayer.name}”’s own query, filters and all, exactly as it is now. Type a query above to use that instead.`
+    : fromLayer ? (prefillNote(originLayer, prefilled) ?? `Pre-filled from the layer “${originLayer.name}”.`)
+    : !firstInput || chosen ? null
+    : prefilled.length !== 1 ? prefillNote(originLayer, prefilled)
+    : acceptsTable(firstInput.accepts, prefilled[0]) ? null
+    : `“${originLayer.name}” holds ${geometryClass(prefilled[0])}, which this tool does not take. Choose the input yourself.`;
   const missing = whatIsMissing(
     operation,
     layerSql ? { ...params, sql: "from the layer" } : params,
@@ -306,18 +321,7 @@ export function ParameterForm({
           ))}
       </div>
 
-      {originLayer && (
-        <p className={styles.prefill} data-prefill-note>
-          {layerSql
-            ? `This step will run the layer “${originLayer.name}”’s own query, filters and all, exactly as it is now. Type a query above to use that instead.`
-            : firstInput &&
-                prefilled.length === 1 &&
-                !acceptsTable(firstInput.accepts, prefilled[0])
-              ? `“${originLayer.name}” holds ${geometryClass(prefilled[0])}, which this tool does not take. Choose the input yourself.`
-              : (prefillNote(originLayer, prefilled) ??
-                `Pre-filled from the layer “${originLayer.name}”.`)}
-        </p>
-      )}
+      {layerNote && <p className={styles.prefill} data-prefill-note>{layerNote}</p>}
 
       {/* The Result section: the last thing read before Run. */}
       <section className={styles.result} data-result-section>
