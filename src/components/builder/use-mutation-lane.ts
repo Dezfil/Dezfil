@@ -16,7 +16,7 @@ import { CHANGE_GROUP_HEADER } from "@/lib/api/change-group";
 import { randomId } from "@/lib/random-id";
 import { acceptedDocumentFacts } from "../accepted-document-facts";
 import type { LayerRenderData } from "./render-data";
-import { BuilderDrafts, storedAlready, type DraftLane } from "./builder-drafts";
+import { BuilderDrafts, storedAlready, type DraftLane, type SaveAnswer } from "./builder-drafts";
 import { confirmsLayerPatch, confirmsMapPatch } from "./map-save-recovery";
 import { refusalReason, type FailureWords } from "./unsaved/refused-save";
 import { withoutRefusedLayerWrite, withoutRefusedMapWrite } from "./refused-write";
@@ -48,10 +48,6 @@ export type FailureLane = (typeof FAILURE_LANES)[number];
  * no id yet. */
 export type FailureKey = FailureLane | `layer:${string}`;
 
-/** What became of a write of the map: the map as the server has it with that,
- * or that it is not stored, or that somebody took the refused change back. */
-export type SaveAnswer = { stored: MapWithLayers } | "refused" | "dismissed";
-
 /** How one write of the map goes out. */
 export interface MapSave {
   /** A distinct history gesture: without a group, two
@@ -70,7 +66,8 @@ export interface MapSave {
    * map read back after a lost answer would hold it. The rest of the
    * read must still match the request exactly. */
   adopt?: (request: Record<string, unknown>, read: MapWithLayers) => Record<string, unknown>;
-  /** Hears what became of it, and after a refusal of each later try. */
+  /** Hears what became of it, and after a refusal of each later try, its own
+   * or that of a change that took its place. */
   answered?: (answer: SaveAnswer) => void;
 }
 /** How one write of a layer goes out. */
@@ -281,7 +278,7 @@ export function useMutationLane({
   const sendMap = useCallback(
     (ticket: number, opts: MapSave): Promise<boolean> => {
       const made = Date.now();
-      const refused = () => { opts.answered?.("refused"); return false; };
+      const refused = () => { drafts.answer(ticket, "refused"); return false; };
       return sequence.enqueue(async () => {
         if (sequence.stale) return refused();
         // A queued whole-object body (basemap group toggles) built at call
@@ -290,7 +287,7 @@ export function useMutationLane({
         // queued edits compose instead of reverting each other.
         const body = drafts.body(ticket, serverMapRef.current);
         // Something newer took its place, or it was taken back, meanwhile.
-        if (!body) { refused(); return true; }
+        if (!body) return true;
         // Taken inside the lane, immediately before the request goes out:
         // any layer confirmed after this point outranks what comes back.
         const sentAt = truthSeqRef.current;
@@ -302,7 +299,6 @@ export function useMutationLane({
         if (drafts.keeps("map") && before && storedAlready(before, body)) {
           drafts.accepted(ticket, before);
           setMap(shown => shown ? withoutRefusedMapWrite(shown, drafts.apply(before), Object.keys(body)) : shown);
-          opts.answered?.({ stored: before });
           return true;
         }
         // A widget or timeline edit can make a layer read a field its render
@@ -338,11 +334,7 @@ export function useMutationLane({
           // that it is not saved, and can be sent again.
           if (sequence.stale) return refused();
           const reason = await refusalReason(sent.response);
-          drafts.keep(ticket, serverMapRef.current, {
-            reason,
-            again: () => sendMapRef.current(ticket, { ...opts, changeGroup: randomId() }),
-            dismissed: () => opts.answered?.("dismissed"),
-          });
+          drafts.keep(ticket, serverMapRef.current, { reason, again: () => sendMapRef.current(ticket, { ...opts, changeGroup: randomId() }) });
           return refused();
         }
         const updated = sent.body;
@@ -351,12 +343,11 @@ export function useMutationLane({
           // landed while this request was in flight: the echo is older
           // than the resync's truth and would revert it. Re-read instead
           // of applying (two writers converge).
-          opts.answered?.({ stored: updated });
+          drafts.answer(ticket, { stored: updated });
           return false;
         }
-        drafts.accepted(ticket, serverMapRef.current);
+        drafts.accepted(ticket, serverMapRef.current, updated);
         applyMapResponse(updated, true, sentAt);
-        opts.answered?.({ stored: updated });
         await refreshRenders(updated);
         return true;
       });
@@ -385,7 +376,7 @@ export function useMutationLane({
       opts: MapSave = {},
     ): Promise<boolean> => {
       const compose = typeof request === "function" ? request : settingIntent(map, request);
-      const ticket = drafts.map(compose);
+      const ticket = drafts.map(compose, opts.answered);
       setMap(current => current ? { ...current, ...compose(current) } : current);
       return sendMap(ticket, opts);
     },

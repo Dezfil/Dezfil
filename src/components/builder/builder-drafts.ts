@@ -5,7 +5,10 @@ import { same } from "./unsaved/layer-fields";
 import { mapChanges } from "./unsaved/map-changes";
 
 type Intent = (map: MapWithLayers) => Record<string, unknown>;
-type Draft = { layerId?: string; patch: Intent };
+/** What became of a gesture: the map as the server has it with that, or that
+ * it is not stored, or that somebody took it back after a refusal. */
+export type SaveAnswer = { stored: MapWithLayers } | "refused" | "dismissed";
+type Draft = { layerId?: string; patch: Intent; answered?: (answer: SaveAnswer) => void };
 /** Whose changes they are: the map's own, or one layer's. */
 export type DraftLane = "map" | `layer:${string}`;
 
@@ -17,8 +20,6 @@ interface Kept {
   nth: number;
   /** Puts what is left of it back in the queue. */
   again: () => Promise<unknown>;
-  /** Hears that somebody took it back. */
-  dismissed?: () => void;
 }
 
 /** The changes of one lane that are not stored and stand on this page. */
@@ -99,11 +100,13 @@ export class BuilderDrafts {
     } });
     return ticket;
   }
-  map(compose: (map: MapWithLayers | null) => Record<string, unknown>) {
+  map(compose: (map: MapWithLayers | null) => Record<string, unknown>, answered?: Draft["answered"]) {
     const ticket = this.begin();
-    this.edits.set(ticket, { patch: compose });
+    this.edits.set(ticket, { patch: compose, answered });
     return ticket;
   }
+  /** Tells whoever waits for a gesture what became of it. */
+  answer(ticket: number, answer: SaveAnswer) { this.edits.get(ticket)?.answered?.(answer); }
   /** What is left of a gesture, over the map it is about to be stored in;
    * null once something newer took its place. */
   body(ticket: number, map: MapWithLayers | null): Record<string, unknown> | null {
@@ -111,16 +114,18 @@ export class BuilderDrafts {
     return edit ? edit.patch(map as MapWithLayers) : null;
   }
 
-  accepted(ticket: number, map: MapWithLayers | null) {
+  /** `map` is the one it was stored in, and `stored` the same with it. */
+  accepted(ticket: number, map: MapWithLayers | null, stored = map) {
     const accepted = this.edits.get(ticket);
     if (!accepted) return;
     this.drop(ticket);
     if (map) this.retire(accepted, map, this.before(ticket));
+    if (stored) accepted.answered?.({ stored });
     this.tell();
   }
   private before(ticket: number) { return [...this.edits.keys()].filter(older => older < ticket); }
   /** Earlier intent on the fields a gesture sets, taken out of the drafts
-   * before it. */
+   * before it. Of one that is gone with that, the gesture answers for both. */
   private retire(newer: Draft, map: MapWithLayers, earlier: readonly number[]) {
     const before = target(newer, apply(map, newer)), fields = Object.keys(newer.patch(map));
     for (const older of earlier) {
@@ -133,8 +138,11 @@ export class BuilderDrafts {
       const remaining = Object.fromEntries(Object.keys(edit.patch(map))
         .filter(field => JSON.stringify(before?.[field]) !== JSON.stringify(after?.[field]))
         .map(field => [field, after?.[field]]));
-      if (Object.keys(remaining).length === 0) this.drop(older);
-      else {
+      if (Object.keys(remaining).length === 0) {
+        const { answered } = newer;
+        if (edit.answered) newer.answered = (answer) => { edit.answered!(answer); answered?.(answer); };
+        this.drop(older);
+      } else {
         const compose = settingIntent(before, remaining);
         edit.patch = current => compose(target(edit, current));
       }
@@ -144,7 +152,7 @@ export class BuilderDrafts {
 
   /** The server stored nothing of it. The gesture stays on the page, and takes
    * the place of what failed before it on the same fields. */
-  keep(ticket: number, map: MapWithLayers | null, how: Omit<Kept, "nth">) {
+  keep(ticket: number, map: MapWithLayers | null, how: Pick<Kept, "reason" | "again">) {
     const edit = this.edits.get(ticket);
     if (!edit) return;
     this.kept.set(ticket, { ...how, nth: ++this.failed });
@@ -173,10 +181,9 @@ export class BuilderDrafts {
    * Not while they are on their way: they may be stored by then. */
   dismiss(lane: DraftLane, map: MapWithLayers | null): string[] {
     if (this.trying.has(lane)) return [];
-    const changes = this.of(lane), taken = changes.map(([ticket]) => ticket);
+    const taken = this.of(lane).map(([ticket]) => ticket);
     const fields = new Set(taken.flatMap(ticket => map ? Object.keys(this.edits.get(ticket)!.patch(map)) : []));
-    taken.forEach(ticket => this.drop(ticket));
-    changes.forEach(([, change]) => change.dismissed?.());
+    taken.forEach(ticket => { this.answer(ticket, "dismissed"); this.drop(ticket); });
     this.tell();
     return [...fields];
   }

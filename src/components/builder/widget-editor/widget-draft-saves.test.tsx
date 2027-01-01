@@ -574,6 +574,40 @@ describe("a text that waits for another kind", () => {
     });
   });
 
+  describe("whose refused save a later change of the widget takes along", () => {
+    const hidden = async () => { await saved(); await refused(); await page.press(page.button("Hide widget All stops")); };
+    const over = async (title: string, visible: boolean) => {
+      expect([shown.widgets[0].title, shown.widgets[0].visible, editor.kept, unsaved("w1"), asks()]).toEqual([title, visible, null, false, false]);
+      await page.press(head("w1"));
+      expect(await noteIn()).toBe("");
+    };
+
+    it("goes once that change is stored", async () => {
+      await hidden();
+      await stored();
+      await over("All stops", false);
+    });
+
+    it.each([["a later try is stored", async () => { await again(); await stored(); }, "All stops", false], ["both are taken back", () => turn(() => editor.dismissKept("map")), "Stops", true]])("goes where that is refused too and %s", async (_, then, title, visible) => {
+      await hidden();
+      await refused();
+      expect([unsaved("w1"), asks()]).toEqual([true, true]);
+      await then();
+      await over(title, visible);
+    });
+
+    it("comes back with its widget where that change was a deletion, refused and taken back", async () => {
+      await saved();
+      await refused();
+      await remove("All stops");
+      await refused();
+      await turn(() => editor.dismissKept("map"));
+      expect([shown.widgets[0].title, unsaved("w1"), asks()]).toEqual(["Stops", true, true]);
+      await page.press(head("w1"));
+      expect([values()[0], await noteIn()]).toEqual(["All stops", TEXT]);
+    });
+  });
+
   it("leaves what the assistant changes before the save goes out, where the shown kind is saved as it was", async () => {
     await open([COUNT, NEWS]);
     await typedForNote(false);

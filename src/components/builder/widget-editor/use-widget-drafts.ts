@@ -8,7 +8,7 @@ import { useUnsavedNote } from "../../unsaved-note";
 import { useUnsavedNavigation } from "../../use-unsaved-navigation";
 import { same } from "../unsaved/layer-fields";
 import type { useBuilderMutations } from "../use-builder-mutations";
-import type { SaveAnswer } from "../use-mutation-lane";
+import type { SaveAnswer } from "../builder-drafts";
 import { draftOf, draftOn, draftTouched, draftValid, emptyDraft, materialize, nextDraft, typedWidget, type Draft, type TypedWidget } from "./draft";
 
 /**
@@ -179,7 +179,8 @@ export function useWidgetDrafts(map: Pick<MapWithLayers, "widgets" | "layers"> |
           if (!was) return now;
           const put = (kept: Kept) => ({ ...now, kept: new Map(now.kept).set(key, kept) });
           // One that the server answers without is not stored: it went meanwhile.
-          if (was.save?.id === id) return put({ ...was, save: { id, is: has ? "stored" : answer === "dismissed" ? answer : "refused" } });
+          // And a deletion that is taken back brings the text back as well.
+          if (was.save?.id === id) return put({ ...was, save: { id, is: has ? "stored" : answer === "dismissed" && !was.deleted ? answer : "refused" } });
           // More was typed since, or sent: that is over what is stored by now.
           return has ? put({ ...was, draft: was.under ? draftOn(was.draft, was.under, has) : was.draft, under: has }) : now;
         }) };
