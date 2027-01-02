@@ -15,6 +15,9 @@ const REVALIDATION = ["x-prerender-revalidate", "x-prerender-revalidate-if-gener
 /** The length of a file that a person saves, as its route states it. The
  * framework takes a route's own content-length off every answer. */
 export const LENGTH_HEADER = "x-dezfil-length";
+/** How an answer is packed that its route sends packed. The framework takes a
+ * route's own content-encoding off too. */
+export const CODING_HEADER = "x-dezfil-coding";
 const removed = name => FORWARDING.includes(name) || REVALIDATION.includes(name);
 /** The streaming uploads, by method and path: their bodies take the upload
  * clock their route admits instead of the ordinary request deadline. */
@@ -130,15 +133,20 @@ export function requireIngress(headers) {
   return JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
 }
 
-/** Puts the stated length on as the answer goes out. An answer compressed on
- * the way has another one, and goes without. */
-function stateLength(response) {
+/** Puts the stated length and coding on as the answer goes out. An answer
+ * compressed on the way has another length, and goes without. */
+function stateFraming(response) {
   const writeHead = response.writeHead;
   response.writeHead = function (...args) {
     const length = this.getHeader(LENGTH_HEADER);
     if (length !== undefined) {
       this.removeHeader(LENGTH_HEADER);
       if (!this.hasHeader("content-encoding")) this.setHeader("content-length", length);
+    }
+    const coding = this.getHeader(CODING_HEADER);
+    if (coding !== undefined) {
+      this.removeHeader(CODING_HEADER);
+      this.setHeader("content-encoding", coding);
     }
     return writeHead.apply(this, args);
   };
@@ -180,7 +188,7 @@ export function installIngress() {
           if (event !== "upgrade") {
             const upload = NATIVE_UPLOADS.some(([method, shape]) => request.method === method && shape.test(pathname));
             request[RECEPTION] = installReception(this, request, args[1], upload);
-            if (args[1]) stateLength(args[1]);
+            if (args[1]) stateFraming(args[1]);
           }
           request[STAMPED] = true;
         } catch {
