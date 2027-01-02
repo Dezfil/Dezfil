@@ -93,10 +93,19 @@ describe("properties", () => {
     column("2011-03-11 05:46:24", "1985-09-19 13:17:47");
     column("2011-03-11T05:46:24.000Z", "1985-09-19T13:17:47.000Z");
   });
+  it("keeps parts of a second as they were written, in less room than their text", () => {
+    const moments = ["2011-03-11 05:46:24", "2011-03-11 05:46:24.5", "1985-09-19 13:17:47.07", "1960-05-22 19:11:20.123456"];
+    column(...moments);
+    column(...moments.map((moment) => `${moment.replace(" ", "T")}Z`));
+    const header = (...values: string[]) => { const written = encodeDrawing(answer(values.map((value, i) => at(i, 0, { value }))))!; return written.subarray(4, 4 + written.readUInt32LE(0)).toString(); };
+    expect(header(...moments)).toContain('"as":"seconds","between":" ","behind":""');
+    column("2011-03-11 05:46:24.50", "2011-03-11 05:46:24.5");
+    column("2011-03-11 05:46:24.0", "2011-03-11 05:46:24.5");
+    column("2011-03-11 05:46:24.1234567", "2011-03-11 05:46:24.5");
+  });
   it("keeps texts that only look like moments", () => {
     column("2026-02-30", "2026-02-28");
     column("2026-12-31", "soon");
-    column("2011-03-11 05:46:24", "2011-03-11 05:46:24.5");
     column("2011-03-11 24:00:00", "2011-03-11 05:46:24");
     column("2150-03-11 05:46:24", "2011-03-11 05:46:24");
   });

@@ -1,5 +1,5 @@
 import type { LayerRenderData } from "@/lib/layer-render";
-import { DEPTH, NOTHING, VALUE, type WireHeader, type WireInts } from "./format";
+import { DEPTH, NOTHING, partOfSecond, VALUE, type WireHeader, type WireInts } from "./format";
 
 /**
  * Reads an answer in the compact form (format.ts) back into the answer its
@@ -78,8 +78,11 @@ export function decodeDrawing(buffer: ArrayBuffer, layerId: string): LayerRender
         break;
       }
       case "seconds": {
-        const seconds = ints(values.ints), { between, behind } = values;
-        set((i) => { const text = new Date(seconds[i] * 1000).toISOString(); return text.slice(0, 10) + between + text.slice(11, 19) + behind; });
+        const seconds = ints(values.ints), { between, behind, digits = 0 } = values, parts = values.parts && ints(values.parts);
+        set((i) => {
+          const text = new Date(seconds[i] * 1000).toISOString();
+          return text.slice(0, 10) + between + text.slice(11, 19) + (parts ? partOfSecond(parts[i], digits) : "") + behind;
+        });
         break;
       }
       case "points": {

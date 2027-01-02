@@ -1,6 +1,6 @@
 import { brotliCompressSync, constants } from "node:zlib";
 import type { LayerRenderData } from "@/lib/layer-render";
-import { COORDINATE_DECIMALS, DEPTH, MISSING, NOTHING, VALUE, type WireColumn, type WireHeader, type WireInts, type WireValues } from "./format";
+import { COORDINATE_DECIMALS, DEPTH, MISSING, NOTHING, partOfSecond, VALUE, type WireColumn, type WireHeader, type WireInts, type WireValues } from "./format";
 
 /**
  * Writes an inline answer in the compact form (format.ts). Each column is
@@ -103,7 +103,7 @@ function encodeShapes(features: readonly Feature[], parts: Uint8Array[]): { shap
 }
 
 const DAY = /^(\d{4})-(\d\d)-(\d\d)$/;
-const SECOND = /^(\d{4}-\d\d-\d\d)(\D)(\d\d:\d\d:\d\d)(.*)$/;
+const SECOND = /^(\d{4}-\d\d-\d\d)(\D)(\d\d:\d\d:\d\d)((?:\.\d{1,6})?)(.*)$/;
 
 /** Moments as whole numbers, where every one is written in one way and comes
  * back as it was. */
@@ -119,18 +119,24 @@ function moments(values: readonly unknown[]): { values: WireValues; bytes: Uint8
     const written = ints(numbers);
     return { values: { as: "days", ints: written.ints }, bytes: [written.bytes] };
   }
-  const first = SECOND.exec(values[0]);
-  if (!first) return null;
-  const [, , between, , behind] = first;
-  for (const value of values) {
-    const read = typeof value === "string" ? SECOND.exec(value) : null;
-    if (!read || read[2] !== between || read[4] !== behind) return null;
-    const second = Date.parse(`${read[1]}T${read[3]}Z`) / 1000;
-    if (!Number.isInteger(second) || !fits(second) || new Date(second * 1000).toISOString().slice(0, 19) !== `${read[1]}T${read[3]}`) return null;
+  const read = values.map((value) => (typeof value === "string" ? SECOND.exec(value) : null));
+  if (!read[0]) return null;
+  // Parts of a second that all have alike are words behind it.
+  const alike = read.every((found) => found?.[4] === read[0]![4]), digits = alike ? 0 : Math.max(...read.map((found) => (found?.[4].length ?? 1) - 1));
+  const between = read[0][2], behind = (alike ? read[0][4] : "") + read[0][5], parts: number[] = [];
+  for (const found of read) {
+    if (!found || found[2] !== between || (alike ? found[4] : "") + found[5] !== behind) return null;
+    const [, date, , time, fraction] = found, second = Date.parse(`${date}T${time}Z`) / 1000;
+    if (!Number.isInteger(second) || !fits(second) || new Date(second * 1000).toISOString().slice(0, 19) !== `${date}T${time}`) return null;
     numbers.push(second);
+    if (alike) continue;
+    const part = Number(fraction.slice(1).padEnd(digits, "0"));
+    if (partOfSecond(part, digits) !== fraction) return null;
+    parts.push(part);
   }
-  const written = ints(numbers);
-  return { values: { as: "seconds", between, behind, ints: written.ints }, bytes: [written.bytes] };
+  const written = ints(numbers), further = alike ? null : ints(parts);
+  return { values: { as: "seconds", between, behind, ints: written.ints, ...(further ? { digits, parts: further.ints } : {}) },
+    bytes: [written.bytes, ...(further ? [further.bytes] : [])] };
 }
 
 /** Points, each as the way from its feature's first coordinate. */

@@ -50,9 +50,10 @@ export type WireValues =
   /** Any values, each in a JSON list. */
   | { as: "list"; bytes: number }
   /** Moments written `2026-12-31`, or `2026-12-31 23:59:59` with what stands
-   * between and behind, as days or seconds since 1970. */
+   * between and behind, as days or seconds since 1970. Parts of a second, each
+   * without the zeros at its end, are whole numbers of so many digits. */
   | { as: "days"; ints: WireInts }
-  | { as: "seconds"; between: string; behind: string; ints: WireInts }
+  | { as: "seconds"; between: string; behind: string; ints: WireInts; digits?: number; parts?: WireInts }
   /** Points, as the way from the feature's first coordinate. */
   | { as: "points"; decimals: number; x: WireInts; y: WireInts };
 
@@ -80,3 +81,6 @@ export interface WireHeader {
 export const DEPTH: Readonly<Record<string, number>> = {
   Point: 0, MultiPoint: 1, LineString: 1, MultiLineString: 2, Polygon: 2, MultiPolygon: 3,
 };
+
+/** A part of a second as it is written behind it. */
+export const partOfSecond = (part: number, digits: number): string => (part === 0 ? "" : `.${String(part).padStart(digits, "0").replace(/0+$/, "")}`);
