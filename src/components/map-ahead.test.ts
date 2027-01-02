@@ -135,6 +135,20 @@ describe("a template's map read ahead", () => {
     }
   });
 
+  it("is asked for anew by the next who opens it where a layer failed while it was open", async () => {
+    const whole = respond;
+    respond = (path) => path === "/api/layers/quakes.big/render" ? Response.json({ error: { code: "busy", message: "No." } }, { status: 503 }) : whole(path);
+    const page = openReading("quakes"), { answers } = await page.data;
+    expect((await answers.all())["quakes.big"].ok).toBe(false);
+    respond = whole;
+    const beside = openReading("quakes");
+    expect(beside.here()).not.toBeNull();
+    page.release(); beside.release();
+    const again = openReading("quakes");
+    expect((await (await again.data).answers.all())["quakes.big"].ok).toBe(true);
+    again.release();
+  });
+
   it("is not begun where the person saves data; what they open is read all the same", async () => {
     vi.stubGlobal("navigator", { connection: { saveData: true } });
     readAhead("quakes");
@@ -211,6 +225,11 @@ describe("a copy just made", () => {
   ] as [string, Partial<Layer>[]][])("loads as any map where it has %s", async (_, layers) => {
     await made();
     expect(seedsForCopy(copied(layers))).toBeUndefined();
+  });
+
+  it("loads as any map where the map itself was saved since", async () => {
+    await made();
+    expect(seedsForCopy({ ...copied(), createdAt: "2026-01-05", updatedAt: "2026-01-06" })).toBeUndefined();
   });
 
   it("asks for a layer of its own where the template's is drawn from tiles or failed", async () => {

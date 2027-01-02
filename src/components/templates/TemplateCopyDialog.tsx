@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { TemplateDetail } from "@/lib/templates/card";
 import { formatBytes, readApiError } from "../api";
+import { savesData } from "../at-rest";
 import { loadBuilderCode } from "../builder/builder-code";
 import { serverUnreachable } from "../failure-copy";
 import { opensWith, readingForCopy, type HeldReading } from "../map-ahead";
@@ -100,9 +101,11 @@ export function TemplateCopyDialog({
 
   // The layers the copy opens with, held for as long as the dialog stands.
   const reading = useRef<HeldReading | null>(null);
+  const stands = useRef(false);
+  useEffect(() => { stands.current = true; return () => { stands.current = false; }; }, []);
   const mapId = shown.status === "shown" && shown.template.kind === "map" ? shown.template.contents?.mapId ?? null : null;
   useEffect(() => {
-    if (mapId !== null) { reading.current ??= readingForCopy(mapId); void loadBuilderCode(); }
+    if (mapId !== null) { reading.current ??= readingForCopy(mapId); if (!savesData()) void loadBuilderCode(); }
     return () => {
       reading.current?.release();
       reading.current = null;
@@ -132,7 +135,7 @@ export function TemplateCopyDialog({
         setCopying(false);
         return;
       }
-      if (described.kind === "map") reading.current ??= readingForCopy(templateMapId(described));
+      if (described.kind === "map" && stands.current) reading.current ??= readingForCopy(templateMapId(described));
     }
     const copied = await post(`${at}/copy`, { name: typed, distinctName: true, version: described.version }, "copy the template");
     if ("refused" in copied) {

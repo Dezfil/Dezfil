@@ -248,6 +248,22 @@ describe("the layers a copy opens with", () => {
     expect(seedsForCopy(mapOf("map-9", "layer-c"))).toBeDefined();
   });
 
+  it("do not come with a download that ends after the dialog has gone", async () => {
+    const server = fetch;
+    let arrive = () => {};
+    vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
+      if (String(input).endsWith("/fetch")) await new Promise<void>((resolve) => { arrive = resolve; });
+      return server(input, init);
+    }));
+    await show("harbour-stations", held(false));
+    await confirm();
+    await act(async () => root.render(null));
+    arrive();
+    await settle();
+    expect(calls.map(({ path }) => path)).toContain("/api/templates/harbour-stations/copy");
+    expect(reads()).toEqual([]);
+  });
+
   it("do not come for a dialog where the person saves data, unless the page has them", async () => {
     vi.stubGlobal("navigator", { connection: { saveData: true } });
     await show("harbour-stations", held());

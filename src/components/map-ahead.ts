@@ -15,7 +15,8 @@ import { loadReader, type ReaderData } from "./reader/load-reader";
  * wanted, in this page's memory alone, and goes when the account does.
  *
  * Only for a template's map, which never changes under its id: what was read a
- * minute ago is what would be read now.
+ * minute ago is what would be read now. A layer that failed is the exception,
+ * and a reading with one stays for nobody but those who show it.
  */
 
 /** How long a reading stays once nobody holds it. */
@@ -54,13 +55,12 @@ function begin(mapId: string): Reading {
   ahead = reading;
   reading.data.then((data) => {
     reading.here = data;
-    // A layer that failed before anybody saw it is asked for anew.
-    return data.answers.all().then((renders) => {
-      if (reading.holders === 0 && Object.values(renders).some((render) => !render.ok)) forget(reading);
-    });
+    return data.answers.all().then(() => { if (reading.holders === 0 && hasFailed(reading)) forget(reading); });
   }).catch(() => forget(reading));
   return reading;
 }
+
+const hasFailed = ({ here }: Reading): boolean => here !== null && Object.values(here.answers.here).some((render) => !render.ok);
 
 /** The next to want this map asks for it anew. */
 function forget(reading: Reading): void {
@@ -94,8 +94,9 @@ function hold(reading: Reading): HeldReading {
       held = false;
       reading.holders -= 1;
       if (reading.holders > 0) return;
-      if (ahead === reading) keepAWhile(reading);
-      else reading.stop.abort();
+      if (ahead !== reading) reading.stop.abort();
+      else if (hasFailed(reading)) forget(reading);
+      else keepAWhile(reading);
     },
   };
 }
@@ -151,7 +152,7 @@ export function seedsForCopy(copy: MapWithLayers): LayerSeeds | undefined {
   const { held } = landing;
   landing = null;
   const from = held.here();
-  if (!from || from.map.layers.length !== copy.layers.length || !copy.layers.every((layer, i) => isCopied(layer, from.map.layers[i]))) {
+  if (!from || copy.updatedAt !== copy.createdAt || from.map.layers.length !== copy.layers.length || !copy.layers.every((layer, i) => isCopied(layer, from.map.layers[i]))) {
     held.release();
     return undefined;
   }
