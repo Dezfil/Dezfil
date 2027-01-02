@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { statSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createHash } from "node:crypto";
@@ -25,6 +26,7 @@ import { eraseAccountQueryState } from "./account-erasure-query";
 import { rememberOverLimit, overLimitLayersForTests } from "@/lib/render-over-limit";
 import { makeSmallPicture, smallPicturesForTests } from "@/lib/pictures/small-picture";
 import { rememberedBoxesForTests, tableBoxes } from "@/lib/table-extents";
+import { checksumOf, digestsForTests } from "@/lib/templates/ready-drawings";
 import { erasureInventory } from "@/lib/auth/account-erasure-inventory";
 import { proveErasure, type ErasureProbe } from "../../../test-support/account-erasure-proof";
 const root = process.env.DEZFIL_DATA_DIR!; let directory: string;
@@ -45,6 +47,7 @@ it("purges populated publication, inspection and input-collection stores, includ
     await resolvePublishedView(`token-${i}`, 1, async () => ({ name: `retained-${i}` }) as unknown as PublishedView);
   }
   expect((await tableBoxes(tables)).size).toBe(2);
+  for (const { file } of tables) expect(await checksumOf(file, [statSync(path.join(directory, file)).size])).toMatch(/^[0-9a-f]{64}$/);
   const conns = await Promise.all(scopes.map(() => connectQueryInstance()));
   for (let i = 0; i < 2; i++) await resolvePublication(conns[i], maps[i].id, namespaceFor(mapEvaluation(scopes[i], maps[i].id)));
   for (let i = 0; i < 2; i++) await settledLayers(conns[i], [{ sql: `SELECT '${maps[i].id}' AS map FROM same`, filters: [] }]);
@@ -92,6 +95,7 @@ it("purges populated publication, inspection and input-collection stores, includ
     "pictures/small-picture.ts#sizes.kept": () => sized("kept", pictures.slice(0, 2)),
     "pictures/small-picture.ts#sizes.making": () => sized("making", pictures.slice(2)),
     "table-extents.ts#remembered": () => tables.map(t => rememberedBoxesForTests().filter(k => k.includes(t.file))) as [string[], string[]],
+    "templates/ready-drawings.ts#digests": () => tables.map(t => digestsForTests().filter(k => k.includes(t.file))) as [string[], string[]],
     "render-over-limit.ts#remembered": () => layerIds.map(id => overLimitLayersForTests().filter(k => k === id)) as [string[], string[]],
   };
   const probes: Record<string, ErasureProbe> = Object.fromEntries(Object.entries(observations).map(([suffix, observe]) => [`memory:src/lib/${suffix}`, { populate() {}, dispose() {}, observe() { const [target, control] = observe(); return { target, control, outsideControl: outsideControl() }; } }]));

@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { collectPictureEvaluation } from "@/lib/pictures/inputs";
 import { largeBodyText } from "@/lib/api/json-body";
 import { privateTileAccess } from "@/lib/tiles/access";
@@ -8,6 +9,8 @@ import { NextResponse } from "next/server";
 import { ApiError, errorResponse } from "@/lib/api/errors";
 import { requireLayer, renderLayer } from "@/lib/layer-service";
 import { holdsDrawing, layerDrawing } from "@/lib/layer-drawing";
+import { drawingResponse, takesDrawing } from "@/lib/drawing-wire/http";
+import { readyDrawing, type ReadyDrawing } from "@/lib/templates/ready-drawings";
 import { settledLayers } from "@/lib/query/settled-sql";
 import { asksPreview, previewReader, withinReach } from "@/lib/publish/map-preview";
 import { readerDrawing } from "@/lib/publish/reader-requests";
@@ -15,6 +18,17 @@ import { renderLayerWithSelections } from "@/lib/widget-service";
 import { isValidFilters } from "@/lib/viz";
 
 type Params = { params: Promise<{ id: string }> };
+
+/** An answer a browser may keep and asks again before each use. Which form it
+ * has is the asker's choice. */
+const keptUnder = (tag: string) => ({ etag: tag, "cache-control": "private, no-cache", vary: "accept, accept-encoding" });
+
+/** A drawing from the image as the answer, or null where its file does not
+ * read, and the layer is then drawn. */
+async function readyAnswer(request: Request, ready: ReadyDrawing): Promise<Response | null> {
+  const packed = await readFile(ready.file).catch(() => null);
+  return packed && drawingResponse(request, packed, keptUnder(ready.tag));
+}
 
 /**
  * Render data (GeoJSON) for one layer. A layer that cannot render — deleted
@@ -30,6 +44,11 @@ type Params = { params: Promise<{ id: string }> };
  * holds the current drawing gets 304 before anything is drawn. Every other
  * answer (tiles, a refusal, a query that would answer otherwise by itself,
  * a drawing something changed under) is never kept.
+ *
+ * The app's own pages also take a layer in the compact form (drawing-wire).
+ * A layer that draws what one of the shipped templates draws is answered to
+ * them with the drawing the image holds (ready-drawings.ts), under that
+ * drawing's own tag and after the same checks.
  */
 export async function GET(request: Request, { params }: Params) {
   try {
@@ -37,7 +56,14 @@ export async function GET(request: Request, { params }: Params) {
     const { id } = await params;
     const layer = requireLayer(scope, id);
     const drawing = layerDrawing(scope, layer);
-    const kept = drawing && { etag: drawing.tag, "cache-control": "private, no-cache" };
+    const ready = drawing && takesDrawing(request) ? await readyDrawing(scope, layer, drawing.context) : null;
+    if (ready && holdsDrawing(request, ready)) return new NextResponse(null, { status: 304, headers: keptUnder(ready.tag) });
+    const answered = ready && await readyAnswer(request, ready);
+    if (answered) {
+      requireLayer(scope, id);
+      return answered;
+    }
+    const kept = drawing && keptUnder(drawing.tag);
     if (kept && holdsDrawing(request, drawing)) return new NextResponse(null, { status: 304, headers: kept });
     let settled = false, json: Buffer<ArrayBuffer> | undefined;
     const render = await collectPictureEvaluation(scope, id, () => renderLayer(scope, layer, request.signal, {
