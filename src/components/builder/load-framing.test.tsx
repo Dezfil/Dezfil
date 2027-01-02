@@ -45,7 +45,7 @@ const drawn = (ids: readonly string[]) => Object.fromEntries(ids.map((id, i) => 
   ] },
 }])) as unknown as Record<string, LayerRenderData>;
 
-async function openBuilder(framed: boolean | null, layers: string[]) {
+async function openBuilder(framed: boolean | null, layers: string[], moved = false) {
   const host = installDomHost();
   vi.stubGlobal("HTMLElement", HostElement);
   const server = { layers };
@@ -61,7 +61,7 @@ async function openBuilder(framed: boolean | null, layers: string[]) {
   const setFitBounds = (bounds: Bounds | null | ((previous: Bounds | null) => Bounds | null)) => {
     if (bounds && typeof bounds !== "function") fits.push(bounds);
   };
-  const setSelectedId = () => {}, setMapProjectId = () => {}, refreshLayer = async () => {}, whenPlaced = () => {}, cameraRef = { current: null };
+  const setSelectedId = () => {}, setMapProjectId = () => {}, refreshLayer = async () => {}, whenPlaced = () => {}, cameraRef = { current: { moved: () => moved } as unknown as CameraHandle };
   function Builder() {
     const [map, setMap] = useState<MapWithLayers | null>(null);
     const rendersRef = useRef<Record<string, LayerRenderData>>({});
@@ -92,6 +92,14 @@ describe("the builder's loads", () => {
     builder.server.layers = ["a", "b", "c"];
     await builder.reload();
     expect(builder.fits.map(isOpeningFrame)).toEqual([true, false]);
+  });
+
+  it("leaves a map that a person has moved before its data was there, and frames what they add to it", async () => {
+    const builder = await openBuilder(true, ["a"], true);
+    expect(builder.fits).toEqual([]);
+    builder.server.layers = ["a", "b"];
+    await builder.reload();
+    expect(builder.fits).toEqual([[[10, 50], [12, 51]]]);
   });
 
   it("leaves the camera on a reload that adds nothing, and frames one that brings a layer", async () => {

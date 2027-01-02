@@ -2,6 +2,8 @@ import { act, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TemplateDetail } from "@/lib/templates/card";
+import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
+import { forgetReadings, openReading, seedsForCopy } from "../map-ahead";
 import { installDomHost, type HostElement } from "../testing/dom-host";
 import { TemplateCopyDialog } from "./TemplateCopyDialog";
 
@@ -19,6 +21,7 @@ import { TemplateCopyDialog } from "./TemplateCopyDialog";
  */
 
 const nav = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("../map/map-code", () => ({ loadMapCode: async () => {} }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: nav.push, replace: vi.fn(), refresh: vi.fn() }) }));
 
 const HOW: TemplateDetail["howMade"] = {
@@ -82,6 +85,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   act(() => root.unmount());
+  forgetReadings();
   host.uninstall();
   vi.unstubAllGlobals();
 });
@@ -208,5 +212,60 @@ describe("the copy dialog", () => {
     await show("no-such-template");
     expect(text("[role=\"alert\"]")).toBe("Not found.");
     expect(button("Make a copy").disabled).toBe(true);
+  });
+});
+
+describe("the layers a copy opens with", () => {
+  const layerOf = (id: string) => ({ id, name: "Stations", viz: { type: "points" }, filters: [], createdAt: "2026", updatedAt: "2026" }) as unknown as Layer;
+  const mapOf = (id: string, layerId: string) => ({ id, name: "Harbour", layers: [layerOf(layerId)] }) as unknown as MapWithLayers;
+  const from = "template.harbour-stations.1.map";
+  const held = (contents = true) => detail(contents ? { contents: { mapId: from } as TemplateDetail["contents"] } : { present: false, installed: null });
+  beforeEach(() => {
+    const server = fetch;
+    vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
+      const path = String(input);
+      if (path !== `/api/maps/${from}` && path !== "/api/layers/layer-t/render") return server(input, init);
+      calls.push({ method: "GET", path, body: null });
+      return Response.json(path.startsWith("/api/maps") ? mapOf(from, "layer-t") : { layerId: "layer-t", ok: true, mode: "inline", featureCount: 3 });
+    }));
+  });
+  const reads = () => calls.filter((c) => c.method === "GET").map((c) => c.path);
+
+  it("begin to come while the dialog is read, and are the copy's once it is made", async () => {
+    await show("harbour-stations", held());
+    expect(reads()).toEqual([`/api/maps/${from}`, "/api/layers/layer-t/render"]);
+    expect(seedsForCopy(mapOf("map-9", "layer-c"))).toBeUndefined();
+    await confirm();
+    expect(await seedsForCopy(mapOf("map-9", "layer-c"))!["layer-c"]).toEqual({ layerId: "layer-c", ok: true, mode: "inline", featureCount: 3 });
+    expect(reads()).toHaveLength(2);
+  });
+
+  it("begin to come with the download where the version was not here", async () => {
+    await show("harbour-stations", held(false));
+    expect(reads()).toEqual([]);
+    await confirm();
+    expect(reads()).toEqual([`/api/maps/${from}`, "/api/layers/layer-t/render"]);
+    expect(seedsForCopy(mapOf("map-9", "layer-c"))).toBeDefined();
+  });
+
+  it("do not come for a dialog where the person saves data, unless the page has them", async () => {
+    vi.stubGlobal("navigator", { connection: { saveData: true } });
+    await show("harbour-stations", held());
+    await confirm();
+    expect(reads()).toEqual([]);
+    expect(seedsForCopy(mapOf("map-9", "layer-c"))).toBeUndefined();
+    await act(async () => root.render(null));
+    openReading(from);
+    await settle();
+    await show("harbour-stations", held());
+    await confirm();
+    expect(reads()).toHaveLength(2);
+    expect(seedsForCopy(mapOf("map-9", "layer-c"))).toBeDefined();
+  });
+
+  it("do not come for a workflow example, which opens on its canvas", async () => {
+    await show("busy-stations", { ...busy(1, true), contents: { mapId: from } as TemplateDetail["contents"] });
+    await confirm();
+    expect(reads()).toEqual([]);
   });
 });

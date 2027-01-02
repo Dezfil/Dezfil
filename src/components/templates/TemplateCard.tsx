@@ -8,6 +8,7 @@ import gallery from "../gallery.module.css";
 import { PictureImage, pictureOrder } from "../PictureImage";
 import type { Theme } from "../theme";
 import { WorkflowThumb } from "../WorkflowThumb";
+import { usePointing } from "./template-ahead";
 import styles from "./Templates.module.css";
 import {
   absentLine,
@@ -51,6 +52,7 @@ export function TemplateCard({
   onOpen: () => void;
   onCopy: () => void;
 }) {
+  const pointed = usePointing(card);
   const date = writtenDate(card.dataDate);
   const absent = absentLine(card);
   const tools = card.steps && labelOf ? toolsLine(card.steps, labelOf) : null;
@@ -59,6 +61,12 @@ export function TemplateCard({
       className={gallery.card}
       data-template={card.id}
       style={still ? { animation: "none" } : { animationDelay: `${Math.min(45 + index * 45, 380)}ms` }}
+      onPointerEnter={pointed.onPointerEnter}
+      onPointerLeave={pointed.onPointerLeave}
+      onPointerDown={pointed.onPointerDown}
+      onPointerCancel={pointed.onPointerCancel}
+      onFocus={pointed.onFocus}
+      onBlur={pointed.onBlur}
     >
       <div
         role="link"

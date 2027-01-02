@@ -11,6 +11,7 @@ import type { MapPresentationState } from "../builder/use-map-presentation";
 import type { CameraHandle } from "../map/camera-handle";
 import { MapOpeningProvider } from "../map-opening";
 import { installDomHost } from "../testing/dom-host";
+import { answersHere } from "./load-reader";
 import { ReaderStage } from "./MapReader";
 
 /**
@@ -66,7 +67,7 @@ const wait = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync
 async function open(framed: boolean, moved: boolean, ids = ["wells"]) {
   await act(async () => root.render(
     <MapOpeningProvider framed={framed}>
-      <ReaderStage mapId="map-1" map={{ ...map, layers: ids.map((id) => ({ ...layer, id })) }} projectId={null} renders={Object.fromEntries(ids.map((id) => [id, answer({ state: "building" }, id)]))} basemapUrl="https://tiles.test/style.json"
+      <ReaderStage mapId="map-1" map={{ ...map, layers: ids.map((id) => ({ ...layer, id })) }} projectId={null} answers={answersHere(Object.fromEntries(ids.map((id) => [id, answer({ state: "building" }, id)])))} basemapUrl="https://tiles.test/style.json"
         basemapOverrideUrl={null} basemapOverrideAttribution={[]} basemaps={BASEMAPS} />
     </MapOpeningProvider>));
   await act(async () => props().stage.onCameraHandle({ moved: () => moved } as unknown as CameraHandle));

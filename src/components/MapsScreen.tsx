@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { MapOverview } from "./api";
 import { readApiError, readApiFailure } from "./api";
+import { loadBuilderCode } from "./builder/builder-code";
 import { CHANGED_ELSEWHERE, SETTINGS_CHANGED } from "./builder/publish/saved-choices";
 import {
   IconDuplicate,
@@ -22,6 +23,7 @@ import { CardDelete } from "./CardDelete";
 import { PublishQuestion } from "./PublishQuestion";
 import { LayerCount, LayerDots } from "./LayerCount";
 import { MapStrip } from "./MapStrip";
+import { useMapCodeAtRest } from "./map/use-map-code";
 import { PictureCredit } from "./PictureCredit";
 import { readPictureListing } from "./picture-poll";
 import { PicturePoll } from "./PicturePoll";
@@ -113,6 +115,7 @@ export function MapsScreen({
   });
   const world = listState.status === "ready" ? listState.value : null;
   const maps = world?.scoped ?? null;
+  useMapCodeAtRest(listState.status !== "pending", loadBuilderCode);
   const [still] = useState(() => drawnBefore);
   useEffect(() => {
     if (maps) drawnBefore = true;

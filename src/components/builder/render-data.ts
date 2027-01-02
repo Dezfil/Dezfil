@@ -126,9 +126,10 @@ const ACCEPT = { accept: `${DRAWING_TYPE}, application/json` };
 export async function fetchLayerRender(
   layerId: string,
   fetcher: typeof fetch = fetch,
+  signal?: AbortSignal,
 ): Promise<LayerRenderData> {
   try {
-    const response = await readAgain(`/api/layers/${layerId}/render`, { headers: ACCEPT }, fetcher);
+    const response = await readAgain(`/api/layers/${layerId}/render`, { headers: ACCEPT, ...(signal ? { signal } : {}) }, fetcher);
     if (!response.ok) return { layerId, ok: false, error: await readApiFailure(response) };
     if (response.headers.get("content-type") === DRAWING_TYPE) return decodeDrawing(await response.arrayBuffer(), layerId);
     return (await response.json()) as LayerRenderData;

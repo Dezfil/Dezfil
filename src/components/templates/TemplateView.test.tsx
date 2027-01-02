@@ -5,6 +5,7 @@ import { OPERATIONS } from "@/lib/operations/catalog";
 import { defaultStyle } from "@/lib/style/defaults";
 import type { TemplateDetail } from "@/lib/templates/card";
 import type { TemplateContents } from "@/lib/templates/opened";
+import { forgetReadings, readAhead } from "../map-ahead";
 import { installDomHost, type HostElement } from "../testing/dom-host";
 import { WorkflowCanvas } from "../workflow-canvas/WorkflowCanvas";
 import type { WorkflowStage } from "../workflow-canvas/WorkflowStage";
@@ -32,6 +33,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/templates/opened",
   useRouter: () => ({ refresh: nav.refresh, push: nav.push, replace: vi.fn() }),
 }));
+vi.mock("../map/map-code", () => ({ loadMapCode: async () => {} }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => <a href={href} {...rest}>{children}</a>,
 }));
@@ -179,6 +181,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   act(() => root.unmount());
+  forgetReadings();
   host.uninstall();
   vi.unstubAllGlobals();
 });
@@ -211,6 +214,33 @@ describe("a map template opened", () => {
       "GET /api/operations",
     ]);
     expect(host.document.body.hasAttribute("data-template-view")).toBe(true);
+  });
+
+  it("stands beside its panel as soon as its map is read, each layer said in the panel as it comes", async () => {
+    const waiting = new Map<string, () => void>();
+    fetchAnswer = (call) => !call.path.endsWith("/render") ? answer(call)
+      : new Promise<Response>((resolve) => waiting.set(call.path.includes("stations/") ? "stations" : "districts", () => resolve(answer(call))));
+    await open(detail({}), opened("harbour-stations"));
+    expect(probe.stage).toMatchObject({ mapId: HARBOUR_MAP.id, map: { name: "Harbour stations" } });
+    await act(async () => fold("layers").querySelector("button")!.click());
+    const counts = () => fold("layers").querySelectorAll("[data-layer]").map((row) => text(row.querySelector("small")));
+    expect(counts().some((count) => count!.includes("6"))).toBe(false);
+    await act(async () => waiting.get("districts")!());
+    await settle();
+    expect(counts().map((count) => count!.includes("6"))).toEqual([false, true]);
+    await act(async () => waiting.get("stations")!());
+    await settle();
+    expect(counts().map((count) => count!.includes("6"))).toEqual([true, true]);
+  });
+
+  it("takes what was read since somebody pointed at it, and asks for none of it again", async () => {
+    readAhead(HARBOUR_MAP.id);
+    await settle();
+    const before = calls.map((c) => c.path);
+    expect(before).toHaveLength(3);
+    await open(detail({}), opened("harbour-stations"), true);
+    expect(calls.slice(3).filter((c) => c.path !== "/api/operations")).toEqual([]);
+    expect(probe.stage).toMatchObject({ mapId: HARBOUR_MAP.id });
   });
 
   it("keeps the version it opened: every read names it, and the template is never read again", async () => {
