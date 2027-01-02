@@ -29,6 +29,7 @@ Each of these is a variable, read when the server starts. The **System** tab of 
 - While the tile builder prepares a large layer, its temporary files lie in the data folder too, in `tiles/scratch`. **Disk space to prepare a layer** holds them down: see [Limits](../../api/limits.md#layers-tools-and-images).
 - Deleting a layer stops its preparation and removes these files. If the query engine does not stop at once and also works on an export or a tool run that would be lost with it, the preparation ends after that work, or at the **Tile build time limit**.
 - The image ships the tile builder and the image renderer where these defaults find them.
+- The image also holds the layers of the templates that come with Dezfil ready drawn, in the time zone UTC. Leave `TZ` out of the container: with another time zone the server draws these layers itself, so a large template takes longer to show its data.
 - The data folder also holds the optional model catalogue file: see [Offer other models](../assistant.md#offer-other-models).
 
 [Configuration](../configuration.md) shows how to set a variable.

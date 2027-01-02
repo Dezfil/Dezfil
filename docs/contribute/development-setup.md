@@ -433,7 +433,7 @@ A script writes each of these. Run it and commit what changed, rather than editi
 | The plugin guidance file and its licence | `node scripts/generate-dezfil-guidance.mjs` | `npm run lint:plugin` |
 | The assistant baselines | `node scripts/generate-assistant-baselines.mjs`; review every changed definition before committing | The assistant contract and provider request tests |
 | A plugin package for one instance | `node scripts/prepare-dezfil-plugin.mjs --output <NEW_FOLDER> --base-url <ORIGIN>` | Not committed: prepare a fresh copy when the instance address changes |
-| The drawings of the shipped templates' layers in `template-drawings/` | `npm run templates:draw`, after `npm run build` | Not committed: the image makes its own, and a server of another build ignores them |
+| The drawings of the shipped templates' layers in `template-drawings/` | `npm run templates:draw`, after `npm run build` | Not committed: the image makes its own, and a server of another build or in another time zone ignores them |
 | The shipped templates in `templates/`, one released archive at a time | `npm run templates:install -- <ARCHIVE> --sha256 <SHA256> --size <BYTES>`, as [`scripts/install-template.md`](../../scripts/install-template.md) says | Not checked for staleness: install each release once, from its checksum and size |
 
 Pixel baselines are cut by hand:
