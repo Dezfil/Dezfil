@@ -103,6 +103,9 @@ describe("properties", () => {
     column("2011-03-11 05:46:24.0", "2011-03-11 05:46:24.5");
     column("2011-03-11 05:46:24.1234567", "2011-03-11 05:46:24.5");
   });
+  it("keeps the times of as many features as a layer draws", () => {
+    exact(answer(Array.from({ length: 150_000 }, (_, i) => at(i % 180, 0, { value: `2011-03-11 05:46:24${i % 10 ? `.${i % 10}` : ""}` }))));
+  });
   it("keeps texts that only look like moments", () => {
     column("2026-02-30", "2026-02-28");
     column("2026-12-31", "soon");

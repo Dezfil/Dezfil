@@ -122,7 +122,7 @@ function moments(values: readonly unknown[]): { values: WireValues; bytes: Uint8
   const read = values.map((value) => (typeof value === "string" ? SECOND.exec(value) : null));
   if (!read[0]) return null;
   // Parts of a second that all have alike are words behind it.
-  const alike = read.every((found) => found?.[4] === read[0]![4]), digits = alike ? 0 : Math.max(...read.map((found) => (found?.[4].length ?? 1) - 1));
+  const alike = read.every((found) => found?.[4] === read[0]![4]), digits = alike ? 0 : read.reduce((most, found) => Math.max(most, (found?.[4].length ?? 1) - 1), 0);
   const between = read[0][2], behind = (alike ? read[0][4] : "") + read[0][5], parts: number[] = [];
   for (const found of read) {
     if (!found || found[2] !== between || (alike ? found[4] : "") + found[5] !== behind) return null;
