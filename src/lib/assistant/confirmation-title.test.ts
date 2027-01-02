@@ -203,7 +203,7 @@ describe("something that is not there", () => {
     await who.answer((await who.waiting())[0].id, true);
     const { actions } = await who.record(runId);
     expect(actions.slice(0, 2).map(({ label, status }) => [label, status])).toEqual([["Delete Roads", "succeeded"], ["Delete Roads", "refused"]]);
-  });
+  }, 120_000); // Less than a second here, and up to half a minute on a hosted runner.
   it("is not asked about when it is a palette and there are others", async () => {
     const who = ada();
     const { label, name } = createCustomPalette({ label: "Reef", stops: [{ position: 0, color: "#003344" }, { position: 1, color: "#88ddcc" }] });
