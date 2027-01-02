@@ -405,11 +405,11 @@ export function useBuilderReload({
         const previous = loadedLayersRef.current?.mapId === mapId ? loadedLayersRef.current.ids : null;
         // A map that opens shows each layer as it comes, and a copy just made
         // has its template's answers. Any later load stays one replacement.
-        const answers = await replaceRenders(loaded, {
+        const renders = await replaceRenders(loaded, {
           seed: recoverySeed?.renders ?? (previous ? undefined : seedsForCopy(body)),
           cancelled: () => cancelled, asTheyCome: !previous,
         });
-        if (!answers) return;
+        if (!renders) return;
         loadedLayersRef.current = { mapId, ids: new Set(loaded) };
         // Frame the data once it has loaded, when this load frames at all
         // (load-framing.ts). Done here in the load handler, not a reactive
@@ -417,13 +417,13 @@ export function useBuilderReload({
         // newly added layers — no global reframe.
         const elsewhere = loaded.filter((id) => !drawnHereRef.current.has(id));
         if (loadFrames(previous, elsewhere, framedOpening) && !importFocusRef.current.active) {
-          const b = renderBounds(Object.values(answers)), frame = (data: Bounds) => setFitBounds(previous ? [...data] : openingFrame(data));
+          const b = renderBounds(Object.values(renders)), frame = (data: Bounds) => setFitBounds(previous ? [...data] : openingFrame(data));
           // A map that opens stands before its data is there, and stays where a
           // person has moved it by then. Tiles still being made do not say where
           // they lie: framed once they are there, on the same terms.
           const unlessMoved = (data: Bounds) => { if (!cameraRef.current?.moved()) frame(data); };
           if (b) (previous ? frame : unlessMoved)(b);
-          else if (Object.values(answers).some(beingMade)) whenPlaced(unlessMoved);
+          else if (Object.values(renders).some(beingMade)) whenPlaced(unlessMoved);
         }
       } catch (e) {
         if (!cancelled)

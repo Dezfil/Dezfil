@@ -5,6 +5,9 @@ import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
 import type { LayerRenderData } from "./render-data";
 vi.mock("react", () => hookReact);
 vi.mock("../map/map-code", () => ({ loadMapCode: async () => {} }));
+/** Whether the map has no view of its own yet, which the page says. */
+const opening = vi.hoisted(() => ({ framed: false }));
+vi.mock("../map-opening", async (original) => ({ ...(await original<typeof import("../map-opening")>()), useOpensFramed: () => opening.framed }));
 import { forgetReadings, openReading, opensWith } from "../map-ahead";
 import { useLayerRenders } from "./use-layer-renders";
 import { useBuilderMutations, useBuilderReload } from "./use-builder-mutations";
@@ -12,6 +15,7 @@ import { useDrawIntegration } from "./draw/use-draw-integration";
 import { useBuilderLayerActions } from "./use-builder-layer-actions";
 
 afterEach(() => {
+  opening.framed = false;
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -40,7 +44,7 @@ const flush = async () => {
 };
 const renderCalls = (w: Wire) => w.pending("GET", "/api/layers/L/render");
 
-function mountBuilder() {
+function mountBuilder(setFitBounds: (bounds: unknown) => void = noop) {
   let map: MapWithLayers | null = null;
   const setMap = (next: MapWithLayers | null | ((current: MapWithLayers | null) => MapWithLayers | null)) => {
     map = typeof next === "function" ? next(map) : next;
@@ -54,7 +58,7 @@ function mountBuilder() {
     });
     useBuilderReload({
       mapId: "m", mutations, importFocusRef, setMap, setMapProjectId: noop,
-      replaceRenders: renders.replaceRenders, setFitBounds: noop, whenPlaced: renders.whenPlaced, cameraRef,
+      replaceRenders: renders.replaceRenders, setFitBounds: setFitBounds as never, whenPlaced: renders.whenPlaced, cameraRef,
     });
     const draw = useDrawIntegration({
       mapId: "m", turn: mutations.drawTurn, shapes: mutations.shapes, drew: mutations.drew, known: mutations.known, reloadKey: mutations.reloadKey, reload: mutations.reload, reloadDrawn: mutations.reloadDrawn,
@@ -102,10 +106,10 @@ async function moveVertex(w: Wire, builder: ReturnType<typeof mountBuilder>) {
 const other = { ...layer, id: "K", name: "Other", sql: "SELECT 2" } as unknown as Layer;
 const both = { ...saved, layers: [layer, other] };
 const ofK = (w: Wire) => w.pending("GET", "/api/layers/K/render");
-async function opened(w: Wire) {
+async function opened(w: Wire, setFitBounds?: (bounds: unknown) => void) {
   vi.stubGlobal("fetch", w.fetch);
   vi.stubGlobal("window", { addEventListener() {}, removeEventListener() {} });
-  const builder = mountBuilder();
+  const builder = mountBuilder(setFitBounds);
   await flush();
   w.pending("GET", "/api/maps/m")[0].ok(both);
   await flush();
@@ -236,6 +240,24 @@ it("keeps a sketch edit's render when the undo's older answer lands after it", a
   undoAnswer.ok(at(0, 0));
   await flush();
   expect(builder.shown().L).toEqual(at(1, 2));
+  builder.h.unmount();
+});
+
+it("frames a map that opens to where its tiles lie, which were ready before the last layer came", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  opening.framed = true;
+  const w = wire(), fit = vi.fn(), builder = await opened(w, fit);
+  renderCalls(w)[0].ok(tiles("building"));
+  await flush();
+  builder.h.render();
+  vi.advanceTimersByTime(2500);
+  renderCalls(w)[0].ok(tiles("ready"));
+  await flush();
+  expect(builder.shown().L).toEqual(tiles("ready"));
+  expect(fit).not.toHaveBeenCalled();
+  ofK(w)[0].ok({ layerId: "K", ok: false, error: { code: "timeout", message: "No." } });
+  await flush();
+  expect(fit).toHaveBeenCalledTimes(1);
   builder.h.unmount();
 });
 
