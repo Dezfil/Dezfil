@@ -1,11 +1,11 @@
 // Every layer of every template on this server, and of a copy of each, as the
 // app's own pages ask for it: does the running server answer with the drawing
-// it holds, labelled as it is packed, and does that say what the JSON says?
+// it holds, labelled as it is packed, and with as many features as the JSON?
 // Run only against an isolated scratch store of a built server, after
 // `npm run templates:draw`, or of the container image.
 import assert from 'node:assert/strict';
 import { get } from 'node:http';
-import { brotliDecompressSync } from 'node:zlib';
+import { brotliDecompressSync, gunzipSync } from 'node:zlib';
 import { provisionJourney } from './journey-auth.mjs';
 import { journeyApi } from './journey-http.mjs';
 
@@ -36,7 +36,11 @@ export async function readyDrawingsProbe(base) {
         assert.deepEqual([page.status, page.headers['content-type'], page.headers['content-encoding']], [200, DRAWING, 'br'], `${name}: the server answers with its drawing`);
         const drawn = brotliDecompressSync(page.body), { answer, features } = JSON.parse(drawn.subarray(4, 4 + drawn.readUInt32LE(0)));
         const { geojson, layerId, ...said } = (await api('GET', `/api/layers/${layer.id}/render`)).json;
-        assert.deepEqual([answer, features, layerId], [said, geojson.features.length, layer.id], `${name}: the drawing says what the JSON says`);
+        assert.deepEqual([answer, features, layerId], [said, geojson.features.length, layer.id], `${name}: the drawing has what stands around the JSON's features, and as many of them`);
+        // Over plain HTTP a browser takes no Brotli.
+        const zipped = await wire(url, { cookie, accept: DRAWING, 'accept-encoding': 'gzip, deflate' });
+        assert.deepEqual([zipped.headers['content-type'], zipped.headers['content-encoding']], [DRAWING, 'gzip'], `${name}: it comes under gzip too`);
+        assert.ok(gunzipSync(zipped.body).equals(drawn), `${name}: the same drawing comes under gzip`);
         const again = await wire(url, { cookie, accept: DRAWING, 'if-none-match': page.headers.etag });
         assert.equal(again.status, 304, `${name}: a browser that has the drawing keeps it`);
         layers++; packed += page.body.length; plain += JSON.stringify(geojson).length; slowest = Math.max(slowest, page.ms);
