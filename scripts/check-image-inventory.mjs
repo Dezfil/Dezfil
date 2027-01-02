@@ -35,6 +35,15 @@ export function templatesPresence(lines) {
     ? [] : [`MISSING: ${SHIPPED_TEMPLATES_INDEX_IMAGE_PATH}`];
 }
 
+/** So must the drawings made of them for this build: without them every
+ * template would be drawn again for everybody who opens it. */
+export const TEMPLATE_DRAWINGS_INDEX_IMAGE_PATH = "/app/template-drawings/index.json";
+export function drawingsPresence(lines) {
+  const present = lines.map((line) => line.trim());
+  return present.includes(`f ${TEMPLATE_DRAWINGS_INDEX_IMAGE_PATH}`) && present.some((line) => /^f \/app\/template-drawings\/[0-9a-f]{64}\.drawing$/.test(line))
+    ? [] : [`MISSING: ${TEMPLATE_DRAWINGS_INDEX_IMAGE_PATH} and its drawings`];
+}
+
 export const MVT_WORKER_REPO_PATH =
   "public/workers/loaders.gl-mvt-worker-4.5.4.js";
 export const INGRESS_REPO_PATHS = [
@@ -180,6 +189,8 @@ export const TOP_LEVEL_ALLOWLIST = new Set([
   "src",
   // The shipped templates: installed version folders and their index.
   "templates",
+  // Their layers as the build of the image drew them, and the index.
+  "template-drawings",
 ]);
 
 /** The mirrored source trees are wholly ours, so they are held to an
@@ -217,9 +228,11 @@ const TREE_EXTENSION_ADDITIONS = new Map([
 // source tree holds (no code, no stylesheet, no vector image).
 const TREE_EXTENSIONS_ONLY = new Map([
   ["templates", new Set(["json", "parquet", "png"])],
+  ["template-drawings", new Set(["json", "drawing"])],
 ]);
-const EXTENSION_CONSTRAINED = new Set(["src", "scripts", "public", "templates"]);
-const MANIFEST_TREES = EXTENSION_CONSTRAINED;
+const MANIFEST_TREES = new Set(["src", "scripts", "public", "templates"]);
+// The drawings are made by the build, as `.next` is, so git tracks none.
+const EXTENSION_CONSTRAINED = new Set([...MANIFEST_TREES, "template-drawings"]);
 
 /** Material that must never appear anywhere in the shipped tree.
  * node_modules is exempt from the generic file-class rules — dependency
@@ -368,7 +381,7 @@ if (isMain) {
   const arch = args[0] === "--listing"
     ? (args.includes("--arch") ? args[args.indexOf("--arch") + 1] : "x64")
     : imageArchitecture(execFileSync("docker", ["image", "inspect", "--format", "{{.Architecture}}", args[0] ?? "dezfil:ci"], { encoding: "utf8" }).trim());
-  const violations = [...judge(listing, trackedManifest()), ...cataloguePresence(listing), ...ingressPresence(listing), ...enginePresence(listing), ...recoveryPresence(listing), ...templatesPresence(listing), ...picturePresence(listing, arch), ...sqlitePresence(listing, arch), ...licencePresence(listing)];
+  const violations = [...judge(listing, trackedManifest()), ...cataloguePresence(listing), ...ingressPresence(listing), ...enginePresence(listing), ...recoveryPresence(listing), ...templatesPresence(listing), ...drawingsPresence(listing), ...picturePresence(listing, arch), ...sqlitePresence(listing, arch), ...licencePresence(listing)];
   // Positive presence proofs: the browser and trust store required by image
   // export, plus the application-owned parser worker required by
   // every tiled map host. An allowlist only says a path MAY ship;

@@ -36,6 +36,8 @@ Dockerfile
 .gitleaks.toml
 test-support
 test-data
+# The image makes its own, for its own build.
+template-drawings
 .vscode
 .DS_Store
 # Test material that lives beside the code it tests: vitest snapshots and
