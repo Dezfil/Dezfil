@@ -12,6 +12,7 @@ import type { CameraHandle } from "../map/camera-handle";
 import { openingFrame } from "../map/opening-frame";
 import type { LegendLiveText } from "./LegendTab";
 import { beingMade, renderBounds, type LayerRenderData } from "./render-data";
+import { seedsForCopy } from "../map-ahead";
 import { useOpensFramed } from "../map-opening";
 import { loadFrames } from "./load-framing";
 import type { ReplaceRenders } from "./use-layer-renders";
@@ -402,10 +403,10 @@ export function useBuilderReload({
         });
         const loaded = body.layers.map((l) => l.id);
         const previous = loadedLayersRef.current?.mapId === mapId ? loadedLayersRef.current.ids : null;
-        // A map that opens shows each layer as it comes. Any later load stays
-        // one replacement.
+        // A map that opens shows each layer as it comes, and a copy just made
+        // has its template's answers. Any later load stays one replacement.
         const answers = await replaceRenders(loaded, {
-          seed: recoverySeed?.renders,
+          seed: recoverySeed?.renders ?? (previous ? undefined : seedsForCopy(body)),
           cancelled: () => cancelled, asTheyCome: !previous,
         });
         if (!answers) return;

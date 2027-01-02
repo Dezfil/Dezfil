@@ -3,17 +3,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Bounds } from "@/lib/geo-bounds";
 import { rowsChanged } from "./filters/rows-changed";
+import type { LayerSeeds } from "../map-ahead";
 import { beingMade, fetchLayerRender, renderBounds } from "./render-data";
 import { RenderOrder, type Renders } from "./render-order";
 
 /** Ask again for every listed layer's render, as one replacement: the
  * answers, or null when it was cancelled or a later replacement overtook
- * it. A seed answers for the layers it holds without a request. `asTheyCome`
- * shows each answer by itself: for a map that opens, where no drawing stands
- * that the rest would have to match. */
+ * it. A seed answers for the layers it holds without a request, now or once
+ * it is there. `asTheyCome` shows each answer by itself: for a map that
+ * opens, where no drawing stands that the rest would have to match. */
 export type ReplaceRenders = (
   layerIds: readonly string[],
-  options?: { seed?: Renders; cancelled?: () => boolean; asTheyCome?: boolean },
+  options?: { seed?: LayerSeeds; cancelled?: () => boolean; asTheyCome?: boolean },
 ) => Promise<Renders | null>;
 
 /**

@@ -4,6 +4,8 @@ import { wire, type Wire } from "../workflow-canvas/fetch-wire";
 import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
 import type { LayerRenderData } from "./render-data";
 vi.mock("react", () => hookReact);
+vi.mock("../map/map-code", () => ({ loadMapCode: async () => {} }));
+import { forgetReadings, openReading, opensWith } from "../map-ahead";
 import { useLayerRenders } from "./use-layer-renders";
 import { useBuilderMutations, useBuilderReload } from "./use-builder-mutations";
 import { useDrawIntegration } from "./draw/use-draw-integration";
@@ -168,6 +170,31 @@ it("shows nothing more of a load that another one has overtaken", async () => {
   await flush();
   expect(builder.shown()).toEqual({ L: at(1, 1) });
   builder.h.unmount();
+});
+
+it("opens a copy with the answers its template's map brought, asking for none of them", async () => {
+  const w = wire();
+  vi.stubGlobal("fetch", w.fetch);
+  vi.stubGlobal("navigator", {});
+  const stamps = { createdAt: "2026", updatedAt: "2026" };
+  const reading = openReading("t");
+  w.pending("GET", "/api/maps/t")[0].ok({ id: "t", name: "Template", layers: [{ ...layer, ...stamps, id: "T1" }, { ...other, ...stamps, id: "T2" }] });
+  await flush();
+  w.pending("GET", "/api/layers/T1/render")[0].ok({ ...at(0, 0), layerId: "T1" });
+  await flush();
+  opensWith("m", reading);
+  vi.stubGlobal("window", { addEventListener() {}, removeEventListener() {} });
+  const builder = mountBuilder();
+  await flush();
+  w.pending("GET", "/api/maps/m")[0].ok({ ...both, layers: both.layers.map((one) => ({ ...one, ...stamps })) });
+  await flush();
+  expect(builder.shown(), "one is still on its way").toEqual({ L: at(0, 0) });
+  w.pending("GET", "/api/layers/T2/render")[0].ok({ ...at(5, 5), layerId: "T2" });
+  await flush();
+  expect(builder.shown()).toEqual({ L: at(0, 0), K: { ...at(5, 5), layerId: "K" } });
+  expect(w.calls.filter((call) => /layers\/[LK]\/render/.test(call.path))).toEqual([]);
+  builder.h.unmount();
+  forgetReadings();
 });
 
 it("keeps a sketch edit's render when a reload's older answer lands after it", async () => {
