@@ -101,5 +101,6 @@ async function draw(scope: AccountScope, layer: Layer, context: Parameters<typeo
   const difference = differenceOf(decodeDrawing(new Uint8Array(written).buffer, layerId), { layerId, ...answer });
   if (difference) throw new Error(`${layer.id} does not come back from the compact form as it was: ${difference}`);
   const features = (answer.geojson as { features: { properties: Record<string, unknown> }[] }).features;
-  return { entry: { query, columns, shape: shapeOf(layer, context, columns), features: features.length, held: heldBy(layer, features), bytes: text.length + OTHER_ID, file: "" }, written };
+  return { entry: { query, columns, shape: shapeOf(layer, context, columns), features: features.length, held: heldBy(layer, features), bytes: text.length + OTHER_ID,
+    tooLarge: answer.tooLargeFor !== undefined, file: "" }, written };
 }

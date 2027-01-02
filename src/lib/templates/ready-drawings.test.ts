@@ -33,7 +33,7 @@ import { digestsForTests, forgetReadyDrawings, readyFile, type ReadyIndex } from
  * her maps where a case shares them.
  */
 const around = { ...process.env };
-const CELLS = { type: "hexbin", cellKm: 0.4, aggregate: { fn: "sum", attribute: "riders" } } as const;
+const CELLS = { type: "hexbin", cellKm: 3, aggregate: { fn: "sum", attribute: "riders" } } as const;
 let image: string, plan: DrawnLayer[], index: ReadyIndex;
 let f: ReturnType<typeof instanceSettingsFixture>;
 let ada: AccountScope;
@@ -262,6 +262,10 @@ describe("a server the drawings are not for", () => {
     vi.stubEnv("DEZFIL_RENDER_CAP_FEATURES", "5");
     const over = await ask(part("stations"));
     expect(await over.response.json()).toMatchObject({ ok: false, error: { code: "render_cap_exceeded" } });
+    // The cells hold the six stations between them, which are past this cap.
+    expect(index.drawings.filter(({ features, held }) => held > features).map(({ held, tooLarge }) => [held, tooLarge])).toEqual([[6, false]]);
+    const cells = await ask(part("cells"));
+    expect([cells.ready, await cells.response.json()]).toMatchObject([false, { ok: true, tooLargeFor: expect.arrayContaining(["arc"]) }]);
     vi.unstubAllEnvs(); f.close(); f = instanceSettingsFixture(); testAccountScope(f.db, "ada");
     process.env.TZ = "Asia/Tehran";
     expect(await drawn()).toBe(true);

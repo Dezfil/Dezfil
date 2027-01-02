@@ -16,7 +16,6 @@ import { namespaceFor } from "@/lib/query/namespace";
 import { queryRetentionGeneration, registerQueryStore } from "@/lib/query/retained";
 import { isAggregated, isOdViz, type LayerViz } from "@/lib/viz";
 import { templateFileDigest } from "./files";
-import { isTemplateDocumentId } from "./ids";
 
 /**
  * The shipped templates' layers, drawn once when the image was built.
@@ -53,6 +52,9 @@ export interface ReadyEntry {
   features: number;
   held: number;
   bytes: number;
+  /** Whether it says that the layer is too large for the types that draw
+   * every feature, which the features its cells stand for decide. */
+  tooLarge: boolean;
   /** The file, which is named by its content. */
   file: string;
 }
@@ -177,9 +179,6 @@ export async function readyDrawing(scope: AccountScope, layer: Layer, context: P
   const candidates = query === null ? [] : index.drawings.filter((entry) => entry.query === query);
   const { renderCapFeatures: features, renderCapBytes: bytes } = limits;
   const entry = candidates.find((entry) => entry.shape === shapeOf(layer, context, entry.columns));
-  if (!entry || entry.features > features || entry.bytes > bytes) return null;
-  // A layer of a map says which types it is too large for, which its cells
-  // do not tell; a template's layer says nothing of it.
-  if (entry.held > features && !isTemplateDocumentId(layer.id)) return null;
+  if (!entry || entry.features > features || entry.bytes > bytes || entry.held > features !== entry.tooLarge) return null;
   return { tag: `"${entry.file}"`, file: path.join(readyDrawingsDir(), readyFile(entry.file)) };
 }
