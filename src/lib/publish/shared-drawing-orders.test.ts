@@ -164,7 +164,7 @@ it.each(ORDERS)("whatever the order, each answer is true of the map in the momen
     const { end, data } = await query(layer.id, scope as PublicationScope, layer.sql, signal)
       .catch((error: unknown) => { if (error instanceof EvaluationCancelled) throw error; return { end: "failed" as const, data: undefined }; });
     if (end !== "read") return { layerId: layer.id, ok: false, error: { code: end === "refused" ? "query_memory_exceeded" : "sql_error", message: "No." } };
-    await opts!.drawn!({} as never, "inline");
+    await opts!.drawn!({} as never, "inline", []);
     const { published_fields: fields } = every("SELECT ? AS published_fields", layer.publishedFields && text(layer.publishedFields))[0];
     return { layerId: layer.id, ok: true, mode: "inline", geojson: { sql: [layer.sql, fields], data }, featureCount: 1, geometryType: "POINT", publishedFields: [] };
   })()) as never);

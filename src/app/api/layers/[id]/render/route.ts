@@ -26,8 +26,7 @@ const keptUnder = (tag: string) => ({ etag: tag, "cache-control": "private, no-c
 /** A drawing from the image as the answer, or null where its file does not
  * read, and the layer is then drawn. */
 async function readyAnswer(request: Request, ready: ReadyDrawing): Promise<Response | null> {
-  const packed = await readFile(ready.file).catch(() => null);
-  return packed && drawingResponse(request, packed, keptUnder(ready.tag));
+  return readFile(ready.file).then((packed) => drawingResponse(request, packed, keptUnder(ready.tag))).catch(() => null);
 }
 
 /**

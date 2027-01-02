@@ -14,6 +14,8 @@ async function main() {
   const scratch = await mkdtemp(path.join(os.tmpdir(), "dezfil-draw-templates-"));
   // The drawing has an instance of its own and never opens anybody's data.
   process.env.DEZFIL_DATA_DIR = path.join(scratch, "data");
+  // A build may share its processors with others, and nobody waits for it.
+  process.env.DEZFIL_QUERY_TIMEOUT_S = "300";
   const loader = templateSource();
   let closeStore, closeEngine;
   try {

@@ -81,8 +81,10 @@ export function serverBuild(): string | null {
   catch { return null; }
 }
 
-/** The index, when this server may use what it lists. */
+/** The index, when this server may use what it lists. A server that is being
+ * developed draws with the code it has now, whatever was built before. */
 function readIndex(): ReadyIndex | null {
+  if (process.env.NODE_ENV !== "production") return null;
   try {
     const index = JSON.parse(readFileSync(path.join(readyDrawingsDir(), READY_INDEX_FILE), "utf8")) as ReadyIndex;
     return index.format === READY_INDEX_FORMAT && index.build === serverBuild() && index.zone === timeZone() ? index : null;
@@ -107,7 +109,8 @@ export async function checksumOf(table: string, sizes: readonly number[]): Promi
   if (!found || !sizes.includes(found.size)) return null;
   const key = JSON.stringify([table, found.size, found.mtimeMs]), known = digests.get(key);
   if (known !== undefined) return known;
-  const generation = queryRetentionGeneration(), digest = await templateFileDigest(file);
+  const generation = queryRetentionGeneration(), digest = await templateFileDigest(file).catch(() => null);
+  if (digest === null) return null; // It went while it was read.
   if (generation === queryRetentionGeneration()) digests.set(key, digest);
   if (digests.size > REMEMBERED) digests.delete(digests.keys().next().value!);
   return digest;
@@ -164,7 +167,7 @@ export function shapeOf(layer: Layer, context: PrivateMapContext, columns: strin
 }
 
 export interface ReadyDrawing {
-  /** The entity tag of every answer this drawing is. */
+  /** The entity tag of every answer this drawing is, packed or not. */
   tag: string;
   /** Where it lies, under Brotli. */
   file: string;
@@ -180,5 +183,5 @@ export async function readyDrawing(scope: AccountScope, layer: Layer, context: P
   const { renderCapFeatures: features, renderCapBytes: bytes } = limits;
   const entry = candidates.find((entry) => entry.shape === shapeOf(layer, context, entry.columns));
   if (!entry || entry.features > features || entry.bytes > bytes || entry.held > features !== entry.tooLarge) return null;
-  return { tag: `"${entry.file}"`, file: path.join(readyDrawingsDir(), readyFile(entry.file)) };
+  return { tag: `W/"${entry.file}"`, file: path.join(readyDrawingsDir(), readyFile(entry.file)) };
 }

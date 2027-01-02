@@ -20,7 +20,7 @@ import { buildTemplate, writeShippedFolder, type TemplateFiles } from "../../../
 import { copyTemplate } from "./copy";
 import { drawReadyDrawings, type DrawnLayer } from "./draw-ready";
 import { readTemplateMap } from "./map-read";
-import { digestsForTests, forgetReadyDrawings, readyFile, type ReadyIndex } from "./ready-drawings";
+import { checksumOf, digestsForTests, forgetReadyDrawings, readyFile, type ReadyIndex } from "./ready-drawings";
 
 /**
  * A layer that draws what a shipped template's layer draws is answered with
@@ -29,7 +29,7 @@ import { digestsForTests, forgetReadyDrawings, readyFile, type ReadyIndex } from
  * Every change to what it draws has it drawn again, and no one reads through
  * a drawing what they could not read without it.
  *
- * The image here holds two fixture templates. Ada owns the copies; Bob reads
+ * The image here holds three fixture templates. Ada owns the copies; Bob reads
  * her maps where a case shares them.
  */
 const around = { ...process.env };
@@ -38,26 +38,31 @@ let image: string, plan: DrawnLayer[], index: ReadyIndex;
 let f: ReturnType<typeof instanceSettingsFixture>;
 let ada: AccountScope;
 
-/** More layers on the stations: under a range the canvas applies, as cells,
- * with a filter of the query, and one that tells the hour. */
-const more = (files: TemplateFiles) => {
+/** More layers on the stations. */
+const adding = (fill: (add: (id: string, name: string, changed: Record<string, unknown>) => void) => void) => (files: TemplateFiles) => {
   const layers = files.documents.get("maps/map.json")!.layers as Record<string, unknown>[];
   const stations = layers.find((layer) => layer.id === "layer-stations")!;
-  const add = (id: string, name: string, changed: Record<string, unknown>) =>
-    layers.push({ ...structuredClone(stations), id: `layer-${id}`, name, ordinal: layers.length, ...changed });
+  fill((id, name, changed) => layers.push({ ...structuredClone(stations), id: `layer-${id}`, name, ordinal: layers.length, ...changed }));
+  files.documents.get("maps/map.json")!.legendOrder = null;
+};
+/** Under a range the canvas applies, as cells, with a filter of the query, and
+ * one that tells the hour. */
+const more = adding((add) => {
   add("busy", "Busy", { filters: [{ field: "riders", kind: "range", min: 100, max: null }] });
   add("cells", "Cells", { viz: CELLS });
   add("named", "Named", { sql: "SELECT s.name, s.riders, s.geom FROM stations s JOIN districts ON ST_Contains(districts.geom, s.geom) ORDER BY riders",
     filters: [{ field: "name", kind: "values", values: ["Hill", "Park", "Docks"] }] });
   add("now", "Now", { sql: "SELECT *, now() AS read_at FROM stations" });
-  files.documents.get("maps/map.json")!.legendOrder = null;
-};
+});
+/** One whose text shows its tables only to the engine. */
+const hiding = adding((add) => add("hidden", "Hidden", { sql: "SELECT s.* FROM (stations s JOIN districts d ON ST_Contains(d.geom, s.geom)) ORDER BY riders" }));
 
 beforeAll(async () => {
   image = await mkdtemp(path.join(process.cwd(), ".tmp-test-ready-drawings-"));
   const built = [
     await buildTemplate(path.join(image, "built", "map"), { id: "harbour-stations", edit: more }),
     await buildTemplate(path.join(image, "built", "workflow"), { kind: "workflow", id: "busy-stations" }),
+    await buildTemplate(path.join(image, "built", "hiding"), { id: "hidden-stations", edit: hiding }),
   ];
   await writeShippedFolder(path.join(image, "templates"), built);
   // The engine starts from the application's own folder.
@@ -74,7 +79,7 @@ beforeEach(() => { f = instanceSettingsFixture(); resetQueryInstance(); inImage(
 afterEach(async () => { leave(); await rm(drawings("another"), { recursive: true, force: true }); });
 
 const drawings = (...at: string[]) => path.join(image, "template-drawings", ...at);
-const inImage = () => { vi.spyOn(process, "cwd").mockReturnValue(image); forgetReadyDrawings(); };
+const inImage = () => { vi.spyOn(process, "cwd").mockReturnValue(image); vi.stubEnv("NODE_ENV", "production"); forgetReadyDrawings(); };
 function leave() {
   vi.restoreAllMocks(); vi.unstubAllEnvs(); forgetReadyDrawings(); resetQueryInstance(); f.close();
   if (around.TZ === undefined) delete process.env.TZ; else process.env.TZ = around.TZ;
@@ -88,7 +93,8 @@ async function ask(id: string, headers: Record<string, string> = PAGE, account =
 }
 async function bodyOf(response: Response): Promise<Uint8Array<ArrayBuffer>> {
   const bytes = Buffer.from(await response.arrayBuffer());
-  return new Uint8Array(response.headers.get("content-encoding") === "br" ? (await import("node:zlib")).brotliDecompressSync(bytes) : bytes);
+  const { brotliDecompressSync, gunzipSync } = await import("node:zlib"), coding = response.headers.get("content-encoding");
+  return new Uint8Array(coding === "br" ? brotliDecompressSync(bytes) : coding === "gzip" ? gunzipSync(bytes) : bytes);
 }
 /** An answer with its features in an order of their own: rows that nobody
  * ordered come as the engine has them done. */
@@ -120,10 +126,26 @@ const change = (layer: Layer, fields: Parameters<typeof updateLayer>[2], scope =
 
 describe("the image's drawings", () => {
   it("holds every layer that draws the same each time, and says why one is missing", () => {
-    expect(plan.filter(({ why }) => why)).toEqual([{ template: "harbour-stations", layer: "Now", bytes: 0, packed: 0, why: "Its query does not give the same rows each time." }]);
-    expect(index.drawings).toHaveLength(7);
+    expect(plan.filter(({ why }) => why).map(({ layer, bytes, packed, why }) => [layer, bytes, packed, why])).toEqual([
+      ["Now", 0, 0, "Its query does not give the same rows each time."],
+      ["Hidden", 0, 0, "Its query reads something else than the template's tables, or in a way that hides them."],
+    ]);
+    expect(index.drawings).toHaveLength(9);
     for (const { file } of index.drawings) expect(statSync(drawings(readyFile(file))).size).toBeGreaterThan(0);
     expect(readdirSync(drawings())).toHaveLength(1 + new Set(index.drawings.map(({ file }) => file)).size);
+  });
+  it("holds none of a layer whose sliders decide its rows, since it is too large without them", async () => {
+    vi.stubEnv("DEZFIL_RENDER_CAP_FEATURES", "5");
+    const told: DrawnLayer[] = [];
+    await drawReadyDrawings(ada, drawings("another"), "one build", (drawn) => told.push(drawn));
+    expect(told.find(({ layer }) => layer === "Busy")).toMatchObject({ bytes: 0, why: "It is too large to be drawn without its sliders' filters." });
+    expect(told.find(({ layer }) => layer === "Named")!.bytes).toBeGreaterThan(0);
+  });
+  it("leaves out a layer the engine cannot read, and draws the others", async () => {
+    vi.stubEnv("DEZFIL_QUERY_TIMEOUT_S", "0.000001");
+    const told: DrawnLayer[] = [];
+    expect((await drawReadyDrawings(ada, drawings("another"), "one build", (drawn) => told.push(drawn))).drawings).toEqual([]);
+    expect(told.every(({ why }) => why)).toBe(true);
   });
   it("leaves a folder with something else in it alone", async () => {
     await mkdir(drawings("another"));
@@ -146,19 +168,21 @@ describe("a template's layer", () => {
     const stranger = await ask(part("stations").replace(".1.", ".2."), { ...PAGE, "if-none-match": tag! });
     expect(stranger.status).toBe(404);
   });
-  it("goes out unpacked to a browser that takes no Brotli", async () => {
-    for (const coding of ["gzip, deflate", "gzip, br;q=0", ""]) {
-      const { response, ready } = await ask(part("stations"), { accept: PAGE.accept, "accept-encoding": coding });
-      expect([ready, response.headers.get("content-encoding")]).toEqual([true, null]);
+  it("goes out packed as the browser takes it", async () => {
+    for (const [takes, packed] of [["gzip, deflate", "gzip"], ["gzip, br;q=0", "gzip"], ["gzip;q=0", null], ["", null]] as const) {
+      const { response, ready } = await ask(part("stations"), { accept: PAGE.accept, "accept-encoding": takes });
+      expect([ready, response.headers.get("content-encoding")]).toEqual([true, packed]);
       expect(decodeDrawing((await bodyOf(response)).buffer, "x").featureCount).toBe(6);
     }
   });
   it("is JSON for everybody who does not ask for the compact form", async () => {
     for (const accept of ["*/*", "application/json", ""]) expect((await ask(part("stations"), { ...PAGE, accept })).ready).toBe(false);
   });
-  it("is drawn where its query tells the hour", async () => {
+  it("is drawn where its query tells the hour or hides its table", async () => {
     const { ready, response } = await ask(part("now"));
     expect([ready, response.headers.get("cache-control")]).toEqual([false, "private, no-store"]);
+    const hidden = await ask("template.hidden-stations.1.layer.layer-hidden");
+    expect([hidden.ready, (await hidden.response.json()).featureCount]).toEqual([false, 6]);
   });
 });
 
@@ -252,6 +276,9 @@ describe("a copy's layer", () => {
     const { Stations } = await copied();
     await ask(Stations.id); await ask(Stations.id);
     expect(digestsForTests()).toHaveLength(1);
+    // A file that is gone once it is opened, as this folder is no file.
+    await mkdir(path.join(dataDir(), "gone.parquet"));
+    expect(await checksumOf("gone.parquet", [statSync(path.join(dataDir(), "gone.parquet")).size])).toBeNull();
   });
 });
 
@@ -266,7 +293,11 @@ describe("a server the drawings are not for", () => {
     expect(index.drawings.filter(({ features, held }) => held > features).map(({ held, tooLarge }) => [held, tooLarge])).toEqual([[6, false]]);
     const cells = await ask(part("cells"));
     expect([cells.ready, await cells.response.json()]).toMatchObject([false, { ok: true, tooLargeFor: expect.arrayContaining(["arc"]) }]);
-    vi.unstubAllEnvs(); f.close(); f = instanceSettingsFixture(); testAccountScope(f.db, "ada");
+    leave(); f = instanceSettingsFixture(); inImage(); testAccountScope(f.db, "ada");
+    vi.stubEnv("NODE_ENV", "development");
+    expect(await drawn()).toBe(true);
+    vi.stubEnv("NODE_ENV", "production");
+    expect(await drawn()).toBe(false);
     process.env.TZ = "Asia/Tehran";
     expect(await drawn()).toBe(true);
     process.env.TZ = around.TZ ?? "UTC";
@@ -280,6 +311,9 @@ describe("a server the drawings are not for", () => {
     const whole = await readFile(drawings(readyFile(entry.file)));
     await rm(drawings(readyFile(entry.file)));
     expect(await drawn()).toBe(true);
+    await writeFile(drawings(readyFile(entry.file)), "no drawing");
+    forgetReadyDrawings();
+    expect((await ask(part("stations"), { accept: PAGE.accept, "accept-encoding": "gzip" })).ready).toBe(false);
     await writeFile(drawings(readyFile(entry.file)), whole);
     const list = await readFile(drawings("index.json"));
     await rm(drawings("index.json"));

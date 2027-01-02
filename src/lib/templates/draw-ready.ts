@@ -3,12 +3,16 @@ import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { brotliCompress, constants } from "node:zlib";
+import type { DuckDBConnection } from "@duckdb/node-api";
 import type { AccountScope } from "@/lib/auth/scope";
 import { decodeDrawing } from "@/lib/drawing-wire/decode";
 import { encodeDrawing } from "@/lib/drawing-wire/encode";
 import { differenceOf } from "@/lib/drawing-wire/same";
 import { layerAnswer, type LayerRenderData } from "@/lib/layer-render";
+import { liveRenderFilters } from "@/lib/layer-render-filters";
 import type { Layer } from "@/lib/metadata/maps";
+import { tableReferences } from "@/lib/operations/sql-references";
+import { resolveSql, type Namespace } from "@/lib/query/bindings";
 import { layerEvaluation } from "@/lib/query/context";
 import { namespaceFor } from "@/lib/query/namespace";
 import { settledLayers } from "@/lib/query/settled-sql";
@@ -24,7 +28,9 @@ import { readShippedIndexSync } from "./shipped-index";
  * is drawn as a reader of the template would have it drawn, and is read back
  * from the compact form and compared before it counts. A layer that is not
  * answered inline, that draws something else each time or that the form
- * cannot hold gets none, and is drawn when it is asked for.
+ * cannot hold gets none, and is drawn when it is asked for. So is one the
+ * server could later take for another: what decides that is `queryKey` and
+ * `shapeOf`, and here is made sure that they see all there is.
  */
 
 export interface DrawnLayer { template: string; layer: string; bytes: number; packed: number; why?: string }
@@ -84,16 +90,33 @@ export async function drawReadyDrawings(scope: AccountScope, target: string, bui
   return index;
 }
 
+/** Whether the text shows the name of every table the engine reads, and no
+ * other, as `queryKey` reads them from it: `PIVOT stations` hides one. */
+async function showsItsTables(conn: DuckDBConnection, sql: string, namespace: Namespace): Promise<boolean> {
+  const read = new Set((await resolveSql(conn, sql, namespace)).reads.map(({ written }) => written.toLowerCase()));
+  const shown = new Set(tableReferences(sql).map(({ name }) => name.toLowerCase()));
+  return read.size === shown.size && [...read].every((name) => shown.has(name));
+}
+
 async function draw(scope: AccountScope, layer: Layer, context: Parameters<typeof shapeOf>[1], tables: ReadyIndex["tables"]):
   Promise<{ entry: ReadyEntry; written: Buffer } | { why: string }> {
-  let columns: string[] = [], settled = false, text: Buffer | undefined;
+  const namespace = namespaceFor(layerEvaluation(scope, layer));
+  let columns: string[] = [], settled = false, shown = false, text: Buffer | undefined;
   const render = await layerAnswer(scope, layer, undefined, { context, drawings: true, written: (json) => { text = json; },
-    drawn: async (conn, mode, names) => { columns = names; settled = mode === "inline" && await settledLayers(conn, [layer]); } });
+    drawn: async (conn, mode, names) => {
+      columns = names;
+      settled = mode === "inline" && await settledLayers(conn, [layer]);
+      shown = settled && await showsItsTables(conn, layer.sql, namespace);
+    } }).catch((error: Error) => error);
+  if (render instanceof Error) return { why: render.message };
   if (!render.ok || render.mode !== "inline") return { why: render.error?.message ?? "It is not answered inline." };
   if (!settled) return { why: "Its query does not give the same rows each time." };
   if (render.drawings) return { why: "It reads somebody's own drawing." };
-  const query = await queryKey(layer.sql, namespaceFor(layerEvaluation(scope, layer)), tables);
-  if (query === null) return { why: "Its query reads something else than the template's tables." };
+  // Over a limit without them, the sliders' filters are applied in the query,
+  // and their bounds decide the rows.
+  if (!render.liveFiltered && liveRenderFilters(layer, context.timeline).length > 0) return { why: "It is too large to be drawn without its sliders' filters." };
+  const query = shown ? await queryKey(layer.sql, namespace, tables) : null;
+  if (query === null) return { why: "Its query reads something else than the template's tables, or in a way that hides them." };
   text ??= Buffer.from(JSON.stringify(render));
   const { layerId, ...answer } = JSON.parse(text.toString("utf8")) as LayerRenderData;
   const written = encodeDrawing(answer);
