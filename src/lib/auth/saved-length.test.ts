@@ -1,28 +1,34 @@
 import { createServer, get, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
+import { brotliCompressSync, brotliDecompressSync } from "node:zlib";
 // @ts-expect-error The framework's own copy comes without declarations.
 import compression from "next/dist/compiled/compression";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { savedLength } from "@/lib/export/saved-length";
-import { installIngress, LENGTH_HEADER } from "./ingress.mjs";
+import { CODING_HEADER, installIngress, LENGTH_HEADER } from "./ingress.mjs";
 
 /**
  * A download arrives with its length. The framework takes a route's own
  * content-length off, so the server puts the stated one on as the answer goes
- * out, after the framework's compression has decided what it does.
+ * out, after the framework's compression has decided what it does. So it is
+ * with the coding of an answer that a route sends packed.
  */
 const FILE = "name,depth\n".repeat(4000);
 const ANSWERS: Record<string, Record<string, string>> = {
   "/saved": { "content-type": "text/csv; charset=utf-8", "cache-control": "private, no-store, no-transform", ...savedLength(FILE.length) },
   "/compressed": { "content-type": "text/csv; charset=utf-8", "cache-control": "private, no-store", ...savedLength(FILE.length) },
   "/unstated": { "content-type": "application/octet-stream" },
+  "/packed": { "content-type": "application/octet-stream", "content-encoding": "br", [CODING_HEADER]: "br" },
 };
+/** What the framework takes off a route's answer. */
+const TAKEN_OFF = ["content-length", "content-encoding"];
 const server = createServer((request, response) => {
   compression()(request, response, () => {});
-  for (const [name, value] of Object.entries(ANSWERS[request.url!])) if (name !== "content-length") response.setHeader(name, value);
+  for (const [name, value] of Object.entries(ANSWERS[request.url!])) if (!TAKEN_OFF.includes(name)) response.setHeader(name, value);
   response.flushHeaders();
-  response.write(FILE.slice(0, 1000));
-  response.end(FILE.slice(1000));
+  const body = request.url === "/packed" ? brotliCompressSync(FILE) : Buffer.from(FILE);
+  response.write(body.subarray(0, 20));
+  response.end(body.subarray(20));
 });
 beforeAll(async () => {
   installIngress();
@@ -57,4 +63,11 @@ it("leaves an answer that states none as it is", async () => {
   const { headers, body } = await read("/unstated");
   expect(headers["content-length"]).toBeUndefined();
   expect(body.toString()).toBe(FILE);
+});
+
+it("says how an answer is packed that its route packed", async () => {
+  const { headers, body } = await read("/packed");
+  expect(headers["content-encoding"]).toBe("br");
+  expect(headers).not.toHaveProperty(CODING_HEADER);
+  expect(brotliDecompressSync(body).toString()).toBe(FILE);
 });

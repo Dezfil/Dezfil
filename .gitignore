@@ -20,6 +20,9 @@ next-env.d.ts
 /templates.lock
 /.templates-install-*
 
+# the shipped templates' drawings, made for one build of the server
+/template-drawings/
+
 # test data
 /test-data/
 

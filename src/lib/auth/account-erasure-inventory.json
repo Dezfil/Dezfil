@@ -571,6 +571,11 @@
       "rule": "Forget whether each remembered query text answers the same from the same data, and with it the text; a judgement still being made is not kept.",
       "fixture": "memory:src/lib/query/settled-sql.ts#verdicts"
     },
+    "memory:src/lib/templates/ready-drawings.ts#digests": {
+      "action": "purge",
+      "rule": "Forget the checksum of each table's file that was compared with the shipped templates' tables, and with it the file's name; one still being read is not kept.",
+      "fixture": "memory:src/lib/templates/ready-drawings.ts#digests"
+    },
     "memory:src/lib/query/staging.ts#leaseStagingInputs": {
       "action": "erase",
       "rule": "Dispose target staging capabilities and weak entries after leases release and unlink succeeds; preserve unrelated capabilities.",
@@ -4397,6 +4402,32 @@
     "memory:src/lib/query/settled-sql.ts#verdicts": {
       "stores": [
         "memory:src/lib/query/settled-sql.ts#verdicts"
+      ]
+    },
+    "memory:src/lib/templates/ready-drawings.ts#digests": {
+      "stores": [
+        "memory:src/lib/templates/ready-drawings.ts#digests"
+      ]
+    },
+    "memory:src/lib/templates/ready-drawings.ts#shipped": {
+      "stores": [
+        "memory:immutable-configuration"
+      ]
+    },
+    "location:src/lib/templates/ready-drawings.ts#checksumOf.file:dataDir": {
+      "stores": [
+        "file:tables"
+      ],
+      "roots": [
+        "."
+      ]
+    },
+    "location:src/lib/templates/ready-drawings.ts#checksumOf.file:path.join": {
+      "stores": [
+        "file:tables"
+      ],
+      "roots": [
+        "*"
       ]
     },
     "memory:src/lib/query/staging.ts#leaseStagingInputs": {

@@ -7,6 +7,7 @@ import { openPrivateState } from "../auth/private-state";
 import { endTraversalsWith, traversalKept, traversalTaken } from "../auth/kept-traversals";
 import { DISPLAY_NAME_EVENT } from "../UserBadge";
 import { unsavedKnown } from "../unsaved-note";
+import { accountRequest } from "./api";
 import { readLastTab, writeLastTab } from "./last-tab";
 import { storageReadFixture, storedRead } from "./read-fixture";
 import { SettingsFrame } from "./SettingsFrame";
@@ -17,10 +18,15 @@ import { SettingsFrame } from "./SettingsFrame";
  * session reopens. The reads are faked; nothing here reaches a server.
  */
 
-const nav = vi.hoisted(() => ({ pathname: "/settings", hash: "", replace: vi.fn(), push: vi.fn() }));
+const nav = vi.hoisted(() => {
+  const now = { pathname: "/settings", hash: "", replace: vi.fn(), push: vi.fn(), refresh: vi.fn() };
+  // One router for as long as the page stands, as the framework's.
+  const router = { replace: (...to: unknown[]) => now.replace(...to), push: (...to: unknown[]) => now.push(...to), refresh: () => now.refresh(), prefetch: () => {} };
+  return Object.assign(now, { router });
+});
 vi.mock("next/navigation", () => ({
   usePathname: () => nav.pathname,
-  useRouter: () => ({ replace: nav.replace, push: nav.push, prefetch: vi.fn() }),
+  useRouter: () => nav.router,
 }));
 vi.mock("next/link", () => ({
   default: ({ href, children, className, "aria-current": current }: {
@@ -70,7 +76,7 @@ beforeEach(() => {
     nav.pathname = at < 0 ? address : address.slice(0, at);
     nav.hash = at < 0 ? "" : address.slice(at);
   });
-  nav.push = vi.fn();
+  nav.push = vi.fn(); nav.refresh = vi.fn();
   browser.state = null; browser.pushed = []; browser.steps = [];
   vi.stubGlobal("sessionStorage", memoryStorage());
   vi.stubGlobal("localStorage", memoryStorage());
@@ -319,6 +325,20 @@ describe("the Settings frame", () => {
     nav.pathname = "/settings/tokens"; await follow();
     nav.pathname = "/settings/general"; await follow();
     expect(tabContent().querySelector("input")?.value).toBe("Atlas North");
+  });
+
+  it("has the pages fetched ahead fetched again once it is left after a change, and not before", async () => {
+    await open("/settings/account");
+    await act(async () => root.unmount());
+    expect(nav.refresh).not.toHaveBeenCalled();
+    root = createRoot(container as unknown as Element);
+    await open("/settings/account");
+    await accountRequest("/api/account/tokens", "POST", { name: "Field laptop" });
+    nav.pathname = "/settings/general"; await follow();
+    expect(nav.refresh).not.toHaveBeenCalled();
+    await act(async () => root.unmount());
+    expect(nav.refresh).toHaveBeenCalledTimes(1);
+    root = createRoot(container as unknown as Element);
   });
 
   it("gives a member General from the entry read, disabled", async () => {

@@ -7,6 +7,22 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- **Templates open at once.** A template's map shows within about half a second, where the large
+  ones took two to ten, and its data comes with it or right after. The server no longer draws the
+  layers of a template each time: the container image holds them drawn, in a form about a third the
+  size. Pointing at a template begins to load it. A copy of a template takes the same drawings, for
+  as long as its layers draw what the template's do, and opens with what the dialog has loaded.
+- Every map now shows before its layers, and each layer as soon as it is there, in the editor, on a
+  shared map and on a template. Before, a map stayed empty until the last layer had come. The code
+  that draws maps is loaded while you are on **Home**, **Maps** or **Templates**, not when you open
+  one. None of this asks another server for anything.
+- Shapes with hundreds of holes, such as a forest with its clearings, are filled many times faster.
+  The page no longer stands still for seconds while they are drawn.
+- If you build Dezfil yourself, run `npm run templates:draw` after `npm run build`. Without it
+  everything works, and the server draws a template's layers when they are asked for.
+
 ## [0.14.2]
 
 ### Changed

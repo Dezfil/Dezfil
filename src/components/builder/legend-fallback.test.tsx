@@ -7,6 +7,7 @@ import type { InstanceDefaults } from "@/lib/settings/defaults";
 import { defaultStyle } from "@/lib/style/defaults";
 import { POINTS_VIZ } from "@/lib/viz";
 import type { CameraHandle } from "../map/camera-handle";
+import { answersHere } from "../reader/load-reader";
 import { ReaderStage } from "../reader/MapReader";
 import { ScreenDefaultsProvider } from "../screen-defaults";
 import { builderBasemap } from "./builder-basemap";
@@ -70,7 +71,7 @@ function BuilderStage() {
   );
 }
 
-const reader = () => <ReaderStage mapId="map-1" map={map} projectId={null} renders={renders} {...basemapProps} />;
+const reader = () => <ReaderStage mapId="map-1" map={map} projectId={null} answers={answersHere(renders)} {...basemapProps} />;
 
 /** Which corners hold the legend: each corner's markup runs from its
  * marker to the next corner's. */

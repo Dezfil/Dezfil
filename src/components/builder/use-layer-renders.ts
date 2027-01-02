@@ -3,15 +3,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Bounds } from "@/lib/geo-bounds";
 import { rowsChanged } from "./filters/rows-changed";
+import type { LayerSeeds } from "../map-ahead";
 import { beingMade, fetchLayerRender, renderBounds } from "./render-data";
 import { RenderOrder, type Renders } from "./render-order";
 
-/** Ask again for every listed layer's render, as one replacement: the
- * answers, or null when it was cancelled or a later replacement overtook
- * it. A seed answers for the layers it holds without a request. */
+/** Ask again for every listed layer's render, as one replacement: what is
+ * shown then, which may be newer than what it was answered, or null when it
+ * was cancelled or a later replacement overtook it. A seed answers for the layers it holds without a request, now or once
+ * it is there. `asTheyCome` shows each answer by itself: for a map that
+ * opens, where no drawing stands that the rest would have to match. */
 export type ReplaceRenders = (
   layerIds: readonly string[],
-  options?: { seed?: Renders; cancelled?: () => boolean },
+  options?: { seed?: LayerSeeds; cancelled?: () => boolean; asTheyCome?: boolean },
 ) => Promise<Renders | null>;
 
 /**
@@ -65,15 +68,18 @@ export function useLayerRenders() {
     if (layerIds.some((id) => !(id in rendersRef.current))) placedRef.current = null;
     const begun = order.replace(rendersRef.current, layerIds);
     show(begun.shown);
-    const entries = await Promise.all(
-      layerIds.map(async (id) => [id, options.seed?.[id] ?? await fetchLayerRender(id)] as const),
-    );
+    const entries = await Promise.all(layerIds.map(async (id) => {
+      const data = await (options.seed?.[id] ?? fetchLayerRender(id));
+      // The replacement goes on: what it settles in the end is this answer.
+      const next = options.asTheyCome && !options.cancelled?.() && order.settle(rendersRef.current, begun.ticket, { [id]: data });
+      if (next) show(next);
+      return [id, data] as const;
+    }));
     if (options.cancelled?.()) return null;
-    const answers: Renders = Object.fromEntries(entries);
-    const next = order.settle(rendersRef.current, begun.ticket, answers);
+    const next = order.settle(rendersRef.current, begun.ticket, Object.fromEntries(entries));
     if (!next) return null;
     settle(next);
-    return answers;
+    return next;
   }, [order, show, settle]);
 
   const removeRender = useCallback((layerId: string) => {

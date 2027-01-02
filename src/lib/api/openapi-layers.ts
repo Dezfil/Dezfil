@@ -294,7 +294,9 @@ export const LAYER_QUERY_PATHS = {
           "Success. An inline answer is private, no-cache with an entity tag of everything it was drawn from: the layer, its map's " +
           "timeline and widgets, the data in the reader's reach and the limits. An If-None-Match that names the current tag is answered " +
           "304, after the same access check and before anything is drawn. Every other answer is private, no-store, a query that reads " +
-          "the clock or draws random rows among them."),
+          "the clock or draws random rows among them. A request whose Accept names application/vnd.dezfil.drawing.v1 may be answered in " +
+          "that form, which the app's own pages read: the same answer packed by columns, for a layer that draws what a shipped template " +
+          "draws. It changes without notice; ask for application/json."),
         "304": { description: "The layer's inline drawing is unchanged for this reader: its entity tag matches If-None-Match." },
       },
     }))),

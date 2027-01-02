@@ -4,12 +4,16 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { TemplateDetail } from "@/lib/templates/card";
 import { formatBytes, readApiError } from "../api";
+import { savesData } from "../at-rest";
+import { loadBuilderCode } from "../builder/builder-code";
 import { serverUnreachable } from "../failure-copy";
+import { opensWith, readingForCopy, type HeldReading } from "../map-ahead";
 import { badName, NameField, namingRefusal, type NamingProblem } from "../NameField";
 import { NAME_LIMIT, tooLong } from "../name-limit";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { FieldMessage } from "../ui/Field";
+import { templateMapId } from "./template-ahead";
 import { comesWith } from "./template-view-model";
 import styles from "./TemplateCopyDialog.module.css";
 
@@ -25,6 +29,9 @@ import styles from "./TemplateCopyDialog.module.css";
  * template's page, else the read of one answered once as the dialog
  * opened. Nothing reads the template again before confirming, so a newer
  * version listed meanwhile changes nothing here.
+ *
+ * While its words are read, the template's layers begin to come: the copy
+ * draws the same ones, and opens with them (map-ahead.ts).
  */
 
 
@@ -92,6 +99,19 @@ export function TemplateCopyDialog({
     );
   }, [id]);
 
+  // The layers the copy opens with, held for as long as the dialog stands.
+  const reading = useRef<HeldReading | null>(null);
+  const stands = useRef(false);
+  useEffect(() => { stands.current = true; return () => { stands.current = false; }; }, []);
+  const mapId = shown.status === "shown" && shown.template.kind === "map" ? shown.template.contents?.mapId ?? null : null;
+  useEffect(() => {
+    if (mapId !== null) { reading.current ??= readingForCopy(mapId); if (!savesData()) void loadBuilderCode(); }
+    return () => {
+      reading.current?.release();
+      reading.current = null;
+    };
+  }, [mapId]);
+
   const confirm = async () => {
     if (shown.status !== "shown" || copying) return;
     const described = shown.template;
@@ -115,6 +135,7 @@ export function TemplateCopyDialog({
         setCopying(false);
         return;
       }
+      if (described.kind === "map" && stands.current) reading.current ??= readingForCopy(templateMapId(described));
     }
     const copied = await post(`${at}/copy`, { name: typed, distinctName: true, version: described.version }, "copy the template");
     if ("refused" in copied) {
@@ -125,6 +146,7 @@ export function TemplateCopyDialog({
     const { project, members } = (await copied.answer.json()) as Landed;
     const recipe = members.recipes[0];
     const map = members.maps[0];
+    if (described.kind === "map" && map && reading.current) opensWith(map.id, reading.current);
     router.push(
       described.kind === "workflow" && recipe ? `/workflows/${recipe.id}` : map ? `/maps/${map.id}` : `/projects/${project.id}`,
     );

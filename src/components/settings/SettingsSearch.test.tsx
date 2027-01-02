@@ -21,7 +21,7 @@ import { formatExactTime } from "../when";
 const nav = vi.hoisted(() => ({ pathname: "/settings", hash: "", replace: vi.fn(), push: vi.fn() }));
 vi.mock("next/navigation", () => ({
   usePathname: () => nav.pathname,
-  useRouter: () => ({ replace: nav.replace, push: nav.push, prefetch: vi.fn() }),
+  useRouter: () => ({ replace: nav.replace, push: nav.push, prefetch: vi.fn(), refresh: vi.fn() }),
 }));
 vi.mock("next/link", () => ({
   default: ({ href, children, className, id, "aria-current": current }: {

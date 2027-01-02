@@ -5,6 +5,7 @@ import type { Layer, MapWithLayers } from "@/lib/metadata/maps";
 import { defaultStyle } from "@/lib/style/defaults";
 import { POINTS_VIZ } from "@/lib/viz";
 import type { LayerRenderData } from "../builder/render-data";
+import { answersHere } from "./load-reader";
 import { ReaderStage } from "./MapReader";
 import { BASEMAPS } from "@/lib/test-support/basemaps";
 
@@ -35,7 +36,7 @@ const drawn = { layerId: "l-stations", ok: true, geojson: { type: "FeatureCollec
 const refused: LayerRenderData = { layerId: "l-roads", ok: false, error: { code: "sql_error", message: 'The table "roads" is not available to you.' } };
 
 const render = (m: MapWithLayers, renders: Record<string, LayerRenderData>) => renderToStaticMarkup(
-  <ReaderStage mapId="map-1" map={m} projectId={null} renders={renders}
+  <ReaderStage mapId="map-1" map={m} projectId={null} answers={answersHere(renders)}
     basemapUrl="https://tiles.test/style.json" basemapOverrideUrl={null} basemapOverrideAttribution={[]} basemaps={BASEMAPS} />,
 );
 /** One corner's markup, box after box: the page's words and the legend each

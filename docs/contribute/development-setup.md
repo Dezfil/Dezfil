@@ -99,7 +99,7 @@ Give each instance its own data folder and port, so test writes never reach your
 DEZFIL_DATA_DIR="$(mktemp -d)" PORT=3310 npm run dev
 ```
 
-For a production build, run `npm run build`, then `npm start` in place of `npm run dev`.
+For a production build, run `npm run build`, then `npm start`. `npm run templates:draw` between them makes templates open fast.
 
 The scripts and specs below write real accounts, maps and links. Point them at a scratch instance on port 3300 or higher.
 
@@ -116,6 +116,8 @@ A standalone you start by hand needs what the [Dockerfile](../../Dockerfile)'s l
 
 ```sh title="Terminal"
 cp -R public templates .next/standalone/
+# Only after npm run templates:draw:
+cp -R template-drawings .next/standalone/
 cp -R .next/static .next/standalone/.next/
 mkdir -p .next/standalone/scripts .next/standalone/src/lib/{auth,assistant,engine,query}
 cp scripts/ingress-preload.mjs scripts/preload-options.mjs .next/standalone/scripts/
@@ -431,6 +433,7 @@ A script writes each of these. Run it and commit what changed, rather than editi
 | The plugin guidance file and its licence | `node scripts/generate-dezfil-guidance.mjs` | `npm run lint:plugin` |
 | The assistant baselines | `node scripts/generate-assistant-baselines.mjs`; review every changed definition before committing | The assistant contract and provider request tests |
 | A plugin package for one instance | `node scripts/prepare-dezfil-plugin.mjs --output <NEW_FOLDER> --base-url <ORIGIN>` | Not committed: prepare a fresh copy when the instance address changes |
+| The drawings of the shipped templates' layers in `template-drawings/` | `npm run templates:draw`, after `npm run build` | Not committed: the image makes its own, and a server of another build ignores them |
 | The shipped templates in `templates/`, one released archive at a time | `npm run templates:install -- <ARCHIVE> --sha256 <SHA256> --size <BYTES>`, as [`scripts/install-template.md`](../../scripts/install-template.md) says | Not checked for staleness: install each release once, from its checksum and size |
 
 Pixel baselines are cut by hand:

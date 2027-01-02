@@ -5,6 +5,8 @@ import type { ExtentLayer } from "@/lib/map-extent";
 import type { LiveDim } from "@/lib/live-filters";
 import { readApiFailure } from "../api";
 import { readAgain } from "../read-again";
+import { decodeDrawing } from "@/lib/drawing-wire/decode";
+import { DRAWING_TYPE } from "@/lib/drawing-wire/format";
 
 export type GeometryKind = "point" | "line" | "polygon" | "mixed" | null;
 
@@ -115,15 +117,21 @@ export function vizTile(
   };
 }
 
+/** A layer is read in the compact form where the server has it so, else as
+ * JSON. */
+const ACCEPT = { accept: `${DRAWING_TYPE}, application/json` };
+
 /** Fetch a single layer's render data. Never throws — a failed render is a
  * layer state, not a page error (spec: errored layers). */
 export async function fetchLayerRender(
   layerId: string,
   fetcher: typeof fetch = fetch,
+  signal?: AbortSignal,
 ): Promise<LayerRenderData> {
   try {
-    const response = await readAgain(`/api/layers/${layerId}/render`, {}, fetcher);
+    const response = await readAgain(`/api/layers/${layerId}/render`, { headers: ACCEPT, ...(signal ? { signal } : {}) }, fetcher);
     if (!response.ok) return { layerId, ok: false, error: await readApiFailure(response) };
+    if (response.headers.get("content-type") === DRAWING_TYPE) return decodeDrawing(await response.arrayBuffer(), layerId);
     return (await response.json()) as LayerRenderData;
   } catch {
     return {

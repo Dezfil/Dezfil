@@ -7,6 +7,7 @@ import { AttentionArea, type AttentionRowView } from "../projects/AttentionArea"
 import { useSignedInLabel } from "../sharing/signed-in";
 import { useInstanceName } from "../shell/path-model";
 import { TemplateCopyDialog } from "../templates/TemplateCopyDialog";
+import { useTemplateCodeAtRest } from "../templates/template-ahead";
 import { templateAddress, templatePictureAddresses } from "../templates/template-model";
 import { holdPicturesWhenIdle } from "../held-pictures";
 import { useTheme } from "../theme";
@@ -63,6 +64,7 @@ export function HomeScreen({
   // The Templates page's pictures, so it opens with all of them.
   const templates = reads.templates.status === "ready" ? reads.templates.value.templates : null;
   useEffect(() => (templates ? holdPicturesWhenIdle(templatePictureAddresses(templates, theme)) : undefined), [templates, theme]);
+  useTemplateCodeAtRest(Object.values(reads).every((read) => read.status !== "pending"), templates);
   const view = useMemo(
     () => homeView(reads, { name: label?.name ?? null, sqlName: label?.sqlName ?? null }),
     [reads, label],

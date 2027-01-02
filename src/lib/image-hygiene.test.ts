@@ -15,6 +15,7 @@ import dockerIgnore from "@balena/dockerignore";
 import {
   judge,
   cataloguePresence,
+  drawingsPresence,
   imageArchitecture,
   ingressPresence,
   INGRESS_REPO_PATHS,
@@ -359,6 +360,21 @@ describe("image inventory judge", () => {
     const tracked = trackedManifest(root) as Set<string>;
     expect(tracked.has("src/lib/api/errors.ts")).toBe(true);
     expect(tracked.has("src/lib/no-such-file.ts")).toBe(false);
+  });
+});
+
+describe("the shipped templates' drawings in the image", () => {
+  const drawing = `f /app/template-drawings/${"a1".repeat(32)}.drawing`, index = "f /app/template-drawings/index.json";
+  it("requires the index and a drawing, which git does not track", () => {
+    expect(drawingsPresence([...CLEAN, index, drawing])).toEqual([]);
+    expect(judge([...CLEAN, index, drawing], new Set(["src/lib/api/errors.ts", "public/favicon.svg", "scripts/journey.mjs"]))).toEqual([]);
+    for (const listing of [CLEAN, [...CLEAN, index], [...CLEAN, drawing]]) expect(drawingsPresence(listing)).toHaveLength(1);
+  });
+  it("refuses everything else in their folder", () => {
+    expect(judge(["f /app/template-drawings/notes.txt", "f /app/template-drawings/stations.parquet"], new Set())).toEqual([
+      "file class the template-drawings/ tree never holds: /app/template-drawings/notes.txt",
+      "file class the template-drawings/ tree never holds: /app/template-drawings/stations.parquet",
+    ]);
   });
 });
 

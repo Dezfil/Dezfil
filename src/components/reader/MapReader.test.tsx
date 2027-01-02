@@ -7,7 +7,8 @@ import { defaultStyle } from "@/lib/style/defaults";
 import { POINTS_VIZ } from "@/lib/viz";
 import type { LayerRenderData } from "../builder/render-data";
 import { MapOpeningProvider } from "../map-opening";
-import { hiddenWords, loadReader, ReaderStage } from "./MapReader";
+import { answersHere, loadReader } from "./load-reader";
+import { hiddenWords, ReaderStage } from "./MapReader";
 import { BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
@@ -53,7 +54,7 @@ const renders: Record<string, LayerRenderData> = {
 };
 
 describe("the Viewer's reader", () => {
-  it("reads the map and each layer's render and writes nothing", async () => {
+  it("reads the map, then each layer's render by itself, and writes nothing", async () => {
     const calls: { url: string; method: string }[] = [];
     const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
@@ -62,17 +63,18 @@ describe("the Viewer's reader", () => {
       const id = url.split("/")[3];
       return Response.json(renders[id]);
     });
-    const loaded = await loadReader("map-1", fetcher as typeof fetch);
+    const loaded = await loadReader("map-1", { fetcher: fetcher as typeof fetch });
     expect(loaded.map.name).toBe("Station catchments");
     expect(loaded.projectId).toBe("berlin");
-    expect(Object.keys(loaded.renders).sort()).toEqual(["l-roads", "l-stations"]);
+    expect(loaded.answers.here).toEqual({});
+    expect(await loaded.answers.all()).toEqual(renders);
     expect(calls.map((c) => c.url).sort()).toEqual(["/api/layers/l-roads/render", "/api/layers/l-stations/render", "/api/maps/map-1"]);
     expect(calls.every((c) => c.method === "GET")).toBe(true);
   });
 
   it("presents the map as a reader would see it, with no authoring part at all", () => {
     renderToStaticMarkup(
-      <ReaderStage mapId="map-1" map={map} projectId="berlin" renders={renders}
+      <ReaderStage mapId="map-1" map={map} projectId="berlin" answers={answersHere(renders)}
         basemapUrl="https://tiles.test/style.json" basemapOverrideUrl={null} basemapOverrideAttribution={[]} basemaps={BASEMAPS} />,
     );
     const props = presented.props!;
@@ -87,7 +89,7 @@ describe("the Viewer's reader", () => {
 
   it("keeps zoom, north and fit, and nothing that edits", () => {
     const html = renderToStaticMarkup(
-      <ReaderStage mapId="map-1" map={map} projectId={null} renders={renders}
+      <ReaderStage mapId="map-1" map={map} projectId={null} answers={answersHere(renders)}
         basemapUrl="https://tiles.test/style.json" basemapOverrideUrl={null} basemapOverrideAttribution={[]} basemaps={BASEMAPS} />,
     );
     for (const kept of ["Zoom in", "Zoom out", "Fit to data"]) expect(html).toContain(kept);
@@ -99,7 +101,7 @@ describe("the Viewer's reader", () => {
   const lena = { name: "Lena Fischer", sqlName: "lena_fischer" };
   const stood = (over: object = {}, props: object = {}, drawn = renders) => renderToStaticMarkup(
     <SignedIn account={{ name: "Jonas Weber", sqlName: "jonas_weber" }}>
-      <ReaderStage mapId="map-1" map={{ ...map, owner: lena, ownerDeactivated: false, ...over } as MapWithLayers} projectId={null} renders={drawn}
+      <ReaderStage mapId="map-1" map={{ ...map, owner: lena, ownerDeactivated: false, ...over } as MapWithLayers} projectId={null} answers={answersHere(drawn)}
         basemapUrl="https://tiles.test/style.json" basemapOverrideUrl={null} basemapOverrideAttribution={[]} basemaps={BASEMAPS} {...props} />
     </SignedIn>,
   );
@@ -143,7 +145,7 @@ describe("the Viewer's reader", () => {
 
   it("stands the control stack top right, as the published viewer's corners in its reference draw it", () => {
     const html = renderToStaticMarkup(
-      <ReaderStage mapId="map-1" map={map} projectId={null} renders={renders}
+      <ReaderStage mapId="map-1" map={map} projectId={null} answers={answersHere(renders)}
         basemapUrl="https://tiles.test/style.json" basemapOverrideUrl={null} basemapOverrideAttribution={[]} basemaps={BASEMAPS} />,
     );
     expect(html).toMatch(/data-reader-stack="top-right"[^>]*>[\s\S]*Zoom in/);
@@ -154,7 +156,7 @@ describe("the Viewer's reader", () => {
       { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [13.3, 52.4] } },
       { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [13.5, 52.6] } },
     ] } } as unknown as LayerRenderData };
-    const stage = <ReaderStage mapId="map-1" map={map} projectId={null} renders={drawn}
+    const stage = <ReaderStage mapId="map-1" map={map} projectId={null} answers={answersHere(drawn)}
       basemapUrl="https://tiles.test/style.json" basemapOverrideUrl={null} basemapOverrideAttribution={[]} basemaps={BASEMAPS} />;
     renderToStaticMarkup(stage);
     expect((presented.props!.map as MapWithLayers).viewport).toEqual(map.viewport);

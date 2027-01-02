@@ -44,6 +44,9 @@ RUN keep="$(node -p "require('./node_modules/better-sqlite3/lib/binding.js').get
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
     && rm -rf /var/lib/apt/lists/* \
     && node scripts/install-duckdb-extensions.mjs /app/duckdb-extensions
+# Draw the shipped templates' layers once, with the engine and the build the
+# image ships, so nobody who opens one waits for the same drawing again.
+RUN DUCKDB_EXTENSION_DIR=/app/duckdb-extensions node scripts/draw-templates.mjs
 
 FROM node:24-slim AS runner
 WORKDIR /app
@@ -80,6 +83,7 @@ COPY --from=build --chown=node:node /app/src/lib/assistant/model-catalogue.json 
 # The shipped templates: an index and one installed folder per version,
 # read at their source-relative path, so they work with no network.
 COPY --from=build --chown=node:node /app/templates ./templates
+COPY --from=build --chown=node:node /app/template-drawings ./template-drawings
 # Next's standalone server does not promise to copy `public`; carry the
 # application-owned runtime assets explicitly (including the MVT parser
 # worker) so the one-container renderer never depends on build leftovers.

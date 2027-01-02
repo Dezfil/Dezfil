@@ -295,6 +295,8 @@ describe("a copy of a map template", () => {
     expect(Object.keys(await tableFiles()).sort()).toEqual(copied.members.tables.map((t) => `${t.id}.parquet`).sort());
 
     const { map } = copied;
+    // Until it is saved, which a page tells by these, it draws what the template draws.
+    for (const made of [map, ...map.layers] as unknown as { createdAt: string; updatedAt: string }[]) expect(made).toMatchObject({ updatedAt: made.createdAt, createdAt: expect.any(String) });
     expect(map).toMatchObject({ name: "Harbour stations", owner: { name: "member" }, home: ownHome, projectId: copied.project.id,
       published: false, widgetsPublished: true, viewport: { lng: -0.12, lat: 51.505, zoom: 12 } });
     const stations = map.layers.find((l) => l.name === "Stations")!;

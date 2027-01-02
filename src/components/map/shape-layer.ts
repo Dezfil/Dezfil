@@ -4,6 +4,7 @@ import type { MapLibreOverlay } from "@deck.gl/maplibre";
 import { painted, readAsOutlines } from "@/lib/style/drawn";
 import type { LayerStyle } from "@/lib/style/style";
 import type { LayerViz } from "@/lib/viz";
+import { PiercedFill } from "./pierced-fill";
 
 /**
  * A layer's shapes, with one rule deck does not have: shapes of which one sees
@@ -80,7 +81,8 @@ export class ShapeLayer extends GeoJsonLayer<unknown, ShapeProps> {
 const isFill = (layer: unknown, id: string): layer is DeckLayer => (layer as DeckLayer | null)?.id === `${id}-polygons-fill`;
 
 /** The props of a layer's shapes, as the canvas and its tiles make them. */
-export const shapeLayer = (props: object) => new ShapeLayer(props as GeoJsonLayerProps & ShapeProps);
+export const shapeLayer = (props: object) => new ShapeLayer({ _subLayerProps: FILL, ...(props as GeoJsonLayerProps & ShapeProps) });
+const FILL = { "polygons-fill": { type: PiercedFill } };
 
 /** What a click chooses: also an outline that it only lies inside of, and
  * none that it lies beside. */

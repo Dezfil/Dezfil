@@ -136,8 +136,9 @@ export interface RenderLayerOpts {
   limits?: RenderLimits;
   /** Asked on the evaluation's own connection once the layer is drawn, for
    * what only that connection can tell of it: an inline answer is complete,
-   * a tiled one has its archive or waits for it. */
-  drawn?: (conn: DuckDBConnection, mode: "inline" | "tiled") => Promise<void>;
+   * a tiled one has its archive or waits for it. The columns are the ones
+   * the query gives beside its geometries. */
+  drawn?: (conn: DuckDBConnection, mode: "inline" | "tiled", columns: string[]) => Promise<void>;
   /** Names the drawings the answer shows and their states. */
   drawings?: boolean;
   /** Takes a complete inline answer as the JSON it goes out as, where the
@@ -373,8 +374,10 @@ export async function layerAnswer(
     // draws with all of them applied. So the bytes of an answer that came
     // without some of its filters say nothing here, and those of the features
     // that they leave are read instead.
+    // A template's layer that is drawn says it as its copy will. Its refusal
+    // names the copy, which is the way on there.
     const sized = async (bytes: "fit" | "over" | "unread" = "fit") => {
-      if (opts.published || template) return null;
+      if (opts.published) return null;
       const settled = subFor(layer.filters);
       const features = held > caps.features && liveFiltered ? (await summarize(settled)).held : held;
       const large = features > caps.features || bytes === "over" || (bytes === "unread" && !(await fits(settled)));
@@ -400,7 +403,7 @@ export async function layerAnswer(
           ...(overBytes === undefined ? null : { overBytes }),
         },
       );
-      if (answer.ok) await opts.drawn?.(conn, "tiled");
+      if (answer.ok) await opts.drawn?.(conn, "tiled", names);
       // Ready tiles were made from the very files this evaluation read.
       const drawn = answer.tiles?.state === "ready" ? drawings() : null;
       return { ...answer, ...drawn, ...await sized(liveFiltered ? "unread" : overBytes === undefined ? "fit" : "over") };
@@ -433,7 +436,7 @@ export async function layerAnswer(
                 caps.features,
               ),
         ),
-        ...await sized(),
+        ...(template ? null : await sized()),
       };
     }
 
@@ -442,7 +445,7 @@ export async function layerAnswer(
     tooLarge = await sized();
     const drawn = await inline();
     if (drawn) {
-      await opts.drawn?.(conn, "inline");
+      await opts.drawn?.(conn, "inline", names);
       return drawn;
     }
     // Over the byte limit with the count within its cap, a layer takes
@@ -452,7 +455,7 @@ export async function layerAnswer(
       await applyEveryFilter();
       const settled = await inline();
       if (settled) {
-        await opts.drawn?.(conn, "inline");
+        await opts.drawn?.(conn, "inline", names);
         return settled;
       }
     }
@@ -464,7 +467,7 @@ export async function layerAnswer(
           ? templateRenderBytesRefusal(caps.bytes)
           : renderBytesExceeded(caps.bytes).message,
       ),
-      ...await sized(aggregated ? "fit" : "over"),
+      ...(template ? null : await sized(aggregated ? "fit" : "over")),
     };
   }, { signal, scope, again: true });
 }

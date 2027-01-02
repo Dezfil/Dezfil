@@ -7,6 +7,7 @@ export interface IngressRequest {
   socket: { remoteAddress?: string; encrypted?: boolean };
 }
 export const LENGTH_HEADER: "x-dezfil-length";
+export const CODING_HEADER: "x-dezfil-coding";
 export function normalizeAddress(value: string): string;
 export function trustedPeers(setting?: string): (address: string) => boolean;
 export function canonicalIngress(request: IngressRequest, trusted?: (address: string) => boolean): Ingress;
