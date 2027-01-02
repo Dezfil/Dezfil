@@ -20,6 +20,7 @@ import { holdPicturesWhenIdle } from "../held-pictures";
 import { filterLeft, rememberedTemplates, rememberFilter, rememberTemplates, standingTemplates } from "./list-memory";
 import { TemplateCard } from "./TemplateCard";
 import { TemplateCopyDialog } from "./TemplateCopyDialog";
+import { useTemplateCodeAtRest } from "./template-ahead";
 import styles from "./Templates.module.css";
 import {
   carriesTag,
@@ -116,6 +117,7 @@ export function TemplatesScreen() {
     if (list) rememberTemplates(list);
   }, [list]);
   useEffect(() => (list ? holdPicturesWhenIdle(templatePictureAddresses(list.templates, theme)) : undefined), [list, theme]);
+  useTemplateCodeAtRest(state.status !== "pending", list?.templates ?? null);
   const reading = first !== null && refreshes(first.catalogue) && answer === null;
   const line = screenLine(list, answer?.error ?? null, reading);
 

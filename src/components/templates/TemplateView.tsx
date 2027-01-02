@@ -11,7 +11,8 @@ import type { TemplateContents } from "@/lib/templates/opened";
 import { formatBytes, readApiError, readOperations } from "../api";
 import { useOperations } from "../builder/drawer/use-operations";
 import { serverUnreachable } from "../failure-copy";
-import { loadReader, type LayerAnswers, type LayerRenders, type ReaderData } from "../reader/load-reader";
+import { openReading } from "../map-ahead";
+import type { LayerAnswers, LayerRenders, ReaderData } from "../reader/load-reader";
 import { ReaderStage } from "../reader/MapReader";
 import { contributePath, releasePath } from "../shell/path-model";
 import { PlainCrumbTail } from "../shell/PlainCrumbTail";
@@ -246,8 +247,9 @@ function useAnswersHere(answers: LayerAnswers | null): LayerRenders {
 
 /** A map template: the reader's map on the template map's id, the panel
  * beside it. The map stands as soon as it is read, and each layer, in both,
- * as its answer comes. One read of the map feeds both; a failed read says why
- * in both, and either retry reads it again. */
+ * as its answer comes. One read of the map feeds both, begun already where
+ * somebody pointed at the template before they opened it; a failed read says
+ * why in both, and either retry reads it again. */
 function TemplateMap({
   opened,
   panel,
@@ -268,7 +270,8 @@ function TemplateMap({
   }, []);
   useEffect(() => {
     let cancelled = false;
-    loadReader(opened.mapId).then(
+    const reading = openReading(opened.mapId);
+    reading.data.then(
       (data) => {
         if (!cancelled) setState({ status: "ready", data });
       },
@@ -278,6 +281,7 @@ function TemplateMap({
     );
     return () => {
       cancelled = true;
+      reading.release();
     };
   }, [opened.mapId, attempt]);
   const renders = useAnswersHere(state.status === "ready" ? state.data.answers : null);

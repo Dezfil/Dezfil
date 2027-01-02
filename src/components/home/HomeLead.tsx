@@ -14,6 +14,7 @@ import {
   graphSteps,
   templatePictureAddress,
 } from "../templates/template-model";
+import { usePointing } from "../templates/template-ahead";
 import templateStyles from "../templates/Templates.module.css";
 import { useTheme, type Theme } from "../theme";
 import { AsyncState } from "../ui/AsyncState";
@@ -137,9 +138,19 @@ function TemplateLead({
   onCopy: () => void;
 }) {
   const { theme } = useTheme();
+  const pointed = usePointing(card);
   const sources = creditLine(card.sources);
   return (
-    <article className={`${gallery.card} ${styles.leadCard}`} data-template={card.id}>
+    <article
+      className={`${gallery.card} ${styles.leadCard}`}
+      data-template={card.id}
+      onPointerEnter={pointed.onPointerEnter}
+      onPointerLeave={pointed.onPointerLeave}
+      onPointerDown={pointed.onPointerDown}
+      onPointerCancel={pointed.onPointerCancel}
+      onFocus={pointed.onFocus}
+      onBlur={pointed.onBlur}
+    >
       <div
         role="link"
         tabIndex={0}

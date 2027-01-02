@@ -5,6 +5,7 @@ import { OPERATIONS } from "@/lib/operations/catalog";
 import { defaultStyle } from "@/lib/style/defaults";
 import type { TemplateDetail } from "@/lib/templates/card";
 import type { TemplateContents } from "@/lib/templates/opened";
+import { forgetReadings, readAhead } from "../map-ahead";
 import { installDomHost, type HostElement } from "../testing/dom-host";
 import { WorkflowCanvas } from "../workflow-canvas/WorkflowCanvas";
 import type { WorkflowStage } from "../workflow-canvas/WorkflowStage";
@@ -32,6 +33,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/templates/opened",
   useRouter: () => ({ refresh: nav.refresh, push: nav.push, replace: vi.fn() }),
 }));
+vi.mock("../map/map-code", () => ({ loadMapCode: async () => {} }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => <a href={href} {...rest}>{children}</a>,
 }));
@@ -179,6 +181,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   act(() => root.unmount());
+  forgetReadings();
   host.uninstall();
   vi.unstubAllGlobals();
 });
@@ -228,6 +231,16 @@ describe("a map template opened", () => {
     await act(async () => waiting.get("stations")!());
     await settle();
     expect(counts().map((count) => count!.includes("6"))).toEqual([true, true]);
+  });
+
+  it("takes what was read since somebody pointed at it, and asks for none of it again", async () => {
+    readAhead(HARBOUR_MAP.id);
+    await settle();
+    const before = calls.map((c) => c.path);
+    expect(before).toHaveLength(3);
+    await open(detail({}), opened("harbour-stations"), true);
+    expect(calls.slice(3).filter((c) => c.path !== "/api/operations")).toEqual([]);
+    expect(probe.stage).toMatchObject({ mapId: HARBOUR_MAP.id });
   });
 
   it("keeps the version it opened: every read names it, and the template is never read again", async () => {
