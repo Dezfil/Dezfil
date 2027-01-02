@@ -3,9 +3,20 @@ import { serverUnreachable } from "@/components/failure-copy";
 import { readJson } from "@/components/read-failure";
 import { WriteRefusal } from "./save-unit";
 
-export function accountRequest<T>(url: string, method = "GET", body?: unknown): Promise<T> {
-  return readJson("complete this request", url, { method, cache: "no-store",
+/** Whether a change was kept since this was asked last. Pages that were
+ * fetched ahead of their opening then say what was so before it. */
+let changed = false;
+export function takeChanged(): boolean {
+  const was = changed;
+  changed = false;
+  return was;
+}
+
+export async function accountRequest<T>(url: string, method = "GET", body?: unknown): Promise<T> {
+  const answer = await readJson<T>("complete this request", url, { method, cache: "no-store",
     ...(body === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }) });
+  if (method !== "GET") changed = true;
+  return answer;
 }
 export function failureMessage(error: unknown): string {
   return error instanceof Error ? error.message : serverUnreachable("complete this request");
@@ -30,5 +41,6 @@ export async function settingsWrite<T>(url: string, method: string, body: unknow
     const failure = await readApiFailure(response);
     throw new WriteRefusal(failure.code, failure.message, response.status);
   }
+  changed = true;
   return response.json() as Promise<T>;
 }

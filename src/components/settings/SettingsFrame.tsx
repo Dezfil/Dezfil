@@ -18,7 +18,7 @@ import { DataTab } from "./DataTab";
 import { LimitsTab } from "./LimitsTab";
 import { SecurityTab } from "./SecurityTab";
 import { SystemTab } from "./SystemTab";
-import { accountRequest, failureMessage } from "./api";
+import { accountRequest, failureMessage, takeChanged } from "./api";
 import { usePhonePage } from "@/components/phone/phone-page";
 import { SettingsColumn } from "./SettingsColumn";
 import { resolveSettingsAddress, SETTINGS_PATH, tabAddress } from "./settings-address";
@@ -130,6 +130,9 @@ export function SettingsFrame() {
   const openAddress = useEffectEvent((address: string) => {
     router.push(address, inSettings(new URL(address, window.location.href).pathname) ? { scroll: false } : undefined);
   });
+
+  // A page fetched ahead, as a template's is, is fetched again after a change.
+  useEffect(() => () => { if (takeChanged()) router.refresh(); }, [router]);
 
   useEffect(() => {
     const ask = () => new Promise<boolean>(settle => {
