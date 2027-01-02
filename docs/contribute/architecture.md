@@ -81,6 +81,7 @@ The [Dockerfile](../../Dockerfile) builds the image in stages on `node:24-slim`.
 | The native packages the standalone build leaves out: `@duckdb` and `better-sqlite3` | `/app/node_modules/` | The engine's and the metadata store's native code. `@duckdb` is copied whole; `better-sqlite3` keeps only the prebuilt binary it loads on the image's own platform |
 | The picture library `sharp`, the binary and libvips of the image's own architecture under `@img`, and `detect-libc` and `semver`, which it requires | `/app/node_modules/` | Profile pictures: read, cropped and written as WebP. It loads on first use, so without it only pictures are refused |
 | `public/`, the model catalogue and the shipped templates | At their paths in the source | Read at run time where the source keeps them |
+| The layers of the shipped templates, drawn by `scripts/draw-templates.mjs` for this build and the time zone UTC | `/app/template-drawings/` | A template and its copies open without a query. A server of another build or in another time zone ignores them and draws the layers itself |
 | `LICENSE` and `NOTICE` | `/app` | The licences of the code and the components the image carries |
 | The program of the hardened engine's process, with the modules it imports | `/app/src/lib/engine/`, `/app/src/lib/query/` | The server starts it with the first query |
 | The ingress preload and the account recovery script, with the modules they import | `/app/scripts/`, `/app/src/lib/auth/` | The preload starts before the server; an operator runs the recovery script |
@@ -91,7 +92,7 @@ The image runs as the unprivileged `node` user, listens on port 3000 and keeps i
 ## Follow a layer from the browser and back
 
 1. The builder asks for each layer's data with `GET /api/layers/<id>/render`, in `src/components/builder/render-data.ts`.
-2. The route, `src/app/api/layers/[id]/render/route.ts`, checks that the caller can reach the layer and passes the request's abort signal on.
+2. The route, `src/app/api/layers/[id]/render/route.ts`, checks that the caller can reach the layer and passes the request's abort signal on. For a layer of a shipped template, or of a copy whose layer still draws the same, it answers the app's pages with the drawing from `template-drawings/`, in the compact form of `src/lib/drawing-wire/`, and skips steps 3 to 5.
 3. `src/lib/layer-render.ts` builds the effective query with `src/lib/query/compile.ts`: the layer's SQL, refined by its filters, then aggregated by its visualization.
 4. `src/lib/query/bounded.ts` runs it on the hardened instance within a time budget. It stops the query when the budget runs out or the caller leaves.
 5. The answer carries GeoJSON for deck.gl. A point layer over the [render limits](../api/limits.md) answers with tiles instead, which `src/lib/tiles/build.ts` builds in the background.

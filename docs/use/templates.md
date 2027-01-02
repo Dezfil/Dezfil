@@ -72,7 +72,7 @@ A workflow example, such as **Health access in Rwanda**, opens on its workflow c
 A template's address, such as `/templates/earthquakes`, opens it for anyone with an account on your server. Send it to point a colleague at the template.
 
 > [!NOTE]
-> A card with a **Downloads … when opened** line holds a template, or a newer version of one, that your server does not have yet. Opening it downloads it first, once. After that it opens at once, for everyone on your server.
+> A card with a **Downloads … when opened** line holds a template, or a newer version of one, that your server does not have yet. Opening it downloads it first, once. After that it opens without a download, for everyone on your server.
 
 ## 3. Make a copy
 
