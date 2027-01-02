@@ -15,7 +15,7 @@ import { SettingsFrame } from "./SettingsFrame";
 const nav = vi.hoisted(() => ({ pathname: "/settings/account", hash: "", push: (() => {}) as (address: string) => void }));
 vi.mock("next/navigation", () => ({
   usePathname: () => nav.pathname,
-  useRouter: () => ({ replace: (address: string) => { nav.pathname = address.split("#")[0]; }, push: (address: string) => nav.push(address), prefetch: () => {} }),
+  useRouter: () => ({ replace: (address: string) => { nav.pathname = address.split("#")[0]; }, push: (address: string) => nav.push(address), prefetch: () => {}, refresh: () => {} }),
 }));
 // The router's own step, on the element a reader presses.
 vi.mock("next/link", () => ({
