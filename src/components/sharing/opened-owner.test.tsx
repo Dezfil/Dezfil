@@ -8,6 +8,7 @@ import { SignedIn } from "./signed-in";
 import { PlainCrumbTail } from "../shell/PlainCrumbTail";
 import { CrumbName } from "../WorkflowScreen";
 import { HeaderChrome } from "../builder/BuilderChrome";
+import { answersHere } from "../reader/load-reader";
 import { BASEMAPS } from "@/lib/test-support/basemaps";
 
 /**
@@ -114,7 +115,7 @@ describe("the reader", () => {
     const { ReaderStage } = await import("../reader/MapReader");
     const map = { id: "m", name: "Station catchments", lastChangedAt: "2026-10-02", lastChangedBy: bo, layers: [], widgets: [], timeline: null, viewport: { lng: 0, lat: 0, zoom: 2 }, owner: ada } as unknown as MapWithLayers;
     renderToStaticMarkup(
-      <ReaderStage mapId="m" map={map} projectId={null} renders={{}} basemapUrl="https://tiles.test/style.json"
+      <ReaderStage mapId="m" map={map} projectId={null} answers={answersHere({})} basemapUrl="https://tiles.test/style.json"
         basemapOverrideUrl={null} basemapOverrideAttribution={[]} basemaps={BASEMAPS} />,
     );
     expect(crumbs.owner).toEqual(ada);

@@ -400,13 +400,15 @@ export function useBuilderReload({
         void readHistory(mapId).then((facts) => {
           if (facts && !cancelled && facts.editRevision === sequence.revision && known.at === at) setHistory(facts);
         });
-        const answers = await replaceRenders(
-          body.layers.map((l) => l.id),
-          { seed: recoverySeed?.renders, cancelled: () => cancelled },
-        );
-        if (!answers) return;
         const loaded = body.layers.map((l) => l.id);
         const previous = loadedLayersRef.current?.mapId === mapId ? loadedLayersRef.current.ids : null;
+        // A map that opens shows each layer as it comes. Any later load stays
+        // one replacement.
+        const answers = await replaceRenders(loaded, {
+          seed: recoverySeed?.renders,
+          cancelled: () => cancelled, asTheyCome: !previous,
+        });
+        if (!answers) return;
         loadedLayersRef.current = { mapId, ids: new Set(loaded) };
         // Frame the data once it has loaded, when this load frames at all
         // (load-framing.ts). Done here in the load handler, not a reactive
@@ -415,11 +417,12 @@ export function useBuilderReload({
         const elsewhere = loaded.filter((id) => !drawnHereRef.current.has(id));
         if (loadFrames(previous, elsewhere, framedOpening) && !importFocusRef.current.active) {
           const b = renderBounds(Object.values(answers)), frame = (data: Bounds) => setFitBounds(previous ? [...data] : openingFrame(data));
-          if (b) frame(b);
-          // Tiles still being made do not say where they lie: framed once they
-          // are there, unless a person has moved the map by then.
-          else if (Object.values(answers).some(beingMade))
-            whenPlaced((placed) => { if (!cameraRef.current?.moved()) frame(placed); });
+          // A map that opens stands before its data is there, and stays where a
+          // person has moved it by then. Tiles still being made do not say where
+          // they lie: framed once they are there, on the same terms.
+          const unlessMoved = (data: Bounds) => { if (!cameraRef.current?.moved()) frame(data); };
+          if (b) (previous ? frame : unlessMoved)(b);
+          else if (Object.values(answers).some(beingMade)) whenPlaced(unlessMoved);
         }
       } catch (e) {
         if (!cancelled)

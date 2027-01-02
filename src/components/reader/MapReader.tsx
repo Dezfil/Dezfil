@@ -6,8 +6,6 @@ import type { MapWithLayers } from "@/lib/metadata/maps";
 import type { Bounds } from "@/lib/geo-bounds";
 import type { AttributionLine, BasemapStyle } from "@/lib/basemap";
 import { useTheme } from "@/components/theme";
-import { readAgain } from "../read-again";
-import { readJson } from "../read-failure";
 import { contributePath, releasePath } from "../shell/path-model";
 import { acceptedDocumentFacts } from "../accepted-document-facts";
 import { PlainCrumbTail } from "../shell/PlainCrumbTail";
@@ -29,6 +27,7 @@ import { beingMade, fetchLayerRender, renderBounds, type LayerRenderData } from 
 import { useStageEdges } from "../builder/use-stage-edge";
 import { mapWidgetEndpoints, useMapPresentation } from "../builder/use-map-presentation";
 import { useTimeline } from "../builder/use-timeline";
+import { loadReader, type LayerAnswers, type LayerRenders } from "./load-reader";
 import { useReaderWindow } from "./use-reader-window";
 import type { PersonLabel } from "../sharing/people";
 import { useSignedInSqlName } from "../sharing/signed-in";
@@ -49,28 +48,6 @@ import styles from "./MapReader.module.css";
  * widgets and the timeline are never persisted from here; there are no
  * editing shortcuts to press and no lock to undo.
  */
-
-export interface ReaderData {
-  map: MapWithLayers;
-  /** The project the map is filed in, when the reader reaches it. */
-  projectId: string | null;
-  renders: Record<string, LayerRenderData>;
-}
-
-/** The map and every layer's render, reads only. A layer's failed render
- * is that layer's state, never the page's. */
-export async function loadReader(
-  mapId: string,
-  fetcher: typeof fetch = fetch,
-): Promise<ReaderData> {
-  const map = await readJson<MapWithLayers & { projectId?: string | null }>(
-    "load the map", `/api/maps/${mapId}`, {}, (url, init) => readAgain(url, init, fetcher),
-  );
-  const entries = await Promise.all(
-    map.layers.map(async (l) => [l.id, await fetchLayerRender(l.id, fetcher)] as const),
-  );
-  return { map, projectId: map.projectId ?? null, renders: Object.fromEntries(entries) };
-}
 
 interface BasemapProps {
   basemapUrl: string | null;
@@ -97,6 +74,9 @@ function ReaderButtons({ children }: { children: ReactNode }) {
   return <div className={styles.stack} data-reader-stack="top-right" ref={room.hold("buttons")}>{children}</div>;
 }
 
+/** Whether every layer has answered, a failure being an answer too. */
+const allAnswered = (map: MapWithLayers, renders: LayerRenders): boolean => map.layers.every((l) => l.id in renders);
+
 /** Writes the reader never makes: the timeline's window, speed and dock
  * stay stored as the author left them. */
 const keepStored = async () => false;
@@ -106,7 +86,7 @@ export function ReaderStage({
   mapId,
   map: stored,
   projectId,
-  renders: loaded,
+  answers,
   basemapUrl,
   basemapOverrideUrl,
   basemapOverrideAttribution,
@@ -116,15 +96,17 @@ export function ReaderStage({
   mapId: string;
   map: MapWithLayers;
   projectId: string | null;
-  renders: Record<string, LayerRenderData>;
+  /** The layers' answers: the map stands at once, and each layer is on it
+   * once its own is there. */
+  answers: LayerAnswers;
   /** The stage stands beside a panel where the builder's inspector would
    * (a template's How it's made): it keeps the builder's edge, and the
    * page around it names it in the header and the path. */
   besidePanel?: boolean;
 }) {
   const { theme } = useTheme();
-  const [renders, setRenders] = useState(loaded);
-  const rendersRef = useRef(loaded);
+  const [renders, setRenders] = useState<Record<string, LayerRenderData>>(answers.here);
+  const rendersRef = useRef<Record<string, LayerRenderData>>(answers.here);
   // The map under the window the reader leaves its timeline at: the canvas,
   // the strip and a fit take the window from its layer, as in the builder,
   // where the map is saved with it.
@@ -136,15 +118,16 @@ export function ReaderStage({
   const cameraRef = useRef<CameraHandle | null>(null);
   const [tooltips, showTooltips] = useTooltipChoice();
   // The first view is the saved one, or framed to the data while the map
-  // has none of its own, as the builder's first load (map-opening.tsx).
+  // has none of its own, as the builder's first load (map-opening.tsx). The
+  // frame waits for the last layer, and then for the tiles still being made,
+  // which do not say where they lie, unless the reader has moved the map by then.
   const framedOpening = useOpensFramed();
   const [fitBounds, setFitBounds] = useState<Bounds | null>(() => {
-    const b = framedOpening ? renderBounds(Object.values(loaded)) : null;
+    const b = framedOpening && allAnswered(stored, answers.here) ? renderBounds(Object.values(answers.here)) : null;
     return b ? ([...b] as Bounds) : null;
   });
-  // Layers whose tiles are still being made do not say where they lie: the map
-  // is framed once none is, unless the reader has moved it by then.
-  const awaitsFrame = useRef(framedOpening && fitBounds === null);
+  const awaitsFrame = useRef<"answers" | "tiles" | null>(
+    !framedOpening || fitBounds ? null : allAnswered(stored, answers.here) ? "tiles" : "answers");
   const [fitFailure, setFitFailure] = useState<string | null>(null);
   const fail = useCallback((_lane: "fit", message: string) => setFitFailure(message), []);
   const clearFailure = useCallback(() => setFitFailure(null), []);
@@ -167,16 +150,28 @@ export function ReaderStage({
     defaultLegendCorner: "top-left",
   });
 
-  const refreshLayer = useCallback(async (layerId: string) => {
-    const data = await fetchLayerRender(layerId);
+  const show = useCallback((layerId: string, data: LayerRenderData) => {
     rendersRef.current = { ...rendersRef.current, [layerId]: data };
     setRenders((r) => ({ ...r, [layerId]: data }));
-    const all = Object.values(rendersRef.current);
-    if (!awaitsFrame.current || all.some(beingMade)) return;
-    awaitsFrame.current = false;
-    const b = renderBounds(all);
+    const waits = awaitsFrame.current;
+    if (waits === null || !allAnswered(stored, rendersRef.current)) return;
+    const all = Object.values(rendersRef.current), b = renderBounds(all);
+    if (all.some(beingMade) && (waits === "tiles" || !b)) {
+      awaitsFrame.current = "tiles";
+      return;
+    }
+    awaitsFrame.current = null;
     if (b && !cameraRef.current?.moved()) setFitBounds([...b]);
-  }, []);
+  }, [stored]);
+  // Each layer as its first answer comes.
+  useEffect(() => {
+    const takeUp = () => {
+      for (const [id, data] of Object.entries(answers.here)) if (!(id in rendersRef.current)) show(id, data);
+    };
+    takeUp();
+    return answers.subscribe(takeUp);
+  }, [answers, show]);
+  const refreshLayer = useCallback(async (layerId: string) => show(layerId, await fetchLayerRender(layerId)), [show]);
   // Tiles still preparing when the page loaded: poll until they settle.
   useEffect(() => {
     const preparing = Object.values(renders)

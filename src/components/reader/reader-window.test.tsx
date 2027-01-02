@@ -10,6 +10,7 @@ import type { LayerRenderData } from "../builder/render-data";
 import type { TimelineBarState } from "../builder/use-timeline";
 import type { MapPresentationState } from "../builder/use-map-presentation";
 import { installDomHost } from "../testing/dom-host";
+import { answersHere } from "./load-reader";
 import { ReaderStage } from "./MapReader";
 
 /**
@@ -76,7 +77,7 @@ const range = (dims = props().stage.canvasDims.trips) => dims.find((d) => d.fiel
 
 describe.each([["a map", false], ["a template's page", true]])("the timeline of %s", (_name, besidePanel) => {
   beforeEach(() => step(() => root.render(
-    <ReaderStage mapId="map-1" map={map} projectId={null} renders={renders} besidePanel={besidePanel} basemapUrl="https://tiles.test/style.json"
+    <ReaderStage mapId="map-1" map={map} projectId={null} answers={answersHere(renders)} besidePanel={besidePanel} basemapUrl="https://tiles.test/style.json"
       basemapOverrideUrl={null} basemapOverrideAttribution={[]} basemaps={BASEMAPS} />)));
 
   it("is named by its layer and the words of its column, which it asks about by name", () => {

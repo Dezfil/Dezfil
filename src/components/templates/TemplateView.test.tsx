@@ -213,6 +213,23 @@ describe("a map template opened", () => {
     expect(host.document.body.hasAttribute("data-template-view")).toBe(true);
   });
 
+  it("stands beside its panel as soon as its map is read, each layer said in the panel as it comes", async () => {
+    const waiting = new Map<string, () => void>();
+    fetchAnswer = (call) => !call.path.endsWith("/render") ? answer(call)
+      : new Promise<Response>((resolve) => waiting.set(call.path.includes("stations/") ? "stations" : "districts", () => resolve(answer(call))));
+    await open(detail({}), opened("harbour-stations"));
+    expect(probe.stage).toMatchObject({ mapId: HARBOUR_MAP.id, map: { name: "Harbour stations" } });
+    await act(async () => fold("layers").querySelector("button")!.click());
+    const counts = () => fold("layers").querySelectorAll("[data-layer]").map((row) => text(row.querySelector("small")));
+    expect(counts().some((count) => count!.includes("6"))).toBe(false);
+    await act(async () => waiting.get("districts")!());
+    await settle();
+    expect(counts().map((count) => count!.includes("6"))).toEqual([false, true]);
+    await act(async () => waiting.get("stations")!());
+    await settle();
+    expect(counts().map((count) => count!.includes("6"))).toEqual([true, true]);
+  });
+
   it("keeps the version it opened: every read names it, and the template is never read again", async () => {
     await open(detail({}), opened("harbour-stations"));
     await act(async () => fold("layers").querySelector("button")!.click());

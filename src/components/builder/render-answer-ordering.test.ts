@@ -97,6 +97,79 @@ async function moveVertex(w: Wire, builder: ReturnType<typeof mountBuilder>) {
   await flush();
 }
 
+const other = { ...layer, id: "K", name: "Other", sql: "SELECT 2" } as unknown as Layer;
+const both = { ...saved, layers: [layer, other] };
+const ofK = (w: Wire) => w.pending("GET", "/api/layers/K/render");
+async function opened(w: Wire) {
+  vi.stubGlobal("fetch", w.fetch);
+  vi.stubGlobal("window", { addEventListener() {}, removeEventListener() {} });
+  const builder = mountBuilder();
+  await flush();
+  w.pending("GET", "/api/maps/m")[0].ok(both);
+  await flush();
+  return builder;
+}
+
+it("shows each layer as it comes while the map opens, and a later load as one", async () => {
+  const w = wire();
+  const builder = await opened(w);
+  expect(builder.shown()).toEqual({});
+  ofK(w)[0].ok({ ...at(5, 5), layerId: "K" });
+  await flush();
+  expect(Object.keys(builder.shown())).toEqual(["K"]);
+  renderCalls(w)[0].ok(at(0, 0));
+  await flush();
+  expect(builder.shown()).toEqual({ L: at(0, 0), K: { ...at(5, 5), layerId: "K" } });
+  builder.h.value.mutations.reload();
+  builder.h.render();
+  await flush();
+  w.pending("GET", "/api/maps/m")[0].ok(both);
+  await flush();
+  ofK(w)[0].ok({ ...at(6, 6), layerId: "K" });
+  await flush();
+  expect(builder.shown().K, "the other one is still out").toEqual({ ...at(5, 5), layerId: "K" });
+  renderCalls(w)[0].ok(at(1, 1));
+  await flush();
+  expect(builder.shown()).toEqual({ L: at(1, 1), K: { ...at(6, 6), layerId: "K" } });
+  builder.h.unmount();
+});
+
+it("keeps an edit's render of a layer that the opening map has shown already", async () => {
+  const w = wire();
+  const builder = await opened(w);
+  renderCalls(w)[0].ok(at(0, 0));
+  await flush();
+  void builder.h.value.renders.refreshLayer("L");
+  await flush();
+  renderCalls(w)[0].ok(at(1, 2));
+  await flush();
+  expect(builder.shown()).toEqual({ L: at(1, 2) });
+  // The last one comes, and the load settles over what was shown since.
+  ofK(w)[0].ok({ ...at(5, 5), layerId: "K" });
+  await flush();
+  expect(builder.shown().L).toEqual(at(1, 2));
+  builder.h.unmount();
+});
+
+it("shows nothing more of a load that another one has overtaken", async () => {
+  const w = wire();
+  const builder = await opened(w);
+  const [first] = ofK(w);
+  builder.h.value.mutations.reload();
+  builder.h.render();
+  renderCalls(w)[0].ok(at(0, 0));
+  first.ok({ ...at(5, 5), layerId: "K" });
+  await flush();
+  expect(builder.shown()).toEqual({});
+  w.pending("GET", "/api/maps/m")[0].ok(both);
+  await flush();
+  // It opens the map in its place, layer by layer too.
+  renderCalls(w)[0].ok(at(1, 1));
+  await flush();
+  expect(builder.shown()).toEqual({ L: at(1, 1) });
+  builder.h.unmount();
+});
+
 it("keeps a sketch edit's render when a reload's older answer lands after it", async () => {
   const w = wire();
   const builder = await loaded(w, at(0, 0));
@@ -184,7 +257,6 @@ it("drops the render of a layer the assistant's accepted document no longer has"
   const w = wire();
   vi.stubGlobal("fetch", w.fetch);
   vi.stubGlobal("window", { addEventListener() {}, removeEventListener() {} });
-  const other = { ...layer, id: "K", name: "Other", sql: "SELECT 2" } as unknown as Layer;
   const builder = mountBuilder();
   await flush();
   w.pending("GET", "/api/maps/m")[0].ok({ ...saved, layers: [layer, other] });

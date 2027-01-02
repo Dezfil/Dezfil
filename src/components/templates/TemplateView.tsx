@@ -11,7 +11,8 @@ import type { TemplateContents } from "@/lib/templates/opened";
 import { formatBytes, readApiError, readOperations } from "../api";
 import { useOperations } from "../builder/drawer/use-operations";
 import { serverUnreachable } from "../failure-copy";
-import { loadReader, ReaderStage, type ReaderData } from "../reader/MapReader";
+import { loadReader, type LayerAnswers, type LayerRenders, type ReaderData } from "../reader/load-reader";
+import { ReaderStage } from "../reader/MapReader";
 import { contributePath, releasePath } from "../shell/path-model";
 import { PlainCrumbTail } from "../shell/PlainCrumbTail";
 import { Button } from "../ui/Button";
@@ -90,7 +91,7 @@ export function TemplateView({
   }, [pathname, template.title]);
 
   const mapPanel = useCallback(
-    (layers: MapWithLayers["layers"] | null, renders: ReaderData["renders"] | undefined, failure: LayersFailure | null) =>
+    (layers: MapWithLayers["layers"] | null, renders: LayerRenders | undefined, failure: LayersFailure | null) =>
       opened ? (
         <HowItsMade template={template} opened={opened} layers={layers} renders={renders} layersFailure={failure} groupOf={groupOf}
           labelOf={labelOf} beside="map" />
@@ -235,9 +236,18 @@ function Download({ template, onDone }: { template: TemplateDetail; onDone: (det
 
 type MapState = { status: "pending" } | { status: "failed"; message: string } | { status: "ready"; data: ReaderData };
 
+const NONE_HERE: LayerRenders = {};
+const tellsNothing = () => () => {};
+/** The layers' answers as they come. */
+function useAnswersHere(answers: LayerAnswers | null): LayerRenders {
+  const here = () => answers?.here ?? NONE_HERE;
+  return useSyncExternalStore(answers?.subscribe ?? tellsNothing, here, here);
+}
+
 /** A map template: the reader's map on the template map's id, the panel
- * beside it once its layers are read. One read of the map feeds both, so
- * a failed read says why in both and either retry reads it again. */
+ * beside it. The map stands as soon as it is read, and each layer, in both,
+ * as its answer comes. One read of the map feeds both; a failed read says why
+ * in both, and either retry reads it again. */
 function TemplateMap({
   opened,
   panel,
@@ -246,7 +256,7 @@ function TemplateMap({
   opened: TemplateContents;
   panel: (
     layers: MapWithLayers["layers"] | null,
-    renders: ReaderData["renders"] | undefined,
+    renders: LayerRenders | undefined,
     failure: LayersFailure | null,
   ) => React.ReactNode;
 }) {
@@ -270,11 +280,12 @@ function TemplateMap({
       cancelled = true;
     };
   }, [opened.mapId, attempt]);
+  const renders = useAnswersHere(state.status === "ready" ? state.data.answers : null);
   return (
     <>
       {panel(
         state.status === "ready" ? state.data.map.layers : null,
-        state.status === "ready" ? state.data.renders : undefined,
+        renders,
         state.status === "failed" ? { message: state.message, onRetry: retry, mirrored: true } : null,
       )}
       {state.status === "ready" ? (
@@ -282,7 +293,7 @@ function TemplateMap({
           mapId={opened.mapId}
           map={state.data.map}
           projectId={null}
-          renders={state.data.renders}
+          answers={state.data.answers}
           besidePanel
           {...basemap}
         />

@@ -120,9 +120,10 @@ export function vizTile(
 export async function fetchLayerRender(
   layerId: string,
   fetcher: typeof fetch = fetch,
+  signal?: AbortSignal,
 ): Promise<LayerRenderData> {
   try {
-    const response = await readAgain(`/api/layers/${layerId}/render`, {}, fetcher);
+    const response = await readAgain(`/api/layers/${layerId}/render`, signal ? { signal } : {}, fetcher);
     if (!response.ok) return { layerId, ok: false, error: await readApiFailure(response) };
     return (await response.json()) as LayerRenderData;
   } catch {
