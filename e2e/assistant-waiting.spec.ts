@@ -458,6 +458,8 @@ test("no room for another request: every waiting action with its way there and i
   await expect(rows).toHaveCount(3);
   // The refused message is back in the box and fits this time.
   await expect(composer(page)).toHaveValue("What is on this map?");
+  // For half a second after Stop, Send takes the same words for a second press.
+  await page.waitForTimeout(500);
   provider.replies.push({ text: "Two points." });
   await sendButton(page).click();
   await expect(note(page, "Two points.")).toBeVisible();
