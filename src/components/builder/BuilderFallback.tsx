@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { ItemNotFound } from "../ItemNotFound";
 import { openingShown } from "../list-states";
+import { loadMapCode } from "../map/map-code";
 import { failureFacts, readJson, saysNotFound } from "../read-failure";
 import type { Async } from "../ui/AsyncState";
 import { ChevronIcon } from "../ui/icons";
@@ -11,9 +12,11 @@ import { ListArea } from "../ui/ListArea";
 import styles from "./BuilderFallback.module.css";
 
 /** What stands in the place of a map, built or only viewed, until the map is
- * there: that it opens, why it did not, or that there is no such map. */
+ * there: that it opens, why it did not, or that there is no such map. The code
+ * that draws it is asked for meanwhile, and not after. */
 export function MapOpening({ read, onAgain }: { read: Async<unknown>; onAgain: () => void }) {
   const words = useRef<HTMLDivElement>(null);
+  useEffect(() => void loadMapCode(), []);
   const gone = read.status === "failed" && saysNotFound(read.failure);
   return (
     <div className={styles.place}>

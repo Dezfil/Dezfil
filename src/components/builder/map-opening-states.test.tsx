@@ -10,6 +10,7 @@ import { MapReader } from "../reader/MapReader";
  */
 
 vi.mock("next/link", () => ({ default: ({ href, className, children }: { href: string; className?: string; children: React.ReactNode }) => <a href={href} className={className}>{children}</a> }));
+vi.mock("../map/map-code", () => ({ loadMapCode: async () => {} }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/maps/m" }));
 
 let form: ReturnType<typeof mountForm>;
