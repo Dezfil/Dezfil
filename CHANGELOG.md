@@ -7,21 +7,29 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.15.0]
+
 ### Changed
 
-- **Templates open at once.** A template's map shows within about half a second, where the large
-  ones took two to ten, and its data comes with it or right after. The server no longer draws the
-  layers of a template each time: the container image holds them drawn, in a form about a third the
-  size. Pointing at a template begins to load it. A copy of a template takes the same drawings, for
-  as long as its layers draw what the template's do, and opens with what the dialog has loaded.
-- Every map now shows before its layers, and each layer as soon as it is there, in the editor, on a
-  shared map and on a template. Before, a map stayed empty until the last layer had come. The code
-  that draws maps is loaded while you are on **Home**, **Maps** or **Templates**, not when you open
-  one. None of this asks another server for anything.
+- **Templates open at once.** A map shows about half a second after the click, where a large
+  template took from one and a half to four seconds on a fast machine and up to ten on a small
+  server. Its data comes with it or right after. The three templates that come with Dezfil are no
+  longer drawn by the server each time: the container image holds their layers drawn, in a form
+  about a third the size. A copy of one takes the same drawings until you change what its layers
+  draw. A template from the catalogue is downloaded and drawn as before, and its map shows first.
+- Pointing at a template begins to load it, and a copy opens with what its dialog has loaded. The
+  code that draws maps is loaded while you are on **Home**, **Maps** or **Templates**, not when you
+  open one. All of it comes from your Dezfil server, and nothing is loaded ahead when your browser
+  is set to save data.
+- Every map now shows before its layers, and each layer as soon as it is there: in the editor, on a
+  map shared with you and on a template. Before, the place of the map stayed empty until the last
+  layer had come. A published map opens as before.
 - Shapes with hundreds of holes, such as a forest with its clearings, are filled many times faster.
-  The page no longer stands still for seconds while they are drawn.
+  A map of them could hold the page still for five seconds.
 - If you build Dezfil yourself, run `npm run templates:draw` after `npm run build`. Without it
-  everything works, and the server draws a template's layers when they are asked for.
+  everything works, and the server draws a template's layers when somebody asks for them. It also
+  does so where its time zone is not UTC (`TZ`), where its limits for drawing a layer are lower than
+  a template needs, and in development.
 
 ## [0.14.2]
 
@@ -2578,7 +2586,8 @@ These notes are for an instance that ran a build from before this release.
   changes made before this version. Changes after it name the account that
   made them.
 
-[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.14.2...HEAD
+[Unreleased]: https://github.com/Dezfil/Dezfil/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/Dezfil/Dezfil/compare/v0.14.2...v0.15.0
 [0.14.2]: https://github.com/Dezfil/Dezfil/compare/v0.14.1...v0.14.2
 [0.14.1]: https://github.com/Dezfil/Dezfil/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/Dezfil/Dezfil/compare/v0.13.1...v0.14.0
